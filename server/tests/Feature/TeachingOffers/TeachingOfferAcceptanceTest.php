@@ -70,7 +70,7 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $class = $this->eventOf((string) $accepted->json('event.id'));
         $this->assertSame($classroom->key, $this->firstAreaKey($class), 'The first area is the class\'s place.');
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $asAdmin)->assertStatus(200)
-            ->assertJsonPath('meetings.0.areas.1.area.id', $shop->id)->assertJsonPath('meetings.0.areas.1.startsAt', $hour);
+            ->assertJsonPath('areas.1.area.id', $shop->id)->assertJsonPath('areas.1.startsAt', $hour);
     }
 
     public function test_a_double_booking_of_the_area_is_refused_until_it_is_allowed_and_an_offer_for_a_course_needs_a_start(): void

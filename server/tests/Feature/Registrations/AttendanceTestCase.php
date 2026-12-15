@@ -9,7 +9,6 @@ use App\Enums\Events\EventAudience;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\Certifications;
@@ -30,15 +29,14 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
      * A free class for members, of a new course, starting some days from now, that nobody teaches: its
      * instructor is taken off once it is published.
      *
-     * @param  int  $days  How many days from now its first meeting starts.
-     * @param  int  $meetings  How many meetings it has, a week apart.
+     * @param  int  $days  How many days from now it starts.
      * @param  ?string  $courseId  The id of its course; a new one when null.
      */
-    protected function aClass(int $days = 3, int $meetings = 1, ?string $courseId = null): Event
+    protected function aClass(int $days = 3, ?string $courseId = null): Event
     {
         $courseId ??= $this->ground->membersCourse($this->money(0), 10)->id;
 
-        return $this->events->withoutInstructors($this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at($days), ['courseId' => $courseId, 'audience' => EventAudience::Members], meetings: $meetings));
+        return $this->events->withoutInstructors($this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at($days), ['courseId' => $courseId, 'audience' => EventAudience::Members]));
     }
 
     /**
@@ -106,29 +104,17 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
     }
 
     /**
-     * The meetings of a class, the first first.
-     *
-     * @param  Event  $event  The class.
-     * @return list<EventMeeting>
-     */
-    protected function meetings(Event $event): array
-    {
-        return array_values($this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->get()->all());
-    }
-
-    /**
      * Check a registration in, as a caller.
      *
      * @param  Event  $event  The class.
      * @param  Registration  $registration  The registration.
-     * @param  EventMeeting  $meeting  The meeting.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  array<string, mixed>  $more  More of the body.
      * @return TestResponse<Response>
      */
-    protected function checkIn(Event $event, Registration $registration, EventMeeting $meeting, array $as, array $more = []): TestResponse
+    protected function checkIn(Event $event, Registration $registration, array $as, array $more = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, 'meetingId' => $meeting->public_id, ...$more], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, ...$more], $as);
     }
 
     /**

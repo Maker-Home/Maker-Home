@@ -320,10 +320,10 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * An event as a source holds it in full: for everyone, both prices, twelve seats, a tag and one meeting.
+     * An event as a source holds it in full: for everyone, both prices, twelve seats, a tag, two hours long.
      *
      * @param  string  $externalId  The source's id.
-     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  array<string, string|int|bool>  $more  Fields that replace or add to these.
      */
     private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
@@ -338,8 +338,6 @@ final class ImportRegistrationsTest extends ImportsTestCase
             ImportFields::SEAT_LIMIT => 12,
             ImportFields::STARTS_AT => $start->format(\DateTimeInterface::ATOM),
             ImportFields::ENDS_AT => $start->addHours(2)->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::STARTS_AT) => $start->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::ENDS_AT) => $start->addHours(2)->format(\DateTimeInterface::ATOM),
             ImportFields::tagField(0) => 'Imported Topic',
             ...$more,
         ]);

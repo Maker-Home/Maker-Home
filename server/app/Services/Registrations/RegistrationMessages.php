@@ -14,14 +14,12 @@ use App\Enums\Registrations\RegistrationMessageArrivedBy;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Jobs\Registrations\SendRegistrationMessageNotice;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
@@ -48,7 +46,7 @@ use Psr\Log\LoggerInterface;
  * instructors named on its class; an admin who manages events writes to both.
  *
  * The person's side writes while the registration is confirmed, its class names an instructor, and the class's
- * time for messages has not passed: the organization's number of days after its last meeting ends
+ * time for messages has not passed: the organization's number of days after it ends
  * ({@see EventInstructors::messagesEndAt()}). An instructor writes and reads by the reach the permission
  * function gives the two message permissions, until that same moment, whatever the class's attendance. A
  * general event has no instructor, so nobody writes about it. Whether a person may write now, and how many
@@ -72,7 +70,6 @@ final readonly class RegistrationMessages implements MessageOriginReader
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default connection is asked at each call.
      * @param  EventInstructors  $instructors  Who is named on a class, and when its time for messages ends.
-     * @param  EventRepository  $events  A class's meetings.
      * @param  EventDays  $days  The moment now, and a moment on the organization's calendar.
      * @param  SettingsReader  $settings  The limits.
      * @param  MadeLimit  $made  Counts a person's message at the door.
@@ -84,7 +81,6 @@ final readonly class RegistrationMessages implements MessageOriginReader
     public function __construct(
         private ConnectionResolverInterface $connections,
         private EventInstructors $instructors,
-        private EventRepository $events,
         private EventDays $days,
         private SettingsReader $settings,
         private MadeLimit $made,
@@ -101,10 +97,9 @@ final readonly class RegistrationMessages implements MessageOriginReader
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Event>  $events  Their events, by row key.
-     * @param  array<int, list<EventMeeting>>  $meetings  Each event's meetings, by its row key.
      * @return array<int, MessageWindow> By the registration's row key.
      */
-    public function windowsOf(array $registrations, array $events, array $meetings): array
+    public function windowsOf(array $registrations, array $events): array
     {
         $classes = array_values(array_filter($events, static fn (Event $event): bool => $event->course_id !== null));
         $named = $classes === [] ? [] : $this->instructors->of($classes);
@@ -117,8 +112,8 @@ final readonly class RegistrationMessages implements MessageOriginReader
 
                 continue;
             }
-            $until = $this->until($meetings[$event->id] ?? []);
-            $open = $registration->state() === RegistrationState::Confirmed && ($named[$event->id] ?? []) !== [] && ($until === null || $now < $until);
+            $until = $this->until($event);
+            $open = $registration->state() === RegistrationState::Confirmed && ($named[$event->id] ?? []) !== [] && $now < $until;
             $windows[$registration->id] = new MessageWindow($open, $until);
         }
 
@@ -332,8 +327,8 @@ final readonly class RegistrationMessages implements MessageOriginReader
         if (($this->instructors->of([$event])[$event->id] ?? []) === []) {
             return new Refusal(RefusalCode::MessagingClosed, "You can't write about this class until an instructor is named for it.", 'The class names no instructor.');
         }
-        $until = $this->until($this->events->meetingsOf([$event])[$event->id] ?? []);
-        if ($until !== null && $this->days->now() >= $until) {
+        $until = $this->until($event);
+        if ($this->days->now() >= $until) {
             return new Refusal(RefusalCode::MessagingClosed, "You can't write about this class any more. Messages closed on {$this->days->local($until)->format('l, F j')}.", 'The class\'s time for messages has passed (eventMessageDaysAfterEnd).');
         }
 
@@ -371,21 +366,13 @@ final readonly class RegistrationMessages implements MessageOriginReader
     }
 
     /**
-     * When a class's time for messages ends: its last meeting's end and the organization's number of days;
-     * null for a class with no meeting yet, which has not reached its end.
+     * When a class's time for messages ends: its end and the organization's number of days.
      *
-     * @param  list<EventMeeting>  $meetings  Its meetings.
+     * @param  Event  $event  The class.
      */
-    private function until(array $meetings): ?\DateTimeImmutable
+    private function until(Event $event): \DateTimeImmutable
     {
-        $last = null;
-        foreach ($meetings as $meeting) {
-            if ($last === null || $meeting->ends_at > $last) {
-                $last = $meeting->ends_at;
-            }
-        }
-
-        return $last === null ? null : $this->instructors->messagesEndAt($last);
+        return $this->instructors->messagesEndAt($event->ends_at);
     }
 
     /**

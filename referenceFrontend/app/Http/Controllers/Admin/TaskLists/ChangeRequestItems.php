@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
 use App\ApiClient\Task;
 use App\ApiClient\TaskRecordType;
@@ -88,9 +87,7 @@ final readonly class ChangeRequestItems
         if ($verb === null) {
             return null;
         }
-        $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings ?? []);
-        sort($days);
 
-        return 'Asked to '.$verb.' '.$request->event->name.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'.';
+        return 'Asked to '.$verb.' '.$request->event->name.($event === null ? '' : ', '.OnItsWayWords::day($event->startsOn)).'.';
     }
 }

@@ -7,7 +7,6 @@ namespace Database\Fixtures;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Events\EventAudience;
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
 use App\Models\Memberships\Plan;
@@ -149,7 +148,7 @@ final readonly class AdminScreensFixture
 
     /**
      * A class for members taught by two new instructors, paid 5000 for the class in equal parts, made and
-     * taught two days back, its attendance submitted half an hour into its one meeting by the first of them:
+     * taught two days back, its attendance submitted half an hour after it started by the first of them:
      * so a line of each instructor's pay, of 2500, waits for approval.
      *
      * @return array{event: Event, first: Person, second: Person}
@@ -165,8 +164,8 @@ final readonly class AdminScreensFixture
         $this->sampleClock->moveTo($back);
         try {
             $course = $this->courses->forMembers();
-            $event = $this->events->event('Pay sample class', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->public_id, 'audience' => EventAudience::Members], 60, 1, true, [$first, $second]);
-            $set = $this->arrangements->setForEvent($event, new PayTerms(PayArrangementType::Flat, $this->events->money(5000), per: FlatPayPer::WholeClass), null);
+            $event = $this->events->event('Pay sample class', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->public_id, 'audience' => EventAudience::Members], 60, true, [$first, $second]);
+            $set = $this->arrangements->setForEvent($event, new PayTerms(PayArrangementType::Flat, $this->events->money(5000)), null);
             if ($set instanceof Refusal) {
                 throw new \LogicException("The class's arrangement was refused: {$set->devMessage}");
             }

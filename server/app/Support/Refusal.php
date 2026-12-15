@@ -31,7 +31,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
  * taken says why (POR-12). One that what a call would charge is not the amount its caller was shown
  * carries that total (EVT-40, PAY-16). One that a person is blocked from registering
- * carries when the block ends (EVT-21). One that a meeting is begun too early carries when it is taken
+ * carries when the block ends (EVT-21). One that an event is begun too early carries when it is taken
  * (EVT-9).
  */
 final readonly class Refusal
@@ -53,7 +53,7 @@ final readonly class Refusal
      * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person does not meet a requirement of a certification the class's course grants, each by its id and with its person by id and name, that the caller is given, for the code `requirementsNotMet` alone.
      * @param  ?Money  $total  What the call would charge, tax included, for the code `priceChanged` alone, which always carries it.
      * @param  ?\DateTimeImmutable  $blockedUntil  When what keeps the person from registering ends, for the code `registrationBlocked` alone; null where it holds until lifted.
-     * @param  ?\DateTimeImmutable  $opensAt  From when the meeting is begun without a word, for the code `tooEarly` alone, which always carries it.
+     * @param  ?\DateTimeImmutable  $opensAt  From when the event is begun without a word, for the code `tooEarly` alone, which always carries it.
      *
      * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a linked registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
      */
@@ -109,7 +109,7 @@ final readonly class Refusal
             throw new \InvalidArgumentException('Only a refusal that a person is blocked from registering carries when it ends.');
         }
         if (($opensAt !== null) !== ($code === RefusalCode::TooEarly)) {
-            throw new \InvalidArgumentException('A refusal that a meeting is begun too early, and no other, carries when it is taken.');
+            throw new \InvalidArgumentException('A refusal that an event is begun too early, and no other, carries when it is taken.');
         }
     }
 

@@ -7,7 +7,6 @@ namespace Database\Fixtures\Samples;
 use App\Contracts\Events\TimedClasses;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
-use App\Models\Events\EventMeeting;
 use App\Models\TimeEntries\EventTimeEntry;
 
 /**
@@ -15,7 +14,7 @@ use App\Models\TimeEntries\EventTimeEntry;
  * INS-2, POR-12): the past class whose attendance the attendance chapter took, which the first sample member
  * who signs in teaches ({@see AttendanceSamples}, {@see InstructorSamples}), and whose course the pay
  * arrangements chapter pays by the hours taught ({@see PayArrangementSamples}). No other class is timed, so
- * no other has times. At each meeting they pressed Start class a few minutes after its scheduled start, and
+ * no other has times. They pressed Start class a few minutes after its scheduled start, and
  * the stop is the scheduled end and a few minutes, as a submission made then would have recorded it. The
  * presses were made at those past moments, so they are written as they would have been made, and not
  * through the part's presses, which take only the moment now. Once the teacher has an entry nothing more is
@@ -103,19 +102,17 @@ final readonly class TimeEntrySamples implements SampleChapter
             if (! in_array($class->id, $timed, true)) {
                 continue;
             }
-            $meetings = (new EventMeeting)->newQuery()->where('event_id', $class->id)->orderBy('starts_at')->orderBy('id')->get()->all();
-            $last = $meetings === [] ? null : $meetings[count($meetings) - 1];
-            if ($last !== null && $last->ends_at->toDateTimeImmutable() <= $context->now && $last->ends_at->toDateTimeImmutable() >= $since) {
-                $found = $meetings;
+            if ($class->ends_at->toDateTimeImmutable() <= $context->now && $class->ends_at->toDateTimeImmutable() >= $since) {
+                $found = $class;
             }
         }
         $made = 0;
-        foreach ($found ?? [] as $meeting) {
+        if ($found !== null) {
             (new EventTimeEntry([
-                'meeting_id' => $meeting->id,
+                'event_id' => $found->id,
                 'person_id' => $teacher->id,
-                'started_at' => $meeting->starts_at->addMinutes(self::STARTED_LATE),
-                'stopped_at' => $meeting->ends_at->addMinutes(self::STOPPED_LATE),
+                'started_at' => $found->starts_at->addMinutes(self::STARTED_LATE),
+                'stopped_at' => $found->ends_at->addMinutes(self::STOPPED_LATE),
             ]))->save();
             $made++;
         }

@@ -75,24 +75,23 @@ final class CheckInScanTest extends AttendanceTestCase
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
         $tapped = $this->registered($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $phone = $this->phoneOf($person);
         $code = $this->codeOf($phone, $person, 2);
 
-        $made = $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(201);
+        $made = $this->scan($event, $code, $as)->assertStatus(201);
 
         $made->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('credentialType', 'badge')
             ->assertJsonPath('person.name', $person->display_name)->assertJsonPath('late', false);
         $this->assertNotNull($made->json('checkedInAt'));
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));
-        $again = $this->scan($event, $this->codeOf($phone, $person, 1), $meeting->public_id, $as)->assertStatus(409);
+        $again = $this->scan($event, $this->codeOf($phone, $person, 1), $as)->assertStatus(409);
         $again->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.id', $made->json('id'))->assertJsonPath('error.checkIn.person.name', $person->display_name);
         $this->assertNotNull($again->json('error.checkIn.checkedInAt'), 'The time they were checked in shows.');
-        $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeReplayed');
+        $this->scan($event, $code, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeReplayed');
         $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
-        $this->checkIn($event, $tapped, $meeting, $as)->assertStatus(201)->assertJsonPath('credentialType', null);
+        $this->checkIn($event, $tapped, $as)->assertStatus(201)->assertJsonPath('credentialType', null);
     }
 
     public function test_a_scan_too_early_is_warned_of_leaves_the_code_unused_and_is_taken_with_allow_early(): void
@@ -101,14 +100,13 @@ final class CheckInScanTest extends AttendanceTestCase
         $teacher = $this->teacherOf($event);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)->subSecond());
+        $this->travelTo($event->starts_at->subMinutes(EventsSettings::DEFAULT_EARLY_CHECK_IN_MINUTES)->subSecond());
         [, $as] = $this->signedIn(person: $teacher);
         $code = $this->codeOf($this->phoneOf($person), $person, 2);
 
-        $this->scan($event, $code, $meeting->public_id, $as)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
+        $this->scan($event, $code, $as)->assertStatus(409)->assertJsonPath('error.code', 'tooEarly');
         $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
-        $this->scan($event, $code, $meeting->public_id, $as, ['allowEarly' => true])->assertStatus(201)->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('credentialType', 'badge');
+        $this->scan($event, $code, $as, ['allowEarly' => true])->assertStatus(201)->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('credentialType', 'badge');
     }
 
     public function test_a_pass_checks_in_its_nonmember_and_a_pass_of_another_class_or_a_canceled_registration_says_which(): void
@@ -121,15 +119,14 @@ final class CheckInScanTest extends AttendanceTestCase
         $member = $this->member(null);
         $canceled = $this->registered($event, $member);
         $this->registrations->canceled($canceled, $this->people->person());
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->scan($event, $this->passOf($guest), $meeting->public_id, $as)->assertStatus(201)
+        $this->scan($event, $this->passOf($guest), $as)->assertStatus(201)
             ->assertJsonPath('eventRegistrationId', $guest->public_id)->assertJsonPath('credentialType', 'classPass')->assertJsonPath('person.name', 'Sample Guest One');
-        $this->scan($event, $this->passOf($elsewhere), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
-            ->assertJsonPath('error.message', 'This pass is for another class, Sample class for ages, on '.$this->app->make(EventDays::class)->local($this->meetings($other)[0]->starts_at)->format('l, F j').'.');
-        $this->scan($event, $this->codeOf($this->phoneOf($member), $member), $meeting->public_id, $as)->assertStatus(422)
+        $this->scan($event, $this->passOf($elsewhere), $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
+            ->assertJsonPath('error.message', 'This pass is for another class, Sample class for ages, on '.$this->app->make(EventDays::class)->local($other->starts_at)->format('l, F j').'.');
+        $this->scan($event, $this->codeOf($this->phoneOf($member), $member), $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'registrationNotValid')->assertJsonPath('error.message', 'That registration was canceled.');
         $this->assertSame(0, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', [$elsewhere->id, $canceled->id])->count(), 'Nobody else is checked in.');
     }
@@ -139,20 +136,19 @@ final class CheckInScanTest extends AttendanceTestCase
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
         $stranger = $this->member(null);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at->subHour());
+        $this->travelTo($event->starts_at->subHour());
         [, $as] = $this->signedIn(person: $teacher);
         $phone = $this->phoneOf($stranger);
-        $before = $this->scan($event, $this->codeOf($phone, $stranger, 3), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'notRegistered')
+        $before = $this->scan($event, $this->codeOf($phone, $stranger, 3), $as)->assertStatus(422)->assertJsonPath('error.code', 'notRegistered')
             ->assertJsonPath('error.seatFree', true)->assertJsonPath('error.message', 'This person is not registered for this class. A seat is free: they can register on their own phone.');
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
 
         $responses = [
             $before,
-            $this->scan($event, $this->codeOf($phone, $stranger), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'notRegistered')
+            $this->scan($event, $this->codeOf($phone, $stranger), $as)->assertStatus(422)->assertJsonPath('error.code', 'notRegistered')
                 ->assertJsonPath('error.seatFree', false)->assertJsonPath('error.message', 'This person is not registered for this class.'),
-            $this->scan($event, 'not a code at all', $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown'),
-            $this->scan($event, $this->codeOf($phone, $stranger, 16), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeExpired'),
+            $this->scan($event, 'not a code at all', $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown'),
+            $this->scan($event, $this->codeOf($phone, $stranger, 16), $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'badgeExpired'),
         ];
 
         foreach ($responses as $response) {
@@ -171,18 +167,17 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->teach($this->aClass(), [$outsider]);
         $person = $this->member(null);
         $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $theirs] = $this->signedIn(person: $outsider);
         [, $admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $phone = $this->phoneOf($person);
         $code = $this->codeOf($phone, $person);
 
-        $refused = $this->scan($event, $code, $meeting->public_id, $theirs);
+        $refused = $this->scan($event, $code, $theirs);
 
         $this->assertContains($refused->getStatusCode(), [403, 404], (string) $refused->getContent());
         $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not used.');
-        $this->scan($event, $code, $meeting->public_id, $admin)->assertStatus(201)->assertJsonPath('credentialType', 'badge');
+        $this->scan($event, $code, $admin)->assertStatus(201)->assertJsonPath('credentialType', 'badge');
     }
 
     public function test_past_the_failure_number_a_scan_and_a_tap_are_refused_to_the_minutes_end_while_another_person_goes_on(): void
@@ -191,8 +186,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $teacher = $this->teacherOf($event);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         [, $another] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $phone = $this->phoneOf($person);
@@ -200,24 +194,24 @@ final class CheckInScanTest extends AttendanceTestCase
         $checkedIn = fn (): int => $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count();
 
         for ($guess = 1; $guess <= $number; $guess++) {
-            $this->assertSame(422, $this->scan($event, 'guess '.$guess, $meeting->public_id, $as)->getStatusCode(), "Refused scan {$guess} is answered as itself.");
+            $this->assertSame(422, $this->scan($event, 'guess '.$guess, $as)->getStatusCode(), "Refused scan {$guess} is answered as itself.");
         }
-        $held = $this->scan($event, $this->codeOf($phone, $person), $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $tapped = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $held = $this->scan($event, $this->codeOf($phone, $person), $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $tapped = $this->checkIn($event, $registration, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
         $wait = (string) (60 - CarbonImmutable::now()->getTimestamp() % 60);
         $this->assertSame([$wait, $wait], [$held->headers->get('Retry-After'), $tapped->headers->get('Retry-After')], 'Each says the seconds to the end of the minute.');
         $this->assertSame(0, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code was not looked at.');
         $this->assertSame(0, $checkedIn(), 'Nobody is checked in by a held call.');
-        $this->scan($event, 'guess by another', $meeting->public_id, $another)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
+        $this->scan($event, 'guess by another', $another)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted');
 
         $this->travelTo(CarbonImmutable::now()->addMinute()->startOfMinute());
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->checkIn($event, $registration, $as)->assertStatus(201);
         $this->assertSame(1, $checkedIn());
         for ($guess = 1; $guess <= $number; $guess++) {
-            $this->scan($event, 'again '.$guess, $meeting->public_id, $as);
+            $this->scan($event, 'again '.$guess, $as);
         }
-        $this->scan($event, 'one more', $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->scan($event, 'one more', $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     public function test_a_scan_takes_a_badge_and_a_pass_and_nothing_else_a_card_and_a_text_that_was_a_printed_code_among_them(): void
@@ -229,13 +223,12 @@ final class CheckInScanTest extends AttendanceTestCase
         $cards = $this->app->make(AccessCardFixture::class);
         $number = $cards->newNumber();
         $cards->assign($person, $number);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->scan($event, $number, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
+        $this->scan($event, $number, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
         $formerPrintedCode = 'mhc_'.substr($this->unknownId()->value.$this->unknownId()->value, 0, 43);
-        $this->scan($event, $formerPrintedCode, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
+        $this->scan($event, $formerPrintedCode, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'credentialUnknown');
 
         $this->assertSame(0, $this->stored(EventCheckIn::class)->whereIn('event_registration_id', $this->stored(Registration::class)->where('event_id', $event->id)->select('id'))->count(), 'Nobody is checked in.');
     }
@@ -249,15 +242,14 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->registered($event, $member);
         $arrived = $this->member(null);
         $tapped = $this->registered($event, $arrived);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $theirs] = $this->signedIn(person: $teacher);
-        $this->checkIn($event, $tapped, $meeting, $theirs)->assertStatus(201);
+        $this->checkIn($event, $tapped, $theirs)->assertStatus(201);
         [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
 
         $responses = [
-            $this->scan($event, $this->codeOf($this->phoneOf($member), $member), $meeting->public_id, $blind),
-            $this->scan($event, $this->passOf($guest), $meeting->public_id, $blind),
+            $this->scan($event, $this->codeOf($this->phoneOf($member), $member), $blind),
+            $this->scan($event, $this->passOf($guest), $blind),
         ];
 
         foreach ($responses as $response) {
@@ -273,14 +265,13 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->teacherOf($event);
         $guest = $this->registrations->registered($event, $this->people->person(name: 'Sample Guest One'))->registrations[0];
         $tapped = $this->registered($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $this->grantPermissionsTo($admin, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $pass = $this->passOf($guest);
         $path = '/api/v1/events/'.$event->public_id.'/checkIns';
-        $scanBody = ['credential' => $pass, 'meetingId' => $meeting->public_id];
-        $tapBody = ['eventRegistrationId' => $tapped->public_id, 'meetingId' => $meeting->public_id];
+        $scanBody = ['credential' => $pass];
+        $tapBody = ['eventRegistrationId' => $tapped->public_id];
         $scanKey = ['Idempotency-Key' => 'scan-'.$this->unknownId()->value];
         $tapKey = ['Idempotency-Key' => 'tap-'.$this->unknownId()->value];
 
@@ -304,15 +295,14 @@ final class CheckInScanTest extends AttendanceTestCase
         // No operation takes a published class back to a draft; the row is written so to hold a class the caller may not read.
         $other->published_at = null;
         $this->assertTrue(DB::transaction(static fn (): bool => $other->save()));
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         [, $readsAll] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsCheckInSignatureRequestCreate]);
         $pass = $this->passOf($elsewhere);
 
-        $this->scan($event, $pass, $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
+        $this->scan($event, $pass, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
             ->assertJsonPath('error.message', 'This pass is for another class.');
-        $this->assertStringStartsWith('This pass is for another class, Sample class for ages, on ', (string) $this->scan($event, $pass, $meeting->public_id, $readsAll)->assertStatus(422)->json('error.message'));
+        $this->assertStringStartsWith('This pass is for another class, Sample class for ages, on ', (string) $this->scan($event, $pass, $readsAll)->assertStatus(422)->json('error.message'));
     }
 
     public function test_a_kept_answer_is_not_served_once_its_registration_names_another_person(): void
@@ -322,11 +312,10 @@ final class CheckInScanTest extends AttendanceTestCase
         $merged = $this->people->person(name: 'Sample Guest One');
         $kept = $this->people->person(name: 'Sample Guest Two');
         $guest = $this->registrations->registered($event, $merged)->registrations[0];
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $key = ['Idempotency-Key' => 'scan-'.$this->unknownId()->value];
-        $body = ['credential' => $this->passOf($guest), 'meetingId' => $meeting->public_id];
+        $body = ['credential' => $this->passOf($guest)];
         $path = '/api/v1/events/'.$event->public_id.'/checkIns';
         $this->callOperation('POST', $path, $body, [...$as, ...$key])->assertStatus(201)->assertJsonPath('person.name', 'Sample Guest One');
 
@@ -341,11 +330,10 @@ final class CheckInScanTest extends AttendanceTestCase
         $event = $this->eventWithAgeLines([], $this->at(3));
         $teacher = $this->teacherOf($event);
         $guest = $this->registrations->registered($event, $this->people->person(name: 'Sample Guest One'))->registrations[0];
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $key = 'scan-'.$this->unknownId()->value;
-        $body = ['credential' => $this->passOf($guest), 'meetingId' => $meeting->public_id];
+        $body = ['credential' => $this->passOf($guest)];
         $path = '/api/v1/events/'.$event->public_id.'/checkIns';
         $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(201);
 
@@ -361,13 +349,12 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 2);
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->scan($event, 'guess one', $meeting->public_id, $as)->assertStatus(422);
-        $this->scan($event, 'guess two', $meeting->public_id, $as)->assertStatus(422);
-        $this->scan($event, 'guess three', $meeting->public_id, $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->scan($event, 'guess one', $as)->assertStatus(422);
+        $this->scan($event, 'guess two', $as)->assertStatus(422);
+        $this->scan($event, 'guess three', $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     public function test_a_badge_of_a_revoked_phone_is_refused_and_a_person_on_the_waiting_list_is_said_to_hold_no_seat(): void
@@ -381,16 +368,15 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
         $old = $this->phoneOf($revoked);
         $this->app->make(BadgeEnrollments::class)->revoke($old['enrollment']);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $phone = $this->phoneOf($waiting);
 
-        $this->scan($event, $this->codeOf($old, $revoked), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'enrollmentRevoked');
-        $this->scan($event, $this->codeOf($phone, $waiting, 2), $meeting->public_id, $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
+        $this->scan($event, $this->codeOf($old, $revoked), $as)->assertStatus(422)->assertJsonPath('error.code', 'credentialNotAccepted')->assertJsonPath('error.reason', 'enrollmentRevoked');
+        $this->scan($event, $this->codeOf($phone, $waiting, 2), $as)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid')
             ->assertJsonPath('error.message', 'This person is on the waiting list for this class and holds no seat.');
-        $this->scan($event, $this->codeOf($phone, $waiting), $meeting->public_id, $blind)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
+        $this->scan($event, $this->codeOf($phone, $waiting), $blind)->assertStatus(422)->assertJsonPath('error.code', 'registrationNotValid');
     }
 
     public function test_a_check_in_by_badge_leaves_the_notice_of_a_new_phone_for_the_next_badge_in_at_a_reader(): void
@@ -399,12 +385,11 @@ final class CheckInScanTest extends AttendanceTestCase
         $teacher = $this->teacherOf($event);
         $person = $this->member(null);
         $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $phone = $this->phoneOf($person);
         $checkedIn = $this->codeOf($phone, $person, 2);
-        $this->scan($event, $checkedIn, $meeting->public_id, $as)->assertStatus(201);
+        $this->scan($event, $checkedIn, $as)->assertStatus(201);
         $atReader = fn (string $code): ScannedCredential => DB::transaction(fn (): ScannedCredential => $this->app->make(CredentialScan::class)->scan($code, now()->toDateTimeImmutable()));
 
         $same = $atReader($checkedIn);
@@ -424,28 +409,26 @@ final class CheckInScanTest extends AttendanceTestCase
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
         $registration = $this->registered($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach ([1, 2, 3] as $call) {
-            $this->assertNotSame(429, $this->checkIn($event, $registration, $meeting, $personal)->status());
+            $this->assertNotSame(429, $this->checkIn($event, $registration, $personal)->status());
         }
-        $this->checkIn($event, $registration, $meeting, $personal)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->checkIn($event, $registration, $personal)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 
-        $this->assertNotSame(429, $this->checkIn($event, $registration, $meeting, $as)->status(), 'The person signed in is a source of their own.');
+        $this->assertNotSame(429, $this->checkIn($event, $registration, $as)->status(), 'The person signed in is a source of their own.');
     }
 
     public function test_a_refused_scan_writes_a_log_line_of_its_own_with_its_code_and_reason(): void
     {
         $event = $this->aClass();
         $teacher = $this->teacherOf($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->scan($event, 'not a code at all', $meeting->public_id, $as)->assertStatus(422);
+        $this->scan($event, 'not a code at all', $as)->assertStatus(422);
 
         $lines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Scan refused at a check-in'));
         $this->assertCount(1, $lines);
@@ -457,14 +440,13 @@ final class CheckInScanTest extends AttendanceTestCase
     {
         $event = $this->aClass();
         $registration = $this->registered($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
         $path = '/api/v1/events/'.$event->public_id.'/checkIns';
 
-        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id, 'eventRegistrationId' => $registration->public_id, 'credential' => 'a code'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('POST', $path, ['meetingId' => $meeting->public_id, 'credential' => 'a code', 'late' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', $path, ['late' => false], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', $path, ['eventRegistrationId' => $registration->public_id, 'credential' => 'a code'], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperation('POST', $path, ['credential' => 'a code', 'late' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
     public function test_nothing_of_what_was_scanned_is_in_any_table_log_line_or_answer(): void
@@ -479,8 +461,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $person = $this->member(null);
         $this->registered($event, $person);
         $stranger = $this->member(null);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
         $pass = $this->passOf($guest);
         $phone = $this->phoneOf($person);
@@ -495,7 +476,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $responses = [];
         $statuses = [];
         foreach ([$pass, $badge, $pass, $replayed, $expired, $notRegistered, $otherClass, $unknown, $paused] as $text) {
-            $response = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $text, 'meetingId' => $meeting->public_id], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
+            $response = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $text], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
             $responses[] = (string) $response->getContent();
             $statuses[] = $response->getStatusCode().' '.($response->json('error.code') ?? '');
         }
@@ -582,17 +563,16 @@ final class CheckInScanTest extends AttendanceTestCase
     }
 
     /**
-     * Scan a code at a meeting of a class, as a caller.
+     * Scan a code at a class, as a caller.
      *
      * @param  Event  $event  The class.
      * @param  string  $code  What was scanned.
-     * @param  string  $meetingId  The meeting's id.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  array<string, mixed>  $more  Any other fields of the body.
      * @return TestResponse<Response>
      */
-    private function scan(Event $event, string $code, string $meetingId, array $as, array $more = []): TestResponse
+    private function scan(Event $event, string $code, array $as, array $more = []): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $code, 'meetingId' => $meetingId, ...$more], $as);
+        return $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $code, ...$more], $as);
     }
 }

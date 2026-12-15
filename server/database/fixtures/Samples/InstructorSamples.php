@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * admin sets it, at the real now: the next class to come is taught by the first sample member who signs
  * in, with the second beside them; a later one by the third, the first of them that somebody is signed up
  * for and that has not started where one is, so a request of theirs to move it waits for an admin and has
- * a meeting to move ({@see EventChangeRequestSamples}); and the last class that ended in the
+ * a class to move ({@see EventChangeRequestSamples}); and the last class that ended in the
  * past days by the first again, so their menu offers Teaching with a class coming and one whose attendance
  * is still to be submitted. A class that names an instructor already, besides the set's class instructor
  * who teaches each as it is published ({@see EventSamples}), is left as it is, and a person who
@@ -61,7 +61,7 @@ final readonly class InstructorSamples implements SampleChapter
 
     /**
      * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventRepository  $repository  Each class's meetings.
+     * @param  EventRepository  $repository  Whether each class is over.
      * @param  EventInstructors  $instructors  Who teaches each.
      * @param  Courses  $courses  Each class's course.
      * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
@@ -140,16 +140,15 @@ final readonly class InstructorSamples implements SampleChapter
             $teachers[] = $context->people[$number];
         }
         $today = $context->today();
-        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])));
-        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])));
+        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->repository->isOver($event)));
+        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->repository->isOver($event)));
         $made = 0;
         $named = [];
         // The later classes: those somebody is signed up for that have not started first, then the others
-        // somebody is signed up for, then the rest, each group in the order of its first meeting.
+        // somebody is signed up for, then the rest, each group in the order it starts.
         $later = array_slice($coming, 1);
         $signedUp = $this->signUps->signedUpAt(array_map(static fn (Event $event): int => $event->id, $later));
-        $meetings = $this->repository->meetingsOf($later);
-        $rank = static fn (Event $event): int => ! in_array($event->id, $signedUp, true) ? 2 : ((($meetings[$event->id] ?? [])[0] ?? null)?->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
+        $rank = static fn (Event $event): int => ! in_array($event->id, $signedUp, true) ? 2 : ($event->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
         $later = [...array_filter($later, static fn (Event $event): bool => $rank($event) === 0), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 1), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 2)];
         foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [$later, [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
             $rows = $this->name($classes, $people, $unlessTeaching, $context->people[EventSamples::CLASS_INSTRUCTOR] ?? null);
@@ -262,13 +261,12 @@ final readonly class InstructorSamples implements SampleChapter
     }
 
     /**
-     * The published classes not canceled with a meeting that starts on some days, in the order of that
-     * meeting.
+     * The published classes not canceled that start on some days, in the order they start.
      *
      * @param  SampleContext  $context  The load.
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  int  $days  How many days after it the last is.
-     * @param  bool  $comingOnly  Whether only classes with a meeting still to end are kept.
+     * @param  bool  $comingOnly  Whether only classes still to end are kept.
      * @return list<Event>
      */
     private function classes(SampleContext $context, string $from, int $days, bool $comingOnly): array

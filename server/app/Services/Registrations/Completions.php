@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Who completed a class, and what they earned (docs/design.md EVT-10, CERT-3, CERT-7): the one writer of a
  * registration's mark of completion and of its {@see EarnedCertification} rows. The mark is set on a
- * registration confirmed and checked in at a meeting, with the certifications its course grants that the
+ * registration confirmed and checked in, with the certifications its course grants that the
  * person earned, all of them where none is named, and it takes effect when attendance is submitted. A mark
  * is refused while the person does not meet every requirement of each certification the class's course
  * grants, whatever it says was earned, an empty list among them, as the grant itself
@@ -51,12 +51,12 @@ final readonly class Completions
     public const string FIELD = 'certificationIds';
 
     /**
-     * The refusal of a mark of completion of a person checked in at no meeting of the class: the one sentence,
+     * The refusal of a mark of completion of a person not checked in at the class: the one sentence,
      * which the practice class answers too (docs/design.md EVT-48).
      */
     public static function notCheckedIn(): Refusal
     {
-        return new Refusal(RefusalCode::NotCheckedIn, 'This person is not checked in at any meeting of the class. Check them in first.', 'The registration is checked in at no meeting.');
+        return new Refusal(RefusalCode::NotCheckedIn, 'This person is not checked in at the class. Check them in first.', 'The registration is not checked in.');
     }
 
     /**

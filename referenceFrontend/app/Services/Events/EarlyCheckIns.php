@@ -13,14 +13,14 @@ use Illuminate\Http\Request;
 
 /**
  * A check-in or Start class confirmed early (docs/design.md EVT-9, INS-2). The server answers one earlier
- * than the organization's minutes before the meeting `tooEarly`, with the meeting's time in its words, and
+ * than the organization's minutes before the event `tooEarly`, with the event's time in its words, and
  * takes it once it is sent again with `allowEarly`. A page that takes attendance then draws the kit's
  * confirm box with those words and one button ({@see self::box()}), which sends the same press with
  * {@see self::FIELD}; with script off the box is drawn open in the page, and its button works the same.
- * Once confirmed, the meeting is remembered for the person signed in, for the rest of this browser's
+ * Once confirmed, the event is remembered for the person signed in, for the rest of this browser's
  * session, so the next people checked in at it, the scans of a camera and Start class are sent with
- * `allowEarly` and not each asked again. It is never sent for another meeting, of the same class or
- * another, nor for another person who signs in on the same browser: each is asked.
+ * `allowEarly` and not each asked again. It is never sent for another event, nor for another person who
+ * signs in on the same browser: each is asked.
  * Where the organization refuses an early one outright, the server's plain refusal is shown as any is.
  * A scan answered `tooEarly` is answered in the scan panel's own line instead ({@see RosterActions::scan()}).
  */
@@ -29,7 +29,7 @@ final readonly class EarlyCheckIns
     /** The form field that carries the confirmation. */
     public const string FIELD = 'allowEarly';
 
-    /** Where the session keeps the meetings confirmed early, each by the person and the meeting. */
+    /** Where the session keeps the events confirmed early, each by the person and the event. */
     private const string KEY = 'earlyCheckIns';
 
     /**
@@ -43,14 +43,14 @@ final readonly class EarlyCheckIns
 
     /**
      * Whether a press is sent with `allowEarly`: the form confirms it, or the person signed in confirmed
-     * the meeting early already in this session.
+     * the event early already in this session.
      *
      * @param  Request  $request  The form.
-     * @param  string  $meetingId  The meeting.
+     * @param  string  $eventId  The event.
      */
-    public function allowed(Request $request, string $meetingId): bool
+    public function allowed(Request $request, string $eventId): bool
     {
-        return self::confirming($request) || $this->confirmed($meetingId);
+        return self::confirming($request) || $this->confirmed($eventId);
     }
 
     /**
@@ -64,27 +64,27 @@ final readonly class EarlyCheckIns
     }
 
     /**
-     * Whether the person signed in confirmed the meeting early in this session; never for nobody.
+     * Whether the person signed in confirmed the event early in this session; never for nobody.
      *
-     * @param  string  $meetingId  The meeting.
+     * @param  string  $eventId  The event.
      */
-    public function confirmed(string $meetingId): bool
+    public function confirmed(string $eventId): bool
     {
-        $key = $this->keyOf($meetingId);
+        $key = $this->keyOf($eventId);
         $kept = $this->session->get(self::KEY, []);
 
         return $key !== null && is_array($kept) && in_array($key, $kept, true);
     }
 
     /**
-     * Remember the meeting as confirmed early by the person signed in, for the rest of the session.
+     * Remember the event as confirmed early by the person signed in, for the rest of the session.
      *
-     * @param  string  $meetingId  The meeting.
+     * @param  string  $eventId  The event.
      */
-    public function remember(string $meetingId): void
+    public function remember(string $eventId): void
     {
-        $key = $this->keyOf($meetingId);
-        if ($key === null || $this->confirmed($meetingId)) {
+        $key = $this->keyOf($eventId);
+        if ($key === null || $this->confirmed($eventId)) {
             return;
         }
         $kept = $this->session->get(self::KEY, []);
@@ -92,15 +92,15 @@ final readonly class EarlyCheckIns
     }
 
     /**
-     * What a confirmation is kept under: the person signed in and the meeting; null where nobody is.
+     * What a confirmation is kept under: the person signed in and the event; null where nobody is.
      *
-     * @param  string  $meetingId  The meeting.
+     * @param  string  $eventId  The event.
      */
-    private function keyOf(string $meetingId): ?string
+    private function keyOf(string $eventId): ?string
     {
         $personId = $this->person->id();
 
-        return $personId === null ? null : $personId.'/'.$meetingId;
+        return $personId === null ? null : $personId.'/'.$eventId;
     }
 
     /**

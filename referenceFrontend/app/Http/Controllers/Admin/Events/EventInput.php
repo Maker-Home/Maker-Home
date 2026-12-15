@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ChangeEventRequest;
+use App\ApiClient\ChangeEventRequestAreas;
+use App\ApiClient\ChangeEventRequestPlace;
 use App\ApiClient\CreateEventRequest;
-use App\ApiClient\CreateEventRequestMeetings;
-use App\ApiClient\CreateEventRequestMeetingsAreas;
+use App\ApiClient\CreateEventRequestAreas;
 use App\ApiClient\CreateEventRequestPlace;
 use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventAudience;
@@ -22,16 +23,12 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RepeatEventRequest;
 use App\ApiClient\RepeatEventRequestRecurrence;
-use App\ApiClient\SetEventMeetingsRequest;
-use App\ApiClient\SetEventMeetingsRequestMeetings;
-use App\ApiClient\SetEventMeetingsRequestMeetingsAreas;
-use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\ApiClient\WaitlistMode;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Http\Controllers\Admin\Store\ListedItemsChoice;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Events\AreaRows;
 use App\Support\Admin\Events\EventWords;
-use App\Support\Admin\Events\MeetingAreaRows;
 use App\Support\Admin\Events\MonthlyRepeat;
 use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\Events\RepeatEnd;
@@ -45,8 +42,8 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The event forms' fields as the events operations take them (createEvent, changeEvent,
- * setEventMeetings, repeatEvent; docs/design.md W-39, EVT-15).
+ * The event forms' fields as the events operations take them (createEvent, changeEvent, repeatEvent;
+ * docs/design.md W-39, EVT-15).
  *
  * A field left empty is sent as no value at all, so the server fills it: from the event it starts from
  * where one is named (decision 24 of the events plan). The frontend fills nothing itself. What does not
@@ -86,11 +83,8 @@ final readonly class EventInput
     /** The field the button Book anyway sends, to save a double booking (EVT-25). */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
-    /** The field under {@see DRAWN} that lists the id of each meeting the form drew, so one removed is seen. */
-    public const string MEETING_IDS = 'meetingIds';
-
-    /** Where, under {@see DRAWN}, the form carries what each meeting's areas said as drawn, by the meeting's id (EVT-25). */
-    public const string MEETING_AREAS = 'meetingAreas';
+    /** Where, under {@see DRAWN}, the form carries what the event's areas said as drawn (EVT-25). */
+    public const string AREAS = 'areas';
 
     /**
      * The switch Use the organization's settings of When a seat frees, `1` or `0` after a hidden `0`: on, the
@@ -116,6 +110,9 @@ final readonly class EventInput
      * choice, sent after it, would be read in its place where script is off and every Save shows.
      */
     public const string SAVE_RANGE = 'saveRange';
+
+    /** The times, the areas and the place where none of them is sent. */
+    private const array NO_TIMES = ['startsAt' => Omitted::Field, 'endsAt' => Omitted::Field, 'areas' => Omitted::Field, 'place' => Omitted::Field, 'reason' => Omitted::Field, 'allowDoubleBooking' => Omitted::Field];
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
@@ -159,19 +156,20 @@ final readonly class EventInput
         $changeAllowed = null;
         $terms = $this->fits($registration) ? TermsForm::toSend($this->request, null, $faults, $general, $changeAllowed) : [];
         $place = $this->createPlace($faults);
-        $meetings = $this->firstMeeting($place?->type === EventPlaceType::Area, $faults);
-        if ($meetings instanceof Refusal) {
-            return $meetings;
+        $times = $this->createTimes($place?->type === EventPlaceType::Area, $faults);
+        if ($times instanceof Refusal) {
+            return $times;
         }
         $agreements = $general ? $this->yesOrNo('agreementsAsked', $faults) : null;
         $private = $this->yesOrNo('private', $faults);
-        if ($faults !== []) {
+        if ($faults !== [] || $times === null) {
             return self::invalidArgument($faults);
         }
         $categories = $this->values('categoryIds');
         $course = $this->text('courseId');
 
         return new CreateEventRequest(
+            startsAt: $times['startsAt'],
             title: ! $general || $this->text('title') === '' ? Omitted::Field : $this->text('title'),
             description: ! $general || $this->text('description') === '' ? Omitted::Field : $this->text('description'),
             categoryIds: ! $general || $categories === [] ? Omitted::Field : $categories,
@@ -197,7 +195,8 @@ final readonly class EventInput
             whoCanCome: $whoCanCome ?? Omitted::Field,
             fromEventId: $this->text('fromEventId') === '' ? Omitted::Field : $this->text('fromEventId'),
             place: $place ?? Omitted::Field,
-            meetings: $meetings === [] ? Omitted::Field : $meetings,
+            endsAt: $times['endsAt'],
+            areas: $times['areas'],
             allowDoubleBooking: $this->doubleBooking(),
             listingChoices: ListingChoices::toCreate($this->request, $general),
             access: $access,
@@ -209,13 +208,17 @@ final readonly class EventInput
      * The event's facts to change: each typed otherwise than the page was drawn with, and for an event of a
      * run which of its events take them, as the form's choice sent it (EVT-15). Where a run is posted is
      * set on its first event alone, so it is sent only for this event. What its registrations open, where
-     * given, goes with them and follows the same choice.
+     * given, goes with them and follows the same choice. Where the form drew its times and they, its areas
+     * or its place changed ({@see timesChanged()}), they go with them too ({@see changedTimes()}), with the
+     * reason for a move and a double booking allowed.
      *
      * @param  EventAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
-     * @return ChangeEventRequest|Refusal|null Malformed, on the field, for a choice, a number or an amount
-     *                                         that cannot be sent; null when nothing was changed.
+     * @param  bool  $withTimes  Whether the form's times and location are read: the page drew them open to the person.
+     * @return ChangeEventRequest|Refusal|null Malformed, on the field, for a choice, a number, an amount, a
+     *                                         time that cannot be sent or a place not chosen; unavailable when
+     *                                         the zone could not be read; null when nothing was changed.
      */
-    public function toChange(EventAccessInput|Omitted $access = Omitted::Field): ChangeEventRequest|Refusal|null
+    public function toChange(EventAccessInput|Omitted $access = Omitted::Field, bool $withTimes = false): ChangeEventRequest|Refusal|null
     {
         PricingLevelForm::keptSeatLimit($this->request);
         $faults = [];
@@ -238,6 +241,10 @@ final readonly class EventInput
         $prices = $ownPrices ? $this->changePrices($audience, $faults) : Omitted::Field;
         if ($prices instanceof Refusal) {
             return $prices;
+        }
+        $times = $withTimes && $this->timesChanged() ? $this->changedTimes($faults) : self::NO_TIMES;
+        if ($times instanceof Refusal) {
+            return $times;
         }
         if ($faults !== []) {
             return self::invalidArgument($faults);
@@ -268,6 +275,12 @@ final readonly class EventInput
             listingChoices: $alone ? ListingChoices::toChange($this->request, $general) : Omitted::Field,
             access: $access,
             itemIds: $general && $this->text(self::TYPE) !== self::CLASS_TYPE ? ListedItemsChoice::toSend($this->request) ?? Omitted::Field : Omitted::Field,
+            startsAt: $times['startsAt'],
+            endsAt: $times['endsAt'],
+            areas: $times['areas'],
+            place: $times['place'],
+            reason: $times['reason'],
+            allowDoubleBooking: $times['allowDoubleBooking'],
             range: $range ?? Omitted::Field,
         );
 
@@ -309,71 +322,54 @@ final readonly class EventInput
     }
 
     /**
-     * The event's meetings and place, with the reason for a move, and for an event of a run which of its
-     * events take them, as the form's choice sent it.
+     * The times, the areas and the place to send with the facts, each where it changed from what the page
+     * drew, with the reason for a move and a double booking allowed (EVT-15, EVT-25). A start typed otherwise
+     * than drawn is sent; an end typed otherwise is sent, and an end left as drawn after a start that moved,
+     * or left empty, is not, so the event keeps its length. An event in areas sends its areas where they or
+     * the place changed, and where they did not the server moves each part as far as the start moves. A
+     * place changed is sent with the one fact its type takes. A time sent back as the form showed it keeps
+     * the moment it showed.
      *
-     * A row that carries a meeting's id moves that meeting, so it keeps its row; a row with no id and
-     * no time is an empty row the form offered, and is left out; a meeting whose row was removed is not
-     * sent, so the server removes it. A time sent back as the form showed it keeps the moment it showed.
-     *
-     * @return SetEventMeetingsRequest|Refusal Malformed, on the field, for a time that cannot be read or a
-     *                                         place not chosen; unavailable when the zone could not be read.
+     * @param  array<string, string>  $faults  The fields at fault, which a time that cannot be read, a start left empty or a place not chosen joins.
+     * @return array{startsAt: \DateTimeImmutable|Omitted, endsAt: \DateTimeImmutable|Omitted, areas: list<ChangeEventRequestAreas>|Omitted, place: ChangeEventRequestPlace|Omitted, reason: string|Omitted, allowDoubleBooking: true|Omitted}|Refusal
+     *                                                                                                                                                                                                                                                 Unavailable when the zone could not be read.
      */
-    public function toMeetings(): SetEventMeetingsRequest|Refusal
+    private function changedTimes(array &$faults): array|Refusal
     {
-        $faults = [];
-        $meetings = [];
-        $type = $this->choice('place.type', EventPlaceType::class, $faults);
-        $rows = $this->request->input('meetings');
-        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
-            if (! is_array($row)) {
-                continue;
+        $starts = $this->time->fromFieldKeeping($this->text('startsAt'), 'startsAt', $this->text('shownStartsAt'));
+        $ends = $this->text('endsAt') === '' ? null : $this->time->fromFieldKeeping($this->text('endsAt'), 'endsAt', $this->text('shownEndsAt'));
+        foreach ([$starts, $ends] as $read) {
+            if ($read instanceof ShownRefusal && $read->knownCode() === RefusalCode::Unavailable) {
+                return self::refusal($read);
             }
-            $field = 'meetings.'.$index;
-            // A meeting's areas are sent for an event in areas alone (EVT-25).
-            $areas = $type === EventPlaceType::Area
-                ? MeetingAreaRows::read($row['areas'] ?? null, $field.'.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): SetEventMeetingsRequestMeetingsAreas => new SetEventMeetingsRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults)
-                : [];
-            if ($areas instanceof ShownRefusal) {
-                return self::refusal($areas);
-            }
-            $id = self::cell($row, 'id');
-            if ($id === '' && self::cell($row, 'startsAt') === '' && self::cell($row, 'endsAt') === '') {
-                continue;
-            }
-            $starts = $this->time->fromFieldKeeping(self::cell($row, 'startsAt'), $field.'.startsAt', self::cell($row, 'shownStartsAt'));
-            $ends = $this->time->fromFieldKeeping(self::cell($row, 'endsAt'), $field.'.endsAt', self::cell($row, 'shownEndsAt'));
-            foreach ([$starts, $ends] as $read) {
-                if ($read instanceof ShownRefusal && $read->knownCode() === RefusalCode::Unavailable) {
-                    return self::refusal($read);
-                }
-                if ($read instanceof ShownRefusal) {
-                    $faults = [...$faults, ...$read->fields];
-                }
-            }
-            if ($starts === null) {
-                $faults[$field.'.startsAt'] = $id === '' ? 'Give when it starts.' : 'Give when it starts, or remove the meeting.';
-            }
-            if ($starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal) {
-                $meetings[] = new SetEventMeetingsRequestMeetings($starts, $ends ?? Omitted::Field, areas: $type === EventPlaceType::Area ? $areas : Omitted::Field, id: $id === '' ? Omitted::Field : $id);
+            if ($read instanceof ShownRefusal) {
+                $faults = [...$faults, ...$read->fields];
             }
         }
+        if ($starts === null) {
+            $faults['startsAt'] = 'Give when it starts.';
+        }
+        $type = $this->choice('place.type', EventPlaceType::class, $faults);
         if ($type === null && ! isset($faults['place.type'])) {
             $faults['place.type'] = 'Choose where it is.';
         }
-        $range = $this->choice(self::RANGE, EventRange::class, $faults);
-        if ($faults !== [] || $type === null) {
-            return self::invalidArgument($faults);
+        $placeChanged = $this->placeChanged();
+        $areas = $type === EventPlaceType::Area && ($placeChanged || $this->areasChanged())
+            ? AreaRows::read($this->request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): ChangeEventRequestAreas => new ChangeEventRequestAreas($areaId, $startsAt, $endsAt), $faults)
+            : Omitted::Field;
+        if ($areas instanceof ShownRefusal) {
+            return self::refusal($areas);
         }
         $reason = $this->text('reason');
 
-        return new SetEventMeetingsRequest(
-            $meetings,
-            new SetEventMeetingsRequestPlace($type, ...$this->getPlaceDetails($type)),
-            $reason === '' ? Omitted::Field : $reason,
-            $this->doubleBooking(),
-            $range ?? Omitted::Field,
-        );
+        return [
+            'startsAt' => $starts instanceof \DateTimeImmutable && $this->timeChanged('startsAt') ? $starts : Omitted::Field,
+            'endsAt' => $ends instanceof \DateTimeImmutable && $this->timeChanged('endsAt') ? $ends : Omitted::Field,
+            'areas' => $areas,
+            'place' => $type !== null && $placeChanged ? new ChangeEventRequestPlace($type, ...$this->getPlaceDetails($type)) : Omitted::Field,
+            'reason' => $reason === '' ? Omitted::Field : $reason,
+            'allowDoubleBooking' => $this->doubleBooking(),
+        ];
     }
 
     /**
@@ -393,16 +389,16 @@ final readonly class EventInput
     /**
      * The repeats to make, as a recurrence in the calendar standard's terms, from the Repeat of an event
      * form as the usual calendars draw it: one of the listed choices ({@see RepeatPreset}), each a rule
-     * worked out from the first meeting, or a custom one: how often and every so many of them, for weeks
-     * the weekdays pressed, the first meeting's own always among them, and for months the first
-     * meeting's day of the month, its numbered weekday or the last such weekday; then when it ends,
-     * never, on a day, or after a number of occurrences, this event counted. The first meeting's day is
+     * worked out from its start, or a custom one: how often and every so many of them, for weeks the
+     * weekdays pressed, its start's own always among them, and for months its start's day of the month,
+     * its numbered weekday or the last such weekday; then when it ends, never, on a day, or after a number
+     * of occurrences, this event counted. Its start's day is
      * read where the organization is. Asked only where a rule is chosen ({@see repeats()}).
      *
-     * @param  ?\DateTimeInterface  $firstStart  The first meeting's start as the form sends it ({@see firstStart()}); null for none.
+     * @param  ?\DateTimeInterface  $firstStart  Its start as the form sends it ({@see start()}); null for none.
      * @return RepeatEventRequest|Refusal Malformed, on the field, for a choice not made, a number that is
      *                                    not a whole number, a day that is not a day, a rule for an event
-     *                                    with no start, and a monthly choice the first meeting's day
+     *                                    with no start, and a monthly choice its start's day
      *                                    cannot take; everything else is the server's to judge.
      */
     public function toRepeat(?\DateTimeInterface $firstStart): RepeatEventRequest|Refusal
@@ -473,76 +469,67 @@ final readonly class EventInput
     }
 
     /**
-     * The first meeting's start as the form sends it: the earliest start typed in a row, read where the organization is; a row whose start cannot be read is passed over, since the
-     * times are judged on their own fields.
+     * The event's start as the form sends it, read where the organization is; a start that cannot be read
+     * counts as none, since it is judged on its own field.
      *
-     * @return ?\DateTimeImmutable Null where no row gives a start.
+     * @return ?\DateTimeImmutable Null where no start is given.
      */
-    public function firstStart(): ?\DateTimeImmutable
+    public function start(): ?\DateTimeImmutable
     {
-        $first = null;
-        $rows = $this->request->input('meetings');
-        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $starts = $this->time->fromFieldKeeping(self::cell($row, 'startsAt'), 'meetings.'.$index.'.startsAt', self::cell($row, 'shownStartsAt'));
-            if ($starts instanceof \DateTimeImmutable && ($first === null || $starts < $first)) {
-                $first = $starts;
-            }
-        }
+        $starts = $this->time->fromFieldKeeping($this->text('startsAt'), 'startsAt', $this->text('shownStartsAt'));
 
-        return $first;
+        return $starts instanceof \DateTimeImmutable ? $starts : null;
     }
 
     /**
-     * Whether the page's Save changes the event's times or its place: a row added, a meeting the form drew
-     * (its id under {@see DRAWN}) whose row was removed, a time sent
-     * that is not the moment the row was drawn with, a meeting's areas not as drawn (under
-     * {@see MEETING_AREAS}), or a place whose type, or the one fact that type takes, is not as drawn, under {@see DRAWN}: a fact typed under another type than the one chosen is not sent,
-     * so it changes nothing. Where it changes neither, the form sends no times, so a repeat added moves nothing
-     * and tells nobody (docs/design.md EVT-15). A time that cannot be read counts as changed, so it is
-     * judged on its field.
+     * Whether the page's Save changes the event's times, its areas or its place: a time sent that is not the
+     * moment it was drawn with ({@see timeChanged()}), its areas not as drawn ({@see areasChanged()}), or a
+     * place whose type, or the one fact that type takes, is not as drawn ({@see placeChanged()}). Where it
+     * changes none, the form sends no times, so a repeat added moves nothing and tells nobody
+     * (docs/design.md EVT-15).
      */
-    public function meetingsChanged(): bool
+    public function timesChanged(): bool
     {
-        $rows = $this->request->input('meetings');
-        $drawn = $this->request->input(self::DRAWN.'.'.self::MEETING_IDS);
-        $sentIds = [];
-        foreach (is_array($rows) ? $rows : [] as $row) {
-            if (is_array($row)) {
-                $sentIds[] = self::cell($row, 'id');
-            }
+        return $this->timeChanged('startsAt') || $this->timeChanged('endsAt')
+            || ($this->text('place.type') === EventPlaceType::Area->value && $this->areasChanged())
+            || $this->placeChanged();
+    }
+
+    /**
+     * Whether a time is sent otherwise than the moment it was drawn with, which the form carries as
+     * `shownStartsAt` or `shownEndsAt`. A time that cannot be read counts as changed, so it is judged on its
+     * field; an end left empty is no change, since the event keeps its length.
+     *
+     * @param  'startsAt'|'endsAt'  $field  The time.
+     */
+    private function timeChanged(string $field): bool
+    {
+        $typed = $this->text($field);
+        if ($field === 'endsAt' && $typed === '') {
+            return false;
         }
-        foreach (is_array($drawn) ? $drawn : [] as $drawnId) {
-            if (is_string($drawnId) && ! in_array($drawnId, $sentIds, true)) {
-                return true;
-            }
-        }
-        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $id = self::cell($row, 'id');
-            if ($id === '' && (self::cell($row, 'startsAt') !== '' || self::cell($row, 'endsAt') !== '')) {
-                return true;
-            }
-            if ($id === '') {
-                continue;
-            }
-            $drawnAreas = $this->request->input(self::DRAWN.'.'.self::MEETING_AREAS.'.'.$id);
-            if ($this->text('place.type') === EventPlaceType::Area->value && MeetingAreaRows::signature($row['areas'] ?? null) !== (is_string($drawnAreas) ? $drawnAreas : '')) {
-                return true;
-            }
-            foreach (['startsAt' => 'shownStartsAt', 'endsAt' => 'shownEndsAt'] as $cell => $shownCell) {
-                $shown = self::cell($row, $shownCell);
-                $read = $this->time->fromFieldKeeping(self::cell($row, $cell), 'meetings.'.$index.'.'.$cell, $shown);
-                $drawn = $shown === '' ? false : \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $shown);
-                if (! $read instanceof \DateTimeImmutable || ! $drawn instanceof \DateTimeImmutable || $read->getTimestamp() !== $drawn->getTimestamp()) {
-                    return true;
-                }
-            }
-        }
+        $shown = $this->text('shown'.ucfirst($field));
+        $read = $this->time->fromFieldKeeping($typed, $field, $shown);
+        $drawn = $shown === '' ? false : \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $shown);
+
+        return ! $read instanceof \DateTimeImmutable || ! $drawn instanceof \DateTimeImmutable || $read->getTimestamp() !== $drawn->getTimestamp();
+    }
+
+    /**
+     * Whether the rows of the areas say otherwise than they did as drawn, which the form carries under
+     * {@see DRAWN} as {@see AREAS} (EVT-25).
+     */
+    private function areasChanged(): bool
+    {
+        return AreaRows::signature($this->request->input('areas')) !== $this->text(self::DRAWN.'.'.self::AREAS);
+    }
+
+    /**
+     * Whether the place's type, or the one fact that type takes, is not as drawn, under {@see DRAWN}: a fact
+     * typed under another type than the one chosen is not sent, so it changes nothing.
+     */
+    private function placeChanged(): bool
+    {
         $detail = match ($this->text('place.type')) {
             EventPlaceType::Online->value => 'place.onlineLink',
             EventPlaceType::Elsewhere->value => 'place.words',
@@ -639,14 +626,14 @@ final readonly class EventInput
     }
 
     /**
-     * The days a custom repeat sends: for weeks the weekdays pressed with the first meeting's own, Monday
-     * first; for months the first meeting's day of the month, its numbered weekday or the last such
+     * The days a custom repeat sends: for weeks the weekdays pressed with its start's own, Monday
+     * first; for months its start's day of the month, its numbered weekday or the last such
      * weekday, as chosen.
      *
      * @param  RecurrenceFrequency  $frequency  How often.
      * @param  ?MonthlyRepeat  $monthly  How a monthly one falls; null for another.
      * @param  list<string>  $ticked  The weekdays pressed.
-     * @param  ?RepeatStart  $start  The first meeting's day; null where the rule needs none.
+     * @param  ?RepeatStart  $start  Its start's day; null where the rule needs none.
      * @return array{byDay: list<string>|Omitted, byMonthDay: list<int>|Omitted}|Refusal Malformed, on the
      *                                                                                   monthly choice, for one
      *                                                                                   the day cannot take.
@@ -674,24 +661,26 @@ final readonly class EventInput
     }
 
     /**
-     * The first meeting of a new event, where a start was typed, with its areas for an event in areas
-     * (EVT-25).
+     * The start, the end and the areas of a new event, the areas for an event in areas (EVT-25). An end left
+     * empty is left out, so a class takes its course's length and a duplicate its event's.
      *
-     * @param  bool  $inAreas  Whether the event is in areas, whose meeting names them.
-     * @param  array<string, string>  $faults  The fields at fault.
-     * @return list<CreateEventRequestMeetings>|Refusal Empty where no time was typed; unavailable when the
-     *                                                  zone could not be read.
+     * @param  bool  $inAreas  Whether the event is in areas, which it books.
+     * @param  array<string, string>  $faults  The fields at fault, which a start left empty joins.
+     * @return array{startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable|Omitted, areas: list<CreateEventRequestAreas>|Omitted}|Refusal|null
+     *                                                                                                                                            Null where a time is at fault;
+     *                                                                                                                                            unavailable when the zone
+     *                                                                                                                                            could not be read.
      */
-    private function firstMeeting(bool $inAreas, array &$faults): array|Refusal
+    private function createTimes(bool $inAreas, array &$faults): array|Refusal|null
     {
         $areas = $inAreas
-            ? MeetingAreaRows::read($this->request->input('meetings.0.areas'), 'meetings.0.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): CreateEventRequestMeetingsAreas => new CreateEventRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults)
+            ? AreaRows::read($this->request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): CreateEventRequestAreas => new CreateEventRequestAreas($areaId, $startsAt, $endsAt), $faults)
             : [];
         if ($areas instanceof ShownRefusal) {
             return self::refusal($areas);
         }
-        $starts = $this->time->fromField($this->text('meetings.0.startsAt'), 'meetings.0.startsAt');
-        $ends = $this->time->fromField($this->text('meetings.0.endsAt'), 'meetings.0.endsAt');
+        $starts = $this->time->fromField($this->text('startsAt'), 'startsAt');
+        $ends = $this->time->fromField($this->text('endsAt'), 'endsAt');
         foreach ([$starts, $ends] as $read) {
             if ($read instanceof ShownRefusal && $read->knownCode() === RefusalCode::Unavailable) {
                 return self::refusal($read);
@@ -700,13 +689,13 @@ final readonly class EventInput
                 $faults = [...$faults, ...$read->fields];
             }
         }
-        if ($starts === null && $ends instanceof \DateTimeImmutable) {
-            $faults['meetings.0.startsAt'] = 'Give when it starts, or leave both empty.';
+        if ($starts === null) {
+            $faults['startsAt'] = 'Give when it starts.';
         }
 
         return $starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal
-            ? [new CreateEventRequestMeetings($starts, $ends ?? Omitted::Field, $inAreas ? $areas : Omitted::Field)]
-            : [];
+            ? ['startsAt' => $starts, 'endsAt' => $ends ?? Omitted::Field, 'areas' => $inAreas ? $areas : Omitted::Field]
+            : null;
     }
 
     /**
@@ -723,7 +712,7 @@ final readonly class EventInput
 
     /**
      * The one fact of a place that its type takes: the link or the words, as typed; none for an event in
-     * areas, whose meetings name them.
+     * areas, which it books by name.
      *
      * @param  EventPlaceType  $type  The type chosen.
      * @return array{onlineLink: string|Omitted, words: string|Omitted}
@@ -901,19 +890,6 @@ final readonly class EventInput
     private function text(string $field): string
     {
         $value = $this->request->input($field);
-
-        return is_string($value) ? $value : '';
-    }
-
-    /**
-     * One cell of a row of the meetings the page sends, as text.
-     *
-     * @param  array<array-key, mixed>  $row  The row as sent.
-     * @param  string  $cell  The cell's name.
-     */
-    private static function cell(array $row, string $cell): string
-    {
-        $value = $row[$cell] ?? null;
 
         return is_string($value) ? $value : '';
     }

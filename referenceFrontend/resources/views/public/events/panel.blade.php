@@ -26,10 +26,10 @@
     of the page (ShowEvent::ABOUT), always drawn, which the member's presses on the waiting list redraw with
     their side: when, where, how long, the prices, who can come, who teaches it, each instructor on a line
     with the photo they gave beside their name (public/events/instructorsFact.blade.php), the seats and the
-    materials fee; under them, where a meeting names more than one area or one for a part of it, a line for
-    each meeting saying its areas and their times (EVT-25), the certifications a class requires before
+    materials fee; under them, where the event books more than one area or one for a part of it, a line
+    saying its areas and their times (EVT-25), the certifications a class requires before
     registering, "Requires:" and their names, and those completing it grants, "Grants:" and their names, the
-    line that names each meeting's day for an event of several, what the event asks in the server's words,
+    what the event asks in the server's words,
     and what its waiting list is to the caller (how a seat that opens is given out, to a person waiting, or
     until when a seat open is for the waiting list alone, to anyone else). Then a move or a canceling as one
     sentence, the description, drawn as a document's text is (<x-feature::documents.version-body>), at reading width, the note for this one event where it has one,
@@ -100,22 +100,16 @@
                     @endforeach
                 </x-facts>
             @endif
-            @if (\App\Support\Admin\Events\EventWords::areasByMeeting($event->meetings))
-                @inject('meetingTime', 'App\Services\Admin\OrganizationTime')
-                <ul class="list-unstyled mh-event-page__line" data-testid="eventMeetingAreas">
-                    @foreach ($event->meetings as $meeting)
-                        <li>{{ \App\Support\Admin\Events\EventWords::meetingAreas($meeting, $meetingTime->zone()) }}</li>
-                    @endforeach
-                </ul>
+            @inject('areasTime', 'App\Services\Admin\OrganizationTime')
+            @php($areasLine = \App\Http\Controllers\Public\Events\EventPanel::areas($event, $areasTime->zone()))
+            @if ($areasLine !== null)
+                <p class="mh-event-page__line" data-testid="eventAreas">{{ $areasLine }}</p>
             @endif
             @if (($event->requiredCertifications ?? []) !== [])
                 <p class="mh-event-page__line" data-testid="eventRequires">Requires: {{ implode(', ', array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->name, $event->requiredCertifications)) }}.</p>
             @endif
             @if (($event->grantedCertifications ?? []) !== [])
                 <p class="mh-event-page__line" data-testid="eventGrants">Grants: {{ implode(', ', array_map(static fn (\App\ApiClient\Reference $certification): string => $certification->name, $event->grantedCertifications)) }}.</p>
-            @endif
-            @if ($panel->meetingDays !== null)
-                <p class="mh-event-page__line" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
             @endif
             @if ($panel->asks !== null)
                 <p class="mh-event-page__line" data-testid="eventAsks">{{ $panel->asks }}</p>

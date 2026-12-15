@@ -35,9 +35,6 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     /** A course. */
     protected const string COURSE = 'CourseCourseCourseCo01';
 
-    /** A meeting of the event. */
-    protected const string MEETING = 'MeetingMeetingMeetin01';
-
     /** The event's version tag as {@see managed()} answers it, which its forms carry. */
     protected const string EVENT_TAG = '"r651ecfa386656a77dbb83b11590b8f72"';
 
@@ -163,7 +160,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
 
     /**
      * An event as readEvent answers an admin who reads every event: by default a draft class for everyone
-     * of a course, in an area, with one meeting two days from now, where people register here, with both
+     * of a course, in an area, two days from now, where people register here, with both
      * prices, and the facts that manage it.
      *
      * @param  array<string, mixed>  $managed  The facts that manage it to put in place of the defaults.
@@ -178,7 +175,6 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'state' => 'draft',
             'private' => ($managed['state'] ?? null) === 'private',
             'onlineLink' => null,
-            'lengthSeconds' => 7200,
             'recordedAt' => null,
             'createdAt' => self::at('-1 day'),
             'publishedAt' => null,
@@ -194,8 +190,9 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
 
     /**
      * The event's one Edit as the browser sends it with nothing changed, for a class as {@see managed()}
-     * answers it: its facts as drawn, each meeting's row as drawn, its place in Area one, and beside them
-     * the values they were drawn with, the event's tag and the idempotency key its repeat is sent with.
+     * answers it: its facts as drawn, its start and end as drawn with its areas, its place in Area one, and
+     * beside them the values they were drawn with, the event's tag and the idempotency key its repeat is
+     * sent with.
      *
      * @param  array<string, mixed>  $event  The event as readEvent answered it.
      * @return array<string, mixed>
@@ -204,31 +201,44 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     {
         $details = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
             'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
-        $rows = [];
-        $ids = [];
-        $signatures = [];
-        foreach ($event['meetings'] as $meeting) {
-            $areas = array_map(static fn (array $area): array => ['areaId' => $area['area']['id'], 'startsAt' => $area['startsAt'] === null ? '' : self::typed($area['startsAt']), 'endsAt' => $area['endsAt'] === null ? '' : self::typed($area['endsAt'])], $meeting['areas'] ?? []);
-            $rows[] = ['id' => $meeting['id'], 'etag' => '"re96c2db34cd09470fc9ec11307ebb444"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt'], 'areas' => $areas];
-            $ids[] = $meeting['id'];
-            $signatures[$meeting['id']] = implode(';', array_map(static fn (array $area): string => $area['areaId'].'|'.$area['startsAt'].'|'.$area['endsAt'], $areas));
-        }
+        $areas = array_map(static fn (array $area): array => ['areaId' => $area['area']['id'], 'startsAt' => $area['startsAt'] === null ? '' : self::typed($area['startsAt']), 'endsAt' => $area['endsAt'] === null ? '' : self::typed($area['endsAt'])], $event['areas'] ?? []);
+        $signature = implode(';', array_map(static fn (array $area): string => $area['areaId'].'|'.$area['startsAt'].'|'.$area['endsAt'], $areas));
         $place = ['type' => 'area', 'onlineLink' => '', 'words' => ''];
 
         return [...$details, 'categoryIds' => [self::CATEGORY], 'type' => 'class', 'etag' => $event['etag'], 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
-            'meetings' => $rows, 'place' => $place, 'drawn' => [...$details, 'place' => $place, 'meetingIds' => $ids, 'meetingAreas' => $signatures]];
+            'startsAt' => self::typed($event['startsAt']), 'endsAt' => self::typed($event['endsAt']), 'shownStartsAt' => $event['startsAt'], 'shownEndsAt' => $event['endsAt'],
+            'areas' => $areas, 'place' => $place, 'drawn' => [...$details, 'place' => $place, 'areas' => $signature]];
     }
 
     /**
-     * The calendar part's one meeting, started an hour ago, so attendance can be submitted now.
-     *
-     * @return array{meetings: list<array<string, string>>}
+     * A new event's start as the API is sent it: three days from now at 18:00 in UTC, a whole minute, so the
+     * time typed reads back to the same moment.
      */
-    public static function startedMeeting(): array
+    protected static function newStart(): string
+    {
+        return CarbonImmutable::now('UTC')->modify('+3 days')->setTime(18, 0)->format('Y-m-d\TH:i:s\Z');
+    }
+
+    /**
+     * A new event's Starts as its form sends it ({@see newStart()}), typed where the organization is.
+     *
+     * @return array{startsAt: string}
+     */
+    protected static function startTyped(): array
+    {
+        return ['startsAt' => self::typed(self::newStart())];
+    }
+
+    /**
+     * The calendar part's times, started an hour ago, so attendance can be submitted now.
+     *
+     * @return array{startsAt: string, endsAt: string, startsOn: string}
+     */
+    public static function started(): array
     {
         $starts = self::at('-1 hour');
 
-        return ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => self::at('+1 hour'), 'day' => substr($starts, 0, 10)]]];
+        return ['startsAt' => $starts, 'endsAt' => self::at('+1 hour'), 'startsOn' => substr($starts, 0, 10)];
     }
 
     /**
@@ -252,7 +262,10 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'categories' => [['id' => self::CATEGORY, 'etag' => '"rf023864607d53f00340f6bac6272fba5"', 'name' => 'Sample category']],
             'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => self::AREA, 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3b"', 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $ends, 'day' => substr($starts, 0, 10), 'areas' => [self::wholeMeetingIn()]]],
+            'startsAt' => $starts,
+            'endsAt' => $ends,
+            'startsOn' => substr($starts, 0, 10),
+            'areas' => [self::wholeAreaIn()],
             'registration' => 'here',
             'seats' => ['limit' => 6, 'left' => 6, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null),
@@ -270,11 +283,11 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
-     * A meeting's one area, Area one, held for the whole meeting, as the event's whole answer gives it (EVT-25).
+     * The event's one area, Area one, held for the whole event, as the event's whole answer gives it (EVT-25).
      *
      * @return array{area: array{id: string, etag: string, name: string}, startsAt: null, endsAt: null}
      */
-    public static function wholeMeetingIn(): array
+    public static function wholeAreaIn(): array
     {
         return ['area' => ['id' => self::AREA, 'etag' => '"r37ab5827fbdb4e7a55fa4aff249edb3b"', 'name' => 'Area one'], 'startsAt' => null, 'endsAt' => null];
     }

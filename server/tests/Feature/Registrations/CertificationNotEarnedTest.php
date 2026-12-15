@@ -16,10 +16,10 @@ use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
@@ -31,7 +31,7 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
  * earlier class's attendance is submitted without the person's completion, the notice is pushed, and where
  * the later registration is due to be canceled at once, as with no class to take first, it is a task of the
  * list of certifications not earned from that moment until the system cancels it (the window and the
- * system's cancel are PrerequisiteWindowTest's); so is one whose class's first meeting starts with the
+ * system's cancel are PrerequisiteWindowTest's); so is one whose class starts with the
  * certification not held. It leaves when the certification is
  * granted or the registration is canceled. A registration confirmed after its earlier seat went is an item
  * at once, as is one whose earlier class is canceled or moved past it, and each stands. A class that has
@@ -67,7 +67,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
     public function test_a_later_class_that_starts_without_the_certification_held_is_an_item_until_its_registration_is_canceled(): void
     {
         [, , $later, $member, $resting] = $this->resting();
-        $first = $this->app->make(EventRepository::class)->meetingsOf([$later])[$later->id][0];
+        $first = $later;
 
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
 
@@ -85,7 +85,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $later = $this->classOf($this->course(requires: $safety), 10);
         $member = $this->member();
         $registration = $this->registrations->byAdmin($later, $member, $this->people->withSignIn());
-        $first = $this->app->make(EventRepository::class)->meetingsOf([$later])[$later->id][0];
+        $first = $later;
 
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
 
@@ -100,7 +100,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $seat = $this->registrationOf($earlier, $member);
         $book = $this->app->make(EventRepository::class);
         $days = $this->app->make(MembershipDays::class);
-        $ends = $book->meetingsOf([$earlier])[$earlier->id][0]->ends_at;
+        $ends = $earlier->ends_at;
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$resting->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $book->rulesOf($earlier)->title], 'endsOn' => $days->dayOf($ends)]]])
@@ -149,9 +149,8 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
             if ($what === 'canceled') {
                 $this->assertInstanceOf(Event::class, $book->cancel($earlier, 'The instructor is away.'));
             } else {
-                $meeting = $book->meetingsOf([$earlier])[$earlier->id][0];
                 $start = $this->at(12);
-                $this->assertInstanceOf(Event::class, $book->schedule($earlier, new EventSchedule([new MeetingInput($meeting->public_id, $start, $start->modify('+2 hours'), [new MeetingAreaInput($this->ground->area()->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.'), true));
+                $this->assertInstanceOf(Event::class, $book->schedule($earlier, EventSchedule::whole(new EventTimesInput($start, $start->modify('+2 hours'), [new BookedAreaInput($this->ground->area()->id)]), new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.'), true));
             }
 
             $this->assertNotNull($this->item($resting), $what);
@@ -170,7 +169,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
         $resting = $this->registrationOf($later, $member);
         $this->submit($earlier, [$seat]);
-        $first = $this->app->make(EventRepository::class)->meetingsOf([$later])[$later->id][0];
+        $first = $later;
 
         $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
         $this->assertNull($this->item($resting), 'It was held when the class started.');

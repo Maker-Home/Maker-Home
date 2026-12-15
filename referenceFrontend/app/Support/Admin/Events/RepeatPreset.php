@@ -12,7 +12,7 @@ use App\ApiClient\RepeatEventRequestRecurrence;
  * The choices of the event forms' "Repeat" (docs/design.md EVT-15), the usual calendars' list after "Does
  * not repeat": weekly on the event's weekday, daily, every weekday, monthly on its numbered weekday, on the
  * last such weekday or on its day of the month, annually, or a custom rule the form's other fields give.
- * Each but custom is a rule of its own, worked out from the event's first meeting ({@see RepeatStart}).
+ * Each but custom is a rule of its own, worked out from the event's start ({@see RepeatStart}).
  * Every choice is drawn in this order, and those that do not fit the start are hidden ({@see fit()}).
  */
 enum RepeatPreset: string
@@ -45,7 +45,7 @@ enum RepeatPreset: string
      * The choice's words for a start, as the usual calendars say it ("Weekly on Saturday", "Monthly on
      * the second Tuesday"); with no start known, how often alone ("Weekly", "Monthly", "Annually").
      *
-     * @param  ?RepeatStart  $start  The first meeting's day; null where none is known.
+     * @param  ?RepeatStart  $start  The event's day; null where none is known.
      */
     public function words(?RepeatStart $start): string
     {
@@ -116,7 +116,7 @@ enum RepeatPreset: string
      * The weekdays the choice sends, as the standard writes them: the event's weekday, Monday to Friday,
      * or its numbered or last weekday; left out for the others.
      *
-     * @param  ?RepeatStart  $start  The first meeting's day; null leaves out what it would give.
+     * @param  ?RepeatStart  $start  The event's day; null leaves out what it would give.
      * @return list<string>|Omitted
      */
     public function byDay(?RepeatStart $start): array|Omitted
@@ -139,7 +139,7 @@ enum RepeatPreset: string
      * The day of the month the choice sends, the event's own for monthly on its day; left out for the
      * others.
      *
-     * @param  ?RepeatStart  $start  The first meeting's day; null leaves it out.
+     * @param  ?RepeatStart  $start  The event's day; null leaves it out.
      * @return list<int>|Omitted
      */
     public function byMonthDay(?RepeatStart $start): array|Omitted

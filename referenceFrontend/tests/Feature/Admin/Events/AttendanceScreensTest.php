@@ -17,8 +17,8 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10), with the client faked:
- * the roster page for an admin who may take it; each mark's call and where it comes back to; the choice
- * of meeting; Submit attendance; after submission, with and without the right to manage events; a refusal
+ * the roster page for an admin who may take it; each mark's call and where it comes back to; Submit
+ * attendance; after submission, with and without the right to manage events; a refusal
  * shown; the link and the words on the event's page, and none for an admin who may not take attendance;
  * and the words of attendance in the list of registrations. Then the guests and the ID check step: each
  * state of the row and the counts with the guests apart, the person's sheet that More opens with the
@@ -37,10 +37,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
      */
     private static function readable(bool $mayTake = true, ?string $submittedAt = null, array $fields = [], string $state = 'published'): array
     {
-        $event = self::calendarEvent(['registeredCount' => 3, ...$fields]);
-        foreach ($event['meetings'] as $at => $meeting) {
-            $event['meetings'][$at] = [...$meeting, 'checkedInCount' => 1, 'noShowCount' => 0];
-        }
+        $event = self::calendarEvent(['registeredCount' => 3, 'checkedInCount' => 1, 'noShowCount' => 0, ...$fields]);
         if ($submittedAt !== null) {
             $event['attendanceSubmittedAt'] = $submittedAt;
         }
@@ -62,12 +59,12 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT,
-            'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
+            'guestCount' => 0, 'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$fields,
         ];
     }
 
     /**
-     * A check-in as the roster's meeting lists it.
+     * A check-in as the roster lists it.
      *
      * @param  string  $registrationWord  Its registration's word.
      * @param  string  $name  The person's name.
@@ -80,17 +77,17 @@ final class AttendanceScreensTest extends EventsScreenTestCase
 
         return [
             'id' => A::id($registrationWord.'C'),
-            'etag' => '"r3c6a5f37917fbe10b51945428b92a9ee"', 'meetingId' => self::MEETING, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'etag' => '"rd2f40e3af3783b61e10ef7cb101a37bf"', 'name' => $name],
+            'etag' => '"r3c6a5f37917fbe10b51945428b92a9ee"', 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'etag' => '"rd2f40e3af3783b61e10ef7cb101a37bf"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 
     /**
-     * Script the roster: the event, its registrations and its check-ins at the meeting.
+     * Script the roster: the event, its registrations and its check-ins.
      *
      * @param  array<string, mixed>  $event  The event, as readEvent answers it.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
-     * @param  list<array<string, mixed>>  $checkIns  Its check-ins at the meeting.
+     * @param  list<array<string, mixed>>  $checkIns  Its check-ins.
      */
     private function scriptRoster(array $event, array $registrants, array $checkIns = []): void
     {
@@ -116,11 +113,11 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The roster's address at the event's meeting.
+     * The roster's address.
      */
     private static function roster(): string
     {
-        return 'http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.self::MEETING;
+        return 'http://localhost/admin/events/'.self::EVENT.'/attendance';
     }
 
     /**
@@ -136,9 +133,9 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_take_attendance_sees_the_facts_and_the_roster_with_its_controls(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [
+        $this->scriptRoster(self::readable(true, null, self::started()), [
             self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'photoUrl' => ContractAnswers::PHOTO_URL]),
-            self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [self::MEETING]]),
+            self::registrant('bob', 'Bob Absent', ['noShow' => true]),
             self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
         ], [self::checkIn('amy', 'Amy Arrived', ['late' => true])]);
 
@@ -160,7 +157,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_the_box_that_confirms_submit_attendance_says_where_a_walk_in_is_still_paying(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
+        $this->scriptRoster(self::readable(true, null, self::started()), [self::registrant('amy', 'Amy Arrived')]);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes', 200, A::list([[
             'id' => A::id('code'),
             'etag' => '"rc2c27e4185254871332ad297ae966443"', 'eventId' => self::EVENT, 'createdAt' => self::at('-5 minutes'), 'expiresAt' => self::at('+5 minutes'),
@@ -174,17 +171,17 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Submit attendance', '0 checked in, 0 completed, 1 did not come.', 'A person is still paying.']);
     }
 
-    public function test_each_mark_calls_its_one_operation_and_comes_back_to_the_roster_at_the_meeting(): void
+    public function test_each_mark_calls_its_one_operation_and_comes_back_to_the_roster(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit);
         $registrant = self::registrant('amy', 'Amy Arrived');
         $checkIn = self::checkIn('amy', 'Amy Arrived');
         $marks = [
-            ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.self::EVENT.'/checkIns', 201, $checkIn, ['meetingId' => self::MEETING, 'eventRegistrationId' => A::id('amy')]],
+            ['POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], 'POST', '/api/v1/events/'.self::EVENT.'/checkIns', 201, $checkIn, ['eventRegistrationId' => A::id('amy')]],
             ['PATCH', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG, 'late' => '1'], 'PATCH', '/api/v1/eventCheckIns/'.A::id('amyC'), 200, $checkIn, ['late' => true]],
             ['DELETE', self::person('amy').'/checkIns/'.A::id('amyC'), ['etag' => self::ROW_TAG], 'DELETE', '/api/v1/eventCheckIns/'.A::id('amyC'), 204, null, null],
-            ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
-            ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShows/'.self::MEETING, 200, $registrant, null],
+            ['PUT', self::person('amy').'/noShow', [], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/noShow', 200, $registrant, null],
+            ['DELETE', self::person('amy').'/noShow', [], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/noShow', 200, $registrant, null],
             ['PUT', self::person('amy').'/completion', ['etag' => ''], 'PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, ['status' => 'completed']],
             ['DELETE', self::person('amy').'/completion', ['etag' => ''], 'DELETE', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 200, $registrant, null],
         ];
@@ -199,7 +196,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/checkIns')[0]['headers']['Idempotency-Key'] ?? null);
     }
 
-    public function test_a_check_in_on_the_admins_roster_acts_in_place_by_the_rosters_parts_from_either_of_its_addresses(): void
+    public function test_a_check_in_on_the_admins_roster_acts_in_place_by_the_rosters_parts(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->fallback('POST', '/api/v1/events/'.self::EVENT.'/checkIns', 201, self::checkIn('amy', 'Amy Arrived'));
@@ -213,35 +210,9 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#id="rosterRow-'.A::id('amy').'"#', $parts['cardRoster']);
         $this->assertStringContainsString('data-mh-target="'.ShowTeachingCard::ROSTER.'"', $parts['cardRoster'], 'The rows and More name the same parts here as on the card.');
         $this->assertStringNotContainsString('data-testid="done"', $html);
-
-        $whole = 'http://localhost/admin/events/'.self::EVENT.'/attendance';
-        $this->call('POST', self::person('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $whole))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $whole);
     }
 
-    public function test_an_event_of_several_meetings_offers_each_by_date_and_reads_the_one_chosen(): void
-    {
-        $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $meetings = [];
-        foreach (['+2 days', '+9 days'] as $at => $relative) {
-            $starts = self::at($relative);
-            $meetings[] = ['id' => A::id('meeting'.$at), 'etag' => '"r65981ac0e385b76df6f10e4ba51767c3"', 'startsAt' => $starts, 'endsAt' => self::at($relative.' +2 hours'), 'day' => substr($starts, 0, 10)];
-        }
-        $event = self::readable(true, null, ['meetings' => $meetings]);
-        $this->scriptRoster($event, [self::registrant('amy', 'Amy Arrived')]);
-
-        $first = $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk();
-
-        $first->assertSee('data-testid="meetingChoice"', false)
-            ->assertSee('href="http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.A::id('meeting1').'"', false);
-        $this->assertSame(A::id('meeting0'), $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/checkIns')[0]['query']['meetingId']);
-
-        $this->get('/admin/events/'.self::EVENT.'/attendance/meetings/'.A::id('meeting1'))->assertOk()
-            ->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/attendance/meetings/'.A::id('meeting1').'/registrations/'.A::id('amy').'/checkIn"', false);
-        $this->assertSame(A::id('meeting1'), $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/checkIns')[1]['query']['meetingId']);
-    }
-
-    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_at_the_meeting_saying_so(): void
+    public function test_submit_attendance_calls_the_operation_and_comes_back_to_the_roster_saying_so(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit);
         $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/submitAttendance', 200, self::readable(true, self::at('-1 minute')));
@@ -418,30 +389,30 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_the_classs_instructor_without_the_permission_is_offered_submit_and_take_attendance_where_the_server_says_they_may(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
+        $this->scriptRoster(self::readable(true, null, self::started()), [self::registrant('amy', 'Amy Arrived')]);
 
         $page = $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk();
 
-        $page->assertSee('/attendance/meetings/'.self::MEETING.'/attendanceSubmission', false);
+        $page->assertSee('/attendance/attendanceSubmission', false);
         $this->assertStringNotContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="submitBox"', (string) $page->getContent());
     }
 
     public function test_an_admin_the_server_does_not_let_take_attendance_is_drawn_submit_disabled_and_nothing_more_is_read(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->scriptRoster(self::readable(false, null, self::startedMeeting()), [self::registrant('amy', 'Amy Arrived')]);
+        $this->scriptRoster(self::readable(false, null, self::started()), [self::registrant('amy', 'Amy Arrived')]);
 
         $page = $this->get('/admin/events/'.self::EVENT.'/attendance')->assertOk();
 
         self::assertControlDisabled($page, 'submitBox');
-        $page->assertDontSee('/attendance/meetings/'.self::MEETING.'/attendanceSubmission', false);
+        $page->assertDontSee('/attendance/attendanceSubmission', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/walkInCodes'));
     }
 
     public function test_the_roster_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT.'/attendance', [PermissionKey::EventsEventRosterView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView], function (): void {
-            $this->scriptRoster(self::readable(true, null, self::startedMeeting()), [
+            $this->scriptRoster(self::readable(true, null, self::started()), [
                 self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended']),
                 self::registrant('bob', 'Bob Absent'),
             ], [self::checkIn('amy', 'Amy Arrived')]);
@@ -466,7 +437,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_a_draft_has_its_attendance_page_from_the_admins_read(): void
     {
         $this->holding(PermissionKey::EventsEventRosterView, PermissionKey::EventsEventRosterMineView, PermissionKey::EventsEventSubmitAttendance, PermissionKey::EventsEventAttendanceEdit, PermissionKey::EventsEventCheckInDelete, PermissionKey::EventsEventCheckInEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $this->scriptRoster(self::readable(true, null, self::startedMeeting(), 'draft'), [self::registrant('amy', 'Amy Arrived')]);
+        $this->scriptRoster(self::readable(true, null, self::started(), 'draft'), [self::registrant('amy', 'Amy Arrived')]);
 
         $page = $this->get('/admin/events/'.self::EVENT.'/attendance');
 
@@ -612,7 +583,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     private function scriptGuests(?string $submittedAt = null): void
     {
         $event = self::readable(true, $submittedAt, ['registeredGuestCount' => 3]);
-        $event['meetings'][0]['guestsCheckedInCount'] = 1;
+        $event['guestsCheckedInCount'] = 1;
         $this->scriptRoster($event, [
             self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 2]),
             self::registrant('bob', 'Bob Waiting', ['guestCount' => 1]),

@@ -17,7 +17,10 @@ final readonly class TaughtEvent
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $event  The class, by its title, a class's from its course. It counts in the calendar year its attendance was submitted, in the organization's time zone, when its lines are worked out.
      * @param  bool  $timed  Whether its instructors were paid by the hours really taught, so their times are given.
-     * @param  list<TaughtMeeting>  $meetings  Its meetings, the earliest first.
+     * @param  \DateTimeImmutable  $scheduledStartsAt  When it was scheduled to start.
+     * @param  \DateTimeImmutable  $scheduledEndsAt  When it was scheduled to end.
+     * @param  \DateTimeImmutable|null  $startedAt  When this instructor really started it, for a class paid by the hours taught; null where it was not recorded, and for any other class. Another instructor's times are never given.
+     * @param  \DateTimeImmutable|null  $stoppedAt  When this instructor really stopped it, for a class paid by the hours taught; null where it was not recorded, and for any other class.
      * @param  list<Money>  $earned  All of this instructor's lines for it, added up for each currency. Derived.
      * @param  list<Money>  $approved  Those of the lines the treasurer approved, paid ones among them, added up for each currency. Derived.
      * @param  list<Money>  $paid  Those of the lines on a payment that stands, added up for each currency. Derived.
@@ -26,7 +29,10 @@ final readonly class TaughtEvent
         public string $etag,
         public Reference $event,
         public bool $timed,
-        public array $meetings,
+        public \DateTimeImmutable $scheduledStartsAt,
+        public \DateTimeImmutable $scheduledEndsAt,
+        public ?\DateTimeImmutable $startedAt,
+        public ?\DateTimeImmutable $stoppedAt,
         public array $earned,
         public array $approved,
         public array $paid,
@@ -45,7 +51,10 @@ final readonly class TaughtEvent
             etag: Decode::asString(Decode::field($data, 'etag')),
             event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
             timed: Decode::asBool(Decode::field($data, 'timed')),
-            meetings: array_map(static fn (mixed $item): TaughtMeeting => TaughtMeeting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
+            scheduledStartsAt: Decode::asMoment(Decode::field($data, 'scheduledStartsAt')),
+            scheduledEndsAt: Decode::asMoment(Decode::field($data, 'scheduledEndsAt')),
+            startedAt: (Decode::field($data, 'startedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'startedAt')),
+            stoppedAt: (Decode::field($data, 'stoppedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'stoppedAt')),
             earned: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earned'))),
             approved: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'approved'))),
             paid: array_map(static fn (mixed $item): Money => Money::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'paid'))),
@@ -63,7 +72,10 @@ final readonly class TaughtEvent
         $fields['etag'] = $this->etag;
         $fields['event'] = $this->event->toArray();
         $fields['timed'] = $this->timed;
-        $fields['meetings'] = array_map(static fn (TaughtMeeting $item): array => $item->toArray(), $this->meetings);
+        $fields['scheduledStartsAt'] = Decode::moment($this->scheduledStartsAt);
+        $fields['scheduledEndsAt'] = Decode::moment($this->scheduledEndsAt);
+        $fields['startedAt'] = $this->startedAt === null ? null : Decode::moment($this->startedAt);
+        $fields['stoppedAt'] = $this->stoppedAt === null ? null : Decode::moment($this->stoppedAt);
         $fields['earned'] = array_map(static fn (Money $item): array => $item->toArray(), $this->earned);
         $fields['approved'] = array_map(static fn (Money $item): array => $item->toArray(), $this->approved);
         $fields['paid'] = array_map(static fn (Money $item): array => $item->toArray(), $this->paid);

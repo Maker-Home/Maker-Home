@@ -28,10 +28,10 @@ use Psr\Clock\ClockInterface;
  * nonmember, Ines Sample, registered by the sample admin for a class that meets on the day the samples
  * are first loaded, from half an hour after the load for ten hours, held at a place that is no room. Its
  * access names the area the bench reader is placed at ({@see AccessBenchFixture::READER_AREA}) and opens
- * two hours before the meeting. That area is the outermost with a reader, so its door is an outside door:
+ * two hours before the class. That area is the outermost with a reader, so its door is an outside door:
  * the class is set to open its outside doors without an instructor, and her address is proven by the
  * press of her confirmation's button, as she would press it. So the pass is let in there from the load until a
- * quarter of an hour after the meeting ends, and reads "Not valid here" at any place the class does not
+ * quarter of an hour after the class ends, and reads "Not valid here" at any place the class does not
  * name. She is given a pass of a known text, and signs at each load the agreements she is not current in of
  * the agreement that is named and those the bench reader's area and the areas above it list (AGR-4, ACC-30). `mh db load-samples` makes it.
  *
@@ -49,16 +49,16 @@ final readonly class ClassPassBenchFixture
     /** The sample nonmember the pass is for. */
     public const string PERSON = 'Ines Sample';
 
-    /** How long after the load the meeting starts, in minutes. */
+    /** How long after the load the class starts, in minutes. */
     private const int STARTS_AFTER_MINUTES = 30;
 
-    /** How long the meeting lasts, in minutes. */
+    /** How long the class lasts, in minutes. */
     private const int MINUTES = 600;
 
-    /** How long before the meeting its window opens, in seconds: the most a class may set. */
+    /** How long before the class its window opens, in seconds: the most a class may set. */
     private const int OPENS_BEFORE_SECONDS = EventAccess::MOST_WINDOW_SECONDS;
 
-    /** How long after the meeting its window closes, in seconds. */
+    /** How long after the class its window closes, in seconds. */
     private const int CLOSES_AFTER_SECONDS = EventAccess::STARTING_WINDOW_SECONDS;
 
     /**
@@ -76,7 +76,7 @@ final readonly class ClassPassBenchFixture
      * @param  RegistrationAddressConfirmations  $confirmations  The press of her confirmation's button, which proves her address.
      * @param  RegistrationReader  $reader  The registration the pass is for.
      * @param  ClassPasses  $passes  Issues the pass.
-     * @param  EventDays  $days  The meeting's times on the organization's clock, for the lines.
+     * @param  EventDays  $days  The class's times on the organization's clock, for the lines.
      * @param  ClockInterface  $clock  Now, from which the class is placed.
      */
     public function __construct(
@@ -136,9 +136,8 @@ final readonly class ClassPassBenchFixture
                 $this->bench->signAgreements($person);
             }
         });
-        $meetings = $this->repository->meetingsOf([$this->event($registration)])[$registration->event_id] ?? [];
-        $first = $meetings[0] ?? null;
-        $when = $first === null ? 'at no time' : 'from '.$this->days->local($first->starts_at->modify('-'.self::OPENS_BEFORE_SECONDS.' seconds'))->format('D g:i a').' until '.$this->days->local($first->ends_at->modify('+'.self::CLOSES_AFTER_SECONDS.' seconds'))->format('D g:i a');
+        $class = $this->event($registration);
+        $when = 'from '.$this->days->local($class->starts_at->modify('-'.self::OPENS_BEFORE_SECONDS.' seconds'))->format('D g:i a').' until '.$this->days->local($class->ends_at->modify('+'.self::CLOSES_AFTER_SECONDS.' seconds'))->format('D g:i a');
 
         return [
             'The bench class pass for '.self::PERSON.', a nonmember registered for a class that names '.AccessBenchFixture::READER_AREA.': '.self::PASS,

@@ -36,7 +36,7 @@ final class EventActionsTest extends TestCase
         $this->assertFalse(self::actions('withdrawn')->any());
     }
 
-    public function test_an_event_whose_last_meeting_ended_is_not_moved_published_or_canceled(): void
+    public function test_an_event_that_has_ended_is_not_moved_published_or_canceled(): void
     {
         $this->assertSame([false, false, false, true, true], self::offered(self::actions('draft', over: true)));
     }
@@ -45,7 +45,7 @@ final class EventActionsTest extends TestCase
      * What an event's page offers.
      *
      * @param  string  $state  The state the API answers.
-     * @param  bool  $over  Whether its last meeting has ended.
+     * @param  bool  $over  Whether it has ended.
      */
     private static function actions(string $state, bool $over = false): EventActions
     {
@@ -60,6 +60,6 @@ final class EventActionsTest extends TestCase
      */
     private static function offered(EventActions $actions): array
     {
-        return [$actions->meetings, $actions->publish, $actions->cancel, $actions->edit, $actions->startFrom];
+        return [$actions->times, $actions->publish, $actions->cancel, $actions->edit, $actions->startFrom];
     }
 }

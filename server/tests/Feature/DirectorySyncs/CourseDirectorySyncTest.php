@@ -8,7 +8,6 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
 use App\Models\DirectorySyncs\DirectorySync;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
@@ -104,7 +103,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
     }
 
     /**
-     * Register people for a class by an admin, check each in and mark them completed at its one meeting,
+     * Register people for a class by an admin, check each in and mark them completed,
      * and submit its attendance.
      *
      * @param  Event  $class  The class.
@@ -115,11 +114,9 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
     private function complete(Event $class, array $people, Person $admin): array
     {
         $registrations = array_map(fn (Person $person): Registration => $this->app->make(RegistrationFixture::class)->byAdmin($class, $person, $admin), $people);
-        $meeting = (new EventMeeting)->newQuery()->where('event_id', $class->id)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
-        $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
         foreach ($registrations as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));

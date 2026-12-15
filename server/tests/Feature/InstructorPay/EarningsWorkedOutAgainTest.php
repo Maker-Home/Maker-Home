@@ -11,7 +11,6 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
@@ -31,7 +30,7 @@ use Illuminate\Support\Facades\DB;
  * submission (docs/design.md INS-4, P7): a refund, a seat paid, a corrected class time, a check-in changed
  * or removed by an admin, each giving one `correction` line that names the `pay` line and says what
  * changed, and a second run none; the arrangement set the one time after the submission giving the `pay`
- * lines then; a meeting added, moved or removed and a paid seat voided each pushing the job; the lines of
+ * lines then; the class moved and a paid seat voided each pushing the job; the lines of
  * a class always totaling what it earned and never below nothing; and a figure the treasurer set standing,
  * a later change bringing it before the treasurer again as one waiting line of nothing that says what
  * changed, beside an instructor of the class not set, who is worked out again.
@@ -91,12 +90,11 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
         $this->submitLast($event, $teacher);
         $this->assertSame([$teacher->id => 7200], $this->totalsOf($event), 'Nothing recorded: two scheduled hours.');
-        $meeting = $this->meetings($event)[0];
         [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correct', [
-            'startedAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
-            'stoppedAt' => $meeting->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$teacher->public_id.'/correct', [
+            'startedAt' => $event->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
+            'stoppedAt' => $event->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
             'reason' => 'Ended early.',
         ], $as)->assertStatus(200);
         $this->workEarnings();
@@ -108,15 +106,14 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
 
     public function test_a_guest_count_changed_and_a_check_in_removed_by_an_admin_each_add_a_correction(): void
     {
-        $event = $this->aClass(meetings: 2);
+        $event = $this->aClass();
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(1000)]);
-        [$first, $second] = $this->meetings($event);
         $stays = $this->registered($event);
         $leaves = $this->registered($event);
-        $this->checkedIn($event, $stays, $first);
-        $removed = $this->checkedIn($event, $leaves, $second);
+        $this->checkedIn($event, $stays);
+        $removed = $this->checkedIn($event, $leaves);
         $this->submitLast($event, $teacher);
         $this->assertSame([$teacher->id => 2000], $this->totalsOf($event));
 
@@ -127,7 +124,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
 
         $this->assertSame([$teacher->id => 1000], $this->totalsOf($event));
         $this->assertSame('Worked out again after a change of the head count.', $this->earningsOf($event)[$teacher->id][1]->reason);
-        $this->checkedIn($event, $leaves, $second);
+        $this->checkedIn($event, $leaves);
         $this->workEarnings();
         $this->assertSame([$teacher->id => 2000], $this->totalsOf($event), 'An admin checks the person in again.');
         $this->assertCount(3, $this->earningsOf($event)[$teacher->id]);
@@ -139,7 +136,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->submitLast($event, $first);
         $this->assertSame([], $this->earningsOf($event));
 
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(9000), 'per' => 'class', 'shares' => [['personId' => $first->public_id, 'percent' => 60], ['personId' => $second->public_id, 'percent' => 40]]]);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(9000), 'shares' => [['personId' => $first->public_id, 'percent' => 60], ['personId' => $second->public_id, 'percent' => 40]]]);
         $this->workEarnings();
 
         $this->assertSame([$first->id => 5400, $second->id => 3600], array_replace([$first->id => null, $second->id => null], $this->totalsOf($event)));
@@ -246,11 +243,11 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
             /**
              * Every time recorded.
              *
-             * @param  array<int, list<int>>  $personKeys  The instructors of each meeting.
+             * @param  array<int, list<int>>  $personKeys  The instructors of each class.
              * @return array<int, list<int>>
              */
             #[\Override]
-            public function listNotRecordedByMeeting(array $personKeys): array
+            public function listNotRecordedByClass(array $personKeys): array
             {
                 return [];
             }
@@ -265,34 +262,26 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([-7200, -3600], [$correction->amount, $correction->taught_seconds], 'Its facts say what the figure was worked from.');
     }
 
-    public function test_a_meeting_added_moved_or_removed_after_the_submission_pushes_the_job(): void
+    public function test_the_class_moved_after_the_submission_pushes_the_job(): void
     {
-        $event = $this->aClass(meetings: 2);
+        $event = $this->aClass();
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(4000), 'per' => 'meeting']);
+        $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(1000), 'hours' => 'scheduled']);
         $this->submitLast($event, $teacher);
-        $this->assertSame([$teacher->id => 8000], $this->totalsOf($event));
+        $this->assertSame([$teacher->id => 2000], $this->totalsOf($event));
         $this->workEarnings();
-        [$first] = $this->meetings($event);
 
-        $added = new EventMeeting(['event_id' => $event->id, 'starts_at' => $first->starts_at->addDays(30), 'ends_at' => $first->starts_at->addDays(30)->addHours(2)]);
-        DB::transaction(static fn (): bool => $added->save());
-        $this->assertSame(1, $this->earningJobs(), 'A meeting added pushes the job.');
+        DB::transaction(function () use ($event): void {
+            $stored = $this->stored(Event::class)->whereKey($event->id)->lockForUpdate()->sole();
+            $stored->ends_at = $stored->ends_at->addHour();
+            $stored->save();
+        });
+        $this->assertSame(1, $this->earningJobs(), 'The class moved pushes the job.');
         $this->workEarnings();
-        $this->assertSame([$teacher->id => 12000], $this->totalsOf($event));
-        $this->assertSame('Worked out again after a change of the meetings, the hours scheduled and the hours taught.', $this->earningsOf($event)[$teacher->id][1]->reason);
 
-        $added->ends_at = $added->starts_at->addHours(3);
-        DB::transaction(static fn (): bool => $added->save());
-        $this->assertSame(1, $this->earningJobs(), 'A meeting moved pushes the job.');
-        $this->workEarnings();
-        $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'A flat amount for each meeting does not move with its length.');
-
-        DB::transaction(static fn (): ?bool => $added->delete());
-        $this->assertSame(1, $this->earningJobs(), 'A meeting removed is found by the class it was of.');
-        $this->workEarnings();
-        $this->assertSame([$teacher->id => 8000], $this->totalsOf($event));
+        $this->assertSame([$teacher->id => 3000], $this->totalsOf($event));
+        $this->assertSame('Worked out again after a change of the hours scheduled and the hours taught.', $this->earningsOf($event)[$teacher->id][1]->reason);
     }
 
     public function test_a_paid_seat_voided_after_the_submission_pushes_the_job_and_takes_its_fee_off(): void

@@ -17,9 +17,9 @@ use Tests\Support\PricingLevelAnswers;
  * A check-in, a scan and Start class too early, on the teacher card (docs/design.md EVT-9, INS-2), with
  * the client faked: an answer `tooEarly` draws the kit's confirm box open, marked for the script to show as
  * a modal, with the server's words and one button whose form sends the same press with `allowEarly`, so it
- * works with script off; once confirmed, the meeting is remembered for the person and the next check-ins,
- * scans and Start class at it are sent with `allowEarly` and not asked again, never at the next meeting,
- * another class or for another person; a scan sent as its script sends it is answered in the panel's
+ * works with script off; once confirmed, the class is remembered for the person and the next check-ins,
+ * scans and Start class at it are sent with `allowEarly` and not asked again, never at another class or
+ * for another person; a scan sent as its script sends it is answered in the panel's
  * line with Check in, which sends no code and asks for it again; the plain refusal is drawn as any is. And Classes you teach, which keeps a
  * class closed to its instructors with the line that says so and its roster drawn disabled, but for a
  * person who may still take its attendance by a role (EVT-11).
@@ -67,7 +67,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('bob', 'Bob Early'));
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy')], $this->api->callsTo('POST', $this->checkIns())[0]['body']);
+        $this->assertSame(['eventRegistrationId' => A::id('amy')], $this->api->callsTo('POST', $this->checkIns())[0]['body']);
 
         $page = $this->get(self::card())->assertOk()->assertDontSee('data-testid="rosterRowRefused"', false);
         $html = (string) $page->getContent();
@@ -80,8 +80,8 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->from(self::card())->post(self::person('bob').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
 
         $calls = $this->api->callsTo('POST', $this->checkIns());
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy'), 'allowEarly' => true], $calls[1]['body']);
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('bob'), 'allowEarly' => true], $calls[2]['body'], 'The next person is not asked again.');
+        $this->assertSame(['eventRegistrationId' => A::id('amy'), 'allowEarly' => true], $calls[1]['body']);
+        $this->assertSame(['eventRegistrationId' => A::id('bob'), 'allowEarly' => true], $calls[2]['body'], 'The next person is not asked again.');
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="earlyCheckIn"', false);
     }
 
@@ -114,40 +114,33 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->assertStringNotContainsString('scanned-code-text', $html);
 
         $this->post(self::card().'/scan', ['allowEarly' => '1'])->assertRedirect(self::card());
-        $this->assertCount(1, $this->api->callsTo('POST', $this->checkIns()), 'Check in confirms the meeting and sends nothing.');
+        $this->assertCount(1, $this->api->callsTo('POST', $this->checkIns()), 'Check in confirms the class and sends nothing.');
         $this->get(self::card())->assertOk()->assertSeeText('Scan the code again to check them in.');
 
         $this->post(self::card().'/scan', ['credential' => 'next-code-text'])->assertRedirect(self::card());
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'credential' => 'next-code-text', 'allowEarly' => true], $this->api->callsTo('POST', $this->checkIns())[1]['body']);
+        $this->assertSame(['credential' => 'next-code-text', 'allowEarly' => true], $this->api->callsTo('POST', $this->checkIns())[1]['body']);
     }
 
-    public function test_a_confirmation_at_one_meeting_is_never_sent_for_the_next_nor_for_another_class(): void
+    public function test_a_confirmation_for_one_class_is_never_sent_for_another_class(): void
     {
-        $next = self::card(self::CLASS_WORD.'m1');
-        $nextStart = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m1').'/timeEntries/'.$this->personId.'/start';
+        $start = '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start';
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('amy', 'Amy Arrived'));
-        $this->api->respond('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start', 200, $this->entry('11:58'));
-        $this->api->respond('POST', $nextStart, 409, A::refusal('tooEarly', 'This class starts Friday, December 11 at 6:00 pm. Start it anyway?'));
+        $this->api->respond('POST', $start, 200, $this->entry('11:58'));
         $other = '/api/v1/events/'.A::id('otherClass').'/checkIns';
         $this->api->respond('POST', $other, 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['allowEarly' => '1', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
-        $this->assertSame(['allowEarly' => true], $this->api->callsTo('POST', '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start')[0]['body'], 'Remembered at the meeting it was confirmed at.');
+        $this->assertSame(['allowEarly' => true], $this->api->callsTo('POST', $start)[0]['body'], 'Remembered at the class it was confirmed at.');
 
-        $this->from($next)->post($next.'/registrations/'.A::id('bob').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($next);
-        $this->from($next)->put($next.'/start')->assertRedirect($next);
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('bob')], $this->api->callsTo('POST', $this->checkIns())[1]['body'], 'The next meeting is asked again.');
-        $this->assertSame([], $this->api->callsTo('POST', $nextStart)[0]['body']);
-
-        $otherCard = 'http://localhost/portal/teaching/'.A::id('otherClass').'/meetings/'.A::id('otherClassm0');
+        $otherCard = 'http://localhost/portal/teaching/'.A::id('otherClass');
         $this->from($otherCard)->post($otherCard.'/registrations/'.A::id('cat').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect($otherCard);
         $this->assertArrayNotHasKey('allowEarly', (array) $this->api->callsTo('POST', $other)[0]['body'], 'Another class is asked.');
     }
 
     public function test_a_second_person_on_the_same_browser_is_asked(): void
     {
-        $this->withSession(['earlyCheckIns' => [A::id('someoneElse').'/'.A::id(self::CLASS_WORD.'m0')]]);
+        $this->withSession(['earlyCheckIns' => [A::id('someoneElse').'/'.A::id(self::CLASS_WORD)]]);
         $this->api->respond('POST', $this->checkIns(), 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
@@ -158,7 +151,7 @@ final class TeachingEarlyTest extends PortalTestCase
 
     public function test_start_class_too_early_opens_the_box_with_start_class_and_its_confirmed_press_is_remembered_for_the_check_ins(): void
     {
-        $start = '/api/v1/eventMeetings/'.A::id(self::CLASS_WORD.'m0').'/timeEntries/'.$this->personId.'/start';
+        $start = '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start';
         $this->api->respond('POST', $start, 409, A::refusal('tooEarly', 'This class starts Friday, December 4 at 6:00 pm. Start it anyway?'));
         $this->api->respond('POST', $start, 200, $this->entry('11:58'));
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('amy', 'Amy Arrived'));
@@ -219,7 +212,7 @@ final class TeachingEarlyTest extends PortalTestCase
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
-     * @param  \DateTimeImmutable  $starts  When its meeting starts.
+     * @param  \DateTimeImmutable  $starts  When it starts.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
@@ -246,7 +239,7 @@ final class TeachingEarlyTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r342469b3caebf62a244531d55948d502"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ];
     }
 
@@ -263,13 +256,13 @@ final class TeachingEarlyTest extends PortalTestCase
 
         return [
             'id' => A::id($word.'C'),
-            'etag' => '"r598fc6eb7e830fe1cc37083747699e6b"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name],
+            'etag' => '"r598fc6eb7e830fe1cc37083747699e6b"', 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ];
     }
 
     /**
-     * The person's time entry at the meeting, so the card offers Start class until it is pressed.
+     * The person's time entry, so the card offers Start class until it is pressed.
      *
      * @param  ?string  $started  When they started, as a time of today; null for not recorded.
      * @return array<string, mixed>
@@ -278,7 +271,7 @@ final class TeachingEarlyTest extends PortalTestCase
     {
         return [
             'etag' => '"r6831f9bb498a9fb2f12cbc5235130b46"',
-            'eventId' => A::id(self::CLASS_WORD), 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'instructor' => ['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member'],
+            'eventId' => A::id(self::CLASS_WORD), 'instructor' => ['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member'],
             'scheduledStartsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'scheduledEndsAt' => $this->now->setTime(20, 0)->format(C::MOMENT),
             'startedAt' => $started === null ? null : $this->now->setTimeFromTimeString($started)->format(C::MOMENT), 'stoppedAt' => null, 'correction' => null,
         ];
@@ -293,17 +286,15 @@ final class TeachingEarlyTest extends PortalTestCase
     }
 
     /**
-     * The roster's address at a meeting of the class.
-     *
-     * @param  string  $meetingWord  The meeting's word.
+     * The roster's address.
      */
-    private static function card(string $meetingWord = self::CLASS_WORD.'m0'): string
+    private static function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id($meetingWord);
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 
     /**
-     * The address of one person's forms on the roster, at the class's meeting.
+     * The address of one person's forms on the roster.
      *
      * @param  string  $word  The registration's word.
      */

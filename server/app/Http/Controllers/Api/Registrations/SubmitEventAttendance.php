@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * Submit a class's attendance (docs/design.md EVT-10, CERT-3, POR-12), the last act of the teacher card,
- * by an instructor of the class or an admin who takes attendance, from the start of its last meeting. It
+ * by an instructor of the class or an admin who takes attendance, from its start. It
  * closes its attendance: each person marked completed completes it, `registration.completed` is
  * announced, and each certification they earned is granted with the class as its source, and what the
  * class's course refreshes is renewed for those who hold it, due or expired. What a grant refuses for one
@@ -49,7 +49,7 @@ final readonly class SubmitEventAttendance
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Event  $eventId  The class the path names.
-     * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `lastMeetingNotStarted`;
+     * @return CalendarEvent|Refusal A refusal: `eventCanceled`; `eventNotStarted`;
      *                               `requirementsNotMet` naming each registration marked completed whose
      *                               person lacks a requirement; `unavailable` for a key while
      *                               the update that keeps it has not run.

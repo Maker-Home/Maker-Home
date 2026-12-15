@@ -25,8 +25,7 @@ use Illuminate\Http\Response;
  * on the member's side (docs/design.md EVT-11, POR-12, EVT-25), from what `readClassScheduling` answers.
  * Course, a choice among the courses the person teaches; Date; Start time; End time, drawn where the course
  * chosen states no length, and otherwise the end worked out from its length and shown; Area, a choice
- * among the areas; and Schedule ({@see ScheduleClass}). One meeting: a class of several is made by an
- * admin. The course chosen is the one the last sending of the form chose, or the one the address names,
+ * among the areas; and Schedule ({@see ScheduleClass}). The course chosen is the one the last sending of the form chose, or the one the address names,
  * or the first.
  *
  * A double booking comes back as the admin's forms show it: the server's words as a warning at the area
@@ -111,7 +110,7 @@ final readonly class ShowScheduleClass
     }
 
     /**
-     * The end of a meeting of a course with a length, as the form shows it: the time it ends, where the
+     * The end of a class of a course with a length, as the form shows it: the time it ends, where the
      * date and the start were typed, or else how long after the start.
      *
      * @param  int  $lengthSeconds  The course's length.

@@ -54,11 +54,11 @@ final readonly class PracticeClasses
             return $page;
         }
         $row = $this->resources->event($this->states->read($person->publicId()), $person, $this->days->now());
-        $starts = $row->meetings[0]->startsAt;
+        $starts = $row->startsAt;
         $items = $page->items;
         $at = count($items);
         foreach ($items as $index => $item) {
-            if ($item->meetings !== [] && $item->meetings[0]->startsAt > $starts) {
+            if ($item->startsAt > $starts) {
                 $at = $index;
 
                 break;

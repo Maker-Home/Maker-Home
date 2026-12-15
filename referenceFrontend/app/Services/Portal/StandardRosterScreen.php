@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\Services\Events\RosterActions;
 use App\Support\Events\RosterLine;
 use App\Support\Portal\RosterScreen;
@@ -20,12 +19,11 @@ final readonly class StandardRosterScreen implements RosterScreen
      * Nothing beyond the card's own row.
      *
      * @param  CalendarEvent  $event  The class.
-     * @param  CalendarMeeting  $meeting  The meeting the page shows.
      * @param  RosterLine  $line  The person.
      * @return array{onboard: null, onboarded: false}
      */
     #[\Override]
-    public function row(CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
+    public function row(CalendarEvent $event, RosterLine $line): array
     {
         return ['onboard' => null, 'onboarded' => false];
     }
@@ -41,7 +39,7 @@ final readonly class StandardRosterScreen implements RosterScreen
         return RosterActions::counts($lines);
     }
 
-    /** Mark completed is the button of a person here once the last meeting has started. */
+    /** Mark completed is the button of a person here once the class has started. */
     #[\Override]
     public function offersCompletion(): bool
     {

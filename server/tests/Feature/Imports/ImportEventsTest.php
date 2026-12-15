@@ -26,7 +26,6 @@ use App\Models\EventCategories\EventCategory;
 use App\Models\Events\Event;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
-use App\Models\Events\EventMeeting;
 use App\Models\Events\EventPicture;
 use App\Models\Imports\ImportedDocument;
 use App\Models\Imports\ImportLink;
@@ -49,7 +48,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
@@ -70,7 +69,7 @@ use PHPUnit\Framework\Assert;
 
 /**
  * The import of a source's events (docs/design.md MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28, EVT-29): each
- * event is made a live general event, a place elsewhere with the source's words, its meetings, its seat
+ * event is made a live general event, a place elsewhere with the source's words, its start and end, its seat
  * limit, its two prices and its categories, published, or a draft where the source shows it to its admins
  * alone; a tag finds its category by name in any case or makes one, and a retired category's brings none;
  * an event with no tag, no place or no end is listed not placed; a second run with nothing changed changes
@@ -116,12 +115,12 @@ final class ImportEventsTest extends ImportsTestCase
     /** How far the clock moves at each read in full of the large source: more than a run's share at once. */
     private const int SLOW_SECONDS = 31;
 
-    public function test_an_event_is_made_a_published_general_event_that_registers_here_with_its_place_meetings_seats_prices_and_categories(): void
+    public function test_an_event_is_made_a_published_general_event_that_registers_here_with_its_place_times_seats_prices_and_categories(): void
     {
         $tail = $this->tail();
         $source = $this->eventSource(["Workshops {$tail}"]);
         $start = $this->moment(10);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, ['tags.0' => "Workshops {$tail}", 'tags.1' => "Evenings {$tail}"], 2));
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, ['tags.0' => "Workshops {$tail}", 'tags.1' => "Evenings {$tail}"]));
 
         $run = $this->importFrom($source);
 
@@ -131,7 +130,7 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertNotNull($event->published_at);
         $this->assertSame(['Sample Event ev-1', 'A sample description.', EventPlaceType::Elsewhere, 'The sample hall', null], [$event->title, $event->description, $event->place_type, $event->place_words, $this->firstAreaKey($event)]);
         $this->assertSame([EventAudience::Everyone, EventRegistration::Here, 12, 1500, 2500], [$event->audience, $event->registration, $event->seat_limit, ...$this->levelPrices($event)]);
-        $this->assertSame([[$start->getTimestamp(), $start->addHours(2)->getTimestamp()], [$start->addDays(7)->getTimestamp(), $start->addDays(7)->addHours(2)->getTimestamp()]], $this->meetingsOf($event));
+        $this->assertSame([$start->getTimestamp(), $start->addHours(2)->getTimestamp()], $this->timesOf($event));
         $this->assertSame(["Evenings {$tail}", "Workshops {$tail}"], $this->categoryNames($event));
         $this->assertSame(1, $run->madeCount);
         $comparison = $this->comparison($run);
@@ -240,16 +239,16 @@ final class ImportEventsTest extends ImportsTestCase
     public function test_a_second_run_with_nothing_changed_changes_nothing(): void
     {
         $source = $this->eventSource();
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [], 2));
+        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5)));
         $this->importFrom($source);
         $event = $this->broughtEvent($source, 'ev-1');
-        $before = [$event->getAttributes(), $this->meetingRows($event), $this->categoryNames($event)];
+        $before = [$event->getAttributes(), $this->categoryNames($event)];
         $audits = $this->rows('audit_entries');
 
         $second = $this->importFrom($source);
 
         $after = $this->broughtEvent($source, 'ev-1');
-        $this->assertSame($before, [$after->getAttributes(), $this->meetingRows($after), $this->categoryNames($after)]);
+        $this->assertSame($before, [$after->getAttributes(), $this->categoryNames($after)]);
         $this->assertSame([0, 0, 1], [$second->madeCount, $second->changedCount, $second->unchangedCount]);
         $this->assertSame([], $this->differencesOf($second), 'Nothing is listed.');
         $this->assertSame($audits, $this->rows('audit_entries'), 'Nothing is written.');
@@ -261,7 +260,6 @@ final class ImportEventsTest extends ImportsTestCase
         $start = $this->moment(5);
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start));
         $this->importFrom($source);
-        $meeting = $this->meetingRows($this->broughtEvent($source, 'ev-1'))[0];
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::eventRecord('ev-1', $start->addDay(), [ImportFields::TITLE => 'Sample Event renamed', ImportFields::SEAT_LIMIT => 20]));
 
@@ -271,7 +269,7 @@ final class ImportEventsTest extends ImportsTestCase
         $this->assertSame([1, 0], [$run->changedCount, $run->madeCount]);
         $this->assertSame(['Sample Event renamed', 20, EventImport::MOVE_REASON], [$event->title, $event->seat_limit, $event->move_reason]);
         $this->assertNotNull($event->moved_at);
-        $this->assertSame([[$meeting[0], $start->addDay()->getTimestamp()]], array_map(static fn (array $row): array => [$row[0], $row[1]], $this->meetingRows($event)), 'The meeting is moved, keeping its row.');
+        $this->assertSame([$start->addDay()->getTimestamp(), $start->addDay()->addHours(2)->getTimestamp()], $this->timesOf($event), 'The event is moved.');
     }
 
     public function test_a_change_refused_changes_nothing_and_is_a_difference(): void
@@ -489,7 +487,7 @@ final class ImportEventsTest extends ImportsTestCase
     {
         $this->expectException(\LogicException::class);
 
-        $this->app->make(EventRepository::class)->bring(new EventInput(['title'], title: 'Sample Event'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The sample hall'), [new MeetingInput(null, $this->moment(3), $this->moment(3)->addHour())], true);
+        $this->app->make(EventRepository::class)->bring(new EventInput(['title'], title: 'Sample Event'), new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The sample hall'), new EventTimesInput($this->moment(3)->toDateTimeImmutable(), $this->moment(3)->addHour()->toDateTimeImmutable()), true);
     }
 
     public function test_while_a_link_cannot_name_an_event_a_run_reads_none(): void
@@ -548,7 +546,7 @@ final class ImportEventsTest extends ImportsTestCase
         $event = $this->broughtEvent($source, 'ev-1');
         $repository = $this->app->make(EventRepository::class);
         $this->assertSame([$course->id, EventState::Published, [$host->id]], [$event->course_id, $event->state(), $this->instructorKeys($event)]);
-        $this->assertTrue($repository->isOver($repository->meetingsOf([$event])[$event->id]), 'A published class of the past, as any class over is.');
+        $this->assertTrue($repository->isOver($event), 'A published class of the past, as any class over is.');
         $this->assertSame([], $this->eventDifferencesOf($run));
         $this->assertSame($before, array_map($this->rows(...), $tables), 'No hook, no notice queued for the instructor named or for the person waiting on its course, no message and no listing.');
         $this->assertNull($request->refresh()->ended_at, 'A class over when it arrives ends no request.');
@@ -899,7 +897,7 @@ final class ImportEventsTest extends ImportsTestCase
 
         $this->assertTrue($saved);
         $this->assertSame([$other->id], $this->instructorKeys($class), 'What the admin saved stands.');
-        $this->assertSame([$start->getTimestamp()], array_column($this->meetingsOf($class), 0), 'The move at the source is not written.');
+        $this->assertSame([$start->getTimestamp()], [$this->timesOf($class)[0]], 'The move at the source is not written.');
         $this->assertSame([1, 0], [$run->refusedCount, $run->changedCount]);
         $this->assertSame([['events', 'ev-1', EventImport::CHANGED_HERE, null]], $this->eventDifferencesOf($run));
     }
@@ -923,10 +921,10 @@ final class ImportEventsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $moved = $this->broughtEvent($source, 'ev-merged');
-        $this->assertSame([$start->addDay()->getTimestamp()], array_column($this->meetingsOf($moved), 0), 'The move at the source is applied.');
+        $this->assertSame([$start->addDay()->getTimestamp()], [$this->timesOf($moved)[0]], 'The move at the source is applied.');
         $this->assertSame([$kept->id], $this->instructorKeys($moved));
         $removed = $this->broughtEvent($source, 'ev-removed');
-        $this->assertSame([[$start->getTimestamp()], []], [array_column($this->meetingsOf($removed), 0), $this->instructorKeys($removed)], 'Left as it was changed here.');
+        $this->assertSame([[$start->getTimestamp()], []], [[$this->timesOf($removed)[0]], $this->instructorKeys($removed)], 'Left as it was changed here.');
         $this->assertSame([1, 1], [$run->changedCount, $run->refusedCount]);
         $this->assertContains(['events', 'ev-removed', EventImport::CHANGED_HERE, null], $this->eventDifferencesOf($run));
         $this->assertNotContains(['events', 'ev-merged', EventImport::CHANGED_HERE, null], $this->eventDifferencesOf($run));
@@ -1035,14 +1033,13 @@ final class ImportEventsTest extends ImportsTestCase
 
     /**
      * An event as a source holds it in full: for everyone, both prices, a seat limit, a tag of its own,
-     * and weekly meetings of two hours from its start.
+     * two hours long from its start.
      *
      * @param  string  $externalId  The source's id.
-     * @param  CarbonImmutable  $start  Its first meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  array<string, string|int|null>  $more  Fields that replace or add to these.
-     * @param  int  $meetings  How many meetings it has.
      */
-    private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = [], int $meetings = 1): ImportedRecord
+    private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
     {
         $fields = [
             ImportFields::TITLE => "Sample Event {$externalId}",
@@ -1053,13 +1050,9 @@ final class ImportEventsTest extends ImportsTestCase
             ImportFields::NONMEMBER_PRICE => 2500,
             ImportFields::SEAT_LIMIT => 12,
             ImportFields::STARTS_AT => $start->format(\DateTimeInterface::ATOM),
-            ImportFields::ENDS_AT => $start->addDays(7 * ($meetings - 1))->addHours(2)->format(\DateTimeInterface::ATOM),
+            ImportFields::ENDS_AT => $start->addHours(2)->format(\DateTimeInterface::ATOM),
             ImportFields::tagField(0) => self::TOPIC,
         ];
-        for ($index = 0; $index < $meetings; $index++) {
-            $fields[ImportFields::meetingField($index, ImportFields::STARTS_AT)] = $start->addDays(7 * $index)->format(\DateTimeInterface::ATOM);
-            $fields[ImportFields::meetingField($index, ImportFields::ENDS_AT)] = $start->addDays(7 * $index)->addHours(2)->format(\DateTimeInterface::ATOM);
-        }
 
         return new ImportedRecord(ImportType::Events, $externalId, array_filter([...$fields, ...$more], static fn (string|int|null $value): bool => $value !== null));
     }
@@ -1194,26 +1187,16 @@ final class ImportEventsTest extends ImportsTestCase
     }
 
     /**
-     * An event's meetings, each its start and end as moments, in order.
+     * An event's start and end as stored, each as a moment.
      *
      * @param  Event  $event  The event.
-     * @return list<array{0: int, 1: int}>
+     * @return array{0: int, 1: int}
      */
-    private function meetingsOf(Event $event): array
+    private function timesOf(Event $event): array
     {
-        return array_map(static fn (array $row): array => [$row[1], $row[2]], $this->meetingRows($event));
-    }
+        $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
 
-    /**
-     * An event's meetings, each its row key, start and end, in order.
-     *
-     * @param  Event  $event  The event.
-     * @return list<array{0: int, 1: int, 2: int}>
-     */
-    private function meetingRows(Event $event): array
-    {
-        return array_values($this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->get()
-            ->map(static fn (EventMeeting $meeting): array => [$meeting->id, $meeting->starts_at->getTimestamp(), $meeting->ends_at->getTimestamp()])->all());
+        return [$stored->starts_at->getTimestamp(), $stored->ends_at->getTimestamp()];
     }
 
     /**

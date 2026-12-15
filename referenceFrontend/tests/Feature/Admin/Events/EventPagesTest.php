@@ -22,7 +22,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('GET', '/api/v1/events', 200, A::list([
             self::managed(),
-            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a meeting', 'type' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
+            self::managed(['state' => 'private', 'runEndsOn' => substr(self::at('+60 days'), 0, 10)], ['id' => 'PrivatePrivatePrivate01', 'title' => 'Held for a workshop', 'type' => 'generalEvent', 'course' => null, 'audience' => 'members', 'registration' => 'none']),
         ], 'nextOne'));
         $this->api->respond('GET', '/api/v1/eventCategories', 200, A::list([['id' => self::CATEGORY, 'etag' => '"rf9954dcc33c12e515a06ccf3e19bbded"', 'name' => 'Sample category', 'comingEventCount' => 0]]));
 
@@ -30,7 +30,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Safety class one')->assertSee('A class of Sample course')->assertSee('Draft')->assertSee('Area one');
-        $page->assertSee('Held for a meeting')->assertSee('Private: only admins see it')->assertSee('Not needed: just show up')->assertDontSee('How a person comes')->assertDontSee('People just come');
+        $page->assertSee('Held for a workshop')->assertSee('Private: only admins see it')->assertSee('Not needed: just show up')->assertDontSee('How a person comes')->assertDontSee('People just come');
         $page->assertSee('Its run ends on '.(new \DateTimeImmutable(substr(self::at('+60 days'), 0, 10)))->format('l j F Y'));
         $page->assertSee(self::shown(self::at('+2 days')));
         $page->assertSee('href="http://localhost/admin/events/new" data-testid="newEvent"', false);
@@ -63,7 +63,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $list->assertDontSee('/admin/events/new', false);
         self::assertControlDisabled($list, 'newEvent');
         self::assertControlDisabled($list, 'bookArea');
-        foreach (['/meetings', '?from=', '/edit', 'action="http://localhost/admin/events/'.self::EVENT.'/'] as $action) {
+        foreach (['?from=', '/edit', 'action="http://localhost/admin/events/'.self::EVENT.'/'] as $action) {
             $page->assertDontSee($action, false);
         }
         foreach (['publishBox', 'save', 'duplicateEvent', 'cancelBox'] as $testid) {
@@ -83,16 +83,15 @@ final class EventPagesTest extends EventsScreenTestCase
                 $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
             });
         }
-        foreach ([self::managed(), self::managed([], ['meetings' => []])] as $event) {
-            $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView], function () use ($event): void {
-                $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-                $this->scriptChoices();
-                $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r60767608d1518e52b58a9eb4ef381d2d"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
-                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
-                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
-                $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
-            });
-        }
+        $event = self::managed();
+        $this->assertControlsDisabledNotLeftOut('/admin/events/'.self::EVENT, [PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRosterView, PermissionKey::EventsEventWaitlistEntryView], function () use ($event): void {
+            $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+            $this->scriptChoices();
+            $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE.'/instructors', 200, A::list([['etag' => '"r60767608d1518e52b58a9eb4ef381d2d"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
+            $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/waitlistEntries', 200, A::list([]));
+        });
     }
 
     public function test_a_draft_is_its_form_and_offers_publish_duplicate_and_cancel_in_more(): void
@@ -113,7 +112,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $page->assertSee('value="'.self::typed(self::at('+2 days')).'"', false)->assertSee('value="'.self::typed(self::at('+2 days +2 hours')).'"', false);
     }
 
-    public function test_the_at_a_glance_column_leads_with_the_status_and_first_meeting_and_sums_up_the_event_each_line_a_link_to_its_tab(): void
+    public function test_the_at_a_glance_column_leads_with_the_status_and_its_day_and_sums_up_the_event_each_line_a_link_to_its_tab(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([
@@ -149,7 +148,7 @@ final class EventPagesTest extends EventsScreenTestCase
             $this->assertStringContainsString('data-testid="'.$testid.'"><a href="'.$tab.'">'.$words.'</a>', $summary, $testid.' links to its tab.');
         }
         $this->assertStringContainsString('data-testid="glanceNotCertified">1 not certified</span>', $summary);
-        $this->assertStringContainsString('Wood shop</a>, from 15 min before to the end of each meeting', InPlace::part($html, 'eventGlanceAccess'));
+        $this->assertStringContainsString('Wood shop</a>, from 15 min before the start to the end', InPlace::part($html, 'eventGlanceAccess'));
     }
 
     public function test_a_published_event_is_saved_or_canceled_and_never_published_again(): void
@@ -190,7 +189,7 @@ final class EventPagesTest extends EventsScreenTestCase
         foreach (['publishBox', 'cancelBox', 'duplicateEvent', 'more'] as $box) {
             $page->assertDontSee('data-testid="'.$box.'"', false);
         }
-        foreach (['/meetings', '/edit', '?from='] as $url) {
+        foreach (['/edit', '?from='] as $url) {
             $page->assertDontSee($url, false);
         }
         $page->assertSee('<fieldset class="mh-record__fields" data-testid="eventFields">', false);
@@ -200,16 +199,16 @@ final class EventPagesTest extends EventsScreenTestCase
         InPlace::assertDisabledIn((string) $page->getContent(), 'save', ShowEvent::CANCELED);
     }
 
-    public function test_an_event_whose_last_meeting_ended_is_not_moved_published_or_canceled(): void
+    public function test_an_event_that_has_ended_is_not_moved_published_or_canceled(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['over' => true]));
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertSee('Its last meeting has ended.')->assertDontSee('data-testid="publishBox"', false)->assertDontSee('data-testid="cancelBox"', false)->assertDontSee('/meetings', false);
-        $page->assertSee('Duplicate')->assertDontSee('data-testid="eventTimes"', false)->assertSee('data-testid="meetings"', false)->assertSee('data-testid="eventLocationWords">Area one', false);
-        $page->assertSee(self::shown(self::at('+2 days')))->assertSee('data-testid="save"', false)->assertDontSee('name="idempotencyKey"', false);
+        $page->assertSee('It has ended.')->assertDontSee('data-testid="publishBox"', false)->assertDontSee('data-testid="cancelBox"', false)->assertDontSee('name="startsAt"', false);
+        $page->assertSee('Duplicate')->assertDontSee('data-testid="eventTimes"', false)->assertSee('data-testid="eventWhen"', false)->assertSee('data-testid="eventLocationWords">Area one', false);
+        $page->assertSeeInOrder(['data-testid="eventWhen"', 'When', (new \DateTimeImmutable(self::at('+2 days')))->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i')], false)->assertSee('data-testid="save"', false)->assertDontSee('name="idempotencyKey"', false);
     }
 
     public function test_an_event_of_a_run_leads_to_all_events_in_its_series(): void
@@ -220,7 +219,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertSee('href="http://localhost/admin/events?firstOfRunId=FirstFirstFirstFirst01" data-testid="runEvents">All events in this series</a>', false);
+        $page->assertSee('href="http://localhost/admin/events?firstOfRunId=FirstFirstFirstFirst01" data-testid="runEvents">All events in this run</a>', false);
         $page->assertDontSee('The run ends on')->assertDontSee('The first of the run');
     }
 
@@ -274,7 +273,7 @@ final class EventPagesTest extends EventsScreenTestCase
     public static function eventPages(): array
     {
         $event = '/admin/events/'.self::EVENT;
-        $person = $event.'/attendance/meetings/'.A::id('meeting').'/registrations/'.A::id('registration');
+        $person = $event.'/attendance/registrations/'.A::id('registration');
 
         return [
             'the list' => ['GET', '/admin/events', []],
@@ -283,7 +282,6 @@ final class EventPagesTest extends EventsScreenTestCase
             'mark as posted' => ['GET', $event.'/listings/'.A::id('publisher').'/posting', []],
             'a change request' => ['GET', $event.'/changeRequests/'.A::id('changeRequest'), []],
             'the roster' => ['GET', $event.'/attendance', []],
-            'a meeting\'s roster' => ['GET', $event.'/attendance/meetings/'.A::id('meeting'), []],
             'a person on the roster' => ['GET', $person, []],
             'completing a person' => ['GET', $person.'/completion', []],
         ];

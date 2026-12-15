@@ -165,7 +165,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
     }
 
     /**
-     * The day a class's one meeting ends, where the organization is.
+     * The day a class ends, where the organization is.
      *
      * @param  Event  $class  The class.
      */
@@ -173,7 +173,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
     {
         $book = $this->app->make(EventRepository::class);
 
-        return $this->app->make(MembershipDays::class)->dayOf($book->meetingsOf([$class])[$class->id][0]->ends_at);
+        return $this->app->make(MembershipDays::class)->dayOf($class->ends_at);
     }
 
     /**

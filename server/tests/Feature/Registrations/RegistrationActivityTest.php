@@ -12,7 +12,6 @@ use App\Enums\Registrations\RegistrationActivity;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -33,15 +32,14 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
  * The registration lines of a person's activity (docs/design.md ADM-2, R525, EVT-7, EVT-9, EVT-10,
- * EVT-21, MEM-14): a registration made, canceled and completed, each check-in at a meeting, and each
- * no-show as the ladder works it out from the submitted attendance, newest first, each with its event and,
- * for a check-in, its meeting; a registration of a canceled event; a guest, who has no line of their own;
+ * EVT-21, MEM-14): a registration made, canceled and completed, each check-in, and each
+ * no-show as the ladder works it out from the submitted attendance, newest first, each with its event; a registration of a canceled event; a guest, who has no line of their own;
  * a child's lines under the child and not the guardian who registered them; two pages that neither repeat
  * nor skip a line; a caller without the permission to see the person's registrations is given none and is
  * not offered the type; a merged person's lines are read under the person kept; and a page is read in the
  * same statements whatever its limit.
  *
- * The tests that take seconds, checking people in at meetings days apart, are in the group `slow`.
+ * The tests that take seconds, checking people in at classes days apart, are in the group `slow`.
  */
 final class RegistrationActivityTest extends NoShowsTestCase
 {
@@ -76,9 +74,8 @@ final class RegistrationActivityTest extends NoShowsTestCase
 
         $this->assertSame([
             [RegistrationActivity::Completed, $made['twice']->public_id],
-            [RegistrationActivity::Attended, $made['secondCheckIn']],
             [RegistrationActivity::Missed, $made['missed']->public_id],
-            [RegistrationActivity::Attended, $made['firstCheckIn']],
+            [RegistrationActivity::Attended, $made['checkIn']],
             [RegistrationActivity::Registered, $made['missed']->public_id],
             [RegistrationActivity::Canceled, $made['canceled']->public_id],
             [RegistrationActivity::Registered, $made['canceled']->public_id],
@@ -87,12 +84,11 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $twice = $this->eventOf($made['twice']);
         $missed = $this->eventOf($made['missed']);
         $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[0]->details));
-        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice), 'meetingId' => $this->meetings($twice)[1]->public_id], ApiTestCase::withoutTags($lines[1]->details));
-        $this->assertSame(['eventId' => $missed->public_id, 'event' => $this->titleOf($missed)], ApiTestCase::withoutTags($lines[2]->details));
-        $classEnded = $this->meetings($missed)[0]->ends_at;
-        $this->assertEquals($classEnded->toDateTimeImmutable(), $lines[2]->at, 'A no-show is at the end of the class missed.');
+        $this->assertSame(['eventId' => $missed->public_id, 'event' => $this->titleOf($missed)], ApiTestCase::withoutTags($lines[1]->details));
+        $this->assertEquals($missed->ends_at->toDateTimeImmutable(), $lines[1]->at, 'A no-show is at the end of the class missed.');
+        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[2]->details));
         $canceled = $this->eventOf($made['canceled']);
-        $this->assertSame(['eventId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[5]->details));
+        $this->assertSame(['eventId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[4]->details));
         $this->assertSame([], $source->listLines($this->member(null), MergedBound::newest(), 20));
     }
 
@@ -105,7 +101,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The room flooded.'));
         // The registrations part cancels each registration of the event when the hook reaches it.
         $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], [], [], null, null, null));
-        $this->travelTo($this->meetings($class)[0]->ends_at->addDay());
+        $this->travelTo($class->ends_at->addDay());
 
         $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->listLines($person, MergedBound::newest(), 20);
 
@@ -121,8 +117,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
             $registration->guest_count = 2;
             $registration->save();
         });
-        $meeting = $this->meetings($class)[0];
-        $this->attendAt($registration, $meeting);
+        $this->attendAt($registration);
 
         $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->listLines($person, MergedBound::newest(), 20);
 
@@ -149,7 +144,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->history($person);
         $as = $this->ownReader($person);
         $whole = $this->callOperation('GET', $this->activityOf($person).'?types=registration', headers: $as)->assertStatus(200);
-        $this->assertCount(8, (array) $whole->json('items'));
+        $this->assertCount(7, (array) $whole->json('items'));
 
         $walked = [];
         $cursor = null;
@@ -208,50 +203,47 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->history($person);
         $as = $this->ownReader($person);
 
-        $this->assertSame($this->statementsOf($this->activityOf($person).'?types=registration&limit=2', $as, 2), $this->statementsOf($this->activityOf($person).'?types=registration&limit=8', $as, 8));
+        $this->assertSame($this->statementsOf($this->activityOf($person).'?types=registration&limit=2', $as, 2), $this->statementsOf($this->activityOf($person).'?types=registration&limit=7', $as, 7));
     }
 
     /**
-     * A person's registrations with one of each line: one for a class of two meetings, checked in at both
-     * and completed; one canceled; and one a no-show once its attendance is submitted; each step a minute
+     * A person's registrations with one of each line: one checked in and completed; one canceled; and one a no-show once its attendance is submitted; each step a minute
      * or more after the last.
      *
      * @param  Person  $person  The person.
-     * @return array{twice: Registration, canceled: Registration, missed: Registration, firstCheckIn: string, secondCheckIn: string}
+     * @return array{twice: Registration, canceled: Registration, missed: Registration, checkIn: string}
      */
     private function history(Person $person): array
     {
-        $twice = $this->registered($this->aClass(3, 2), $person);
+        $twice = $this->registered($this->aClass(3), $person);
         $this->travel(1)->minutes();
         $canceled = $this->registered($this->aClass(4), $person);
         $this->travel(1)->minutes();
         $this->registrations->canceled($canceled, $person);
         $this->travel(1)->minutes();
         $missed = $this->registered($this->aClass(5), $person);
-        [$first, $second] = $this->meetings($this->eventOf($twice));
-        $firstCheckIn = $this->attendAt($twice, $first);
+        $checkIn = $this->attendAt($twice);
         // Never checked in, so submitting the class's attendance makes it a no-show.
         $this->submit($this->eventOf($missed));
-        $secondCheckIn = $this->attendAt($twice, $second);
-        $this->travel(1)->minutes();
+        $this->travelTo($this->eventOf($missed)->ends_at->addMinute());
         $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$twice->public_id.'/completion', ['status' => 'completed'], $this->attendanceTaker())->assertStatus(200);
 
-        return ['twice' => $twice, 'canceled' => $canceled, 'missed' => $missed, 'firstCheckIn' => $firstCheckIn, 'secondCheckIn' => $secondCheckIn];
+        return ['twice' => $twice, 'canceled' => $canceled, 'missed' => $missed, 'checkIn' => $checkIn];
     }
 
     /**
-     * Check a registration in at a meeting, at its start.
+     * Check a registration in at its class's start.
      *
      * @param  Registration  $registration  The registration.
-     * @param  EventMeeting  $meeting  The meeting.
      * @return string The check-in's id.
      */
-    private function attendAt(Registration $registration, EventMeeting $meeting): string
+    private function attendAt(Registration $registration): string
     {
-        $this->travelTo($meeting->starts_at);
-        $this->checkIn($this->eventOf($registration), $registration, $meeting, $this->attendanceTaker())->assertStatus(201);
+        $event = $this->eventOf($registration);
+        $this->travelTo($event->starts_at);
+        $this->checkIn($event, $registration, $this->attendanceTaker())->assertStatus(201);
 
-        return $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->where('event_meeting_id', $meeting->id)->sole()->public_id;
+        return $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->sole()->public_id;
     }
 
     /**

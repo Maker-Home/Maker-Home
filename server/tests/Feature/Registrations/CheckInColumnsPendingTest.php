@@ -33,10 +33,9 @@ final class CheckInColumnsPendingTest extends AttendanceTestCase
         $this->teach($event, [$teacher]);
         $guest = $this->registrations->registered($event, $this->people->person(name: 'Sample Guest One'))->registrations[0];
         $pass = $this->app->make(ClassPasses::class)->issue($guest)->text();
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $call = ['credential' => $pass, 'meetingId' => $meeting->public_id];
+        $call = ['credential' => $pass];
         $headers = [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value];
 
         DB::beginTransaction();

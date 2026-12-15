@@ -19,11 +19,11 @@ final readonly class RegistrationBlockRegistration
     /**
      * @param  PublicId  $id  The registration's id.
      * @param  Reference  $event  The class.
-     * @param  ?string  $endsOn  The day the class's last meeting ended, where the organization is; null for a class with no meeting.
+     * @param  string  $endsOn  The day the class ended, where the organization is.
      */
     public function __construct(
         public PublicId $id,
         #[References('event')] public Reference $event,
-        #[Format(StringFormat::Date)] public ?string $endsOn,
+        #[Format(StringFormat::Date)] public string $endsOn,
     ) {}
 }

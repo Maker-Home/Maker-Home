@@ -24,7 +24,7 @@ use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\EventAccess;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 use App\Support\People\AgeBand;
@@ -386,13 +386,13 @@ final class PlanAndHoursDecisionTest extends TestCase
     }
 
     /**
-     * A registration whose class names the saw, with one meeting of two hours at noon on the Monday.
+     * A registration whose class names the saw, two hours long from noon on the Monday.
      *
      * @param  RegistrationState  $state  Where it stands.
      */
     private function registration(RegistrationState $state = RegistrationState::Confirmed): RegistrationAccess
     {
-        return new RegistrationAccess(1, $state, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->noon, $this->noon->modify('+2 hours'))], [], []);
+        return new RegistrationAccess(1, $state, false, false, true, new EventAccess([], [11 => false], 900, 900, false), new TimeSpan($this->noon, $this->noon->modify('+2 hours')), [], null);
     }
 
     /**

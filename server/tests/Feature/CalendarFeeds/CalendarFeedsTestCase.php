@@ -67,7 +67,7 @@ abstract class CalendarFeedsTestCase extends RegistrationsTestCase
     }
 
     /**
-     * The entries of one event, by their ids.
+     * The entries of one event, by their ids: its one entry, under its own id.
      *
      * @param  list<array<string, string>>  $entries  The file's entries.
      * @param  string  $eventId  The event's id.
@@ -77,7 +77,7 @@ abstract class CalendarFeedsTestCase extends RegistrationsTestCase
     {
         $found = [];
         foreach ($entries as $entry) {
-            if (str_starts_with($entry['UID'] ?? '', $eventId.'-')) {
+            if (($entry['UID'] ?? '') === $eventId) {
                 $found[$entry['UID']] = $entry;
             }
         }

@@ -68,7 +68,7 @@ use App\Support\Areas\AreaChain;
 use App\Support\Areas\AreaChange;
 use App\Support\Audit\Actor;
 use App\Support\Events\CalendarFilter;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
 use App\Support\System\SystemSettings;
@@ -176,10 +176,10 @@ final class SampleSetTest extends SampleSetTestCase
         foreach (SampleSetWords::EVENT_AREAS as $name) {
             $this->assertTrue($name === SampleSetWords::BUILDING || DB::table('areas')->where('name', $name)->value('parent_id') === $building, "{$name} is inside the building.");
         }
-        // Every meeting of an event in areas names one, and two classes name two, each for a part (EVT-25).
-        $this->assertSame(0, DB::table('event_meetings')->join('events', 'events.id', '=', 'event_meetings.event_id')->where('events.place_type', 'area')
-            ->whereNotExists(static fn (Builder $named): Builder => $named->selectRaw('1')->from('event_meeting_areas')->whereColumn('event_meeting_areas.event_meeting_id', 'event_meetings.id'))->count());
-        $this->assertGreaterThan(0, DB::table('event_meeting_areas')->whereNotNull('starts_at')->where('position', 2)->count());
+        // Every event in areas books one, and two classes book two, each for a part (EVT-25).
+        $this->assertSame(0, DB::table('events')->where('events.place_type', 'area')
+            ->whereNotExists(static fn (Builder $named): Builder => $named->selectRaw('1')->from('event_areas')->whereColumn('event_areas.event_id', 'events.id'))->count());
+        $this->assertGreaterThan(0, DB::table('event_areas')->whereNotNull('starts_at')->where('position', 2)->count());
         $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
         foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
@@ -447,7 +447,7 @@ final class SampleSetTest extends SampleSetTestCase
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move', 'course'])), $item['title']);
+                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move', 'course'])), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 
@@ -566,8 +566,8 @@ final class SampleSetTest extends SampleSetTestCase
         // The set's own classes, those its instructors teach, whatever other tests of the run left.
         $samplePeople = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->select('person_id');
         $ofTheSet = DB::table('event_instructors')->whereIn('person_id', $samplePeople)->select('event_id');
-        $entries = DB::table('event_time_entries')->join('event_meetings', 'event_meetings.id', '=', 'event_time_entries.meeting_id')
-            ->join('events', 'events.id', '=', 'event_meetings.event_id')->whereIn('events.id', $ofTheSet)
+        $entries = DB::table('event_time_entries')
+            ->join('events', 'events.id', '=', 'event_time_entries.event_id')->whereIn('events.id', $ofTheSet)
             ->get(['events.id as event_id', 'events.attendance_submitted_at', 'event_time_entries.person_id', 'event_time_entries.started_at', 'event_time_entries.stopped_at'])->all();
         $classes = array_values(array_unique(array_map(static fn (object $row): int => (int) $row->event_id, $entries)));
 
@@ -576,7 +576,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'It is the timed class.');
         $this->assertNotNull($entries[0]->attendance_submitted_at, 'Its attendance is submitted.');
         $ada = $this->person('Ada')->id;
-        $this->assertSame([], array_filter($entries, static fn (object $row): bool => (int) $row->person_id !== $ada || $row->started_at === null || $row->stopped_at === null), 'Its instructor has a start and a stop at each meeting.');
+        $this->assertSame([], array_filter($entries, static fn (object $row): bool => (int) $row->person_id !== $ada || $row->started_at === null || $row->stopped_at === null), 'Its instructor has a start and a stop.');
     }
 
     public function test_the_submitted_class_has_a_pay_line_for_its_instructor_and_one_line_is_approved(): void
@@ -596,11 +596,11 @@ final class SampleSetTest extends SampleSetTestCase
             ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->sole(['course_id']);
         $courses = array_map(static fn (array $words): string => $words[0], SampleSetWords::COURSES);
         $rows = DB::table('course_pay_arrangements')->join('courses', 'courses.id', '=', 'course_pay_arrangements.course_id')->whereIn('courses.name', $courses)
-            ->get(['course_pay_arrangements.course_id', 'course_pay_arrangements.type', 'course_pay_arrangements.per', 'course_pay_arrangements.hours'])->all();
+            ->get(['course_pay_arrangements.course_id', 'course_pay_arrangements.type', 'course_pay_arrangements.hours'])->all();
 
         $this->assertCount(count(array_unique($courses)), $rows, 'Every sample course says how it pays.');
         foreach ($rows as $row) {
-            $this->assertSame((int) $row->course_id === (int) $submitted->course_id ? ['hourly', null, 'taught'] : ['flat', 'class', null], [$row->type, $row->per, $row->hours]);
+            $this->assertSame((int) $row->course_id === (int) $submitted->course_id ? ['hourly', 'taught'] : ['flat', null], [$row->type, $row->hours]);
         }
         $key = (int) DB::table('events')->whereNotNull('attendance_submitted_at')->where('course_id', $submitted->course_id)->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->value('id');
         $event = $this->app->make(EventRepository::class)->byKeys([$key])[0];
@@ -628,7 +628,7 @@ final class SampleSetTest extends SampleSetTestCase
         foreach (DB::table('event_registrations')->whereNull('canceled_at')->whereIn('person_id', $samples)->get() as $row) {
             $event = $book->byKeys([(int) $row->event_id])[0];
             $person = (new Person)->newQuery()->whereKey((int) $row->person_id)->sole();
-            $start = ($book->meetingsOf([$event])[$event->id] ?? [])[0]->starts_at->toDateTimeImmutable();
+            $start = $event->starts_at->toDateTimeImmutable();
             if ($start < now() || $event->state() !== EventState::Published) {
                 continue;
             }
@@ -714,13 +714,10 @@ final class SampleSetTest extends SampleSetTestCase
         $byArea = [];
         foreach ($this->managed(null) as $event) {
             if ($event->canceled_at === null) {
-                $areas = $book->meetingAreasOf([$event]);
-                foreach ($book->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
-                    $span = new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable());
-                    foreach ($areas[$meeting->id] ?? [] as $area) {
-                        $held = $area->spanIn($span);
-                        $byArea[$area->areaKey][] = [$held->start->getTimestamp(), $held->end->getTimestamp(), $event->id];
-                    }
+                $span = new TimeSpan($event->starts_at->toDateTimeImmutable(), $event->ends_at->toDateTimeImmutable());
+                foreach ($book->areasOf([$event])[$event->id] ?? [] as $area) {
+                    $held = $area->spanIn($span);
+                    $byArea[$area->areaKey][] = [$held->start->getTimestamp(), $held->end->getTimestamp(), $event->id];
                 }
             }
         }

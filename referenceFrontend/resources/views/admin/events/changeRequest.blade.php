@@ -12,7 +12,7 @@
     as the event's forms draw it (admin.events.doubleBooking); a decided request's status, by whom and when,
     with the admin's words where it was declined; and the page's one section, Request: the card Request with
     the class by its title ($event), linked to its page, who asked, the day, the status and the reason, beside
-    what is asked, a move as $rows side by side (each meeting and the area as they stand and as asked), a
+    what is asked, a move as $rows side by side (the date and time and the areas as they stand and as asked), a
     cancel in words. Approve and Decline's save act in place: each redraws the head and the part under it
     (ShowChangeRequest::WHOLE), and keeps the address the page was opened from ($fromList), so the page they
     come back to still steps.

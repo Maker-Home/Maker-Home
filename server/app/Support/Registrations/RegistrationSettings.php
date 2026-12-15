@@ -12,7 +12,7 @@ use App\Support\SettingDeclaration;
  * The registrations part's settings (docs/design.md EVT-12, EVT-6, SEC-13): how long a seat is held while
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
- * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
+ * there may lapse in a day with no checkout begun. How many days after an event ends its
  * attendance is due (EVT-24), fewer than the days its instructors reach it (EVT-11). How long an event walk-in code is good for (EVT-40). How many hours a person whose prerequisite class was not passed has to register for another class of its course before the later class is canceled (CERT-5). Whether a person registered by someone else is sent their own link to what they still have to sign, and whether, and how long before a class, a person registered who has something still to sign is reminded of it (AGR-5).
  */
 final readonly class RegistrationSettings
@@ -65,10 +65,10 @@ final readonly class RegistrationSettings
     /** How many signature requests by email one admin sends in an hour for people at onboarding, 1 at least (MEM-22, SEC-14). */
     public const string SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR = 'signatureRequestEmailsPerMakerPerHour';
 
-    /** How many days after an event's last meeting ends its attendance is due, 1 at least (EVT-24). */
+    /** How many days after an event ends its attendance is due, 1 at least (EVT-24). */
     public const string ATTENDANCE_DUE_DAYS = 'eventAttendanceDueDays';
 
-    /** The default days after the last meeting by which attendance is due. */
+    /** The default days after an event ends by which attendance is due. */
     public const int DEFAULT_ATTENDANCE_DUE_DAYS = 2;
 
     /**
@@ -78,13 +78,13 @@ final readonly class RegistrationSettings
      */
     public const string SIGN_REMINDERS_ENABLED = 'eventSignRemindersEnabled';
 
-    /** How many seconds before an event's first meeting starts a person registered who has something still to sign is reminded (AGR-5). */
+    /** How many seconds before an event starts a person registered who has something still to sign is reminded (AGR-5). */
     public const string SIGN_REMINDER_SECONDS = 'eventSignReminderSeconds';
 
-    /** The default seconds before the first meeting the reminder goes: one day. */
+    /** The default seconds before the event starts the reminder goes: one day. */
     public const int DEFAULT_SIGN_REMINDER_SECONDS = 86_400;
 
-    /** The fewest seconds before the first meeting the reminder goes: one hour. */
+    /** The fewest seconds before the event starts the reminder goes: one hour. */
     public const int LEAST_SIGN_REMINDER_SECONDS = 3_600;
 
     /**
@@ -101,12 +101,12 @@ final readonly class RegistrationSettings
     public const int DEFAULT_SEATS_HELD_PER_ADDRESS = 9;
 
     /**
-     * How many days after a class's last meeting ends its people and its instructors may still write about a
+     * How many days after a class ends its people and its instructors may still write about a
      * registration (EVT-46): at least 1.
      */
     public const string MESSAGE_DAYS_AFTER_END = 'eventMessageDaysAfterEnd';
 
-    /** The days after a class's last meeting that messages may be written, until the setting is changed. */
+    /** The days after a class ends that messages may be written, until the setting is changed. */
     public const int DEFAULT_MESSAGE_DAYS_AFTER_END = 30;
 
     /** The most messages written about the registrations of one class in an hour, all writers together (EVT-46, P12). */

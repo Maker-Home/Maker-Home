@@ -307,6 +307,16 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     }
 
     /**
+     * An event as it is stored now, its start and end among it.
+     *
+     * @param  Event  $event  The event.
+     */
+    protected function fresh(Event $event): Event
+    {
+        return $this->stored(Event::class)->whereKey($event->id)->firstOrFail();
+    }
+
+    /**
      * Forget the form requests a call bound, so the next call binds its own.
      */
     private function forgetRequests(): void

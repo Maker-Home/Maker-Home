@@ -249,7 +249,7 @@ final class ClassPictureTest extends EventsTestCase
      */
     private function startedFrom(Event $from, ?Course $course): array
     {
-        $body = ['fromEventId' => $from->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]], ...($course === null ? [] : ['courseId' => $course->public_id])];
+        $body = ['fromEventId' => $from->public_id, 'startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20)), ...($course === null ? [] : ['courseId' => $course->public_id])];
 
         return (array) $this->callOperationFromRead('POST', '/api/v1/events', $body, [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->json();
     }

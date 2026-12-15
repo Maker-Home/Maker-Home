@@ -95,8 +95,8 @@ final class TeachingPayTest extends PortalTestCase
             'corrects' => null,
             'reason' => null,
             'details' => [
-                'terms' => ['type' => 'flat', 'amount' => self::money(5000), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
-                'meetings' => 1, 'scheduledSeconds' => 10800, 'taughtSeconds' => 10800, 'headCount' => 6, 'feesCollected' => self::money(24000), 'percent' => 100,
+                'terms' => ['type' => 'flat', 'amount' => self::money(5000), 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
+                'scheduledSeconds' => 10800, 'taughtSeconds' => 10800, 'headCount' => 6, 'feesCollected' => self::money(24000), 'percent' => 100,
             ],
             'status' => 'waiting',
             'payment' => null,
@@ -105,19 +105,17 @@ final class TeachingPayTest extends PortalTestCase
     }
 
     /**
-     * A meeting of a class taught, three hours from ten, some days ago.
+     * The times of a class taught, three hours from ten, some days ago.
      *
-     * @param  string  $word  The word its id is made from.
      * @param  ?string  $started  When the person started it, as a time of that day; null for not recorded.
      * @param  ?string  $stopped  When the person stopped it, as a time of that day; null for not recorded.
      * @return array<string, mixed>
      */
-    private function meeting(string $word, ?string $started = null, ?string $stopped = null): array
+    private function times(?string $started = null, ?string $stopped = null): array
     {
         $day = $this->now->modify('-3 days')->setTime(10, 0);
 
         return [
-            'meetingId' => A::id($word),
             'scheduledStartsAt' => $day->format(DATE_ATOM),
             'scheduledEndsAt' => $day->setTime(13, 0)->format(DATE_ATOM),
             'startedAt' => $started === null ? null : $day->modify($started)->format(DATE_ATOM),
@@ -195,23 +193,22 @@ final class TeachingPayTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptPage([], [], [
             ['etag' => '"rcad7c305acafed1b278a96e1c267037a"', 'event' => ['id' => A::id('hourly'), 'etag' => '"ra6e25ca21c1a81951d9a548748d0fd89"', 'name' => 'Welding one'], 'timed' => true,
-                'meetings' => [$this->meeting('first', '+5 minutes', '+3 hours 10 minutes'), $this->meeting('second', '+2 minutes')],
+                ...$this->times('+5 minutes'),
                 'earned' => [self::money(7500)], 'approved' => [self::money(7500)], 'paid' => [self::money(5000)]],
             ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
-                'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
+                ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ]);
 
         $page = $this->get(self::PAGE);
 
         $day = $this->now->modify('-3 days');
-        $page->assertSeeInOrder(['Welding one', 'Meeting', 'Scheduled', 'Started', 'Ended',
-            $day->format('D j M Y'), '10:00 am to 1:00 pm', '10:05 am', '1:10 pm',
-            '10:02 am', 'Not recorded. The scheduled time stands.',
+        $page->assertSeeInOrder(['Welding one', 'Date', 'Scheduled', 'Started', 'Ended',
+            $day->format('D j M Y'), '10:00 am to 1:00 pm', '10:05 am', 'Not recorded. The scheduled time stands.',
             'Earned', '$75.00', 'Approved so far', '$75.00', 'Paid so far', '$50.00',
             'Laser engraver basics', 'Earned', '$50.00', 'Approved so far', 'Nothing', 'Paid so far', 'Nothing']);
         $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
         [$timed, $flat] = iterator_to_array($document->querySelectorAll('[data-testid="taughtClass"]'));
-        $this->assertCount(2, $timed->querySelectorAll('[data-testid="meetingStarted"]'));
+        $this->assertCount(1, $timed->querySelectorAll('[data-testid="taughtStarted"]'));
         $this->assertStringNotContainsString('Started', (string) $flat->textContent);
         $this->assertStringNotContainsString('Ended', (string) $flat->textContent);
     }
@@ -261,7 +258,7 @@ final class TeachingPayTest extends PortalTestCase
             $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'details' => null, 'status' => 'approved']),
         ], [
             ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
-                'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
+                ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ], [], null, [$request]);
 
         $page = $this->get(self::PAGE);

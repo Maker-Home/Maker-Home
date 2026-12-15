@@ -197,7 +197,7 @@ final class RateLimitSettings
     /**
      * The failures one source may make in a minute until the setting is changed: well below the class's
      * calls, and above what an honest caller makes: a mistyped code or a form sent back a few times, a
-     * fumbled card at a door, a sync meeting records gone. A class counted by address is set for the
+     * fumbled card at a door, a sync finding records gone. A class counted by address is set for the
      * organization's own building, where everyone shares one address and a group of new members signs in
      * at once; each account keeps its own waits, which are what hold a guesser of one password. A
      * reader's checks are counted by its own key, so one door never holds another: forty codes that belong

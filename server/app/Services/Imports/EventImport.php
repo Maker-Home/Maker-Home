@@ -25,7 +25,6 @@ use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\EventCategories\EventCategory;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
-use App\Models\Events\EventMeeting;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\ClassRequests\ClassRequests;
@@ -39,7 +38,7 @@ use App\Support\Events\EventDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Imports\CourseNameMatch;
@@ -66,7 +65,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * title is listed as a general event's, one that carries a tag listed as marking one, or no tag at all, is a
  * general event; every other is a class of the course {@see CourseImport::courseFor()} finds by its whole
  * title, or makes from the event first, in a transaction of its own, where no course in use has the title,
- * so the event is a class in the run that makes its course. Of the source's fields a class takes its meetings, its place and whether it
+ * so the event is a class in the run that makes its course. Of the source's fields a class takes its start and end, its place and whether it
  * is published: its title, categories, who can come, whether agreements are asked, prices, materials fee and
  * seats are its course's, read from the course at each moment, and its tags bring no category of its own.
  * Where the source's member's price, nonmember's price or seat limit differs from the course's, each
@@ -79,7 +78,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * listed so; the run that first finds one of its hosts on the list names them and publishes it where the
  * source publishes it, and one over by then stays a draft. A host not on the list is listed and not named. A
  * class is made with its hosts named and published where the source shows it to everyone or to members,
- * whether its meetings are over or not, as a general event is, in one call of the events part
+ * whether it is over or not, as a general event is, in one call of the events part
  * ({@see EventRepository::bring()}), so a refusal of any step writes nothing: a class of the past is the history
  * its registrations are brought to, and a draft is seen by nobody. Only a whole title names a course: a part
  * of one is not the name, and a class of the wrong course would sell at its price and grant its
@@ -108,7 +107,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * event canceled here is changed here. A link with no digest yet is read as not changed, and the run
  * writes one. While the digest cannot be kept, none is, and every linked event is brought up to date.
  *
- * A general event has the source's title, description and meetings. Its place is always a
+ * A general event has the source's title, description, start and end. Its place is always a
  * place elsewhere, with the source's words: no area is named, held or opened, since the source's place is
  * free text. Who it is for is the source's: for everyone, or for members; one the source shows to its
  * admins alone is made a draft for members, never published. How a person comes is {@see registrationOf()}.
@@ -116,7 +115,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * ({@see ImportedEventCategories}), and one more than an event names is listed as a difference; an event
  * with no tag is in the category the source's setting names ({@see ImportSettings::UNTAGGED_EVENT_CATEGORY}),
  * and is not placed where it names none. A value the operation's own
- * limits would refuse ({@see EventFields}), an event with no end, no place, no meeting or no category left,
+ * limits would refuse ({@see EventFields}), an event with no start, no end, no place or no category left,
  * and any refusal of the events part, list the event not placed, with the words of the limit or refusal.
  *
  * Taken where the design is silent: everything else an event has (whether agreements are asked, the guest limit, the refund
@@ -157,7 +156,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * has ended or not: it is still read in full on every run, but after the others. While a link cannot name an
  * event, no event is read.
  *
- * @phpstan-type Wanted array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>, tags: list<string>, hosts: list<string>}
+ * @phpstan-type Wanted array{title: ?string, description: string, place: string, audience: EventAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable, tags: list<string>, hosts: list<string>}
  */
 final readonly class EventImport
 {
@@ -513,7 +512,7 @@ final readonly class EventImport
             $made = $this->repository->bring(
                 $this->input($wanted, $categories, ['title', 'description', 'categoryIds', 'whoCanCome', 'registration', 'seats', 'pricingLevels']),
                 new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
-                array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
+                new EventTimesInput($wanted['startsAt'], $wanted['endsAt']),
                 $wanted['published'],
                 $people,
             );
@@ -569,7 +568,7 @@ final readonly class EventImport
             $made = $this->repository->bring(
                 new EventInput(['courseId'], courseId: $course->id),
                 new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']),
-                array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1]), $wanted['meetings']),
+                new EventTimesInput($wanted['startsAt'], $wanted['endsAt']),
                 $published,
                 $people,
             );
@@ -687,7 +686,7 @@ final readonly class EventImport
      * A draft class with no instructor, as one brought with no host who can teach it is, has its hosts named
      * before it is published, and is published where the source publishes it once one of them can teach it,
      * which tells the people waiting on its course. While none can, it is not published and one line says so
-     * in place of every other about its hosts, whether the source publishes it or not; and one whose meetings are over stays a draft, since an event
+     * in place of every other about its hosts, whether the source publishes it or not; and one that is over stays a draft, since an event
      * over is never published.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -710,7 +709,7 @@ final readonly class EventImport
         if ($untaught && $people === []) {
             $wanted['published'] = false;
             $notes = [self::STILL_A_DRAFT];
-        } elseif ($untaught && $wanted['published'] && $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])) {
+        } elseif ($untaught && $wanted['published'] && $this->repository->isOver($event)) {
             $wanted['published'] = false;
         }
         $connection = $this->connections->connection();
@@ -850,8 +849,7 @@ final readonly class EventImport
         if ($published && ! $wanted['published']) {
             return new Refusal(RefusalCode::InvalidArgument, 'The source shows it to its admins alone, and a published event is never taken back. Cancel it here if it should not be shown.', 'A published event is never made a draft.');
         }
-        $meetings = $this->repository->meetingsOf([$event])[$event->id] ?? [];
-        $over = $this->repository->isOver($meetings);
+        $over = $this->repository->isOver($event);
         $any = false;
         if ($categories !== null) {
             $current = $this->repository->getDetails($event);
@@ -882,7 +880,7 @@ final readonly class EventImport
                 array_push($sent, 'registration', 'seats', 'pricingLevels');
             }
             if ($published && ! $over) {
-                $lacks = EventRepository::lacksToPublish(true, true, true, $registration, $wanted['audience'], [new PricingLevelInput(null, null, null, $member, $nonmember, null, null)], false);
+                $lacks = EventRepository::lacksToPublish(true, true, $registration, $wanted['audience'], [new PricingLevelInput(null, null, null, $member, $nonmember, null, null)], false);
                 if ($lacks !== []) {
                     return EventRepository::incomplete($lacks);
                 }
@@ -897,18 +895,13 @@ final readonly class EventImport
         } elseif ($published && ! $over) {
             // A class's prices are its course's and the import changes none, so it is held to the same check as it stands.
             $rules = $this->repository->rulesOf($event);
-            $lacks = EventRepository::lacksToPublish(true, true, true, $event->registration, $rules->whoCanCome->audience, $rules->offered(), true);
+            $lacks = EventRepository::lacksToPublish(true, true, $event->registration, $rules->whoCanCome->audience, $rules->offered(), true);
             if ($lacks !== []) {
                 return EventRepository::incomplete($lacks);
             }
         }
-        if (! $this->sameSchedule($event, $meetings, $wanted)) {
-            usort($meetings, static fn (EventMeeting $a, EventMeeting $b): int => $a->starts_at <=> $b->starts_at);
-            $inputs = [];
-            foreach ($wanted['meetings'] as $index => $span) {
-                $inputs[] = new MeetingInput(($meetings[$index] ?? null)?->public_id, $span[0], $span[1]);
-            }
-            $moved = $this->repository->schedule($event, new EventSchedule($inputs, new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON), true);
+        if (! self::sameSchedule($event, $wanted)) {
+            $moved = $this->repository->schedule($event, new EventSchedule($wanted['startsAt'], $wanted['endsAt'], [], new EventPlaceInput(EventPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON), true);
             if ($moved instanceof Refusal) {
                 return $moved;
             }
@@ -991,7 +984,7 @@ final readonly class EventImport
      * statements however many there are: a SHA-256 of a fixed, ordered encoding of, for a general event
      * alone, its title, description, audience, how a person comes, its two prices, its seat limit and its
      * categories' public ids sorted, since a class holds none of them; and for every event whether it is
-     * published, whether it is canceled, the words of its place, its meetings' starts and ends, and the row
+     * published, whether it is canceled, the words of its place, its start and end, and the row
      * keys of who teaches it sorted ({@see EventInstructor}), never the people's ids: a merge moves those rows
      * to the person kept in place, so a merge alone changes nothing, while an instructor removed or added
      * here still does. The import's own naming keeps the rows of those it names again
@@ -1009,7 +1002,6 @@ final readonly class EventImport
         }
         $moment = static fn (\DateTimeInterface $at): string => \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.u');
         $money = static fn (?Money $money): ?array => $money === null ? null : [$money->amount, $money->currency];
-        $meetings = $this->repository->meetingsOf($events);
         $instructors = [];
         foreach (EventInstructor::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get(['id', 'event_id']) as $row) {
             $instructors[$row->event_id][] = $row->id;
@@ -1027,8 +1019,7 @@ final readonly class EventImport
         }
         $digests = [];
         foreach ($events as $event) {
-            $spans = array_map(static fn (EventMeeting $meeting): array => [$moment($meeting->starts_at), $moment($meeting->ends_at)], $meetings[$event->id] ?? []);
-            sort($spans);
+            $spans = [[$moment($event->starts_at), $moment($event->ends_at)]];
             $taught = $instructors[$event->id] ?? [];
             sort($taught);
             $parts = [];
@@ -1054,25 +1045,15 @@ final readonly class EventImport
     }
 
     /**
-     * Whether a linked event's place and meetings are what was read.
+     * Whether a linked event's place, start and end are what was read.
      *
      * @param  Event  $event  The event.
-     * @param  list<EventMeeting>  $meetings  Its meetings.
-     * @param  array{place: string, meetings: list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>}  $wanted  What was read.
+     * @param  array{place: string, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable}  $wanted  What was read.
      */
-    private function sameSchedule(Event $event, array $meetings, array $wanted): bool
+    private static function sameSchedule(Event $event, array $wanted): bool
     {
-        if ($event->place_type !== EventPlaceType::Elsewhere || $event->place_words !== $wanted['place'] || count($meetings) !== count($wanted['meetings'])) {
-            return false;
-        }
-        usort($meetings, static fn (EventMeeting $a, EventMeeting $b): int => $a->starts_at <=> $b->starts_at);
-        foreach ($wanted['meetings'] as $index => [$start, $end]) {
-            if ($meetings[$index]->starts_at->getTimestamp() !== $start->getTimestamp() || $meetings[$index]->ends_at->getTimestamp() !== $end->getTimestamp()) {
-                return false;
-            }
-        }
-
-        return true;
+        return $event->place_type === EventPlaceType::Elsewhere && $event->place_words === $wanted['place']
+            && $event->starts_at->getTimestamp() === $wanted['startsAt']->getTimestamp() && $event->ends_at->getTimestamp() === $wanted['endsAt']->getTimestamp();
     }
 
     /**
@@ -1151,6 +1132,10 @@ final readonly class EventImport
     private function wanted(ImportedRecord $record, string $currency): array|string
     {
         $fields = $record->fields;
+        $start = ImportFields::moment($fields, ImportFields::STARTS_AT);
+        if (! $start instanceof \DateTimeImmutable) {
+            return $start === false ? 'Its start is not a moment with an offset.' : 'It gives no start.';
+        }
         $end = ImportFields::moment($fields, ImportFields::ENDS_AT);
         if (! $end instanceof \DateTimeImmutable) {
             return $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.';
@@ -1179,18 +1164,6 @@ final readonly class EventImport
         if ($seats === false || ($seats !== null && $seats < 1)) {
             return 'Its seat limit is not a whole number above zero.';
         }
-        $meetings = [];
-        for ($index = 0; array_key_exists(ImportFields::meetingField($index, ImportFields::STARTS_AT), $fields); $index++) {
-            $start = ImportFields::moment($fields, ImportFields::meetingField($index, ImportFields::STARTS_AT));
-            $finish = ImportFields::moment($fields, ImportFields::meetingField($index, ImportFields::ENDS_AT));
-            if (! $start instanceof \DateTimeImmutable || ! $finish instanceof \DateTimeImmutable) {
-                return 'A meeting\'s start or end is not a moment with an offset.';
-            }
-            $meetings[] = [$start, $finish];
-        }
-        if ($meetings === []) {
-            return 'It gives no meeting.';
-        }
         $tags = [];
         for ($index = 0; array_key_exists(ImportFields::tagField($index), $fields); $index++) {
             $tag = ImportFields::text($fields, ImportFields::tagField($index));
@@ -1207,7 +1180,7 @@ final readonly class EventImport
         }
         $title = ImportFields::text($fields, ImportFields::TITLE);
         $description = DocumentText::body(is_string($fields[ImportFields::DESCRIPTION] ?? null) ? trim($fields[ImportFields::DESCRIPTION]) : '');
-        $refused = $this->beyondLimits($title, $description, $place, $prices, $seats, $meetings);
+        $refused = $this->beyondLimits($title, $description, $place, $prices, $seats, $start, $end);
         if ($refused !== null) {
             return $refused;
         }
@@ -1221,7 +1194,8 @@ final readonly class EventImport
             'memberPrice' => $prices['member'],
             'nonmemberPrice' => $prices['nonmember'],
             'seats' => $seats,
-            'meetings' => $meetings,
+            'startsAt' => $start,
+            'endsAt' => $end,
             'tags' => $tags,
             'hosts' => $hosts,
         ];
@@ -1236,14 +1210,16 @@ final readonly class EventImport
      * @param  string  $place  The words of where it is.
      * @param  array<string, ?Money>  $prices  The prices given, by whose.
      * @param  ?int  $seats  The seat limit.
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  The meetings.
+     * @param  \DateTimeImmutable  $start  Its start.
+     * @param  \DateTimeImmutable  $end  Its end.
      */
-    private function beyondLimits(?string $title, string $description, string $place, array $prices, ?int $seats, array $meetings): ?string
+    private function beyondLimits(?string $title, string $description, string $place, array $prices, ?int $seats, \DateTimeImmutable $start, \DateTimeImmutable $end): ?string
     {
         $body = [
             'description' => $description,
             'place' => ['type' => EventPlaceType::Elsewhere->value, 'words' => $place],
-            'meetings' => array_map(static fn (array $span): array => ['startsAt' => $span[0]->format(\DateTimeInterface::ATOM), 'endsAt' => $span[1]->format(\DateTimeInterface::ATOM)], $meetings),
+            'startsAt' => $start->format(\DateTimeInterface::ATOM),
+            'endsAt' => $end->format(\DateTimeInterface::ATOM),
         ];
         if ($title !== null) {
             $body['title'] = $title;
@@ -1258,7 +1234,7 @@ final readonly class EventImport
             }
         }
         $body['pricingLevels'] = [$level];
-        $validator = $this->validation->make($body, [...EventFields::detailRules(), ...EventFields::placeRules(true), ...EventFields::meetingRules(false)]);
+        $validator = $this->validation->make($body, [...EventFields::detailRules(), ...EventFields::placeRules(true), ...EventFields::timesRules(true)]);
 
         return $validator->fails() ? (string) $validator->errors()->first() : null;
     }

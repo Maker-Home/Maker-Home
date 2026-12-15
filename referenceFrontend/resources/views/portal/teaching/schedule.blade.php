@@ -3,7 +3,7 @@
     EVT-11, POR-12), a page of its own made for a phone (<x-modal-page>): Course, a choice among the
     courses the person teaches ($courses), the one chosen ($course) first; Date; Start time; End time,
     drawn where the course chosen states no length, and otherwise the end worked out from its length and
-    shown ($ends); Areas, each with the part it is held for (admin.events.meetingAreas, EVT-25), chosen
+    shown ($ends); Areas, each with the part it is held for (admin.events.areas, EVT-25), chosen
     among $areas; and Schedule. With no course, it says so and asks nothing.
 
     A double booking is the admin's warning at the area and the time (admin.events.doubleBooking), with
@@ -40,9 +40,9 @@
                      :options="collect($courses)->mapWithKeys(static fn ($offered): array => [$offered->id => $offered->name])->all()" />
             <x-field-row>
                 <x-field :form="$form" :faults="$faults" field="date" label="Date" type="date" width="short" required />
-                <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" width="short" required api-field="meetings.0.startsAt" />
+                <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" width="short" required api-field="startsAt" />
                 @if ($course?->lengthSeconds === null)
-                    <x-field :form="$form" :faults="$faults" field="endTime" label="End time" type="time" width="short" required api-field="meetings.0.endsAt" />
+                    <x-field :form="$form" :faults="$faults" field="endTime" label="End time" type="time" width="short" required api-field="endsAt" />
                 @else
                     <div class="mb-3" data-testid="endShown">
                         <span class="form-label">End time</span>
@@ -50,7 +50,7 @@
                     </div>
                 @endif
             </x-field-row>
-            @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.0.areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($faults->form === $form && is_array(old('meetings.0.areas')) ? old('meetings.0.areas') : []), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
+            @include('admin.events.areas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => \App\Support\Admin\Events\AreaRows::typed($faults->form === $form && is_array(old('areas')) ? old('areas') : []), 'areaChoices' => \App\Support\Admin\Events\AreaRows::choices($areas)])
             @include('admin.events.doubleBooking', ['refusal' => $refusal])
         </x-modal-page>
     @endif

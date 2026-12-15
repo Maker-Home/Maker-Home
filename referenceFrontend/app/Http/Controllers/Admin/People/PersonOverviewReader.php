@@ -240,7 +240,7 @@ final class PersonOverviewReader implements PooledReader
         $now = new \DateTimeImmutable;
 
         return array_values(array_filter($person->included?->eventRegistrations->items ?? [], static fn (Registration $registration): bool => $registration->course !== null
-            && $registration->eventStartsAt !== null && $registration->eventStartsAt > $now
+            && $registration->eventStartsAt > $now
             && ($registration->state instanceof RegistrationState ? $registration->state : RegistrationState::tryFrom($registration->state)) !== RegistrationState::Canceled));
     }
 

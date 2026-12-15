@@ -16,7 +16,7 @@ final readonly class PricingLevelChangeRule
      * @param  ?Refusal  $refusal  Why it may not be changed now; null where it may.
      * @param  ?\DateTimeImmutable  $until  The moment after which a person changes it no more; null where no
      *                                      moment is set: for an admin or an instructor, who change it until
-     *                                      attendance is submitted, and for an event with no meeting yet.
+     *                                      attendance is submitted.
      */
     public function __construct(
         public ?Refusal $refusal,

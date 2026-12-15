@@ -66,7 +66,7 @@ final class TeachingOnboardingTest extends PortalTestCase
      * The class, of the roster type given, as readEvent answers it to its instructor.
      *
      * @param  ?string  $rosterType  Its roster type in force; null where the event answers none.
-     * @param  string  $starts  When its one meeting starts today, as `H:i`.
+     * @param  string  $starts  When it starts today, as `H:i`.
      * @return array<string, mixed>
      */
     private function tour(?string $rosterType = 'onboarding', string $starts = '18:00'): array
@@ -96,13 +96,13 @@ final class TeachingOnboardingTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r4f9c153d4b7ab86b926fabfe35e84ff8"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
             ...($onboarded === null ? [] : ['courseCompleted' => $onboarded]), ...$fields,
         ];
     }
 
     /**
-     * A check-in at the class's meeting, at 11:02.
+     * A check-in at the class, at 11:02.
      *
      * @param  string  $word  Its registration's word.
      * @param  string  $name  The person's name.
@@ -115,17 +115,17 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         return [
             'id' => A::id($word.'C'),
-            'etag' => '"rf9b4373ec16080d623ab3b06b63de406"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name],
+            'etag' => '"rf9b4373ec16080d623ab3b06b63de406"', 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 
     /**
-     * Script the class's page: the class, its registrations and its check-ins at the meeting.
+     * Script the class's page: the class, its registrations and its check-ins.
      *
      * @param  array<string, mixed>  $event  The class.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
-     * @param  list<array<string, mixed>>  $checkIns  Its check-ins at the meeting.
+     * @param  list<array<string, mixed>>  $checkIns  Its check-ins.
      */
     private function scriptRoster(array $event, array $registrants, array $checkIns = []): void
     {
@@ -156,11 +156,11 @@ final class TeachingOnboardingTest extends PortalTestCase
     }
 
     /**
-     * The class's page at its meeting.
+     * The class's page.
      */
     private static function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 
     /**
@@ -170,7 +170,7 @@ final class TeachingOnboardingTest extends PortalTestCase
      */
     private static function steps(string $word): string
     {
-        return 'http://localhost/portal/onboarding/'.A::id($word.'P').'?class='.A::id(self::CLASS_WORD).'&amp;meeting='.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/onboarding/'.A::id($word.'P').'?class='.A::id(self::CLASS_WORD);
     }
 
     /**

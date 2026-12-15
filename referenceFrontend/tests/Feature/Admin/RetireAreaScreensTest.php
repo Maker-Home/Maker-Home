@@ -37,7 +37,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
             'areas' => self::part(['room' => 'Wood room']),
             'tools' => self::part(['saw' => 'Track saw']),
             'hardware' => self::part(['door' => 'Shop door reader']),
-            'comingEvents' => ['total' => 2, 'items' => [['id' => A::id('night'), 'etag' => '"r1"', 'name' => 'Open shop night', 'nextMeetingStart' => PlaceScreensTest::moment()]]],
+            'comingEvents' => ['total' => 2, 'items' => [['id' => A::id('night'), 'etag' => '"r1"', 'name' => 'Open shop night', 'startsAt' => PlaceScreensTest::moment()]]],
             'eventAccess' => self::part(['fair' => 'Maker fair']),
             'courseAccess' => self::part(['lathe' => 'Lathe basics']),
             'certifications' => self::part(['saws' => 'Saw sign-off'], 3),
@@ -97,7 +97,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $page = 'http://localhost/admin/areas/'.$id.'/delete';
         $this->scriptDialog($id, $wood);
         $words = 'Annex is held then by Open shop night, at the same time.';
-        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 409, A::refusal('areaClash', $words, ['meetings' => $words]));
+        $this->api->respond('DELETE', '/api/v1/areas/'.$id, 409, A::refusal('areaClash', $words, ['startsAt' => $words]));
         $this->api->respond('DELETE', '/api/v1/areas/'.$id, 200, ['retiredAt' => PlaceScreensTest::moment()] + $wood);
         $form = [PlaceAct::DIALOG_FIELD => '1', 'moveTo' => A::id('annex'), 'etag' => $wood['etag']];
 

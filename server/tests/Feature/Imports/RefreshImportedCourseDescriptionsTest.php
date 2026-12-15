@@ -126,11 +126,11 @@ final class RefreshImportedCourseDescriptionsTest extends ImportsTestCase
     }
 
     /**
-     * An event as a source holds it in full, for everyone, with one tag and one meeting of two hours.
+     * An event as a source holds it in full, for everyone, with one tag, two hours long.
      *
      * @param  string  $externalId  The source's id.
      * @param  string  $title  Its title.
-     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  string  $description  Its description.
      */
     private function eventRecord(string $externalId, string $title, CarbonImmutable $start, string $description): ImportedRecord
@@ -145,8 +145,6 @@ final class RefreshImportedCourseDescriptionsTest extends ImportsTestCase
             ImportFields::SEAT_LIMIT => 12,
             ImportFields::STARTS_AT => $start->format(\DateTimeInterface::ATOM),
             ImportFields::ENDS_AT => $start->addHours(2)->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::STARTS_AT) => $start->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::ENDS_AT) => $start->addHours(2)->format(\DateTimeInterface::ATOM),
             ImportFields::tagField(0) => 'Class Topic',
         ]);
     }

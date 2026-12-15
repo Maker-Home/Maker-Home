@@ -15,7 +15,7 @@ final readonly class ComingEventsPart
      * The fields, as the contract names them.
      *
      * @param  int  $total  How many would move, whether the caller may read them or not.
-     * @param  list<ComingEventItem>  $items  Those the caller may read, by their next meeting's start.
+     * @param  list<ComingEventItem>  $items  Those the caller may read, by their start.
      */
     public function __construct(
         public int $total,

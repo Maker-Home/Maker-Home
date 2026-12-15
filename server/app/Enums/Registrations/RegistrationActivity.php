@@ -16,7 +16,7 @@ enum RegistrationActivity: string
     /** A registration of theirs was canceled, which freed its seat. */
     case Canceled = 'canceled';
 
-    /** They were checked in at a meeting of an event they were registered for. */
+    /** They were checked in at an event they were registered for. */
     case Attended = 'attended';
 
     /** They were marked as having completed a class. */

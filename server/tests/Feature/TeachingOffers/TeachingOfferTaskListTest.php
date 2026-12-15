@@ -77,7 +77,7 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
         $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->display_name], ApiTestCase::withoutTags($items[$forCourse]['person']));
         $this->assertSame(['courseName' => $course->name, 'eventId' => null, 'eventStartsAt' => null, 'startCount' => 2], ApiTestCase::withoutTags($items[$forCourse]['teachingOffer']));
         $this->assertSame($class->public_id, $items[$forClass]['teachingOffer']['eventId']);
-        $this->assertSame(CarbonImmutable::parse((string) DB::table('event_meetings')->where('event_id', $class->id)->min('starts_at'))->getTimestamp(), CarbonImmutable::parse((string) $items[$forClass]['teachingOffer']['eventStartsAt'])->getTimestamp());
+        $this->assertSame(CarbonImmutable::parse((string) DB::table('events')->where('id', $class->id)->value('starts_at'))->getTimestamp(), CarbonImmutable::parse((string) $items[$forClass]['teachingOffer']['eventStartsAt'])->getTimestamp());
         $this->assertNull($items[$forClass]['teachingOffer']['startCount']);
         $this->assertSame([], array_diff(array_keys($items[$forCourse]['teachingOffer']), ['courseName', 'eventId', 'eventStartsAt', 'startCount']), 'No number of the demand and nobody who asked.');
 

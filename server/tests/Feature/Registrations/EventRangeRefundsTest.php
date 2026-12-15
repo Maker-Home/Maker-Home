@@ -13,7 +13,6 @@ use App\Enums\Registrations\RefundNotMadeCause;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
@@ -112,13 +111,11 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         $later = $this->paid($run[1], $other);
         // The clock stands still in a test: the move comes a minute after the seats were taken, as it would.
         $this->travelTo(CarbonImmutable::now()->addMinute());
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $run[0]->id)->sole();
         $start = CarbonImmutable::now()->addHours(10)->startOfHour();
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
-            'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->addHours(2)), 'areas' => [['areaId' => $area->id]]]],
-            'place' => ['type' => 'area'],
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, [
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->addHours(2)), 'areas' => [['areaId' => $area->id]],
             'reason' => 'The room is being painted',
             'range' => 'allEvents',
         ], $as)->assertStatus(200);
@@ -137,19 +134,17 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
     {
         [$run, $area] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $this->checkedIn($this->paid($run[1], $this->member()), $run[1]);
-        $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 hour');
+        $start = $run[0]->starts_at->toDateTimeImmutable()->modify('+1 hour');
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
-            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]]],
-            'place' => ['type' => 'area'],
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, [
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
             'reason' => 'The room is being painted',
             'range' => 'allEvents',
         ], $as)->assertStatus(200);
 
-        $after = array_map(fn (Event $event): string => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole()->starts_at->toIso8601String(), $run);
-        $this->assertSame([$meetings[0]->starts_at->addHour()->toIso8601String(), $meetings[1]->starts_at->toIso8601String(), $meetings[2]->starts_at->addHour()->toIso8601String()], $after, 'The event that holds a check-in keeps its time.');
+        $after = array_map(fn (Event $event): string => $this->stored(Event::class)->whereKey($event->id)->sole()->starts_at->toIso8601String(), $run);
+        $this->assertSame([$run[0]->starts_at->addHour()->toIso8601String(), $run[1]->starts_at->toIso8601String(), $run[2]->starts_at->addHour()->toIso8601String()], $after, 'The event that holds a check-in keeps its time.');
         $this->assertSame([1, 0, 1], array_map(fn (Event $event): int => $this->outbox(HookName::EventChanged, $event), $run));
     }
 
@@ -157,24 +152,22 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
     {
         [$run, $area] = $this->classRun(3, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable());
         $this->checkedIn($this->paid($run[0], $this->member()), $run[0]);
-        $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
-        $path = '/api/v1/events/'.$run[0]->public_id.'/meetings';
+        $start = $run[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
+        $path = '/api/v1/events/'.$run[0]->public_id;
         $body = [
-            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]]],
-            'place' => ['type' => 'area'],
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
             'reason' => 'The room is being painted',
             'range' => 'allEvents',
         ];
-        $headers = $this->withTagOfWritten('PUT', $path, $body, $as);
+        $headers = $this->withTagOfWritten('PATCH', $path, $body, $as);
         $outbox = DB::table('hook_outbox')->count();
 
         foreach ([1, 2] as $send) {
-            $this->callOperation('PUT', $path, $body, $headers)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance');
+            $this->callOperation('PATCH', $path, $body, $headers)->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
         }
 
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => $meeting->starts_at->toIso8601String(), $meetings), array_map(fn (Event $event): string => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole()->starts_at->toIso8601String(), $run), 'Nothing is moved.');
+        $this->assertSame(array_map(static fn (Event $event): string => $event->starts_at->toIso8601String(), $run), array_map(fn (Event $event): string => $this->stored(Event::class)->whereKey($event->id)->sole()->starts_at->toIso8601String(), $run), 'Nothing is moved.');
         $this->assertSame($outbox, DB::table('hook_outbox')->count(), 'Nothing is announced.');
     }
 
@@ -183,23 +176,21 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
         [$run, $area] = $this->classRun(4, CarbonImmutable::now()->addDays(2)->startOfHour()->toDateTimeImmutable(), publish: false);
         // The third is published alone, so a move of the run is refused there, after the two before it.
         $this->assertInstanceOf(Event::class, $this->events->publish($run[2]));
-        $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
-        $this->events->event('Range neighbor', [$this->category], EventFixture::areaById($area->id), $meetings[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
+        $this->events->event('Range neighbor', [$this->category], EventFixture::areaById($area->id), $run[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $start = $meetings[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
+        $start = $run[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $move = fn (array $more): array => [
-            'meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]]],
-            'place' => ['type' => 'area'],
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
             'range' => 'allEvents',
             ...$more,
         ];
         $outbox = DB::table('hook_outbox')->count();
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['reason' => 'The room is being painted']), $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['meetings' => [['id' => $meetings[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $this->unknownId()->value]]]], 'reason' => 'The room is being painted']), $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move(['allowDoubleBooking' => true]), $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A published event says why it moves.');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, $move(['reason' => 'The room is being painted']), $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, $move(['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $this->unknownId()->value]], 'reason' => 'The room is being painted']), $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, $move(['allowDoubleBooking' => true]), $as)->assertStatus(400)->assertJsonPath('error.fields.reason', 'A published event says why it moves.');
 
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => $meeting->starts_at->toIso8601String(), $meetings), array_map(fn (Event $event): string => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole()->starts_at->toIso8601String(), $run));
+        $this->assertSame(array_map(static fn (Event $event): string => $event->starts_at->toIso8601String(), $run), array_map(fn (Event $event): string => $this->stored(Event::class)->whereKey($event->id)->sole()->starts_at->toIso8601String(), $run));
         $this->assertSame($outbox, DB::table('hook_outbox')->count(), 'Nothing is announced.');
     }
 
@@ -239,16 +230,15 @@ final class EventRangeRefundsTest extends RegistrationsTestCase
     }
 
     /**
-     * Record a registration's person checked in at its event's meeting, as taking attendance does.
+     * Record a registration's person checked in at its event, as taking attendance does.
      *
      * @param  Registration  $registration  The registration.
      * @param  Event  $event  Its event.
      */
     private function checkedIn(Registration $registration, Event $event): void
     {
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        DB::transaction(static function () use ($registration, $meeting): void {
-            (new EventCheckIn(['event_registration_id' => $registration->id, 'event_meeting_id' => $meeting->id, 'arrived_at' => CarbonImmutable::now(), 'checked_in_at' => CarbonImmutable::now(), 'late' => false, 'left_early' => false, 'guests_present' => 0]))->save();
+        DB::transaction(static function () use ($registration): void {
+            (new EventCheckIn(['event_registration_id' => $registration->id, 'arrived_at' => CarbonImmutable::now(), 'checked_in_at' => CarbonImmutable::now(), 'late' => false, 'left_early' => false, 'guests_present' => 0]))->save();
         });
     }
 

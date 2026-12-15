@@ -4,10 +4,9 @@
     page's Month view: a box for each day, with its events' titles as links on a wide screen and a dot on
     a phone, where the list follows it. The arrows lead to the month before and after, as links.
 
-    A day on which a line meets is marked; it is a link where a day of the list holds its line (`linked`: each
-    such day as `Y-m-d`, to the day of the list that holds the line, which for a later meeting of a class is
-    the day of its first), and in the big month every line is drawn on every day it meets on, so a class of several
-    meetings stands on each.
+    A day on which a line starts is marked; it is a link where a day of the list holds its line (`linked`: each
+    such day as `Y-m-d`, to the day of the list that holds the line), and in the big month every line is
+    drawn on the day it starts.
 
     In the big month, each time an area is taken by a private event (`busyTimes`, EVT-26) is drawn on its
     day after the day's events as the words "Private event", no link, with when and where in its title and
@@ -30,9 +29,7 @@
 @php
     $byDay = [];
     foreach ($events as $event) {
-        foreach ($event->days as $eventDay) {
-            $byDay[$eventDay][] = $event;
-        }
+        $byDay[$event->day()][] = $event;
     }
     $busyByDay = [];
     foreach ($busyTimes as $busy) {

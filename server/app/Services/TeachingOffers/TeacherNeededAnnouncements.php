@@ -77,7 +77,7 @@ final readonly class TeacherNeededAnnouncements
             $announced += $this->claim('course_id', $courseKey) ? 1 : 0;
         }
         $warnBefore = CarbonImmutable::instance($this->days->now())->addDays($this->settings->integer(TeachingOfferSettings::WARNING_DAYS))->utc()->format(self::MOMENT_FORMAT);
-        $soon = array_map(intval(...), $this->needs->classes()->where('first_meetings.first_start', '<=', $warnBefore)->pluck('events.id')->all());
+        $soon = array_map(intval(...), $this->needs->classes()->where('events.starts_at', '<=', $warnBefore)->pluck('events.id')->all());
         foreach ($this->needs->classes()->select('events.*')->orderBy('events.id')->get()->all() as $event) {
             $announced += $this->claim('event_id', $event->id, $event) ? 1 : 0;
             if (in_array($event->id, $soon, true)) {

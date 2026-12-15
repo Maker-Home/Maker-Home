@@ -30,11 +30,11 @@ final class AgreementsAskedTest extends InstructorClassActsTestCase
     {
         [, $as] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $category = $this->ground->category();
-        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Open evening', 'categoryIds' => [$category->id], 'agreementsAsked' => false], $this->keyed($as))->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Open evening', 'categoryIds' => [$category->id], 'agreementsAsked' => false, 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T20:00:00Z'], $this->keyed($as))->assertStatus(201);
         $this->assertFalse($made->json('agreementsAsked'));
 
         $course = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
-        $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, 'agreementsAsked' => false], $this->keyed($as))
+        $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, 'agreementsAsked' => false, 'startsAt' => '2030-05-04T18:00:00Z'], $this->keyed($as))
             ->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse')->assertJsonStructure(['error' => ['fields' => ['agreementsAsked']]]);
     }
 

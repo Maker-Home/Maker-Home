@@ -8,9 +8,9 @@ use App\Models\Events\Event;
 
 /**
  * How long each instructor of a class taught it (docs/design.md INS-2, INS-4), as the class times part
- * answers it to the instructor pay part: for each meeting, the stop recorded or else the scheduled end,
- * less the start recorded or else the scheduled start, never below nothing, added up over the class's
- * meetings. A time not recorded, as at every meeting of a class that is not timed, is the scheduled one.
+ * answers it to the instructor pay part: the stop recorded or else the scheduled end, less the start
+ * recorded or else the scheduled start, never below nothing. A time not recorded, as at every class that
+ * is not timed, is the scheduled one.
  * While the class times' migration is pending, every time is the scheduled one.
  */
 interface ClassTimes
@@ -34,12 +34,12 @@ interface ClassTimes
     public function getSecondsTaughtByClass(array $personKeys): array;
 
     /**
-     * Of some meetings and the people who teach each, those whose start or whose stop at it was not
+     * Of some classes and the people who teach each, those whose start or whose stop at it was not
      * recorded, in a fixed number of statements. While the class times' migration is pending, none is
      * recorded.
      *
-     * @param  array<int, list<int>>  $personKeys  The people of each meeting, by the meetings' row keys.
-     * @return array<int, list<int>> By the meetings' row keys, the people given with a time not recorded; a meeting whose people recorded both is left out.
+     * @param  array<int, list<int>>  $personKeys  The people of each class, by the classes' row keys.
+     * @return array<int, list<int>> By the classes' row keys, the people given with a time not recorded; a class whose people recorded both is left out.
      */
-    public function listNotRecordedByMeeting(array $personKeys): array;
+    public function listNotRecordedByClass(array $personKeys): array;
 }

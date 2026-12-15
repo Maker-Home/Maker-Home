@@ -14,7 +14,6 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\DirectorySyncs\DirectorySync;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
@@ -164,21 +163,19 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
         $this->assertInstanceOf(Course::class, $course);
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
         $admin = $this->people->withSignIn();
-        $meeting = (new EventMeeting)->newQuery()->where('event_id', $class->id)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
         $people = [];
         $registrations = [];
         for ($i = 0; $i < $count; $i++) {
             $people[] = $this->people->person();
             $registrations[] = $this->app->make(RegistrationFixture::class)->byAdmin($class, $people[$i], $admin);
         }
-        $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
         foreach ($registrations as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
-        $this->now = CarbonImmutable::instance($meeting->starts_at)->addDays(40)->setTime(12, 0);
+        $this->now = CarbonImmutable::instance($class->starts_at)->addDays(40)->setTime(12, 0);
         $this->travelTo($this->now);
 
         return [$course, $people];

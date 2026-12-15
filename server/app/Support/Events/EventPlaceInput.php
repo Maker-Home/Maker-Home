@@ -9,7 +9,7 @@ use App\Enums\Events\EventPlaceType;
 /**
  * A place as a caller sent it (docs/design.md EVT-25, EVT-29): its type, and the link or the words, which
  * the events part resolves to an {@see EventPlace}. An area's place names no area of its own: its areas are
- * its meetings' ({@see MeetingInput::$areas}).
+ * the event's own ({@see EventTimesInput::$areas}).
  */
 final readonly class EventPlaceInput
 {

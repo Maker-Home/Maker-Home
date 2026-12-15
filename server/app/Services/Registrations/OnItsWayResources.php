@@ -19,7 +19,7 @@ use App\Support\Registrations\RestingOn;
 /**
  * What a registration rests on and which registrations are linked to it, as the API gives them
  * (docs/design.md CERT-5, EVT-7): each registration by its id with its event's id and title, the earlier
- * one it rests on with the day its last meeting ends and a linked one with the day its first starts, where
+ * one it rests on with the day it ends and a linked one with the day it starts, where
  * the organization is.
  */
 final readonly class OnItsWayResources
@@ -89,7 +89,7 @@ final readonly class OnItsWayResources
             new EarlierRegistration(
                 $resting->earlier->registration->publicId(),
                 Reference::byId($resting->earlier->event->publicId(), $titles[$resting->earlier->event->id]),
-                $resting->earlier->lastEnd === null ? '' : $this->days->dayOf($resting->earlier->lastEnd),
+                $this->days->dayOf($resting->earlier->end),
             ),
         ), $restsOn);
     }
@@ -118,7 +118,7 @@ final readonly class OnItsWayResources
         return array_map(fn (LinkedSeat $one): LinkedRegistration => new LinkedRegistration(
             $one->seat->registration->publicId(),
             Reference::byId($one->seat->event->publicId(), $titles[$one->seat->event->id]),
-            $one->seat->firstStart === null ? '' : $this->days->dayOf($one->seat->firstStart),
+            $this->days->dayOf($one->seat->start),
             $one->link,
         ), $linked);
     }

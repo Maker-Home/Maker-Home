@@ -45,12 +45,12 @@ final class PayArrangementTagsTest extends InstructorPayTestCase
         $class = fn (): string => '/api/v1/events/'.$this->taughtClass()[0]->public_id;
         $arranged = function () use ($class, $other): string {
             $read = $class();
-            $this->callOperationFromRead('PUT', $read.'/payArrangement', ['type' => 'flat', 'amount' => $this->amount(6000), 'per' => 'class'], $other)->assertStatus(200);
+            $this->callOperationFromRead('PUT', $read.'/payArrangement', ['type' => 'flat', 'amount' => $this->amount(6000)], $other)->assertStatus(200);
 
             return $read;
         };
         $meanwhile = function (string $read) use ($other): void {
-            $this->callOperationFromRead('PUT', $read.'/payArrangement', ['type' => 'flat', 'amount' => $this->amount(random_int(1000, 9000)), 'per' => 'meeting'], $other)->assertStatus(200);
+            $this->callOperationFromRead('PUT', $read.'/payArrangement', ['type' => 'flat', 'amount' => $this->amount(random_int(1000, 9000))], $other)->assertStatus(200);
         };
         $stored = static fn (string $read): array => [
             DB::table('event_pay_arrangements')->whereIn('event_id', DB::table('events')->where('public_id', basename($read))->select('id'))->get()->map(static fn (object $row): array => (array) $row)->all(),

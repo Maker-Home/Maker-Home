@@ -16,9 +16,9 @@ use App\Support\Refusal;
  * for or teach, as an iCalendar file that their calendar program subscribes to and fetches again every hour, at the
  * secret address the person made.
  *
- * It holds every event with a meeting from 30 days back to 366 days ahead that the person holds a
+ * It holds every event that starts from 30 days back to 366 days ahead that the person holds a
  * registration for that is not canceled, or is named on as an instructor, each once, events for members
- * included, at most 1000 events: one entry a meeting, with its title, its times in UTC and its status, and nothing else, so no place and no link. A
+ * included, at most 1000 events: one entry an event, with its title, its times in UTC and its status, and nothing else, so no place and no link. A
  * draft and a private event are in no feed.
  *
  * Anyone may read it with the secret of the address, in the query: the person's id alone is answered as a

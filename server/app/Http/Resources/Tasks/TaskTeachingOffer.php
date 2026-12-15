@@ -17,7 +17,7 @@ final readonly class TaskTeachingOffer
     /**
      * @param  string  $courseName  The course's name.
      * @param  ?PublicId  $eventId  For an offer for a class, the class; null for an offer for a course.
-     * @param  ?\DateTimeInterface  $eventStartsAt  For an offer for a class, when its first meeting starts; null for an offer for a course.
+     * @param  ?\DateTimeInterface  $eventStartsAt  For an offer for a class, when it starts; null for an offer for a course.
      * @param  ?int  $startCount  For an offer for a course, how many starts the instructor offered, one to five; null for an offer for a class.
      */
     public function __construct(

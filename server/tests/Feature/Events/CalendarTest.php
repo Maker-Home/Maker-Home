@@ -11,7 +11,6 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Events\EventAudiences;
@@ -32,10 +31,10 @@ use PHPUnit\Framework\Attributes\Group;
  * for everyone and nothing for members and nothing private; a member, in good standing or in grace, sees
  * the events for members too, and pays the member's price; a draft and a private event are on no calendar,
  * and refused by their ids but to a caller who reads every event; an event for members is answered to anyone else in the short form, its title,
- * audience and meetings alone, kept by a filter of the span and left out by a filter on what that form
+ * audience, start and end alone, kept by a filter of the span and left out by a filter on what that form
  * does not give, and by its id with the words that say who it is for; a key alone and a link's token for an address are
- * visitors, and a personal token sees what its person sees. The span is of the organization's days, an event is listed once in the order of its first
- * meeting in the span, and pages neither repeat nor skip one. Seats left are the limit less what the
+ * visitors, and a personal token sees what its person sees. The span is of the organization's days, an event is listed once in the order of its
+ * start, and pages neither repeat nor skip one. Seats left are the limit less what the
  * registry of seats taken sums. The list is searched by the event's name, case ignored, together with its
  * filters, and finds no event the caller may not see.
  *
@@ -83,7 +82,7 @@ final class CalendarTest extends EventsTestCase
     }
 
     #[Group('slow')]
-    public function test_an_event_for_members_is_answered_to_anyone_else_by_its_title_audience_and_meetings_alone_and_by_its_id_with_who_it_is_for(): void
+    public function test_an_event_for_members_is_answered_to_anyone_else_by_its_title_audience_and_times_alone_and_by_its_id_with_who_it_is_for(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
@@ -96,9 +95,8 @@ final class CalendarTest extends EventsTestCase
         foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsCourseView)] as $visitor) {
             $listed = array_values(array_filter($this->calendarItems($span, $visitor), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'over'], array_keys($listed[0]));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'over'], array_keys($listed[0]));
             $this->assertSame([$social->title, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
-            $this->assertSame(['id', 'etag', 'startsAt', 'endsAt', 'day'], array_keys($listed[0]['meetings'][0]));
             $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
             $this->assertSame([], $this->listed($days, $visitor), 'Its category is not seen, so a filter by category leaves it out.');
             foreach (['&free=true', '&type=generalEvent', '&registration=none'] as $unseen) {
@@ -106,7 +104,7 @@ final class CalendarTest extends EventsTestCase
             }
 
             $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id, headers: $visitor)->assertStatus(200);
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom', 'over'], array_keys((array) $read->json()));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'forWhom', 'over'], array_keys((array) $read->json()));
             $this->assertSame('This is for members.', $read->json('forWhom'));
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
@@ -142,7 +140,7 @@ final class CalendarTest extends EventsTestCase
 
         $listed = array_values(array_filter($this->calendarItems($span.'&courseId='.$course->id), static fn (array $item): bool => $item['id'] === $class->public_id));
         $this->assertCount(1, $listed, 'A course is read by anyone, so a filter by it keeps the class.');
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'course', 'over'], array_keys($listed[0]));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'course', 'over'], array_keys($listed[0]));
         $this->assertSame([false, $course->id, $course->name], [$listed[0]['whole'], $listed[0]['course']['id'], $listed[0]['course']['name']]);
         $this->assertNotContains($class->public_id, $this->listed($span.'&courseId='.$course->id.'&type=class'), 'A filter by type still leaves it out.');
     }
@@ -157,7 +155,7 @@ final class CalendarTest extends EventsTestCase
         $read = $this->callOperation('GET', '/api/v1/events/'.$social->public_id)->assertStatus(200);
 
         $read->assertJsonPath('whole', false)->assertJsonPath('cancellation.reason', 'The room is flooded.');
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'cancellation', 'forWhom', 'over'], array_keys((array) $read->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'cancellation', 'forWhom', 'over'], array_keys((array) $read->json()));
     }
 
     public function test_the_short_form_says_whether_an_event_is_over_and_when_it_moved_and_nothing_of_where_it_is_held_or_why_it_moved(): void
@@ -169,9 +167,8 @@ final class CalendarTest extends EventsTestCase
         $open = $this->events->event('Open night', [$category], EventFixture::area($area), $this->at(6), ['registration' => EventRegistration::None]);
         [, $admin] = $this->admin();
         foreach ([4 => $social, 7 => $open] as $day => $event) {
-            $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-            $later = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($this->at($day)), 'endsAt' => self::iso($this->at($day, 20)), 'areas' => [['areaId' => $area->id]]]], 'place' => ['type' => 'area'], 'reason' => 'The room is being painted.'];
-            $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $later, $admin)->assertStatus(200);
+            $later = ['startsAt' => self::iso($this->at($day)), 'endsAt' => self::iso($this->at($day, 20)), 'areas' => [['areaId' => $area->id]], 'place' => ['type' => 'area'], 'reason' => 'The room is being painted.'];
+            $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, $later, $admin)->assertStatus(200);
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $outsider] = $this->signedIn();
@@ -278,7 +275,7 @@ final class CalendarTest extends EventsTestCase
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.left', 12);
     }
 
-    public function test_a_meeting_late_in_the_evening_where_the_organization_is_is_listed_on_that_evenings_day(): void
+    public function test_an_event_late_in_the_evening_where_the_organization_is_is_listed_on_that_evenings_day(): void
     {
         $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, 'America/New_York');
         $category = $this->ground->category();
@@ -290,13 +287,13 @@ final class CalendarTest extends EventsTestCase
 
         $this->assertSame([$event->public_id], $this->listed($on($day->format('Y-m-d'))));
         $this->assertSame([], $this->listed($on($day->addDay()->format('Y-m-d'))));
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertJsonPath('meetings.0.day', $day->format('Y-m-d'));
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertJsonPath('startsOn', $day->format('Y-m-d'));
     }
 
-    public function test_a_series_is_listed_once_and_two_pages_neither_repeat_nor_skip_an_event(): void
+    public function test_two_pages_neither_repeat_nor_skip_an_event(): void
     {
         $category = $this->ground->category();
-        $series = $this->events->event('Four evenings', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None], 120, 4);
+        $series = $this->events->event('First evening', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None], 120);
         $made = [$series->public_id];
         foreach ([2, 3, 4, 5] as $day) {
             $made[] = $this->events->event('Evening '.$day, [$category], self::elsewhere(), $this->at($day, 12), ['registration' => EventRegistration::None])->public_id;
@@ -304,7 +301,6 @@ final class CalendarTest extends EventsTestCase
 
         $first = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id).'&limit=2')->assertStatus(200);
         $this->assertCount(2, (array) $first->json('items'));
-        $this->assertCount(4, (array) $first->json('items.0.meetings'));
 
         $this->assertSame($made, $this->listed($this->span($category->id).'&limit=2'));
         $this->assertSame($made, $this->listed($this->span($category->id)));
@@ -324,7 +320,7 @@ final class CalendarTest extends EventsTestCase
         $this->assertSame([], $this->listed($this->span($category->id, -3, 3)));
     }
 
-    public function test_asked_for_what_is_coming_the_list_leaves_out_what_is_over_and_keeps_a_series_still_under_way(): void
+    public function test_asked_for_what_is_coming_the_list_leaves_out_what_is_over_and_keeps_an_event_still_under_way(): void
     {
         // The day's events are made before the first of them starts and read at noon, both moments of the
         // test's own clock, whatever the hour the run happens at.
@@ -332,7 +328,7 @@ final class CalendarTest extends EventsTestCase
         $category = $this->ground->category();
         $morning = $this->events->event('This morning', [$category], self::elsewhere(), $this->at(0, 8), ['registration' => EventRegistration::None], minutes: 120);
         $evening = $this->events->event('This evening', [$category], self::elsewhere(), $this->at(0, 20), ['registration' => EventRegistration::None], minutes: 60);
-        $series = $this->events->event('A series', [$category], self::elsewhere(), $this->at(0, 6), ['registration' => EventRegistration::None], minutes: 60, meetings: 2);
+        $series = $this->events->event('All day', [$category], self::elsewhere(), $this->at(0, 6), ['registration' => EventRegistration::None], minutes: 720);
         $this->travelTo($this->at(0, 12));
 
         $today = $this->span($category->id, 0, 30);

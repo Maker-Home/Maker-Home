@@ -7,7 +7,6 @@ namespace App\Services\Registrations;
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -19,8 +18,9 @@ use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepository;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Access\RegistrationAccess;
+use App\Support\Events\BookedArea;
 use App\Support\Events\EventAccess;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use App\Support\Ledger\LineFigures;
 use App\Support\PublicId;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -28,8 +28,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 /**
  * The registrations as the access part reads them (docs/design.md EVT-33 to EVT-37, P5, P6): for a scan,
  * the registration a class pass is for, or the registrations of a person whose window could hold the
- * moment, each with its moments, its class's access, its class's meetings, the people named to teach the
- * class as they stand at the scan, and when one of those people checked it in at each meeting, read in a
+ * moment, each with its moments, its class's access, its class's start and end with its areas, the people
+ * named to teach the class as they stand at the scan, and when one of those people checked it in, read in a
  * fixed number of statements; and for an event's access record, the passes of its registrations and the registration
  * each pass is for. A registration's address is proven by the press of the button in its confirmation,
  * where the purchase that made it was started by a person signed in, or where the person or their
@@ -41,7 +41,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final readonly class RegistrationAccessReader implements AccessRegistrations
 {
     /**
-     * @param  EventRepository  $events  The events, what they open and their meetings.
+     * @param  EventRepository  $events  The events, what they open and the areas they book.
      * @param  LedgerReader  $ledger  What was paid of a registration's lines and given back.
      * @param  EventInstructors  $instructors  Who teaches each class.
      */
@@ -64,8 +64,8 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     }
 
     /**
-     * A person's registrations that are confirmed and not canceled, of classes not canceled, with a
-     * meeting whose widest window could hold a moment.
+     * A person's registrations that are confirmed and not canceled, of classes not canceled, whose
+     * widest window could hold a moment.
      *
      * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
@@ -81,8 +81,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
             ->where('person_id', $person->id)
             ->whereNotNull('confirmed_at')
             ->whereNull('canceled_at')
-            ->whereIn('event_id', static fn (QueryBuilder $events): QueryBuilder => $events->select('id')->from((new Event)->getTable())->whereNull('canceled_at'))
-            ->whereIn('event_id', static fn (QueryBuilder $meetings): QueryBuilder => $meetings->select('event_id')->from((new EventMeeting)->getTable())
+            ->whereIn('event_id', static fn (QueryBuilder $events): QueryBuilder => $events->select('id')->from((new Event)->getTable())->whereNull('canceled_at')
                 ->where('starts_at', '<=', $latestStart)->where('ends_at', '>=', $earliestEnd))
             ->orderBy('id')
             ->get()->all();
@@ -132,7 +131,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     }
 
     /**
-     * Some registrations as access reads them, their events, what those open, their meetings, whether each
+     * Some registrations as access reads them, their events, what those open, their areas, whether each
      * is refunded, who teaches each class and when one of them checked each registration
      * in, read in a fixed number of statements for all of them: the instructors in two and the check-ins
      * in one beside the rest.
@@ -151,8 +150,7 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
             $byKey[$event->id] = $event;
         }
         $access = $this->events->accessOf($events);
-        $meetings = $this->events->meetingsOf($events);
-        $meetingAreas = $this->events->meetingAreasOf($events);
+        $areas = $this->events->areasOf($events);
         $purchaseKeys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->purchase_id, $registrations), static fn (?int $key): bool => $key !== null)));
         $signedIn = $purchaseKeys === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all()));
         $refunded = $this->refundedOf($registrations);
@@ -164,16 +162,11 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
             if ($event === null) {
                 continue;
             }
-            $eventMeetings = $meetings[$event->id] ?? [];
             $instructors = $teachers[$event->id] ?? [];
-            $spans = array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $eventMeetings);
-            // Each meeting's areas, each with the span it is held for, which the decider reads by the place's chain (EVT-25).
-            $heldParts = [];
-            foreach ($eventMeetings as $index => $meeting) {
-                foreach ($meetingAreas[$meeting->id] ?? [] as $area) {
-                    $heldParts[$index][] = ['areaKey' => $area->areaKey, 'span' => $area->spanIn($spans[$index])];
-                }
-            }
+            $span = new TimeSpan($event->starts_at->toDateTimeImmutable(), $event->ends_at->toDateTimeImmutable());
+            // Its areas, each with the span it is held for, which the decider reads by the place's chain (EVT-25).
+            $heldParts = array_map(static fn (BookedArea $area): array => ['areaKey' => $area->areaKey, 'span' => $area->spanIn($span)], $areas[$event->id] ?? []);
+            $found = $checkedIn[$registration->id] ?? null;
             $resources[] = new RegistrationAccess(
                 $registration->id,
                 $registration->state(),
@@ -181,9 +174,9 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
                 isset($refunded[$registration->id]),
                 self::addressProven($registration, $signedIn),
                 $access[$event->id],
-                $spans,
+                $span,
                 $instructors,
-                self::instructorCheckIns($eventMeetings, $instructors, $checkedIn[$registration->id] ?? []),
+                $found !== null && in_array($found[0], array_map(static fn (Person $person): int => $person->id, $instructors), true) ? $found[1] : null,
                 $heldParts,
             );
         }
@@ -192,49 +185,24 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     }
 
     /**
-     * Who checked in each of some registrations at each meeting, and when, where a person did: the check-ins
-     * made, and not those that wait to sign, read in one statement.
+     * Who checked in each of some registrations, and when, where a person did: the check-ins made, and not
+     * those that wait to sign, read in one statement.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, array<int, array{0: int, 1: \DateTimeImmutable}>> By the registration's row key, then
-     *                                                                      the meeting's: the row key of the
-     *                                                                      person who checked it in, and when.
+     * @return array<int, array{0: int, 1: \DateTimeImmutable}> By the registration's row key: the row key of the person who checked it in, and when.
      */
     private static function checkedInBy(array $registrations): array
     {
         $checkedIn = [];
         foreach (EventCheckIn::query()->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))
             ->whereNotNull('checked_in_at')->whereNotNull('checked_in_by_person_id')
-            ->get(['event_registration_id', 'event_meeting_id', 'checked_in_by_person_id', 'checked_in_at']) as $checkIn) {
+            ->get(['event_registration_id', 'checked_in_by_person_id', 'checked_in_at']) as $checkIn) {
             if ($checkIn->checked_in_by_person_id !== null && $checkIn->checked_in_at !== null) {
-                $checkedIn[$checkIn->event_registration_id][$checkIn->event_meeting_id] = [$checkIn->checked_in_by_person_id, $checkIn->checked_in_at->toDateTimeImmutable()];
+                $checkedIn[$checkIn->event_registration_id] = [$checkIn->checked_in_by_person_id, $checkIn->checked_in_at->toDateTimeImmutable()];
             }
         }
 
         return $checkedIn;
-    }
-
-    /**
-     * When one of a class's instructors checked a registration in, by the index into the class's meetings
-     * of the meeting.
-     *
-     * @param  list<EventMeeting>  $meetings  The class's meetings, the first first.
-     * @param  list<Person>  $instructors  The people named to teach it now.
-     * @param  array<int, array{0: int, 1: \DateTimeImmutable}>  $checkedIn  Who checked the registration in, and when, by the meeting's row key.
-     * @return array<int, \DateTimeImmutable>
-     */
-    private static function instructorCheckIns(array $meetings, array $instructors, array $checkedIn): array
-    {
-        $teaching = array_map(static fn (Person $person): int => $person->id, $instructors);
-        $moments = [];
-        foreach ($meetings as $index => $meeting) {
-            $found = $checkedIn[$meeting->id] ?? null;
-            if ($found !== null && in_array($found[0], $teaching, true)) {
-                $moments[$index] = $found[1];
-            }
-        }
-
-        return $moments;
     }
 
     /**

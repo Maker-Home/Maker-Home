@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Registrations;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\Http\Controllers\Public\Events\EventPanel;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Links\LinkApi;
@@ -22,8 +21,8 @@ use Illuminate\Http\Response;
  * (public/assets/pass.js), sending it nowhere. The page asks no sign-in and is the same for anyone.
  *
  * The one thing read here is the query's `event`. Where it is an id, the event is read as anyone may read
- * it (`readEvent`, with no token, the signed-in person's included), and the page draws its title, each
- * meeting's day and time in the organization's time, and where it is held, in the public event page's
+ * it (`readEvent`, with no token, the signed-in person's included), and the page draws its title, its
+ * day and time in the organization's time, and where it is held, in the public event page's
  * words ({@see EventPanel}). Where the event is missing, malformed or refused, the page draws the pass
  * with no facts and says the details are in the confirmation email. Where the server says the class was
  * canceled or is over, the page says the pass no longer opens anything and draws neither the code nor
@@ -57,7 +56,7 @@ final readonly class ShowRegistrationPass
     /** The shape of an event's id, as the routes take one. */
     private const string EVENT_ID = '/^[A-Za-z0-9]{22,64}$/';
 
-    /** How a meeting's day is written. */
+    /** How a day is written. */
     private const string DAY = 'D j F';
 
     /** How a time of day is written. */
@@ -97,7 +96,7 @@ final readonly class ShowRegistrationPass
 
         return new Response($this->views->make('public.registrations.pass', [
             'event' => $event,
-            'meetings' => $event === null ? [] : $this->meetings($event),
+            'when' => $event === null ? null : $this->when($event),
             'where' => $event === null ? [] : $this->where($event),
             'moved' => $event?->move !== null && $ended === null,
             'ended' => $ended,
@@ -107,20 +106,16 @@ final readonly class ShowRegistrationPass
     }
 
     /**
-     * Each meeting's day and time, in the organization's time, the first first.
+     * Its day and time, in the organization's time.
      *
      * @param  CalendarEvent  $event  The event.
-     * @return list<string>
      */
-    private function meetings(CalendarEvent $event): array
+    private function when(CalendarEvent $event): string
     {
         $zone = $this->organization->zone();
+        $starts = $event->startsAt->setTimezone($zone);
 
-        return array_map(static function (CalendarMeeting $meeting) use ($zone): string {
-            $starts = $meeting->startsAt->setTimezone($zone);
-
-            return $starts->format(self::DAY).', '.$starts->format(self::TIME).' to '.$meeting->endsAt->setTimezone($zone)->format(self::TIME);
-        }, $event->meetings);
+        return $starts->format(self::DAY).', '.$starts->format(self::TIME).' to '.$event->endsAt->setTimezone($zone)->format(self::TIME);
     }
 
     /**

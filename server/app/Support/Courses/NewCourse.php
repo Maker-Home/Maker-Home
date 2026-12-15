@@ -22,7 +22,7 @@ final readonly class NewCourse
      * @param  string  $name  What it is called.
      * @param  string  $description  Its description, plain text.
      * @param  list<PricingLevelInput>  $pricingLevels  The pricing levels of every class of it, in order, one or more (EVT-43).
-     * @param  ?int  $lengthSeconds  The default length of a meeting, in seconds; null for none.
+     * @param  ?int  $lengthSeconds  The default length of a new class, in seconds; null for none.
      * @param  ?int  $seats  The default number of seats; null for none.
      * @param  list<array{fromAge: int, line: AgeLine}>  $ageLines  Its lines, each for the band that
      *                                                              starts at an age; a band left out reads alone.
@@ -30,7 +30,7 @@ final readonly class NewCourse
      * @param  list<string>  $categoryIds  The public ids of its categories, none to eight.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, one that is declared.
      * @param  RosterScope  $rosterScope  Whom its instructors see.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class starts a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
      * @param  StatedTerms  $terms  The terms for registering and canceling a new class of it starts with, each null for the setting (EVT-1, EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask their attendees for a review (EVT-47); null for the setting classReviewsAsked.

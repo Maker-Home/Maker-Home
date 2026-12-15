@@ -46,8 +46,8 @@ final readonly class ClassReviewsReport implements ReportDefinition
         SELECT class_reviews.event_id, min(class_reviews.created_at) AS asked_at, count(*) AS asked,
             count(*) FILTER (WHERE class_reviews.answered_at <= ?) AS answered,
             (SELECT count(DISTINCT came.event_registration_id) FROM event_check_ins came
-                JOIN event_meetings meeting ON meeting.id = came.event_meeting_id
-                WHERE meeting.event_id = class_reviews.event_id AND came.checked_in_at IS NOT NULL AND came.checked_in_at <= ?) AS checked_in
+                JOIN event_registrations checked ON checked.id = came.event_registration_id
+                WHERE checked.event_id = class_reviews.event_id AND came.checked_in_at IS NOT NULL AND came.checked_in_at <= ?) AS checked_in
         FROM class_reviews
         WHERE class_reviews.created_at > ? AND class_reviews.created_at <= ?
         SQL;
@@ -117,10 +117,10 @@ final readonly class ClassReviewsReport implements ReportDefinition
     {
         return [
             new ReportNumber('Class', 'Each class whose reviews were asked in the period, as its attendance was handed in.'),
-            new ReportNumber('Day', 'The day its first meeting started.'),
+            new ReportNumber('Day', 'The day it started.'),
             new ReportNumber('Course', 'The course it teaches, named as it is now.'),
             new ReportNumber('Instructors', 'Who teaches it now, by display name.'),
-            new ReportNumber('Checked in', 'The registrations checked in at one meeting or more by the end of the period.'),
+            new ReportNumber('Checked in', 'The registrations checked in by the end of the period.'),
             new ReportNumber('Asked', 'The reviews asked: one for each registration confirmed and checked in when attendance was handed in.'),
             new ReportNumber('Answered', 'The reviews answered by the end of the period.'),
             new ReportNumber('A question on a scale', 'The mean of the ratings given, from 1 for Poor to 5 for Excellent, to one decimal. Empty where nobody rated it.'),
@@ -372,17 +372,17 @@ final readonly class ClassReviewsReport implements ReportDefinition
     }
 
     /**
-     * When each class's first meeting started, in one statement.
+     * When each class started, in one statement.
      *
      * @param  list<int>  $eventKeys  The classes' row keys.
-     * @return array<int, \DateTimeImmutable> By the classes' row keys; one with no meeting is left out.
+     * @return array<int, \DateTimeImmutable> By the classes' row keys.
      */
     private function firstStartsOf(array $eventKeys): array
     {
         $starts = [];
-        foreach ($this->connections->connection()->table('event_meetings')->whereIn('event_id', $eventKeys)->groupBy('event_id')->selectRaw('event_id, min(starts_at) AS first_start')->get()->all() as $row) {
-            /** @var object{event_id: int|string, first_start: string} $row */
-            $starts[(int) $row->event_id] = new \DateTimeImmutable($row->first_start);
+        foreach ($this->connections->connection()->table('events')->whereIn('id', $eventKeys)->get(['id', 'starts_at'])->all() as $row) {
+            /** @var object{id: int|string, starts_at: string} $row */
+            $starts[(int) $row->id] = new \DateTimeImmutable($row->starts_at);
         }
 
         return $starts;

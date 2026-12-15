@@ -53,6 +53,10 @@ return new class extends Migration
         DB::statement('ALTER TABLE events DROP CONSTRAINT events_prices_and_seats_of_a_general_event_alone');
         DB::statement("ALTER TABLE events ADD CONSTRAINT events_prices_and_seats_of_a_general_event_alone CHECK ({$own} OR ({$empty}))");
 
+        // A fresh install has no class to record, and the reader of classes over reads the event's later shape.
+        if (! DB::table('events')->whereNotNull('course_id')->exists()) {
+            return;
+        }
         $recorded = 0;
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, static function () use (&$recorded): void {

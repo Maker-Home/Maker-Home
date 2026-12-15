@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Enums\InstructorPay\PersonEarningType;
@@ -328,7 +327,6 @@ final readonly class PersonEarnings
     {
         return array_keys(array_filter([
             'the arrangement' => $before->terms->columns() !== $now->terms->columns(),
-            'the meetings' => $before->meetings !== $now->meetings,
             'the hours scheduled' => $before->scheduledSeconds !== $now->scheduledSeconds,
             'the hours taught' => $before->taughtSeconds !== $now->taughtSeconds,
             'the head count' => $before->headCount !== $now->headCount,
@@ -384,9 +382,8 @@ final readonly class PersonEarnings
         if ($hourly && $now->terms->hours === PaidHours::Taught && $now->taughtSeconds !== $before->taughtSeconds) {
             $sentences[] = 'The hours taught changed after this was set.';
         }
-        $byMeeting = $type === PayArrangementType::Flat && $now->terms->per === FlatPayPer::Meeting && $now->meetings !== $before->meetings;
-        if ($byMeeting || ($hourly && $now->terms->hours === PaidHours::Scheduled && $now->scheduledSeconds !== $before->scheduledSeconds)) {
-            $sentences[] = 'The meetings changed after this was set.';
+        if ($hourly && $now->terms->hours === PaidHours::Scheduled && $now->scheduledSeconds !== $before->scheduledSeconds) {
+            $sentences[] = 'The class\'s times changed after this was set.';
         }
         if ($before->terms->columns() !== $now->terms->columns() || $now->percent !== $before->percent) {
             $sentences[] = 'The arrangement changed after this was set.';

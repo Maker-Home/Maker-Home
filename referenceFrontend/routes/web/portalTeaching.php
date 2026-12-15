@@ -4,11 +4,10 @@
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11), which the page of classes
  * holds (routes/web/portalClasses.php, POR-8): `GET /portal/teaching`
  * answers 301 to it. Under it stand which roster to open, which Roster in the home's Utilities card asks
- * (POR-22), a class's roster at one meeting (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's sheet that More
+ * (POR-22), a class's roster (its photos are App\Http\Controllers\Photos\ShowPhoto), a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
- * waiting to sign and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
- * at the address of the roster it was pressed on (App\Http\Middleware\BackToRoster).
+ * waiting to sign and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster.
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
  * still waiting; each lands on the class's roster. Ask for a reimbursement is a form sent with its receipt's
@@ -77,7 +76,6 @@ use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
 use App\Http\Controllers\Portal\Teaching\WithdrawChangeRequest;
 use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
-use App\Http\Middleware\BackToRoster;
 use App\Http\Middleware\RequireSignIn;
 use App\Services\Events\CheckInTabletsCard;
 use App\Support\Events\PracticeId;
@@ -86,14 +84,13 @@ use Illuminate\Support\Facades\Route;
 $id = '[A-Za-z0-9]{22}';
 $event = ['eventId' => $id];
 $practice = ['eventId' => PracticeId::PREFIX.'[A-Za-z0-9]{'.(22 - strlen(PracticeId::PREFIX)).'}'];
-$meeting = [...$event, 'meetingId' => $id];
-$registration = [...$meeting, 'eventRegistrationId' => $id];
+$registration = [...$event, 'eventRegistrationId' => $id];
 $checkIn = [...$registration, 'eventCheckInId' => $id];
-$person = '/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}';
+$person = '/{eventId}/registrations/{eventRegistrationId}';
 
 Route::permanentRedirect('portal/teaching', '/portal/classes');
 
-Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster::class.':portal.teaching.class'])->name('portal.teaching')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $id, $practice): void {
+Route::prefix('portal/teaching')->middleware(RequireSignIn::ALIAS)->name('portal.teaching')->group(function () use ($event, $registration, $checkIn, $person, $id, $practice): void {
     Route::get('/schedule', ShowScheduleClass::class)->name('.schedule');
     Route::post('/schedule', ScheduleClass::class)->name('.schedule.send');
     Route::delete('/offers/{teachingOfferId}', WithdrawTeachingOffer::class)->where('teachingOfferId', $id)->name('.offers.withdraw');
@@ -105,7 +102,6 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::post('/{eventId}/reset', [PracticeResets::class, 'startOver'])->where($practice)->name('.practice.startOver');
     Route::get('/{eventId}/tour', [PracticeResets::class, 'tour'])->where($practice)->name('.practice.tour');
-    Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get($person, ShowRosterPerson::class)->where($registration)->name('.person');
     Route::post($person.'/checkIn', CheckIn::class)->where($registration)->name('.checkIn');
     Route::patch($person.'/checkIns/{eventCheckInId}', ChangeCheckIn::class)->where($checkIn)->name('.checkIns');
@@ -118,13 +114,13 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::delete($person.'/completion', ClearCompleted::class)->where($registration)->name('.completion.clear');
     Route::get($person.'/didNotComplete', ShowMarkNotCompleted::class)->where($registration)->name('.notCompleted.show');
     Route::put($person.'/didNotComplete', MarkNotCompleted::class)->where($registration)->name('.notCompleted');
-    Route::post('/{eventId}/meetings/{meetingId}/scan', ScanCode::class)->where($meeting)->name('.scan');
-    Route::post('/{eventId}/meetings/{meetingId}/walkInCodes', AddWalkIn::class)->where($meeting)->name('.walkInCodes');
-    Route::delete('/{eventId}/meetings/{meetingId}/walkInCode', CloseWalkInCode::class)->where($meeting)->name('.walkInCode.close');
-    Route::delete('/{eventId}/meetings/{meetingId}/signingCode', CloseSigningCode::class)->where($meeting)->name('.signingCode.close');
-    Route::put('/{eventId}/meetings/{meetingId}/start', StartClass::class)->where($meeting)->name('.start');
-    Route::put('/{eventId}/meetings/{meetingId}/end', EndClass::class)->where($meeting)->name('.end');
-    Route::post('/{eventId}/meetings/{meetingId}/attendanceSubmission', SubmitAttendance::class)->where($meeting)->name('.submit');
+    Route::post('/{eventId}/scan', ScanCode::class)->where($event)->name('.scan');
+    Route::post('/{eventId}/walkInCodes', AddWalkIn::class)->where($event)->name('.walkInCodes');
+    Route::delete('/{eventId}/walkInCode', CloseWalkInCode::class)->where($event)->name('.walkInCode.close');
+    Route::delete('/{eventId}/signingCode', CloseSigningCode::class)->where($event)->name('.signingCode.close');
+    Route::put('/{eventId}/start', StartClass::class)->where($event)->name('.start');
+    Route::put('/{eventId}/end', EndClass::class)->where($event)->name('.end');
+    Route::post('/{eventId}/attendanceSubmission', SubmitAttendance::class)->where($event)->name('.submit');
     Route::get('/{eventId}/changeRequests/move', ShowAskToMove::class)->where($event)->name('.changeRequests.move');
     Route::get('/{eventId}/changeRequests/cancel', ShowAskToCancel::class)->where($event)->name('.changeRequests.cancel');
     Route::post('/{eventId}/changeRequests', RequestChange::class)->where($event)->name('.changeRequests.send');

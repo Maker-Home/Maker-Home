@@ -21,7 +21,6 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
-use Carbon\CarbonImmutable;
 
 /**
  * The two notices of a request to move or cancel a class (docs/design.md EVT-11, MSG-2, NTF-5): the
@@ -115,14 +114,12 @@ final readonly class EventChangeRequestNotices
             return 'cancel it';
         }
         $parts = [];
-        $first = $request->meetings === null || $request->meetings === [] ? null : min(array_map(static fn (array $meeting): string => $meeting['startsAt'], $request->meetings));
+        $first = $request->starts_at;
         if ($first !== null) {
-            $parts[] = 'to '.$this->days->local(CarbonImmutable::parse($first))->format('l j F \a\t g:i a');
+            $parts[] = 'to '.$this->days->local($first)->format('l j F \a\t g:i a');
         }
-        // The place as the calendar gives it: the first area of the first meeting asked.
-        $meetings = $request->meetings ?? [];
-        usort($meetings, static fn (array $one, array $other): int => strcmp($one['startsAt'], $other['startsAt']));
-        $areaId = $meetings[0]['areas'][0]['areaId'] ?? null;
+        // The place as the calendar gives it: the first area asked.
+        $areaId = ($request->areas ?? [])[0]['areaId'] ?? null;
         $area = $areaId === null ? null : $this->areas->find($areaId);
         if ($area !== null) {
             $parts[] = ($first === null ? 'to ' : 'in ').$area->name;

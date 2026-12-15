@@ -7,7 +7,6 @@ namespace App\Support\Portal;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\Course;
 use App\ApiClient\TeachingOffer;
-use App\Support\Events\MeetingChoice;
 
 /**
  * One line of the dropdown of "Interested in teaching a course" (docs/design.md EVT-18, EVT-41, POR-12),
@@ -15,7 +14,7 @@ use App\Support\Events\MeetingChoice;
  *
  * - **Needs a teacher:** each course that needs more instructors (`needsMoreInstructors`, EVT-41's rule,
  *   the courses the card "Courses that need teachers" lists to everyone), by name, then each coming class
- *   with no instructor, by its first meeting, named with its day. A course or class of a course the person is certified to teach, being on its
+ *   with no instructor, by its start, named with its day. A course or class of a course the person is certified to teach, being on its
  *   list of instructors, makes an offer to teach ({@see self::OFFER_COURSE}, {@see self::OFFER_CLASS});
  *   any other makes an instructor application for its course ({@see self::APPLY}).
  * - **All courses:** every other course the person may be offered, by name: no course they are on the
@@ -96,10 +95,9 @@ final readonly class TeachingChoice
         }
         $coming = [];
         foreach ($classes as $class) {
-            $meeting = MeetingChoice::ordered($class->meetings)[0] ?? null;
             $course = $class->course !== null ? ($byId[$class->course->id] ?? null) : null;
-            if ($meeting !== null && $course !== null) {
-                $coming[] = [$meeting->startsAt->getTimestamp(), $class, $course, $class->title.', '.$meeting->startsAt->setTimezone($zone)->format(CourseCard::DAY)];
+            if ($course !== null) {
+                $coming[] = [$class->startsAt->getTimestamp(), $class, $course, $class->title.', '.$class->startsAt->setTimezone($zone)->format(CourseCard::DAY)];
             }
         }
         usort($coming, static fn (array $one, array $other): int => $one[0] <=> $other[0]);

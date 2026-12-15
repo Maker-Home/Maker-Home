@@ -18,7 +18,7 @@ use Tests\Support\Integrations\StoppedClock;
 
 /**
  * A process of its own that does one thing that can end or announce the end of a tool session, at the
- * same moment as another, for the tests of the ways to announce an end meeting (docs/design.md ACC-9): the
+ * same moment as another, for the tests of the ways an end and its announcing meet (docs/design.md ACC-9): the
  * job that announces the ends of sessions past their limit, on the real clock or on a clock stopped at a
  * moment given; a stop of the session open at a tool being retired; or a stop of the open sessions some
  * keys opened. It boots the application afresh against the run's database, says `ready` on a line of its

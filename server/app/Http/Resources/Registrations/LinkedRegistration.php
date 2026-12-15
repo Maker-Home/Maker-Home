@@ -20,7 +20,7 @@ final readonly class LinkedRegistration
     /**
      * @param  PublicId  $id  The linked registration's id.
      * @param  Reference  $event  Its event.
-     * @param  string  $startsOn  The day its event's first meeting starts, where the organization is.
+     * @param  string  $startsOn  The day its event starts, where the organization is.
      * @param  RegistrationLink  $link  Whether it rests on the registration (a later class), or the registration rests on it (an earlier class).
      */
     public function __construct(

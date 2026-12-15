@@ -150,7 +150,7 @@ final readonly class DocumentsForYou
 
     /**
      * The registrations the person took, the newest class first: those not canceled, by when each class
-     * starts, or when it was made where its class has no meeting yet.
+     * starts.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return list<Registration>
@@ -158,22 +158,20 @@ final readonly class DocumentsForYou
     private static function newestFirst(array $registrations): array
     {
         $taken = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state !== RegistrationState::Canceled));
-        usort($taken, static fn (Registration $one, Registration $other): int => ($other->eventStartsAt ?? $other->createdAt) <=> ($one->eventStartsAt ?? $one->createdAt));
+        usort($taken, static fn (Registration $one, Registration $other): int => $other->eventStartsAt <=> $one->eventStartsAt);
 
         return $taken;
     }
 
     /**
      * A heading with the day the registration's class starts, in the organization's time zone: "From your
-     * class, 21 Nov 2026"; the words alone for a class with no meeting.
+     * class, 21 Nov 2026".
      *
      * @param  string  $words  What comes before the day.
      * @param  Registration  $registration  The registration.
      */
     private function heading(string $words, Registration $registration): string
     {
-        return $registration->eventStartsAt === null
-            ? $words
-            : $words.', '.MembershipWords::day($registration->eventStartsAt->setTimezone($this->organization->zone())->format('Y-m-d'));
+        return $words.', '.MembershipWords::day($registration->eventStartsAt->setTimezone($this->organization->zone())->format('Y-m-d'));
     }
 }

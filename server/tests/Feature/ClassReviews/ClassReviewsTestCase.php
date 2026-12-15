@@ -82,7 +82,7 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
      * days from now.
      *
      * @param  bool  $asks  Whether its course asks for reviews.
-     * @param  int  $days  How many days from now its meeting starts.
+     * @param  int  $days  How many days from now it starts.
      */
     protected function reviewedClass(bool $asks = true, int $days = 3): Event
     {
@@ -97,8 +97,8 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
     }
 
     /**
-     * People registered for a class, those named checked in at its meeting, and its attendance handed in at
-     * the start of that meeting by an admin who takes attendance.
+     * People registered for a class, those named checked in at it, and its attendance handed in at its
+     * start by an admin who takes attendance.
      *
      * @param  Event  $class  The class.
      * @param  int  $came  How many come.
@@ -108,15 +108,14 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
      */
     protected function handedIn(Event $class, int $came, int $missed = 0, ?\Closure $marks = null): array
     {
-        $meeting = $this->meetings($class)[0];
         $registrations = ['came' => [], 'missed' => []];
         for ($index = 0; $index < $came + $missed; $index++) {
             $registrations[$index < $came ? 'came' : 'missed'][] = $this->registered($class);
         }
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($class->starts_at);
         $admin = $this->attendanceAdmin();
         foreach ($registrations['came'] as $registration) {
-            $this->answered($this->checkIn($class, $registration, $meeting, $admin), 201, 'Check in');
+            $this->answered($this->checkIn($class, $registration, $admin), 201, 'Check in');
         }
         if ($marks !== null) {
             $marks($registrations['came']);

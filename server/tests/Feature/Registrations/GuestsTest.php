@@ -20,7 +20,7 @@ use App\Services\Events\EventRepository;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
@@ -47,7 +47,7 @@ final class GuestsTest extends EventPurchasesTestCase
             'agreementsAsked' => $this->input(2, agreementsAsked: true),
             'whoCanCome.ageLines' => $this->input(2, ageLines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]),
         ] as $field => $input) {
-            $made = $book->create($input, null, EventFixture::inAreas(), [$this->meeting()]);
+            $made = $book->create($input, null, EventFixture::inAreas(), $this->times());
             $this->assertInstanceOf(Refusal::class, $made, $field);
             $this->assertSame('guestsNotAllowed', $made->code->value);
             $this->assertArrayHasKey($field, $made->fields);
@@ -83,7 +83,7 @@ final class GuestsTest extends EventPurchasesTestCase
     public function test_a_class_always_asks_agreements_and_takes_no_guests(): void
     {
         $course = $this->freeCourse();
-        $made = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), [$this->meeting()]);
+        $made = $this->app->make(EventRepository::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, EventFixture::inAreas(), $this->times());
 
         $this->assertInstanceOf(Refusal::class, $made);
         $this->assertSame('guestsNotAllowed', $made->code->value);
@@ -178,7 +178,7 @@ final class GuestsTest extends EventPurchasesTestCase
     private function guestEvent(int $guestLimit, int $seats = 10): Event
     {
         $book = $this->app->make(EventRepository::class);
-        $event = $book->create($this->input($guestLimit, $seats), null, EventFixture::inAreas(), [$this->meeting()]);
+        $event = $book->create($this->input($guestLimit, $seats), null, EventFixture::inAreas(), $this->times());
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);
@@ -211,13 +211,13 @@ final class GuestsTest extends EventPurchasesTestCase
     }
 
     /**
-     * A meeting ten days from now, two hours long.
+     * The times of an event ten days from now, two hours long, in the ground's area.
      */
-    private function meeting(): MeetingInput
+    private function times(): EventTimesInput
     {
         $start = $this->at(10);
 
-        return EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'));
+        return EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours'));
     }
 
     /**

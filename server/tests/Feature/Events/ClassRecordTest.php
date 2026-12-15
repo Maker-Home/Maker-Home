@@ -13,8 +13,8 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A class keeps a record of what it ran at (docs/design.md EVT-1, P6, P7): a class follows its course until
- * it is over or canceled, and then its course's name, text, categories, who can attend, whether the agreements of its place are asked,
- * length and seats are written once onto it, with the moment, and its pricing levels are copied onto it, and
+ * it is over or canceled, and then its course's name, text, categories, who can attend, whether the agreements of its place are asked
+ * and seats are written once onto it, with the moment, and its pricing levels are copied onto it, and
  * all are answered from then on whatever the course becomes (EVT-43). A change of a course records its classes that are over first; a cancel
  * records in its own transaction; the scheduled job records what is over and does nothing the second time;
  * and a general event keeps no record.
@@ -43,7 +43,7 @@ final class ClassRecordTest extends EventsTestCase
             ->assertJsonPath('seats.limit', 12)->assertJsonPath('categories.0.id', $category->id);
         $this->assertNotSame($level->id, $read->json('pricingLevels.0.id'), 'A copy of its own, which a change of the course reaches not.');
         $this->callOperation('GET', '/api/v1/events/'.$past->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('recordedAt', self::iso($changed))->assertJsonPath('lengthSeconds', 10800);
+            ->assertJsonPath('recordedAt', self::iso($changed));
         $this->callOperation('GET', '/api/v1/events/'.$coming->public_id)->assertStatus(200)
             ->assertJsonPath('title', 'Renamed course')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)->assertJsonPath('seats.limit', 4);
         $this->callOperation('GET', '/api/v1/events/'.$coming->public_id, headers: $as)->assertStatus(200)->assertJsonPath('recordedAt', null);
@@ -106,7 +106,7 @@ final class ClassRecordTest extends EventsTestCase
         [$first] = $this->runCommand('mh:scheduling:run-job', ['job' => RecordWhatClassesRanAt::key()]);
         $this->assertSame(0, $first);
         $recorded = $this->fresh($past);
-        $this->assertSame([$course->name, 12, 10800, $ran->getTimestamp()], [$recorded->title, $recorded->seat_limit, $recorded->length_seconds, $recorded->recorded_at?->getTimestamp()]);
+        $this->assertSame([$course->name, 12, $ran->getTimestamp()], [$recorded->title, $recorded->seat_limit, $recorded->recorded_at?->getTimestamp()]);
         $this->assertNull($this->fresh($coming)->recorded_at);
         $this->assertSame($generalBefore, $this->fresh($general)->getAttributes(), 'A general event states its own and keeps no record.');
         $links = $this->stored(EventCategoryLink::class)->where('event_id', $past->id)->count();

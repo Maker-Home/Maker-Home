@@ -176,7 +176,7 @@ h1 {
   text-overflow: ellipsis;
 }
 
-/* Upcoming events: each day as a heading, then each meeting with its time, title and whether it is
+/* Upcoming events: each day as a heading, then each event with its time, title and whether it is
    for members. */
 /* A landscape screen is short: the calendar runs on in a second column. */
 @media (orientation: landscape) {

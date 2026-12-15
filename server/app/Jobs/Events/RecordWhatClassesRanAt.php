@@ -18,7 +18,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every hour, records what each class that is over ran at, from its course as it stands, a batch at a time
- * (docs/design.md EVT-1, P6): a class whose last meeting has ended, or that is canceled, and that has no
+ * (docs/design.md EVT-1, P6): a class that has ended, or that is canceled, and that has no
  * record yet. A change of a course and a cancel record first, so this finds only the classes that ended
  * since. It decides nothing derived: until a class is recorded it reads what its course says, which is
  * what it ran at. Safe to run twice: a class recorded already is left. The events part's service provider

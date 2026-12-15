@@ -23,14 +23,14 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The registration lines of a person's activity (docs/design.md ADM-2, R525, EVT-7, EVT-9, EVT-10,
- * EVT-21): each registration of theirs made, canceled and marked completed, each check-in at a meeting,
+ * EVT-21): each registration of theirs made, canceled and marked completed, each check-in,
  * read from the registrations and check-ins this part keeps, and each no-show, at the end of the class
  * missed, as the no-show ladder works it out from the submitted attendance, the one place that decides
  * one. A guest, who has no registration of their own, has no line. The registrations are every one of
  * the person's, canceled ones included, as the list of their registrations gives an admin; a person
  * merged away has none, since a merge moves each to the person kept (MEM-14). Lines at one moment come
  * by their record's id, the greater first, compared byte by byte. A line names the event, by its id and
- * its title, and the meeting of a check-in, and never a reason, an address or a price, which the
+ * its title, and never a reason, an address or a price, which the
  * registration's own read gives. The page is read in the same few statements whatever the limit: one
  * for each of the four, the ladder's few, one for their events and the few the events' titles take.
  */
@@ -107,7 +107,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
     }
 
     /**
-     * The person's check-ins, each with its registration and meeting joined, in no order.
+     * The person's check-ins, each with its registration joined, in no order.
      *
      * @param  Person  $person  The person.
      * @return Builder<EventCheckIn>
@@ -116,7 +116,6 @@ final readonly class RegistrationActivitySource implements ActivitySource
     {
         return EventCheckIn::query()
             ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
-            ->join('event_meetings', 'event_meetings.id', '=', 'event_check_ins.event_meeting_id')
             ->where('event_registrations.person_id', $person->id)
             ->whereNotNull('event_check_ins.checked_in_at');
     }
@@ -132,7 +131,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
     #[\Override]
     public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
-        /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int, ?string}> $found What happened, when, its record, the event's row key, and the meeting's id. */
+        /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int}> $found What happened, when, its record, and the event's row key. */
         $found = [];
         foreach (self::REGISTRATION_MOMENTS as $value => $column) {
             $query = self::moments($person, $column)
@@ -143,20 +142,20 @@ final readonly class RegistrationActivitySource implements ActivitySource
                 if (! $at instanceof \DateTimeInterface) {
                     throw new \LogicException('A registration line has its moment.');
                 }
-                $found[] = [RegistrationActivity::from($value), \DateTimeImmutable::createFromInterface($at), $registration->publicId(), $registration->event_id, null];
+                $found[] = [RegistrationActivity::from($value), \DateTimeImmutable::createFromInterface($at), $registration->publicId(), $registration->event_id];
             }
         }
         $checkIns = self::checkIns($person)
-            ->select(['event_check_ins.public_id', 'event_check_ins.checked_in_at', 'event_registrations.event_id as event_key', 'event_meetings.public_id as meeting_public_id']);
+            ->select(['event_check_ins.public_id', 'event_check_ins.checked_in_at', 'event_registrations.event_id as event_key']);
         $bound->keep($checkIns, 'event_check_ins.checked_in_at', 'event_check_ins.public_id');
         foreach ($bound->ordered($checkIns, 'event_check_ins.checked_in_at', 'event_check_ins.public_id')->limit($limit)->get() as $row) {
-            $found[] = [RegistrationActivity::Attended, ($row->checked_in_at ?? throw new \LogicException('A check-in line has its moment.'))->toDateTimeImmutable(), $row->publicId(), (int) $row->getAttribute('event_key'), (string) $row->getAttribute('meeting_public_id')];
+            $found[] = [RegistrationActivity::Attended, ($row->checked_in_at ?? throw new \LogicException('A check-in line has its moment.'))->toDateTimeImmutable(), $row->publicId(), (int) $row->getAttribute('event_key')];
         }
         // A no-show is what the ladder works out from the submitted attendance, and never a mark alone.
         foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
             $recordId = $noShow->registration->publicId();
             if ($bound->admits($noShow->classEndedAt, $recordId->value)) {
-                $found[] = [RegistrationActivity::Missed, $noShow->classEndedAt, $recordId, $noShow->registration->event_id, null];
+                $found[] = [RegistrationActivity::Missed, $noShow->classEndedAt, $recordId, $noShow->registration->event_id];
             }
         }
         usort($found, static fn (array $one, array $other): int => $bound->compare($one[1], $one[2]->value, $other[1], $other[2]->value));
@@ -168,14 +167,10 @@ final readonly class RegistrationActivitySource implements ActivitySource
         $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events)));
 
         return array_map(static function (array $line) use ($events, $titles): ActivityLine {
-            [$what, $at, $recordId, $eventKey, $meetingId] = $line;
+            [$what, $at, $recordId, $eventKey] = $line;
             $event = $events[$eventKey] ?? throw new \LogicException('A registration names an event on file.');
-            $facts = ['eventId' => $event->public_id, 'event' => $titles[$eventKey]];
-            if ($meetingId !== null) {
-                $facts['meetingId'] = $meetingId;
-            }
 
-            return new ActivityLine($what, $at, $recordId, $facts);
+            return new ActivityLine($what, $at, $recordId, ['eventId' => $event->public_id, 'event' => $titles[$eventKey]]);
         }, $found);
     }
 }

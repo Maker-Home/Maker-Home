@@ -19,7 +19,7 @@ final readonly class PrerequisiteWindow
     /**
      * @param  PrerequisiteNotPassed  $notPassed  What was not passed.
      * @param  \DateTimeImmutable  $endsAt  When the window ends.
-     * @param  list<Event>  $classes  The classes open now that give what it missed in time, the first to start first: a class of the granting course, published, registered for here, open for registration, with a seat left, whose last meeting ends no later than the later class's first starts.
+     * @param  list<Event>  $classes  The classes open now that give what it missed in time, the first to start first: a class of the granting course, published, registered for here, open for registration, with a seat left, which ends no later than the later class starts.
      * @param  ?PrerequisiteCancelReason  $due  Why it is due to be canceled now; null while the window stands.
      * @param  \DateTimeImmutable  $dueSince  Since when it is due: the end of the window where that is why, and the moment the attendance was submitted otherwise; the end of the window while it stands.
      */

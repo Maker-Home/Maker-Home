@@ -790,7 +790,7 @@ final class WalkInTest extends PortalTestCase
     }
 
     /**
-     * Script readEvent's answer, which the code's read gives too: a class for everyone, one meeting in a
+     * Script readEvent's answer, which the code's read gives too: a class for everyone, in a
      * week's time unless `starts` says otherwise, with these fields in place of its own.
      *
      * @param  array<string, mixed>  $fields  Fields of the answer in place of the defaults.
@@ -821,7 +821,7 @@ final class WalkInTest extends PortalTestCase
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $short = C::event('event', 'Members night', $starts, ['audience' => 'members', 'whole' => false, 'forWhom' => 'This is for members.']);
-        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, array_intersect_key($short, array_flip(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'forWhom'])));
+        $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, array_intersect_key($short, array_flip(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'forWhom'])));
     }
 
     /**
@@ -893,7 +893,7 @@ final class WalkInTest extends PortalTestCase
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
-            'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'mayCancel' => true, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 

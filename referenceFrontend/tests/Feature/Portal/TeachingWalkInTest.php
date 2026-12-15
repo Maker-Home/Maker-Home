@@ -427,7 +427,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r38057fbb94a09ea3168885c944b4d910"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rcb90c3b336c72c662f768530fd3d3550"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }
@@ -507,11 +507,11 @@ final class TeachingWalkInTest extends PortalTestCase
     }
 
     /**
-     * The roster at the class's meeting.
+     * The roster.
      */
     private static function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 
     /**

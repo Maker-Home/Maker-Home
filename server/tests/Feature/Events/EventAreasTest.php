@@ -83,7 +83,7 @@ final class EventAreasTest extends EventsTestCase
             'title' => 'Open night',
             'categoryIds' => [$category->id],
             'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $shop->id]]]],
+            'startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $shop->id]],
         ], $this->making($as))->assertStatus(201)->assertJsonPath('place.area.id', $shop->id);
     }
 

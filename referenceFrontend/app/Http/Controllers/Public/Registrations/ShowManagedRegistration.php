@@ -132,8 +132,8 @@ final readonly class ShowManagedRegistration
     }
 
     /**
-     * What may be done about the registration now, as the server says: cancel it; nothing, since its first
-     * meeting has started; or nothing to say, for one canceled.
+     * What may be done about the registration now, as the server says: cancel it; nothing, since it has
+     * started; or nothing to say, for one canceled.
      *
      * @param  Registration  $registration  The registration.
      * @param  \DateTimeImmutable  $now  Now.
@@ -145,7 +145,7 @@ final readonly class ShowManagedRegistration
             return 'cancel';
         }
 
-        return $registration->state !== RegistrationState::Canceled && $registration->mayCancelUntil !== null && $registration->mayCancelUntil <= $now ? 'tooLate' : 'none';
+        return $registration->state !== RegistrationState::Canceled && $registration->mayCancelUntil <= $now ? 'tooLate' : 'none';
     }
 
     /**

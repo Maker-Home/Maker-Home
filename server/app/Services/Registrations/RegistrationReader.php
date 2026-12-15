@@ -269,7 +269,7 @@ final readonly class RegistrationReader
      * The one rule of who is registered for a class of a course at a moment: a registration confirmed by then and
      * not canceled by then, as {@see registeredAt()} reads one event's, for a class of a course that is not
      * canceled by then, a draft as well as one published (the import brings a draft class with its
-     * registrations), before, during or after its meetings, whether or not the person came.
+     * registrations), before, during or after it, whether or not the person came.
      *
      * @param  \DateTimeImmutable  $at  The moment.
      * @return Builder<Registration>

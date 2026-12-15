@@ -47,7 +47,7 @@ final class TermsWords
      * for a seat that costs nothing, only until when to cancel, since there is nothing to give back.
      *
      * @param  CalendarTerms  $terms  The event's terms.
-     * @param  ?\DateTimeImmutable  $starts  When its first meeting starts; null where it has none.
+     * @param  ?\DateTimeImmutable  $starts  When it starts; null where it is not known.
      * @param  bool  $paid  Whether the seat has anything to pay, as the page knows its price.
      */
     public static function closingLine(CalendarTerms $terms, ?\DateTimeImmutable $starts, bool $paid): string

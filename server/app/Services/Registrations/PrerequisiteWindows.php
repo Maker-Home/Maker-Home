@@ -9,7 +9,6 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventSeatsStatus;
 use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
@@ -28,7 +27,7 @@ use Carbon\CarbonImmutable;
  * `prerequisiteRegisterWindowHours` after that submission. It stands while the later class starts after it
  * ends, it has not ended, and for each certification missed a class is open now that gives it in time: a
  * class of the granting course, published, registered for here, open for registration, with a seat left,
- * whose last meeting ends no later than the later class's first starts. Otherwise the registration is due to
+ * which ends no later than the later class starts. Otherwise the registration is due to
  * be canceled: at once where the later class starts within the window or no such class is open, and at the
  * window's end where none was registered for. A seat in such a class, registered for in the window, gives
  * what was missed, so the registration is no longer one. Worked out each time it is asked, and never stored
@@ -38,7 +37,7 @@ final readonly class PrerequisiteWindows
 {
     /**
      * @param  CertificationsOnTheWay  $onItsWay  Which registrations had a prerequisite class not passed.
-     * @param  EventRepository  $events  The classes' meetings and rules.
+     * @param  EventRepository  $events  The classes' rules, and whether one has started.
      * @param  EventSeats  $seats  Whether a class has a seat left.
      * @param  EventTermsReader  $terms  When a class's registration closes.
      * @param  SettingsReader  $settings  How long the window is.
@@ -82,9 +81,9 @@ final readonly class PrerequisiteWindows
         foreach ($notPassed as $key => $one) {
             $endsAt = $one->submittedAt->modify("+{$hours} hours");
             $classes = $this->classesFor($one, $open);
-            $laterStart = $one->later->firstStart;
+            $laterStart = $one->later->start;
             [$due, $since] = match (true) {
-                $laterStart === null || $laterStart <= $endsAt => [PrerequisiteCancelReason::TooSoon, $one->submittedAt],
+                $laterStart <= $endsAt => [PrerequisiteCancelReason::TooSoon, $one->submittedAt],
                 $now >= $endsAt => [PrerequisiteCancelReason::WindowPassed, $endsAt],
                 $classes === null => [PrerequisiteCancelReason::NoClass, $one->submittedAt],
                 default => [null, $endsAt],
@@ -101,16 +100,16 @@ final readonly class PrerequisiteWindows
      * there was one and it was canceled at or after its end, and no class open otherwise.
      *
      * @param  \DateTimeImmutable  $submittedAt  When the earlier class's attendance was submitted.
-     * @param  ?\DateTimeImmutable  $laterStart  When the later class's first meeting starts.
+     * @param  \DateTimeImmutable  $laterStart  When the later class starts.
      * @param  \DateTimeImmutable  $canceledAt  When the later registration was canceled.
      */
-    public function reasonOf(\DateTimeImmutable $submittedAt, ?\DateTimeImmutable $laterStart, \DateTimeImmutable $canceledAt): PrerequisiteCancelReason
+    public function reasonOf(\DateTimeImmutable $submittedAt, \DateTimeImmutable $laterStart, \DateTimeImmutable $canceledAt): PrerequisiteCancelReason
     {
         $hours = max(0, $this->settings->integer(RegistrationSettings::PREREQUISITE_WINDOW_HOURS));
         $endsAt = $submittedAt->modify("+{$hours} hours");
 
         return match (true) {
-            $laterStart === null || $laterStart <= $endsAt => PrerequisiteCancelReason::TooSoon,
+            $laterStart <= $endsAt => PrerequisiteCancelReason::TooSoon,
             $hours > 0 && $canceledAt >= $endsAt => PrerequisiteCancelReason::WindowPassed,
             default => PrerequisiteCancelReason::NoClass,
         };
@@ -126,10 +125,10 @@ final readonly class PrerequisiteWindows
      */
     private function classesFor(PrerequisiteNotPassed $one, array $open): ?array
     {
-        $laterStart = $one->later->firstStart;
+        $laterStart = $one->later->start;
         $chosen = [];
         foreach ($one->missed as $certification) {
-            $fitting = array_values(array_filter($open[$certification->course_id ?? 0] ?? [], static fn (array $class): bool => $laterStart !== null && $class['end'] <= $laterStart && $class['event']->id !== $one->later->event->id));
+            $fitting = array_values(array_filter($open[$certification->course_id ?? 0] ?? [], static fn (array $class): bool => $class['end'] <= $laterStart && $class['event']->id !== $one->later->event->id));
             if ($fitting === []) {
                 return null;
             }
@@ -144,7 +143,7 @@ final readonly class PrerequisiteWindows
 
     /**
      * The classes of some courses open for registration now with a seat left, in a fixed number of
-     * statements: published, not canceled or private, registered for here, whose first meeting has not
+     * statements: published, not canceled or private, registered for here, which has not
      * started and whose registration has not closed, and that are not full, nor sold out on every level
      * where their seats are limited by levels.
      *
@@ -160,31 +159,27 @@ final readonly class PrerequisiteWindows
         $events = array_values(Event::query()->whereIn('course_id', $courseKeys)
             ->whereNull('canceled_at')->whereNotNull('published_at')->where('private', false)
             ->where('registration', EventRegistration::Here->value)
-            ->whereIn('id', EventMeeting::query()->select('event_id')->where('starts_at', '>', CarbonImmutable::instance($now)))
+            ->where('starts_at', '>', CarbonImmutable::instance($now))
             ->orderBy('id')->get()->all());
         if ($events === []) {
             return [];
         }
-        $meetings = $this->events->meetingsOf($events);
         $rules = $this->events->rulesOfEach($events);
         $seats = $this->seats->of($events, $rules);
         $soldOut = $this->seats->soldOutLevels($events, $rules);
         $open = [];
         foreach ($events as $event) {
-            $own = $meetings[$event->id] ?? [];
-            if ($own === [] || $this->events->hasStarted($own) || $seats[$event->id]->status === EventSeatsStatus::Full) {
+            if ($this->events->hasStarted($event) || $seats[$event->id]->status === EventSeatsStatus::Full) {
                 continue;
             }
-            $closesAt = $this->terms->termsOf($event, $own)->closesAt;
-            if ($closesAt === null || $now >= $closesAt) {
+            if ($now >= $this->terms->termsOf($event)->closesAt) {
                 continue;
             }
             $levelsLeft = array_filter($rules[$event->id]->offered(), static fn (PricingLevelDetails $level): bool => ! in_array($level->key, $soldOut[$event->id] ?? [], true));
             if ($rules[$event->id]->limitedByLevels() && $levelsLeft === []) {
                 continue;
             }
-            $ends = array_map(static fn (EventMeeting $meeting): \DateTimeImmutable => $meeting->ends_at->toDateTimeImmutable(), $own);
-            $open[(int) $event->course_id][] = ['event' => $event, 'start' => $own[0]->starts_at->toDateTimeImmutable(), 'end' => max($ends)];
+            $open[(int) $event->course_id][] = ['event' => $event, 'start' => $event->starts_at->toDateTimeImmutable(), 'end' => $event->ends_at->toDateTimeImmutable()];
         }
 
         return $open;

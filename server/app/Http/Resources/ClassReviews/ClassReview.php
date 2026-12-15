@@ -28,7 +28,7 @@ final readonly class ClassReview implements ShownForRecord
     /**
      * @param  PublicId  $id  The review's id.
      * @param  ?Reference  $person  Who it is for: the person registered. Null for a caller who may not be given that person's name.
-     * @param  ClassSummary  $event  The class, with its title and when its first meeting started.
+     * @param  ClassSummary  $event  The class, with its title and when it started.
      * @param  Reference  $course  The class's course.
      * @param  ClassReviewState  $state  Open, while it may be answered; answered; or closed, unanswered.
      * @param  \DateTimeInterface  $askedAt  When it was asked, as the class's attendance was handed in.

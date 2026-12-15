@@ -15,7 +15,7 @@ use App\Services\Registrations\CertificationNotEarnedTaskList;
 /**
  * Which seat in an earlier class counts toward a certification a later class requires (docs/design.md
  * CERT-5, EVT-12): a registration not canceled, paid or not, in a class of the course that grants it,
- * whose last meeting ends no later than the later class's first starts, so classes back to back count.
+ * which ends no later than the later class starts, so classes back to back count.
  * A seat whose class ends after the later one starts does not, and the refusal and what the event says is
  * missing say so in the same words. A canceled seat gives nothing, and neither does a seat in a class of
  * a course that does not grant it. An unpaid earlier seat whose charge fails is canceled alone: the later

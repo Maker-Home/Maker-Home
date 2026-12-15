@@ -181,9 +181,9 @@ enum RefusalCode: string
     case AlreadyCheckedIn = 'alreadyCheckedIn';
     case AttendanceSubmitted = 'attendanceSubmitted';
     case NotCheckedIn = 'notCheckedIn';
-    case LastMeetingNotStarted = 'lastMeetingNotStarted';
+    case EventNotStarted = 'eventNotStarted';
     case OwnRegistration = 'ownRegistration';
-    case MeetingHasAttendance = 'meetingHasAttendance';
+    case AttendanceTaken = 'attendanceTaken';
     case NotRegistered = 'notRegistered';
     case CredentialNotAccepted = 'credentialNotAccepted';
     case WalkInCodeRefused = 'walkInCodeRefused';

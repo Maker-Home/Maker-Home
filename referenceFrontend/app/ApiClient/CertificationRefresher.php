@@ -15,7 +15,7 @@ final readonly class CertificationRefresher
      * The fields, as the contract names them.
      *
      * @param  Reference  $course  The refresher course.
-     * @param  ClassSummary|null  $nextClass  Its next class, the one whose first meeting starts first; null where none is scheduled.
+     * @param  ClassSummary|null  $nextClass  Its next class, the one that starts first; null where none is scheduled.
      */
     public function __construct(
         public Reference $course,

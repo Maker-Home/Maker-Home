@@ -34,7 +34,7 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The admins' list of events, declared as a report (docs/design.md REP-3, ADM-1, EVT-26), so it can be
  * saved as a view, exported and sent on a schedule: every event on file by the end of a day, drafts,
- * private and canceled ones included, by its first meeting, those with none last, under the search and
+ * private and canceled ones included, by its start, under the search and
  * the filters of the list `listEvents` by the same names, read as the admins' list of events reads it:
  * every state where none is asked, and as a caller who reads every event. It reads its rows through the
  * list itself ({@see EventLists::calendar()}), a page at a time, each value checked by the list's own
@@ -98,7 +98,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     public function numbers(): array
     {
         return [
-            new ReportNumber('First meets', 'When its first meeting starts; empty for an event with no meeting yet, which is listed last.'),
+            new ReportNumber('Starts', 'When it starts.'),
         ];
     }
 
@@ -112,8 +112,8 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     public function parameters(): array
     {
         return [
-            new ReportParameter('from', 'Only events with a meeting that starts on this day or later, where the organization is, written Y-m-d.'),
-            new ReportParameter('until', 'Only events with a meeting that starts on this day or earlier, where the organization is, written Y-m-d.'),
+            new ReportParameter('from', 'Only events that start on this day or later, where the organization is, written Y-m-d.'),
+            new ReportParameter('until', 'Only events that start on this day or earlier, where the organization is, written Y-m-d.'),
             ReportParameter::datePreset(ListEventsRequest::class),
             new ReportParameter('state', 'Only events in this state.', array_map(static fn (EventState $state): string => $state->value, EventState::cases())),
             new ReportParameter('audience', 'Only events for this audience.', array_map(static fn (EventAudience $audience): string => $audience->value, EventAudience::cases())),
@@ -125,7 +125,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             new ReportParameter('firstOfRunId', 'Only the events of the run whose first event this is, that event included, by its id.', asks: Permission::EventsEventView),
             new ReportParameter('free', 'Only the events that cost nothing, with true; only those that cost something, with false.', ['true', 'false']),
             new ReportParameter('registration', 'Only events a person comes to this way.', array_map(static fn (EventRegistration $registration): string => $registration->value, EventRegistration::cases())),
-            new ReportParameter('coming', 'Only the events with a meeting still to end, with true.', ['true', 'false']),
+            new ReportParameter('coming', 'Only the events still to end, with true.', ['true', 'false']),
             new ReportParameter('needsTeacher', 'Only the classes that need a teacher, with true; only the events that do not, with false.', ['true', 'false']),
             new ReportParameter('search', 'Only the events whose name holds every word, case ignored.'),
         ];
@@ -143,7 +143,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             new ReportColumn('title', 'Event', ReportColumnType::Text),
             new ReportColumn('type', 'Type', ReportColumnType::Text),
             new ReportColumn('course', 'Course', ReportColumnType::Text),
-            new ReportColumn('firstMeetsAt', 'First meets', ReportColumnType::Text),
+            new ReportColumn('startsAt', 'Starts', ReportColumnType::Text),
             new ReportColumn('placeType', 'Location type', ReportColumnType::Text),
             new ReportColumn('place', 'Location', ReportColumnType::Text),
             new ReportColumn('state', 'Status', ReportColumnType::Text),
@@ -327,13 +327,12 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     private static function cells(CalendarEvent $event): array
     {
         $place = $event->place;
-        $first = $event->meetings[0] ?? null;
 
         return [
             'title' => $event->title,
             'type' => $event->type?->value,
             'course' => $event->course?->name,
-            'firstMeetsAt' => $first === null ? null : self::moment($first->startsAt),
+            'startsAt' => self::moment($event->startsAt),
             'placeType' => $place?->type->value,
             'place' => match ($place?->type) {
                 EventPlaceType::Area => $place->area?->name,

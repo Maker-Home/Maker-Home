@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventTermsReader;
@@ -19,7 +18,7 @@ use App\Support\Events\RegistrationTerms;
  * made, or, for a registration a purchase made, when that purchase was opened. Worked out from those
  * moments each time it is asked for a registration that is live. A registration canceled already is judged
  * by the terms as they stood when it was canceled: the cancel writes the moment its full refund then ran to
- * ({@see Registration::$full_refund_until}), since an event keeps only its last move and its meetings as
+ * ({@see Registration::$full_refund_until}), since an event keeps only its last move and its times as
  * they stand now, and that moment is its deadline from then on, whatever the event does afterwards. One
  * canceled before that moment was kept is judged as before it: the event's own terms for a cancel made
  * before the last move, and those worked out from the moments otherwise. Every place that works out what a
@@ -38,12 +37,11 @@ final readonly class RegistrationTermsReader
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Event>  $events  Their events, by row key.
-     * @param  array<int, list<EventMeeting>>  $meetings  Each event's meetings, the first first, by the events' row keys.
      * @return array<int, RegistrationTerms> By the registrations' row keys.
      *
      * @throws \LogicException When a registration's event is not given.
      */
-    public function of(array $registrations, array $events, array $meetings): array
+    public function of(array $registrations, array $events): array
     {
         $opened = $this->purchasesOpenedAt($registrations);
         $terms = [];
@@ -56,7 +54,7 @@ final readonly class RegistrationTermsReader
             $movedAt = $event->moved_at?->toDateTimeImmutable();
             $seatTakenAt = $registration->purchase_id === null ? null : ($opened[$registration->purchase_id] ?? null);
             $inTheMove = $canceledAt === null || $movedAt === null || $canceledAt >= $movedAt;
-            $held = $this->terms->termsOf($event, $meetings[$event->id] ?? [], $inTheMove ? ($seatTakenAt ?? $registration->created_at->toDateTimeImmutable()) : null);
+            $held = $this->terms->termsOf($event, $inTheMove ? ($seatTakenAt ?? $registration->created_at->toDateTimeImmutable()) : null);
             $eventCanceledAt = $event->canceled_at?->toDateTimeImmutable();
             $inTheCancel = $eventCanceledAt !== null && ($canceledAt === null || $canceledAt >= $eventCanceledAt);
             $held = $inTheCancel ? $held->givingEverything() : $held;

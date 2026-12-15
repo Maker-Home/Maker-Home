@@ -6,11 +6,10 @@ namespace App\Services\ClassRequests;
 
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Models\Courses\Course;
-use Carbon\CarbonImmutable;
 
 /**
  * The last class of each of some courses (docs/design.md EVT-17, EVT-20): of its started classes
- * ({@see ClassRequestReader::startedClasses()}), the one whose first meeting started last, by its id, its
+ * ({@see ClassRequestReader::startedClasses()}), the one that started last, by its id, its
  * course's name and that start. It mirrors {@see NextClasses}, and a whole page of courses is read in one
  * statement whatever its length.
  */
@@ -37,15 +36,15 @@ final readonly class LastClasses
         }
         $started = [];
         foreach ($this->classes->startedClasses()->whereIn('events.course_id', $keys)
-            ->selectRaw('distinct on (events.course_id) events.*, first_meetings.first_start')
-            ->orderBy('events.course_id')->orderByDesc('first_meetings.first_start')->orderByDesc('events.id')->get() as $event) {
+            ->selectRaw('distinct on (events.course_id) events.*')
+            ->orderBy('events.course_id')->orderByDesc('events.starts_at')->orderByDesc('events.id')->get() as $event) {
             $started[(int) $event->course_id] = $event;
         }
         $last = [];
         foreach ($courses as $course) {
             $event = $started[$course->id] ?? null;
             if ($event !== null) {
-                $last[$course->id] = new ClassSummary($event->publicId(), $course->name, CarbonImmutable::parse((string) $event->getAttribute('first_start')));
+                $last[$course->id] = new ClassSummary($event->publicId(), $course->name, $event->starts_at);
             }
         }
 

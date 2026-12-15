@@ -9,7 +9,7 @@ use App\Enums\Events\EventPriceFor;
 /**
  * What an event is, who can come and what it costs, as it is read at this moment (docs/design.md EVT-1,
  * EVT-2, EVT-6, EVT-43, R570, P6): its title, its text, its categories, who can come, whether its place's
- * agreements are asked, its pricing levels, the length of a meeting and its seats. A general event's are its
+ * agreements are asked, its pricing levels, the length of a class and its seats. A general event's are its
  * own; a class's are its course's until it is over or canceled, and then what it ran at, recorded on it
  * once, all but its pricing levels, which are always its course's. The prices of each level and the seats
  * are as how a person comes and who it is for leave them ({@see EventDetails::pricesOf()}). The tax class each
@@ -27,8 +27,7 @@ final readonly class EventRuleSet
      * @param  ?CourseDetails  $course  A class's course; null for a general event.
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
      * @param  list<PricingLevelDetails>  $pricingLevels  Its pricing levels, those offered first in their order, then the retired, each priced as the rule leaves it.
-     * @param  ?int  $lengthSeconds  How long a meeting lasts where its end is not given; null for none.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration, in force: its course's for a class, its own for a general event, each the setting eventPricingLevelChangeHoursBefore's where it states no hours and allows a change; null where a person may not (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before it starts a person changes the pricing level of their own registration, in force: its course's for a class, its own for a general event, each the setting eventPricingLevelChangeHoursBefore's where it states no hours and allows a change; null where a person may not (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee: its course's for a class, its own for a general event (EVT-7).
      */
     public function __construct(
@@ -40,7 +39,6 @@ final readonly class EventRuleSet
         public ?CourseDetails $course,
         public ?int $seats,
         public array $pricingLevels,
-        public ?int $lengthSeconds,
         public ?int $pricingLevelChangeHoursBefore = null,
         public bool $keepsMaterialsFee = false,
     ) {}

@@ -718,12 +718,12 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     }
 
     /**
-     * A free class with one meeting, whose registrations open an area with no wait for an instructor, and a
+     * A free class, whose registrations open an area with no wait for an instructor, and a
      * person registered for it by an admin, current in the agreement, with the registration's address proven.
      *
      * @param  string  $areaId  The area's id.
      * @param  Person  $person  Who is registered.
-     * @param  CarbonImmutable  $start  The meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      */
     private function classAt(string $areaId, Person $person, CarbonImmutable $start): void
     {

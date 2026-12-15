@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
  * API's answers scripted: Repeat under the times of the event's Edit and of New event, its list of the
  * usual rules and its custom rule, what each sends, what Save calls and in what order, and what is said
  * when the repeat alone is refused; the run's rule drawn disabled; the event's one line of its rule, with
- * All events in this series leading to the list kept to the run; and the three plain choices on Cancel
+ * All events in this run leading to the list kept to the run; and the three plain choices on Cancel
  * and on Edit, the button's count, and what each sends.
  */
 final class RecurringEventScreensTest extends EventsScreenTestCase
@@ -24,7 +24,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
     private const string FIRST = 'FirstFirstFirstFirst01';
 
-    public function test_edit_draws_repeat_under_the_meetings_with_does_not_repeat_first_and_the_usual_choices(): void
+    public function test_edit_draws_repeat_under_the_times_with_does_not_repeat_first_and_the_usual_choices(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
@@ -36,10 +36,10 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         $own = strtoupper(substr($local->format('D'), 0, 2));
-        $page->assertSeeInOrder(['data-testid="dateAndTime"', 'data-testid="meetingRows"', 'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="repeatEnds"', 'name="place[type]"'], false);
+        $page->assertSeeInOrder(['data-testid="dateAndTime"', 'data-testid="areaRows"', 'data-testid="repeatPreset"', '>Repeat</label>', 'data-testid="repeatEnds"', 'name="place[type]"'], false);
         $this->assertSame(['Does not repeat', ...self::presets($local, 'Monthly on the second '.$local->format('l'))], self::choicesOf($html, 'repeat'));
         $this->assertMatchesRegularExpression('#<option value="" selected>Does not repeat</option>#', $html);
-        $page->assertSee('name="repeat" data-mh-day-from="meetings[0][startsAt]"', false)->assertSee('data-mh-on-day="Weekly on {weekday}"', false)->assertSee('data-mh-alone="Weekly"', false);
+        $page->assertSee('name="repeat" data-mh-day-from="startsAt"', false)->assertSee('data-mh-on-day="Weekly on {weekday}"', false)->assertSee('data-mh-alone="Weekly"', false);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html);
         $page->assertSee('data-testid="repeatCustom" data-mh-shown-when="repeat:custom" hidden>', false)->assertSee('data-testid="repeatOn" data-mh-shown-when="recurrence[frequency]:weekly">', false);
         $page->assertSee('data-testid="repeatEnds" data-mh-shown-when="repeat:weekly daily weekdays monthlyWeekday monthlyDay monthlyLast yearly custom" hidden>', false);
@@ -127,7 +127,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), ...$fill($typed)])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame(['recurrence' => $expected], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat')[0]['body'], 'Each choice sends its own rule, and only the chosen end.');
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'Times as drawn are not sent.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Times as drawn are not sent.');
     }
 
     public function test_a_custom_last_weekday_is_refused_on_its_choice_for_a_day_that_is_not_it(): void
@@ -156,7 +156,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->patch('/admin/events/'.self::EVENT, self::unchangedEdit($event))->assertSessionHas('admin.done', 'Nothing changed');
 
         $this->assertSame([self::KEY, str_repeat('b', 32)], array_map(static fn (array $call): mixed => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat')));
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'Nothing moves, so nobody is told.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing moves, so nobody is told.');
         $this->get('/admin/events/'.self::EVENT.'/repeats/new')->assertNotFound();
     }
 
@@ -166,15 +166,15 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
         $later = $local->modify('+1 day');
-        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed(), self::managed()]]);
         $sent = self::unchangedEdit($event);
-        $sent['meetings'][0]['startsAt'] = $later->format('Y-m-d\TH:i');
+        $sent['startsAt'] = $later->format('Y-m-d\TH:i');
 
         $this->patch('/admin/events/'.self::EVENT, [...$sent, 'repeat' => 'weekly', 'recurrence' => ['count' => '3'], 'ends' => 'after'])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'));
+        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT));
         $this->assertSame([strtoupper(substr($later->format('D'), 0, 2))], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat')[0]['body']['recurrence']['byDay'] ?? null, 'The rule is worked out from the start as typed.');
     }
 
@@ -185,9 +185,9 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $local = self::dayOfMonth(10);
         $event = self::startingAt($local);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['meetings.0.startsAt' => 'An event starts before it ends.']));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('invalidArgument', 'Some of what was entered needs another look.', ['startsAt' => 'An event starts before it ends.']));
         $sent = self::unchangedEdit($event);
-        $sent['meetings'][0]['startsAt'] = $local->modify('+1 day')->format('Y-m-d\TH:i');
+        $sent['startsAt'] = $local->modify('+1 day')->format('Y-m-d\TH:i');
 
         $this->patch('/admin/events/'.self::EVENT, [...$sent, 'repeat' => 'daily', 'ends' => 'after', 'recurrence' => ['count' => '5']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -195,7 +195,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat'), 'Nothing is repeated where the times were refused.');
         $page->assertSee('data-testid="refusal"', false)->assertSee('An event starts before it ends.')->assertDontSee('data-testid="othersSaved"', false);
-        $page->assertSee('value="'.$sent['meetings'][0]['startsAt'].'"', false)->assertSee('name="recurrence[count]" value="5"', false);
+        $page->assertSee('value="'.$sent['startsAt'].'"', false)->assertSee('name="recurrence[count]" value="5"', false);
         $this->assertMatchesRegularExpression('#<option value="daily"[^>]*selected[^>]*>Daily</option>#', (string) $page->getContent());
     }
 
@@ -207,12 +207,12 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $event = self::startingAt($local);
         $saved = [...$event, 'etag' => '"r00000000000000000000000000000001"'];
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $saved);
-        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $saved);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $saved);
         $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 409, self::refused('eventCanceled', 'You can\'t repeat a canceled event.'));
         $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/repeat', 201, ['items' => [self::managed()]]);
         $sent = self::unchangedEdit($event);
         $moved = $local->modify('+1 day')->format('Y-m-d\TH:i');
-        $sent['meetings'][0]['startsAt'] = $moved;
+        $sent['startsAt'] = $moved;
 
         $this->patch('/admin/events/'.self::EVENT, [...$sent, 'repeat' => 'weekly', 'ends' => 'after', 'recurrence' => ['count' => '4']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
@@ -223,10 +223,10 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
 
         $page->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
         $this->assertMatchesRegularExpression('#id="eventFacts-repeat" name="repeat".*?</select>\s*<div class="invalid-feedback" id="eventFacts-repeat-error">You can&\#039;t repeat a canceled event.</div>#s', $html, 'The refusal is drawn on Repeat.');
-        $page->assertSee('value="'.self::typed($event['meetings'][0]['startsAt']).'"', false)->assertDontSee('value="'.$moved.'"', false);
+        $page->assertSee('value="'.self::typed($event['startsAt']).'"', false)->assertDontSee('value="'.$moved.'"', false);
         $page->assertSee('name="etag" value="'.e($saved['etag']).'"', false)->assertSee('name="recurrence[count]" value="4"', false);
         $this->assertMatchesRegularExpression('#<option value="weekly"[^>]*selected[^>]*>Weekly on #', $html, 'The rule is kept as sent.');
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The next Save sends the repeat alone.');
+        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'The next Save sends the repeat alone.');
         $this->assertCount(2, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeat'));
     }
 
@@ -283,7 +283,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $typed = self::newEvent(self::dayOfMonth(10));
-        $typed['meetings'] = [['startsAt' => '', 'endsAt' => '']];
+        $typed['startsAt'] = '';
 
         $this->post('/admin/events', [...$typed, 'repeat' => 'daily', 'ends' => 'never'])->assertRedirect('http://localhost/admin/events/new');
         $page = $this->get('/admin/events/new')->assertOk();
@@ -312,7 +312,6 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->assertSame($repeats[0]['body'], $repeats[1]['body']);
         $this->assertSame([str_repeat('c', 32), str_repeat('c', 32)], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $repeats), 'It goes with the key the refused repeat was sent with.');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/events'), 'The event is not made again.');
-        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT));
 
         $page->assertSee('data-testid="savedNotice">The event was created. It does not repeat yet.</div>', false)->assertSee('The system is busy. Try again in a minute.');
@@ -335,10 +334,10 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $none = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $counted->assertSee('<span data-testid="runRule">Repeats weekly on Tuesday, Thursday, 10 times</span> ·', false);
-        $counted->assertSee('href="http://localhost/admin/events?firstOfRunId='.self::FIRST.'" data-testid="runEvents">All events in this series</a>', false);
+        $counted->assertSee('href="http://localhost/admin/events?firstOfRunId='.self::FIRST.'" data-testid="runEvents">All events in this run</a>', false);
         $counted->assertDontSee('Its run')->assertDontSee('The run ends on')->assertDontSee('The first of the run');
         $endless->assertSee('<span data-testid="runRule">Repeats weekly on Tuesday, Thursday</span>', false)->assertSee('href="http://localhost/admin/events?firstOfRunId='.self::EVENT.'"', false);
-        $none->assertDontSee('data-testid="run"', false)->assertDontSee('All events in this series');
+        $none->assertDontSee('data-testid="run"', false)->assertDontSee('All events in this run');
     }
 
     public function test_one_runs_list_asks_the_list_for_the_run_says_one_run_with_its_remove_and_an_event_opened_from_it_steps_through_it(): void
@@ -430,26 +429,24 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $event = self::ofRun(['thisEvent' => [1, 2], 'thisAndFollowing' => [0, 0], 'allEvents' => [6, 9]], ['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU', 'TH'], 'byMonthDay' => [], 'count' => 10, 'until' => null]]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
-        $meeting = $event['meetings'][0];
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
 
         $moved = self::unchangedEdit($event);
-        $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
+        $moved['startsAt'] = self::typed(self::at('+3 days'));
 
         $page = $this->get('/admin/events/'.self::EVENT);
         $this->patch('/admin/events/'.self::EVENT, [...$moved, 'range' => 'allEvents'])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'Event saved');
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This event</label>', '>This and following events<span class="visually-hidden">, Nothing left to change</span></label>', '>All events</label>', 'data-testid="meetingRows"'], false);
+        $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This event</label>', '>This and following events<span class="visually-hidden">, Nothing left to change</span></label>', '>All events</label>', 'data-testid="dateAndTime"'], false);
         $this->assertMatchesRegularExpression('#value="thisAndFollowing"\s+disabled>#', $html);
         $page->assertSee('data-testid="saveRange-allEvents" data-mh-shown-when="range:allEvents" hidden>Save 6 events</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-testid="save" data-mh-shown-when="range:thisEvent">Save</button>', false);
-        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Facts as drawn are not sent.');
+        $this->assertSame([['startsAt' => substr(self::at('+3 days'), 0, 16).':00Z', 'range' => 'allEvents']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'), 'Facts as drawn are not sent.');
         $this->assertStringNotContainsString('registered people', InPlace::part($html, 'eventDetails'), 'The form says nothing of who is told: Cancel does.');
         $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('moved by the same number of days');
-        $page->assertSeeInOrder(['data-testid="meetingRows"', '>Repeat</label>', '<select class="form-select" id="eventFacts-repeat" disabled', '<option selected>Weekly on Tuesday, Thursday</option>', 'data-testid="repeatEndsShown">Ends after 10 occurrences</div>', 'Can&#039;t be changed after it repeats'], false);
+        $page->assertSeeInOrder(['data-testid="areaRows"', '>Repeat</label>', '<select class="form-select" id="eventFacts-repeat" disabled', '<option selected>Weekly on Tuesday, Thursday</option>', 'data-testid="repeatEndsShown">Ends after 10 occurrences</div>', 'Can&#039;t be changed after it repeats'], false);
         $page->assertDontSee('name="repeat"', false)->assertDontSee('data-testid="repeatEnds"', false);
-        $this->assertSame('allEvents', $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']['range'] ?? null);
     }
 
     /**
@@ -469,7 +466,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The event as readEvent answers it, its one meeting starting at a local moment.
+     * The event as readEvent answers it, starting at a local moment.
      *
      * @param  CarbonImmutable  $local  When it starts, in the organization's zone.
      * @param  array<string, mixed>  $managed  The facts that manage it in place of the defaults.
@@ -479,7 +476,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
     {
         $starts = $local->setTimezone('UTC')->format('Y-m-d\TH:i:s\Z');
 
-        return self::managed($managed, ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $starts, 'day' => $local->format('Y-m-d')]]]);
+        return self::managed($managed, ['startsAt' => $starts, 'endsAt' => $local->modify('+2 hours')->setTimezone('UTC')->format('Y-m-d\TH:i:s\Z'), 'startsOn' => $local->format('Y-m-d')]);
     }
 
     /**
@@ -528,7 +525,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
             'repeatIdempotencyKey' => str_repeat('c', 32),
             'title' => 'Open night',
             'place' => ['type' => 'area', 'areaId' => self::AREA],
-            'meetings' => [['startsAt' => $local->format('Y-m-d\TH:i'), 'endsAt' => '']],
+            'startsAt' => $local->format('Y-m-d\TH:i'),
         ];
     }
 

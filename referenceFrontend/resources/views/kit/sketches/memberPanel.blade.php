@@ -6,11 +6,11 @@
 @php
     $day = app(\App\Support\Kit\ComponentSamples::class)->dayAfter(4);
 @endphp
-<x-feature::events.event-panel id="sketchMemberPanel" testid="sketchMemberPanel" title="Another sample class" :back="$home" mark="Class · 4 Wednesdays">
-    <p>Four evenings at the bench, and a small sample project to take home.</p>
+<x-feature::events.event-panel id="sketchMemberPanel" testid="sketchMemberPanel" title="Another sample class" :back="$home" mark="Class">
+    <p>An evening at the bench, and a small sample project to take home.</p>
     <x-slot:facts>
         <x-facts>
-            <x-facts.fact label="When" :value="['From '.$day, '6:30 pm to 9:00 pm']" />
+            <x-facts.fact label="When" :value="[$day, '6:30 pm to 9:00 pm']" />
             <x-facts.fact label="Location" value="Room two" />
         </x-facts>
     </x-slot:facts>

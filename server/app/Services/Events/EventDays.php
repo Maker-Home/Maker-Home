@@ -10,7 +10,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * The organization's calendar, as events are placed on it (docs/design.md EVT-2, EVT-15, OPS-9; decision 3
- * of the plan): a meeting's start and end are moments in UTC, and the day a moment falls on is the
+ * of the plan): an event's start and end are moments in UTC, and the day a moment falls on is the
  * organization's, from {@see MembershipDays}. A span of days begins at the first moment of its first day
  * there, and a repeat keeps the time of day there across a change of the clocks.
  */

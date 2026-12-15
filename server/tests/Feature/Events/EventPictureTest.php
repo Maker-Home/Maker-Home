@@ -312,7 +312,7 @@ final class EventPictureTest extends EventsTestCase
         $id = $this->idOf($this->set($event, $bytes)->assertStatus(200));
 
         $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
-        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]]], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
         $copies = [...array_map(static fn (array $repeat): array => [$repeat['id'], $repeat['picture']['id']], $repeats), [$started->json('id'), $started->json('picture.id')]];
         $this->assertCount(3, $copies);

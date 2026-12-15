@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * Remove a check-in, which a second tap on a name does (docs/design.md EVT-9): the person is no longer
- * checked in at that meeting, and where it was their last check-in their mark of completion is cleared. Once
+ * checked in, and their mark of completion is cleared. Once
  * attendance is submitted only an admin who manages events removes one.
  */
 final readonly class RemoveEventCheckIn

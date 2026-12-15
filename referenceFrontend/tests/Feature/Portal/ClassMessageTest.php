@@ -157,18 +157,18 @@ final class ClassMessageTest extends PortalTestCase
     public function test_send_sends_the_message_once_with_its_key_and_redraws_the_foot_with_the_notice(): void
     {
         $this->signInTeaching();
-        $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
+        $card = self::card();
         $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/message', 200, ['peopleTold' => 3]);
 
-        $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($meetingCard))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
+        $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($card))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $card);
 
         $sends = $this->sends();
         $this->assertCount(1, $sends);
         $this->assertSame(['subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], $sends[0]['body']);
         $this->assertSame(str_repeat('a', 32), $sends[0]['headers']['Idempotency-Key'] ?? null);
         $this->scriptCard($this->taught());
-        $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
+        $html = (string) $this->get($card, InPlace::read(ShowTeachingCard::FOOT))->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="messageClass"', InPlace::part($html, 'cardFoot'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.SendClassMessage::SENT.'</div>', $html);
         $this->assertCount(1, $this->sends());

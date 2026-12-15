@@ -19,7 +19,7 @@ use App\Support\PublicId;
 
 /**
  * Who a step of the sequence that asks for a class review tells (docs/design.md EVT-47, NTF-4): the person
- * registered, with their name, the class, the day its first meeting started, the day the review closes, the
+ * registered, with their name, the class, the day it started, the day the review closes, the
  * review's id, and a single-purpose link that opens that one review, made now ({@see ClassReviewLinks}). It
  * gives nobody once the review was answered or closed, or where no link can be made, so the sequence stops
  * there.
@@ -29,7 +29,7 @@ final readonly class ClassReviewAskedReceivers implements SequenceReceivers
     /**
      * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      * @param  ClassReviewLinks  $links  The link each message carries.
-     * @param  EventRepository  $events  The class's title and its first meeting.
+     * @param  EventRepository  $events  The class's title.
      * @param  EventDays  $days  The organization's day of a moment.
      */
     public function __construct(
@@ -60,12 +60,11 @@ final readonly class ClassReviewAskedReceivers implements SequenceReceivers
         if ($person === null || $event === null || $link === null) {
             return [];
         }
-        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
 
         return [new NotificationTarget(Recipient::person($person), [
             'name' => $person->display_name,
             'class' => $this->events->rulesOf($event)->title,
-            'day' => $first === null ? 'a day still to be set' : $this->days->local($first->starts_at)->format('l j F'),
+            'day' => $this->days->local($event->starts_at)->format('l j F'),
             'closesOn' => $this->days->local($this->status->closesAt($review))->format('l j F'),
             'classReviewId' => $review->public_id,
         ], ['link' => $link])];

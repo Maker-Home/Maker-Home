@@ -9,8 +9,8 @@ use App\ApiClient\CheckInToSign;
 use App\ApiClient\NotCompletedBefore;
 
 /**
- * One person on a roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10, CERT-15), as the server answers
- * their registration and their check-in there: what a roster's row draws, and the ids its forms send.
+ * One person on an event's roster (docs/design.md POR-12, EVT-9, EVT-10, CERT-15), as the server answers
+ * their registration and their check-in: what a roster's row draws, and the ids its forms send.
  */
 final readonly class RosterLine
 {
@@ -20,17 +20,17 @@ final readonly class RosterLine
      * @param  int  $guests  How many guests they bring.
      * @param  bool  $signed  Whether nothing is left for them to sign: `toSign` is empty.
      * @param  ?string  $photo  The address their photo is drawn from, at the frontend's address for pictures (PictureUrl); null where the server gives none.
-     * @param  ?string  $checkInId  Their check-in at the meeting; null for none.
-     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in there; null while not, or while they wait to sign.
+     * @param  ?string  $checkInId  Their check-in; null for none.
+     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in; null while not, or while they wait to sign.
      * @param  bool  $late  Whether they came late.
-     * @param  bool  $leftEarly  Whether they left before the meeting ended.
-     * @param  bool  $noShow  Whether they are marked a no-show at the meeting.
+     * @param  bool  $leftEarly  Whether they left before the event ended.
+     * @param  bool  $noShow  Whether they are marked a no-show.
      * @param  bool  $completed  Whether they are marked completed.
-     * @param  bool  $attended  Whether they are checked in at any meeting of the event.
-     * @param  bool  $arrived  Whether they arrived at the meeting and are not checked in there: a check-in
-     *                         there with no moment of being checked in.
+     * @param  bool  $attended  Whether they are checked in at the event.
+     * @param  bool  $arrived  Whether they arrived and are not checked in: a check-in
+     *                         with no moment of being checked in.
      * @param  list<string>  $earned  The certifications they earned by completing it, by name; empty for none.
-     * @param  ?int  $guestsPresent  How many of their guests came, as their check-in at the meeting says; null for no check-in there.
+     * @param  ?int  $guestsPresent  How many of their guests came, as their check-in says; null for no check-in.
      * @param  ?string  $emailHint  The address the link to sign goes to, in part; null where nothing is left to sign or no address is on record.
      * @param  bool  $guardianOnRecord  Whether the link goes to a parent or guardian on record as well.
      * @param  ?string  $personId  The person's id; null where the page made the line up.
@@ -39,7 +39,7 @@ final readonly class RosterLine
      * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not
      *                                       current in now, as the server answers it, in its order, with
      *                                       who still signs it; empty where nothing is left.
-     * @param  ?string  $checkInTag  The version tag of their check-in at the meeting, as the list of the
+     * @param  ?string  $checkInTag  The version tag of their check-in, as the list of the
      *                               event's check-ins gives it, which Late, Left early, the guests and Undo
      *                               send back; null for no check-in.
      * @param  ?string  $registrationTag  The version tag of their row of the roster, as the list of the event's
@@ -102,7 +102,7 @@ final readonly class RosterLine
     }
 
     /**
-     * Whether they arrived at the meeting and wait to sign: a check-in there with no moment of being
+     * Whether they arrived and wait to sign: a check-in with no moment of being
      * checked in, and something left to sign. A person who arrived with nothing left is not waiting: a
      * second check-in checks them in.
      */

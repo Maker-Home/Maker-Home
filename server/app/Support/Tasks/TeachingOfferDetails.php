@@ -16,7 +16,7 @@ final readonly class TeachingOfferDetails
     /**
      * @param  string  $courseName  The course's name.
      * @param  ?PublicId  $eventId  For an offer for a class, the class's public id; null for one for a course.
-     * @param  ?\DateTimeImmutable  $eventStartsAt  For an offer for a class, when its first meeting starts; null for one for a course.
+     * @param  ?\DateTimeImmutable  $eventStartsAt  For an offer for a class, when it starts; null for one for a course.
      * @param  ?int  $startCount  For an offer for a course, how many starts it gives; null for one for a class.
      */
     public function __construct(

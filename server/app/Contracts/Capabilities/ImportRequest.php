@@ -18,7 +18,7 @@ use App\Support\Imports\ImportFields;
  * its days, its amounts, the day it was voided, and the moment the source says it last changed as the
  * record's `changedAt` (the moment it was made where it never changed), and no line of an invoice and
  * nothing of what a payment pays. An event's is the event as the source's list shows it: every field of an
- * event but its description and its meetings ({@see ImportFields}). Every record of the type is given, so
+ * event but its description and its start and end ({@see ImportFields}). Every record of the type is given, so
  * the list is whole.
  *
  * The import may ask for some records alone, by the source's own ids for them: for now only events, which

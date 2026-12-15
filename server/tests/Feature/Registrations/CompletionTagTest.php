@@ -68,7 +68,7 @@ final class CompletionTagTest extends AttendanceTestCase
      * from a stale one with nothing written, taken from the row's tag with what is earned written once,
      * answering the row as the roster now gives it, whose tag the next save takes with no read between.
      *
-     * @param  Event  $event  The class, at its meeting.
+     * @param  Event  $event  The class, at its start.
      * @param  Registration  $registration  A registration checked in.
      * @param  Certification  $certification  The certification its course grants.
      * @param  array<string, string>  $as  The caller's headers.
@@ -93,8 +93,8 @@ final class CompletionTagTest extends AttendanceTestCase
     }
 
     /**
-     * Registrations for a class, each checked in at its one meeting by an admin who takes attendance, the
-     * clock at the meeting's start.
+     * Registrations for a class, each checked in by an admin who takes attendance, the
+     * clock at the class's start.
      *
      * @param  Event  $event  The class.
      * @param  int  $count  How many.
@@ -103,11 +103,10 @@ final class CompletionTagTest extends AttendanceTestCase
     private function checkedIn(Event $event, int $count): array
     {
         $registrations = array_map(fn (int $one): Registration => $this->registered($event), range(1, $count));
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(self::TAKING);
         foreach ($registrations as $registration) {
-            $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+            $this->checkIn($event, $registration, $as)->assertStatus(201);
         }
 
         return $registrations;

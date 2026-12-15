@@ -9,7 +9,7 @@ namespace App\Enums\Events;
  */
 enum EventPlaceType: string
 {
-    /** In an area of the organization, which the event holds for its meetings. */
+    /** In an area of the organization, which the event holds while it lasts. */
     case Area = 'area';
 
     /** Online, at a link given to admins alone. */

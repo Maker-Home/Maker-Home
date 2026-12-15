@@ -8,13 +8,12 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Events\EventRegistration;
 use App\Models\Announcements\Announcement;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Events\EventDays;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Closures\ConcurrentClosureDeclaration;
-use Tests\Support\Events\ConcurrentMeetings;
+use Tests\Support\Events\ConcurrentEventChange;
 use Tests\Support\FakeActorContext;
 use Tests\Support\TestClock;
 
@@ -51,9 +50,6 @@ final class RunLockOrderTest extends EventsTestCase
         sort($statuses);
         $this->assertSame([200, 412], $statuses, 'The first moves the run; the second finds its event changed since its read.');
         $moved = str_starts_with($answers[0], '200 ') ? 1 : 2;
-        foreach ($run as $event) {
-            $this->assertSame(1, $this->stored(EventMeeting::class)->where('event_id', $event->id)->count());
-        }
         $this->assertSame($moved, (int) round(($this->firstStart($run[0])->getTimestamp() - $this->at(2)->getTimestamp()) / 3600), 'The run is moved once, by the one that ended first.');
     }
 
@@ -160,7 +156,7 @@ final class RunLockOrderTest extends EventsTestCase
     }
 
     /**
-     * A move of all events of a run named from one of them, its one meeting some hours on.
+     * A move of all events of a run named from one of them, some hours on.
      *
      * @param  Event  $event  The event named.
      * @param  int  $hours  How many hours on.
@@ -170,16 +166,16 @@ final class RunLockOrderTest extends EventsTestCase
     private function move(Event $event, int $hours, string $url): array
     {
         [, $as] = $this->admin();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $path = '/api/v1/events/'.$event->public_id.'/meetings';
+        $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
+        $path = '/api/v1/events/'.$event->public_id;
         $body = [
-            'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addHours($hours)), 'endsAt' => self::iso($meeting->ends_at->addHours($hours))]],
+            'startsAt' => self::iso($stored->starts_at->addHours($hours)), 'endsAt' => self::iso($stored->ends_at->addHours($hours)),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'allEvents',
         ];
 
-        return ['path' => $path, 'method' => 'PUT', 'body' => $body, 'headers' => $this->withTagOfWritten('PUT', $path, $body, $as), 'address' => $url];
+        return ['path' => $path, 'method' => 'PATCH', 'body' => $body, 'headers' => $this->withTagOfWritten('PATCH', $path, $body, $as), 'address' => $url];
     }
 
     /**
@@ -210,7 +206,7 @@ final class RunLockOrderTest extends EventsTestCase
             $gatekeeper->beginTransaction();
             $gatekeeper->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([$held->id]);
             foreach ($calls as $index => $call) {
-                $code = isset($call['closure']) ? ConcurrentClosureDeclaration::command($call['closure'][0], $call['closure'][1], $gates[$index]) : ConcurrentMeetings::command([...$call, 'gate' => $gates[$index]]);
+                $code = isset($call['closure']) ? ConcurrentClosureDeclaration::command($call['closure'][0], $call['closure'][1], $gates[$index]) : ConcurrentEventChange::command([...$call, 'gate' => $gates[$index]]);
                 $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($code)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3), [...getenv(), 'MH_LOG_WRITE' => 'file', 'MH_LOG_FILE' => $log]);
                 $this->assertIsResource($process);
                 $started[] = [$process, $pipes];
@@ -292,12 +288,12 @@ final class RunLockOrderTest extends EventsTestCase
     }
 
     /**
-     * When an event's first meeting starts.
+     * When an event starts.
      *
      * @param  Event  $event  The event.
      */
     private function firstStart(Event $event): \DateTimeImmutable
     {
-        return new \DateTimeImmutable((string) DB::table('event_meetings')->where('event_id', $event->id)->min('starts_at'));
+        return new \DateTimeImmutable((string) DB::table('events')->where('id', $event->id)->value('starts_at'));
     }
 }

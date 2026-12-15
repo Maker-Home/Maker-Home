@@ -262,7 +262,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
         $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/picture', 422, self::refused('fileRefused', 'This file is not a picture that can be used.'));
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Safety class one', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Safety class one', 'picture' => self::chosen()])->assertRedirect(self::PAGE);
 
         $this->assertSame(['POST /api/v1/events', 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
         $page = $this->get(self::PAGE)->assertOk();

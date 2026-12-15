@@ -23,8 +23,7 @@ final class TimedClassesTest extends InstructorPayTestCase
         $this->assertFalse($timed->isTimed($event), 'none set');
         $cases = [
             'none' => [['type' => 'none'], false],
-            'a flat fee' => [['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], false],
-            'a flat fee for each meeting' => [['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'meeting'], false],
+            'a flat fee' => [['type' => 'flat', 'amount' => $this->amount(5000)], false],
             'by the hours scheduled' => [['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'scheduled'], false],
             'by the head' => [['type' => 'perAttendee', 'amount' => $this->amount(500)], false],
             'a share of the fees' => [['type' => 'feePercent', 'percent' => 30, 'materialsFeeCounts' => false], false],
@@ -34,7 +33,7 @@ final class TimedClassesTest extends InstructorPayTestCase
             $this->setCourse($course, $body, $as)->assertStatus(200);
             $this->assertSame($expected, $timed->isTimed($event), "The course's arrangement: {$case}.");
         }
-        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
+        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
         $this->assertFalse($timed->isTimed($event), 'The class\'s own flat fee stands over its course\'s hours taught.');
         $this->setCourse($course, ['type' => 'none'], $as)->assertStatus(200);
         $this->setEvent($event, ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'taught'], $as)->assertStatus(200);

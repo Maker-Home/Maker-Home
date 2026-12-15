@@ -124,7 +124,7 @@ final class ClassDemandNumbersTest extends ClassDemandTestCase
         $last = $this->filledClass($course, 72, 1);
         $this->filledClass($course, 240, 1);
         $this->travel(80)->hours();
-        $lastStart = CarbonImmutable::parse($this->app->make(EventRepository::class)->meetingsOf([$last])[$last->id][0]->starts_at)->utc()->format('Y-m-d\TH:i:s\Z');
+        $lastStart = CarbonImmutable::parse($last->starts_at)->utc()->format('Y-m-d\TH:i:s\Z');
 
         $atTwo = $this->recentOf($course);
         $this->assertSame([3, 2, $lastStart, true], $atTwo, 'Three started, two with a place waiting, at the setting of two.');

@@ -3,7 +3,7 @@
     (App\Http\Controllers\Portal\Household\ShowHouseholdPerson): their standing, plan and last paid day as
     their record answers them ($shown); what recurs for them now ($holdings), each with its unit, how often
     it is charged, its status, its last paid day and what comes next; and the registrations they have
-    coming ($registrations), each leading to its event, with when its first meeting starts and how it
+    coming ($registrations), each leading to its event, with when it starts and how it
     stands. A list the API refused says so in its place ($holdingsRefused, $registrationsRefused). A
     registration the signed-in person made and paid for this person, while it may be canceled ($cancels, by
     its id: what is given back and the box's key), has "Cancel registration" behind a box that says what is given back,
@@ -63,7 +63,7 @@
                 @foreach ($registrations as $registration)
                     <tr data-testid="personRegistration">
                         <td><a href="{{ route('events.event', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a></td>
-                        <td>{{ $registration->mayCancelUntil !== null ? $moments->show($registration->mayCancelUntil) : '—' }}</td>
+                        <td>{{ $moments->show($registration->mayCancelUntil) }}</td>
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
                         <td class="text-end">
                             @if (($cancels[$registration->id] ?? null) !== null)

@@ -19,35 +19,19 @@ final class CalendarAnswers
     /** The practice class's id, as the server gives it. */
     public const string PRACTICE = 'practiceClass000000000';
 
-    /** Its meeting's id. */
-    public const string PRACTICE_MEETING = 'practiceMeeting0000000';
-
     /**
-     * One event as listEvents answers it: by default a class for everyone of one meeting, in an area, that
+     * One event as listEvents answers it: by default a class for everyone of two hours, in an area, that
      * a person registers for here, with both prices and seats to spare, read by a visitor.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
-     * @param  \DateTimeImmutable  $starts  When its first meeting starts.
+     * @param  \DateTimeImmutable  $starts  When it starts.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults, as the contract names them.
-     * @param  int  $meetings  How many meetings, a week apart.
-     * @param  string  $zone  The organization's time zone, in which each meeting's day is told.
+     * @param  string  $zone  The organization's time zone, in which its day is told.
      * @return array<string, mixed>
      */
-    public static function event(string $word, string $title, \DateTimeImmutable $starts, array $fields = [], int $meetings = 1, string $zone = 'UTC'): array
+    public static function event(string $word, string $title, \DateTimeImmutable $starts, array $fields = [], string $zone = 'UTC'): array
     {
-        $times = [];
-        for ($meeting = 0; $meeting < $meetings; $meeting++) {
-            $begins = $starts->modify('+'.(7 * $meeting).' days');
-            $times[] = [
-                'id' => A::id($word.'m'.$meeting),
-                'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"',
-                'startsAt' => $begins->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
-                'endsAt' => $begins->modify('+2 hours')->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
-                'day' => $begins->setTimezone(new \DateTimeZone($zone))->format('Y-m-d'),
-            ];
-        }
-
         return self::given(array_replace([
             'id' => A::id($word),
             'etag' => '"r0e4a98a34a5321ad8d38a3844fa39001"',
@@ -58,7 +42,9 @@ final class CalendarAnswers
             'categories' => [self::category('category', 'Sample category')],
             'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"ra7d0a1cdb5d01d10b1fbc6eb116a9f23"', 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => $times,
+            'startsAt' => $starts->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
+            'endsAt' => $starts->modify('+2 hours')->setTimezone(new \DateTimeZone('UTC'))->format(self::MOMENT),
+            'startsOn' => $starts->setTimezone(new \DateTimeZone($zone))->format('Y-m-d'),
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(2000), self::money(3500), null),
@@ -76,16 +62,16 @@ final class CalendarAnswers
 
     /**
      * The practice class as listEvents and readEvent answer it to its instructor (docs/design.md EVT-48): a class
-     * like any other, under the practice class's own ids, one meeting today that started minutes ago, which the
-     * instructor may take the attendance of.
+     * like any other, under the practice class's own id, today, started minutes ago, which the instructor may
+     * take the attendance of.
      *
-     * @param  \DateTimeImmutable  $starts  When its meeting started.
+     * @param  \DateTimeImmutable  $starts  When it started.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
     public static function practice(\DateTimeImmutable $starts, array $fields = []): array
     {
-        $event = self::event('practice', 'Practice class', $starts, [
+        return self::event('practice', 'Practice class', $starts, [
             'id' => self::PRACTICE,
             'etag' => '"rabefd09d4e78fe5618101d8da66330cb"',
             'priceFor' => 'member',
@@ -93,9 +79,6 @@ final class CalendarAnswers
             'registeredCount' => 6,
             ...$fields,
         ]);
-        $event['meetings'][0]['id'] = self::PRACTICE_MEETING;
-
-        return $event;
     }
 
     /**
@@ -215,7 +198,7 @@ final class CalendarAnswers
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => self::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
-            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => null, 'mayCancelUntil' => null, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 

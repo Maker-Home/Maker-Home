@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Events;
 
 /**
- * The day an event's first meeting starts, where the organization is, as the repeat form words its
+ * The day an event starts, where the organization is, as the repeat form words its
  * choices from it (docs/design.md EVT-15): its weekday, its day of the month, the weekday's place in the
  * month, and whether it is the last such weekday of its month. It judges nothing: the server places each
  * date by the rule sent.
@@ -30,7 +30,7 @@ final readonly class RepeatStart
     public const string LAST = 'last';
 
     /**
-     * @param  \DateTimeImmutable  $local  The first meeting's start, in the organization's zone.
+     * @param  \DateTimeImmutable  $local  The event's start, in the organization's zone.
      * @param  string  $weekday  Its weekday as the standard writes it, `MO` to `SU`.
      * @param  int  $day  Its day of the month, 1 to 31.
      * @param  int  $place  Its weekday's place in the month, 1 to 5.
@@ -45,7 +45,7 @@ final readonly class RepeatStart
     ) {}
 
     /**
-     * The facts of a first meeting's start.
+     * The facts of an event's start.
      *
      * @param  \DateTimeInterface  $start  The moment it starts.
      * @param  \DateTimeZone  $zone  The organization's zone.

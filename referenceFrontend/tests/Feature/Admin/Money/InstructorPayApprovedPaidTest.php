@@ -61,8 +61,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'corrects' => null,
             'reason' => null,
             'details' => [
-                'terms' => ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
-                'meetings' => 1, 'scheduledSeconds' => 10800, 'taughtSeconds' => 9000, 'headCount' => 12,
+                'terms' => ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
+                'scheduledSeconds' => 10800, 'taughtSeconds' => 9000, 'headCount' => 12,
                 'feesCollected' => ['amount' => 48000, 'currency' => 'USD'], 'percent' => 100,
             ],
             'status' => 'approved',

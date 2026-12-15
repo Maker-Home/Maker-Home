@@ -60,7 +60,7 @@ final class RefusalTest extends TestCase
         $this->assertThrows(static fn (): Refusal => new Refusal(RefusalCode::InvalidArgument, 'm', 'd', blockedUntil: $ends), \InvalidArgumentException::class);
     }
 
-    public function test_a_refusal_that_a_meeting_is_begun_too_early_and_no_other_carries_when_it_is_taken(): void
+    public function test_a_refusal_that_an_event_is_begun_too_early_and_no_other_carries_when_it_is_taken(): void
     {
         $opens = new \DateTimeImmutable('@0');
         $this->assertSame($opens, (new Refusal(RefusalCode::TooEarly, 'm', 'd', opensAt: $opens))->opensAt);

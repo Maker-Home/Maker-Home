@@ -10,8 +10,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/completion`: Undo
- * Completed, on a class's roster (docs/design.md POR-12, EVT-10), and go back to the roster at that meeting.
+ * `DELETE /portal/teaching/{eventId}/registrations/{eventRegistrationId}/completion`: Undo
+ * Completed, on a class's roster (docs/design.md POR-12, EVT-10), and go back to the roster.
  */
 final readonly class ClearCompleted
 {
@@ -29,22 +29,20 @@ final readonly class ClearCompleted
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->clearCompletion($request, $eventRegistrationId, $this->card($eventId, $meetingId));
+        return $this->actions->clearCompletion($request, $eventRegistrationId, $this->card($eventId));
     }
 
     /**
-     * The roster at the meeting.
+     * The roster.
      *
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting.
      */
-    private function card(string $eventId, string $meetingId): string
+    private function card(string $eventId): string
     {
-        return $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
     }
 }

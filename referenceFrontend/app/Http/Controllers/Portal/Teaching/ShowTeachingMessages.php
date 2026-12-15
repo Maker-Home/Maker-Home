@@ -79,12 +79,11 @@ final readonly class ShowTeachingMessages
             return $this->responses->refusedPage($thread, 'listEventRegistrationMessages', ShowRegistrationMessages::TITLE.$event->title);
         }
         $zone = $this->organization->zone();
-        $first = $event->meetings[0] ?? null;
         $token = $this->person->token();
         $with = MessageThread::with($thread->items);
 
         return new Response($this->views->make('portal.registrations.messages', [
-            'title' => ShowRegistrationMessages::TITLE.$event->title.($first === null ? '' : ', '.$first->startsAt->setTimezone($zone)->format('D j M')),
+            'title' => ShowRegistrationMessages::TITLE.$event->title.', '.$event->startsAt->setTimezone($zone)->format('D j M'),
             'line' => $with === null ? null : 'With '.$with,
             'rows' => MessageThread::rows($thread->items, $token instanceof CurrentToken ? $token->person->id : null, $zone),
             'open' => true,

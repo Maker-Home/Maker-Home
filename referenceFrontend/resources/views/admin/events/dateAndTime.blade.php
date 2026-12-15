@@ -1,47 +1,36 @@
 {{--
     An event's day and times with how it repeats, one group, Date and time (EVT-15), as the usual calendars
     draw it: the event's page (admin/events/show.blade.php) draws it, a new event's page among them, and how it
-    repeats (admin.events.repeatFields) stands
-    directly under the times.
+    repeats (admin.events.repeatFields) stands directly under the times.
 
-    For a new event ($rows null) the times are its first meeting's Starts and Ends, with its Areas under
-    them (admin.events.meetingAreas), filled from $firstAreas where given (a duplicate's). For an event that exists, a row for each meeting it has, none where it
-    has none, with Remove on each and "+ Add meeting" under them (<x-repeater>,
-    admin.events.meetingRow), each with its Areas under its times; $rows holds each row's values (`id`,
-    `startsAt`, `endsAt`, `shownStartsAt`, `shownEndsAt`, `areas`), as drawn or as typed. $areaChoices are
-    the areas offered, by id (EVT-25), shown while Location is An area, as $placeTypeNow, the Location the
-    form is drawn with, says. A refusal the server
-    gives the meetings as a whole, a refusal of the range among them, is drawn under the rows.
+    Starts and Ends, each a date and a time in the organization's zone, with its Areas under them
+    (admin.events.areas), offered from $areaChoices (EVT-25), shown while Location is An area, as
+    $placeTypeNow, the Location the form is drawn with, says. $times holds the values drawn (`startsAt`,
+    `endsAt`, `shownStartsAt`, `shownEndsAt`) and $areaRows the rows of its areas by their place, as drawn
+    or as typed. For an event that exists the form carries the moments its times were drawn with, so a time
+    sent back as drawn keeps its moment where the clocks repeat an hour; a new event's carries none. A new
+    event's Starts is required, and its Ends left empty is a class's course's length or the length of the
+    event it starts from; an event's Ends left empty keeps its length.
 
-    $form is the form's name; $start the first meeting's day in the organization's zone
+    $form is the form's name; $start the event's day in the organization's zone
     (App\Support\Admin\Events\RepeatStart), as drawn or as typed, or null; $ofRun, $rule and $ruleDay say,
     for an event of a run, the rule drawn disabled (admin.events.repeatFields).
 --}}
-@use('App\ApiClient\RefusalCode')
 @php
-    $cells = ['id', 'startsAt', 'endsAt', 'shownStartsAt', 'shownEndsAt'];
-    $wholeFault = $faults->refusalFor($form)?->knownCode() === RefusalCode::AreaClash ? null : $faults->fieldFor($form, 'meetings');
+    $isNew = $times['shownStartsAt'] === '';
 @endphp
 <fieldset class="mb-3" data-testid="dateAndTime">
     <legend class="form-label">Date and time</legend>
-    @if ($rows === null)
-        <x-field-row>
-            <x-field :form="$form" :faults="$faults" field="meetings.0.startsAt" label="Starts" type="datetime-local" width="medium" hint="Left empty, the event has no time yet." />
-            <x-field :form="$form" :faults="$faults" field="meetings.0.endsAt" label="Ends" type="datetime-local" width="medium" hint="For a class, leave it empty to use the length of its course." />
-        </x-field-row>
-        @php
-            $typedAreas = $faults->form === $form && is_array(old('meetings.0.areas')) ? old('meetings.0.areas') : ($firstAreas ?? []);
-        @endphp
-        @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.0.areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($typedAreas), 'areaChoices' => $areaChoices, 'mark' => \App\Support\Kit\Repeater::PLACE, 'shownWithPlace' => true, 'placeTypeNow' => $placeTypeNow ?? null])
-    @else
-        <div class="mb-3" data-testid="meetingRows">
-            <p class="form-hint mt-0">An end left empty is the start and the event's duration.</p>
-            <x-repeater name="meetings" thing="meeting" :rows="$rows" :blank="[...array_fill_keys($cells, ''), 'areas' => []]" row="admin.events.meetingRow"
-                        :with="['form' => $form, 'faults' => $faults, 'areaChoices' => $areaChoices, 'placeTypeNow' => $placeTypeNow ?? null]" />
-            @if ($wholeFault !== null)
-                <div class="invalid-feedback d-block" data-testid="meetingsRefused">{{ $wholeFault }}</div>
-            @endif
-        </div>
-    @endif
-    @include('admin.events.repeatFields', ['form' => $form, 'start' => $start, 'dayFrom' => 'meetings[0][startsAt]', 'onRepeat' => null, 'ofRun' => $ofRun ?? false, 'rule' => $rule ?? null, 'ruleDay' => $ruleDay ?? null])
+    @foreach (['shownStartsAt', 'shownEndsAt'] as $shownCell)
+        @if ($times[$shownCell] !== '')
+            <input type="hidden" name="{{ $shownCell }}" value="{{ $times[$shownCell] }}">
+        @endif
+    @endforeach
+    <x-field-row>
+        <x-field field="startsAt" :error="$faults->fieldFor($form, 'startsAt')" :id="$form.'-startsAt'" label="Starts" type="datetime-local" width="medium" :value="$times['startsAt']" :required="$isNew" />
+        <x-field field="endsAt" :error="$faults->fieldFor($form, 'endsAt')" :id="$form.'-endsAt'" label="Ends" type="datetime-local" width="medium" :value="$times['endsAt']"
+                 :hint="$isNew ? 'For a class, leave it empty to use the length of its course.' : 'Left empty, it keeps its length.'" />
+    </x-field-row>
+    @include('admin.events.areas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => $areaRows, 'areaChoices' => $areaChoices, 'shownWithPlace' => true, 'placeTypeNow' => $placeTypeNow ?? null])
+    @include('admin.events.repeatFields', ['form' => $form, 'start' => $start, 'dayFrom' => 'startsAt', 'onRepeat' => null, 'ofRun' => $ofRun ?? false, 'rule' => $rule ?? null, 'ruleDay' => $ruleDay ?? null])
 </fieldset>

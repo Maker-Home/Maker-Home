@@ -32,7 +32,7 @@ final readonly class CourseChange
      * @param  ?string  $rosterType  The key of the roster type its classes' instructors use from now; null where it was not sent.
      * @param  ?RosterScope  $rosterScope  Whom its instructors see from now; null where it was not sent.
      * @param  bool  $pricingLevelChangeHoursBeforeSent  Whether until when a person changes their pricing level was sent.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class starts a person changes the pricing level of their own registration; null for the setting where a change is allowed (EVT-44).
      * @param  bool  $keepsMaterialsFeeSent  Whether keeping the materials fee was sent.
      * @param  bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask their attendees for a review from now (EVT-47); null for the setting classReviewsAsked where it was sent.

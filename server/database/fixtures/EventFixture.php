@@ -21,12 +21,12 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Courses\CourseChange;
 use App\Support\Events\AreaDetails;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\CourseDetails;
 use App\Support\Events\EventCategoryDetails;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RecurrenceRule;
@@ -79,20 +79,19 @@ final readonly class EventFixture
      *
      * @param  string  $title  What it is called.
      * @param  list<EventCategoryDetails>  $categories  Its categories.
-     * @param  EventPlaceInput|AreaPlace|null  $place  Where it is, every meeting held in the areas of an {@see AreaPlace}; null for none.
-     * @param  \DateTimeImmutable  $start  Its first meeting's start.
+     * @param  EventPlaceInput|AreaPlace|null  $place  Where it is, held in the areas of an {@see AreaPlace} for the whole event; null for none.
+     * @param  \DateTimeImmutable  $start  Its start.
      * @param  array<string, mixed>  $facts  Any other facts, by the names {@see EventInput} takes, with
      *                                       `pricingLevels` as a list of {@see PricingLevelInput}; or one level's
      *                                       `prices.member`, `prices.nonmember` and `prices.materialsFee` as
      *                                       {@see Money}, which the event's first level is given.
-     * @param  int  $minutes  How long each meeting lasts.
-     * @param  int  $meetings  How many meetings, a week apart.
+     * @param  int  $minutes  How long it lasts.
      * @param  bool  $publish  Whether it is published.
      * @param  ?list<Person>  $instructors  Who teaches it; null or none for a person made for a class published, and nobody for any other.
      *
      * @throws \LogicException When the part refuses it.
      */
-    public function event(string $title, array $categories, EventPlaceInput|AreaPlace|null $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, int $meetings = 1, bool $publish = true, ?array $instructors = null): Event
+    public function event(string $title, array $categories, EventPlaceInput|AreaPlace|null $place, \DateTimeImmutable $start, array $facts = [], int $minutes = 120, bool $publish = true, ?array $instructors = null): Event
     {
         $courseId = is_string($facts['courseId'] ?? null) ? $facts['courseId'] : null;
         $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
@@ -118,14 +117,7 @@ final readonly class EventFixture
             agreementsAsked: is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null,
             description: is_string($facts['description'] ?? null) ? $facts['description'] : null,
         );
-        $times = [];
-        for ($meeting = 0; $meeting < $meetings; $meeting++) {
-            $begins = $start->modify('+'.(7 * $meeting).' days');
-            $times[] = new MeetingInput(null, $begins, $begins->modify("+{$minutes} minutes"));
-        }
-        if ($place instanceof AreaPlace) {
-            $times = $place->meetings($times);
-        }
+        $times = new EventTimesInput($start, $start->modify("+{$minutes} minutes"), $place instanceof AreaPlace ? $place->areaInputs() : []);
         $event = self::made($this->repository->create($input, null, $place instanceof AreaPlace ? $place->place() : $place, $times));
         if ($instructors !== null && $instructors !== []) {
             $this->teach($event, $instructors);
@@ -369,7 +361,7 @@ final readonly class EventFixture
     }
 
     /**
-     * A place in areas, each meeting held in them for the whole meeting.
+     * A place in areas, each held for the whole event.
      *
      * @param  AreaDetails  ...$areas  The areas, in order.
      */
@@ -379,7 +371,7 @@ final readonly class EventFixture
     }
 
     /**
-     * A place in areas named by their public ids, each meeting held in them for the whole meeting.
+     * A place in areas named by their public ids, each held for the whole event.
      *
      * @param  string  ...$areaIds  The areas' public ids, in order.
      */
@@ -389,7 +381,7 @@ final readonly class EventFixture
     }
 
     /**
-     * The place of an event in areas, which names none of its own: its meetings name them (EVT-25).
+     * The place of an event in areas, which names none of its own: the event books them (EVT-25).
      */
     public static function inAreas(): EventPlaceInput
     {
@@ -397,16 +389,15 @@ final readonly class EventFixture
     }
 
     /**
-     * A meeting held in one area for the whole meeting.
+     * An event's times in one area, held for the whole event.
      *
      * @param  AreaDetails  $area  The area.
-     * @param  ?string  $id  The public id of the meeting it moves; null for a new one.
      * @param  \DateTimeImmutable  $start  Its start.
-     * @param  ?\DateTimeImmutable  $end  Its end; null for the start and the event's length.
+     * @param  ?\DateTimeImmutable  $end  Its end; null for the start and the length it takes.
      */
-    public static function meetingIn(AreaDetails $area, ?string $id, \DateTimeImmutable $start, ?\DateTimeImmutable $end): MeetingInput
+    public static function timesIn(AreaDetails $area, \DateTimeImmutable $start, ?\DateTimeImmutable $end): EventTimesInput
     {
-        return new MeetingInput($id, $start, $end, [new MeetingAreaInput($area->id)]);
+        return new EventTimesInput($start, $end, [new BookedAreaInput($area->id)]);
     }
 
     /**

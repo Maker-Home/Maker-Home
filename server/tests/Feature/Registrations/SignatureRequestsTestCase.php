@@ -14,7 +14,6 @@ use App\Jobs\Registrations\SendSignatureRequestLink;
 use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -72,11 +71,11 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
 
     /**
      * A class that asks the agreement, a person who teaches it, and a person registered for it who arrived at
-     * its meeting waiting on a newer agreement they have not signed, the clock at the meeting's start.
+     * it waiting on a newer agreement they have not signed, the clock at its start.
      *
      * @param  ?Person  $person  Who arrives; a new member when null.
      * @param  list<Person>  $others  More people registered for the class, who do not arrive.
-     * @return array{event: Event, teacher: Person, person: Person, registration: Registration, meeting: EventMeeting, checkInId: string, as: array<string, string>}
+     * @return array{event: Event, teacher: Person, person: Person, registration: Registration, checkInId: string, as: array<string, string>}
      */
     protected function arrivedWaiting(?Person $person = null, array $others = []): array
     {
@@ -89,12 +88,11 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
             $this->registered($event, $other);
         }
         $this->newAgreement();
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
+        $arrived = $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
 
-        return ['event' => $event, 'teacher' => $teacher, 'person' => $person, 'registration' => $registration, 'meeting' => $meeting, 'checkInId' => (string) $arrived->json('id'), 'as' => $as];
+        return ['event' => $event, 'teacher' => $teacher, 'person' => $person, 'registration' => $registration, 'checkInId' => (string) $arrived->json('id'), 'as' => $as];
     }
 
     /**

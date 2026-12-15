@@ -134,7 +134,7 @@ final class SampleSetWords
         'multimeter' => ['Multimeter Skills', 'Learn how to check for continuity, AC voltage, and AC current using a digital multimeter. You can bring your own multimeter or use one of ours.', 0, null, null, 60, 5, [], false],
         'firstAid' => ['Hackerspace First Aid', "Be ready to act in an emergency! This hands-on course prepares you to provide critical, life-saving care for injuries or illnesses until professional medical help arrives.\nA 4 to 6 hour online e-learning module must be completed prior to the in-person skills session.", 3000, 20000, null, 360, 9, [], false],
         'modelsAndSlicers' => ['3D Printing: Models and Slicers', "This class is offered online. It is open to everyone.\nMembers should log in for member pricing!", 1000, 1500, null, 120, 20, [], false],
-        'introToWelding' => ['Intro to Welding', 'Four Wednesday evenings in the metal shop, from striking an arc to a finished project of your own.', 16000, 22000, null, 150, 5, [0 => 'notAtAll'], false],
+        'introToWelding' => ['Intro to Welding', 'A Wednesday evening in the metal shop, from striking an arc to a finished project of your own.', 16000, 22000, null, 150, 5, [0 => 'notAtAll'], false],
     ];
 
     /**
@@ -170,7 +170,7 @@ final class SampleSetWords
     /**
      * The rows of events, by key. Each gives its title, its course (null for a general event), its
      * category, its audience, how a person comes, its place, its weekday, its start and its length in
-     * minutes, its meetings a week apart, its prices and seats where it has no course, how often (a
+     * minutes, its prices and seats where it has no course, how often (a
      * count of weeks, `lastOfMonth`, or null for the weeks listed), whether it is one run of repeats,
      * the weeks of the rows that are not repeated, its description, a note for a class, and the states of single events by
      * their week: `canceled` and `moved` with a reason, `moved` with its minutes, `draft`, `forEveryone`.
@@ -257,7 +257,7 @@ final class SampleSetWords
         'firstAid' => ['title' => 'Hackerspace First Aid', 'course' => 'firstAid', 'category' => 'makeAndTake', 'registration' => 'here', 'area' => 'classroom', 'weekday' => 6, 'start' => '09:00', 'minutes' => 360, 'weeks' => [10],
             'states' => [10 => ['draft']]],
         'modelsAndSlicers' => ['title' => '3D Printing: Models and Slicers', 'course' => 'modelsAndSlicers', 'category' => 'makeAndTake', 'registration' => 'here', 'online' => 'https://meet.example.org/models-and-slicers', 'weekday' => 3, 'start' => '19:00', 'minutes' => 120, 'every' => 4],
-        'introToWelding' => ['title' => 'Intro to Welding', 'course' => 'introToWelding', 'category' => 'makeAndTake', 'registration' => 'here', 'note' => 'Bring leather gloves if you have them; the shop lends a pair to anyone without.', 'area' => 'weldingShop', 'weekday' => 3, 'start' => '18:30', 'minutes' => 150, 'meetings' => 4, 'every' => 4],
+        'introToWelding' => ['title' => 'Intro to Welding', 'course' => 'introToWelding', 'category' => 'makeAndTake', 'registration' => 'here', 'note' => 'Bring leather gloves if you have them; the shop lends a pair to anyone without.', 'area' => 'weldingShop', 'weekday' => 3, 'start' => '18:30', 'minutes' => 150, 'every' => 4],
     ];
 
     /**

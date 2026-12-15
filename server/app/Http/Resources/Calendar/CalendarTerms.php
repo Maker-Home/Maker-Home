@@ -14,11 +14,11 @@ namespace App\Http\Resources\Calendar;
 final readonly class CalendarTerms
 {
     /**
-     * @param  int  $cancelHoursBefore  The hours before the first meeting that the full refund ends.
+     * @param  int  $cancelHoursBefore  The hours before the event starts that the full refund ends.
      * @param  int  $cancellationFeePercent  The cancellation fee after that: the share of what was paid that is kept, in whole percent.
-     * @param  ?\DateTimeInterface  $fullRefundUntil  The moment the full refund ends by the event's own terms, its cancellation deadline; null for an event with no meeting yet.
-     * @param  ?\DateTimeInterface  $registrationClosesAt  When registration closes: the first meeting's start less the hours before it; null for an event with no meeting yet.
-     * @param  int  $registrationClosesHoursBefore  How many hours before the first meeting starts registration closes; 0 at the start.
+     * @param  ?\DateTimeInterface  $fullRefundUntil  The moment the full refund ends by the event's own terms, its cancellation deadline.
+     * @param  ?\DateTimeInterface  $registrationClosesAt  When registration closes: its start less the hours before it.
+     * @param  int  $registrationClosesHoursBefore  How many hours before the event starts registration closes; 0 at the start.
      */
     public function __construct(
         public int $cancelHoursBefore,

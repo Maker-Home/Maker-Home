@@ -8,8 +8,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\RegistrationSort;
 use App\Http\Requests\Registrations\ListPersonEventRegistrationsRequest;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
-use App\Models\Events\EventMeetingArea;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationReader;
@@ -28,11 +26,11 @@ use Symfony\Component\HttpFoundation\Response;
  * API-5): the newest first without a sort or with `-createdAt`, and the oldest first with `createdAt`, each in pages that
  * neither repeat nor skip one; a cursor given under one sort is refused under the other; the attendance
  * filter keeps its order under `-createdAt`; two made at one moment come by their row across a page's
- * edge under each sort; each registration answers when its event's first meeting
- * starts, and none for an event with no meeting; and a page is read and answered in the same statements
+ * edge under each sort; each registration answers when its event
+ * starts; and a page is read and answered in the same statements
  * whatever its limit.
  *
- * The tests that take seconds, checking people in at meetings days apart, are in the group `slow`.
+ * The tests that take seconds, checking people in at classes days apart, are in the group `slow`.
  */
 final class PersonRegistrationsOrderTest extends AttendanceTestCase
 {
@@ -104,9 +102,8 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         [$first, , $third] = $this->threeRegistrations($person);
         foreach ([$first, $third] as $registration) {
             $event = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
-            $meeting = $this->meetings($event)[0];
-            $this->travelTo($meeting->starts_at);
-            $this->checkIn($event, $registration, $meeting, $this->attendanceTaker())->assertStatus(201);
+            $this->travelTo($event->starts_at);
+            $this->checkIn($event, $registration, $this->attendanceTaker())->assertStatus(201);
         }
 
         $kept = $this->callOperation('GET', $this->listOf($person).'?attendance=attended&sort=-createdAt', headers: $this->reader($person))->assertStatus(200);
@@ -114,25 +111,15 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $this->assertSame([$third->public_id, $first->public_id], array_column((array) $kept->json('items'), 'id'));
     }
 
-    public function test_each_registration_answers_when_its_event_starts_and_none_for_an_event_with_no_meeting(): void
+    public function test_each_registration_answers_when_its_event_starts(): void
     {
         $person = $this->member(null);
-        [$first, $second] = $this->threeRegistrations($person);
-        $starts = $this->meetings($this->stored(Event::class)->whereKey($first->event_id)->sole())[0]->starts_at;
-        DB::transaction(function () use ($second): void {
-            foreach ($this->stored(EventMeeting::class)->where('event_id', $second->event_id)->get() as $meeting) {
-                foreach ($this->stored(EventMeetingArea::class)->where('event_meeting_id', $meeting->id)->get() as $row) {
-                    $row->delete();
-                }
-                $meeting->delete();
-            }
-        });
+        [$first] = $this->threeRegistrations($person);
+        $starts = $this->stored(Event::class)->whereKey($first->event_id)->sole()->starts_at;
 
         $items = array_column((array) $this->callOperation('GET', $this->listOf($person), headers: $this->reader($person))->assertStatus(200)->json('items'), null, 'id');
 
         $this->assertTrue(CarbonImmutable::parse((string) $items[$first->public_id]['eventStartsAt'])->equalTo($starts));
-        $this->assertArrayHasKey('eventStartsAt', $items[$second->public_id]);
-        $this->assertNull($items[$second->public_id]['eventStartsAt']);
     }
 
     public function test_a_page_is_read_in_the_same_statements_whatever_its_limit(): void

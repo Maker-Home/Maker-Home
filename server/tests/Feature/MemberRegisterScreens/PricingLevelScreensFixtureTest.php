@@ -32,7 +32,7 @@ final class PricingLevelScreensFixtureTest extends EventsTestCase
         $this->assertSame($made['course']->public_id, $event->json('course.id'));
         $this->assertSame(['member', 2000], [$event->json('priceFor'), $event->json('pricingLevels.0.memberPrice.amount')]);
         $this->assertCount(1, (array) $event->json('pricingLevels'));
-        $this->assertGreaterThan($this->app->make(ClockInterface::class)->now(), new \DateTimeImmutable((string) $event->json('meetings.0.startsAt')));
+        $this->assertGreaterThan($this->app->make(ClockInterface::class)->now(), new \DateTimeImmutable((string) $event->json('startsAt')));
         $this->assertTrue($event->json('yours.mayRegister'));
         $store = $this->callOperation('GET', '/api/v1/items?limit=200', headers: $asMember)->assertOk();
         $this->assertNotContains($made['item']->public_id, array_column((array) $store->json('items'), 'id'));

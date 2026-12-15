@@ -18,10 +18,10 @@ use Illuminate\Database\Query\JoinClause;
 /**
  * The events as the access part reads them for a door or a tool kept unlocked by itself (docs/design.md
  * EVT-39, EVT-34, EVT-25, HW-7, P5, P6): for some areas and tools and a moment, or for a window, every
- * meeting, or part of one, whose window, opened `access_starts_before_seconds` before its start, runs for
- * the time an event's access stores for the area past the moment. A meeting held in areas holds the place
+ * event, or part of one, whose window, opened `access_starts_before_seconds` before its start, runs for
+ * the time an event's access stores for the area past the moment. An event held in areas holds the place
  * for the part of each row whose area is in the place's chain, one candidate for each, and for the whole
- * meeting where no row does, by the rule of {@see HeldParts} that the decider reads too, with the
+ * event where no row does, by the rule of {@see HeldParts} that the decider reads too, with the
  * event's state facts as they stand, read in one statement; and the events an access record's entries name,
  * each to a caller who may read it. It filters no state and decides nothing, which {@see AccessDecision}
  * does, and writes nothing.
@@ -31,8 +31,8 @@ final readonly class EventUnlocks implements AccessUnlocks
     /** How a moment is written to the database. */
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
-    /** The moment the window of a meeting, or of the part of it a row holds, opens, as SQL over the meeting, the row and the event. */
-    private const string OPENS_SQL = '(COALESCE(event_meeting_areas.starts_at, event_meetings.starts_at) - make_interval(secs => events.access_starts_before_seconds))';
+    /** The moment the window of an event, or of the part of it a row holds, opens, as SQL over the row and the event. */
+    private const string OPENS_SQL = '(COALESCE(event_areas.starts_at, events.starts_at) - make_interval(secs => events.access_starts_before_seconds))';
 
     /**
      * @param  ConnectionResolverInterface  $connections  Reads the spans. Its default connection is asked at each call.
@@ -53,7 +53,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      * @param  list<int>  $toolKeys  The tools, by row key.
      * @return list<UnlockCandidate> The areas' first, then the tools', each in the order of the places' row keys, then the windows' openings, then the events' row keys.
      *
-     * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
+     * @throws \LogicException When an event's start is not read as text, which the column never gives.
      */
     #[\Override]
     public function listCandidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array
@@ -76,7 +76,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      * @param  \DateTimeImmutable  $to  Its end, not included.
      * @return list<UnlockCandidate>
      *
-     * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
+     * @throws \LogicException When an event's start is not read as text, which the column never gives.
      */
     #[\Override]
     public function listCandidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
@@ -96,7 +96,7 @@ final readonly class EventUnlocks implements AccessUnlocks
      * @param  \DateTimeImmutable  $to  The moment, or the window's end, in UTC.
      * @return list<UnlockCandidate>
      *
-     * @throws \LogicException When a meeting's start is not read as text, which the column never gives.
+     * @throws \LogicException When an event's start is not read as text, which the column never gives.
      */
     private function spans(string $type, ?array $keys, \DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
@@ -107,23 +107,22 @@ final readonly class EventUnlocks implements AccessUnlocks
         $horizon = $to->modify('+'.self::MERGE_HORIZON_SECONDS.' seconds')->format(self::MOMENT_FORMAT);
         $query = $this->connections->connection()->table($table)
             ->join('events', 'events.id', '=', "{$table}.event_id")
-            ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
-            // A row of the meeting's areas that holds the place gives its part; none, the whole meeting.
-            ->leftJoin('event_meeting_areas', static fn (JoinClause $join): JoinClause => $join->on('event_meeting_areas.event_meeting_id', '=', 'event_meetings.id')
-                ->whereRaw(HeldParts::holdsSql('event_meeting_areas.area_id', $placeArea)))
+            // A row of the event's areas that holds the place gives its part; none, the whole event.
+            ->leftJoin('event_areas', static fn (JoinClause $join): JoinClause => $join->on('event_areas.event_id', '=', 'events.id')
+                ->whereRaw(HeldParts::holdsSql('event_areas.area_id', $placeArea)))
             ->whereNotNull("{$table}.unlock_seconds")
-            // Bounds the meetings by their start alone, so the index on it is used: no window opens more than its most before a start.
-            ->where('event_meetings.starts_at', '<=', $to->modify('+'.(self::MERGE_HORIZON_SECONDS + EventAccess::MOST_WINDOW_SECONDS).' seconds')->format(self::MOMENT_FORMAT))
+            // Bounds the events by their start alone, so the index on it is used: no window opens more than its most before a start.
+            ->where('events.starts_at', '<=', $to->modify('+'.(self::MERGE_HORIZON_SECONDS + EventAccess::MOST_WINDOW_SECONDS).' seconds')->format(self::MOMENT_FORMAT))
             ->whereRaw(self::OPENS_SQL.' <= ?::timestamptz', [$horizon])
             ->whereRaw(self::OPENS_SQL." + make_interval(secs => {$table}.unlock_seconds) > ?::timestamptz", [$moment]);
         if ($keys !== null) {
             $query->whereIn($column, $keys);
         }
         $rows = $query->orderBy($column)
-            ->orderByRaw('COALESCE(event_meeting_areas.starts_at, event_meetings.starts_at)')
+            ->orderByRaw('COALESCE(event_areas.starts_at, events.starts_at)')
             ->orderBy('events.id')
-            ->orderBy('event_meeting_areas.id')
-            ->selectRaw("{$column} AS place_key, events.id AS event_key, events.published_at, events.private, events.canceled_at, COALESCE(event_meeting_areas.starts_at, event_meetings.starts_at) AS starts_at, events.access_starts_before_seconds, {$table}.unlock_seconds")
+            ->orderBy('event_areas.id')
+            ->selectRaw("{$column} AS place_key, events.id AS event_key, events.published_at, events.private, events.canceled_at, COALESCE(event_areas.starts_at, events.starts_at) AS starts_at, events.access_starts_before_seconds, {$table}.unlock_seconds")
             ->get();
         $candidates = [];
         foreach ($rows as $row) {
@@ -134,7 +133,7 @@ final readonly class EventUnlocks implements AccessUnlocks
                 $row->published_at !== null,
                 (bool) $row->private,
                 $row->canceled_at !== null,
-                (new \DateTimeImmutable(is_string($startsAt) ? $startsAt : throw new \LogicException('A meeting\'s start is read as text.')))->modify('-'.(is_numeric($before) ? (int) $before : 0).' seconds'),
+                (new \DateTimeImmutable(is_string($startsAt) ? $startsAt : throw new \LogicException('An event\'s start is read as text.')))->modify('-'.(is_numeric($before) ? (int) $before : 0).' seconds'),
                 is_numeric($seconds) ? (int) $seconds : 0,
                 $type === 'tool',
             );

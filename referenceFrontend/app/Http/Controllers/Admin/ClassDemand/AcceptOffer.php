@@ -15,7 +15,7 @@ use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Events\EventInput;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\Events\MeetingAreaRows;
+use App\Support\Admin\Events\AreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
@@ -111,7 +111,7 @@ final readonly class AcceptOffer
                 $faults = [...$faults, ...$read->fields];
             }
         }
-        $areas = MeetingAreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): AcceptTeachingOfferRequestAreas => new AcceptTeachingOfferRequestAreas($areaId, $startsAt, $endsAt), $faults);
+        $areas = AreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): AcceptTeachingOfferRequestAreas => new AcceptTeachingOfferRequestAreas($areaId, $startsAt, $endsAt), $faults);
         if ($areas instanceof ShownRefusal) {
             $faults = [...$faults, ...$areas->fields];
         }

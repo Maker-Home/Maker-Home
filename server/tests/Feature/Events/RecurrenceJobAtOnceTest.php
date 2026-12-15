@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
+use Tests\Support\Events\ConcurrentEventChange;
 use Tests\Support\Events\ConcurrentJob;
-use Tests\Support\Events\ConcurrentMeetings;
 use Tests\Support\TestClock;
 
 /**
@@ -75,7 +75,7 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
 
         $this->assertStringNotContainsString('deadlock', strtolower($written));
         $this->assertSame(['0', '0'], array_map(static fn (string $answer): string => trim($answer), $answers), 'Both runs end without a fault.');
-        $starts = DB::table('event_meetings')->join('events', 'events.id', '=', 'event_meetings.event_id')->where('events.first_of_run_event_id', $first->id)->pluck('event_meetings.starts_at')->all();
+        $starts = DB::table('events')->where('events.first_of_run_event_id', $first->id)->pluck('events.starts_at')->all();
         $this->assertGreaterThan(4, count($starts), 'The next events are made.');
         $this->assertSame(count($starts), count(array_unique($starts)), 'Each date is made once.');
 
@@ -120,7 +120,7 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
         $log = (string) tempnam(sys_get_temp_dir(), 'recurrenceJobLog');
         $gates = ['cancel' => 'test.gate:recurrenceJob-'.bin2hex(random_bytes(4)), 'job' => 'test.gate:recurrenceJob-'.bin2hex(random_bytes(4))];
         $commands = [
-            'cancel' => $cancel === null ? ConcurrentJob::command(MakeRecurringEvents::key(), $gates['cancel']) : ConcurrentMeetings::command([...$cancel, 'gate' => $gates['cancel']]),
+            'cancel' => $cancel === null ? ConcurrentJob::command(MakeRecurringEvents::key(), $gates['cancel']) : ConcurrentEventChange::command([...$cancel, 'gate' => $gates['cancel']]),
             'job' => ConcurrentJob::command(MakeRecurringEvents::key(), $gates['job']),
         ];
         $gatekeeper = $this->connection();
@@ -219,9 +219,9 @@ final class RecurrenceJobAtOnceTest extends EventsTestCase
      */
     private function comingLive(Event $first): int
     {
-        return DB::table('events')->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
+        return DB::table('events')
             ->where('events.first_of_run_event_id', $first->id)->whereNull('events.canceled_at')
-            ->where('event_meetings.starts_at', '>', CarbonImmutable::now()->utc()->format('Y-m-d H:i:s.uP'))
+            ->where('events.starts_at', '>', CarbonImmutable::now()->utc()->format('Y-m-d H:i:s.uP'))
             ->distinct()->count('events.id');
     }
 

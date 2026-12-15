@@ -17,7 +17,7 @@
 
     Under the line, shown only while it holds a place (with script; with script off always), the window,
     "From, minutes before" and "Until, minutes after", side by side, in whole minutes from 0 to 120, with
-    the hint that it is around each meeting, for everyone registered, each field carrying the seconds it
+    the hint that it is around its start and end, for everyone registered, each field carrying the seconds it
     was drawn from, so one left as drawn sends those seconds exactly; whether outside doors wait for an
     instructor; and, for each place set when the form was drawn, what it does beyond opening: a door kept
     unlocked by itself (EVT-39, admin/shared/eventAccessUnlock.blade.php), and a tool's "Waits for an

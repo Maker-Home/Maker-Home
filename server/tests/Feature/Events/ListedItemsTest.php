@@ -44,7 +44,7 @@ final class ListedItemsTest extends EventsTestCase
         [, $as] = $this->admin();
         [$tool, $spare] = [$this->item(), $this->item(shown: false)];
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/events', [
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', [...$this->timesBody(),
             'title' => 'Open build night',
             'categoryIds' => [$this->ground->category()->id],
             'itemIds' => [$spare->public_id, $tool->public_id],

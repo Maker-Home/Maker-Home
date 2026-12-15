@@ -21,7 +21,7 @@ final class AttendanceMessagesTest extends EventsScreenTestCase
      */
     private static function page(): string
     {
-        return '/admin/events/'.A::id('event').'/attendance/meetings/'.A::id('meeting').'/registrations/'.A::id('registration').'/messages';
+        return '/admin/events/'.A::id('event').'/attendance/registrations/'.A::id('registration').'/messages';
     }
 
     /**

@@ -50,7 +50,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         }
         $this->assertStringContainsString('data-testid="newEventLine">', $html);
         $this->assertStringContainsString('It is created as a draft, which nobody else sees until it is published.', $html);
-        $this->assertStringContainsString('name="meetings[0][startsAt]"', $html);
+        $this->assertStringContainsString('name="startsAt"', $html);
         $this->assertStringContainsString('name="repeat"', $html, 'Its date and time with Repeat under them.');
     }
 
@@ -66,7 +66,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->assertStringContainsString('<h1 class="page-title">Duplicate the event</h1>', $head);
         $this->assertStringContainsString('data-testid="save">Create</button>', $head);
         $this->assertStringContainsString('href="http://localhost/admin/events/'.self::EVENT.'" title="Back to Open night" data-testid="back"', $head);
-        $this->assertStringContainsString('Starting from Open night: what you leave empty is taken from it, all but its meetings.', $html);
+        $this->assertStringContainsString('Starting from Open night: what you leave empty is taken from it, all but its date and time.', $html);
         $this->assertStringContainsString('name="fromEventId" value="'.self::EVENT.'"', $html);
     }
 
@@ -117,7 +117,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $access));
         $this->assertSame(1, preg_match('#name="linksDrawn" value="([^"]*)"#', $html, $links));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here',
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here',
             'access' => ['sent' => '1', 'drawn' => html_entity_decode($access[1] ?? ''), 'areaIds' => [A::id('shop')], 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15', 'instructorFirstAtOutsideDoors' => '1'],
             'linksDrawn' => html_entity_decode($links[1] ?? ''), 'links' => [['title' => 'Slides', 'url' => 'https://example.org/slides', 'position' => '']],
             'itemIdsDrawn' => '1', 'itemIdsListed' => '', 'itemIds' => [A::id('kit')],
@@ -138,7 +138,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night',
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night',
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '16', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]],
         ])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
@@ -162,7 +162,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/events/new')->assertOk()->getContent();
         $this->assertSame(1, preg_match('#name="linksDrawn" value="([^"]*)"#', $html, $links));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night',
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night',
             'linksDrawn' => html_entity_decode($links[1] ?? ''), 'links' => [['title' => 'Slides', 'url' => 'ftp://example.org/slides', 'position' => '']]])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
@@ -180,7 +180,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/instructors', 422, self::refused('notCourseInstructor', $words, []));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'instructorIds' => [A::id('sam')], 'mhPillNames' => ['instructorIds' => [A::id('sam') => 'Sam Example']]])
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'instructorIds' => [A::id('sam')], 'mhPillNames' => ['instructorIds' => [A::id('sam') => 'Sam Example']]])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
@@ -197,7 +197,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="eventInstructorsOf'.self::COURSE.'"[^>]*hidden#', $html, 'Hidden while no course is chosen.');
         $this->assertStringContainsString('name="'.CreateEvent::SHOW_COURSE.'"', $html);
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'title' => 'Open night', CreateEvent::SHOW_COURSE => '1'])->assertRedirect('http://localhost/admin/events/new');
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'title' => 'Open night', CreateEvent::SHOW_COURSE => '1'])->assertRedirect('http://localhost/admin/events/new');
         $this->scriptChoices();
         $again = (string) $this->get('/admin/events/new')->assertOk()->getContent();
 
@@ -251,7 +251,7 @@ final class NewEventPageTest extends EventsScreenTestCase
         $words = 'Give it a note of 2000 characters at most.';
         $this->api->respond('POST', '/api/v1/events', 400, self::refused('invalidArgument', $words, ['note' => $words]));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'course' => self::COURSE, 'note' => 'Bring gloves.'])
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'course' => self::COURSE, 'note' => 'Bring gloves.'])
             ->assertRedirect('http://localhost/admin/events/new?course='.self::COURSE);
         $page = $this->get('/admin/events/new?course='.self::COURSE)->assertOk();
 

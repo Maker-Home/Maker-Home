@@ -12,12 +12,11 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SchedulableCourse;
 use App\ApiClient\ScheduleClassRequest;
-use App\ApiClient\ScheduleClassRequestMeetings;
-use App\ApiClient\ScheduleClassRequestMeetingsAreas;
+use App\ApiClient\ScheduleClassRequestAreas;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalPerson;
-use App\Support\Admin\Events\MeetingAreaRows;
+use App\Support\Admin\Events\AreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -28,8 +27,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /portal/teaching/schedule`: schedule a class of a course one teaches (`scheduleClass`,
- * docs/design.md EVT-11, POR-12, EVT-25), from the form {@see ShowScheduleClass} draws: one meeting, on the
- * date at the start typed, read in the organization's time zone, with the end typed where the course
+ * docs/design.md EVT-11, POR-12, EVT-25), from the form {@see ShowScheduleClass} draws: on the date at the
+ * start typed, read in the organization's time zone, with the end typed where the course
  * states no length, in the areas chosen, each with the part it is held for (EVT-25). Schedule anyway sends the same with the double booking allowed.
  * The class is published at once, and the person lands on its roster, which says "Class scheduled" once.
  * A refusal goes back to the form in the server's words, what was typed kept; a second factor not live
@@ -123,21 +122,21 @@ final readonly class ScheduleClass
         }
         $startTime = FormInput::text($request, 'startTime');
         if ($startTime === '') {
-            $faults['meetings.0.startsAt'] = 'Give the start time.';
+            $faults['startsAt'] = 'Give the start time.';
         }
         $endTime = FormInput::text($request, 'endTime');
         $withEnd = $course !== null && $course->lengthSeconds === null;
         if ($withEnd && $endTime === '') {
-            $faults['meetings.0.endsAt'] = 'Give the end time.';
+            $faults['endsAt'] = 'Give the end time.';
         }
-        $areas = MeetingAreaRows::read($request->input('meetings.0.areas'), 'meetings.0.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): ScheduleClassRequestMeetingsAreas => new ScheduleClassRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults);
+        $areas = AreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): ScheduleClassRequestAreas => new ScheduleClassRequestAreas($areaId, $startsAt, $endsAt), $faults);
         if ($areas instanceof ShownRefusal) {
             $faults = [...$faults, ...$areas->fields];
         } elseif ($areas === []) {
-            $faults['meetings.0.areas'] = 'Choose an area.';
+            $faults['areas'] = 'Choose an area.';
         }
-        $starts = $date === '' || $startTime === '' ? null : $this->time->fromField($date.'T'.$startTime, 'meetings.0.startsAt');
-        $ends = ! $withEnd || $date === '' || $endTime === '' ? null : $this->time->fromField($date.'T'.$endTime, 'meetings.0.endsAt');
+        $starts = $date === '' || $startTime === '' ? null : $this->time->fromField($date.'T'.$startTime, 'startsAt');
+        $ends = ! $withEnd || $date === '' || $endTime === '' ? null : $this->time->fromField($date.'T'.$endTime, 'endsAt');
         foreach ([$starts, $ends] as $read) {
             if ($read instanceof ShownRefusal) {
                 $faults = [...$faults, ...$read->fields];
@@ -148,7 +147,9 @@ final readonly class ScheduleClass
         }
 
         return new ScheduleClassRequest(
-            [new ScheduleClassRequestMeetings($starts, $ends instanceof \DateTimeImmutable ? $ends : Omitted::Field, $areas)],
+            $starts,
+            $areas,
+            $ends instanceof \DateTimeImmutable ? $ends : Omitted::Field,
             FormInput::text($request, self::DOUBLE_BOOKING) === '1' ? true : Omitted::Field,
         );
     }

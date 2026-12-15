@@ -23,7 +23,6 @@ use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Models\EventCategories\EventCategory;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -312,7 +311,6 @@ final class ImportCoursesTest extends ImportsTestCase
         ]));
         $this->importFrom($source);
         $class = $this->broughtEvent($source, 'ev-1');
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
         $admin = $this->people->withSignIn();
         $this->grantRoleWithEveryPermission($admin);
         $token = $this->ids->next()->value;
@@ -324,11 +322,11 @@ final class ImportCoursesTest extends ImportsTestCase
             $stored = $this->stored(Event::class)->whereKey($class->id)->sole();
             $stored->forceFill(['place_type' => EventPlaceType::Online->value, 'online_link' => 'https://meet.example.org/orientation', 'place_words' => null])->save();
         });
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($class->starts_at);
 
         foreach ([$holder, $newcomer] as $person) {
             $registration = $this->stored(Registration::class)->where('event_id', $class->id)->where('person_id', $person->id)->sole();
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, 'meetingId' => $meeting->public_id], $as)->assertStatus(201);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id], $as)->assertStatus(201);
             $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', ['status' => 'completed'], $as)->assertStatus(200);
         }
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
@@ -423,11 +421,11 @@ final class ImportCoursesTest extends ImportsTestCase
     }
 
     /**
-     * An event as a source holds it in full: for everyone, both prices, a seat limit, one tag, and one
-     * meeting of two hours.
+     * An event as a source holds it in full: for everyone, both prices, a seat limit, and one tag, two
+     * hours long.
      *
      * @param  string  $externalId  The source's id.
-     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  array<string, string|int|bool|null>  $more  Fields that replace or add to these.
      */
     private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
@@ -442,8 +440,6 @@ final class ImportCoursesTest extends ImportsTestCase
             ImportFields::SEAT_LIMIT => 12,
             ImportFields::STARTS_AT => $start->format(\DateTimeInterface::ATOM),
             ImportFields::ENDS_AT => $start->addHours(2)->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::STARTS_AT) => $start->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::ENDS_AT) => $start->addHours(2)->format(\DateTimeInterface::ATOM),
             ImportFields::tagField(0) => 'Class Topic',
         ];
 

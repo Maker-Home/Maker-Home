@@ -63,8 +63,8 @@ final readonly class AdminEventsScreensFixture
     }
 
     /**
-     * A published open night that nobody registers for, for everyone and free, in an area of its own, meeting
-     * once, two days from now on the hour; a spec repeats it.
+     * A published open night that nobody registers for, for everyone and free, in an area of its own,
+     * two days from now on the hour; a spec repeats it.
      *
      * @return array{event: Event, title: string, area: string, categoryId: string}
      *

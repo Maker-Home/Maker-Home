@@ -9,13 +9,12 @@ use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Requests\EventChangeRequests\DecideEventChangeRequestRequest;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
-use App\Http\Requests\Events\SetEventMeetingsRequest;
+use App\Http\Requests\Events\ChangeEventRequest;
 use App\Http\Requests\InstructorPay\CorrectTimeEntryRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Http\Requests\TimeEntries\StartClassRequest;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\InstructorPay\PayArrangements;
 use App\Support\InstructorPay\PayTerms;
@@ -32,7 +31,7 @@ use Tests\Feature\Registrations\AttendanceTestCase;
 abstract class TimeEntriesTestCase extends AttendanceTestCase
 {
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [CorrectTimeEntryRequest::class, DecideEventChangeRequestRequest::class, ListEventTimeEntriesRequest::class, PagedListRequest::class, RequestEventChangeRequest::class, SetEventMeetingsRequest::class, StartClassRequest::class];
+    private const array FORM_REQUESTS = [CorrectTimeEntryRequest::class, DecideEventChangeRequestRequest::class, ListEventTimeEntriesRequest::class, PagedListRequest::class, RequestEventChangeRequest::class, ChangeEventRequest::class, StartClassRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.
@@ -58,13 +57,12 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
      * A class some days from now and a person who teaches it.
      *
      * @param  int  $days  How many days from now it starts.
-     * @param  int  $meetings  How many meetings it has.
      * @param  bool  $timed  Whether it is timed, paid by the hours taught; otherwise it has no arrangement.
      * @return array{0: Event, 1: Person}
      */
-    protected function taughtClass(int $days = 3, int $meetings = 1, bool $timed = true): array
+    protected function taughtClass(int $days = 3, bool $timed = true): array
     {
-        $event = $this->aClass($days, $meetings);
+        $event = $this->aClass(days: $days);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         if ($timed) {
@@ -87,28 +85,28 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
     /**
      * Press Start class.
      *
-     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Event  $event  The class.
      * @param  Person  $person  Whose entry.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  ?bool  $allowEarly  Whether an early start is taken; null sends no body.
      * @return TestResponse<Response>
      */
-    protected function start(EventMeeting $meeting, Person $person, array $as, ?bool $allowEarly = null): TestResponse
+    protected function start(Event $event, Person $person, array $as, ?bool $allowEarly = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/start', $allowEarly === null ? null : ['allowEarly' => $allowEarly], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$person->public_id.'/start', $allowEarly === null ? null : ['allowEarly' => $allowEarly], $as);
     }
 
     /**
      * Press End class.
      *
-     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Event  $event  The class.
      * @param  Person  $person  Whose entry.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    protected function end(EventMeeting $meeting, Person $person, array $as): TestResponse
+    protected function end(Event $event, Person $person, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/end', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$person->public_id.'/end', headers: $as);
     }
 
     /**
@@ -124,17 +122,17 @@ abstract class TimeEntriesTestCase extends AttendanceTestCase
     }
 
     /**
-     * Correct a person's times at a meeting.
+     * Correct a person's times at a class.
      *
-     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Event  $event  The class.
      * @param  Person  $person  Whose entry.
      * @param  array<string, mixed>  $body  The times and the reason.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    protected function correct(EventMeeting $meeting, Person $person, array $body, array $as): TestResponse
+    protected function correct(Event $event, Person $person, array $body, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$person->public_id.'/correct', $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$person->public_id.'/correct', $body, $as);
     }
 
     /**

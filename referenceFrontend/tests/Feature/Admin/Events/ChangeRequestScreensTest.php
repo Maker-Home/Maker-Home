@@ -27,9 +27,6 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     /** The request every test reads. */
     private const string REQUEST = 'RequestRequestRequest01';
 
-    /** A meeting the move asks for that the class does not have. */
-    private const string NEW_START = '+9 days';
-
     /**
      * The request's page.
      *
@@ -41,8 +38,8 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * A request as the server answers it: by default a move of the one meeting a day later and to the
-     * laser lab, with a new meeting, waiting.
+     * A request as the server answers it: by default a move of the class a day later and to the laser lab,
+     * waiting.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
@@ -52,16 +49,13 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         return [
             'id' => self::REQUEST,
             'etag' => '"rc8b565423751ef8aa523609579a16b52"', 'event' => ['id' => self::EVENT, 'etag' => '"r0e7dc872175c59391a0255649a8b2db6"', 'name' => 'Safety class one'], 'requestedBy' => A::personSummary('teacher', 'Sample Teacher'), 'type' => 'move',
-            'move' => ['meetings' => [
-                ['meetingId' => self::MEETING, 'startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours'), 'areas' => [self::laserLab()]],
-                ['startsAt' => self::at(self::NEW_START), 'endsAt' => self::at(self::NEW_START.' +2 hours'), 'areas' => [self::laserLab()]],
-            ]],
+            'move' => ['startsAt' => self::at('+3 days'), 'endsAt' => self::at('+3 days +2 hours'), 'areas' => [self::laserLab()]],
             'reason' => 'The wood shop is closed that day.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'), ...$fields,
         ];
     }
 
     /**
-     * The laser lab, held for a whole meeting, as a request answers a meeting's area.
+     * The laser lab, held for the whole class, as a request answers an area.
      *
      * @return array<string, mixed>
      */
@@ -81,7 +75,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->api->respond('GET', '/api/v1/eventChangeRequests/'.self::REQUEST, 200, $request);
     }
 
-    public function test_a_move_waiting_shows_its_meetings_and_area_now_and_asked_side_by_side_with_approve_and_decline(): void
+    public function test_a_move_waiting_shows_its_times_and_areas_now_and_asked_side_by_side_with_approve_and_decline(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventChangeRequestApprove, PermissionKey::EventsEventChangeRequestDecline);
         $this->scriptPage(self::request());
@@ -91,8 +85,8 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'" data-testid="requestClass">Safety class one</a>', false);
         $page->assertSeeTextInOrder(['Asked by', 'Sample Teacher', 'Asked', self::shown(self::at('-1 day')), 'Status', 'Pending', 'Reason', 'The wood shop is closed that day.']);
-        $page->assertSeeTextInOrder(['Now', 'Asked', 'Meeting 1', self::shown(self::at('+2 days')), self::shown(self::at('+3 days')),
-            'Its areas', 'Area one', 'Laser lab', 'New meeting', self::shown(self::at(self::NEW_START)), 'Its areas', 'Laser lab']);
+        $page->assertSeeTextInOrder(['Now', 'Asked', 'Date and time', self::shown(self::at('+2 days')), self::shown(self::at('+3 days')),
+            'Areas', 'Area one', 'Laser lab']);
         $page->assertSee('data-testid="approve">Approve</button>', false)->assertSee('href="'.self::page('/decline').'" data-mh-modal data-mh-target="requestHead requestBody" data-testid="decline">Decline</a>', false);
         $page->assertDontSee('data-testid="approveAnyway"', false)->assertDontSee('data-testid="requestDecided"', false);
     }

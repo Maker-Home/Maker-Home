@@ -74,7 +74,7 @@ final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
 
         $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
-        $this->travelTo($this->meetings($at['event'])[0]->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
+        $this->travelTo($at['event']->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
         $this->assertNotTrue($this->getAuthorizer()->checkRecord($key, Permission::EventsEventCheckInCreate, $at['event']), 'Its window closed, it checks nobody in.');
         $this->assertTrue($this->getAuthorizer()->checkAllRecords($key, Permission::EventsSignatureRequestCreate));
     }

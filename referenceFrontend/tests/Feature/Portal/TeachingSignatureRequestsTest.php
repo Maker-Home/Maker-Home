@@ -318,11 +318,11 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$registrant,
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),
-            'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
+            'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
@@ -427,11 +427,11 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     }
 
     /**
-     * The roster at the class's meeting.
+     * The roster.
      */
     private static function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 
     /**

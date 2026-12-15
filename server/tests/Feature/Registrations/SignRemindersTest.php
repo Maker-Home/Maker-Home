@@ -9,7 +9,6 @@ use App\Jobs\Registrations\RemindToSign;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Documents\AttachedDocuments;
@@ -62,7 +61,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $registration = $this->registrations->registered($event, $person)->registrations[0];
         $byAnother = $this->registrations->registered($event, $other, [], $person)->registrations[0];
 
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         $this->remind();
         $this->travel(10)->minutes();
         $this->remind();
@@ -86,7 +85,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $person = $this->people->person();
         $registration = $this->registrations->registered($event, $person)->registrations[0];
 
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         $this->remind();
 
         $sent = $this->remindersTo($person);
@@ -107,10 +106,10 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         }
         $this->registrations->canceled($this->stored(Registration::class)->where('event_id', $canceled->id)->sole(), $people[2]);
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($ofCanceled->id)->sole(), 'The room is closed.'));
-        $this->move($later, $this->firstStart($canceled)->addDays(3));
-        $this->move($started, $this->firstStart($canceled)->subHours(4));
+        $this->move($later, $this->startOf($canceled)->addDays(3));
+        $this->move($started, $this->startOf($canceled)->subHours(4));
 
-        $this->travelTo($this->firstStart($canceled)->subHours(3));
+        $this->travelTo($this->startOf($canceled)->subHours(3));
         $this->remind();
 
         foreach ($people as $person) {
@@ -121,7 +120,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     public function test_none_for_a_registration_made_inside_the_window(): void
     {
         $event = $this->classAsking();
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         $person = $this->people->person();
         $this->registrations->registered($event, $person);
 
@@ -139,7 +138,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         }
         $this->registrations->registered($event, $person);
 
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         $this->remind();
 
         $this->assertSame([], $this->remindersTo($person));
@@ -150,7 +149,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $person = $this->people->person();
         $registration = $this->registrations->registered($event, $person)->registrations[0];
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         foreach ([$this->placeAgreement, $this->ledger] as $document) {
             $this->signDocument($document, $person);
         }
@@ -168,7 +167,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $registrant = $this->people->person();
         $registration = $this->registrations->registered($event, $child, [], $registrant)->registrations[0];
 
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         $this->remind();
 
         $expected = $this->lines([$this->placeAgreement, $this->ledger], fn (Document $document): string => $this->childLink($document, $child));
@@ -188,7 +187,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $person = $this->people->person();
         $this->registrations->registered($event, $person);
 
-        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->travelTo($this->startOf($event)->subHours(3));
         $this->remind();
 
         $this->assertSame([], $this->remindersTo($person));
@@ -199,11 +198,11 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $person = $this->people->person();
         $registration = $this->registrations->registered($event, $person)->registrations[0];
-        $this->travelTo($this->firstStart($event)->subHours(5));
+        $this->travelTo($this->startOf($event)->subHours(5));
         $this->remind();
         $before = $this->origin($registration, $event);
 
-        $this->move($event, $this->firstStart($event)->addHours(2));
+        $this->move($event, $this->startOf($event)->addHours(2));
         $this->remind();
 
         $this->assertSame([$before, $this->origin($registration, $event)], array_values(array_unique(array_column($this->remindersTo($person), 'origin'))));
@@ -214,9 +213,9 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     {
         $later = $this->classAsking();
         $due = $this->classAsking();
-        $this->move($later, $this->firstStart($due)->addDays(3));
+        $this->move($later, $this->startOf($due)->addDays(3));
         $noon = CarbonImmutable::now();
-        $inside = $this->firstStart($due)->subHours(3);
+        $inside = $this->startOf($due)->subHours(3);
         $counts = [];
         foreach (range(1, 3) as $ignored) {
             $this->travelTo($noon);
@@ -279,28 +278,28 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     }
 
     /**
-     * The start of an event's first meeting, as it stands now.
+     * The start of an event, as it stands now.
      *
      * @param  Event  $event  The event.
      */
-    private function firstStart(Event $event): CarbonImmutable
+    private function startOf(Event $event): CarbonImmutable
     {
-        return $this->meetings($event)[0]->starts_at;
+        return $this->stored(Event::class)->whereKey($event->id)->sole()->starts_at;
     }
 
     /**
-     * The origin a reminder of a registration is sent under, for its event's first meeting as it stands now.
+     * The origin a reminder of a registration is sent under, for its event's start as it stands now.
      *
      * @param  Registration  $registration  The registration.
      * @param  Event  $event  Its event.
      */
     private function origin(Registration $registration, Event $event): string
     {
-        return RegistrationNotices::SIGN_REMINDER.'.'.$registration->public_id.'.'.$this->firstStart($event)->getTimestamp();
+        return RegistrationNotices::SIGN_REMINDER.'.'.$registration->public_id.'.'.$this->startOf($event)->getTimestamp();
     }
 
     /**
-     * Move an event's one meeting to another start, as an admin does.
+     * Move an event to another start, as an admin does.
      *
      * @param  Event  $event  The event.
      * @param  CarbonImmutable  $start  Its new start.
@@ -308,9 +307,8 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     private function move(Event $event, CarbonImmutable $start): void
     {
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $moved = $this->app->make(EventRepository::class)->schedule($stored, new EventSchedule(
-            [EventFixture::meetingIn($this->ground->area(), $meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())],
+        $moved = $this->app->make(EventRepository::class)->schedule($stored, EventSchedule::whole(
+            EventFixture::timesIn($this->ground->area(), $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
             EventFixture::inAreas(),
             'The room is being painted',
         ));

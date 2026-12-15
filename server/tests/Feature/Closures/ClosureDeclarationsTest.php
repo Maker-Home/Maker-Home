@@ -99,7 +99,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
     {
         $later = $this->aClass(3);
         $over = $this->aClass(1);
-        $this->travelTo($this->meetings($over)[0]->ends_at->addHour());
+        $this->travelTo($over->ends_at->addHour());
         $as = $this->boardAdmin();
         $before = $this->stored(Closure::class)->count();
 
@@ -131,7 +131,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
             'an instructor asked of an event nobody teaches' => [['events' => [['eventId' => $event->public_id, 'action' => 'askInstructor']]], 400, 'invalidArgument', 'events.0.action'],
             'a draft' => [['events' => [['eventId' => $draft->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.0.eventId'],
             'one canceled already' => [['events' => [['eventId' => $event->public_id, 'action' => 'cancel'], ['eventId' => $gone->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.1.eventId'],
-            'one with no meeting in the period' => [['events' => [['eventId' => $far->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.0.eventId'],
+            'one that does not fall in the period' => [['events' => [['eventId' => $far->public_id, 'action' => 'cancel']]], 422, 'unknownReference', 'events.0.eventId'],
             'one that is not on record' => [['events' => [['eventId' => $this->unknownId()->value, 'action' => 'cancel']]], 422, 'unknownReference', 'events.0.eventId'],
         ];
         foreach ($refusals as $what => [$change, $status, $code, $field]) {
@@ -152,7 +152,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         [$asked, $teacher] = [$this->aClass(4), $this->people->withSignIn()];
         $this->teach($asked, [$teacher]);
         $over = $this->aClass(1);
-        $this->travelTo($this->meetings($over)[0]->ends_at->addHour());
+        $this->travelTo($over->ends_at->addHour());
         [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $now = CarbonImmutable::now()->utc();
         $announcement = new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $now->addDays(20), AnnouncementWebsiteVisibility::SignedIn, [], []);

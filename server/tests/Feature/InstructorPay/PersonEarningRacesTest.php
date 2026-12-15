@@ -31,7 +31,7 @@ final class PersonEarningRacesTest extends EarningsTestCase
     public function test_two_approvals_at_once_approve_a_line_once(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($event, $teacher);
         $line = $this->earningsOf($event)[$teacher->id][0];
         [$treasurer] = $this->treasurer();
@@ -46,7 +46,7 @@ final class PersonEarningRacesTest extends EarningsTestCase
     public function test_two_figures_set_at_once_for_one_instructor_write_one_correction(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($event, $teacher);
         $line = $this->earningsOf($event)[$teacher->id][0];
         [$treasurer] = $this->treasurer();

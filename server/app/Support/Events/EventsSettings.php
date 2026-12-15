@@ -11,9 +11,9 @@ use App\Support\SettingDeclaration;
 
 /**
  * The events part's settings (docs/design.md EVT-6, EVT-9, INS-2, EVT-11): at how many seats left an
- * event's seats stand as few; from how many minutes before a meeting starts a check-in and Start class
+ * event's seats stand as few; from how many minutes before an event starts a check-in and Start class
  * are taken without a word, and whether one earlier is refused outright rather than warned of; and how
- * many days after a class's last meeting ends its instructors' reach over it ends where its attendance is
+ * many days after a class ends its instructors' reach over it ends where its attendance is
  * not submitted, which is more than the days after which its attendance is due, so its instructors are
  * told while they can still submit it; and how many days ahead a recurrence that never ends keeps its
  * events made (EVT-15).
@@ -26,7 +26,7 @@ final readonly class EventsSettings
     /** The default: three. */
     public const int DEFAULT_FEW_SEATS = 3;
 
-    /** From how many minutes before a meeting starts a check-in and Start class are taken without a word, 1 at least (EVT-9, INS-2). */
+    /** From how many minutes before an event starts a check-in and Start class are taken without a word, 1 at least (EVT-9, INS-2). */
     public const string EARLY_CHECK_IN_MINUTES = 'eventEarlyCheckInMinutes';
 
     /** The default: an hour. */
@@ -35,7 +35,7 @@ final readonly class EventsSettings
     /** Whether a check-in or Start class earlier than that is refused outright, rather than warned of and taken once confirmed. */
     public const string EARLY_CHECK_IN_REFUSED = 'eventEarlyCheckInRefused';
 
-    /** How many days after a class's last meeting ends its instructors' reach over it ends, where its attendance is not submitted: 1 at least, and more than the days after which attendance is due (EVT-11). */
+    /** How many days after a class ends its instructors' reach over it ends, where its attendance is not submitted: 1 at least, and more than the days after which attendance is due (EVT-11). */
     public const string INSTRUCTOR_DAYS_AFTER_END = 'eventInstructorDaysAfterEnd';
 
     /** The default: three days. */

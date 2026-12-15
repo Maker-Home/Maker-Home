@@ -18,8 +18,10 @@ final readonly class CalendarEvent
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
-     * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
+     * @param  \DateTimeImmutable  $startsAt  Its start, a moment in UTC.
+     * @param  \DateTimeImmutable  $endsAt  Its end, later than its start.
+     * @param  string  $startsOn  The day it starts on in the organization's time zone, `Y-m-d`, which is the day the calendar lists it under.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, its start and end, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  CalendarCancellation|null  $cancellation  Its canceling; left out while it is not canceled.
      * @param  string|null  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  string|null  $description  What it is, written in Markdown as a document's text is (CNT-7): a class's is its course's; left out of the short answer.
@@ -28,6 +30,7 @@ final readonly class CalendarEvent
      * @param  CalendarNamed|null  $course  The course a class teaches, given in the short answer too, since anyone reads a course (EVT-17); left out for a general event.
      * @param  list<CalendarNamed>|null  $categories  Its categories, one or more; left out of the short answer.
      * @param  CalendarPlace|null  $place  Where it is; left out for a draft with no place yet, and of the short answer.
+     * @param  list<CalendarArea>|null  $areas  The areas it books, in the order named, each with its part; none for a place that is no area; left out of the short answer, which gives no place.
      * @param  EventRegistration|string|null  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  CalendarSeats|null  $seats  How its seats stand; left out of the short answer.
      * @param  list<PricingLevel>|null  $pricingLevels  Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a class's its course's. A retired level is answered only to a caller who reads every event. Where there is one, no page names it. Left out of the short answer.
@@ -40,8 +43,8 @@ final readonly class CalendarEvent
      * @param  bool|null  $agreementsAsked  Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. True for a class, a general event's own; a class's course's documents are asked either way. Left out of the short answer.
      * @param  list<CalendarToSign>|null  $agreements  What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a class's course's documents that must be signed. Empty where it asks nothing; left out of the short answer.
      * @param  bool|null  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
-     * @param  bool|null  $over  Whether its last meeting has ended.
-     * @param  bool|null  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.
+     * @param  bool|null  $over  Whether it has ended.
+     * @param  bool|null  $started  Whether it has started, read at the moment of the answer: true from its start on; left out of the short answer.
      * @param  CalendarMove|null  $move  Its last move after it was published; left out for none. The short answer gives no reason.
      * @param  CalendarTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  CalendarYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
@@ -53,9 +56,12 @@ final readonly class CalendarEvent
      * @param  list<CalendarInstructor>|null  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  int|null  $registeredCount  How many registrations it has that are not canceled, people registered by name; left out for a caller who may not read its roster.
      * @param  int|null  $registeredGuestCount  How many guests those registrations bring; left out for a caller who may not read its roster.
+     * @param  int|null  $checkedInCount  How many people registered by name are checked in; left out for a caller who may not read its roster.
+     * @param  int|null  $noShowCount  How many are marked no-shows; left out for a caller who may not read its roster.
+     * @param  int|null  $guestsCheckedInCount  How many guests came with the people checked in; left out for a caller who may not read its roster.
      * @param  string|null  $rosterType  The key of the roster type in force, which page its instructors use for its people: a class's course's where that type is declared, and the standard roster otherwise, a general event's included; left out for a caller who may not read its roster.
      * @param  \DateTimeImmutable|null  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
-     * @param  \DateTimeImmutable|null  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
+     * @param  \DateTimeImmutable|null  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after it ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  PendingChangeRequest|null  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  EventPicture|null  $picture  Its picture, which its page and the calendar show: the URL of its read at the event's address, with its id, width and height; a general event's own, and a class's its course's, under the course picture's id. Left out where it has none, of the short answer and of the answer an event walk-in code gives.
      * @param  list<DocumentSummary>|null  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
@@ -64,7 +70,6 @@ final readonly class CalendarEvent
      * @param  EventState|string|null  $state  Where it stands, worked out from its moments; given only to a caller who reads every event.
      * @param  bool|null  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every event.
      * @param  string|null  $onlineLink  The link of an online event; null for any other event. Given only to a caller who reads every event.
-     * @param  int|null  $lengthSeconds  How long a meeting of it lasts where its end is not given, a class's its course's; null for none. Given only to a caller who reads every event.
      * @param  \DateTimeImmutable|null  $recordedAt  When a class that is over or canceled recorded what it ran at from its course, which it answers from then on; null while it follows its course, and for a general event. Given only to a caller who reads every event.
      * @param  \DateTimeImmutable|null  $createdAt  When it was made; given only to a caller who reads every event.
      * @param  \DateTimeImmutable|null  $publishedAt  When it was published; null for none. Given only to a caller who reads every event.
@@ -80,10 +85,10 @@ final readonly class CalendarEvent
      * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
      * @param  EventRangeCounts|null  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
-     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as it states it: its course's for a class, its own for a general event (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force.
+     * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as it states it: its course's for a class, its own for a general event (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force.
      * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all: its course's for a class, its own for a general event; false allows no change, whatever the setting says (EVT-44). Left out of the short answer.
-     * @param  int|null  $registrationClosesHoursBefore  How many hours before its first meeting registration closes, as the event states it (EVT-7); left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force.
-     * @param  int|null  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, as the event states them (EVT-7); left out where it states none, for the setting eventCancelHoursBefore, and of the short answer.
+     * @param  int|null  $registrationClosesHoursBefore  How many hours before it starts registration closes, as the event states it (EVT-7); left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force.
+     * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, as the event states them (EVT-7); left out where it states none, for the setting eventCancelHoursBefore, and of the short answer.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, as the event states it (EVT-7); left out where it states none, for the setting eventCancellationFeePercent, and of the short answer.
      * @param  list<string>|null  $itemIds  The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its course's for a class, its own for a general event; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the event and by the list kept to the caller's own events (`mine`), which My registrations reads; left out of every other list and of the short answer.
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee: its course's for a class, its own for a general event (EVT-7). Left out of the short answer.
@@ -95,7 +100,9 @@ final readonly class CalendarEvent
         public string $etag,
         public string $title,
         public WhoCanCome $whoCanCome,
-        public array $meetings,
+        public \DateTimeImmutable $startsAt,
+        public \DateTimeImmutable $endsAt,
+        public string $startsOn,
         public bool $whole,
         public ?CalendarCancellation $cancellation,
         public ?string $forWhom,
@@ -105,6 +112,7 @@ final readonly class CalendarEvent
         public ?CalendarNamed $course,
         public ?array $categories,
         public ?CalendarPlace $place,
+        public ?array $areas,
         public EventRegistration|string|null $registration,
         public ?CalendarSeats $seats,
         public ?array $pricingLevels,
@@ -130,6 +138,9 @@ final readonly class CalendarEvent
         public ?array $instructors,
         public ?int $registeredCount,
         public ?int $registeredGuestCount,
+        public ?int $checkedInCount,
+        public ?int $noShowCount,
+        public ?int $guestsCheckedInCount,
         public ?string $rosterType,
         public ?\DateTimeImmutable $attendanceSubmittedAt,
         public ?\DateTimeImmutable $teachingClosedAt,
@@ -141,7 +152,6 @@ final readonly class CalendarEvent
         public EventState|string|null $state,
         public ?bool $private,
         public ?string $onlineLink,
-        public ?int $lengthSeconds,
         public ?\DateTimeImmutable $recordedAt,
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $publishedAt,
@@ -183,7 +193,9 @@ final readonly class CalendarEvent
             etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
-            meetings: array_map(static fn (mixed $item): CalendarMeeting => CalendarMeeting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
+            startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
+            endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
+            startsOn: Decode::asString(Decode::field($data, 'startsOn')),
             whole: Decode::asBool(Decode::field($data, 'whole')),
             cancellation: ($data['cancellation'] ?? null) === null ? null : CalendarCancellation::fromArray(Decode::asObject($data['cancellation'] ?? null)),
             forWhom: ($data['forWhom'] ?? null) === null ? null : Decode::asString($data['forWhom'] ?? null),
@@ -193,6 +205,7 @@ final readonly class CalendarEvent
             course: ($data['course'] ?? null) === null ? null : CalendarNamed::fromArray(Decode::asObject($data['course'] ?? null)),
             categories: ($data['categories'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList($data['categories'] ?? null)),
             place: ($data['place'] ?? null) === null ? null : CalendarPlace::fromArray(Decode::asObject($data['place'] ?? null)),
+            areas: ($data['areas'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarArea => CalendarArea::fromArray(Decode::asObject($item)), Decode::asList($data['areas'] ?? null)),
             registration: ($data['registration'] ?? null) === null ? null : Decode::caseOrValue(EventRegistration::class, Decode::asString($data['registration'] ?? null)),
             seats: ($data['seats'] ?? null) === null ? null : CalendarSeats::fromArray(Decode::asObject($data['seats'] ?? null)),
             pricingLevels: ($data['pricingLevels'] ?? null) === null ? null : array_map(static fn (mixed $item): PricingLevel => PricingLevel::fromArray(Decode::asObject($item)), Decode::asList($data['pricingLevels'] ?? null)),
@@ -218,6 +231,9 @@ final readonly class CalendarEvent
             instructors: ($data['instructors'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarInstructor => CalendarInstructor::fromArray(Decode::asObject($item)), Decode::asList($data['instructors'] ?? null)),
             registeredCount: ($data['registeredCount'] ?? null) === null ? null : Decode::asInt($data['registeredCount'] ?? null),
             registeredGuestCount: ($data['registeredGuestCount'] ?? null) === null ? null : Decode::asInt($data['registeredGuestCount'] ?? null),
+            checkedInCount: ($data['checkedInCount'] ?? null) === null ? null : Decode::asInt($data['checkedInCount'] ?? null),
+            noShowCount: ($data['noShowCount'] ?? null) === null ? null : Decode::asInt($data['noShowCount'] ?? null),
+            guestsCheckedInCount: ($data['guestsCheckedInCount'] ?? null) === null ? null : Decode::asInt($data['guestsCheckedInCount'] ?? null),
             rosterType: ($data['rosterType'] ?? null) === null ? null : Decode::asString($data['rosterType'] ?? null),
             attendanceSubmittedAt: ($data['attendanceSubmittedAt'] ?? null) === null ? null : Decode::asMoment($data['attendanceSubmittedAt'] ?? null),
             teachingClosedAt: ($data['teachingClosedAt'] ?? null) === null ? null : Decode::asMoment($data['teachingClosedAt'] ?? null),
@@ -229,7 +245,6 @@ final readonly class CalendarEvent
             state: ($data['state'] ?? null) === null ? null : Decode::caseOrValue(EventState::class, Decode::asString($data['state'] ?? null)),
             private: ($data['private'] ?? null) === null ? null : Decode::asBool($data['private'] ?? null),
             onlineLink: ($data['onlineLink'] ?? null) === null ? null : Decode::asString($data['onlineLink'] ?? null),
-            lengthSeconds: ($data['lengthSeconds'] ?? null) === null ? null : Decode::asInt($data['lengthSeconds'] ?? null),
             recordedAt: ($data['recordedAt'] ?? null) === null ? null : Decode::asMoment($data['recordedAt'] ?? null),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             publishedAt: ($data['publishedAt'] ?? null) === null ? null : Decode::asMoment($data['publishedAt'] ?? null),
@@ -270,7 +285,9 @@ final readonly class CalendarEvent
         $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
-        $fields['meetings'] = array_map(static fn (CalendarMeeting $item): array => $item->toArray(), $this->meetings);
+        $fields['startsAt'] = Decode::moment($this->startsAt);
+        $fields['endsAt'] = Decode::moment($this->endsAt);
+        $fields['startsOn'] = $this->startsOn;
         $fields['whole'] = $this->whole;
         $fields['cancellation'] = $this->cancellation === null ? null : $this->cancellation->toArray();
         $fields['forWhom'] = $this->forWhom;
@@ -280,6 +297,7 @@ final readonly class CalendarEvent
         $fields['course'] = $this->course === null ? null : $this->course->toArray();
         $fields['categories'] = $this->categories === null ? null : array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['place'] = $this->place === null ? null : $this->place->toArray();
+        $fields['areas'] = $this->areas === null ? null : array_map(static fn (CalendarArea $item): array => $item->toArray(), $this->areas);
         $fields['registration'] = $this->registration === null ? null : ($this->registration instanceof EventRegistration ? $this->registration->value : $this->registration);
         $fields['seats'] = $this->seats === null ? null : $this->seats->toArray();
         $fields['pricingLevels'] = $this->pricingLevels === null ? null : array_map(static fn (PricingLevel $item): array => $item->toArray(), $this->pricingLevels);
@@ -305,6 +323,9 @@ final readonly class CalendarEvent
         $fields['instructors'] = $this->instructors === null ? null : array_map(static fn (CalendarInstructor $item): array => $item->toArray(), $this->instructors);
         $fields['registeredCount'] = $this->registeredCount;
         $fields['registeredGuestCount'] = $this->registeredGuestCount;
+        $fields['checkedInCount'] = $this->checkedInCount;
+        $fields['noShowCount'] = $this->noShowCount;
+        $fields['guestsCheckedInCount'] = $this->guestsCheckedInCount;
         $fields['rosterType'] = $this->rosterType;
         $fields['attendanceSubmittedAt'] = $this->attendanceSubmittedAt === null ? null : Decode::moment($this->attendanceSubmittedAt);
         $fields['teachingClosedAt'] = $this->teachingClosedAt === null ? null : Decode::moment($this->teachingClosedAt);
@@ -316,7 +337,6 @@ final readonly class CalendarEvent
         $fields['state'] = $this->state === null ? null : ($this->state instanceof EventState ? $this->state->value : $this->state);
         $fields['private'] = $this->private;
         $fields['onlineLink'] = $this->onlineLink;
-        $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['recordedAt'] = $this->recordedAt === null ? null : Decode::moment($this->recordedAt);
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['publishedAt'] = $this->publishedAt === null ? null : Decode::moment($this->publishedAt);

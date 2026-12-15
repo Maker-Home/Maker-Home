@@ -15,7 +15,7 @@ final readonly class RefusalErrorLinked
      * @param  string  $id  The linked registration's id.
      * @param  string  $eventId  Its event.
      * @param  string  $eventTitle  Its event's title.
-     * @param  string  $startsOn  The day its event's first meeting starts, where the organization is.
+     * @param  string  $startsOn  The day its event starts, where the organization is.
      * @param  RegistrationLink|string  $link  restsOnThis where it rests on the one being canceled (a later class), thisRestsOn where the one being canceled rests on it (an earlier class).
      */
     public function __construct(

@@ -7,8 +7,6 @@ namespace Tests\Unit\Support\Calendar;
 use App\ApiClient\CalendarEvent as Answer;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
-use App\Support\Calendar\CalendarQuery;
-use App\Support\Calendar\CalendarSpan;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
@@ -22,7 +20,7 @@ use Tests\Support\CalendarAnswers as C;
 final class CalendarLinesYoursTest extends TestCase
 {
     /**
-     * The line for an answer, over the list's span from today.
+     * The line for an answer.
      *
      * @param  array<string, mixed>  $yours  What the event is to the caller; empty for a visitor.
      */
@@ -30,10 +28,8 @@ final class CalendarLinesYoursTest extends TestCase
     {
         $today = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $answer = C::event('event', 'A class', $today->modify('+2 days')->setTime(18, 0), ['yours' => $yours === [] ? null : $yours]);
-        $line = CalendarLines::line(Answer::fromArray($answer), '/events/'.$answer['id'], new \DateTimeZone('UTC'), CalendarSpan::of(new CalendarQuery, $today));
-        self::assertNotNull($line);
 
-        return $line;
+        return CalendarLines::line(Answer::fromArray($answer), '/events/'.$answer['id'], new \DateTimeZone('UTC'));
     }
 
     public function test_where_the_server_says_the_caller_may_register_the_button_reads_register_and_leads(): void

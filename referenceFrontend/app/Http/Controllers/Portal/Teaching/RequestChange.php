@@ -11,11 +11,10 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RequestEventChangeRequest;
-use App\ApiClient\RequestEventChangeRequestMeetings;
-use App\ApiClient\RequestEventChangeRequestMeetingsAreas;
+use App\ApiClient\RequestEventChangeRequestAreas;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\Events\MeetingAreaRows;
+use App\Support\Admin\Events\AreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -26,10 +25,10 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{eventId}/changeRequests`: Send request, from Ask to move ({@see ShowAskToMove})
  * or Ask to cancel ({@see ShowAskToCancel}) (`requestEventChange`, docs/design.md EVT-11). The form says
- * which in its field `type`. A move sends every meeting whole, as typed, each date and time read in the
- * organization's time zone, each keeping its meeting's id, and each with its areas and the part each is
- * held for (EVT-25); where nothing differs from what stands the server refuses it in its own words. A meeting whose form shows its end and asks
- * none, where the course states its length, is sent without one, and the server works it out. A cancel
+ * which in its field `type`. A move sends the class's start and end as typed, the date and times read in
+ * the organization's time zone, and its areas and the part each is held for (EVT-25), where the form drew them; where nothing
+ * differs from what stands the server refuses it in its own words. Where the form shows the end and asks
+ * none, as where the course states its length, none is sent, and the server works it out. A cancel
  * sends the reason alone. Move anyway sends the move with the double booking allowed.
  *
  * Where it lands follows the server's answer, never what the form's words said, since somebody may have
@@ -126,65 +125,56 @@ final readonly class RequestChange
     private function move(Request $request): RequestEventChangeRequest|Refusal
     {
         $faults = [];
-        $meetings = [];
-        $rows = $request->input('meetings');
-        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
-            if (! is_array($row)) {
-                continue;
-            }
-            $read = $this->meeting($row, 'meetings.'.$index, $faults);
-            $areas = MeetingAreaRows::read($row['areas'] ?? null, 'meetings.'.$index.'.areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): RequestEventChangeRequestMeetingsAreas => new RequestEventChangeRequestMeetingsAreas($areaId, $startsAt, $endsAt), $faults);
-            if ($areas instanceof ShownRefusal) {
-                $faults = [...$faults, ...$areas->fields];
-            }
-            if ($read === null || $areas instanceof ShownRefusal) {
-                continue;
-            }
-            $id = self::cell($row, 'id');
-            $meetings[] = new RequestEventChangeRequestMeetings($read[0], $read[1] ?? Omitted::Field, $areas, $id === '' ? Omitted::Field : $id);
+        $fields = $request->all();
+        $read = $this->times($fields, $faults);
+        $areas = AreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): RequestEventChangeRequestAreas => new RequestEventChangeRequestAreas($areaId, $startsAt, $endsAt), $faults);
+        if ($areas instanceof ShownRefusal) {
+            $faults = [...$faults, ...$areas->fields];
         }
         $reason = FormInput::text($request, 'reason');
         if ($reason === '') {
             $faults['reason'] = 'Give the reason.';
         }
-        if ($faults !== []) {
+        if ($faults !== [] || $read === null || $areas instanceof ShownRefusal) {
             return self::invalidArgument($faults);
         }
 
         return new RequestEventChangeRequest(
             EventChangeRequestType::Move,
             $reason,
-            $meetings,
+            $read[0],
+            $read[1] ?? Omitted::Field,
+            // A form that drew no areas, where none could be offered, leaves them as they stand.
+            $request->has('areas') ? $areas : Omitted::Field,
             FormInput::text($request, self::DOUBLE_BOOKING) === '1' ? true : Omitted::Field,
         );
     }
 
     /**
-     * One meeting as typed: its start and its end, read in the organization's time zone; no end where the
-     * form asks none, as where it shows the end its course's length gives.
+     * The class's start and end as typed, read in the organization's time zone; no end where the form asks
+     * none, as where it shows the end its course's length gives.
      *
-     * @param  array<array-key, mixed>  $row  The row's fields.
-     * @param  string  $field  The meeting's field, as the operation names it (`meetings.0`).
+     * @param  array<array-key, mixed>  $row  The form's fields.
      * @param  array<string, string>  $faults  The fields at fault so far, added to.
-     * @return ?array{0: \DateTimeImmutable, 1: ?\DateTimeImmutable} Null where the row is at fault.
+     * @return ?array{0: \DateTimeImmutable, 1: ?\DateTimeImmutable} Null where a time is at fault.
      */
-    private function meeting(array $row, string $field, array &$faults): ?array
+    private function times(array $row, array &$faults): ?array
     {
         $date = self::cell($row, 'date');
         $start = self::cell($row, 'startTime');
         $asksEnd = array_key_exists('endTime', $row);
         $end = self::cell($row, 'endTime');
         if ($date === '' || $start === '') {
-            $faults[$field.'.startsAt'] = 'Give the date and the start time.';
+            $faults['startsAt'] = 'Give the date and the start time.';
         }
         if ($asksEnd && $end === '') {
-            $faults[$field.'.endsAt'] = 'Give the end time.';
+            $faults['endsAt'] = 'Give the end time.';
         }
         if ($date === '' || $start === '' || ($asksEnd && $end === '')) {
             return null;
         }
-        $starts = $this->time->fromField($date.'T'.$start, $field.'.startsAt');
-        $ends = $asksEnd ? $this->time->fromField($date.'T'.$end, $field.'.endsAt') : null;
+        $starts = $this->time->fromField($date.'T'.$start, 'startsAt');
+        $ends = $asksEnd ? $this->time->fromField($date.'T'.$end, 'endsAt') : null;
         foreach ([$starts, $ends] as $read) {
             if ($read instanceof ShownRefusal) {
                 $faults = [...$faults, ...$read->fields];
@@ -198,9 +188,9 @@ final readonly class RequestChange
     }
 
     /**
-     * One field of a row, as text.
+     * One field of the form, as text.
      *
-     * @param  array<array-key, mixed>  $row  The row's fields.
+     * @param  array<array-key, mixed>  $row  The form's fields.
      * @param  string  $name  The field.
      */
     private static function cell(array $row, string $name): string

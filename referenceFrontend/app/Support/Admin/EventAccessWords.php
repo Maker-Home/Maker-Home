@@ -12,7 +12,7 @@ use App\ApiClient\Reference;
 
 /**
  * What an event's Access card, its Access fields and its Access log say (docs/design.md EVT-34, EVT-37): the doors
- * and tools a registration opens, each by the name the server gives it, the window around each meeting,
+ * and tools a registration opens, each by the name the server gives it, the window around its start and end,
  * whether outside doors wait for an instructor, each door kept unlocked by itself and for how long
  * (EVT-39), and of each scan of a pass or unlock of a door, its answer. Every value comes
  * from the server's answer; nothing here decides what a pass opens.
@@ -40,8 +40,8 @@ final readonly class EventAccessWords
     /** What the line's add control says. */
     public const string ADD = '+ Add';
 
-    /** The hint under the minutes around each meeting. */
-    public const string WINDOW_HINT = 'Around each meeting, for everyone registered.';
+    /** The hint under the minutes around its start and end. */
+    public const string WINDOW_HINT = 'Around its start and end, for everyone registered.';
 
     /** What a place on the line says it is: an area. */
     public const string AREA = 'Area';
@@ -89,29 +89,29 @@ final readonly class EventAccessWords
     public const string UNLOCKED_UNTIL = 'until';
 
     /**
-     * The hint under a door's unlock: "From 15 minutes before each meeting. Up to 8 hours. Anyone can walk
+     * The hint under a door's unlock: "From 15 minutes before the start. Up to 8 hours. Anyone can walk
      * in, unrecorded." The limit is left out where it could not be read.
      *
-     * @param  int  $beforeSeconds  The window before each meeting, as the form draws it.
+     * @param  int  $beforeSeconds  The window before the start, as the form draws it.
      * @param  ?int  $limitSeconds  The limit readOrganization answers; null where it could not be read.
      */
     public static function unlockHint(int $beforeSeconds, ?int $limitSeconds): string
     {
-        $from = $beforeSeconds === 0 ? 'From the start of each meeting.' : 'From '.self::minutes($beforeSeconds).' before each meeting.';
+        $from = $beforeSeconds === 0 ? 'From the start.' : 'From '.self::minutes($beforeSeconds).' before the start.';
 
         return $from.($limitSeconds === null ? '' : ' Up to '.self::duration($limitSeconds).'.').' Anyone can walk in, unrecorded.';
     }
 
     /**
      * Each door kept unlocked, in the server's order: "Wood shop: kept unlocked for 2 hours 30 minutes from
-     * 15 minutes before each meeting."; empty for none.
+     * 15 minutes before the start."; empty for none.
      *
      * @param  EventAccess  $access  The event's access, as the server answered it.
      * @return list<string>
      */
     public static function unlocks(EventAccess $access): array
     {
-        $from = $access->startsBeforeSeconds === 0 ? 'from the start of each meeting.' : 'from '.self::minutes($access->startsBeforeSeconds).' before each meeting.';
+        $from = $access->startsBeforeSeconds === 0 ? 'from the start.' : 'from '.self::minutes($access->startsBeforeSeconds).' before the start.';
 
         return array_map(static fn (EventAccessUnlock $unlock): string => $unlock->area->name.': kept unlocked for '.self::duration($unlock->unlockSeconds).' '.$from, $access->unlockAreas);
     }
@@ -159,13 +159,13 @@ final readonly class EventAccessWords
     }
 
     /**
-     * The window around each meeting: "From 15 minutes before each meeting to 15 minutes after it ends".
+     * The window around the start and the end: "From 15 minutes before the start to 15 minutes after the end".
      *
      * @param  EventAccess  $access  The event's access, as the server answered it.
      */
     public static function window(EventAccess $access): string
     {
-        return 'From '.self::minutes($access->startsBeforeSeconds).' before each meeting to '.self::minutes($access->endsAfterSeconds).' after it ends';
+        return 'From '.self::minutes($access->startsBeforeSeconds).' before the start to '.self::minutes($access->endsAfterSeconds).' after the end';
     }
 
     /**

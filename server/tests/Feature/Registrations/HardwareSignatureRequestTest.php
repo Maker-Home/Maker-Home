@@ -166,7 +166,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $canceled = $this->registered($event, $guest);
         $canceledPass = $this->app->make(ClassPasses::class)->issue($canceled)->text();
         $this->registrations->canceled($canceled, $this->people->person());
-        $this->travelTo($this->meetings($event)[0]->starts_at);
+        $this->travelTo($event->starts_at);
         $tablet = $this->tabletAt($this->ground->area()->key);
         $cards = $this->app->make(AccessCardFixture::class);
         $number = $cards->newNumber();
@@ -192,7 +192,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][1])->text();
         $this->scan($tablet, $pass, 'over-before')->assertStatus(201);
 
-        $this->travelTo(CarbonImmutable::instance($this->meetings($at['event'])[0]->ends_at)->addMinute());
+        $this->travelTo(CarbonImmutable::instance($at['event']->ends_at)->addMinute());
 
         $this->assertUnknown($this->scan($tablet, $pass), 'A pass of a class that is over', [$at['people'][1]]);
     }
@@ -308,7 +308,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
 
         $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][1])->text();
         $this->scan($tablet, $pass)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $pass, 'meetingId' => $at['meetingId']], $this->asHardware($tablet))->assertStatus(429);
+        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $pass], $this->asHardware($tablet))->assertStatus(429);
         $this->scan($this->tabletAt($this->ground->area()->key), $pass)->assertStatus(201);
     }
 

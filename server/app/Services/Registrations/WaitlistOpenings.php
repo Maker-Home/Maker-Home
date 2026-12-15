@@ -21,7 +21,7 @@ use App\Support\Refusal;
 /**
  * A seat open at an event whose waiting list tells everyone, or at one of its pricing levels where it waits
  * by level (docs/design.md EVT-31, EVT-43): for the setting's
- * minutes after it opened it is for the people waiting alone, never past the start of the first meeting,
+ * minutes after it opened it is for the people waiting alone, never past the event's start,
  * and with nobody waiting there is no such time. The moment it opened is the first moment a place waiting
  * was told of it, which the places keep, since nothing else on record says when a seat came free; before
  * anyone is told, the seat opened now. It writes nothing.
@@ -30,7 +30,7 @@ final readonly class WaitlistOpenings
 {
     /**
      * @param  SeatsTaken  $seats  The seats taken, the waitlist's among them.
-     * @param  EventRepository  $events  An event's limit and meetings.
+     * @param  EventRepository  $events  An event's limit.
      * @param  WaitlistModes  $modes  The way an event's waiting list works.
      * @param  SettingsReader  $settings  The minutes a seat is for those waiting alone.
      * @param  MembershipDays  $days  The time now.
@@ -87,9 +87,8 @@ final readonly class WaitlistOpenings
         $told = $waiting->min('opening_told_at');
         $opened = $told === null ? $now : new \DateTimeImmutable((string) $told);
         $until = $opened->modify('+'.$minutes.' minutes');
-        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
-        if ($first !== null && $first->starts_at->toDateTimeImmutable() < $until) {
-            $until = $first->starts_at->toDateTimeImmutable();
+        if ($event->starts_at->toDateTimeImmutable() < $until) {
+            $until = $event->starts_at->toDateTimeImmutable();
         }
 
         return $until > $now ? $until : null;

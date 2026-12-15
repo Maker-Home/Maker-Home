@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Courses\Course;
@@ -116,7 +115,7 @@ final readonly class PayArrangementSamples implements SampleChapter
             }
             $terms = $course->id === $timed
                 ? new PayTerms(PayArrangementType::Hourly, new Money(self::HOURLY, $currency), hours: PaidHours::Taught)
-                : new PayTerms(PayArrangementType::Flat, new Money(self::FLAT_FEE, $currency), per: FlatPayPer::WholeClass);
+                : new PayTerms(PayArrangementType::Flat, new Money(self::FLAT_FEE, $currency));
             $done = $this->arrangements->setForCourse($course, $terms);
             if ($done instanceof Refusal) {
                 throw new \LogicException("The course {$course->name} was not given its pay arrangement: {$done->devMessage}");

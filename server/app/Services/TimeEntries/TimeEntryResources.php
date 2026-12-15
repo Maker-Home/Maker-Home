@@ -12,7 +12,6 @@ use App\Http\Resources\Reference;
 use App\Http\Resources\TimeEntries\TimeEntry;
 use App\Http\Resources\TimeEntries\TimeEntryCorrection;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use App\Services\Events\EventInstructors;
@@ -25,11 +24,10 @@ use App\Support\Refusal;
 
 /**
  * The answers of time entries (docs/design.md INS-1, INS-2): one entry, and a class's entries, each worked
- * out from who teaches it and its meetings, with the row stored where one is. A class's list holds an entry
- * for each instructor at each meeting, in the meetings' order and then by name, whether or not a row is
- * stored, and the stored entry of a person since taken off the class, so no recorded time is lost from it.
- * The list is read in five statements whatever the class holds, and a sixth where an integration key
- * corrected an entry, and cut into pages after.
+ * out from who teaches it and its start and end, with the row stored where one is. A class's list holds an
+ * entry for each instructor, by name, whether or not a row is stored, and the stored entry of a person since
+ * taken off the class, so no recorded time is lost from it. The list is read in a few statements whatever
+ * the class holds, and one more where an integration key corrected an entry, and cut into pages after.
  */
 final readonly class TimeEntryResources
 {
@@ -71,79 +69,63 @@ final readonly class TimeEntryResources
     }
 
     /**
-     * One person's entry at one meeting as the class's list gives it, its row there; null where the list holds
-     * none: the person neither teaches the class nor has a time stored at the meeting.
+     * One person's entry at a class as the class's list gives it, its row there; null where the list holds
+     * none: the person neither teaches the class nor has a time stored at it.
      *
      * @param  Event  $event  The class.
-     * @param  EventMeeting  $meeting  The meeting, of the class.
      * @param  Person  $person  The person.
      */
-    public function listed(Event $event, EventMeeting $meeting, Person $person): ?TimeEntry
+    public function listed(Event $event, Person $person): ?TimeEntry
     {
-        $entry = EventTimeEntry::query()->where('meeting_id', $meeting->id)->where('person_id', $person->id)->first();
+        $entry = EventTimeEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->first();
         $teaches = in_array($person->id, array_map(static fn (Person $one): int => $one->id, $this->instructors->of([$event])[$event->id] ?? []), true);
 
-        return $entry === null && ! $teaches ? null : $this->one($meeting, $person, $entry);
+        return $entry === null && ! $teaches ? null : $this->one($event, $person, $entry);
     }
 
     /**
-     * The answer of one person's entry at one meeting.
+     * The answer of one person's entry at a class.
      *
-     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Event  $event  The class.
      * @param  Person  $person  The instructor.
      * @param  ?EventTimeEntry  $entry  Their row; null where none is stored.
      */
-    public function one(EventMeeting $meeting, Person $person, ?EventTimeEntry $entry): TimeEntry
+    public function one(Event $event, Person $person, ?EventTimeEntry $entry): TimeEntry
     {
-        $event = Event::query()->whereKey($meeting->event_id)->firstOrFail();
         $corrector = $entry?->corrected_by_person_id === null ? null : Person::query()->whereKey($entry->corrected_by_person_id)->first();
 
-        return self::getResource($event, $meeting, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
+        return self::getResource($event, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
     }
 
     /**
-     * The meeting of a class an id names; null where it names none of that class.
+     * One page of a class's entries.
      *
      * @param  Event  $event  The class.
-     * @param  string  $meetingId  The meeting's public id.
-     */
-    public function meetingOf(Event $event, string $meetingId): ?EventMeeting
-    {
-        return EventMeeting::query()->where('public_id', $meetingId)->where('event_id', $event->id)->first();
-    }
-
-    /**
-     * One page of a class's entries, at every meeting or at one.
-     *
-     * @param  Event  $event  The class.
-     * @param  ?EventMeeting  $meeting  The one meeting asked for, of the class; null for every one.
      * @param  PageRequest  $page  The page.
      * @param  ?string  $onlyPersonId  The public id of the one person whose entries are listed, for an
      *                                 instructor who reads their own; null for every instructor's.
      * @return Page<TimeEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(Event $event, ?EventMeeting $meeting, PageRequest $page, ?string $onlyPersonId = null): Page|Refusal
+    public function page(Event $event, PageRequest $page, ?string $onlyPersonId = null): Page|Refusal
     {
-        $all = $this->of($event, $meeting);
+        $all = $this->of($event);
         if ($onlyPersonId !== null) {
             $all = array_values(array_filter($all, static fn (TimeEntry $entry): bool => $entry->instructor->id->value === $onlyPersonId));
         }
 
-        return $this->pager->slice($all, $page, static fn (TimeEntry $entry): string => $entry->meetingId->value.' '.$entry->instructor->id->value, boundTo: 'timeEntries');
+        return $this->pager->slice($all, $page, static fn (TimeEntry $entry): string => $entry->instructor->id->value, boundTo: 'timeEntries');
     }
 
     /**
-     * Every entry of a class, at every meeting or at one, in order.
+     * Every entry of a class, by name.
      *
      * @param  Event  $event  The class.
-     * @param  ?EventMeeting  $meeting  The one meeting; null for every one.
      * @return list<TimeEntry>
      */
-    private function of(Event $event, ?EventMeeting $meeting): array
+    private function of(Event $event): array
     {
-        $meetings = $meeting !== null ? [$meeting] : EventMeeting::query()->where('event_id', $event->id)->orderBy('starts_at')->orderBy('id')->get()->all();
         $teaching = $this->instructors->of([$event])[$event->id] ?? [];
-        $rows = $meetings === [] ? [] : EventTimeEntry::query()->whereIn('meeting_id', array_map(static fn (EventMeeting $one): int => $one->id, $meetings))->get()->all();
+        $rows = EventTimeEntry::query()->where('event_id', $event->id)->get()->all();
         $people = [];
         foreach ($teaching as $person) {
             $people[$person->id] = $person;
@@ -162,26 +144,23 @@ final readonly class TimeEntryResources
             }
         }
         $keys = $this->keys->referencesOf(array_values(array_map(static fn (EventTimeEntry $row): ?int => $row->corrected_by_integration_key_id, $rows)));
-        $byMeeting = [];
+        $stored = [];
         foreach ($rows as $row) {
-            $byMeeting[$row->meeting_id][$row->person_id] = $row;
+            $stored[$row->person_id] = $row;
         }
         $teachingKeys = array_map(static fn (Person $person): int => $person->id, $teaching);
+        $here = [];
+        foreach (array_values(array_unique([...$teachingKeys, ...array_keys($stored)])) as $key) {
+            if (isset($people[$key])) {
+                $here[] = $people[$key];
+            }
+        }
+        usort($here, static fn (Person $a, Person $b): int => [$a->display_name, $a->id] <=> [$b->display_name, $b->id]);
         $resources = [];
-        foreach ($meetings as $one) {
-            $stored = $byMeeting[$one->id] ?? [];
-            $here = [];
-            foreach (array_values(array_unique([...$teachingKeys, ...array_keys($stored)])) as $key) {
-                if (isset($people[$key])) {
-                    $here[] = $people[$key];
-                }
-            }
-            usort($here, static fn (Person $a, Person $b): int => [$a->display_name, $a->id] <=> [$b->display_name, $b->id]);
-            foreach ($here as $person) {
-                $row = $stored[$person->id] ?? null;
-                $corrector = $row?->corrected_by_person_id === null ? null : ($people[$row->corrected_by_person_id] ?? null);
-                $resources[] = self::getResource($event, $one, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
-            }
+        foreach ($here as $person) {
+            $row = $stored[$person->id] ?? null;
+            $corrector = $row?->corrected_by_person_id === null ? null : ($people[$row->corrected_by_person_id] ?? null);
+            $resources[] = self::getResource($event, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
         }
 
         return $resources;
@@ -191,23 +170,21 @@ final readonly class TimeEntryResources
      * The answer of an entry.
      *
      * @param  Event  $event  The class.
-     * @param  EventMeeting  $meeting  The meeting.
      * @param  Person  $person  The instructor.
      * @param  ?EventTimeEntry  $entry  Their row; null where none is stored.
      * @param  ?Person  $corrector  Who made the last correction; null where none was made, or a key made it.
      * @param  ?Reference  $correctorKey  The integration key that made the last correction; null where none did.
      */
-    private static function getResource(Event $event, EventMeeting $meeting, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntry
+    private static function getResource(Event $event, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntry
     {
         $correction = $entry === null || $entry->correction_reason === null || $entry->corrected_at === null ? null
             : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : Reference::of($corrector), $correctorKey);
 
         return new TimeEntry(
             $event->publicId(),
-            $meeting->publicId(),
             Reference::of($person),
-            $meeting->starts_at,
-            $meeting->ends_at,
+            $event->starts_at,
+            $event->ends_at,
             $entry?->started_at,
             $entry?->stopped_at,
             $correction,

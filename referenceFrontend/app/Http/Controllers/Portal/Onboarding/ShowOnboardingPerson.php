@@ -108,7 +108,7 @@ use Psr\Clock\ClockInterface;
  * drawn in their place. Neither is a step, nor counted.
  *
  * Opened from a class, the page reads that class (`readEvent`) and draws "Back to {class}" above the
- * steps, leading to the class's page at the same meeting; opened from the tool's own first page, it draws
+ * steps, leading to the class's page; opened from the tool's own first page, it draws
  * no such link. Opened by a scan with no course, for an instructor who teaches more than one course the
  * tool is drawn by ({@see IdentifyByScan}), it draws above the steps "Open for {course}" for each, each
  * the same person's page with that course in its address.
@@ -146,9 +146,6 @@ final readonly class ShowOnboardingPerson
 
     /** The field of the address that names the class the page was opened from. */
     public const string FROM_CLASS = OnboardingFrom::CLASS_;
-
-    /** The field of the address that names the meeting of that class the page leads back to. */
-    public const string FROM_MEETING = OnboardingFrom::MEETING;
 
     /** The form of Use this photo, as its refusal names it. */
     public const string USE_PHOTO_FORM = 'onboardingUsePhoto';
@@ -297,8 +294,8 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * "Back to {class}": the class the page was opened from, by its title, its page at the meeting
-     * named, and its course; null where the address names no class; the refusal where the class cannot
+     * "Back to {class}": the class the page was opened from, by its title, its page, and its
+     * course; null where the address names no class; the refusal where the class cannot
      * be read.
      *
      * @param  array<string, string>  $from  Where the page was opened from ({@see OnboardingFrom}).
@@ -314,13 +311,10 @@ final readonly class ShowOnboardingPerson
         if ($event instanceof Refusal) {
             return $this->refusals->forPerson($event, 'readEvent');
         }
-        $meetingId = $from[OnboardingFrom::MEETING] ?? null;
 
         return [
             'words' => 'Back to '.$event->title,
-            'href' => $meetingId !== null
-                ? $this->urls->route('portal.teaching.meeting', ['eventId' => $event->id, 'meetingId' => $meetingId])
-                : $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
+            'href' => $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
             'courseId' => $event->course?->id,
         ];
     }

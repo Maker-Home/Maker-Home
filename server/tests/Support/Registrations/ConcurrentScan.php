@@ -26,7 +26,7 @@ final class ConcurrentScan
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{eventId: string, meetingId: string, code: string, headers: array<string, string>, gate: string}  $call  The scan, and the gate.
+     * @param  array{eventId: string, code: string, headers: array<string, string>, gate: string}  $call  The scan, and the gate.
      */
     public static function command(array $call): string
     {
@@ -43,7 +43,7 @@ final class ConcurrentScan
     public static function run(string $call): void
     {
         $given = json_decode($call, true, 512, JSON_THROW_ON_ERROR);
-        if (! is_array($given) || ! is_string($given['eventId'] ?? null) || ! is_string($given['meetingId'] ?? null) || ! is_string($given['code'] ?? null)
+        if (! is_array($given) || ! is_string($given['eventId'] ?? null) || ! is_string($given['code'] ?? null)
             || ! is_array($given['headers'] ?? null) || ! is_string($given['gate'] ?? null)) {
             throw new \RuntimeException('No call.');
         }
@@ -66,7 +66,7 @@ final class ConcurrentScan
             [],
             [],
             $server,
-            json_encode(['credential' => $given['code'], 'meetingId' => $given['meetingId']], JSON_THROW_ON_ERROR),
+            json_encode(['credential' => $given['code']], JSON_THROW_ON_ERROR),
         );
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

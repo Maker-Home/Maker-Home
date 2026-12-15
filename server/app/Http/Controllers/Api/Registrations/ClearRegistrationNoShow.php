@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Http\Resources\Registrations\Registrant;
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationResources;
@@ -15,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Clear a person's no-show mark at a meeting of a class (docs/design.md EVT-9). One not marked is answered as it
+ * Clear a person's no-show mark at a class (docs/design.md EVT-9). One not marked is answered as it
  * stands. Once attendance is submitted only an admin who manages events clears one. The answer is the
  * person's row of the roster.
  */
@@ -37,11 +36,9 @@ final readonly class ClearRegistrationNoShow
      *
      * @param  Request  $request  The request, which names the caller.
      * @param  Registration  $eventRegistrationId  The registration the path names.
-     * @param  EventMeeting  $meetingId  The meeting the path names.
-     * @return Registrant|Refusal A refusal: `attendanceSubmitted`; `registrationNotValid` for a meeting of
-     *                            another class.
+     * @return Registrant|Refusal A refusal: `attendanceSubmitted`.
      */
-    public function __invoke(Request $request, Registration $eventRegistrationId, EventMeeting $meetingId): Registrant|Refusal
+    public function __invoke(Request $request, Registration $eventRegistrationId): Registrant|Refusal
     {
         $caller = Caller::of($request);
         $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
@@ -49,7 +46,7 @@ final readonly class ClearRegistrationNoShow
         if ($withheld !== null) {
             return $withheld;
         }
-        $done = $this->checkIns->clearNoShow($eventRegistrationId, $meetingId, $this->authorization->manages($caller, $event));
+        $done = $this->checkIns->clearNoShow($eventRegistrationId, $this->authorization->manages($caller, $event));
         if ($done instanceof Refusal) {
             return $done;
         }

@@ -8,10 +8,10 @@ use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventAccessTool;
 use App\Models\Events\EventAgeLine;
+use App\Models\Events\EventArea;
 use App\Models\Events\EventCategoryLink;
 use App\Models\Events\EventInstructor;
 use App\Models\Events\EventLink;
-use App\Models\Events\EventMeeting;
 use App\Models\Events\EventPicture;
 use App\Models\Events\PricingLevel;
 use App\Models\Registrations\EventPurchaseSeat;
@@ -27,10 +27,10 @@ use Tests\Support\Audit\AuditedModelCensus;
 final class EventsCensusTest extends EventsTestCase
 {
     /** The part's records. */
-    private const array MODELS = [Event::class, EventMeeting::class, EventAgeLine::class, EventCategoryLink::class, EventAccessArea::class, EventAccessTool::class, EventInstructor::class, EventPicture::class, EventLink::class, PricingLevel::class, EventPurchaseSeat::class];
+    private const array MODELS = [Event::class, EventArea::class, EventAgeLine::class, EventCategoryLink::class, EventAccessArea::class, EventAccessTool::class, EventInstructor::class, EventPicture::class, EventLink::class, PricingLevel::class, EventPurchaseSeat::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['events', 'event_meetings', 'event_age_lines', 'event_category_links', 'event_access_areas', 'event_access_tools', 'event_instructors', 'event_pictures', 'event_links', 'pricing_levels', 'event_purchase_seats'];
+    private const array TABLES = ['events', 'event_areas', 'event_age_lines', 'event_category_links', 'event_access_areas', 'event_access_tools', 'event_instructors', 'event_pictures', 'event_links', 'pricing_levels', 'event_purchase_seats'];
 
     public function test_every_events_model_declares_every_column_and_reference(): void
     {

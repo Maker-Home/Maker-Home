@@ -29,7 +29,6 @@ final class HolderWorld
     private const array TABLES = [
         'personId' => 'people',
         'guardianPersonId' => 'people',
-        'meetingId' => 'event_meetings',
         'hardwareId' => 'hardware',
         'roleGrantId' => 'role_grants',
         'planChangeId' => 'membership_plan_changes',
@@ -133,7 +132,7 @@ final class HolderWorld
             'guardian' => $q('select distinct g.guardian_person_id as k, p.display_name from guardianships g join people p on p.id = g.guardian_person_id where '.self::noRole().' order by p.display_name limit 8'),
             'child' => $q('select g.person_id as k from guardianships g join people p on p.id = g.person_id where '.self::noRole().' order by p.display_name limit 8'),
             'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from event_instructors i join people p on p.id = i.person_id join events e on e.id = i.event_id where '.self::noRole().' and (e.published_at is not null or e.private)'
-                ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > ".self::now().') order by p.display_name limit 8'),
+                ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by p.display_name limit 8'),
             'courseInstructor' => $q('select distinct i.person_id as k, p.display_name from course_active_instructors i join people p on p.id = i.person_id where '.self::noRole().' order by p.display_name limit 8'),
             'registrar' => $q('select distinct r.registered_by_person_id as k, p.display_name from event_registrations r join people p on p.id = r.registered_by_person_id where r.reason is null and r.registered_by_person_id <> r.person_id and '.self::noRole().' order by p.display_name limit 8'),
             default => $this->made[$relationship] ?? [],
@@ -164,10 +163,10 @@ final class HolderWorld
 
             return ['people.id' => $people, 'person_id' => $people, 'households.id' => $households, 'household_id' => $households];
         }
-        // An instructor reaches only a class that counts: shown, not canceled, registered for here, with a meeting
-        // to come; one long over reaches nothing.
+        // An instructor reaches only a class that counts: shown, not canceled, registered for here, not
+        // over; one long over reaches nothing.
         $events = fn (): array => $q('select i.event_id as k from event_instructors i join events e on e.id = i.event_id where i.person_id = ? and (e.published_at is not null or e.private)'
-            ." and e.canceled_at is null and e.registration = 'here' and exists (select 1 from event_meetings m where m.event_id = e.id and m.ends_at > ".self::now().') order by i.event_id');
+            ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by i.event_id');
 
         return match ($relationship) {
             // Whoever registered another person reaches that registration and the person registered, and nothing
@@ -514,9 +513,8 @@ final class HolderWorld
             str_ends_with($table, 'ses') => substr($table, 0, -2),
             default => rtrim($table, 's'),
         };
-        $short = (string) preg_replace('/^event_meeting$/', 'meeting', $singular);
 
-        return array_values(array_unique([$singular.'_id', $short.'_id']));
+        return [$singular.'_id'];
     }
 
     /**

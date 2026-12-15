@@ -156,7 +156,7 @@ final readonly class RegistrationLinks
     {
         $event = Event::query()->whereKey($registration->event_id)->first();
 
-        return $event !== null && ! $this->events->isOver($this->events->meetingsOf([$event])[$event->id] ?? []);
+        return $event !== null && ! $this->events->isOver($event);
     }
 
     /**

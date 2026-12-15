@@ -8,7 +8,6 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Attendance;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarEventList;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventLink;
@@ -186,7 +185,7 @@ final class RegistrationsReader implements PooledReader
                 'title' => $event->title,
                 'level' => $event->severalPricingLevels === true ? $registration->pricingLevel?->name : null,
                 'href' => $this->urls->route('events.event', ['eventId' => $event->id]),
-                'when' => self::when($event, $zone, $now),
+                'when' => self::when($event, $zone),
                 'where' => self::where($event),
                 'paying' => $registration->state === RegistrationState::AwaitingPayment,
                 'cancelable' => $registration->mayCancel,
@@ -288,20 +287,14 @@ final class RegistrationsReader implements PooledReader
     }
 
     /**
-     * When it next meets, as a line says it: "Sat 21 November, 10:00 am": the first meeting that has not
-     * ended, or the first of all.
+     * When it starts, as a line says it: "Sat 21 November, 10:00 am".
      *
      * @param  CalendarEvent  $event  The event.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @param  \DateTimeImmutable  $now  Now.
      */
-    public static function when(CalendarEvent $event, \DateTimeZone $zone, \DateTimeImmutable $now): string
+    public static function when(CalendarEvent $event, \DateTimeZone $zone): string
     {
-        $meetings = $event->meetings;
-        usort($meetings, static fn (CalendarMeeting $one, CalendarMeeting $other): int => $one->startsAt <=> $other->startsAt);
-        $next = array_values(array_filter($meetings, static fn (CalendarMeeting $meeting): bool => $meeting->endsAt > $now))[0] ?? $meetings[0] ?? null;
-
-        return $next === null ? '' : $next->startsAt->setTimezone($zone)->format('D j F, g:i a');
+        return $event->startsAt->setTimezone($zone)->format('D j F, g:i a');
     }
 
     /**

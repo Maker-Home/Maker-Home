@@ -74,14 +74,14 @@ use App\Support\Documents\DocumentText;
  * of where it is; who it is for, as {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or
  * {@see AUDIENCE_ADMINS}; a member's price and a nonmember's, each a whole number of minor units of the
  * organization's currency, 0 for free, or not given; its seat limit, a whole number above zero, or not
- * given; its own first and last moment, each with an offset; each meeting's start and end under
- * {@see meetingField()}, from 0 with no gap; and each tag under {@see tagField()}, from 0 with no gap. Each
+ * given; its own first and last moment, each with an offset, which are its start and end; and each tag
+ * under {@see tagField()}, from 0 with no gap. Each
  * host, as the source's id for a person, under {@see instructorField()}, and each registration under
  * {@see registrationField()}: its id, the source's id for its person, the guests it brings (a whole number,
  * 0 or more, none where not given), and whether it was canceled (a yes or no, not canceled where not given),
  * each from 0 with no gap, a registration's id marking each. An outline of an event, as the source's list
- * shows it, carries all of these but its description and its meetings, and with them how many are registered
- * and how many were checked in. A record of an event in full carries all of them, with at least one meeting.
+ * shows it, carries all of these but its description, and with them how many are registered and how many
+ * were checked in. A record of an event in full carries all of them.
  * Which price of the source is which is the source's to say: the import takes the two as given.
  */
 final readonly class ImportFields
@@ -275,10 +275,10 @@ final readonly class ImportFields
     /** An event's seat limit, a whole number above zero. */
     public const string SEAT_LIMIT = 'seatLimit';
 
-    /** An event's own first moment, or a meeting's start, with an offset. */
+    /** An event's own first moment, its start, with an offset. */
     public const string STARTS_AT = 'startsAt';
 
-    /** An event's own last moment, or a meeting's end, with an offset. */
+    /** An event's own last moment, its end, with an offset. */
     public const string ENDS_AT = 'endsAt';
 
     /** On an outline of an event, how many are registered. */
@@ -299,7 +299,7 @@ final readonly class ImportFields
     /** Whether a registration was canceled, a yes or no, under {@see registrationField()}. */
     public const string REGISTRATION_CANCELED = 'canceled';
 
-    /** Every name of a record of events that is not a meeting's, a tag's, a host's or a registration's. */
+    /** Every name of a record of events that is not a tag's, a host's or a registration's. */
     public const array EVENTS = [self::TITLE, self::DESCRIPTION, self::PLACE, self::AUDIENCE, self::MEMBER_PRICE, self::NONMEMBER_PRICE, self::SEAT_LIMIT, self::STARTS_AT, self::ENDS_AT, self::REGISTRATION_COUNT, self::CHECKED_IN_COUNT];
 
     /** Every name a registration of an event may carry, under {@see registrationField()}. */
@@ -476,17 +476,6 @@ final readonly class ImportFields
         }
 
         return $moment->setTimezone(new \DateTimeZone('UTC'));
-    }
-
-    /**
-     * The name of a field of a meeting of an event: `meetings.<n>.<name>`.
-     *
-     * @param  int  $index  The meeting, from 0.
-     * @param  string  $name  {@see STARTS_AT} or {@see ENDS_AT}.
-     */
-    public static function meetingField(int $index, string $name): string
-    {
-        return "meetings.{$index}.{$name}";
     }
 
     /**

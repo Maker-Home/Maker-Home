@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Events\RosterLine;
 use App\Support\Portal\OnboardingFrom;
@@ -17,7 +16,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * The Onboarding screen (docs/design.md MEM-22, POR-12, EVT-9): a class of an Onboarding course drawn as
  * the onboarding tool's rows, under the card's own top. A person not here yet has the line "Onboarded"
  * where they are; a person here has Onboard, the link to their page of steps opened from this class
- * (`class` and `meeting` in its address, so it leads back), or the quiet Open in its place once they are
+ * (`class` in its address, so it leads back), or the quiet Open in its place once they are
  * onboarded. Onboard and Open ask what Orientation in the home's Utilities card asks, any of the permissions the steps act
  * with ({@see OnboardingPermissions}), read from who is calling, and are drawn disabled for anyone else.
  * The page draws no Mark completed: the steps' last grants what the course grants. Whether a person is onboarded is the roster's own answer
@@ -40,19 +39,17 @@ final readonly class OnboardingRosterScreen implements RosterScreen
      * The line's "Onboarded", and for a person here, Onboard or Open.
      *
      * @param  CalendarEvent  $event  The class.
-     * @param  CalendarMeeting  $meeting  The meeting the page shows, which the person's page leads back to.
      * @param  RosterLine  $line  The person.
      * @return array{onboard: ?array{href: string, permitted: bool, onboarded: bool}, onboarded: bool}
      */
     #[\Override]
-    public function row(CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array
+    public function row(CalendarEvent $event, RosterLine $line): array
     {
         $onboarded = $line->onboarded === true;
         $onboard = $line->checkedInAt === null || $line->personId === null ? null : [
             'href' => $this->urls->route('portal.onboarding.person', [
                 'personId' => $line->personId,
                 OnboardingFrom::CLASS_ => $event->id,
-                OnboardingFrom::MEETING => $meeting->id,
             ]),
             'permitted' => OnboardingPermissions::canCallAny($this->caller),
             'onboarded' => $onboarded,
@@ -62,7 +59,7 @@ final readonly class OnboardingRosterScreen implements RosterScreen
     }
 
     /**
-     * "{n} here, {n} did not come, {n} onboarded.": here counts whoever checked in at any meeting, and
+     * "{n} here, {n} did not come, {n} onboarded.": here counts whoever checked in, and
      * onboarded is said only where the server shows it for anyone.
      *
      * @param  list<RosterLine>  $lines  The roster.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\GoogleCalendar\Tests;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginSettings;
@@ -25,7 +25,7 @@ use Tests\Support\Integrations\Conformance\EventPublisherInterfaceConformance;
 /**
  * Event listings on Google Calendar (docs/design.md EVT-13, EVT-38) pass the `eventPublisherInterface`
  * conformance suite, and post, change and cancel as Google's reference documents the Event resource and
- * its insert, update, delete and list: one event for each meeting under ids made from the post's key, the
+ * its insert, update, delete and list: one event for each date under ids made from the post's key, the
  * text escaped as HTML with a last line that says how a person comes, under one token for each call whose
  * JWT the recorded token address proved, and Google's refusals each to the code the core acts on, with
  * nothing of an answer's body and no secret in any words.
@@ -86,9 +86,9 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     }
 
     /**
-     * A post of two meetings makes two events under one proven token and answers the first link.
+     * A post of two dates makes two events under one proven token and answers the first link.
      */
-    public function test_a_post_of_two_meetings_makes_two_events_under_one_proven_token_and_answers_the_first_link(): void
+    public function test_a_post_of_two_dates_makes_two_events_under_one_proven_token_and_answers_the_first_link(): void
     {
         $listing = $this->listing('post-two', 2, text: "Bring <wood> & \"glue\".\nAsk at the door.");
 
@@ -112,7 +112,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
             'start' => ['dateTime' => $start->modify('+7 days')->format('Y-m-d\TH:i:s\Z')],
             'end' => ['dateTime' => $start->modify('+7 days +2 hours')->format('Y-m-d\TH:i:s\Z')],
             'status' => 'confirmed',
-            'extendedProperties' => ['private' => ['memberSystemListing' => $listingId, 'memberSystemMeeting' => '1']],
+            'extendedProperties' => ['private' => ['memberSystemListing' => $listingId, 'memberSystemDate' => '1']],
         ], $inserts[1]->data(), 'No attendee, reminder, attachment or visibility is sent.');
         foreach ($inserts as $insert) {
             $this->assertSame(GoogleCalendarApi::URL.'calendars/'.rawurlencode(RecordedGoogleCalendar::CALENDAR_ID).'/events?sendUpdates=none', $insert->url());
@@ -150,9 +150,9 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     }
 
     /**
-     * A change updates each event puts back one deleted by hand adds a meeting and deletes one gone.
+     * A change updates each event puts back one deleted by hand adds a date and deletes one gone.
      */
-    public function test_a_change_updates_each_event_puts_back_one_deleted_by_hand_adds_a_meeting_and_deletes_one_gone(): void
+    public function test_a_change_updates_each_event_puts_back_one_deleted_by_hand_adds_a_date_and_deletes_one_gone(): void
     {
         $plugin = $this->harness->plugin();
         $posted = $plugin->publish($this->listing('change', 3));
@@ -169,7 +169,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $shrunk = $plugin->update($id, $this->listing('change', 2, 'A test listing, shorter', place: ''));
 
         $this->assertTrue($shrunk);
-        $this->assertSame([$id.'000', $id.'001'], $this->ids(), 'The meetings gone are deleted.');
+        $this->assertSame([$id.'000', $id.'001'], $this->ids(), 'The dates gone are deleted.');
         $sent = $this->harness->google->calendarRequests('PUT');
         $last = end($sent);
         $this->assertInstanceOf(Request::class, $last);
@@ -225,11 +225,11 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     }
 
     /**
-     * A listing of no meeting waits for a person.
+     * A listing of no date waits for a person.
      */
-    public function test_a_listing_of_no_meeting_waits_for_a_person(): void
+    public function test_a_listing_of_no_date_waits_for_a_person(): void
     {
-        $posted = $this->harness->plugin()->publish($this->listing('no-meeting', 0));
+        $posted = $this->harness->plugin()->publish($this->listing('no-date', 0));
 
         $this->assertInstanceOf(Refusal::class, $posted);
         $this->assertSame(RefusalCode::InvalidArgument, $posted->code);
@@ -434,21 +434,21 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     }
 
     /**
-     * A listing of meetings a week apart, the first a week from the clock's time, each of two hours.
+     * A listing of dates a week apart, the first a week from the clock's time, each of two hours.
      *
      * @param  string  $key  Its idempotency key, which its link ends in.
-     * @param  int  $meetings  How many meetings.
+     * @param  int  $dates  How many dates.
      * @param  string  $title  Its title.
      * @param  string  $text  Its text.
      * @param  string  $place  Its place's words.
      * @param  EventRegistration  $registration  How a person comes.
      */
-    private function listing(string $key, int $meetings, string $title = 'A test listing', string $text = 'A listing the tests post.', string $place = 'The workshop', EventRegistration $registration = EventRegistration::Here): EventListingRequest
+    private function listing(string $key, int $dates, string $title = 'A test listing', string $text = 'A listing the tests post.', string $place = 'The workshop', EventRegistration $registration = EventRegistration::Here): EventListingRequest
     {
         $list = [];
-        for ($index = 0; $index < $meetings; $index++) {
+        for ($index = 0; $index < $dates; $index++) {
             $startsAt = $this->harness->now->modify('+'.(7 * ($index + 1)).' days');
-            $list[] = new EventListingMeeting($startsAt, $startsAt->modify('+2 hours'));
+            $list[] = new EventListingDate($startsAt, $startsAt->modify('+2 hours'));
         }
 
         return new EventListingRequest($key, $title, $text, 'https://members.example.org/events/'.$key, $list, $place, $registration);

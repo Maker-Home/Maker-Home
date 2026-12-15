@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * the four before it (`year`; any other value is this year). Then the person's lines
  * (`listPersonPersonEarnings`), a page at a time in the server's order, each with its class, what it
  * was worked from, its amount and its status; the classes they taught in the year
- * (`listPersonTaughtEvents`), each meeting with its scheduled times and, for a class paid by the hours
+ * (`listPersonTaughtEvents`), each with its scheduled times and, for a class paid by the hours
  * taught, the times they recorded, and what the class's lines earned, are approved and are paid; and their
  * payments (`listPersonPersonPayments`); and their reimbursement requests (`listPersonReimbursementRequests`,
  * PAY-78), each with its class, leading to the class's card, the amount, what it was for, where it stands and

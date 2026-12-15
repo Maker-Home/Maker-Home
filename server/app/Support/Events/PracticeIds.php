@@ -21,9 +21,6 @@ final class PracticeIds
     /** The class. */
     public const string EVENT = 'practiceClass000000000';
 
-    /** Its one meeting. */
-    public const string MEETING = 'practiceMeeting0000000';
-
     /** Its course. */
     public const string COURSE = 'practiceCourse00000000';
 

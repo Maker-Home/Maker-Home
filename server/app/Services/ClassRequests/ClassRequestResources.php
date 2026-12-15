@@ -14,7 +14,6 @@ use App\Models\ClassRequests\ClassRequest;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Support\Events\EventRuleSet;
 
@@ -26,12 +25,10 @@ use App\Support\Events\EventRuleSet;
 final readonly class ClassRequestResources
 {
     /**
-     * @param  EventRepository  $events  The classes' first meetings.
      * @param  EventRules  $rules  Each class's title: its course's name as the class keeps it, a past class's as it was.
      * @param  ClassRequestMessages  $messages  How many messages each thread holds.
      */
     public function __construct(
-        private EventRepository $events,
         private EventRules $rules,
         private ClassRequestMessages $messages,
     ) {}
@@ -53,11 +50,10 @@ final readonly class ClassRequestResources
         $may = $this->messages->mayMessage(array_values(array_filter($requests, static fn (ClassRequest $request): bool => $request->area_id !== null)));
         $counts = $this->messages->countsOf(array_values(array_map(static fn (ClassRequest $request): int => $request->id, array_filter($requests, static fn (ClassRequest $request): bool => $request->area_id !== null))));
         $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ClassRequest $request): ?int => $request->event_id, $requests)))))->get()->all());
-        $meetings = $this->events->meetingsOf($events);
         $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of($events));
         $classes = [];
         foreach ($events as $event) {
-            $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
+            $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], $event->starts_at);
         }
 
         return array_map(static function (ClassRequest $request) use ($people, $courses, $areas, $classes, $counts, $may): ClassRequestResource {

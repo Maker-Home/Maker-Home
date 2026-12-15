@@ -1,12 +1,10 @@
 {{--
     Ask to move (App\Http\Controllers\Portal\Teaching\ShowAskToMove, EVT-11, POR-12), a page of its own
-    made for a phone (<x-modal-page>): for each meeting ($rows, the first first) its date, start time and
-    end time, filled with what stands and kept as typed after a refusal, each row keeping its meeting's id.
-    Where the course's length is known ($row['endShown'] not null) the end is shown, worked out from the
-    start, and is not a field;
-    under each meeting its Areas (admin.events.meetingAreas, EVT-25), each with the part it is held for,
-    filled with what stands and chosen among $areaChoices, drawn where it offers any, so every meeting is
-    sent whole; Reason; and Send request. Where the move would be made at once ($atOnce) the page is Move this class
+    made for a phone (<x-modal-page>): the class's date, start time and end time ($times), filled with what
+    stands and kept as typed after a refusal. Where the course's length is known ($endShown not null) the
+    end is shown, worked out from the start, and is not a field; then its Areas ($areas,
+    admin.events.areas, EVT-25), each with the part it is held for, filled with what stands and
+    chosen among $areaChoices, drawn where it offers any; Reason; and Send request. Where the move would be made at once ($atOnce) the page is Move this class
     ($title) and its button Move ($save), and the form carries RequestChange::AT_ONCE. A double booking
     is the warning Schedule a class draws (admin.events.doubleBooking), with Move anyway beside the
     form's button, which sends the same with the double booking allowed; it is a submit button with a
@@ -20,7 +18,6 @@
 @php
     $refusal = $faults->refusalFor($form);
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
-    $meetingsFault = $faults->fieldFor($form, 'meetings');
 @endphp
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="askToMove" testid="askToMoveForm" :save="$save"
@@ -36,31 +33,20 @@
         @if ($atOnce)
             <input type="hidden" name="{{ RequestChange::AT_ONCE }}" value="1">
         @endif
-        @foreach ($rows as $index => $row)
-            <fieldset class="mb-3" data-testid="moveMeeting">
-                @if (count($rows) > 1)
-                    <legend class="form-label">Meeting {{ $index + 1 }}</legend>
-                @endif
-                <input type="hidden" name="meetings[{{ $index }}][id]" value="{{ $row['id'] }}">
-                <x-field-row>
-                    <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.date'" :name="'meetings['.$index.'][date]'" label="Date" type="date" width="short" :value="$row['date']" required :api-field="'meetings.'.$index.'.date'" />
-                    <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.startTime'" :name="'meetings['.$index.'][startTime]'" label="Start time" type="time" width="short" :value="$row['startTime']" required :api-field="'meetings.'.$index.'.startsAt'" />
-                    @if ($row['endShown'] === null)
-                        <x-field :form="$form" :faults="$faults" :field="'meetings.'.$index.'.endTime'" :name="'meetings['.$index.'][endTime]'" label="End time" type="time" width="short" :value="$row['endTime']" required :api-field="'meetings.'.$index.'.endsAt'" />
-                    @else
-                        <div class="mb-3" data-testid="endShown">
-                            <span class="form-label">End time</span>
-                            <p class="form-control-plaintext mb-0">{{ $row['endShown'] }}</p>
-                        </div>
-                    @endif
-                </x-field-row>
-                @if ($areaChoices !== [])
-                @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'meetings.'.$index.'.areas', 'rows' => $row['areas'], 'areaChoices' => $areaChoices, 'mark' => \App\Support\Kit\Repeater::PLACE])
-                @endif
-            </fieldset>
-        @endforeach
-        @if ($meetingsFault !== null && ! $doubleBooked)
-            <div class="invalid-feedback d-block mb-3" data-testid="meetingsFault">{{ $meetingsFault }}</div>
+        <x-field-row>
+            <x-field :form="$form" :faults="$faults" field="date" label="Date" type="date" width="short" :value="$times['date']" required />
+            <x-field :form="$form" :faults="$faults" field="startTime" label="Start time" type="time" width="short" :value="$times['startTime']" required api-field="startsAt" />
+            @if ($endShown === null)
+                <x-field :form="$form" :faults="$faults" field="endTime" label="End time" type="time" width="short" :value="$times['endTime']" required api-field="endsAt" />
+            @else
+                <div class="mb-3" data-testid="endShown">
+                    <span class="form-label">End time</span>
+                    <p class="form-control-plaintext mb-0">{{ $endShown }}</p>
+                </div>
+            @endif
+        </x-field-row>
+        @if ($areaChoices !== [])
+            @include('admin.events.areas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => $areas, 'areaChoices' => $areaChoices])
         @endif
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
         @include('admin.events.doubleBooking', ['refusal' => $refusal])

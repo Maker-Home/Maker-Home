@@ -84,7 +84,7 @@
                         $classFacts = $classCourse instanceof Course ? $classCourse : null;
                         $classLevels = CourseWords::offered($classEvent?->pricingLevels ?? $classFacts?->pricingLevels ?? []);
                         $classSeats = $classEvent !== null ? $classEvent->seats?->limit : $classFacts?->seats;
-                        $classLength = $classEvent !== null ? $classEvent->lengthSeconds : $classFacts?->lengthSeconds;
+                        $classLength = $classEvent !== null ? $classEvent->endsAt->getTimestamp() - $classEvent->startsAt->getTimestamp() : $classFacts?->lengthSeconds;
                     @endphp
                     @if (count($classLevels) <= 1)
                         <dt class="col-7">A member's price</dt><dd class="col-5" data-testid="classMemberPrice">{{ CourseWords::price(($classLevels[0] ?? null)?->memberPrice) }}</dd>

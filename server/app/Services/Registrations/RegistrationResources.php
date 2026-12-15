@@ -29,7 +29,6 @@ use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeResource;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
@@ -60,7 +59,6 @@ use App\Support\Registrations\MaterialsFeeKept;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder;
 
 /**
  * The answers of the registrations part (docs/design.md EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
@@ -74,7 +72,7 @@ final readonly class RegistrationResources
      * @param  PaymentsReader  $payments  The charge a call ordered.
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
      * @param  PricingLevels  $levels  The pricing level each registration names.
-     * @param  EventRepository  $events  Each event's meetings.
+     * @param  EventRepository  $events  Whether each event is over.
      * @param  RegistrationTermsReader  $terms  The terms that hold for each registration, which say until when a person cancels it.
      * @param  MembershipDays  $days  Now.
      * @param  ClassPasses  $passes  When each registration's working class pass was issued.
@@ -248,8 +246,7 @@ final readonly class RegistrationResources
         $people = $this->people($registrations);
         $sets = $this->rules->of(array_values($events->all()));
         $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $sets);
-        $meetings = $this->events->meetingsOf(array_values($events->all()));
-        $terms = $this->terms->of($registrations, $events->all(), $meetings);
+        $terms = $this->terms->of($registrations, $events->all());
         $now = $this->days->now();
         $invoiceKeys = array_values(array_filter(array_map(static fn (Registration $registration): ?int => $registration->invoice_id, $registrations)));
         $invoices = $invoiceKeys === [] ? [] : Invoice::query()->whereKey($invoiceKeys)->pluck('public_id', 'id')->all();
@@ -268,7 +265,7 @@ final readonly class RegistrationResources
         $links = $this->links->of($linked);
         // The Store items each event lists, a class's its course's, given where the documents are (EVT-45).
         $items = $presentedTo === null ? [] : $this->items->idsOfEach(array_values($events->all()));
-        $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
+        $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $presentedTo);
         $levels = $this->levels->byKeys(array_map(static fn (Registration $registration): int => $registration->pricing_level_id, $registrations));
         $starts = [];
         foreach ($registrations as $registration) {
@@ -279,7 +276,7 @@ final readonly class RegistrationResources
         $asAdmin = $changer !== null && ! $teachingAsked && $this->changesAsAdmin($changer);
         $changing = $this->changes->rulesOf($registrations, $events->all(), $sets, $starts, fn (Registration $registration): bool => $changer !== null && ($teachingAsked ? $this->changesAsStaff($changer, $registration) : $asAdmin));
         // Whether each one's person's side may write to its class's instructors now (EVT-46).
-        $windows = $this->messages->windowsOf($registrations, $events->all(), $meetings);
+        $windows = $this->messages->windowsOf($registrations, $events->all());
         $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $reviews = $this->reviews->of(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
@@ -376,11 +373,10 @@ final readonly class RegistrationResources
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Event>  $events  Their events, by their row keys.
      * @param  array<int, Person>  $people  The people they name, by their row keys.
-     * @param  array<int, list<EventMeeting>>  $meetings  The events' meetings, by their row keys.
      * @param  Caller  $caller  Who reads them.
      * @return array<int, list<array{documentId: string, versionNumber: int, title: string}>> By the registrations' row keys; none for one whose person's agreements the caller may not read.
      */
-    private function toSignOf(array $registrations, array $events, array $people, array $meetings, Caller $caller): array
+    private function toSignOf(array $registrations, array $events, array $people, Caller $caller): array
     {
         $byPerson = [];
         foreach ($registrations as $registration) {
@@ -393,7 +389,7 @@ final readonly class RegistrationResources
             if (! $mayRead || $this->permissions->checkRecord($caller, [Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView], $person) !== true) {
                 continue;
             }
-            $coming = array_values(array_filter($theirs, fn (Registration $registration): bool => $registration->canceled_at === null && ! $this->events->isOver($meetings[$registration->event_id] ?? [])));
+            $coming = array_values(array_filter($theirs, fn (Registration $registration): bool => $registration->canceled_at === null && ! $this->events->isOver($events[$registration->event_id] ?? throw new \LogicException('A registration names an event on file.'))));
             $eventsOf = array_values(array_intersect_key($events, array_flip(array_map(static fn (Registration $registration): int => $registration->event_id, $coming))));
             $left = $eventsOf === [] ? [] : $this->checks->toSignOfEach($eventsOf, $person);
             foreach ($theirs as $registration) {
@@ -534,10 +530,6 @@ final readonly class RegistrationResources
         $attended = $this->attendance->of($registrations);
         $earned = $this->completions->earnedOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $names = $this->certifications->getByKeys(array_values(array_unique(array_merge([], ...array_values($earned)))));
-        $meetings = [];
-        foreach ($this->events->meetingsOf([$event])[$event->id] ?? [] as $meeting) {
-            $meetings[$meeting->id] = $meeting->publicId();
-        }
         $onItsWay = $whole ? $this->onItsWay->ofEach($registrations) : [];
         $walkInBy = $whole && $this->walkInColumns->areThere() ? self::walkInBy($registrations) : [];
         $registered = array_values(array_filter(array_map(static fn (Registration $registration): ?Person => $people[$registration->person_id] ?? null, $registrations)));
@@ -550,7 +542,7 @@ final readonly class RegistrationResources
         $before = $this->notCompletedBefore($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))));
         $messages = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
+        return array_map(function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes, $levels, $before, $messages): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -570,7 +562,7 @@ final readonly class RegistrationResources
                 $registration->completion_note,
                 $before[$registration->person_id] ?? null,
                 array_values(array_map(static fn (ClassCertification $certification): Reference => Reference::byId($certification->id, $certification->name), array_filter(array_map(static fn (int $key): ?ClassCertification => $names[$key] ?? null, $earned[$registration->id] ?? [])))),
-                array_values(array_filter(array_map(static fn (int $key): ?PublicId => $meetings[$key] ?? null, $standing->noShowMeetingKeys))),
+                $standing->noShow,
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['linked'] : null,
                 $walkInBy[$registration->id] ?? null,
@@ -592,8 +584,8 @@ final readonly class RegistrationResources
 
     /**
      * For each of some people on a class's roster, the latest earlier class of the same course they came to
-     * and were marked Did not complete in, with its note (EVT-10): one that ended before this one's last
-     * meeting ends, read for all of them in one statement, and their names in a fixed number more. Empty for
+     * and were marked Did not complete in, with its note (EVT-10): one that ended before this one
+     * ends, read for all of them in one statement, and their names in a fixed number more. Empty for
      * a general event.
      *
      * @param  Event  $event  The class.
@@ -605,20 +597,16 @@ final readonly class RegistrationResources
         if ($event->course_id === null || $personKeys === []) {
             return [];
         }
-        $lastEnd = static fn (Builder $query): Builder => $query->from('event_meetings')->selectRaw('max(event_meetings.ends_at)')->whereColumn('event_meetings.event_id', 'events.id');
-        $ends = EventMeeting::query()->where('event_id', $event->id)->max('ends_at');
-        $query = Registration::query()->join('events', 'events.id', '=', 'event_registrations.event_id')
+        $latest = [];
+        foreach (Registration::query()->join('events', 'events.id', '=', 'event_registrations.event_id')
             ->where('events.course_id', $event->course_id)->where('events.id', '!=', $event->id)
             ->whereIn('event_registrations.person_id', $personKeys)->whereNotNull('event_registrations.not_completed_at')
             ->select(['event_registrations.person_id', 'event_registrations.event_id', 'event_registrations.completion_note'])
-            ->selectSub($lastEnd, 'ends_at')
-            ->orderByDesc('ends_at')->orderByDesc('event_registrations.id');
-        if (is_string($ends)) {
-            $query->where($lastEnd, '<', $ends);
-        }
-        $latest = [];
-        foreach ($query->toBase()->get()->all() as $row) {
-            /** @var object{person_id: int, event_id: int, completion_note: string, ends_at: ?string} $row */
+            ->addSelect('events.ends_at')
+            ->where('events.ends_at', '<', $event->ends_at)
+            ->orderByDesc('events.ends_at')->orderByDesc('event_registrations.id')
+            ->toBase()->get()->all() as $row) {
+            /** @var object{person_id: int, event_id: int, completion_note: string, ends_at: string} $row */
             $latest[(int) $row->person_id] ??= $row;
         }
         if ($latest === []) {
@@ -629,7 +617,7 @@ final readonly class RegistrationResources
         $before = [];
         foreach ($latest as $personKey => $row) {
             $earlier = $events->get((int) $row->event_id) ?? throw new \LogicException('A registration names an event on file.');
-            $before[$personKey] = new NotCompletedBefore(Reference::byId($earlier->publicId(), $titles[$earlier->id]), $row->ends_at === null ? null : CarbonImmutable::parse($row->ends_at), (string) $row->completion_note);
+            $before[$personKey] = new NotCompletedBefore(Reference::byId($earlier->publicId(), $titles[$earlier->id]), CarbonImmutable::parse($row->ends_at), (string) $row->completion_note);
         }
 
         return $before;
@@ -713,20 +701,18 @@ final readonly class RegistrationResources
         }
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $people = $this->people(array_values($registrations));
-        $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $registered = [];
         foreach ($registrations as $registration) {
             $registered[$registration->person_id] = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
         }
         $toSign = $this->checks->toSignOfPeople($event, array_values($registered));
 
-        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $toSign): CheckInResource {
+        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $toSign): CheckInResource {
             $registration = $registrations[$checkIn->event_registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
             $person = $registered[$registration->person_id];
 
             return new CheckInResource(
                 $checkIn->publicId(),
-                ($meetings[$checkIn->event_meeting_id] ?? throw new \LogicException('A check-in names a meeting on file.'))->publicId(),
                 $registration->publicId(),
                 Reference::onRoster($person, $registration),
                 $registration->guest_count,

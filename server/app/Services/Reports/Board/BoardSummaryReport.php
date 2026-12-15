@@ -148,7 +148,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
             new ReportNumber('Net change', 'Joins less departures.'),
             new ReportNumber('Income', 'For each account and currency, the net of the days of the period, as the report of income by type gives it, its months added together. '.MoneyReportWords::ACCOUNT.' '.MoneyReportWords::NET.' The total is every account\'s net, for each currency apart.'),
             new ReportNumber('Failed payments', 'The cases of failed payments opened in the period, all causes together, as the report of recovery results gives them: the cases opened, recovered, ended unpaid and still open, and what failed, what was recovered, what is at risk and what was lost.'),
-            new ReportNumber('Classes', 'The events whose first meeting started in the period, as the report of event activity gives them: those held, not canceled by the end of the period; those canceled; and their registrations, check-ins and no-shows.'),
+            new ReportNumber('Classes', 'The events that started in the period, as the report of event activity gives them: those held, not canceled by the end of the period; those canceled; and their registrations, check-ins and no-shows.'),
             new ReportNumber('Not meeting demand', 'Each course not retired that was not meeting demand at the end of the period, by the demand board\'s rule: of its last classes that had started by then, as many as the setting says, as many as the other setting says began with people still on the waiting list. Its figure is how many of its last classes began so, at the end of each period.'),
         ];
     }

@@ -42,7 +42,7 @@ enum ImportSourceAbility: string implements PluginAbility
     /**
      * It gives its invoices and payments as its lists show them, at no request for each: an outline,
      * which carries no line and nothing of what a payment pays. Where it reads events, it gives them as
-     * outlines too: each event as its list shows it, without its description and its meetings.
+     * outlines too: each event as its list shows it, without its description and its times.
      */
     case ReadsOutlines = 'readsOutlines';
 

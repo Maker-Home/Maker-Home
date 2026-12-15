@@ -7,7 +7,7 @@ namespace Tests\Support\TimeEntries;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Models\Events\EventMeeting;
+use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\TimeEntries\TimeEntries;
 use App\Support\Refusal;
@@ -33,29 +33,29 @@ final class ConcurrentTimeEntryPress
      * The `php -r` code that starts one.
      *
      * @param  string  $press  `start` or `end`.
-     * @param  string  $meetingId  The public id of the meeting.
+     * @param  string  $eventId  The public id of the class.
      * @param  string  $personId  The public id of the instructor who presses.
      * @param  string  $currency  The organization's currency, as the test sets it.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $press, string $meetingId, string $personId, string $currency, string $gate): string
+    public static function command(string $press, string $eventId, string $personId, string $currency, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$press, $meetingId, $personId, $currency, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$press, $eventId, $personId, $currency, $gate])).');';
     }
 
     /**
      * Boot the application, wait at the gate and press.
      *
      * @param  string  $press  `start` or `end`.
-     * @param  string  $meetingId  The meeting's public id.
+     * @param  string  $eventId  The class's public id.
      * @param  string  $personId  The instructor's public id.
      * @param  string  $currency  The organization's currency.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $press, string $meetingId, string $personId, string $currency, string $gate): void
+    public static function run(string $press, string $eventId, string $personId, string $currency, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -67,7 +67,7 @@ final class ConcurrentTimeEntryPress
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $meeting = (new EventMeeting)->newQuery()->where('public_id', $meetingId)->first() ?? throw new \RuntimeException('No such meeting.');
+        $event = (new Event)->newQuery()->where('public_id', $eventId)->first() ?? throw new \RuntimeException('No such class.');
         $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('No such person.');
         $entries = $app->make(TimeEntries::class);
         $locks = $app->make(NamedLock::class);
@@ -77,7 +77,7 @@ final class ConcurrentTimeEntryPress
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $result = $press === 'start' ? $entries->start($meeting, $person) : $entries->end($meeting, $person);
+        $result = $press === 'start' ? $entries->start($event, $person) : $entries->end($event, $person);
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value
             : ($result->started_at?->getTimestamp() ?? '-').' '.($result->stopped_at?->getTimestamp() ?? '-'));
     }

@@ -7,7 +7,6 @@ namespace App\Services\ClassRequests;
 use App\Enums\ClassRequests\ClassRequestStatus;
 use App\Models\ClassRequests\ClassRequest;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Events\EventDays;
 use App\Support\Api\CursorPager;
@@ -20,8 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Class requests as they stand (docs/design.md EVT-17): one by its id, a person's open one for a course,
  * how many open suggestions a person has, the class of a course that is coming, and the pages of a list.
- * A coming class is a published class of the course, not canceled and not private, whose first meeting
- * has not started. It writes nothing.
+ * A coming class is a published class of the course, not canceled and not private, that has not
+ * started. It writes nothing.
  */
 final readonly class ClassRequestReader
 {
@@ -124,7 +123,7 @@ final readonly class ClassRequestReader
         }
         $found = [];
         foreach ($this->comingClasses()->whereIn('events.course_id', $courseKeys)->selectRaw('distinct on (events.course_id) events.*')
-            ->orderBy('events.course_id')->orderBy('first_meetings.first_start')->orderBy('events.id')->get() as $event) {
+            ->orderBy('events.course_id')->orderBy('events.starts_at')->orderBy('events.id')->get() as $event) {
             $found[(int) $event->course_id] = $event;
         }
 
@@ -133,35 +132,30 @@ final readonly class ClassRequestReader
 
     /**
      * The coming classes, as a query a list of courses can also ask whether one exists in: published
-     * classes of a course, not canceled and not private, whose first meeting has not started.
+     * classes of a course, not canceled and not private, that have not started.
      *
      * @return Builder<Event>
      */
     public function comingClasses(): Builder
     {
         $now = $this->days->now()->format(self::MOMENT_FORMAT);
-        $starts = EventMeeting::query()->selectRaw('event_id, min(starts_at) as first_start')->groupBy('event_id');
 
         return Event::query()->whereNotNull('events.course_id')->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
-            ->joinSub($starts, 'first_meetings', 'first_meetings.event_id', '=', 'events.id')
-            ->where('first_meetings.first_start', '>', $now);
+            ->where('events.starts_at', '>', $now);
     }
 
     /**
      * The started classes, as a query a list of courses can also read the last of: published classes of
-     * a course, not canceled and not private, whose first meeting has started, each with that start as
-     * `first_meetings.first_start` (EVT-17).
+     * a course, not canceled and not private, that have started (EVT-17).
      *
      * @return Builder<Event>
      */
     public function startedClasses(): Builder
     {
         $now = $this->days->now()->format(self::MOMENT_FORMAT);
-        $starts = EventMeeting::query()->selectRaw('event_id, min(starts_at) as first_start')->groupBy('event_id');
 
         return Event::query()->whereNotNull('events.course_id')->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
-            ->joinSub($starts, 'first_meetings', 'first_meetings.event_id', '=', 'events.id')
-            ->where('first_meetings.first_start', '<=', $now);
+            ->where('events.starts_at', '<=', $now);
     }
 
     /**
@@ -175,9 +169,8 @@ final readonly class ClassRequestReader
         if ($event->course_id === null || $event->published_at === null || $event->canceled_at !== null || $event->private) {
             return false;
         }
-        $meetings = EventMeeting::query()->where('event_id', $event->id);
 
-        return (clone $meetings)->exists() && ! $meetings->where('starts_at', '<=', $this->days->now()->format(self::MOMENT_FORMAT))->exists();
+        return $event->starts_at > $this->days->now();
     }
 
     /**

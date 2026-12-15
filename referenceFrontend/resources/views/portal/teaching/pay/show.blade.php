@@ -14,7 +14,7 @@
     treasurer's page, EarningWords), Amount and Status (Waiting, Approved, "Paid {date}").
 
     The part #payTaught: the classes taught in the year ($taught, listPersonTaughtEvents), each its title,
-    leading to the class's card, where a reimbursement is asked for (portal.teaching.class), then each meeting: Meeting (its day), Scheduled (start to end) and, for a class paid by the hours taught
+    leading to the class's card, where a reimbursement is asked for (portal.teaching.class), then one row: Date (its day), Scheduled (start to end) and, for a class paid by the hours taught
     ($class->timed), Started and Ended, each "Not recorded. The scheduled time stands." where the server
     gives none; a class not timed has no such columns. Then "Earned", "Approved so far" (paid lines among
     them, as the server counts it, so it is never added to what was paid) and "Paid so far".
@@ -105,18 +105,16 @@
             @foreach ($taught->items as $class)
                 <section class="card-body border-bottom" aria-labelledby="taught-{{ $class->event->id }}" data-testid="taughtClass">
                     <h3 class="card-title mb-2" id="taught-{{ $class->event->id }}"><a href="{{ route('portal.teaching.class', ['eventId' => $class->event->id]) }}" data-testid="taughtClassLink">{{ $class->event->name }}</a></h3>
-                    <x-table :label="'Meetings of '.$class->event->name" :headings="$class->timed ? ['Meeting', 'Scheduled', 'Started', 'Ended'] : ['Meeting', 'Scheduled']">
-                        @foreach ($class->meetings as $meeting)
-                            @php($words = PayWords::meeting($meeting, $zone))
-                            <tr data-testid="taughtMeeting">
-                                <td>{{ $words['day'] }}</td>
-                                <td>{{ $words['scheduled'] }}</td>
-                                @if ($class->timed)
-                                    <td data-testid="meetingStarted">{{ $words['started'] }}</td>
-                                    <td data-testid="meetingEnded">{{ $words['ended'] }}</td>
-                                @endif
-                            </tr>
-                        @endforeach
+                    @php($words = PayWords::times($class, $zone))
+                    <x-table :label="'Times of '.$class->event->name" :headings="$class->timed ? ['Date', 'Scheduled', 'Started', 'Ended'] : ['Date', 'Scheduled']">
+                        <tr data-testid="taughtTimes">
+                            <td>{{ $words['day'] }}</td>
+                            <td>{{ $words['scheduled'] }}</td>
+                            @if ($class->timed)
+                                <td data-testid="taughtStarted">{{ $words['started'] }}</td>
+                                <td data-testid="taughtEnded">{{ $words['ended'] }}</td>
+                            @endif
+                        </tr>
                     </x-table>
                     <dl class="row mt-2 mb-0">
                         <dt class="col-5 col-md-3">Earned</dt>

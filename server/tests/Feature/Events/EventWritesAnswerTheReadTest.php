@@ -28,9 +28,9 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [$event, $teacher] = $this->taughtEvent();
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        $online = ['meetings' => [['startsAt' => $this->at(10)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(10)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.'];
+        $online = ['startsAt' => $this->at(10)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(10)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.'];
 
-        $changed = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', $online, $admin)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, $online, $admin)->assertStatus(200);
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200)->json(), $changed->json(), 'The admin is answered what the read answers them.');
         $changed->assertJsonPath('onlineLink', 'https://meet.example.org/night')->assertJsonPath('state', 'published');
         $this->assertArrayNotHasKey('payArrangement', (array) $changed->json(), 'An admin who does not see money is not given the pay of its instructors.');
@@ -63,7 +63,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
     {
         [$byAdmin] = $this->taughtClass(2);
         [$byTeacher, $teacher] = $this->taughtClass(2);
-        $this->travelTo(CarbonImmutable::instance($this->meetings($byTeacher)[0]->starts_at)->addMinutes(30));
+        $this->travelTo(CarbonImmutable::instance($this->fresh($byTeacher)->starts_at)->addMinutes(30));
         [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView]);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 

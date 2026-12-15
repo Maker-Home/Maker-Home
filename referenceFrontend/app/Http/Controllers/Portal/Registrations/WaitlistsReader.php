@@ -113,7 +113,7 @@ final readonly class WaitlistsReader
                 'eventId' => $entry->event->id,
                 'title' => $entry->event->name,
                 'href' => $this->urls->route('events.event', ['eventId' => $entry->event->id]),
-                'when' => $event instanceof CalendarEvent ? RegistrationsReader::when($event, $zone, $now) : '',
+                'when' => $event instanceof CalendarEvent ? RegistrationsReader::when($event, $zone) : '',
                 'words' => WaitlistWords::place($entry, $zone, $now),
                 'offered' => $offered,
                 'payChoice' => $offered && $event instanceof CalendarEvent && MemberSides::paid($event) ? EventPaymentChoice::of($offers, $event) : PaymentChoice::none(),

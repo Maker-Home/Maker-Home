@@ -36,7 +36,6 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
     public function test_a_request_approved_twice_at_once_makes_one_change(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
-        $meeting = $this->meetings($event)[0];
         $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         [$first] = $this->signedIn(self::EVENTS_ADMIN);
         [$second] = $this->signedIn(self::EVENTS_ADMIN);
@@ -49,7 +48,7 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
 
         sort($responses);
         $this->assertSame(['approved', 'changeRequestDecided'], $responses);
-        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
+        $this->assertTrue($this->storedEvent($event)->starts_at->equalTo($event->starts_at->addDays(3)));
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'The class is moved once.');
     }
 
@@ -57,7 +56,6 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
     {
         foreach (['withdraw' => 'withdrawn', 'decline' => 'declined'] as $act => $done) {
             [$event, $teacher] = $this->taughtClass(10);
-            $meeting = $this->meetings($event)[0];
             $id = (string) $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
             [$admin] = $this->signedIn(self::EVENTS_ADMIN);
             [$other] = $this->signedIn(self::EVENTS_ADMIN);
@@ -69,7 +67,7 @@ final class EventChangeRequestRacesTest extends EventChangeRequestsTestCase
             ]);
 
             $this->assertContains([$approval, $against], [['approved', 'changeRequestDecided'], ['changeRequestDecided', $done]], $act);
-            $moved = $this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3));
+            $moved = $this->storedEvent($event)->starts_at->equalTo($event->starts_at->addDays(3));
             $this->assertSame($approval === 'approved', $moved, 'The class is moved only where the approval was done: '.$act);
             $this->assertSame($approval === 'approved' ? 'approved' : $done, $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state->value);
         }

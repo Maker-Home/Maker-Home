@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\TimeEntries;
 
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\TimeEntries\EventTimeEntry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -32,15 +31,15 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
     public function test_start_class_pressed_twice_at_once_records_one_start(): void
     {
         [$event, $teacher] = $this->taughtClass();
-        $meeting = $this->startedAnHourAgo($event);
+        $event = $this->startedAnHourAgo($event);
         $gate = 'test.gate:timeEntryStart-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
-            ConcurrentTimeEntryPress::command('start', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
-            ConcurrentTimeEntryPress::command('start', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
+            ConcurrentTimeEntryPress::command('start', $event->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
+            ConcurrentTimeEntryPress::command('start', $event->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
         ]));
 
-        $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
+        $entry = $this->stored(EventTimeEntry::class)->where('event_id', $event->id)->sole();
         $this->assertNotNull($entry->started_at);
         $this->assertSame([$entry->started_at->getTimestamp().' -', $entry->started_at->getTimestamp().' -'], $responses, 'Both are answered the one start recorded.');
     }
@@ -48,17 +47,17 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
     public function test_end_class_beside_the_submitting_is_taken_first_or_refused_and_one_stop_stands(): void
     {
         [$event, $teacher] = $this->taughtClass();
-        $meeting = $this->startedAnHourAgo($event);
-        $this->start($meeting, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
+        $event = $this->startedAnHourAgo($event);
+        $this->start($event, $teacher, $this->signedIn(person: $teacher)[1])->assertStatus(200);
         $gate = 'test.gate:timeEntryEnd-'.bin2hex(random_bytes(4));
 
         [$ended, $submitted] = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
-            ConcurrentTimeEntryPress::command('end', $meeting->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
+            ConcurrentTimeEntryPress::command('end', $event->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
             ConcurrentAttendanceSubmission::command($event->public_id, $teacher->public_id, $this->money(0)->currency, $gate),
         ]));
 
         $this->assertSame('submitted', $submitted);
-        $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->sole();
+        $entry = $this->stored(EventTimeEntry::class)->where('event_id', $event->id)->sole();
         $submittedAt = $this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at;
         $this->assertNotNull($entry->started_at);
         $this->assertNotNull($entry->stopped_at);
@@ -72,22 +71,21 @@ final class TimeEntryRacesTest extends TimeEntriesTestCase
     }
 
     /**
-     * Move a class's one meeting by hand to have started an hour before the test's clock, which the
-     * processes run on from, and to end an hour after it.
+     * Move a class by hand to have started an hour before the test's clock, which the processes run on
+     * from, and to end an hour after it.
      *
      * @param  Event  $event  The class.
-     * @return EventMeeting The meeting, as stored after.
+     * @return Event The class, as stored after.
      */
-    private function startedAnHourAgo(Event $event): EventMeeting
+    private function startedAnHourAgo(Event $event): Event
     {
-        $meeting = $this->meetings($event)[0];
         $now = CarbonImmutable::now();
-        DB::transaction(function () use ($meeting, $now): void {
-            $stored = $this->stored(EventMeeting::class)->whereKey($meeting->id)->lockForUpdate()->firstOrFail();
+        DB::transaction(function () use ($event, $now): void {
+            $stored = $this->stored(Event::class)->whereKey($event->id)->lockForUpdate()->firstOrFail();
             $stored->forceFill(['starts_at' => $now->subHour(), 'ends_at' => $now->addHour()]);
             $stored->save();
         });
 
-        return $this->meetings($event)[0];
+        return $this->stored(Event::class)->whereKey($event->id)->sole();
     }
 }

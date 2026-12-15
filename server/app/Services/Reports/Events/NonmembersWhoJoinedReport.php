@@ -31,7 +31,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The nonmembers who later joined, over a span of days (docs/design.md REP-4, REP-1, REP-2, REP-7): a row
- * for each person who held a registration for an event whose first meeting started in the span, published
+ * for each person who held a registration for an event that started in the span, published
  * by the moment the run is for and not a private use of an area, while no membership covered them in good
  * standing or in grace at that start, and a membership they hold started on that event's day or later, after
  * its start, and by the
@@ -60,19 +60,18 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
      * the memberships.
      */
     private const string HELD = <<<'SQL'
-        SELECT seat.person_id, started.id AS event_id, started.first_start
+        SELECT seat.person_id, started.id AS event_id, started.starts_at
         FROM (
-            SELECT events.id, min(event_meetings.starts_at) AS first_start
-            FROM events JOIN event_meetings ON event_meetings.event_id = events.id
+            SELECT events.id, events.starts_at
+            FROM events
             WHERE NOT events.private AND events.published_at IS NOT NULL AND events.published_at <= ?
-            GROUP BY events.id
-            HAVING min(event_meetings.starts_at) > ? AND min(event_meetings.starts_at) <= ?
+            AND events.starts_at > ? AND events.starts_at <= ?
         ) started
-        JOIN event_registrations seat ON seat.event_id = started.id AND seat.created_at <= started.first_start
-            AND (seat.canceled_at IS NULL OR seat.canceled_at > started.first_start)
+        JOIN event_registrations seat ON seat.event_id = started.id AND seat.created_at <= started.starts_at
+            AND (seat.canceled_at IS NULL OR seat.canceled_at > started.starts_at)
         JOIN people ON people.id = seat.person_id AND people.merged_into_person_id IS NULL
         WHERE EXISTS (SELECT 1 FROM memberships held WHERE held.person_id = seat.person_id AND held.created_at <= ?)
-        ORDER BY seat.person_id, started.first_start, started.id
+        ORDER BY seat.person_id, started.starts_at, started.id
         SQL;
 
     /**
@@ -128,9 +127,9 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
     public function numbers(): array
     {
         return [
-            new ReportNumber('Person', 'Each person who held a registration for an event whose first meeting started in the period, at a moment when no membership covered them in good standing or in grace, and a membership of whose own started after that event\'s start, on its day or later, and by the period\'s last day.'),
+            new ReportNumber('Person', 'Each person who held a registration for an event that started in the period, at a moment when no membership covered them in good standing or in grace, and a membership of whose own started after that event\'s start, on its day or later, and by the period\'s last day.'),
             new ReportNumber('Event', 'The first such event: published, not a private use of an area, the registration made by its start and not canceled by then.'),
-            new ReportNumber('Event day', 'The day its first meeting started.'),
+            new ReportNumber('Event day', 'The day it started.'),
             new ReportNumber('Member since', 'The first day paid for of the first of their memberships to start on that event\'s day or later.'),
             new ReportNumber('Plan', 'That membership\'s plan, named as it is now.'),
         ];
@@ -255,8 +254,8 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         $at = $query->atText();
         $held = [];
         foreach ($this->connections->connection()->select(self::HELD, [$at, $from, $at, $at]) as $row) {
-            /** @var object{person_id: int|string, event_id: int|string, first_start: string} $row */
-            $held[(int) $row->person_id][] = ['event' => (int) $row->event_id, 'start' => new \DateTimeImmutable($row->first_start)];
+            /** @var object{person_id: int|string, event_id: int|string, starts_at: string} $row */
+            $held[(int) $row->person_id][] = ['event' => (int) $row->event_id, 'start' => new \DateTimeImmutable($row->starts_at)];
         }
         if ($held === []) {
             return [];

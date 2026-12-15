@@ -13,7 +13,7 @@ final readonly class ChangeEventCheckInRequest
      * The fields, as the contract names them.
      *
      * @param  bool|Omitted  $late  Whether they came late; left as it is where not sent.
-     * @param  bool|Omitted  $leftEarly  Whether they left before the meeting ended; left as it is where not sent.
+     * @param  bool|Omitted  $leftEarly  Whether they left before the class ended; left as it is where not sent.
      * @param  int|Omitted  $guestsPresent  How many of the guests the registration brings came with them, 0 to its guestCount; left as it is where not sent.
      */
     public function __construct(

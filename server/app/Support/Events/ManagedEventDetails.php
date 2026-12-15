@@ -25,7 +25,6 @@ final readonly class ManagedEventDetails
      * @param  EventState  $state  Where it stands, worked out from its moments.
      * @param  bool  $private  Whether it is a private use of an area, canceled or not.
      * @param  ?string  $onlineLink  The link of an online event; null for any other.
-     * @param  ?int  $lengthSeconds  How long a meeting of it lasts where its end is not given; null for none.
      * @param  ?\DateTimeInterface  $recordedAt  When a class recorded what it ran at from its course; null while it follows its course.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none.
@@ -46,7 +45,6 @@ final readonly class ManagedEventDetails
         public EventState $state,
         public bool $private,
         public ?string $onlineLink,
-        public ?int $lengthSeconds,
         public ?\DateTimeInterface $recordedAt,
         public \DateTimeInterface $createdAt,
         public ?\DateTimeInterface $publishedAt,

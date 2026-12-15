@@ -20,10 +20,10 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * The courses not taught for a while, on a day (docs/design.md REP-4, REP-1, REP-2): each course on file
- * and not retired by the moment the run is for whose last class's first meeting started more than the days
+ * and not retired by the moment the run is for whose last class started more than the days
  * asked before it, or that has never had one, with the day its last class started, how many classes it
  * ever had, and its open requests then. A class counts as the demand by course counts one: published, not
- * private and not canceled by then, its first meeting started by then. A request is open from when it was
+ * private and not canceled by then, it started by then. A request is open from when it was
  * made until it ended, as the demand for a course counts it. A row is about a course and names nobody, so
  * the report holds no personal data. It is read in one statement.
  */
@@ -47,13 +47,12 @@ final readonly class CoursesNotTaughtReport implements ReportDefinition
                     WHERE asked.course_id = courses.id AND asked.created_at <= ? AND (asked.ended_at IS NULL OR asked.ended_at > ?)) AS requests
             FROM courses
             LEFT JOIN LATERAL (
-                SELECT count(*) AS classes, max(class_starts.first_start) AS last_start FROM (
-                    SELECT min(event_meetings.starts_at) AS first_start
-                    FROM events JOIN event_meetings ON event_meetings.event_id = events.id
+                SELECT count(*) AS classes, max(class_starts.starts_at) AS last_start FROM (
+                    SELECT events.starts_at
+                    FROM events
                     WHERE events.course_id = courses.id AND events.published_at IS NOT NULL AND events.published_at <= ?
                     AND (events.canceled_at IS NULL OR events.canceled_at > ?) AND NOT events.private
-                    GROUP BY events.id
-                    HAVING min(event_meetings.starts_at) <= ?
+                    AND events.starts_at <= ?
                 ) class_starts
             ) classes ON true
             WHERE courses.created_at <= ? AND (courses.retired_at IS NULL OR courses.retired_at > ?)
@@ -109,7 +108,7 @@ final readonly class CoursesNotTaughtReport implements ReportDefinition
     {
         return [
             new ReportNumber('Course', 'Each course not retired on the day whose last class started more than the days asked before it, or that has never had a class. Named as it is now.'),
-            new ReportNumber('Last class', 'The day the first meeting of its last class started. A class is published, not private and not canceled by the day, and its first meeting has started. Empty for a course that has never had one.'),
+            new ReportNumber('Last class', 'The day its last class started. A class is published, not private and not canceled by the day, and it has started. Empty for a course that has never had one.'),
             new ReportNumber('Classes', 'How many classes it has ever had.'),
             new ReportNumber('Interested', 'The requests for a class of it made by the day and not ended by then.'),
         ];

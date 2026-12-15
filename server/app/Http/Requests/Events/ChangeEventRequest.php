@@ -16,21 +16,23 @@ use App\Support\Documents\DocumentText;
 use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventAccessInput;
 use App\Support\Events\EventInput;
+use App\Support\Events\EventSchedule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * The input of changing an event's facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-28, EVT-29): only
  * the facts sent change, and a change that sends none is refused. What its registrations open (EVT-34, EVT-39)
- * is one of them, sent whole in the one shape a course's is. Its times and its place change with
- * setEventMeetings alone. Which events of its run it changes is a choice beside the facts, and no fact.
+ * is one of them, sent whole in the one shape a course's is. Its start, its end, its areas and its place
+ * change here too, each where sent, the reason told to its registrants beside them. Which events of its run
+ * it changes is a choice beside the facts, and no fact.
  */
 #[MinimumFields(1)]
 #[Describes('Only the facts sent are changed.')]
 #[Describes('What a general event is called, one line. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
 #[Describes('What a general event is, whole. '.DocumentText::DESCRIPTION_MARKDOWN.' A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight; a retired one it names already may stay. A class is never sent them.', field: 'categoryIds')]
-#[Describes('The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own pricing levels and seats and reads its course\'s; an event made general starts from its course\'s name, text, categories, who can come, whether agreements are asked, copies of its pricing levels, length and seats where the call sends none.', field: 'courseId')]
+#[Describes('The course a class teaches; null for a general event. It changes only while the event is not published, or it is refused with courseFixed. An event given a course drops its own pricing levels and seats and reads its course\'s; an event made general starts from its course\'s name, text, categories, who can come, whether agreements are asked, copies of its pricing levels and seats where the call sends none.', field: 'courseId')]
 #[Describes('Whether it is a private use of an area. A published event is never made private: that is refused with privateNotPublished.', field: 'private')]
 #[Describes('A word for this one event, as plain text; null or empty takes it away.', field: 'note')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -68,7 +70,19 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
 #[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
-#[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, and with listingChoices, which are set on the first event of the run. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
+#[Describes('Its start. Left out, it stays. An event that holds attendance keeps its start and its end: another is refused with attendanceTaken.', field: 'startsAt')]
+#[Describes('Its end, after its start. Left out, it stays, or keeps the event\'s length after a start sent.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes(EventFields::AREAS_WORDS.' Left out, they stay, each part moved as far as the start moves.', field: 'areas')]
+#[Describes(EventFields::AREA_ID_WORDS, field: 'areas.*.areaId')]
+#[Describes(EventFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
+#[Describes(EventFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
+#[Describes('Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it stays.', field: 'place', checkedBeyondRules: true)]
+#[Describes('Which of the three.', field: 'place.type')]
+#[Describes('The link, for an online event, given to admins alone.', field: 'place.onlineLink')]
+#[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
+#[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
+#[Describes('Why it moved, as its registrants are told and as people will read it on the calendar. A published event given another start, end, area or place gives one.', field: 'reason')]
+#[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is, and each other event of the range the same start, end and areas moved by its own distance in days from this one, where the organization is, with the same place and reason; where this event\'s start moves to another day the run\'s recurrence starts again from it. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, and with listingChoices, which are set on the first event of the run. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
 #[Describes('Whether the event is posted there.', field: 'listingChoices.*.posted')]
 #[Describes(PricingLevelFields::WORDS.' A class is never sent them: its levels are its course\'s, and sending them is refused with setOnTheCourse. Left out, they are unchanged.', field: PricingLevelFields::FIELD)]
 #[Describes(PricingLevelFields::ID_WORDS, field: PricingLevelFields::FIELD.'.*.id')]
@@ -96,7 +110,7 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...EventFields::detailRules(), ...ListedItemFields::rules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
+        return [...EventFields::detailRules(), ...ListedItemFields::rules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), ...EventFields::timesRules(false), ...EventFields::placeRules(false), 'reason' => ['sometimes', 'string', 'min:1', 'max:'.EventFields::REASON_MAX], ...EventFields::doubleBookingRules(), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
     }
 
     /**
@@ -146,6 +160,22 @@ final class ChangeEventRequest extends ApiRequest
     public function access(): ?EventAccessInput
     {
         return EventAccessFields::input($this, true);
+    }
+
+    /**
+     * Its times, place and reason, each null where it was not sent.
+     */
+    public function schedule(): EventSchedule
+    {
+        return EventFields::schedule($this);
+    }
+
+    /**
+     * Whether a double booking is saved.
+     */
+    public function allowDoubleBooking(): bool
+    {
+        return EventFields::allowDoubleBooking($this);
     }
 
     /**

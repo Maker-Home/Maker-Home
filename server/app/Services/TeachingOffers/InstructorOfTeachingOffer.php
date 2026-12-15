@@ -86,7 +86,7 @@ final readonly class InstructorOfTeachingOffer implements NotificationReceivers
             }
             $first = $this->needs->firstStart($event);
             $values[self::CLASS_TITLE] = $this->rules->one($event)->title;
-            $values[self::START] = $first === null ? 'a time still to be set' : $this->days->local($first)->format(self::START_WORDS);
+            $values[self::START] = $this->days->local($first)->format(self::START_WORDS);
         } else {
             $values[self::REASON] = (string) $offer->end_reason;
         }

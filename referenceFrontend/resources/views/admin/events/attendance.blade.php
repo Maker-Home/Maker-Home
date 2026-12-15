@@ -3,8 +3,7 @@
     EVT-10): the event's title with the way back to its page, under it the line that says which roster
     type the class's instructors use where it is not the standard roster ($rosterLine, null for none),
     and the class's documents as one line, "Documents: {title}, {title}", each a link
-    (portal.documents.carried), its facts ($facts), the meetings as a choice
-    by date ($meetings, for an event of several), then the roster ($rows), each a row of the kit
+    (portal.documents.carried), its facts ($facts), then the roster ($rows), each a row of the kit
     (<x-feature::events.roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
     routes, and under it Submit attendance behind a box
     that counts what is about to be submitted ($submit), drawn disabled where the server says the admin
@@ -27,8 +26,7 @@
     always, empty where it shows nothing: the place of a check-in too early (#cardEarly), the line that
     attendance is submitted and the facts (#cardFacts), the code to sign (#cardCodes), the roster
     (#cardRoster) and Submit attendance (#cardSubmit); Submit's confirm redraws them all
-    (ShowAttendance::WHOLE), and a meeting chosen redraws them with the choice (#meetingChips), at the
-    meeting's own address. The code and the roster are drawn as they were when the page was loaded, and
+    (ShowAttendance::WHOLE). The code and the roster are drawn as they were when the page was loaded, and
     the browser's reload shows who has signed since. A refusal of a press is drawn beside it, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Submit's over its button; one that names no place
     of the page as a notice.
@@ -66,10 +64,6 @@
             </x-facts>
         @endif
     </div>
-
-    @if ($meetings !== [])
-        <x-chips id="meetingChips" data-mh-part class="mb-3" label="Meetings" :chips="$meetings" target="meetingChips {{ \App\Http\Controllers\Admin\Events\ShowAttendance::WHOLE }}" data-testid="meetingChoice" />
-    @endif
 
     <div id="cardCodes" data-mh-part>
         @if ($signing !== null)

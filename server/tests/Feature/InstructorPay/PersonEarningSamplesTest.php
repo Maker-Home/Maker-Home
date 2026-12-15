@@ -20,10 +20,10 @@ final class PersonEarningSamplesTest extends EarningsTestCase
     public function test_a_load_approves_the_first_line_of_the_sets_class_and_no_line_of_another(): void
     {
         [$other, [$otherTeacher]] = $this->taughtClass();
-        $this->arrange($other, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($other, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($other, $otherTeacher);
         [$event, [$first]] = $this->taughtClass(2);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($event, $first);
         $context = new SampleContext(SampleSize::whole(), new \DateTimeImmutable, new \DateTimeImmutable);
         $context->people = [$first];

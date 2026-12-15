@@ -45,7 +45,7 @@
                         @foreach ($events as $event)
                             <tr data-testid="periodEvent">
                                 <td><a href="{{ route('admin.events.show', ['eventId' => $event->id()]) }}">{{ $event->title() }}</a></td>
-                                <td><x-moment :at="$event->meeting->startsAt" /></td>
+                                <td><x-moment :at="$event->event->startsAt" /></td>
                                 <td><x-status :tone="EventWords::stateTone($event->event->state)">{{ EventWords::state($event->event->state) }}</x-status></td>
                             </tr>
                         @endforeach

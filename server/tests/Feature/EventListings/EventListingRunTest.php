@@ -123,7 +123,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->assertSame(1, $this->callsOf($publisher, 'post'), 'The run is posted once.');
         $this->assertSame(1, $this->callsOf($publisher, 'change'), 'Its dates are added once.');
         $this->assertSame(1, $this->stored(EventListing::class)->whereIn('event_id', [$event->id, ...array_map(static fn (Event $repeat): int => $repeat->id, $repeats)])->count());
-        $this->assertCount(53, $this->lastListing($publisher)->meetings, 'The listing names each date of the run.');
+        $this->assertCount(53, $this->lastListing($publisher)->dates, 'The listing names each date of the run.');
 
         $this->app->make(EventRepository::class)->cancel($repeats[10], 'The room is booked.');
         $this->announce(HookName::EventCanceled, $repeats[10]);
@@ -131,7 +131,7 @@ final class EventListingRunTest extends EventListingsTestCase
 
         $this->assertSame(2, $this->callsOf($publisher, 'change'), 'A canceled repeat changes the run\'s listing.');
         $this->assertSame(0, $this->callsOf($publisher, 'cancel'));
-        $this->assertCount(52, $this->lastListing($publisher)->meetings);
+        $this->assertCount(52, $this->lastListing($publisher)->dates);
     }
 
     public function test_a_job_run_twice_posts_once(): void

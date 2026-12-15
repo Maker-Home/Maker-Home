@@ -14,7 +14,7 @@ final readonly class EventAccessInputTools
      *
      * @param  string  $toolId  A tool's id.
      * @param  bool  $instructorFirst  Whether the tool opens only once an instructor has badged on to it or has checked the person in. False opens it on the registration alone.
-     * @param  int|null|Omitted  $unlockSeconds  How long the tool stays switched on for anyone, with nobody signed in, in seconds, from the opening of the window before each meeting; null or left out, it stays locked. At most the setting doorUnlockMaxSeconds; more is refused.
+     * @param  int|null|Omitted  $unlockSeconds  How long the tool stays switched on for anyone, with nobody signed in, in seconds, from the opening of the window before the event; null or left out, it stays locked. At most the setting doorUnlockMaxSeconds; more is refused.
      */
     public function __construct(
         public string $toolId,

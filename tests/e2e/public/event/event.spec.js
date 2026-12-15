@@ -147,12 +147,12 @@ test('an open night and a fair held elsewhere each say no sign-up is needed', as
     await expect(page.getByTestId('eventFacts')).toContainText('The parking lot');
 });
 
-test('a series says from its first day and names each meeting\'s day, and a canceled class says why', async ({ page, request }) => {
+test('a long class says when it is and how long it lasts, and a canceled class says why', async ({ page, request }) => {
     const events = await makeEvents(request);
 
-    await openPage(page, pathOf(events.series));
-    await expect(page.getByTestId('eventFacts')).toContainText('From ');
-    await expect(page.getByTestId('eventMeetings')).toContainText('Meets on ');
+    await openPage(page, pathOf(events.longClass));
+    await expect(page.getByTestId('eventFacts')).toContainText('When');
+    await expect(page.getByTestId('eventFacts')).toContainText('Length');
 
     await openPage(page, pathOf(events.canceled));
     await expect(page.getByTestId('eventPanelNotice')).toHaveText('Canceled: The instructor is unwell.');

@@ -92,7 +92,7 @@ final class ClassRequestPublishingTest extends ClassRequestsTestCase
             ->assertJsonPath('items.0.id', $id)->assertJsonPath('items.0.event.title', $course->name)->assertJsonPath('items.0.course.name', 'Renamed '.$course->name);
     }
 
-    public function test_a_private_class_a_draft_and_a_class_with_no_meeting_to_come_tell_nobody(): void
+    public function test_a_private_class_and_a_draft_tell_nobody(): void
     {
         $course = $this->course();
         [$person, $as] = $this->signedIn();

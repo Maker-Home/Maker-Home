@@ -7,7 +7,6 @@ namespace App\Services\Hardware;
 use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
-use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Http\Resources\Hardware\Hardware as HardwareResource;
 use App\Http\Resources\Hardware\HardwareCheckInWindow;
 use App\Http\Resources\Hardware\HardwareKeySummary;
@@ -21,7 +20,6 @@ use App\Http\Resources\Reference;
 use App\Models\Access\ToolSession;
 use App\Models\Areas\Area;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\Hooks\WebhookSubscription;
@@ -29,7 +27,6 @@ use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\ToolSessions;
 use App\Services\Events\EarlyStarts;
-use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\Hooks\HardwareSubscriptions;
@@ -52,8 +49,8 @@ use Psr\Clock\ClockInterface;
  *
  * The class a check-in tablet reaches now is worked out at each answer ({@see PointedEvents}), and costs
  * no statement for a page of pieces none of which is pointed at one. The tablet's own read of itself
- * ({@see self::own()}) is also given the class's meetings and when check-in opens and closes at the one on
- * now or next, which its screen checks people in by, a private class's included, since that class is the
+ * ({@see self::own()}) is also given the class's start and end and when check-in opens and closes, which its
+ * screen checks people in by, a private class's included, since that class is the
  * one its key reaches; no other answer is given them.
  *
  * The open tool session each piece's working key opened is read for every piece of an answer in one
@@ -96,8 +93,7 @@ final readonly class HardwareResources
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
      * @param  PointedEvents  $pointed  The event each check-in tablet reaches now.
      * @param  EventRules  $rules  The title of each event a tablet reaches.
-     * @param  EarlyStarts  $early  From when a check-in at a meeting is taken.
-     * @param  EventDays  $days  The day a meeting starts on where the organization is.
+     * @param  EarlyStarts  $early  From when a check-in at a class is taken.
      * @param  ToolSessions  $sessions  The open tool session each piece's working key opened.
      * @param  AccessDecision  $decision  Whether the door each piece stands at is kept unlocked by itself now.
      * @param  HardwareReleaseOrders  $orders  The release each piece's order names.
@@ -116,7 +112,6 @@ final readonly class HardwareResources
         private PointedEvents $pointed,
         private EventRules $rules,
         private EarlyStarts $early,
-        private EventDays $days,
         private ToolSessions $sessions,
         private AccessDecision $decision,
         private HardwareReleaseOrders $orders,
@@ -140,8 +135,7 @@ final readonly class HardwareResources
 
     /**
      * The answer for a piece as it reads itself with its own key: as {@see self::one()} gives it, and, while
-     * it reaches a class, with that class's meetings and when check-in opens and closes at the one on now or
-     * next; and with whether its door is kept unlocked as its state read worked it out, not asked again.
+     * it reaches a class, with that class's start and end and when check-in opens and closes; and with whether its door is kept unlocked as its state read worked it out, not asked again.
      *
      * @param  Hardware  $hardware  The piece the calling key stands for, saved.
      * @param  Caller  $caller  The piece's own key.
@@ -374,11 +368,8 @@ final readonly class HardwareResources
     }
 
     /**
-     * The answer for the class a tablet reaches: its id and title, and for the tablet's own read its
-     * meetings and when check-in opens and closes at the one on now or next. That one is the meeting whose
-     * check-in is open now, the latest of them where two are open at once; where none is open, the first
-     * whose end, and the time after it that access lasts, has not passed. Inside the window there always
-     * is one.
+     * The answer for the class a tablet reaches: its id and title, and for the tablet's own read its start
+     * and end and when check-in opens and closes.
      *
      * @param  Event  $event  The class it reaches now.
      * @param  string  $title  Its title as people read it.
@@ -389,27 +380,14 @@ final readonly class HardwareResources
         if (! $own) {
             return new HardwarePointedAt($event->publicId(), $title);
         }
-        $meetings = array_values(EventMeeting::query()->where('event_id', $event->id)->orderBy('starts_at')->orderBy('id')->get()->all());
-        $now = $this->days->now();
-        $window = null;
-        foreach ($meetings as $meeting) {
-            $closes = \DateTimeImmutable::createFromInterface($meeting->ends_at)->modify('+'.$event->access_ends_after_seconds.' seconds');
-            if ($closes <= $now) {
-                continue;
-            }
-            $opens = $this->early->takenFrom($meeting);
-            if ($opens > $now) {
-                $window ??= new HardwareCheckInWindow($meeting->publicId(), $opens, $closes);
-                break;
-            }
-            $window = new HardwareCheckInWindow($meeting->publicId(), $opens, $closes);
-        }
+        $closes = \DateTimeImmutable::createFromInterface($event->ends_at)->modify('+'.$event->access_ends_after_seconds.' seconds');
 
         return new HardwarePointedAt(
             $event->publicId(),
             $title,
-            array_map(fn (EventMeeting $meeting): CalendarMeeting => new CalendarMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $this->days->dayOf($meeting->starts_at)), $meetings),
-            $window,
+            $event->starts_at,
+            $event->ends_at,
+            new HardwareCheckInWindow($this->early->takenFrom($event), $closes),
         );
     }
 }

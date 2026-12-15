@@ -90,7 +90,7 @@ final class InstructorClassAuthorizationTest extends InstructorClassActsTestCase
         [$over, $overTeacher] = $this->taughtClass(1);
         [$canceled, $canceledTeacher] = $this->taughtClass(3);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
-        $this->travelTo($this->meetings($over)[0]->ends_at->addDays(4));
+        $this->travelTo($this->fresh($over)->ends_at->addDays(4));
 
         $this->assertRefusedForAll($over, $this->signedIn(person: $overTeacher)[1], 'over');
         $this->assertRefusedForAll($canceled, $this->signedIn(person: $canceledTeacher)[1], 'canceled');

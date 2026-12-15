@@ -6,9 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventChangeRequest;
-use App\ApiClient\EventChangeRequestMeeting;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
@@ -23,7 +21,6 @@ use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\TaskListWords;
-use App\Support\Events\MeetingChoice;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -38,8 +35,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * ({@see ApproveChangeRequest}), where Save would stand, with Approve anyway after a double booking, and
  * Decline in More, which opens its form ({@see ShowDeclineChangeRequest}), each drawn disabled for an admin
  * who may not make its call. Its one section holds the class by its title, linked to its page; who asked;
- * what is asked, a move as its meetings and its area as they stand and as asked, side by side, a cancel in
- * words; the reason; and the day. A request decided or withdrawn says how it stands, by whom and when, with
+ * what is asked, a move as its start and end and its areas as they stand and as asked, side by side, a
+ * cancel in words; the reason; and the day. A request decided or withdrawn says how it stands, by whom and when, with
  * the admin's words where it was declined, and offers nothing.
  *
  * Opened from the class's page, whose address its link carries as the list's ({@see EventChangeRequestList}),
@@ -140,9 +137,9 @@ final readonly class ShowChangeRequest
     }
 
     /**
-     * A move side by side: each meeting as it stands and as asked, then its areas, and the new ones asked
-     * with theirs (EVT-25). Each row is its heading, then a start and an end, or words; there are none for a
-     * cancel.
+     * A move side by side: the class's start and end as they stand and as asked, then its areas, each with
+     * the times of its part (EVT-25). Each row is its heading, then a start and an end, or words; there are
+     * none for a cancel.
      *
      * @param  CalendarEvent  $event  The class as it stands.
      * @param  EventChangeRequest  $asked  The request.
@@ -155,57 +152,10 @@ final readonly class ShowChangeRequest
         if ($move === null) {
             return [];
         }
-        $byId = [];
-        foreach ($move->meetings as $meeting) {
-            if ($meeting->meetingId !== null) {
-                $byId[$meeting->meetingId] = $meeting;
-            }
-        }
-        $rows = [];
-        $standing = [];
-        foreach (MeetingChoice::ordered($event->meetings) as $index => $meeting) {
-            $standing[] = $meeting->id;
-            $to = $byId[$meeting->id] ?? null;
-            $rows[] = [
-                'label' => 'Meeting '.($index + 1),
-                'now' => self::times($meeting),
-                'asked' => $to === null ? 'Removed' : self::asked($to),
-            ];
-            $rows[] = [
-                'label' => 'Its areas',
-                'now' => EventWords::meetingAreas($meeting, $zone),
-                'asked' => $to === null ? 'Removed' : EventWords::areas($to->areas, $zone),
-            ];
-        }
-        foreach ($move->meetings as $meeting) {
-            if ($meeting->meetingId === null || ! in_array($meeting->meetingId, $standing, true)) {
-                $rows[] = ['label' => 'New meeting', 'now' => null, 'asked' => self::asked($meeting)];
-                $rows[] = ['label' => 'Its areas', 'now' => null, 'asked' => EventWords::areas($meeting->areas, $zone)];
-            }
-        }
 
-        return $rows;
-    }
-
-    /**
-     * A meeting as it stands, as its start and its end.
-     *
-     * @param  CalendarMeeting  $meeting  The meeting.
-     * @return list<?\DateTimeImmutable>
-     */
-    private static function times(CalendarMeeting $meeting): array
-    {
-        return [$meeting->startsAt, $meeting->endsAt];
-    }
-
-    /**
-     * A meeting as asked, as its start and its end, where the request states one.
-     *
-     * @param  EventChangeRequestMeeting  $meeting  The meeting.
-     * @return list<?\DateTimeImmutable>
-     */
-    private static function asked(EventChangeRequestMeeting $meeting): array
-    {
-        return [$meeting->startsAt, $meeting->endsAt];
+        return [
+            ['label' => 'Date and time', 'now' => [$event->startsAt, $event->endsAt], 'asked' => [$move->startsAt, $move->endsAt]],
+            ['label' => 'Areas', 'now' => EventWords::areas($event->areas ?? [], $zone), 'asked' => EventWords::areas($move->areas, $zone)],
+        ];
     }
 }

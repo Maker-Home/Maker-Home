@@ -99,6 +99,6 @@ final readonly class RegistrationQuotes
             return null;
         }
 
-        return $this->events->isOver($this->events->meetingsOf([$event])[$event->id] ?? []) ? null : $event;
+        return $this->events->isOver($event) ? null : $event;
     }
 }

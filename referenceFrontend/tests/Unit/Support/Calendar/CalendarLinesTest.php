@@ -10,8 +10,6 @@ use App\Enums\CalendarTone;
 use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMark;
-use App\Support\Calendar\CalendarQuery;
-use App\Support\Calendar\CalendarSpan;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
@@ -45,16 +43,13 @@ final class CalendarLinesTest extends TestCase
     }
 
     /**
-     * The line for an answer, over the list's span from today.
+     * The line for an answer.
      *
      * @param  array<string, mixed>  $answer  The event as listEvents answers it.
      */
     private static function line(array $answer): CalendarEvent
     {
-        $line = CalendarLines::line(Answer::fromArray($answer), '/events/'.$answer['id'], new \DateTimeZone(self::ZONE), CalendarSpan::of(new CalendarQuery, self::today()));
-        self::assertNotNull($line);
-
-        return $line;
+        return CalendarLines::line(Answer::fromArray($answer), '/events/'.$answer['id'], new \DateTimeZone(self::ZONE));
     }
 
     /**
@@ -83,14 +78,14 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame('Details', $line->action);
         $this->assertFalse($line->actionLeads);
         $this->assertSame('/events/'.C::event('priced', '', self::at(1))['id'], $line->href);
-        $this->assertSame([self::at(1)->format('Y-m-d')], $line->days);
+        $this->assertSame(self::at(1)->format('Y-m-d'), $line->day());
         $this->assertSame(['Registration required'], self::marks($line));
     }
 
     public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
     {
-        $whole = C::event('members', 'Members night', self::at(2), meetings: 2, zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false];
+        $whole = C::event('members', 'Members night', self::at(2), zone: self::ZONE);
+        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false];
 
         $line = self::line($short);
 
@@ -99,13 +94,13 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame([null, null, null, CalendarSeats::NoSignUp], [$line->price, $line->otherPrice, $line->seatsWords, $line->seats]);
         $this->assertSame([CalendarLines::ACTION, false, false], [$line->action, $line->actionLeads, $line->mine]);
         $this->assertSame([[], [], []], [$line->asks, $line->lacks, $line->marks]);
-        $this->assertSame(array_map(static fn (array $meeting): string => $meeting['day'], $whole['meetings']), $line->days, 'It stands on the day of each meeting, for the month.');
+        $this->assertSame(self::at(2)->format('Y-m-d'), $line->day());
     }
 
     public function test_an_event_for_members_answered_short_and_canceled_is_marked_canceled(): void
     {
         $whole = C::event('members', 'Members night', self::at(2), zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'meetings' => $whole['meetings'], 'whole' => false,
+        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false,
             'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'The room is flooded.']];
 
         $this->assertSame(['Canceled'], self::marks(self::line($short)));
@@ -194,32 +189,6 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame('1 seat left', $one->seatsWords);
         $this->assertSame(['Full', CalendarSeats::Full], [$full->seatsWords, $full->seats]);
         $this->assertNull($noLimit->seatsWords, 'No words where there is no limit.');
-    }
-
-    public function test_a_class_of_several_meetings_on_one_weekday_says_the_count_and_the_weekday_and_otherwise_the_count(): void
-    {
-        $weekly = self::line(C::event('weekly', 'Weekly class', self::at(1), [], 4, self::ZONE));
-        $times = C::event('mixed', '', self::at(1), [], 3, self::ZONE)['meetings'];
-        $times[1]['startsAt'] = self::at(2)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT);
-        $times[1]['endsAt'] = self::at(2, 20)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT);
-        $times[1]['day'] = self::at(2)->format('Y-m-d');
-        $mixed = self::line(C::event('mixed', 'A general event', self::at(1), ['type' => 'generalEvent', 'course' => null, 'meetings' => $times]));
-
-        $this->assertSame('Class · 4 '.self::at(1)->format('l').'s', $weekly->type);
-        $this->assertSame(CalendarTone::Teaching, $weekly->typeTone);
-        $this->assertCount(4, $weekly->days);
-        $this->assertSame('3 meetings', $mixed->type);
-        $this->assertSame(CalendarTone::Plain, $mixed->typeTone);
-        $this->assertSame(['Sample category', 'Registration required'], self::marks($weekly));
-        $this->assertStringNotContainsString('Course', $weekly->type);
-    }
-
-    public function test_a_series_begun_before_the_span_stands_on_its_first_meeting_in_it(): void
-    {
-        $line = self::line(C::event('begun', 'A class', self::at(-7), [], 3, self::ZONE));
-
-        $this->assertSame(self::at(0)->format('Y-m-d'), $line->day());
-        $this->assertSame([self::at(-7)->format('Y-m-d'), self::at(0)->format('Y-m-d'), self::at(7)->format('Y-m-d')], $line->days);
     }
 
     public function test_two_more_categories_at_most_follow_the_first_then_a_move_and_a_canceling(): void

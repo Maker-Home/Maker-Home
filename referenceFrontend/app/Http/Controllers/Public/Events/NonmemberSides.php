@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Money;
 use App\ApiClient\PricingQuoteLine;
 use App\ApiClient\Purchase;
@@ -112,7 +111,7 @@ final readonly class NonmemberSides
     public function of(Request $request, CalendarEvent $event, FormFaults $faults, bool $walkIn = false, ?Money $walkInAmount = null): NonmemberSide
     {
         $paid = $walkIn && $walkInAmount !== null ? $walkInAmount->amount > 0 : self::paid($event);
-        $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event), $paid);
+        $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, $event->startsAt, $paid);
         $codeRefusal = $faults->refusalFor(NonmemberSide::CODE_FORM);
         $donationRefusal = $faults->refusalFor(NonmemberSide::DONATION_FORM);
         $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM) ?? $faults->refusalFor(NonmemberSide::WAITLIST_FORM);
@@ -398,17 +397,5 @@ final readonly class NonmemberSides
         }
 
         return false;
-    }
-
-    /**
-     * When its first meeting starts; null where it has none.
-     *
-     * @param  CalendarEvent  $event  The event.
-     */
-    private static function firstStart(CalendarEvent $event): ?\DateTimeImmutable
-    {
-        $starts = array_map(static fn (CalendarMeeting $meeting): \DateTimeImmutable => $meeting->startsAt, $event->meetings);
-
-        return $starts === [] ? null : min($starts);
     }
 }

@@ -81,11 +81,11 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * A published event with one meeting, as listEvents answers it.
+     * A published event, as listEvents answers it.
      *
      * @param  string  $id  Its id.
      * @param  string  $title  Its title.
-     * @param  string  $starts  When it meets, from now.
+     * @param  string  $starts  When it starts, from now.
      * @param  int  $registered  How many are registered.
      * @param  bool  $instructor  Whether it has an instructor on record.
      * @param  string  $state  Its state.
@@ -98,7 +98,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         return self::managed(['state' => $state, 'publishedAt' => self::at('-2 days')], [
             'id' => $id,
             'title' => $title,
-            'meetings' => [['id' => 'Meeting'.substr($id, -15), 'etag' => '"r032edfddce667496e570a960e310d245"', 'startsAt' => $at, 'endsAt' => self::at($starts.' +2 hours'), 'day' => substr($at, 0, 10)]],
+            'startsAt' => $at, 'endsAt' => self::at($starts.' +2 hours'), 'startsOn' => substr($at, 0, 10),
             'registeredCount' => $registered,
             'instructors' => $instructor ? [['id' => A::id('teacher'), 'etag' => '"rbd126cc1e2af6d855089a60494b2783d"', 'name' => 'Sample Instructor', 'photoUrl' => null]] : [],
         ]);
@@ -507,13 +507,13 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
-        $this->api->respond('POST', self::CLOSURES, 422, A::refusal('unknownReference', 'One of the events cannot be closed.', ['events.1.eventId' => 'That event has no meeting in the period.']));
+        $this->api->respond('POST', self::CLOSURES, 422, A::refusal('unknownReference', 'One of the events cannot be closed.', ['events.1.eventId' => 'That event is not in the period.']));
         $this->api->respond('GET', self::EVENTS.'/'.self::SECOND, 200, self::event(self::SECOND, 'Sample event two', '+3 days', 5, true));
 
         $page = $this->post('/admin/closures', [...self::chosen(), IdempotencyKeys::FIELD => self::KEY]);
 
         self::assertAdminPage($page, 422);
-        $page->assertSee('data-testid="closureEvents"', false)->assertSee('One of the events cannot be closed.')->assertSee('Sample event two: That event has no meeting in the period.');
+        $page->assertSee('data-testid="closureEvents"', false)->assertSee('One of the events cannot be closed.')->assertSee('Sample event two: That event is not in the period.');
         $this->assertMatchesRegularExpression('#name="choices\['.self::THIRD.'\]" value="cancel" checked#', (string) $page->getContent());
     }
 

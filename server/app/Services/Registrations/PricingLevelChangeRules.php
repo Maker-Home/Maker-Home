@@ -45,9 +45,9 @@ use App\Support\Registrations\PricingLevelChangeRule;
 final readonly class PricingLevelChangeRules
 {
     /**
-     * @param  EventRepository  $events  An event's rules and meetings.
+     * @param  EventRepository  $events  An event's rules.
      * @param  RegistrationReader  $reader  A registration's lines.
-     * @param  RegistrationTermsReader  $terms  When an event's first meeting starts.
+     * @param  RegistrationTermsReader  $terms  When an event starts.
      * @param  RegistrationChecks  $checks  Whether a person is priced as a member, and what a seat is billed.
      * @param  SeatsTaken  $seats  The seats of each level taken, held ones among them.
      * @param  PriceQuotes  $quotes  Prices the new level.
@@ -68,13 +68,13 @@ final readonly class PricingLevelChangeRules
     ) {}
 
     /**
-     * The rule for some registrations at once, as their answers give it: each one's event, rules and first
-     * meeting read together.
+     * The rule for some registrations at once, as their answers give it: each one's event, rules and start
+     * read together.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @param  array<int, Event>  $events  Their events, by row key.
      * @param  array<int, EventRuleSet>  $sets  Their events' rules, by the events' row keys.
-     * @param  array<int, ?\DateTimeImmutable>  $startsAt  When each registration's event first starts, by the registration's row key.
+     * @param  array<int, \DateTimeImmutable>  $startsAt  When each registration's event starts, by the registration's row key.
      * @param  \Closure(Registration): bool  $byStaff  Whether the caller changes it as an admin or an instructor.
      * @return array<int, PricingLevelChangeRule> By the registrations' row keys.
      */
@@ -84,7 +84,7 @@ final readonly class PricingLevelChangeRules
         $rules = [];
         foreach ($registrations as $registration) {
             $event = $events[$registration->event_id] ?? throw new \LogicException('A registration names its event.');
-            $rules[$registration->id] = $this->decide($registration, $event, $sets[$event->id] ?? throw new \LogicException('An event has its rules.'), $startsAt[$registration->id] ?? null, $byStaff($registration), $now);
+            $rules[$registration->id] = $this->decide($registration, $event, $sets[$event->id] ?? throw new \LogicException('An event has its rules.'), $startsAt[$registration->id] ?? throw new \LogicException('A registration has its event\'s start.'), $byStaff($registration), $now);
         }
 
         return $rules;
@@ -154,14 +154,14 @@ final readonly class PricingLevelChangeRules
      * @param  Registration  $registration  The registration.
      * @param  Event  $event  Its event.
      * @param  EventRuleSet  $rules  Its event's rules.
-     * @param  ?\DateTimeImmutable  $startsAt  When its event's first meeting starts; null for none yet.
+     * @param  \DateTimeImmutable  $startsAt  When its event starts.
      * @param  bool  $byStaff  Whether it is changed as an admin or an instructor.
      * @param  \DateTimeImmutable  $now  The moment now.
      */
-    public function decide(Registration $registration, Event $event, EventRuleSet $rules, ?\DateTimeImmutable $startsAt, bool $byStaff, \DateTimeImmutable $now): PricingLevelChangeRule
+    public function decide(Registration $registration, Event $event, EventRuleSet $rules, \DateTimeImmutable $startsAt, bool $byStaff, \DateTimeImmutable $now): PricingLevelChangeRule
     {
         $hours = $rules->pricingLevelChangeHoursBefore;
-        $until = $byStaff || $hours === null || $startsAt === null ? null : $startsAt->modify("-{$hours} hours");
+        $until = $byStaff || $hours === null ? null : $startsAt->modify("-{$hours} hours");
         $what = $event->course_id === null ? 'event' : 'class';
         $refusal = match (true) {
             $registration->canceled_at !== null => new Refusal(RefusalCode::RegistrationNotValid, 'This registration was canceled, so its option can\'t be changed.', 'A canceled registration keeps its pricing level.'),
@@ -170,7 +170,7 @@ final readonly class PricingLevelChangeRules
             $byStaff && $event->attendance_submitted_at !== null => new Refusal(RefusalCode::AttendanceSubmitted, 'You can\'t change this after attendance is submitted.', 'The event\'s attendance is submitted, after which no pricing level changes.'),
             $byStaff => null,
             $hours === null => new Refusal(RefusalCode::PricingLevelChangeNotAllowed, "This {$what} doesn't allow changes.", 'The event lets no person change the pricing level of their own registration.'),
-            $until !== null && $now >= $until => new Refusal(RefusalCode::PricingLevelChangeClosed, 'You can\'t change this after '.$this->days->local($until)->format('l, F j \a\t g:i a').'.', "A person changes the pricing level until {$hours} hours before the first meeting."),
+            $until !== null && $now >= $until => new Refusal(RefusalCode::PricingLevelChangeClosed, 'You can\'t change this after '.$this->days->local($until)->format('l, F j \a\t g:i a').'.', "A person changes the pricing level until {$hours} hours before the event starts."),
             default => null,
         };
 
@@ -178,14 +178,14 @@ final readonly class PricingLevelChangeRules
     }
 
     /**
-     * When a registration's event's first meeting starts; null for an event with no meeting yet.
+     * When a registration's event starts.
      *
      * @param  Registration  $registration  The registration.
      * @param  Event  $event  Its event.
      */
-    public function startOf(Registration $registration, Event $event): ?\DateTimeImmutable
+    public function startOf(Registration $registration, Event $event): \DateTimeImmutable
     {
-        return $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->startsAt;
+        return $this->terms->of([$registration], [$event->id => $event])[$registration->id]->startsAt;
     }
 
     /**

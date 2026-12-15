@@ -15,13 +15,13 @@ final readonly class RegistrationAttendance
     /**
      * @param  ?Attendance  $attendance  Attended, a no-show, or null while nothing is known.
      * @param  ?\DateTimeImmutable  $checkedInAt  When it was last checked in; null for never.
-     * @param  list<int>  $noShowMeetingKeys  The meetings it is marked a no-show at, by row key.
+     * @param  bool  $noShow  Whether it is marked a no-show.
      * @param  bool  $submitted  Whether its event's attendance is submitted.
      */
     public function __construct(
         public ?Attendance $attendance,
         public ?\DateTimeImmutable $checkedInAt,
-        public array $noShowMeetingKeys,
+        public bool $noShow,
         public bool $submitted,
     ) {}
 }

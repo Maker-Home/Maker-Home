@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/events/{eventId}/attendance/meetings/{meetingId}/registrations/{eventRegistrationId}/messages`:
+ * `POST /admin/events/{eventId}/attendance/registrations/{eventRegistrationId}/messages`:
  * Send, from the messages about a registration on the admin's side ({@see ShowAttendanceMessages})
  * (`sendRegistrationMessage`, docs/design.md EVT-46): an admin's message, which tells the person's side and the
  * instructors. It sends it as typed, with the key the form carries, so a second press sends once (API-4).
@@ -46,12 +46,11 @@ final readonly class SendAttendanceMessage
      *
      * @param  Request  $request  The form's request.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        $thread = $this->urls->route('admin.events.attendance.messages', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+        $thread = $this->urls->route('admin.events.attendance.messages', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]);
         $sent = $this->api->sendRegistrationMessage($eventRegistrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendRegistrationMessage', self::FORM, $thread);

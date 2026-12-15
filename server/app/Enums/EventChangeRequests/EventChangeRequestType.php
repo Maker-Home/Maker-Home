@@ -10,7 +10,7 @@ namespace App\Enums\EventChangeRequests;
  */
 enum EventChangeRequestType: string
 {
-    /** Move it: new meetings, another area, or both. */
+    /** Move it: another time, other areas, or both. */
     case Move = 'move';
 
     /** Cancel it. */

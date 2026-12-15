@@ -10,11 +10,11 @@ namespace App\Enums\Events;
  */
 enum Attendance: string
 {
-    /** Checked in at a meeting of the class. */
+    /** Checked in at the class. */
     case Attended = 'attended';
 
     /**
-     * Checked in at no meeting, once attendance is submitted, and not canceled before the cancellation
+     * Not checked in, once attendance is submitted, and not canceled before the cancellation
      * deadline.
      */
     case NoShow = 'noShow';

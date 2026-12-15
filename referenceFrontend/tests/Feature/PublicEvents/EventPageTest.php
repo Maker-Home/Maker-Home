@@ -112,19 +112,18 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('member price', $panel);
     }
 
-    public function test_a_class_in_two_areas_keeps_the_first_as_its_place_and_says_each_meetings_areas_on_a_line(): void
+    public function test_a_class_in_two_areas_keeps_the_first_as_its_place_and_says_its_areas_on_a_line(): void
     {
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $area = static fn (string $word, string $name, ?CarbonImmutable $from = null, ?CarbonImmutable $until = null): array => [
             'area' => ['id' => A::id($word), 'etag' => '"r2333a69a7152af103834a4e005f9a5a5"', 'name' => $name], 'startsAt' => $from?->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $until?->format('Y-m-d\TH:i:s\Z'),
         ];
-        $this->scriptEvent(['meetings' => [[...self::meeting($starts, $starts->addHours(3)), 'areas' => [$area('area', 'Area one', $starts, $starts->addHour()), $area('shop', 'Wood shop', $starts->addHour(), $starts->addHours(3))]]]]);
+        $this->scriptEvent([...self::times($starts, $starts->addHours(3)), 'areas' => [$area('area', 'Area one', $starts, $starts->addHour()), $area('shop', 'Wood shop', $starts->addHour(), $starts->addHours(3))]]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
-        $this->assertStringContainsString('<ul class="list-unstyled mh-event-page__line" data-testid="eventMeetingAreas">', $panel);
-        $this->assertStringContainsString('<li>Area one 2:00–3:00 pm, then Wood shop 3:00–5:00 pm</li>', $panel);
+        $this->assertStringContainsString('<p class="mh-event-page__line" data-testid="eventAreas">Area one 2:00–3:00 pm, then Wood shop 3:00–5:00 pm</p>', $panel);
     }
 
     public function test_an_event_nobody_registers_for_says_just_come_in_place_of_the_sides(): void
@@ -171,26 +170,6 @@ final class EventPageTest extends PortalTestCase
 
         $this->assertMatchesRegularExpression('#Location</dt>\s*<dd class="mh-fact__value">\s*<span class="mh-fact__line">Online</span>#', $details);
         $this->assertStringNotContainsString('Seats', $details);
-    }
-
-    public function test_a_series_says_its_type_and_count_from_its_first_day_and_each_meetings_day_in_the_organizations_time(): void
-    {
-        $zone = new \DateTimeZone('America/New_York');
-        $this->api->respond('GET', '/api/v1/organization', 200, A::organization($zone->getName()));
-        $first = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(3, 30);
-        $meetings = array_map(static fn (int $week): array => self::meeting($first->addWeeks($week), $first->addWeeks($week)->addMinutes(150)), [0, 1, 2]);
-        $this->scriptEvent(['meetings' => $meetings]);
-
-        $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
-
-        $local = $first->setTimezone($zone);
-        $days = array_map(static fn (int $week): string => $local->addWeeks($week)->format('D j F'), [0, 1, 2]);
-        $this->assertStringContainsString('badge bg-primary-lt">Class · 3 '.$local->format('l').'s</span>', $panel);
-        $this->assertStringContainsString('badge bg-secondary-lt">Sample category</span>', $panel, 'Its category follows the first mark.');
-        $this->assertStringContainsString('<span class="mh-fact__line">From '.$days[0].'</span>', $panel);
-        $this->assertStringContainsString('<span class="mh-fact__line">'.$local->format('g:i a').' to '.$local->addMinutes(150)->format('g:i a').'</span>', $panel);
-        $this->assertStringContainsString('<p class="mh-event-page__line" data-testid="eventMeetings">Meets on '.$days[0].', '.$days[1].' and '.$days[2].'.</p>', $panel);
-        $this->assertNotSame($first->format('D j F'), $days[0], 'The evening\'s day where the organization is, which is already the next day in UTC.');
     }
 
     public function test_few_seats_left_are_drawn_amber(): void
@@ -483,7 +462,7 @@ final class EventPageTest extends PortalTestCase
             'categories' => [['id' => A::id('category'), 'etag' => '"r18bdf7b2ac4692446d3460d7555b362b"', 'name' => 'Sample category']],
             'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"r2333a69a7152af103834a4e005f9a5a5"', 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => [self::meeting($starts, $starts->addHours(3))],
+            ...self::times($starts, $starts->addHours(3)),
             'registration' => 'here',
             'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(4000), null),
@@ -502,7 +481,7 @@ final class EventPageTest extends PortalTestCase
 
     /**
      * Script readEvent to answer an event for members in its short form, as the server answers a caller
-     * outside its audience: its id, title, who can come and meeting, its canceling where one is given, and
+     * outside its audience: its id, title, who can come and times, its canceling where one is given, and
      * the words that say who it is for.
      *
      * @param  ?array{canceledAt: string, reason: string}  $cancellation  Its canceling; null for none.
@@ -516,7 +495,7 @@ final class EventPageTest extends PortalTestCase
             'etag' => '"r2f18bab9c605557394ba5a31c6f580e0"',
             'title' => 'Members night',
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'meetings' => [self::meeting($starts, $starts->addMinutes(150))],
+            ...self::times($starts, $starts->addMinutes(150)),
             'whole' => false,
             ...($cancellation === null ? [] : ['cancellation' => $cancellation]),
             'forWhom' => 'This is for members.',
@@ -548,15 +527,15 @@ final class EventPageTest extends PortalTestCase
     }
 
     /**
-     * A meeting as the API answers it.
+     * An event's times as the API answers them.
      *
      * @param  CarbonImmutable  $starts  Its start, in UTC.
      * @param  CarbonImmutable  $ends  Its end, in UTC.
-     * @return array<string, string>
+     * @return array{startsAt: string, endsAt: string, startsOn: string}
      */
-    private static function meeting(CarbonImmutable $starts, CarbonImmutable $ends): array
+    private static function times(CarbonImmutable $starts, CarbonImmutable $ends): array
     {
-        return ['id' => A::id('meeting'.$starts->format('U')), 'etag' => '"r4f395730fb2463767ab4a4a7cf79d8a4"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $ends->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')];
+        return ['startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $ends->format('Y-m-d\TH:i:s\Z'), 'startsOn' => $starts->format('Y-m-d')];
     }
 
     /**

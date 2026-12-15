@@ -44,7 +44,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
     /**
      * @param  PublicId  $id  The registration's id.
      * @param  Reference  $event  The event.
-     * @param  ?\DateTimeInterface  $eventStartsAt  When its event's first meeting starts, the moment until which it may be canceled; null for an event with no meeting yet.
+     * @param  \DateTimeInterface  $eventStartsAt  When its event starts, the moment until which it may be canceled.
      * @param  ?Reference  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
      * @param  ?Reference  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
      * @param  ?Reference  $registeredByIntegrationKey  The integration key that registered them, where a key did; null where a person did.
@@ -59,18 +59,18 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, which freed its seat; null while it stands.
      * @param  ?string  $cancelReason  Why it was canceled, in plain words; null while it stands.
      * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not
-     *                           canceled and its first meeting has not started.
-     * @param  ?\DateTimeInterface  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
-     * @param  ?\DateTimeInterface  $fullRefundUntil  Until when a cancel of it gives back everything: its event's deadline, or the start where the event moved after its seat was taken (EVT-8); null for one canceled, or an event with no meeting yet.
+     *                           canceled and its event has not started.
+     * @param  \DateTimeInterface  $mayCancelUntil  When its event starts, after which only an admin cancels it.
+     * @param  ?\DateTimeInterface  $fullRefundUntil  Until when a cancel of it gives back everything: its event's deadline, or the start where the event moved after its seat was taken (EVT-8); null for one canceled.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
      * @param  ?\DateTimeInterface  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
-     * @param  ?\DateTimeInterface  $checkedInAt  When they were last checked in at a meeting; null for never.
-     * @param  ?Attendance  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
+     * @param  ?\DateTimeInterface  $checkedInAt  When they were checked in; null for never.
+     * @param  ?Attendance  $attendance  Attended once checked in; a no-show once attendance is submitted, where not checked in and not canceled before the cancellation deadline; null otherwise.
      * @param  ?\DateTimeInterface  $completedAt  When they were marked completed, once the class's attendance is submitted; null before that, and for one not marked.
      * @param  ?\DateTimeInterface  $notCompletedAt  When they were marked Did not complete, once the class's attendance is submitted: they came and did not finish, and are granted nothing (EVT-10); null before that, and for one not so marked.
      * @param  ?string  $completionNote  Why they did not complete it, and what is left to do, in the instructor's words, once it is marked; null for one not so marked. Given to a caller who sees who is registered for the event, and never to its person.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
-     * @param  list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is, and for a caller who reaches it only as the person who registered it.
+     * @param  list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, the earliest class first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is, and for a caller who reaches it only as the person who registered it.
      * @param  ?RegistrationNoShow  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  ?NoShowExcuse  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  ?Money  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
@@ -82,12 +82,12 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
      * @param  ?list<EventLink>  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
      * @param  ?Reference  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the event offers several.
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its event sets, where the event offers several levels and sets one; an admin who manages events, and an instructor of the class, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
-     * @param  ?\DateTimeInterface  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its first meeting; null where no person may, or the event has no meeting yet.
+     * @param  ?\DateTimeInterface  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its start; null where no person may.
      */
     public function __construct(
         #[AlwaysPresent] public PublicId $id,
         #[AlwaysPresent] #[References('event')] public Reference $event,
-        #[AlwaysPresent] public ?\DateTimeInterface $eventStartsAt,
+        #[AlwaysPresent] public \DateTimeInterface $eventStartsAt,
         #[AlwaysPresent] #[References('person')] public ?Reference $person,
         #[References('person')] public ?Reference $registeredBy,
         #[References('integrationKey')] public ?Reference $registeredByIntegrationKey,
@@ -102,7 +102,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
         #[AlwaysPresent] public ?string $cancelReason,
         #[AlwaysPresent] #[Derived] public bool $mayCancel,
-        #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $mayCancelUntil,
+        #[AlwaysPresent] #[Derived] public \DateTimeInterface $mayCancelUntil,
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $fullRefundUntil,
         #[AlwaysPresent] public int $guestCount,
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $passIssuedAt,
@@ -129,11 +129,11 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         #[ReadAlone] #[Derived] public ?array $pricingLevelChanges = null,
         /** @var ?list<string> The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them. */
         public ?array $itemIds = null,
-        /** @var ?\DateTimeInterface The moment from which a cancel of it gives back nothing of its materials fee, and the seat less the cancellation fee (EVT-7): the full-refund deadline, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, it has no meeting yet, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept. */
+        /** @var ?\DateTimeInterface The moment from which a cancel of it gives back nothing of its materials fee, and the seat less the cancellation fee (EVT-7): the full-refund deadline, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept. */
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $materialsFeeKeptFrom = null,
-        /** @var bool Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after its last meeting ends, has not passed. False for a general event, which has no instructor. */
+        /** @var bool Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after it ends, has not passed. False for a general event, which has no instructor. */
         #[AlwaysPresent] #[Derived] public bool $mayMessage = false,
-        /** @var ?\DateTimeInterface When its class's time for messages ends, after which nobody writes about it; null for a general event, and for a class with no meeting yet. */
+        /** @var ?\DateTimeInterface When its class's time for messages ends, after which nobody writes about it; null for a general event. */
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $mayMessageUntil = null,
         /** @var int How many messages there are about it, between its person's side and its class's instructors (EVT-46); 0 for none. */
         #[AlwaysPresent] #[Derived] public int $messageCount = 0,

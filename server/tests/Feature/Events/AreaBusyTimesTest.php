@@ -8,21 +8,20 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Memberships\Membership;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\EventFixture;
 
 /**
- * The times areas are taken by private uses (docs/design.md EVT-25, EVT-26): each area a meeting of a
- * private event names is answered as that area and the times of its part, or of the meeting, alone, the same to every caller, and nothing
+ * The times areas are taken by private uses (docs/design.md EVT-25, EVT-26): each area a private event
+ * books is answered as that area and the times of its part, or of the event, alone, the same to every caller, and nothing
  * else of the event reaches any of them; a canceled private event, a published event, a draft, and a
  * private event online or elsewhere give none; the span is of the organization's days and is held to
  * 92 days; the cursor walks the list once; a retired area's private use is answered; and the calendar and
@@ -30,13 +29,14 @@ use Database\Fixtures\EventFixture;
  */
 final class AreaBusyTimesTest extends EventsTestCase
 {
-    public function test_each_meeting_is_its_area_and_times_alone_the_same_to_every_caller_and_nothing_else_of_the_event_reaches_one(): void
+    public function test_each_private_use_is_its_area_and_times_alone_the_same_to_every_caller_and_nothing_else_of_the_event_reaches_one(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category('Hidden category');
         $course = $this->ground->membersCourse($this->money(0));
         $host = $this->people->person(name: 'Pat Example');
-        $private = $this->events->event('Secret birthday party', [$category], EventFixture::area($area), $this->at(3), ['private' => true, 'registration' => EventRegistration::None, 'description' => 'Cake on the long bench.'], minutes: 180, meetings: 2, publish: false, instructors: [$host]);
+        $private = $this->events->event('Secret birthday party', [$category], EventFixture::area($area), $this->at(3), ['private' => true, 'registration' => EventRegistration::None, 'description' => 'Cake on the long bench.'], minutes: 180, publish: false, instructors: [$host]);
+        $later = $this->events->event('Secret workshop', [$category], EventFixture::area($area), $this->at(10), ['private' => true, 'registration' => EventRegistration::None], minutes: 180, publish: false);
         $class = $this->events->event('A class', [$category], EventFixture::area($area), $this->at(4, 9), ['courseId' => $course->id, 'private' => true], publish: false, instructors: [$host]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
         [, $token] = $this->signedInWithPersonalToken();
@@ -54,11 +54,10 @@ final class AreaBusyTimesTest extends EventsTestCase
         $answer = ['items' => json_decode($bodies[0], true)];
         $this->assertIsArray($answer['items']);
         $mine = $this->inArea($answer['items'], $area->id);
-        $meetings = $this->meetingsOf($private);
         $this->assertSame([
-            [$area->id, $area->name, self::iso($meetings[0]->starts_at), self::iso($meetings[0]->ends_at)],
-            [$area->id, $area->name, self::iso($this->meetingsOf($class)[0]->starts_at), self::iso($this->meetingsOf($class)[0]->ends_at)],
-            [$area->id, $area->name, self::iso($meetings[1]->starts_at), self::iso($meetings[1]->ends_at)],
+            [$area->id, $area->name, self::iso($private->starts_at), self::iso($private->ends_at)],
+            [$area->id, $area->name, self::iso($class->starts_at), self::iso($class->ends_at)],
+            [$area->id, $area->name, self::iso($later->starts_at), self::iso($later->ends_at)],
         ], array_map(static fn (array $item): array => [$item['area']['id'], $item['area']['name'], $item['startsAt'], $item['endsAt']], $mine));
         $days = $this->app->make(EventDays::class);
         foreach ($answer['items'] as $item) {
@@ -67,30 +66,27 @@ final class AreaBusyTimesTest extends EventsTestCase
             $this->assertSame($days->dayOf(new \DateTimeImmutable($item['startsAt'])), $item['day']);
         }
         $body = (string) $bodies[0];
-        $secrets = ['Secret birthday party', 'Cake on the long bench.', $private->public_id, $class->public_id, $category->name, $category->id, $course->name, $course->id, 'Pat Example', $host->public_id];
-        foreach ([...$meetings, ...$this->meetingsOf($class)] as $meeting) {
-            $secrets[] = $meeting->public_id;
-        }
+        $secrets = ['Secret birthday party', 'Secret workshop', 'Cake on the long bench.', $private->public_id, $class->public_id, $later->public_id, $category->name, $category->id, $course->name, $course->id, 'Pat Example', $host->public_id];
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsString($secret, $body);
         }
         $this->assertSame([], $this->eventHooks(), 'A private event announces nothing.');
     }
 
-    public function test_each_area_a_meeting_names_is_its_own_block_for_its_part(): void
+    public function test_each_area_an_event_books_is_its_own_block_for_its_part(): void
     {
         $classroom = $this->ground->area('Classroom');
         $shop = $this->ground->area('Wood shop');
         $start = $this->at(3);
-        $made = $this->app->make(EventRepository::class)->create(new EventInput(['title', 'categoryIds', 'private', 'registration'], title: 'Private use', categoryIds: [$this->ground->category()->id], private: true, registration: EventRegistration::None), null, new EventPlaceInput(EventPlaceType::Area), [
-            new MeetingInput(null, $start, $start->modify('+3 hours'), [new MeetingAreaInput($classroom->id, $start, $start->modify('+1 hour')), new MeetingAreaInput($shop->id)]),
-        ]);
+        $made = $this->app->make(EventRepository::class)->create(new EventInput(['title', 'categoryIds', 'private', 'registration'], title: 'Private use', categoryIds: [$this->ground->category()->id], private: true, registration: EventRegistration::None), null, new EventPlaceInput(EventPlaceType::Area),
+            new EventTimesInput($start, $start->modify('+3 hours'), [new BookedAreaInput($classroom->id, $start, $start->modify('+1 hour')), new BookedAreaInput($shop->id)]),
+        );
         $this->assertInstanceOf(Event::class, $made);
 
         $items = (array) $this->callOperation('GET', $this->busySpan(2, 4).'&limit=200')->assertStatus(200)->json('items');
 
         $this->assertSame([[$classroom->id, self::iso($start), self::iso($start->modify('+1 hour'))]], array_map(static fn (array $item): array => [$item['area']['id'], $item['startsAt'], $item['endsAt']], $this->inArea($items, $classroom->id)), 'The classroom for its part.');
-        $this->assertSame([[$shop->id, self::iso($start), self::iso($start->modify('+3 hours'))]], array_map(static fn (array $item): array => [$item['area']['id'], $item['startsAt'], $item['endsAt']], $this->inArea($items, $shop->id)), 'The shop for the whole meeting.');
+        $this->assertSame([[$shop->id, self::iso($start), self::iso($start->modify('+3 hours'))]], array_map(static fn (array $item): array => [$item['area']['id'], $item['startsAt'], $item['endsAt']], $this->inArea($items, $shop->id)), 'The shop for the whole event.');
     }
 
     public function test_a_canceled_private_event_a_published_event_a_draft_and_private_events_online_and_elsewhere_give_none(): void
@@ -118,9 +114,7 @@ final class AreaBusyTimesTest extends EventsTestCase
 
         $items = $this->busyIn($area->id, 2, 4);
 
-        $this->assertSame([self::iso($this->meetingsOf($inside)[0]->starts_at)], array_map(static fn (array $item): string => $item['startsAt'], $items));
-        $this->assertNotSame([], $this->meetingsOf($before));
-        $this->assertNotSame([], $this->meetingsOf($after));
+        $this->assertSame([self::iso($inside->starts_at)], array_map(static fn (array $item): string => $item['startsAt'], $items), 'Neither the one before nor the one after: '.$before->public_id.', '.$after->public_id.'.');
         $today = CarbonImmutable::now()->utc();
         $this->callOperation('GET', '/api/v1/areaBusyTimes?from='.$today->format('Y-m-d').'&until='.$today->addDays(93)->format('Y-m-d'))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['until']]]);
     }
@@ -128,7 +122,11 @@ final class AreaBusyTimesTest extends EventsTestCase
     public function test_the_cursor_walks_each_item_once(): void
     {
         $area = $this->ground->area();
-        $private = $this->events->event('Private booking', [$this->ground->category()], EventFixture::area($area), $this->at(3), ['private' => true, 'registration' => EventRegistration::None], meetings: 2, publish: false);
+        $category = $this->ground->category();
+        $private = [
+            $this->events->event('Private booking', [$category], EventFixture::area($area), $this->at(3), ['private' => true, 'registration' => EventRegistration::None], publish: false),
+            $this->events->event('Private booking again', [$category], EventFixture::area($area), $this->at(10), ['private' => true, 'registration' => EventRegistration::None], publish: false),
+        ];
 
         $walked = [];
         $pages = 0;
@@ -142,7 +140,7 @@ final class AreaBusyTimesTest extends EventsTestCase
         } while (is_string($cursor));
 
         $this->assertGreaterThanOrEqual(2, $pages);
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => self::iso($meeting->starts_at), $this->meetingsOf($private)), array_map(static fn (array $item): string => $item['startsAt'], $walked));
+        $this->assertSame(array_map(static fn (Event $one): string => self::iso($one->starts_at), $private), array_map(static fn (array $item): string => $item['startsAt'], $walked));
     }
 
     public function test_a_retired_areas_private_use_is_answered(): void
@@ -217,17 +215,6 @@ final class AreaBusyTimesTest extends EventsTestCase
         }
 
         return $kept;
-    }
-
-    /**
-     * An event's meetings, by their start.
-     *
-     * @param  Event  $event  The event.
-     * @return list<EventMeeting>
-     */
-    private function meetingsOf(Event $event): array
-    {
-        return array_values($this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->get()->all());
     }
 
     /**

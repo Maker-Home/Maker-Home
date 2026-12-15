@@ -21,7 +21,7 @@ final class ClassReviewAnswers
     /** The version tag of every picture these answers give. */
     public const string PICTURE_TAG = '"rb4c5d6e7f8091021324354657687980a"';
 
-    /** When its class met: its first meeting. */
+    /** When its class started. */
     public const string CLASS_STARTS = '2030-01-10T23:00:00Z';
 
     /**

@@ -81,12 +81,12 @@ use App\Support\System\SystemSettings;
  * `eventSignRemindersEnabled` is on, `events.stillToSign` goes from the same job to the person registered,
  * or, while they are under 18, to each of their guardians of today, with their own links.
  *
- * A set time before a class, the setting `eventSignReminderSeconds` before its first meeting starts, a
+ * A set time before a class, the setting `eventSignReminderSeconds` before it starts, a
  * person registered who still has something to sign is reminded of it, `events.signReminder`, by the job
  * the registrations part schedules ({@see SignReminders}), while the setting `eventSignRemindersEnabled` is
  * on: the person themself with their own links, or, while they are under 18, each of their guardians of
  * today with the child's page, and nobody else. What is left is read again when it is sent, and nothing
- * goes where nothing is left. It goes once for a registration and the start of its first meeting, and may
+ * goes where nothing is left. It goes once for a registration and the start of its event, and may
  * not be switched off, as the confirmation may not (NTF-3).
  */
 final readonly class RegistrationNotices
@@ -197,9 +197,9 @@ final readonly class RegistrationNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  RegistrationReader  $reader  The registration as it stands when the notice is sent.
-     * @param  EventRepository  $events  Its event's meetings.
+     * @param  EventRepository  $events  Its event's rules and areas.
      * @param  AreaRepository  $areas  Its event's area.
-     * @param  EventDays  $days  The organization's time of a meeting.
+     * @param  EventDays  $days  The organization's time of an event.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  Registrations  $registrations  The refund a cancel ordered.
      * @param  ClassPassSentences  $passes  The class pass a confirmation of a seat priced as a nonmember's carries.
@@ -344,13 +344,12 @@ final readonly class RegistrationNotices
         }
         if ($key === self::CHANGED) {
             // A registration that cost nothing is told nothing of a refund.
-            $parameters['fullRefund'] = $this->reader->linesOf($registration) !== [] && $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
+            $parameters['fullRefund'] = $this->reader->linesOf($registration) !== [] && $this->terms->of([$registration], [$event->id => $event])[$registration->id]->everythingUntilStart() ? self::FULL_REFUND_WORDS : '';
         }
         if ($earlier !== null && $window !== null) {
             $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();
-            $earlierFirst = ($this->events->meetingsOf([$earlierEvent])[$earlierEvent->id] ?? [])[0] ?? null;
             $parameters['earlier'] = $this->events->rulesOf($earlierEvent)->title;
-            $parameters['earlierDay'] = $earlierFirst === null ? 'a day still to be set' : $this->days->local($earlierFirst->starts_at)->format('l j F');
+            $parameters['earlierDay'] = $this->days->local($earlierEvent->starts_at)->format('l j F');
             $parameters['certification'] = self::listed(array_map(static fn (Certification $certification): string => $certification->name, $missed));
             $parameters['course'] = $this->courseNames($missed);
             $parameters['deadline'] = $this->days->local($window->endsAt)->format(self::MOMENT_WORDS);
@@ -384,9 +383,9 @@ final readonly class RegistrationNotices
     /**
      * Remind the person registered of what they still have to sign before the class, with their own links,
      * or, while they are under 18, each of their guardians of today with the child's page, where the
-     * registration still stands, is confirmed, its event is not canceled and its first meeting has not
+     * registration still stands, is confirmed, its event is not canceled and has not
      * started, and anything is left, read now. Under 18 is read as the agreements part reads it. Its origin
-     * is the registration and its first meeting's start, as Unix seconds, so it goes once, and once more
+     * is the registration and its event's start, as Unix seconds, so it goes once, and once more
      * only where the event is moved to a new start. Which registrations are due is {@see SignReminders}'s.
      *
      * @param  string  $registrationId  The registration's public id.
@@ -402,9 +401,8 @@ final readonly class RegistrationNotices
             return false;
         }
         $event = Event::query()->whereKey($registration->event_id)->first();
-        $first = $event === null || $event->canceled_at !== null ? null : (($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null);
         $person = Person::query()->whereKey($registration->person_id)->first();
-        if ($event === null || $first === null || $first->starts_at <= $this->days->now() || $person === null) {
+        if ($event === null || $event->canceled_at !== null || $event->starts_at <= $this->days->now() || $person === null) {
             return false;
         }
         $left = $this->checks->toSign($event, $person);
@@ -414,7 +412,7 @@ final readonly class RegistrationNotices
         $under18 = in_array(AgreementSigner::Guardian, $this->signatures->signersOfEach([$person], $this->days->now())[$person->id] ?? [], true);
         $guardians = $under18 ? $this->guardianships->getGuardians($person) : [];
         $details = $this->getEventDetails($event);
-        $origin = self::SIGN_REMINDER.'.'.$registration->public_id.'.'.$first->starts_at->getTimestamp();
+        $origin = self::SIGN_REMINDER.'.'.$registration->public_id.'.'.$event->starts_at->getTimestamp();
         foreach ($under18 ? $guardians : [$person] as $each) {
             $named = ['name' => $each->display_name, 'person' => $each->id === $person->id ? 'you' : $person->display_name, ...$details, self::TO_SIGN => $this->toSignLines($event, $person, $left, $each, $guardians)];
             $this->notifier->send(self::SIGN_REMINDER, new NotificationTarget(Recipient::person($each), $named), $origin);
@@ -506,20 +504,18 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * The facts of an event a notice about it says: the organization, the event's title, when its first
-     * meeting starts and where it is, in words.
+     * The facts of an event a notice about it says: the organization, the event's title, when it starts
+     * and where it is, in words.
      *
      * @param  Event  $event  The event.
      * @return array{organization: string, event: string, when: string, where: string}
      */
     public function getEventDetails(Event $event): array
     {
-        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
-
         return [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'event' => $this->events->rulesOf($event)->title,
-            'when' => $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
+            'when' => $this->days->local($event->starts_at)->format('l j F \a\t g:i a'),
             'where' => $this->where($event),
         ];
     }
@@ -555,7 +551,7 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * The classes open to take, one line each, "{title}, {first meeting}: {link}", the link the class's page on
+     * The classes open to take, one line each, "{title}, {start}: {link}", the link the class's page on
      * the frontend, or without it where the frontend's address is not set.
      *
      * @param  list<Event>  $classes  The classes.
@@ -563,12 +559,10 @@ final readonly class RegistrationNotices
     private function classLines(array $classes): string
     {
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
-        $meetings = $this->events->meetingsOf($classes);
         $rules = $this->events->rulesOfEach($classes);
         $lines = [];
         foreach ($classes as $class) {
-            $first = ($meetings[$class->id] ?? [])[0] ?? null;
-            $when = $first === null ? 'at a time still to be set' : $this->days->local($first->starts_at)->format(self::MOMENT_WORDS);
+            $when = $this->days->local($class->starts_at)->format(self::MOMENT_WORDS);
             $lines[] = $rules[$class->id]->title.', '.$when.($frontend === '' ? '' : ': '.$frontend.self::EVENT_PAGE_PATH.$class->public_id);
         }
 
@@ -590,10 +584,9 @@ final readonly class RegistrationNotices
         $earlierEvent = Event::query()->whereKey($earlier->event_id)->firstOrFail();
         $needed = $event->course_id === null ? [] : ($this->courseCertifications->requiredOf([$event->course_id])[$event->course_id] ?? []);
         $granted = array_values(array_filter($needed, static fn (Certification $certification): bool => $certification->course_id !== null && $certification->course_id === $earlierEvent->course_id));
-        $laterFirst = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
         $submittedAt = $earlierEvent->attendance_submitted_at?->toDateTimeImmutable() ?? $this->days->now();
         $canceledAt = $registration->canceled_at?->toDateTimeImmutable() ?? $this->days->now();
-        $reason = $this->windows->reasonOf($submittedAt, $laterFirst?->starts_at->toDateTimeImmutable(), $canceledAt);
+        $reason = $this->windows->reasonOf($submittedAt, $event->starts_at->toDateTimeImmutable(), $canceledAt);
         $title = $this->events->rulesOf($event)->title;
         $withIt = [];
         $chain = $registration->canceled_at === null ? [] : Registration::query()->where('person_id', $registration->person_id)
@@ -705,7 +698,7 @@ final readonly class RegistrationNotices
     }
 
     /**
-     * Where an event is, in words: its calendar place's area's name, the first area of its first meeting,
+     * Where an event is, in words: its calendar place's area's name, the first area it books,
      * an online event's link, or the words of a place elsewhere.
      *
      * @param  Event  $event  The event.

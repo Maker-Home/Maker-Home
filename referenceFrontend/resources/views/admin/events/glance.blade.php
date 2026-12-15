@@ -2,8 +2,8 @@
     The At a glance column of an event's page (D317, <x-record-aside>), read from the event the page reads
     and the waiting list it reads ($waitlist), and nothing else. Its cards stand in its `lead`, so on a phone
     they stand above the open section. The status card: the event's status in its tone (<x-status>), with
-    "Private" beside it where it is; its first meeting's day and times in the kit's big line
-    (.mh-record-aside__figure), or "No time yet"; and under it its place and, for a class, its course's name,
+    "Private" beside it where it is; its day and times in the kit's big line
+    (.mh-record-aside__figure); and under it its place and, for a class, its course's name,
     a link to the course. The Summary: Seats, how many are taken of how many, or how the seats stand; Price,
     the lowest, with "members free" where a member pays nothing; and, where people register here, its terms,
     Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words (TermsWords);
@@ -12,8 +12,8 @@
     Instructors, how many, with how many are not certified where some are not; each a link to the People
     tab; Posted, how many places it is posted to, a link to the Links and posting tab; and Agreements asked,
     by name or "None", a link to the Who can attend tab. A line whose read was not given is left out. Where
-    the event opens doors or tools, a third card, Access: what it opens, and from when to when around each
-    meeting, a link to the Access tab where the page draws it. Each card is a part of the page (eventGlance,
+    the event opens doors or tools, a third card, Access: what it opens, and from when to when around the
+    event, a link to the Access tab where the page draws it. Each card is a part of the page (eventGlance,
     eventGlanceSummary, eventGlanceAccess): Save, Discard, Cancel and Publish redraw them all
     (ShowEvent::GLANCE), and a press that changes what the Summary counts redraws it (ShowEvent::REGISTRATIONS,
     ShowEvent::HOLDS, ShowEvent::INSTRUCTORS, ShowEvent::INSTRUCTORS_AND_PAY, ShowEvent::LISTING_MARKS).
@@ -27,7 +27,6 @@
 @inject('glanceClock', 'Psr\Clock\ClockInterface')
 @php
     $zone = $glanceTime->zone();
-    $first = $event->meetings[0] ?? null;
     $people = '#eventPeopleSection';
     $prices = '#eventRegistrationSection';
     $seats = $event->seats;
@@ -55,7 +54,7 @@
             @if ($event->private === true)
                 <x-status data-testid="glancePrivate">Private</x-status>
             @endif
-            <p class="mh-record-aside__figure" data-testid="glanceFigure">{{ $first !== null ? EventWords::meetingWhen($first, $zone, $glanceClock->now()) : 'No time yet' }}</p>
+            <p class="mh-record-aside__figure" data-testid="glanceFigure">{{ EventWords::when($event, $zone, $glanceClock->now()) }}</p>
             <p class="text-secondary mb-0" data-testid="glanceUnder">{{ EventWords::place($event->place) }}@if ($event->course !== null) · <a href="{{ route('admin.courses.show', ['courseId' => $event->course->id]) }}" data-testid="glanceCourse">{{ $event->course->name }}</a>@endif</p>
         </x-card>
         <x-card title="Summary" id="eventGlanceSummaryTitle" part="eventGlanceSummary" testid="glanceSummary" :level="2">
@@ -91,7 +90,7 @@
         </x-card>
         @if ($opens !== [])
             <x-card title="Access" id="eventGlanceAccessTitle" part="eventGlanceAccess" testid="glanceAccess" :level="2">
-                <p class="mb-0" data-testid="glanceAccessLine">@if ($accessChoices !== null)<a href="#eventAccessSection">{{ implode(', ', $opens) }}</a>@else{{ implode(', ', $opens) }}@endif, from {{ $access->startsBeforeSeconds === 0 ? 'the start' : $minutes($access->startsBeforeSeconds).' before' }} to {{ $access->endsAfterSeconds === 0 ? 'the end' : $minutes($access->endsAfterSeconds).' after' }} of each meeting</p>
+                <p class="mb-0" data-testid="glanceAccessLine">@if ($accessChoices !== null)<a href="#eventAccessSection">{{ implode(', ', $opens) }}</a>@else{{ implode(', ', $opens) }}@endif, from {{ $access->startsBeforeSeconds === 0 ? 'the start' : $minutes($access->startsBeforeSeconds).' before the start' }} to {{ $access->endsAfterSeconds === 0 ? 'the end' : $minutes($access->endsAfterSeconds).' after the end' }}</p>
             </x-card>
         @else
             <div id="eventGlanceAccess" data-mh-part hidden></div>

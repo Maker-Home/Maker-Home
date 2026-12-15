@@ -15,8 +15,7 @@ final readonly class PayArrangement
      * The fields, as the contract names them.
      *
      * @param  PayArrangementType|string|null  $type  How the instructors are paid; null for none set.
-     * @param  Money|null  $amount  The amount of `flat`, `hourly` and `perAttendee`; null for any other type.
-     * @param  FlatPayPer|string|null  $per  What a `flat` amount is for; null for any other type.
+     * @param  Money|null  $amount  The amount of `flat`, which is for the class, `hourly` and `perAttendee`; null for any other type.
      * @param  PaidHours|string|null  $hours  Which hours `hourly` counts; null for any other type.
      * @param  int|null  $percent  The whole percent of the fees of `feePercent`; null for any other type.
      * @param  bool|null  $materialsFeeCounts  Whether `feePercent` counts the materials fee in the fees; null for any other type.
@@ -24,7 +23,6 @@ final readonly class PayArrangement
     public function __construct(
         public PayArrangementType|string|null $type,
         public ?Money $amount,
-        public FlatPayPer|string|null $per,
         public PaidHours|string|null $hours,
         public ?int $percent,
         public ?bool $materialsFeeCounts,
@@ -42,7 +40,6 @@ final readonly class PayArrangement
         return new self(
             type: (Decode::field($data, 'type')) === null ? null : Decode::caseOrValue(PayArrangementType::class, Decode::asString(Decode::field($data, 'type'))),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
-            per: (Decode::field($data, 'per')) === null ? null : Decode::caseOrValue(FlatPayPer::class, Decode::asString(Decode::field($data, 'per'))),
             hours: (Decode::field($data, 'hours')) === null ? null : Decode::caseOrValue(PaidHours::class, Decode::asString(Decode::field($data, 'hours'))),
             percent: (Decode::field($data, 'percent')) === null ? null : Decode::asInt(Decode::field($data, 'percent')),
             materialsFeeCounts: (Decode::field($data, 'materialsFeeCounts')) === null ? null : Decode::asBool(Decode::field($data, 'materialsFeeCounts')),
@@ -59,7 +56,6 @@ final readonly class PayArrangement
         $fields = [];
         $fields['type'] = $this->type === null ? null : ($this->type instanceof PayArrangementType ? $this->type->value : $this->type);
         $fields['amount'] = $this->amount === null ? null : $this->amount->toArray();
-        $fields['per'] = $this->per === null ? null : ($this->per instanceof FlatPayPer ? $this->per->value : $this->per);
         $fields['hours'] = $this->hours === null ? null : ($this->hours instanceof PaidHours ? $this->hours->value : $this->hours);
         $fields['percent'] = $this->percent;
         $fields['materialsFeeCounts'] = $this->materialsFeeCounts;

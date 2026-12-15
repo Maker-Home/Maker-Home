@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * What each event of a span of days did (docs/design.md REP-4, REP-1, REP-2, REP-9): a row for each event
- * published by the moment the run is for, not a private use of an area, whose first meeting started in the
+ * published by the moment the run is for, not a private use of an area, that started in the
  * span, canceled ones included with their state. It gives the event's title, day, course, categories and
  * instructors as every class page shows them, its seats as {@see EventRules} reads them, and the seats
  * taken, registrations not canceled before its start, check-ins and completions by then, all events' counts read in one statement. Its
@@ -55,34 +55,33 @@ final readonly class EventActivityReport implements ReportDefinition
 
     /**
      * The statement of the events and their counts, before the conditions the parameters add to the
-     * inner query. A registration is counted as it stood when the event's first meeting started: one
+     * inner query. A registration is counted as it stood when the event started: one
      * canceled after that is still one of the event's, and one canceled before is not. Its bindings, in
      * order: the moment, then the moment for publishing, then any parameter's, then the span's start and
      * the moment.
      */
     private const string ROWS_START = <<<'SQL'
-        SELECT started.id, started.first_start,
+        SELECT started.id, started.starts_at,
             (SELECT count(*) FROM event_registrations seat
-                WHERE seat.event_id = started.id AND seat.created_at <= started.at_moment AND (seat.canceled_at IS NULL OR seat.canceled_at > started.first_start)) AS registrations,
+                WHERE seat.event_id = started.id AND seat.created_at <= started.at_moment AND (seat.canceled_at IS NULL OR seat.canceled_at > started.starts_at)) AS registrations,
             (SELECT coalesce(sum(1 + seat.guest_count), 0) FROM event_registrations seat
-                WHERE seat.event_id = started.id AND seat.created_at <= started.at_moment AND (seat.canceled_at IS NULL OR seat.canceled_at > started.first_start)) AS taken,
+                WHERE seat.event_id = started.id AND seat.created_at <= started.at_moment AND (seat.canceled_at IS NULL OR seat.canceled_at > started.starts_at)) AS taken,
             (SELECT count(DISTINCT came.event_registration_id) FROM event_check_ins came
-                JOIN event_meetings meeting ON meeting.id = came.event_meeting_id
-                WHERE meeting.event_id = started.id AND came.checked_in_at IS NOT NULL AND came.checked_in_at <= started.at_moment) AS checked_in,
+                JOIN event_registrations checked ON checked.id = came.event_registration_id
+                WHERE checked.event_id = started.id AND came.checked_in_at IS NOT NULL AND came.checked_in_at <= started.at_moment) AS checked_in,
             (SELECT count(*) FROM event_registrations done
                 WHERE done.event_id = started.id AND done.completed_at IS NOT NULL AND done.completion_took_effect_at <= started.at_moment) AS completed
         FROM (
-            SELECT events.id, min(event_meetings.starts_at) AS first_start, ?::timestamptz AS at_moment
-            FROM events JOIN event_meetings ON event_meetings.event_id = events.id
+            SELECT events.id, events.starts_at, ?::timestamptz AS at_moment
+            FROM events
             WHERE NOT events.private AND events.published_at IS NOT NULL AND events.published_at <= ?
         SQL;
 
     /** The end of the statement. */
     private const string ROWS_END = <<<'SQL'
-            GROUP BY events.id
-            HAVING min(event_meetings.starts_at) > ? AND min(event_meetings.starts_at) <= ?
+            AND events.starts_at > ? AND events.starts_at <= ?
         ) started
-        ORDER BY started.first_start, started.id
+        ORDER BY started.starts_at, started.id
         SQL;
 
     /** The condition of one course. */
@@ -149,18 +148,18 @@ final readonly class EventActivityReport implements ReportDefinition
     public function numbers(): array
     {
         return [
-            new ReportNumber('Event', 'Each event published by the end of the period, not a private use of an area, whose first meeting started in the period. A canceled event is counted with its status.'),
-            new ReportNumber('Day', 'The day its first meeting started.'),
+            new ReportNumber('Event', 'Each event published by the end of the period, not a private use of an area, that started in the period. A canceled event is counted with its status.'),
+            new ReportNumber('Day', 'The day it started.'),
             new ReportNumber('Course', 'The course a class teaches, named as it is now. Empty for an event that is not a class.'),
             new ReportNumber('Categories', 'Its categories, as its page shows them.'),
             new ReportNumber('Instructors', 'Who teaches it now, by display name.'),
             new ReportNumber('Status', 'Canceled where it was canceled by the end of the period, published otherwise.'),
             new ReportNumber('Seats', 'How many people may attend, as its page shows it. Empty for no limit.'),
-            new ReportNumber('Seats taken', 'The registrations made by the end of the period and not canceled before its first meeting started, each with its guests. One canceled after the start is still counted.'),
-            new ReportNumber('Registrations', 'The registrations made by the end of the period and not canceled before its first meeting started, guests not counted.'),
-            new ReportNumber('Checked in', 'The registrations checked in at one meeting or more by the end of the period.'),
+            new ReportNumber('Seats taken', 'The registrations made by the end of the period and not canceled before it started, each with its guests. One canceled after the start is still counted.'),
+            new ReportNumber('Registrations', 'The registrations made by the end of the period and not canceled before it started, guests not counted.'),
+            new ReportNumber('Checked in', 'The registrations checked in by the end of the period.'),
             new ReportNumber('Completed', 'The registrations marked completed whose completion took effect by the end of the period.'),
-            new ReportNumber('No-shows', 'For an event whose attendance was submitted by the end of the period, the registrations made by then that attendance counts as no-shows: checked in at no meeting, not canceled in time, and confirmed before the submission.'),
+            new ReportNumber('No-shows', 'For an event whose attendance was submitted by the end of the period, the registrations made by then that attendance counts as no-shows: not checked in, not canceled in time, and confirmed before the submission.'),
             new ReportNumber('Income', 'What its seats and materials fees were paid by the end of the period, before tax, with every refund given by then taken off.'),
             new ReportNumber('Not meeting demand', 'Each class whose course was not meeting demand at the end of the period, by the demand board\'s rule: of its last classes that had started by then, as many as the setting says began with people still on the waiting list. Empty for an event that is not a class.'),
         ];
@@ -293,7 +292,7 @@ final readonly class EventActivityReport implements ReportDefinition
     }
 
     /**
-     * A row for each event, by the start of its first meeting.
+     * A row for each event, by its start.
      *
      * @param  ReportQuery  $query  The period and the parameters.
      * @param  int  $limit  The most rows a run keeps.
@@ -349,7 +348,7 @@ final readonly class EventActivityReport implements ReportDefinition
             $canceled = $event->canceled_at !== null && $event->canceled_at->toDateTimeImmutable() <= $query->at;
             $rows[] = new ReportRowValues(null, [
                 'event' => $rule->title,
-                'day' => $this->days->dayOf($count['firstStart']),
+                'day' => $this->days->dayOf($count['startsAt']),
                 'course' => $rule->course?->name,
                 'categories' => implode(', ', array_values(array_filter(array_map(static fn (int $key): ?string => $categoryNames[$key] ?? null, $rule->categoryKeys), static fn (?string $name): bool => $name !== null))),
                 'instructors' => implode(', ', $instructors[$event->id] ?? []),
@@ -370,10 +369,10 @@ final readonly class EventActivityReport implements ReportDefinition
 
     /**
      * The events of the span the course and the instructor keep, with their counts at the query's moment,
-     * by the start of their first meetings: in one statement.
+     * by their starts: in one statement.
      *
      * @param  ReportQuery  $query  The period and the parameters.
-     * @return array<int, array{firstStart: \DateTimeImmutable, registrations: int, taken: int, checkedIn: int, completed: int}> By the events' row keys, in order.
+     * @return array<int, array{startsAt: \DateTimeImmutable, registrations: int, taken: int, checkedIn: int, completed: int}> By the events' row keys, in order.
      */
     private function counts(ReportQuery $query): array
     {
@@ -396,9 +395,9 @@ final readonly class EventActivityReport implements ReportDefinition
         $bindings[] = $at;
         $counts = [];
         foreach ($this->connections->connection()->select($sql, $bindings) as $row) {
-            /** @var object{id: int|string, first_start: string, registrations: int|string, taken: int|string, checked_in: int|string, completed: int|string} $row */
+            /** @var object{id: int|string, starts_at: string, registrations: int|string, taken: int|string, checked_in: int|string, completed: int|string} $row */
             $counts[(int) $row->id] = [
-                'firstStart' => new \DateTimeImmutable($row->first_start),
+                'startsAt' => new \DateTimeImmutable($row->starts_at),
                 'registrations' => (int) $row->registrations,
                 'taken' => (int) $row->taken,
                 'checkedIn' => (int) $row->checked_in,

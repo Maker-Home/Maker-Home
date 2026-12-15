@@ -6,7 +6,6 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Events\WaitlistMode;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
@@ -29,12 +28,12 @@ final class EventWalkInLiftsTest extends EventWalkInsTestCase
 {
     public function test_a_class_whose_registration_has_closed_because_it_started_is_lifted(): void
     {
-        $this->liftedEachWay(fn (): Event => $this->openClass(seats: 5), 'registrationClosed', static fn (EventMeeting $first): CarbonImmutable => CarbonImmutable::instance($first->starts_at)->addMinutes(5));
+        $this->liftedEachWay(fn (): Event => $this->openClass(seats: 5), 'registrationClosed', static fn (Event $first): CarbonImmutable => CarbonImmutable::instance($first->starts_at)->addMinutes(5));
     }
 
     public function test_a_class_that_has_ended_is_lifted_until_its_attendance_is_submitted(): void
     {
-        $this->liftedEachWay(fn (): Event => $this->openClass(seats: 5), 'eventEnded', static fn (EventMeeting $first): CarbonImmutable => CarbonImmutable::instance($first->ends_at)->addMinutes(5));
+        $this->liftedEachWay(fn (): Event => $this->openClass(seats: 5), 'eventEnded', static fn (Event $first): CarbonImmutable => CarbonImmutable::instance($first->ends_at)->addMinutes(5));
     }
 
     public function test_a_full_class_is_lifted_for_the_one_seat(): void
@@ -81,7 +80,7 @@ final class EventWalkInLiftsTest extends EventWalkInsTestCase
      *
      * @param  \Closure(): Event  $make  Makes the class.
      * @param  string  $refused  The code it is refused with without a walk-in code.
-     * @param  ?\Closure(EventMeeting): CarbonImmutable  $when  The moment to travel to before registering, from its first meeting; null for now.
+     * @param  ?\Closure(Event): CarbonImmutable  $when  The moment to travel to before registering, from the class; null for now.
      * @param  bool  $members  Whether the people are members; false for people who hold no membership.
      */
     private function liftedEachWay(\Closure $make, string $refused, ?\Closure $when = null, bool $members = true): void
@@ -91,9 +90,7 @@ final class EventWalkInLiftsTest extends EventWalkInsTestCase
             $teacher = $this->people->withSignIn();
             $this->teach($event, [$teacher]);
             if ($when !== null) {
-                $first = $this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->firstOrFail();
-                $this->assertInstanceOf(EventMeeting::class, $first);
-                $this->travelTo($when($first));
+                $this->travelTo($when($event));
             }
             $code = $this->code($event, $teacher);
             $registration = match ($way) {

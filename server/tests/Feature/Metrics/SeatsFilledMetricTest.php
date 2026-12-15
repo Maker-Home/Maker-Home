@@ -14,7 +14,7 @@ use App\Services\Events\EventSeats;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\Registrations;
 use App\Support\Events\EventInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Metrics\MetricValue;
@@ -47,7 +47,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
         $this->assertSame([$this->monday()->format('Y-m-d'), $this->monday()->modify('+6 days')->format('Y-m-d'), null, null, false], [$after->from, $after->until, $after->currency, $after->previousValue, $after->valueIsMore]);
     }
 
-    public function test_an_event_with_no_limit_canceled_private_a_draft_or_first_meeting_outside_the_week_is_left_out(): void
+    public function test_an_event_with_no_limit_canceled_private_a_draft_or_starting_outside_the_week_is_left_out(): void
     {
         $before = $this->filled();
         $monday = $this->monday();
@@ -172,7 +172,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
     /**
      * A published event for everyone, free and asking no agreement, that takes two guests on each registration.
      *
-     * @param  \DateTimeImmutable  $start  Its one meeting's start.
+     * @param  \DateTimeImmutable  $start  Its start.
      * @param  int  $seats  Its seats.
      */
     private function openEvent(\DateTimeImmutable $start, int $seats): Event
@@ -188,7 +188,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
             agreementsAsked: false,
             ageLines: [],
             guestLimit: 2,
-        ), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        ), null, self::elsewhere(), new EventTimesInput($start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

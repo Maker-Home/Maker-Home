@@ -140,7 +140,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
             $events = [];
             for ($index = 0; $index < $count; $index++) {
                 [$event, $people] = $this->taughtClass(2);
-                $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
+                $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
                 if ($index % 2 === 0) {
                     $this->setEvent($event, ['type' => 'none', 'shares' => [['personId' => $people[0]->public_id, 'percent' => 60], ['personId' => $people[1]->public_id, 'percent' => 40]]], $as)->assertStatus(200);
                 }

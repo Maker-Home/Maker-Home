@@ -85,11 +85,8 @@ final readonly class PracticeResets
         if (! $answer instanceof CalendarEvent) {
             return $this->outcome->refused($request, $answer, 'resetPracticeClass', self::FORM, $card);
         }
-        $meeting = $answer->meetings[0] ?? null;
-        if ($meeting !== null) {
-            $this->actions->scan($request->duplicate(request: [RosterActions::CREDENTIAL => self::TOUR_SCAN]), $eventId, $meeting->id, $card);
-            $this->walkIns->make($request->duplicate(request: [IdempotencyKeys::FIELD => bin2hex($this->random->bytes(self::KEY_BYTES))]), $eventId, $meeting->id);
-        }
+        $this->actions->scan($request->duplicate(request: [RosterActions::CREDENTIAL => self::TOUR_SCAN]), $eventId, $card);
+        $this->walkIns->make($request->duplicate(request: [IdempotencyKeys::FIELD => bin2hex($this->random->bytes(self::KEY_BYTES))]), $eventId);
         $this->outcome->keep(ShowTeachingCard::TOUR_NOW, ['now' => '1']);
 
         return $this->outcome->shown($request, $card, ShowTeachingCard::WHOLE);

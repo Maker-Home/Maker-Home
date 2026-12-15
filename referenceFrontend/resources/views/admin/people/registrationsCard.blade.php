@@ -1,7 +1,7 @@
 {{--
     The Registrations card of the Registrations section of a person's page (EVT-7, EVT-8): each registration of the person's,
     the newest first, with its event, linked to the admin's page of it, and the guests it brings; when the
-    event starts, or "No date yet"; when it was made; its status, with the moment of a cancel under it; and
+    event starts; when it was made; its status, with the moment of a cancel under it; and
     the person's attendance: completed, Did not complete with the instructor's note where the server gives it
     (EVT-10), attended or a no-show. $registrations is the page of
     listPersonEventRegistrations, ten at a time with the pager in the foot, a ShownRefusal where it was
@@ -39,11 +39,7 @@
                             @endif
                         </td>
                         <td>
-                            @if ($registration->eventStartsAt !== null)
-                                <x-moment :at="$registration->eventStartsAt" />
-                            @else
-                                <span class="text-secondary">No date yet</span>
-                            @endif
+                            <x-moment :at="$registration->eventStartsAt" />
                         </td>
                         <td><x-moment :at="$registration->createdAt" /></td>
                         <td data-testid="registrationStatus">

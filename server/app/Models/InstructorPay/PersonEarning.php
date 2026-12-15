@@ -7,7 +7,6 @@ namespace App\Models\InstructorPay;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Enums\InstructorPay\PersonEarningType;
@@ -53,12 +52,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $worked_out Whether the system worked it out, with its facts.
  * @property ?string $terms_type The type of the terms applied; null for a line made by hand.
  * @property ?int $terms_amount The terms' amount, in the line's currency; null where the terms state none.
- * @property ?string $terms_per What a flat amount was for; null for any other type.
  * @property ?string $terms_hours Which hours were counted; null for any other type.
  * @property ?int $terms_percent The percent of the fees; null for any other type.
  * @property ?bool $terms_materials_fee_counts Whether the materials fee was counted; null for any other type.
- * @property ?int $meetings How many meetings the class had.
- * @property ?int $scheduled_seconds The meetings' scheduled lengths, added up.
+ * @property ?int $scheduled_seconds The class's scheduled length: its end less its start.
  * @property ?int $taught_seconds What the instructor taught.
  * @property ?int $head_count The people who came, each once, with their guests.
  * @property ?int $fees_collected The fees collected before tax and after refunds, in minor units.
@@ -67,7 +64,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('person_earnings')]
-#[Fillable(['person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_per', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'meetings', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'])]
+#[Fillable(['person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'])]
 final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -107,11 +104,9 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
             $line->fill([
                 'terms_type' => $facts->terms->type->value,
                 'terms_amount' => $facts->terms->amount?->amount,
-                'terms_per' => $facts->terms->per?->value,
                 'terms_hours' => $facts->terms->hours?->value,
                 'terms_percent' => $facts->terms->percent,
                 'terms_materials_fee_counts' => $facts->terms->materialsFeeCounts,
-                'meetings' => $facts->meetings,
                 'scheduled_seconds' => $facts->scheduledSeconds,
                 'taught_seconds' => $facts->taughtSeconds,
                 'head_count' => $facts->headCount,
@@ -162,13 +157,12 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
         $terms = new PayTerms(
             PayArrangementType::from($this->terms_type),
             $this->terms_amount === null ? null : new Money($this->terms_amount, $this->currency),
-            $this->terms_per === null ? null : FlatPayPer::from($this->terms_per),
             $this->terms_hours === null ? null : PaidHours::from($this->terms_hours),
             $this->terms_percent,
             $this->terms_materials_fee_counts,
         );
 
-        return new EarningDetails($terms, (int) $this->meetings, (int) $this->scheduled_seconds, (int) $this->taught_seconds, (int) $this->head_count, (int) $this->fees_collected, (int) $this->share_percent);
+        return new EarningDetails($terms, (int) $this->scheduled_seconds, (int) $this->taught_seconds, (int) $this->head_count, (int) $this->fees_collected, (int) $this->share_percent);
     }
 
     /**
@@ -180,7 +174,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_per', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'meetings', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -244,7 +238,6 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
             'terms_amount' => 'integer',
             'terms_percent' => 'integer',
             'terms_materials_fee_counts' => 'boolean',
-            'meetings' => 'integer',
             'scheduled_seconds' => 'integer',
             'taught_seconds' => 'integer',
             'head_count' => 'integer',

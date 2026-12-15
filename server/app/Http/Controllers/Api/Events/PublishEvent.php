@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * Publish an event (docs/design.md EVT-1, EVT-2): it is then on the calendar, and `event.published` is
- * announced. It needs a meeting that has not ended, a place and, where a person registers here, a member's
+ * announced. It needs an end still to come, a place and, where a person registers here, a member's
  * price and, unless it is for members, a nonmember's. A private event is never published. One published
  * already is answered as it stands and announces nothing; a published event is never taken back, but
  * canceled.

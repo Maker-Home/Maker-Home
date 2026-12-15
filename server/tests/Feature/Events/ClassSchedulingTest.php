@@ -15,7 +15,6 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\CertificationHoldings;
@@ -33,12 +32,12 @@ use Illuminate\Support\Facades\DB;
  * An instructor of a course schedules a class of it themselves (docs/design.md EVT-11, POR-12, EVT-1, EVT-25,
  * CERT-11, PRM-15, SEC-2), through `scheduleClass` and the relationship `courseInstructor`: a person on the
  * course's list makes a class of it, published at once, with themselves its one instructor, that carries
- * nothing but its meetings, its area and what its course states; a person on another course's list, on none,
+ * nothing but its start, its end, its areas and what its course states; a person on another course's list, on none,
  * taken off it, or whose holding was revoked or expired, is refused; it holds only with a live second factor,
  * never for a personal token or a key, and no role gives it; and the relationship reaches nothing but
  * scheduling. A double booking is warned of until the caller says to go on. What an instructor schedules is
- * bounded: the course's length stands, a meeting is otherwise at most twelve hours, a class has at most
- * twelve meetings and starts at most a year ahead, and a person schedules a set number of classes a day.
+ * bounded: the course's length stands, a class is otherwise at most twelve hours, and it starts at
+ * most a year ahead, and a person schedules a set number of classes a day.
  */
 final class ClassSchedulingTest extends ClassSchedulingTestCase
 {
@@ -49,15 +48,14 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [$teacher, $as] = $this->instructorOf($course);
         $start = $this->at(5);
 
-        $response = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201)
+        $response = $this->schedule($course, ['startsAt' => self::iso($start), 'areas' => [['areaId' => $area->id]]], $as)->assertStatus(201)
             ->assertJsonPath('title', $course->name)->assertJsonPath('place.area.id', $area->id)->assertJsonPath('instructors.0.id', $teacher->public_id);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
 
         $event = $this->stored(Event::class)->where('public_id', (string) $response->json('id'))->sole();
         $this->assertNotNull($event->published_at, 'It is published with no admin\'s step between.');
         $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $event->id)->pluck('person_id')->all());
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $this->assertSame(self::iso($start->modify('+3 hours')), self::iso($meeting->ends_at), 'A meeting sent with its start alone ends at its course\'s length.');
+        $this->assertSame(self::iso($start->modify('+3 hours')), self::iso($event->ends_at), 'A class sent with its start alone ends at its course\'s length.');
         $this->assertSame([[HookName::EventPublished, ['eventId' => $event->public_id]]], array_map(static fn (array $hook): array => [$hook[0], $hook[1]], array_values(array_filter($this->eventHooks(), static fn (array $hook): bool => $hook[0] === HookName::EventPublished))));
         foreach (['event' => 'created', 'eventInstructor' => 'created'] as $record => $action) {
             $this->assertSame(1, DB::table('audit_entries')->where('record_type', $record)->where('operation_id', 'scheduleClass')->where('actor_person_id', $teacher->public_id)->where('action', $action)->count(), $record);
@@ -75,15 +73,15 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $start = $this->at(5);
         $hour = $start->modify('+1 hour');
 
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'areas' => [['areaId' => $classroom->id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($hour)], ['areaId' => $shop->id, 'startsAt' => self::iso($hour), 'endsAt' => self::iso($start->modify('+3 hours'))]]]]], $as)
+        $this->schedule($course, ['startsAt' => self::iso($start), 'areas' => [['areaId' => $classroom->id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($hour)], ['areaId' => $shop->id, 'startsAt' => self::iso($hour), 'endsAt' => self::iso($start->modify('+3 hours'))]]], $as)
             ->assertStatus(201)->assertJsonPath('place.area.id', $classroom->id)
-            ->assertJsonPath('meetings.0.areas.0.endsAt', self::iso($hour))->assertJsonPath('meetings.0.areas.1.area.id', $shop->id);
+            ->assertJsonPath('areas.0.endsAt', self::iso($hour))->assertJsonPath('areas.1.area.id', $shop->id);
     }
 
     public function test_a_class_scheduled_is_answered_as_its_read_with_the_facts_to_who_reads_every_event_alone_and_stamps_no_role(): void
     {
         $course = $this->course();
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]];
+        $body = ['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]];
         [$holder] = $this->instructorOf($course);
         $this->grantPermissionsTo($holder, [Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $grant = (int) $this->stored(RoleGrant::class)->where('person_id', $holder->id)->value('id');
@@ -92,7 +90,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
 
         $made = $this->schedule($course, $body, $asHolder)->assertStatus(201);
         $this->assertFalse(DB::table('role_grant_uses')->where('role_grant_id', $grant)->exists(), 'Answering the class stamps no use of the role.');
-        $taught = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(6)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $asTeacher)->assertStatus(201);
+        $taught = $this->schedule($course, ['startsAt' => self::iso($this->at(6)), 'areas' => [['areaId' => $this->ground->area()->id]]], $asTeacher)->assertStatus(201);
 
         $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$made->json('id'), headers: $asHolder)->assertStatus(200)->json(), $made->json(), 'The holder is answered what the read answers them.');
         $made->assertJsonPath('state', 'published');
@@ -110,7 +108,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $area = $this->ground->area();
         [, $as] = $this->instructorOf($course);
 
-        $id = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(6)), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201)->json('id');
+        $id = (string) $this->schedule($course, ['startsAt' => self::iso($this->at(6)), 'areas' => [['areaId' => $area->id]]], $as)->assertStatus(201)->json('id');
 
         $event = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame($course->key, $event->course_id);
@@ -132,7 +130,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $before = $this->stored(Event::class)->count();
 
         foreach ([$onAnother, $nobody] as $as) {
-            $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
+            $this->schedule($course, ['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $area->id]]], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
         }
         $this->assertSame($before, $this->stored(Event::class)->count());
     }
@@ -148,7 +146,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $this->callOperation('DELETE', '/api/v1/courses/'.$course->id.'/instructors/'.$takenOff->public_id, headers: $admin)->assertStatus(204);
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->whereNull('revoked_at')->sole();
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.');
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(20)), 'areas' => [['areaId' => $area->id]]]]];
+        $body = ['startsAt' => self::iso($this->at(20)), 'areas' => [['areaId' => $area->id]]];
 
         $this->schedule($course, $body, $asTakenOff)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
         $this->schedule($course, $body, $asRevoked)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
@@ -166,7 +164,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [$teacher] = $this->instructorOf($course);
         $notLive = $this->callers->signedIn($teacher, secondFactor: false)['headers'];
 
-        $response = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
+        $response = $this->schedule($course, ['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]], $notLive)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('schedule a class of a course you teach', (string) $response->json('error.message'));
         $this->assertStringNotContainsStringIgnoringCase('role', (string) $response->json('error.message'));
     }
@@ -175,7 +173,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
     {
         $course = $this->course();
         [$teacher] = $this->instructorOf($course);
-        $body = ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]];
+        $body = ['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]];
 
         $this->assertSame(403, $this->schedule($course, $body, $this->eventsKey())->status());
         $this->assertSame($this->app->make(PermissionFunction::class)->listGrantingRelationships($this->callers->caller($teacher), Permission::EventsEventMineCreate, $this->courseRecord($course)), $this->app->make(PermissionFunction::class)->listGrantingRelationships($this->callers->personalTokenCaller($teacher), Permission::EventsEventMineCreate, $this->courseRecord($course)), 'A personal token is on the course\'s list as its person is.');
@@ -186,7 +184,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $course = $this->course();
         [, $admin] = $this->signedIn([...self::everyPermissionOf([Area::Events]), Permission::SystemGlobalAdmin]);
 
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]], $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
+        $this->schedule($course, ['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]], $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsEventMineCreate->value);
     }
 
     public function test_the_relationship_reaches_nothing_but_scheduling(): void
@@ -218,11 +216,11 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $area = $this->ground->area();
         [, $as] = $this->instructorOf($course);
         $start = $this->at(7);
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(201);
+        $this->schedule($course, ['startsAt' => self::iso($start), 'areas' => [['areaId' => $area->id]]], $as)->assertStatus(201);
         $before = $this->stored(Event::class)->count();
-        $clashing = ['meetings' => [['startsAt' => self::iso($start->modify('+1 hour')), 'areas' => [['areaId' => $area->id]]]]];
+        $clashing = ['startsAt' => self::iso($start->modify('+1 hour')), 'areas' => [['areaId' => $area->id]]];
 
-        $this->schedule($course, $clashing, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
+        $this->schedule($course, $clashing, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonStructure(['error' => ['fields' => ['areas']]]);
         $this->assertSame($before, $this->stored(Event::class)->count(), 'Nothing is saved until the caller says to go on.');
         $this->schedule($course, [...$clashing, 'allowDoubleBooking' => true], $as)->assertStatus(201);
     }
@@ -233,28 +231,28 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $area = $this->ground->area();
         [, $as] = $this->instructorOf($course);
         $start = $this->at(7);
-        $this->events->event('Board meeting about a member', [$this->ground->category()], EventFixture::area($area), $start, ['private' => true], publish: false);
+        $this->events->event('Board vote about a member', [$this->ground->category()], EventFixture::area($area), $start, ['private' => true], publish: false);
 
-        $words = (string) $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start->modify('+1 hour')), 'areas' => [['areaId' => $area->id]]]]], $as)->assertStatus(409)->json('error.message');
+        $words = (string) $this->schedule($course, ['startsAt' => self::iso($start->modify('+1 hour')), 'areas' => [['areaId' => $area->id]]], $as)->assertStatus(409)->json('error.message');
 
         $this->assertStringContainsString(' is held then by another event, from ', $words);
-        $this->assertStringNotContainsString('Board meeting', $words);
+        $this->assertStringNotContainsString('Board vote', $words);
     }
 
-    public function test_it_is_refused_where_making_the_class_would_be_and_for_a_first_meeting_already_begun(): void
+    public function test_it_is_refused_where_making_the_class_would_be_and_for_a_start_already_past(): void
     {
         $course = $this->course();
         [, $as] = $this->instructorOf($course);
         $area = $this->ground->area();
         $before = $this->stored(Event::class)->count();
 
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]]], ['startsAt' => self::iso($this->at(-1)), 'areas' => [['areaId' => $area->id]]]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings.1.startsAt']]]);
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $this->ground->area('Old shop', retired: true)->id]]]]], $as)
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['meetings.0.areas.0.areaId']]]);
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]]]], 'price' => 0], $as)->assertStatus(400);
+        $this->schedule($course, ['startsAt' => self::iso($this->at(-1)), 'areas' => [['areaId' => $area->id]]], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['startsAt']]]);
+        $this->schedule($course, ['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $this->ground->area('Old shop', retired: true)->id]]], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['areas.0.areaId']]]);
+        $this->schedule($course, ['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]], 'price' => 0], $as)->assertStatus(400);
         $this->app->make(Courses::class)->retire($this->courseRecord($course));
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]]]]], $as)
+        $this->schedule($course, ['startsAt' => self::iso($this->at(4)), 'areas' => [['areaId' => $area->id]]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['courseId']]]);
         $this->assertSame($before, $this->stored(Event::class)->count());
     }
@@ -276,22 +274,19 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
 
         $length = (int) $course->lengthSeconds;
         $this->assertSame(10800, $length, 'The fixture\'s course is three hours long.');
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+60 days')), 'areas' => [['areaId' => $area]]]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['meetings.0.endsAt' => "A meeting of {$course->name} is 3 hours long."]);
-        $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours +1 minute')), 'areas' => [['areaId' => $area]]]]], $asOpen)
-            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'A meeting of a class you schedule is at most twelve hours long.']);
-        $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day)), 'areas' => [['areaId' => $area]]], range(2, 14))], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(366)), 'areas' => [['areaId' => $area]]]]], $as)
-            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
+        $this->schedule($course, ['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+60 days')), 'areas' => [['areaId' => $area]]], $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['endsAt' => "A class of {$course->name} is 3 hours long."]);
+        $this->schedule($open, ['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours +1 minute')), 'areas' => [['areaId' => $area]]], $asOpen)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['endsAt' => 'A class you schedule is at most twelve hours long.']);
+        $this->schedule($course, ['startsAt' => self::iso($this->at(366)), 'areas' => [['areaId' => $area]]], $as)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['startsAt' => 'A class you schedule starts at most a year ahead.']);
         $this->assertSame($before, $this->stored(Event::class)->count(), 'Nothing is made past a bound.');
 
-        $this->schedule($open, ['meetings' => [['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours')), 'areas' => [['areaId' => $area]]]], 'allowDoubleBooking' => true], $asOpen)->assertStatus(201);
-        $this->schedule($course, ['meetings' => array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day)), 'areas' => [['areaId' => $area]]], range(2, 13)), 'allowDoubleBooking' => true], $as)->assertStatus(201);
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso(CarbonImmutable::now()->addDays(365)), 'areas' => [['areaId' => $area]]]], 'allowDoubleBooking' => true], $as)->assertStatus(201);
+        $this->schedule($open, ['startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+12 hours')), 'areas' => [['areaId' => $area]], 'allowDoubleBooking' => true], $asOpen)->assertStatus(201);
+        $this->schedule($course, ['startsAt' => self::iso(CarbonImmutable::now()->addDays(365)), 'areas' => [['areaId' => $area]], 'allowDoubleBooking' => true], $as)->assertStatus(201);
         $exact = $this->at(20);
-        $made = $this->schedule($course, ['meetings' => [['startsAt' => self::iso($exact), 'endsAt' => self::iso($exact->modify('+'.$length.' seconds')), 'areas' => [['areaId' => $area]]]], 'allowDoubleBooking' => true], $as)->assertStatus(201);
-        $this->assertSame(self::iso($exact->modify('+'.$length.' seconds')), self::iso(new \DateTimeImmutable((string) $made->json('meetings.0.endsAt'))), 'An end that is the start and the course\'s length is taken.');
+        $made = $this->schedule($course, ['startsAt' => self::iso($exact), 'endsAt' => self::iso($exact->modify('+'.$length.' seconds')), 'areas' => [['areaId' => $area]], 'allowDoubleBooking' => true], $as)->assertStatus(201);
+        $this->assertSame(self::iso($exact->modify('+'.$length.' seconds')), self::iso(new \DateTimeImmutable((string) $made->json('endsAt'))), 'An end that is the start and the course\'s length is taken.');
     }
 
     public function test_a_person_schedules_a_set_number_of_classes_a_day_and_is_then_told_how_long_to_wait(): void
@@ -300,7 +295,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $course = $this->course();
         [, $as] = $this->instructorOf($course);
         $area = $this->ground->area()->id;
-        $body = fn (int $day): array => ['meetings' => [['startsAt' => self::iso($this->at($day)), 'areas' => [['areaId' => $area]]]], 'allowDoubleBooking' => true];
+        $body = fn (int $day): array => ['startsAt' => self::iso($this->at($day)), 'areas' => [['areaId' => $area]], 'allowDoubleBooking' => true];
 
         $this->schedule($course, $body(5), $as)->assertStatus(201);
         $this->schedule($course, $body(6), $as)->assertStatus(201);
@@ -317,15 +312,15 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         [, $as] = $this->instructorOf($course);
         $area = $this->ground->area()->id;
         $start = $this->at(5);
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($start), 'areas' => [['areaId' => $area]]]]], $as)->assertStatus(201);
+        $this->schedule($course, ['startsAt' => self::iso($start), 'areas' => [['areaId' => $area]]], $as)->assertStatus(201);
 
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(-1)), 'areas' => [['areaId' => $area]]]]], $as)->assertStatus(400);
-        $this->schedule($course, ['meetings' => []], $as)->assertStatus(400);
-        $clashing = ['meetings' => [['startsAt' => self::iso($start->modify('+1 hour')), 'areas' => [['areaId' => $area]]]]];
+        $this->schedule($course, ['startsAt' => self::iso($this->at(-1)), 'areas' => [['areaId' => $area]]], $as)->assertStatus(400);
+        $this->schedule($course, ['areas' => []], $as)->assertStatus(400);
+        $clashing = ['startsAt' => self::iso($start->modify('+1 hour')), 'areas' => [['areaId' => $area]]];
         $this->schedule($course, $clashing, $as)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
         $this->schedule($course, [...$clashing, 'allowDoubleBooking' => true], $as)->assertStatus(201);
 
-        $this->schedule($course, ['meetings' => [['startsAt' => self::iso($this->at(9)), 'areas' => [['areaId' => $area]]]]], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
+        $this->schedule($course, ['startsAt' => self::iso($this->at(9)), 'areas' => [['areaId' => $area]]], $as)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     /**

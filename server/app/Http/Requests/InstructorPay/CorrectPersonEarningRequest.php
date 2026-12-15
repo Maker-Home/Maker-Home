@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
 #[Describes('A count of minor units, at least nothing. Below nothing is refused with invalidArgument.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the line\'s own, or it is refused with invalidArgument.', field: 'amount.currency')]
 #[Describes('Why, in the treasurer\'s words.', field: 'reason')]
-#[Example(['amount' => ['amount' => 3500, 'currency' => 'USD'], 'reason' => 'The second meeting was cut short.'])]
+#[Example(['amount' => ['amount' => 3500, 'currency' => 'USD'], 'reason' => 'The class was cut short.'])]
 final class CorrectPersonEarningRequest extends ApiRequest
 {
     /**

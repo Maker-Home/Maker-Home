@@ -134,8 +134,8 @@ final readonly class PracticeAnswerer
             'checkInRegistration' => $this->checkIn($instructor, $caller, $input),
             'changeEventCheckIn' => $this->changeCheckIn($instructor, $id('eventCheckInId'), $input),
             'removeEventCheckIn' => $this->removeCheckIn($instructor, $id('eventCheckInId')),
-            'markRegistrationNoShow' => $this->noShow($instructor, $caller, $id('eventRegistrationId'), $id('meetingId'), true),
-            'clearRegistrationNoShow' => $this->noShow($instructor, $caller, $id('eventRegistrationId'), $id('meetingId'), false),
+            'markRegistrationNoShow' => $this->noShow($instructor, $caller, $id('eventRegistrationId'), true),
+            'clearRegistrationNoShow' => $this->noShow($instructor, $caller, $id('eventRegistrationId'), false),
             'setRegistrationCompletion' => $this->completion($instructor, $id('eventRegistrationId'), $input),
             'clearRegistrationCompletion' => $this->completion($instructor, $id('eventRegistrationId'), null),
             'createSignatureRequest' => $this->signatureRequest($instructor, $id('eventCheckInId'), $input),
@@ -189,7 +189,7 @@ final readonly class PracticeAnswerer
 
     /**
      * Start over: what was pressed forgotten, and the class put either in the state it starts in, or, for the
-     * tour, in the one state in which every control the card's tour lights is on the card at once. The meeting
+     * tour, in the one state in which every control the card's tour lights is on the card at once. The class
      * started minutes ago and Start class is not pressed; the next scan answers that the person is not
      * registered, with the walk-in's offer, which the card shows once it scans; Person with guests is here with
      * all their guests; Person yet to sign arrived and waits to sign; Sample Person is not here yet. An event
@@ -229,7 +229,7 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * Whether a path names the practice class alone: each id one of the class's own, the class, its meeting, its
+     * Whether a path names the practice class alone: each id one of the class's own, the class, its
      * course, or a record of it whose type its parameter names, or the caller's own person. An id of another
      * shape that begins as theirs names nothing, and so does a record on file.
      *
@@ -251,7 +251,6 @@ final readonly class PracticeAnswerer
             }
             $known = match ($name) {
                 'eventId' => $value === PracticeIds::EVENT,
-                'meetingId' => $value === PracticeIds::MEETING,
                 'courseId' => $value === PracticeIds::COURSE,
                 'eventRegistrationId' => PracticeRoster::ofRegistration($value) !== null,
                 'eventCheckInId' => PracticeRoster::ofCheckIn($value) !== null,
@@ -281,15 +280,14 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * The check-ins, at the class's one meeting or at every meeting; none at a meeting named that is not its.
+     * The check-ins at the class.
      *
      * @param  Person  $instructor  Whose class.
      * @param  array<string, mixed>  $input  The query.
      */
     private function checkInList(Person $instructor, array $input): EventCheckInList
     {
-        $meeting = $input['meetingId'] ?? null;
-        $items = $meeting !== null && $meeting !== PracticeIds::MEETING ? [] : $this->resources->checkIns($this->states->read($instructor->publicId()));
+        $items = $this->resources->checkIns($this->states->read($instructor->publicId()));
 
         return new EventCheckInList($items, null, null, ...self::total($items, $input));
     }
@@ -378,13 +376,10 @@ final readonly class PracticeAnswerer
      *
      * @param  Person  $instructor  Whose class.
      * @param  Caller  $caller  Who is calling, to whom a refusal's check-in is written.
-     * @param  array<string, mixed>  $input  The registration or the code scanned, the meeting, and whether they came late.
+     * @param  array<string, mixed>  $input  The registration or the code scanned, and whether they came late.
      */
     private function checkIn(Person $instructor, Caller $caller, array $input): object
     {
-        if (($input['meetingId'] ?? null) !== PracticeIds::MEETING) {
-            return EventRepository::unknown('meetingId', 'It names no meeting on record.');
-        }
         $scanned = isset($input['credential']);
         $registrationId = is_string($input['eventRegistrationId'] ?? null) ? $input['eventRegistrationId'] : '';
         $key = null;
@@ -445,7 +440,7 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * A person arrives at the meeting: checked in now where they have nothing left to sign, and otherwise
+     * A person arrives at the class: checked in now where they have nothing left to sign, and otherwise
      * marked as arrived and waiting to sign; a no-show mark is cleared. A person here already, or waiting with
      * something still to sign, is refused `alreadyCheckedIn`; one who waits and has signed since is checked in.
      *
@@ -579,19 +574,15 @@ final readonly class PracticeAnswerer
     }
 
     /**
-     * Mark a person a no-show at the meeting, or clear the mark. A person checked in is not marked.
+     * Mark a person a no-show at the class, or clear the mark. A person checked in is not marked.
      *
      * @param  Person  $instructor  Whose class.
      * @param  Caller  $caller  Who is calling, to whom a refusal's check-in is written.
      * @param  string  $registrationId  The registration.
-     * @param  string  $meetingId  The meeting.
      * @param  bool  $set  Whether to set it.
      */
-    private function noShow(Person $instructor, Caller $caller, string $registrationId, string $meetingId, bool $set): ?object
+    private function noShow(Person $instructor, Caller $caller, string $registrationId, bool $set): ?object
     {
-        if ($meetingId !== PracticeIds::MEETING) {
-            return null;
-        }
         $key = null;
         $refusal = null;
         $state = $this->pressed($instructor, function (array $state) use ($registrationId, $set, &$key, &$refusal): array {
@@ -873,7 +864,8 @@ final readonly class PracticeAnswerer
             $changes[$number] = [
                 'type' => $type->value,
                 'reason' => is_string($input['reason'] ?? null) ? $input['reason'] : null,
-                'meetings' => $type === EventChangeRequestType::Move && is_array($input['meetings'] ?? null) ? array_values($input['meetings']) : [],
+                'startsAt' => $type === EventChangeRequestType::Move && is_string($input['startsAt'] ?? null) ? $input['startsAt'] : null,
+                'endsAt' => $type === EventChangeRequestType::Move && is_string($input['endsAt'] ?? null) ? $input['endsAt'] : null,
                 'state' => EventChangeRequestState::Pending->value,
                 'at' => $this->days->now()->getTimestamp(),
             ];

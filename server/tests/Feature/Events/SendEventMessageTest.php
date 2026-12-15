@@ -115,8 +115,7 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         $agree($event, $teacher, true, 'The instructor of a live class');
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The kiln room is closed.'));
         $agree($canceled, $other, false, 'A canceled class');
-        $meetings = $this->meetings($event);
-        $this->travelTo($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meetings[count($meetings) - 1]->ends_at));
+        $this->travelTo($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($this->fresh($event)->ends_at));
         $agree($event, $teacher, false, 'The instructor whose reach over the class has ended');
     }
 

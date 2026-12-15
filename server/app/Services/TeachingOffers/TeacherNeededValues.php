@@ -85,7 +85,7 @@ final readonly class TeacherNeededValues
             }
             $first = $this->needs->firstStart($event);
             $values[self::CLASS_TITLE] = $this->rules->one($event)->title;
-            $values[self::DAY] = $first === null ? 'a day still to be set' : $this->days->local($first)->format(self::DAY_WORDS);
+            $values[self::DAY] = $this->days->local($first)->format(self::DAY_WORDS);
         } else {
             $demand = $this->demand->of([$course])[$course->id] ?? null;
             if ($demand === null || ! $demand->needsTeacher || $course->retired_at !== null) {

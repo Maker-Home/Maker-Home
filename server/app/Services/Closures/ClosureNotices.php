@@ -13,7 +13,6 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRules;
@@ -22,7 +21,6 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
-use Carbon\CarbonImmutable;
 
 /**
  * The notice of a closure to instructors (docs/design.md EVT-27, NTF-1, D107). A closure tells no member by
@@ -140,11 +138,10 @@ final readonly class ClosureNotices
         if ($people === []) {
             return 0;
         }
-        $first = EventMeeting::query()->where('event_id', $event->id)->where('ends_at', '>', $closure->starts_at)->where('starts_at', '<', $closure->ends_at)->min('starts_at');
         $values = [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'class' => $this->rules->one($event)->title,
-            'day' => is_string($first) ? $this->days->local(CarbonImmutable::parse($first))->format(self::DAY_WORDS) : 'its day',
+            'day' => $this->days->local($event->starts_at)->format(self::DAY_WORDS),
             'reason' => $closure->reason,
             'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::CLASS_PATH.$event->public_id,
             ...$this->period($closure),

@@ -51,7 +51,7 @@ final readonly class AcceptTeachingOffer
      * @return TeachingOffer|Refusal A refusal: `permissionMissing` for a caller who may not manage events;
      *                               `offerEnded` for an offer ended already; `invalidArgument` for an
      *                               offer for a course with no start, a field sent for an offer for a class,
-     *                               or a meeting with no end and no length to take it from;
+     *                               or a class with no end and no length to take it from;
      *                               `unknownReference` for an area not offered; `areaClash` for a start
      *                               at a time the area is held, unless a double booking is allowed;
      *                               `notCourseInstructor` for an instructor taken off the course's list

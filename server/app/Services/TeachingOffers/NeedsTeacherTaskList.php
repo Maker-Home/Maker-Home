@@ -34,7 +34,7 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
     public function list(): array
     {
         $items = array_map(self::getCourseDetails(...), $this->needs->courses());
-        foreach ($this->needs->classes()->select('events.*')->orderBy('first_meetings.first_start')->orderBy('events.id')->get()->all() as $event) {
+        foreach ($this->needs->classes()->select('events.*')->orderBy('events.starts_at')->orderBy('events.id')->get()->all() as $event) {
             $items[] = self::getClassDetails($event);
         }
 

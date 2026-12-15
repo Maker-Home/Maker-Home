@@ -110,8 +110,7 @@ final class CheckInTabletPointingTest extends CheckInTabletTestCase
         $this->cancelClass($at['event']);
         $this->point($at['event'], $idle['hardware']->public_id, $at['teacher'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->point($at['event'], $idle['hardware']->public_id, $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
-        $meeting = $this->meetings($other['event'])[0];
-        $this->travelTo($meeting->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($other['event']->id)->value('access_ends_after_seconds')));
+        $this->travelTo($other['event']->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($other['event']->id)->value('access_ends_after_seconds')));
         [, $later] = $this->signedIn(person: $other['teacherPerson']);
         $this->point($other['event'], $idle['hardware']->public_id, $later)->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
         $this->assertNull($this->stored(Hardware::class)->whereKey($idle['hardware']->id)->value('pointed_event_id'));

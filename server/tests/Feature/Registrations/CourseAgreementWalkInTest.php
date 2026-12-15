@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Models\Courses\Course;
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
@@ -48,9 +47,8 @@ final class CourseAgreementWalkInTest extends EventWalkInsTestCase
 
         $this->answered($this->registerWith($person, $event, $code), 201, 'registers with the code, the agreement unsigned');
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->firstOrFail();
-        $this->travelTo($meeting->starts_at);
-        $arrived = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, 'meetingId' => $meeting->public_id], $this->signedIn(person: $teacher)[1])->assertStatus(201)->assertJsonPath('checkedInAt', null);
+        $this->travelTo($event->starts_at);
+        $arrived = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id], $this->signedIn(person: $teacher)[1])->assertStatus(201)->assertJsonPath('checkedInAt', null);
         $this->assertSame([$this->placeAgreement->public_id], array_column((array) $arrived->json('toSign'), 'documentId'), 'Held on the agreement alone.');
 
         $this->signAgreement($person);

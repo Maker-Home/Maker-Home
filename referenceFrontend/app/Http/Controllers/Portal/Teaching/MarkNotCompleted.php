@@ -10,9 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/didNotComplete`:
+ * `PUT /portal/teaching/{eventId}/registrations/{eventRegistrationId}/didNotComplete`:
  * Did not complete, with its note, on a class's roster (docs/design.md POR-12, EVT-10), sent from its form
- * ({@see ShowMarkNotCompleted}), a refusal going back to that form. Back to the roster at that meeting.
+ * ({@see ShowMarkNotCompleted}), a refusal going back to that form. Back to the roster.
  */
 final readonly class MarkNotCompleted
 {
@@ -30,13 +30,12 @@ final readonly class MarkNotCompleted
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
+        $at = ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId];
 
-        return $this->actions->notComplete($request, $eventRegistrationId, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), $this->urls->route('portal.teaching.notCompleted.show', $at));
+        return $this->actions->notComplete($request, $eventRegistrationId, $this->urls->route('portal.teaching.class', ['eventId' => $eventId]), $this->urls->route('portal.teaching.notCompleted.show', $at));
     }
 }

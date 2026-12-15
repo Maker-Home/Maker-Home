@@ -25,7 +25,6 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
-use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -45,9 +44,9 @@ use Illuminate\Http\Request;
  *
  * A check-in too early (EVT-9) is answered `tooEarly`, kept under the form's name, and the page draws the
  * confirm box that sends it again with `allowEarly` ({@see EarlyCheckIns}). Once a check-in so sent is
- * taken, the meeting is remembered as confirmed by that person, and every check-in and scan at it after
+ * taken, the event is remembered as confirmed by that person, and every check-in and scan at it after
  * is sent with `allowEarly`. A scan is never sent again, since its code is kept nowhere: it is answered
- * in the scan panel's line, whose Check in confirms the meeting alone, and the panel asks for the code
+ * in the scan panel's line, whose Check in confirms the event alone, and the panel asks for the code
  * again. Each change of a check-in, of a completion and the submission sends the version tag its form was
  * drawn with ({@see RecordTags}).
  */
@@ -86,10 +85,10 @@ final readonly class RosterActions
     /** The name the scan's form is refused under, and its answer kept for the next page. */
     public const string SCANNED = 'scan';
 
-    /** The id of the scan panel's form that confirms a meeting early, which Check in under a scan too early sends. */
+    /** The id of the scan panel's form that confirms an event early, which Check in under a scan too early sends. */
     public const string EARLY_FORM = 'scanEarly';
 
-    /** What the panel says once a meeting is confirmed early from a scan's answer. */
+    /** What the panel says once an event is confirmed early from a scan's answer. */
     public const string SCAN_AGAIN = 'Scan the code again to check them in.';
 
     /** What the panel says where the server may have taken a scan and gave no answer. */
@@ -161,7 +160,7 @@ final readonly class RosterActions
 
     /**
      * Whether attendance can be submitted now, by the server's own rule as the class's answer shows it:
-     * its last meeting has started and its attendance is not submitted. Only then is the submit button
+     * it has started and its attendance is not submitted. Only then is the submit button
      * drawn; at the edge of a minute the server's refusal is shown in its own words.
      *
      * @param  CalendarEvent  $event  The class.
@@ -169,9 +168,7 @@ final readonly class RosterActions
      */
     public static function submittable(CalendarEvent $event, \DateTimeImmutable $now): bool
     {
-        $last = MeetingChoice::last($event->meetings);
-
-        return $event->attendanceSubmittedAt === null && $last !== null && $last->startsAt <= $now;
+        return $event->attendanceSubmittedAt === null && $event->startsAt <= $now;
     }
 
     /**
@@ -224,23 +221,22 @@ final readonly class RosterActions
     }
 
     /**
-     * Check a person in at a meeting (`checkInRegistration`), with the form's idempotency key, and with
+     * Check a person in at an event (`checkInRegistration`), with the form's idempotency key, and with
      * `allowEarly` where the form confirms it or the class was confirmed early already. Taken, the page
      * says so in the scan panel's words: "{name} is checked in.", or that they arrived and wait to sign
      * what is left. A person who arrived and has nothing left is checked in by it.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting.
      * @param  string  $registrationId  The registration.
      * @param  string  $backTo  The page's address.
      */
-    public function checkIn(Request $request, string $eventId, string $meetingId, string $registrationId, string $backTo): RedirectResponse
+    public function checkIn(Request $request, string $eventId, string $registrationId, string $backTo): RedirectResponse
     {
-        $early = $this->early->allowed($request, $meetingId);
-        $result = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $early = $this->early->allowed($request, $eventId);
+        $result = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(eventRegistrationId: $registrationId, allowEarly: $early ? true : Omitted::Field), FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($early && $result instanceof EventCheckIn) {
-            $this->early->remember($meetingId);
+            $this->early->remember($eventId);
         }
         if ($result instanceof EventCheckIn) {
             return $this->outcome->shown($request, $backTo, ShowTeachingCard::ROSTER);
@@ -250,7 +246,7 @@ final readonly class RosterActions
     }
 
     /**
-     * Check a person in at a meeting by the code they showed (`checkInRegistration` with `credential`),
+     * Check a person in at an event by the code they showed (`checkInRegistration` with `credential`),
      * with an idempotency key made for this one scan, since a code scanned is sent once. The answer is
      * kept for the scan panel under {@see self::SCANNED}: accepted, "{name} is checked in."; a warning
      * where something is left to sign, where the person was checked in already (at the time the refusal
@@ -259,24 +255,23 @@ final readonly class RosterActions
      * reauthentication or a new sign-in goes back as every mark's does ({@see FormOutcome}), and the code,
      * never kept, is not sent again. A scan too early is answered in the panel's line too, as a warning
      * in the server's words, which the card follows with a button, Check in, that sends the scan form's
-     * confirmation with no code ({@see self::EARLY_FORM}): that confirms the meeting early, and the panel
-     * asks for the code again. A scan at a meeting confirmed early is sent with `allowEarly`.
+     * confirmation with no code ({@see self::EARLY_FORM}): that confirms the event early, and the panel
+     * asks for the code again. A scan at an event confirmed early is sent with `allowEarly`.
      *
      * @param  Request  $request  The form, with the code scanned.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting.
      * @param  string  $backTo  The page's address.
      */
-    public function scan(Request $request, string $eventId, string $meetingId, string $backTo): RedirectResponse
+    public function scan(Request $request, string $eventId, string $backTo): RedirectResponse
     {
         $credential = FormInput::text($request, self::CREDENTIAL);
         if ($credential === '' && EarlyCheckIns::confirming($request)) {
-            $this->early->remember($meetingId);
+            $this->early->remember($eventId);
             $this->outcome->keep(self::SCANNED, ['answer' => self::SCAN_AGAIN, 'tone' => ScanTone::Warning->value, 'notRegistered' => null]);
 
             return new RedirectResponse($backTo, 303);
         }
-        $result = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(meetingId: $meetingId, credential: $credential, allowEarly: $this->early->confirmed($meetingId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
+        $result = $this->api->checkInRegistration($eventId, new CheckInRegistrationRequest(credential: $credential, allowEarly: $this->early->confirmed($eventId) ? true : Omitted::Field), bin2hex($this->random->bytes(self::KEY_BYTES)));
         if ($result instanceof Refusal && in_array(RefusalCode::tryFrom($result->error->code), self::LEADING, true)) {
             return $this->outcome->refused($request, $result, 'checkInRegistration', self::SCANNED, $backTo);
         }
@@ -361,31 +356,29 @@ final readonly class RosterActions
     }
 
     /**
-     * Mark a person a no-show at a meeting (`markRegistrationNoShow`).
+     * Mark a person a no-show (`markRegistrationNoShow`).
      *
      * @param  Request  $request  The form.
      * @param  string  $registrationId  The registration.
-     * @param  string  $meetingId  The meeting.
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function markNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
+    public function markNoShow(Request $request, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->markRegistrationNoShow($registrationId, $meetingId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        return $this->after($request, $this->api->markRegistrationNoShow($registrationId), 'markRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**
-     * Undo a no-show at a meeting (`clearRegistrationNoShow`).
+     * Undo a no-show (`clearRegistrationNoShow`).
      *
      * @param  Request  $request  The form.
      * @param  string  $registrationId  The registration.
-     * @param  string  $meetingId  The meeting.
      * @param  string  $backTo  The page's address.
      * @param  ?string  $sheetAt  The person's sheet, where a refusal of a press there goes back to; null for none.
      */
-    public function clearNoShow(Request $request, string $registrationId, string $meetingId, string $backTo, ?string $sheetAt = null): RedirectResponse
+    public function clearNoShow(Request $request, string $registrationId, string $backTo, ?string $sheetAt = null): RedirectResponse
     {
-        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId, $meetingId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
+        return $this->after($request, $this->api->clearRegistrationNoShow($registrationId), 'clearRegistrationNoShow', self::form('noShow', $registrationId), $backTo, $sheetAt);
     }
 
     /**

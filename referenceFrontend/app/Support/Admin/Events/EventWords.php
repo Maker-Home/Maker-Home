@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Admin\Events;
 
 use App\ApiClient\AgeLine;
+use App\ApiClient\CalendarArea;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
@@ -16,7 +16,6 @@ use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStatus;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
-use App\ApiClient\MeetingArea;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
 use App\ApiClient\RecurrenceFrequency;
@@ -118,22 +117,18 @@ final class EventWords
     }
 
     /**
-     * What type of event it is: a class of its course, or a general event, and a series where it has
-     * more than one meeting. A course is the class's definition, so a series is never called a course.
+     * What type of event it is: a class of its course, or a general event.
      *
      * @param  CalendarEvent  $event  The event, as the API answered it.
      */
     public static function type(CalendarEvent $event): string
     {
-        $type = match ($event->type) {
+        return match ($event->type) {
             EventType::ClassValue => $event->course === null ? 'A class' : 'A class of '.$event->course->name,
             EventType::GeneralEvent => 'A general event',
             null => 'An event',
             default => Words::of($event->type),
         };
-        $meetings = count($event->meetings);
-
-        return $meetings > 1 ? $type.', a series of '.$meetings.' meetings' : $type;
     }
 
     /**
@@ -156,22 +151,11 @@ final class EventWords
     }
 
     /**
-     * The areas a meeting is held in, in one line, in the order named (EVT-25): each area's name with the
-     * times of its part where it names one, "Classroom 6:00–7:00 pm, then Wood shop 7:00–9:00 pm", and a
-     * whole-meeting area with no times; empty for a meeting that names none.
+     * The areas an event books, in one line, in the order named (EVT-25): each area's name with the times
+     * of its part where it names one, "Classroom 6:00–7:00 pm, then Wood shop 7:00–9:00 pm", and an area
+     * held for the whole event with no times; empty for an event that books none.
      *
-     * @param  CalendarMeeting  $meeting  The meeting, as the event's whole answer gave it.
-     * @param  \DateTimeZone  $zone  The organization's zone.
-     */
-    public static function meetingAreas(CalendarMeeting $meeting, \DateTimeZone $zone): string
-    {
-        return self::areas($meeting->areas ?? [], $zone);
-    }
-
-    /**
-     * Some areas of a meeting, in one line, as {@see meetingAreas()} says them.
-     *
-     * @param  list<MeetingArea>  $areas  The areas, in the order named.
+     * @param  list<CalendarArea>  $areas  The areas, in the order named.
      * @param  \DateTimeZone  $zone  The organization's zone.
      */
     public static function areas(array $areas, \DateTimeZone $zone): string
@@ -184,24 +168,6 @@ final class EventWords
         }
 
         return implode(', then ', $parts);
-    }
-
-    /**
-     * Whether an event's areas are worth a line for each meeting: a meeting names more than one, or one for
-     * a part of it (EVT-25).
-     *
-     * @param  list<CalendarMeeting>  $meetings  The event's meetings.
-     */
-    public static function areasByMeeting(array $meetings): bool
-    {
-        foreach ($meetings as $meeting) {
-            $areas = $meeting->areas ?? [];
-            if (count($areas) > 1 || ($areas !== [] && $areas[0]->startsAt !== null)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -286,17 +252,17 @@ final class EventWords
     }
 
     /**
-     * A meeting's day and times, where the organization is, as the big line of an event's At a glance
-     * column says it: "Sat 14 Feb, 10:00 am to 1:00 pm".
+     * An event's day and times, where the organization is, as the big line of its At a glance column says
+     * it: "Sat 14 Feb, 10:00 am to 1:00 pm".
      *
-     * @param  CalendarMeeting  $meeting  The meeting.
+     * @param  CalendarEvent  $event  The event.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
-    public static function meetingWhen(CalendarMeeting $meeting, \DateTimeZone $zone, \DateTimeInterface $now): string
+    public static function when(CalendarEvent $event, \DateTimeZone $zone, \DateTimeInterface $now): string
     {
-        $from = $meeting->startsAt->setTimezone($zone);
-        $until = $meeting->endsAt->setTimezone($zone);
+        $from = $event->startsAt->setTimezone($zone);
+        $until = $event->endsAt->setTimezone($zone);
         $times = $from->format('a') === $until->format('a') ? $from->format('g:i').' to '.$until->format('g:i a') : $from->format('g:i a').' to '.$until->format('g:i a');
 
         return self::glanceDay($from, $zone, $now).', '.$times;

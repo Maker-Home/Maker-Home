@@ -36,8 +36,7 @@ use App\Support\Imports\ImportFields;
  *
  * An event in full, read by its id with its registrations, gives the outline's fields and: its
  * description, `Details.DescriptionHtml` as Markdown of the subset a document's text is written in
- * ({@see HtmlToMarkdown}), a picture dropped since an event has no files; its meetings, each of its
- * `Sessions`, or the event's own first and last moment where it has none; and its seat limit,
+ * ({@see HtmlToMarkdown}), a picture dropped since an event has no files; and its seat limit,
  * `RegistrationsLimit` where it is above zero, otherwise the sum of `MaximumRegistrantsCount` over the
  * enabled registration types that are not the host's, where each of them states one above zero, and
  * otherwise none (whether `RegistrationsLimit` counts the host's seat is to confirm; it is read as not).
@@ -141,7 +140,7 @@ final readonly class EventFields
     /**
      * An event read by its id, with its registrations.
      *
-     * @param  array<array-key, mixed>  $event  The event, with its sessions and details.
+     * @param  array<array-key, mixed>  $event  The event, with its details.
      * @param  list<array<array-key, mixed>>  $registrations  Its registrations, not on its waiting list.
      * @param  \DateTimeZone  $zone  The account's time zone.
      * @return array<string, string|int|float|bool|null>
@@ -152,25 +151,6 @@ final readonly class EventFields
         $details = is_array($event['Details'] ?? null) ? $event['Details'] : [];
         $html = $details['DescriptionHtml'] ?? null;
         $fields[ImportFields::DESCRIPTION] = is_string($html) ? HtmlToMarkdown::of($html) : '';
-        $sessions = is_array($event['Sessions'] ?? null) && array_is_list($event['Sessions']) ? $event['Sessions'] : [];
-        $meetings = [];
-        foreach ($sessions as $session) {
-            if (is_array($session)) {
-                $meetings[] = [
-                    self::moment($session['StartDate'] ?? null, $session['StartTimeSpecified'] ?? null, $zone, false),
-                    self::moment($session['EndDate'] ?? null, $session['EndTimeSpecified'] ?? null, $zone, true),
-                ];
-            }
-        }
-        if ($meetings === []) {
-            $meetings[] = [$fields[ImportFields::STARTS_AT] ?? null, $fields[ImportFields::ENDS_AT] ?? null];
-        }
-        foreach ($meetings as $index => [$start, $end]) {
-            $fields[ImportFields::meetingField($index, ImportFields::STARTS_AT)] = $start;
-            if ($end !== null) {
-                $fields[ImportFields::meetingField($index, ImportFields::ENDS_AT)] = $end;
-            }
-        }
 
         $hostTypes = [];
         $tickets = [];

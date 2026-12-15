@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/events`: every event, drafts and private ones among them, by its first meeting, a page at
+ * `GET /admin/events`: every event, drafts and private ones among them, by its start, a page at
  * a time (listEvents, docs/design.md ADM-1, W-39, W-54), drawn from what the list declares
  * ({@see EventList}): its address is read by the list's reader, which keeps what the operation allows and
  * drops the rest, and the API is asked with that, paged by its cursor. Over the list stands the list's bar

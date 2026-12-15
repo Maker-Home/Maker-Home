@@ -6,7 +6,6 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Services\InstructorPay\PersonEarnings;
@@ -73,7 +72,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $event = $this->membersClass(price: 2500, days: 3);
         [$set, $notSet] = [$this->people->withSignIn(), $this->people->withSignIn()];
         $this->teach($event, [$set, $notSet]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(6000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(6000)]);
         $seat = $this->paidSeat($event);
         $this->submitLast($event, $set);
         [, $as] = $this->treasurer();
@@ -81,7 +80,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
 
         $this->refund($this->paymentOf($seat), 1000);
         $this->workEarnings();
-        $this->checkedIn($event, $seat, $this->meetings($event)[0]);
+        $this->checkedIn($event, $seat);
         $this->workEarnings();
 
         $this->assertSame([$set->id => 2000, $notSet->id => 3000], array_replace([$set->id => null, $notSet->id => null], $this->totalsOf($event)));
@@ -89,31 +88,18 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->assertCount(1, $this->earningsOf($event)[$notSet->id]);
     }
 
-    public function test_a_flat_amount_for_each_meeting_brings_a_line_of_nothing_for_a_meeting_added(): void
-    {
-        $event = $this->aClass(meetings: 2);
-        $teacher = $this->setClass($event, ['type' => 'flat', 'amount' => $this->amount(4000), 'per' => 'meeting']);
-        $first = $this->meetings($event)[0];
-
-        DB::transaction(static fn (): bool => new EventMeeting(['event_id' => $event->id, 'starts_at' => $first->starts_at->addDays(30), 'ends_at' => $first->starts_at->addDays(30)->addHours(2)])->save());
-        $this->workEarnings();
-
-        $this->assertLineOfNothing($event, $teacher, 'The meetings changed after this was set.');
-    }
-
     public function test_by_the_hours_taught_a_corrected_time_brings_a_line_of_nothing_and_a_refund_none(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
         $this->setClass($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught'], $teacher);
-        $meeting = $this->meetings($event)[0];
         [, $as] = $this->signedIn([Permission::MoneyTimeEntryCorrect, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->checkedIn($event, $this->registered($event), $meeting);
+        $this->checkedIn($event, $this->registered($event));
         $this->workEarnings();
         $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'A check-in moves no pay by the hour.');
 
-        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$teacher->public_id.'/correct', [
-            'startedAt' => $meeting->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
-            'stoppedAt' => $meeting->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$teacher->public_id.'/correct', [
+            'startedAt' => $event->starts_at->utc()->format('Y-m-d\TH:i:s\Z'),
+            'stoppedAt' => $event->starts_at->addMinutes(90)->utc()->format('Y-m-d\TH:i:s\Z'),
             'reason' => 'Ended early.',
         ], $as)->assertStatus(200);
         $this->workEarnings();
@@ -121,17 +107,17 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $this->assertLineOfNothing($event, $teacher, 'The hours taught changed after this was set.');
     }
 
-    public function test_by_the_hours_scheduled_a_meeting_made_longer_brings_a_line_of_nothing(): void
+    public function test_by_the_hours_scheduled_a_class_made_longer_brings_a_line_of_nothing(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
         $this->setClass($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'scheduled'], $teacher);
-        $meeting = $this->stored(EventMeeting::class)->whereKey($this->meetings($event)[0]->id)->sole();
+        $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
 
-        $meeting->ends_at = $meeting->ends_at->addHour();
-        DB::transaction(static fn (): bool => $meeting->save());
+        $stored->ends_at = $stored->ends_at->addHour();
+        DB::transaction(static fn (): bool => $stored->save());
         $this->workEarnings();
 
-        $this->assertLineOfNothing($event, $teacher, 'The meetings changed after this was set.');
+        $this->assertLineOfNothing($event, $teacher, 'The class\'s times changed after this was set.');
     }
 
     public function test_by_the_head_a_check_in_brings_a_line_of_nothing(): void
@@ -139,7 +125,7 @@ final class EarningsSetFigureTest extends EarningsTestCase
         $event = $this->aClass();
         $teacher = $this->setClass($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);
 
-        $this->checkedIn($event, $this->registered($event), $this->meetings($event)[0]);
+        $this->checkedIn($event, $this->registered($event));
         $this->workEarnings();
 
         $this->assertLineOfNothing($event, $teacher, 'The head count went from 0 to 1 after this was set.');

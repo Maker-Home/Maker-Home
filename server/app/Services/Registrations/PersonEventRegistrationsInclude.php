@@ -37,7 +37,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
     /**
      * @param  RegistrationReader  $reader  The registrations.
      * @param  RegistrationResources  $resources  The answer for each.
-     * @param  AttendanceReader  $attendance  Which were checked in at a meeting.
+     * @param  AttendanceReader  $attendance  Which were checked in.
      * @param  NoShows  $noShows  Which are the person's no-shows.
      */
     public function __construct(
@@ -49,7 +49,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
 
     /**
      * One page of the person's registrations, in the order asked; or of those with one attendance (EVT-21):
-     * the person's no-shows, as the no-show policy's ladder names them, or those checked in at a meeting, kept
+     * the person's no-shows, as the no-show policy's ladder names them, or those checked in, kept
      * before the page is cut. A registration for a class presents the documents its course carries that the
      * caller may read (CNT-7).
      *
@@ -121,7 +121,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
     }
 
     /**
-     * The page, and each fact its rows name (their events, the meetings, courses and prices of those, the
+     * The page, and each fact its rows name (their events, the courses and prices of those, the
      * check-ins, the no-shows and the documents presented) read once for the page at each step that names it,
      * however many rows it holds, sixty-six; and whom each document asked is for, read once for each set the
      * documents are for however many records the sets name (AGR-4), at most twenty-nine more, as the person's
@@ -181,7 +181,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
 
     /**
      * Of a person's registrations, those with an attendance: their no-shows, as the ladder names them, or
-     * those checked in at a meeting.
+     * those checked in.
      *
      * @param  Attendance  $attendance  The attendance asked for.
      * @param  Person  $person  The person.

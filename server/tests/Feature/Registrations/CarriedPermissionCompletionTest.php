@@ -71,7 +71,7 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
 
     /**
      * A class whose course grants a certification that carries a permission everywhere, at the start of its
-     * one meeting, with a member registered and checked in by an admin who takes attendance.
+     * a member registered and checked in by an admin who takes attendance.
      *
      * @return array{0: Event, 1: Certification, 2: Registration, 3: Person}
      */
@@ -81,10 +81,9 @@ final class CarriedPermissionCompletionTest extends AttendanceTestCase
         $certification = $this->carry($this->certificationOf($this->courseOf($event)), [Permission::AccessAreaView]);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(self::TAKING);
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->checkIn($event, $registration, $as)->assertStatus(201);
 
         return [$event, $certification, $registration, $person];
     }

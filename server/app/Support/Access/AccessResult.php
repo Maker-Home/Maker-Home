@@ -142,7 +142,7 @@ final readonly class AccessResult
     }
 
     /**
-     * A class pass refused because the moment is in no window of its class's meetings.
+     * A class pass refused because the moment is in no window of its class.
      *
      * @param  ?\DateTimeImmutable  $opensAt  When the next window opens; null where the last has closed.
      */

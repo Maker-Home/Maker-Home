@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\Support\Events\RosterLine;
 
 /**
@@ -23,11 +22,10 @@ interface RosterScreen
      * and `onboarded`, whether the row's line says the person is onboarded.
      *
      * @param  CalendarEvent  $event  The class.
-     * @param  CalendarMeeting  $meeting  The meeting the page shows.
      * @param  RosterLine  $line  The person.
      * @return array{onboard: ?array{href: string, permitted: bool, onboarded: bool}, onboarded: bool}
      */
-    public function row(CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line): array;
+    public function row(CalendarEvent $event, RosterLine $line): array;
 
     /**
      * The words of Submit attendance's box, which count what is about to be submitted.

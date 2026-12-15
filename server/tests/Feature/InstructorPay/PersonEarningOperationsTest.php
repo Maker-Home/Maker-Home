@@ -261,7 +261,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
             $people[] = $this->people->withSignIn();
         }
         $this->teach($event, $people);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($event, $people[0]);
 
         return [$event, $this->teachingOrder($event)];

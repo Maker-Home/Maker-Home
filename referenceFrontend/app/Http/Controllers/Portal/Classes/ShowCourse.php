@@ -127,7 +127,7 @@ final readonly class ShowCourse
             'reviews' => $summary instanceof ClassReviewSummary ? $summary : null,
             'gallery' => CourseGallery::items($course, fn (string $pictureId): string => $this->urls->route('portal.classes.picture', ['courseId' => $course->id, 'classReviewPictureId' => $pictureId]), $zone),
             'nextClass' => $next === null ? null : [
-                'day' => $next->startsAt === null ? $next->title : $next->startsAt->setTimezone($zone)->format(CourseCard::DAY),
+                'day' => $next->startsAt->setTimezone($zone)->format(CourseCard::DAY),
                 'href' => $this->urls->route('events.event', ['eventId' => $next->id]),
             ],
             'side' => match (true) {

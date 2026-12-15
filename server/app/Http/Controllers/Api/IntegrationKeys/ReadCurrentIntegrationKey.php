@@ -25,8 +25,7 @@ use Psr\Clock\ClockInterface;
  * at its pace learns before anyone uses it whether it may do its work, and is seen as any call with a
  * key is: the call is stamped before it is answered, so hardware reading itself reads itself online. A
  * reader calls it to learn what to show. A check-in tablet that
- * reaches a class is also given, for that class alone, its meetings and when check-in opens and closes at
- * the one on now or next ({@see HardwareResources::own()}), a private class's included. A reader at a door
+ * reaches a class is also given, for that class alone, its start and end and when check-in opens and closes ({@see HardwareResources::own()}), a private class's included. A reader at a door
  * kept unlocked by itself for an event learns until when, which the one decider works out at this read
  * ({@see AccessCheck::stateRead()}), and the first such read in a span writes the access record's one entry
  * for it, in this read's transaction, so the answer and the entry agree (EVT-39). It names no person,

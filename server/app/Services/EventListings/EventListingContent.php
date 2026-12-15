@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\EventListings;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingPicture;
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventPlaceType;
 use App\Http\Resources\Calendar\CalendarEvent;
-use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Models\Events\Event;
 use App\Services\CalendarFeeds\CalendarFeedFiles;
 use App\Services\Events\EventAudiences;
@@ -25,9 +24,9 @@ use App\Support\System\SystemSettings;
 /**
  * What a listing of an event says (docs/design.md EVT-13, EVT-38, EVT-2, EVT-28, EVT-29, R421), built
  * from what a caller who is nobody is answered of the event, and from nothing else, so nothing of a person
- * goes to any place: the title, the text, the link to the event's page here, its meetings, its place in
+ * goes to any place: the title, the text, the link to the event's page here, its start and end, its place in
  * words and how a person comes. An event for members is posted in the short form a visitor is given: its
- * title, its meetings and the words that say who it is for, with no place and no picture. A run of repeats
+ * title, its start and end and the words that say who it is for, with no place and no picture. A run of repeats
  * names the dates of its events that still stand and are still to come, and is told from the first of those.
  * The listing carries the event's picture, where a visitor is given one, by the frontend's URL of it,
  * which anyone can read. The digest is of exactly what is said, the picture by its id, so a new picture is a
@@ -69,25 +68,21 @@ final readonly class EventListingContent
         $now = $this->days->now();
         $source = null;
         foreach ($resources as $index => $answer) {
-            foreach ($answer->meetings as $meeting) {
-                if ($meeting->endsAt > $now) {
-                    $source ??= [$told[$index], $answer];
-                }
+            if ($answer->endsAt > $now) {
+                $source ??= [$told[$index], $answer];
             }
         }
         [$event, $answer] = $source ?? [$told[0], $resources[0]];
-        $meetings = [];
+        $dates = [];
         foreach ($run->repeats ? $resources : [$answer] as $each) {
-            foreach ($each->meetings as $meeting) {
-                if (! $run->repeats || $meeting->endsAt > $now) {
-                    $meetings[] = self::meeting($meeting);
-                }
+            if (! $run->repeats || $each->endsAt > $now) {
+                $dates[] = self::dateOf($each);
             }
         }
-        if ($meetings === []) {
-            $meetings = array_map(self::meeting(...), $answer->meetings);
+        if ($dates === []) {
+            $dates = [self::dateOf($answer)];
         }
-        usort($meetings, static fn (EventListingMeeting $one, EventListingMeeting $other): int => $one->startsAt <=> $other->startsAt);
+        usort($dates, static fn (EventListingDate $one, EventListingDate $other): int => $one->startsAt <=> $other->startsAt);
         $title = $answer->title;
         $text = $answer->whole ? (string) $answer->descriptionText : (string) $answer->forWhom;
         $link = $frontend.CalendarFeedFiles::EVENT_PAGE_PATH.$answer->id->value;
@@ -99,14 +94,14 @@ final readonly class EventListingContent
             $title,
             $text,
             $link,
-            array_map(static fn (EventListingMeeting $meeting): array => [$meeting->startsAt->format(\DATE_ATOM), $meeting->endsAt->format(\DATE_ATOM)], $meetings),
+            array_map(static fn (EventListingDate $date): array => [$date->startsAt->format(\DATE_ATOM), $date->endsAt->format(\DATE_ATOM)], $dates),
             $place,
             $registration->value,
             // Left out for none, so the digest of a listing with no picture is what it was before pictures.
             ...($shown === null ? [] : [$shown->id->value]),
         ], \JSON_THROW_ON_ERROR));
 
-        return new PreparedListing($title, $text, $link, $meetings, $place, $registration, $digest, $picture);
+        return new PreparedListing($title, $text, $link, $dates, $place, $registration, $digest, $picture);
     }
 
     /**
@@ -139,19 +134,19 @@ final readonly class EventListingContent
     }
 
     /**
-     * When the event is, in words, in the organization's time: its first meeting, with how many more there
+     * When the event is, in words, in the organization's time: its first date, with how many more there
      * are.
      *
      * @param  PreparedListing  $prepared  What the listing says.
      */
     private function when(PreparedListing $prepared): string
     {
-        $first = $prepared->meetings[0] ?? null;
+        $first = $prepared->dates[0] ?? null;
         if ($first === null) {
             return 'a time still to be set';
         }
         $words = $this->days->local($first->startsAt)->format('l j F \a\t g:i a');
-        $more = count($prepared->meetings) - 1;
+        $more = count($prepared->dates) - 1;
 
         return match (true) {
             $more === 0 => $words,
@@ -161,13 +156,13 @@ final readonly class EventListingContent
     }
 
     /**
-     * A meeting, as a listing names it.
+     * An event's start and end, as a listing names them.
      *
-     * @param  CalendarMeeting  $meeting  The meeting, as the calendar answers it.
+     * @param  CalendarEvent  $answer  The event, as the calendar answers it.
      */
-    private static function meeting(CalendarMeeting $meeting): EventListingMeeting
+    private static function dateOf(CalendarEvent $answer): EventListingDate
     {
-        return new EventListingMeeting(\DateTimeImmutable::createFromInterface($meeting->startsAt)->setTimezone(new \DateTimeZone('UTC')), \DateTimeImmutable::createFromInterface($meeting->endsAt)->setTimezone(new \DateTimeZone('UTC')));
+        return new EventListingDate(\DateTimeImmutable::createFromInterface($answer->startsAt)->setTimezone(new \DateTimeZone('UTC')), \DateTimeImmutable::createFromInterface($answer->endsAt)->setTimezone(new \DateTimeZone('UTC')));
     }
 
     /**

@@ -22,7 +22,7 @@ use App\Support\Api\Caller;
  * caller, its place and the total, so that an event's page can step through the list it was opened from,
  * drafts and private events included where the list holds them. Each neighbor is named by its title. The
  * list is worked out afresh and nothing is kept. An event that is no longer in the list keeps its place by
- * its own first meeting.
+ * its own start.
  */
 final readonly class ReadEventNeighbors
 {

@@ -2,7 +2,7 @@
     An event's place, as the event's page asks it, a new event's page among them
     (docs/design.md EVT-25, EVT-29; decision 26 of the events plan): in areas, online with its link, or a
     line of words for a place that is no area of the organization's, and only the one fact the type takes.
-    An event in areas names them on each meeting, under its times (admin.events.meetingAreas).
+    An event in areas names them under its times (admin.events.areas).
 
     $form is the form's name; $values the value of each field as drawn (`place.type`,
     `place.onlineLink`, `place.words`); $areas the areas the API gave, or a ShownRefusal, which is said
@@ -25,7 +25,7 @@
     $typeNow = isset($types[$type]) ? $type : null;
 @endphp
 <x-choices class="mb-3" name="place[type]" :id="$form.'-placeType'" label="Location" :value="$type" :choices="$types" :error="$placeFaults->fieldFor($form, 'place.type')"
-           hint="An event in an area books the areas each meeting names, under its times. Online and somewhere else book no area." />
+           hint="An event in an area books the areas named under its times. Online and somewhere else book no area." />
 <x-fits :when="'place[type]:'.EventPlaceType::Area->value" :current="$typeNow">
     @if ($areas instanceof ShownRefusal)
         <div class="mb-3"><x-refusal :refusal="$areas" /></div>

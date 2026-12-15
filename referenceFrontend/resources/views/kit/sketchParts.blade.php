@@ -85,7 +85,7 @@
 <div class="mh-kit-samples mt-4">
     <div class="mh-kit-sample">
         <h3 class="mh-kit-sample__title">The panel with one side and no closing line</h3>
-        <x-feature::events.event-panel id="samplePanelOne" testid="samplePanelOne" title="Another sample class" :back="$here" mark="Class · 4 Wednesdays" level="4">
+        <x-feature::events.event-panel id="samplePanelOne" testid="samplePanelOne" title="Another sample class" :back="$here" mark="Class" level="4">
             <x-slot:marks><x-status tone="success">You are registered</x-status></x-slot:marks>
             <x-slot:facts>
                 <x-facts testid="samplePanelOneFacts">

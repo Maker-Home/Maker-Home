@@ -9,7 +9,6 @@ use App\Enums\Events\EventRegistration;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
-use App\Models\Events\EventMeeting;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
@@ -111,10 +110,9 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $moveTo = $this->area($admin['headers']);
         $start = CarbonImmutable::now()->utc()->addDays(3)->startOfMinute();
         $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($shop), $start->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $body = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $shop]]]], 'place' => ['type' => 'area'], 'reason' => 'An hour later.'];
+        $body = ['startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $shop]], 'place' => ['type' => 'area'], 'reason' => 'An hour later.'];
         $retire = ['DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$moveTo];
-        $save = ['PUT', '/api/v1/events/'.$event->public_id.'/meetings'];
+        $save = ['PATCH', '/api/v1/events/'.$event->public_id];
         $retireHeaders = $this->withTagOfWritten($retire[0], $retire[1], null, $admin['headers']);
         $saveHeaders = $this->withTagOfWritten($save[0], $save[1], $body, $admin['headers']);
         // The test holds the area's row, so the retiring waits for it first, then the save, which has taken

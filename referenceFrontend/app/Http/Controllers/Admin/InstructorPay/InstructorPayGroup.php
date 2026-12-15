@@ -42,7 +42,7 @@ final readonly class InstructorPayGroup
      * The group of a course's Edit.
      *
      * @param  Course  $course  The course, as readCourse answered it.
-     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.
+     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.
      */
     public function ofCourse(Course $course): ?array
     {
@@ -57,7 +57,7 @@ final readonly class InstructorPayGroup
      * The group of a class's page.
      *
      * @param  CalendarEvent  $event  The event, as readEvent answered it.
-     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.
+     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.
      */
     public function ofEvent(CalendarEvent $event): ?array
     {
@@ -85,12 +85,12 @@ final readonly class InstructorPayGroup
     /**
      * The group, with the signature of what it draws.
      *
-     * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields.
+     * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields.
      * @param  list<array{personId: string, name: string, percent: string}>  $shares  Each instructor's percent; empty where one teaches it, or for a course.
      * @param  ?bool  $fromCourse  Whether a class follows its course; null for a course, and for a class submitted with none set.
      * @param  bool  $once  Whether it is the one set of a class submitted with none set.
      * @param  string  $operation  The operation that sets it, by its id, which enables it.
-     * @return array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}
+     * @return array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}
      */
     private function group(array $drawn, array $shares, ?bool $fromCourse, bool $once, string $operation): array
     {

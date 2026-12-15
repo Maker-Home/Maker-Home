@@ -30,7 +30,7 @@ use App\Support\Refusal;
  * chose, and neither side learns the other's address.
  *
  * The person's side writes while the registration is confirmed, its class names an instructor, and the class's
- * time for messages, a set number of days after its last meeting ends, has not passed; an instructor until that
+ * time for messages, a set number of days after it ends, has not passed; an instructor until that
  * same moment, whatever the class's attendance. A writer and a class each have a number of messages an hour. A
  * repeat under the same `Idempotency-Key` writes nothing more.
  */

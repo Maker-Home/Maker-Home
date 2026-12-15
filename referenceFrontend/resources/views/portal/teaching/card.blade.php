@@ -5,8 +5,7 @@
 
     The top: the title, one line of when and where ($whenWhere), under it the class's documents, the ones
     its course carries that the server gives and then the class's own links, as one line "Documents:
-    {title}, {title}", each a link (portal.documents.carried), the meetings as a choice by date
-    ($meetings, for a class of several), and the summary ($summary, #cardFacts): "0 of 4 here" large,
+    {title}, {title}", each a link (portal.documents.carried), and the summary ($summary, #cardFacts): "0 of 4 here" large,
     the guests, how many wait to sign in amber, how many completed, the person's own times muted;
     once attendance is submitted, "Attendance submitted" in green with the counts in their place. Above
     it, the sentence that something was done; a check-in or Start class answered as too early ($early)
@@ -56,13 +55,10 @@
     the scan panel (SCAN); Start class and End class the top (TIME); Withdraw and Ask to move and Ask to
     cancel the foot (FOOT), Withdraw of a reimbursement request and Ask for a reimbursement the asks
     (REIMBURSEMENTS), Links the head and the foot (LINKS), but Move and Cancel class, made at once ($ask['atOnce']), whose saved form
-    leads to the page drawn whole; Submit attendance all of them (WHOLE). A meeting chosen redraws them
-    all, with the header (#cardHead), whose line says when the meeting is, and the choice (#meetingChips),
-    at the meeting's own address. End class, Submit attendance and
+    leads to the page drawn whole; Submit attendance all of them (WHOLE). End class, Submit attendance and
     Withdraw are behind the kit's "are you sure", answered in the dialog. A code panel that a press opens
     is scrolled into view and focused (data-mh-reveal). The codes, the summary and the roster are drawn as
-    they were when the page was loaded, and the browser's reload shows them as they now are. A meeting's chip
-    is a link to another page.
+    they were when the page was loaded, and the browser's reload shows them as they now are.
 
     A refusal of a press is drawn beside it, inside the part it redraws, in the server's words ($refused,
     ShowTeachingCard::refusals()): a row's in that row, Start class's and End class's over them, a scan's
@@ -177,10 +173,6 @@
 
     <div class="mh-teach">
         <div class="mh-teach__top">
-            @if ($meetings !== [])
-                <x-chips id="meetingChips" data-mh-part label="Meetings" :chips="$meetings" target="cardHead meetingChips {{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::WHOLE }}" data-testid="meetingChoice" />
-            @endif
-
             <div id="cardFacts" data-mh-part>
                 @if ($summary['submitted'] !== null)
                     <div class="mh-teach__summary mh-teach__summary--done" role="status" data-testid="attendanceSubmitted">

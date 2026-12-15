@@ -154,7 +154,7 @@ final class CourseTextAuthorizationTest extends InstructorClassActsTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
         $draft = $this->events->event('Draft class', [$this->category], null, $this->at(14), ['courseId' => $course->public_id], publish: false);
         $general = $this->eventWithAgeLines([], $this->at(10));
-        $this->travelTo($this->meetings($soon)[0]->ends_at->addDays(2));
+        $this->travelTo($soon->ends_at->addDays(2));
         [, $as] = $this->signedIn(person: $teacher);
         $before = $this->changesAnnounced();
 

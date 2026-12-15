@@ -110,7 +110,7 @@ final readonly class TeacherNeededWarning
         $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $values = [
             'class' => $this->rules->one($event)->title,
-            'start' => $first === null ? 'at a time still to be set' : $this->days->local($first)->format('l j F \a\t g:i a'),
+            'start' => $this->days->local($first)->format('l j F \a\t g:i a'),
             'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$event->public_id,
         ];
         $origin = self::KEY.'.'.$event->public_id;

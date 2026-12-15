@@ -35,7 +35,7 @@ use App\Support\Certifications\CertificationDetails;
 use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\GrantLimit;
@@ -110,7 +110,7 @@ final class EventAccessTest extends EventsTestCase
         $response = $this->sendAccess($path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'descriptionText', 'type', 'categories', 'place', 'registration', 'seats', 'pricingLevels', 'priceFor', 'severalPricingLevels', 'asks', 'agreementsAsked', 'agreements', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'links', 'inRun', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'maySubmitAttendance', 'listings', 'ranges', 'pricingLevelChangeAllowed', 'registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent', 'itemIds', 'keepsMaterialsFee'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'description', 'descriptionText', 'type', 'categories', 'place', 'areas', 'registration', 'seats', 'pricingLevels', 'priceFor', 'severalPricingLevels', 'asks', 'agreementsAsked', 'agreements', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'checkedInCount', 'noShowCount', 'guestsCheckedInCount', 'rosterType', 'links', 'inRun', 'state', 'private', 'onlineLink', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'maySubmitAttendance', 'listings', 'ranges', 'pricingLevelChangeAllowed', 'registrationClosesHoursBefore', 'cancelHoursBefore', 'cancellationFeePercent', 'itemIds', 'keepsMaterialsFee'], array_keys((array) $response->json()));
         $response->assertJsonPath('access', [
             'areas' => [['id' => $front, 'name' => $this->names[$front]], ['id' => $shop, 'name' => $this->names[$shop]]],
             'tools' => [['tool' => ['id' => $lathe, 'name' => $this->names[$lathe]], 'instructorFirst' => true, 'unlockSeconds' => null], ['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => false, 'unlockSeconds' => null]],
@@ -145,7 +145,7 @@ final class EventAccessTest extends EventsTestCase
         [, $as] = $this->seeingAdmin();
         $shop = $this->area('Shop');
         $saw = $this->tool('Saw');
-        $body = ['title' => 'Open evening '.$this->unknownId()->value, 'categoryIds' => [$this->ground->category()->id], 'access' => self::body([$shop], [[$saw, false]], 600, 1800, false)];
+        $body = ['title' => 'Open evening '.$this->unknownId()->value, 'categoryIds' => [$this->ground->category()->id], ...$this->timesBody(), 'access' => self::body([$shop], [[$saw, false]], 600, 1800, false)];
 
         $response = $this->callOperationFromRead('POST', '/api/v1/events', $body, [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
@@ -428,7 +428,7 @@ final class EventAccessTest extends EventsTestCase
         $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 7200, 10, [], EventAudience::Everyone, [$this->ground->category()->id]));
         $this->assertInstanceOf(Course::class, $course);
         $start = $this->at(10);
-        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId'], courseId: $course->public_id), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $class = $this->app->make(EventRepository::class)->create(new EventInput(['courseId'], courseId: $course->public_id), null, self::elsewhere(), new EventTimesInput($start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $class);
         // A guest limit stored before every class asked agreements, which nothing takes now (R569).
         $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('events')->where('id', $class->id)->update(['guest_limit' => 2]));
@@ -468,7 +468,7 @@ final class EventAccessTest extends EventsTestCase
             ->assertJsonStructure(['error' => ['fields' => ['access.tools', 'access.startsBeforeSeconds']]]);
         $this->callOperation('GET', '/api/v1/courses/'.$course->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
 
-        $class = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id'), 'meetings' => [['startsAt' => self::iso($this->at(4))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $class = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id'), 'startsAt' => self::iso($this->at(4))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $class->assertJsonPath('access', $access)->assertJsonPath('access.areas.0.id', $door)->assertJsonPath('access.tools.0.instructorFirst', false)->assertJsonPath('access.startsBeforeSeconds', 1200)
             ->assertJsonPath('access.unlockAreas.0.unlockSeconds', 5400);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$door], [[$laser, false]], 1200, 300, false, [$door => 3600])], $as)->assertStatus(200)
@@ -478,7 +478,7 @@ final class EventAccessTest extends EventsTestCase
             ->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.tools', [])->assertJsonPath('access.unlockAreas', []);
 
         $this->callOperation('GET', '/api/v1/events/'.$class->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
-        $later = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id')], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
+        $later = $this->callOperationFromRead('POST', '/api/v1/events', [...$this->timesBody(), 'courseId' => $course->json('id')], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $later->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonPath('access.unlockAreas', []);
     }
 
@@ -491,12 +491,12 @@ final class EventAccessTest extends EventsTestCase
         $set = $this->sendAccess('/api/v1/events/'.$event->public_id, self::body([$area], [[$tool, true]], 300, 600, false, [$area => 7200]), $as)->assertStatus(200)->json('access');
         $this->assertSame([['area' => ['id' => $area, 'name' => $this->names[$area]], 'unlockSeconds' => 7200]], ApiTestCase::withoutTags($set['unlockAreas']));
 
-        $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
+        $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, ...$this->timesBody(9)], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
         $repeats = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
         $this->assertSame([$set, $set], array_column((array) $repeats->json('items'), 'access'));
         $category = $this->ground->category();
 
-        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Fresh', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
+        $this->callOperationFromRead('POST', '/api/v1/events', [...$this->timesBody(), 'title' => 'Fresh', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
             ->assertJsonPath('access', ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []]);
     }
 
@@ -670,11 +670,11 @@ final class EventAccessTest extends EventsTestCase
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->stored(Course::class)->where('public_id', $courseId)->firstOrFail(), $instructor));
         $book = $this->app->make(EventRepository::class);
         $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'importRun:test');
-        $meeting = new MeetingInput(null, $this->at(5), null);
+        $times = new EventTimesInput($this->at(5), null);
         $bring = fn (bool $published): Event|Refusal => $this->app->make(ActorContext::class)->actingAs($import, static fn (): Event|Refusal => $book->bring(
             new EventInput(['courseId'], courseId: $courseId),
             new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A hall'),
-            [$meeting],
+            $times,
             $published,
             [$instructor],
         ));
@@ -736,7 +736,7 @@ final class EventAccessTest extends EventsTestCase
     }
 
     /**
-     * A general event a week on, with a meeting, made through the fixture.
+     * A general event a week on, made through the fixture.
      */
     private function generalEvent(): Event
     {

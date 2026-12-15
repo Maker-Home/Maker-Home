@@ -275,7 +275,7 @@ final class WaitlistTest extends PortalTestCase
     }
 
     /**
-     * Script readEvent's answer: a free class one meeting away in a week, with these fields.
+     * Script readEvent's answer: a free class a week away, with these fields.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @param  ?array<string, mixed>  $yours  What it is to the caller; null for a visitor.

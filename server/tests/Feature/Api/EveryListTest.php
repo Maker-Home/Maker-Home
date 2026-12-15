@@ -214,7 +214,7 @@ final class EveryListTest extends ApiTestCase
         '/api/v1/events/{eventId}/checkIns' => 'SELECT e.public_id FROM event_check_ins c JOIN event_registrations r ON r.id = c.event_registration_id JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
         '/api/v1/events/{eventId}/purchases' => 'SELECT e.public_id FROM event_purchases p JOIN events e ON e.id = p.event_id GROUP BY e.public_id',
         '/api/v1/events/{eventId}/signatureRequests' => 'SELECT e.public_id FROM signature_requests s JOIN event_check_ins c ON c.id = s.event_check_in_id JOIN event_registrations r ON r.id = c.event_registration_id JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/timeEntries' => 'SELECT e.public_id FROM event_time_entries t JOIN event_meetings m ON m.id = t.meeting_id JOIN events e ON e.id = m.event_id GROUP BY e.public_id',
+        '/api/v1/events/{eventId}/timeEntries' => 'SELECT e.public_id FROM event_time_entries t JOIN events e ON e.id = t.event_id GROUP BY e.public_id',
         '/api/v1/events/{eventId}/waitlistEntries' => 'SELECT e.public_id FROM event_waitlist_entries w JOIN events e ON e.id = w.event_id GROUP BY e.public_id',
         '/api/v1/events/{eventId}/walkInCodes' => 'SELECT e.public_id FROM event_walk_in_codes w JOIN events e ON e.id = w.event_id GROUP BY e.public_id',
         '/api/v1/memberships/{membershipId}/freeMonthGrants' => 'SELECT m.public_id FROM free_month_grants g JOIN memberships m ON m.id = g.membership_id GROUP BY m.public_id',

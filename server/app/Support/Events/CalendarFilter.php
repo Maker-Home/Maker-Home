@@ -24,7 +24,7 @@ final readonly class CalendarFilter
      * @param  ?string  $courseId  Only classes of this course; null for any.
      * @param  ?bool  $free  Only events that are free, or only those that are not; null for both.
      * @param  ?EventRegistration  $registration  Only events a person comes to this way; null for any.
-     * @param  bool  $comingOnly  Only events not over: with a meeting that ends after now.
+     * @param  bool  $comingOnly  Only events not over: that end after now.
      * @param  bool  $mine  Only events the caller holds a registration for that is not canceled: none for a caller nobody signed in.
      * @param  ?string  $instructorId  Only events the person with this public id teaches; null for any.
      * @param  ?bool  $needsTeacher  Only the classes that need a teacher, or only the events that do not; null for both (EVT-18).

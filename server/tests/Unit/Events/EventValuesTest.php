@@ -47,12 +47,12 @@ final class EventValuesTest extends TestCase
 
     public function test_a_class_keeps_none_of_its_courses_facts_and_its_note_is_its_own(): void
     {
-        $class = new EventDetails('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, [self::level()], 3600);
+        $class = new EventDetails('Sample', 'Text', [1], 7, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, false, 'Bring gloves.', EventRegistration::Here, 6, [self::level()]);
 
         $settled = $class->settled('XXX', EventAudience::Members);
 
         $this->assertSame([null, null, [], null, null, 7, 'Bring gloves.'], [$settled->title, $settled->description, $settled->categoryKeys, $settled->whoCanCome, $settled->agreementsAsked, $settled->courseKey, $settled->note]);
-        $this->assertSame([null, [], null], [$settled->seats, $settled->pricingLevels, $settled->lengthSeconds], 'Its pricing levels, length and seats are its course\'s.');
+        $this->assertSame([null, []], [$settled->seats, $settled->pricingLevels], 'Its pricing levels and seats are its course\'s.');
     }
 
     public function test_one_rule_leaves_the_prices_and_seats_of_a_general_event_and_of_a_course_alike(): void
@@ -128,7 +128,7 @@ final class EventValuesTest extends TestCase
      */
     private static function getDetails(EventRegistration $registration, bool $private = false): EventDetails
     {
-        return new EventDetails('Sample', '', [1], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, $private, null, $registration, 6, [self::level()], null);
+        return new EventDetails('Sample', '', [1], null, new WhoCanCome(EventAudience::Everyone, new AgeLines([])), true, $private, null, $registration, 6, [self::level()]);
     }
 
     /**

@@ -84,11 +84,10 @@ final class NoShowAnswersTest extends NoShowsTestCase
         ['missed' => $missed, 'class' => $class] = $this->missedAndAttended($person);
         [, $own] = $this->signedIn(person: $person);
         $days = $this->app->make(EventDays::class);
-        $meeting = $this->meetings($class)[0];
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', null)
             ->assertJsonPath('noShowWarning.registrationId', $missed->public_id)->assertJsonPath('noShowWarning.event.id', $class->public_id)
-            ->assertJsonPath('noShowWarning.event.name', $this->app->make(EventRules::class)->of([$class])[$class->id]->title)->assertJsonPath('noShowWarning.endsOn', $days->dayOf($meeting->ends_at));
+            ->assertJsonPath('noShowWarning.event.name', $this->app->make(EventRules::class)->of([$class])[$class->id]->title)->assertJsonPath('noShowWarning.endsOn', $days->dayOf($class->ends_at));
         $ends = CarbonImmutable::now()->addDays(30)->startOfSecond();
         $this->approved($person, $missed, CarbonImmutable::now()->subMinute(), $ends);
 
@@ -173,9 +172,8 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $missed = $this->registered($class, $person);
         $attended = $this->registered($came, $person);
         $this->submit($class);
-        $meeting = $this->meetings($came)[0];
-        $this->travelTo($meeting->starts_at);
-        $this->checkIn($came, $attended, $meeting, $this->admin())->assertStatus(201);
+        $this->travelTo($came->starts_at);
+        $this->checkIn($came, $attended, $this->admin())->assertStatus(201);
         $this->submit($came);
 
         return ['missed' => $missed, 'attended' => $attended, 'class' => $class];

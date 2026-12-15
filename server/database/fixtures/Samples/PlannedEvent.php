@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 /**
- * One event of the sample set as {@see EventPlan} plans it: its row, its place in the row, its meetings
- * and, where it is moved, its meetings after the move. Every moment is in UTC.
+ * One event of the sample set as {@see EventPlan} plans it: its row, its place in the row, its start and
+ * end and, where it is moved, its start and end after the move. Every moment is in UTC.
  */
 final readonly class PlannedEvent
 {
@@ -14,33 +14,30 @@ final readonly class PlannedEvent
      * @param  string  $row  The key of its row in {@see SampleSetWords::EVENTS}.
      * @param  int  $step  Its place in the row: weeks from the row's anchor, or months for a row that
      *                     repeats on the last such weekday of each month.
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Each meeting's start and end.
-     * @param  ?list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $movedMeetings  Its meetings once
-     *                                                                                     moved; null where it is not.
+     * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $span  Its start and end.
+     * @param  ?array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $movedSpan  Its start and end once moved; null where it is not.
      */
     public function __construct(
         public string $row,
         public int $step,
-        public array $meetings,
-        public ?array $movedMeetings = null,
+        public array $span,
+        public ?array $movedSpan = null,
     ) {}
 
     /**
-     * Its first meeting's start.
+     * Its start, before any move.
      */
     public function start(): \DateTimeImmutable
     {
-        return $this->meetings[0][0];
+        return $this->span[0];
     }
 
     /**
-     * Its last meeting's end, after a move where it is moved.
+     * Its end, after a move where it is moved.
      */
     public function end(): \DateTimeImmutable
     {
-        $meetings = $this->movedMeetings ?? $this->meetings;
-
-        return $meetings[count($meetings) - 1][1];
+        return ($this->movedSpan ?? $this->span)[1];
     }
 
     /**
@@ -50,23 +47,18 @@ final readonly class PlannedEvent
      */
     public function shifted(int $weeks): self
     {
-        return new self($this->row, $this->step, self::later($this->meetings, $weeks), $this->movedMeetings === null ? null : self::later($this->movedMeetings, $weeks));
+        return new self($this->row, $this->step, self::later($this->span, $weeks), $this->movedSpan === null ? null : self::later($this->movedSpan, $weeks));
     }
 
     /**
-     * Meetings a whole number of weeks later, each at its time of day.
+     * A start and end a whole number of weeks later, each at its time of day.
      *
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  The meetings.
+     * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $span  The start and end.
      * @param  int  $weeks  How many weeks.
-     * @return list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>
+     * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
      */
-    private static function later(array $meetings, int $weeks): array
+    private static function later(array $span, int $weeks): array
     {
-        $later = [];
-        foreach ($meetings as [$start, $end]) {
-            $later[] = [$start->modify("+{$weeks} weeks"), $end->modify("+{$weeks} weeks")];
-        }
-
-        return $later;
+        return [$span[0]->modify("+{$weeks} weeks"), $span[1]->modify("+{$weeks} weeks")];
     }
 }

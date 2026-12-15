@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\NoShowAppealStatus;
 use App\ApiClient\RegistrationNoShow;
 
@@ -69,17 +68,13 @@ final class NoShowAppealWords
     }
 
     /**
-     * The day a class ended, in words: its last meeting's day.
+     * The day of a class, in words.
      *
      * @param  CalendarEvent  $event  The class.
-     * @return ?string Null where it has no meeting.
      */
-    public static function classDay(CalendarEvent $event): ?string
+    public static function classDay(CalendarEvent $event): string
     {
-        $meetings = $event->meetings;
-        $last = end($meetings);
-
-        return $last instanceof CalendarMeeting ? self::day($last->day) : null;
+        return self::day($event->startsOn);
     }
 
     /**

@@ -14,7 +14,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * The words of an event's page, from readEvent's answer (App\Http\Controllers\Public\Events\EventPanel):
- * the first mark and the categories after it, the facts, the line of a series' days, what it asks, a
+ * the first mark and the categories after it, the facts, the line of its areas, what it asks, a
  * move, a canceling and the end, which of the sides or the one line is drawn, and each price in words,
  * the one the caller pays being the one the server names.
  */
@@ -28,7 +28,7 @@ final class EventPanelTest extends TestCase
         $this->assertNull(EventPanel::price(null));
     }
 
-    public function test_a_class_of_one_meeting_is_marked_by_its_first_category_and_the_next_two_follow_plain(): void
+    public function test_a_class_is_marked_by_its_first_category_and_the_next_two_follow_plain(): void
     {
         $panel = self::panel(['categories' => self::categories('One', 'Two', 'Three', 'Four')]);
 
@@ -53,25 +53,11 @@ final class EventPanelTest extends TestCase
         $this->assertSame(EventPanel::JUST_COME, $panel->line);
     }
 
-    public function test_a_series_on_one_weekday_counts_that_weekday_and_on_several_counts_its_meetings(): void
-    {
-        $weekly = self::panel(['meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-09T18:00:00Z'), self::meeting('2030-01-16T18:00:00Z')]]);
-        $this->assertSame('Class · 3 Wednesdays', $weekly->mark);
-        $this->assertSame(['One'], $weekly->marks);
-        $this->assertSame(['From Wed 2 January', '6:00 pm to 9:00 pm'], $weekly->details[0]['value']);
-        $this->assertSame('Meets on Wed 2 January, Wed 9 January and Wed 16 January.', $weekly->meetingDays);
-
-        $mixed = self::panel(['type' => 'generalEvent', 'meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-03T18:00:00Z')]]);
-        $this->assertSame(['Event · 2 meetings', CalendarTone::Plain], [$mixed->mark, $mixed->tone]);
-        $this->assertSame('Meets on Wed 2 January and Thu 3 January.', $mixed->meetingDays);
-    }
-
     public function test_times_are_shown_in_the_organizations_zone(): void
     {
-        $panel = EventPanel::of(self::event(['meetings' => [self::meeting('2030-01-03T02:30:00Z')]]), new \DateTimeZone('America/New_York'));
+        $panel = EventPanel::of(self::event(self::times('2030-01-03T02:30:00Z')), new \DateTimeZone('America/New_York'));
 
         $this->assertSame(['Wed 2 January', '9:30 pm to 12:30 am'], $panel->details[0]['value']);
-        $this->assertNull($panel->meetingDays);
     }
 
     public function test_seats_are_the_servers_left_and_limit_amber_when_few_full_when_full_and_absent_with_no_limit(): void
@@ -89,8 +75,6 @@ final class EventPanelTest extends TestCase
         $this->assertSame(['When', 'Location', 'Length', 'Price', 'Member price', 'Seats'], array_column($panel->details, 'label'));
         $this->assertSame('3 hours', self::getDetail($panel, 'Length')['value']);
         $this->assertSame(['$35.00', '$20.00'], [self::getDetail($panel, 'Price')['value'], self::getDetail($panel, 'Member price')['value']]);
-        $series = self::panel(['meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-09T18:00:00Z')]]);
-        $this->assertSame('3 hours each', self::getDetail($series, 'Length')['value']);
     }
 
     public function test_a_materials_fee_is_a_fact_only_where_one_is_stated_and_is_not_nothing(): void
@@ -180,7 +164,7 @@ final class EventPanelTest extends TestCase
     }
 
     /**
-     * readEvent's answer: a class of one meeting in an area, for everyone, that people register for here.
+     * readEvent's answer: a class of three hours in an area, for everyone, that people register for here.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      */
@@ -191,7 +175,7 @@ final class EventPanelTest extends TestCase
             'etag' => '"r243e39a8d8890283701ffc07c2711880"', 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
             'course' => null, 'categories' => self::categories('One'), 'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => str_repeat('r', 22), 'etag' => '"rb12b7158cfbad877174a04d8969cacda"', 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
+            ...self::times('2030-01-02T18:00:00Z'),
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
             'whole' => true, 'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
@@ -212,16 +196,16 @@ final class EventPanelTest extends TestCase
     }
 
     /**
-     * A meeting three hours long.
+     * An event's times, three hours long.
      *
      * @param  string  $starts  Its start, in UTC, as the API writes it.
-     * @return array<string, string>
+     * @return array{startsAt: string, endsAt: string, startsOn: string}
      */
-    private static function meeting(string $starts): array
+    private static function times(string $starts): array
     {
         $start = new \DateTimeImmutable($starts);
 
-        return ['id' => str_pad($start->format('U'), 22, 'm'), 'etag' => '"r7a137bd51926fef07048d4733357615d"', 'startsAt' => $starts, 'endsAt' => $start->modify('+3 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $start->format('Y-m-d')];
+        return ['startsAt' => $starts, 'endsAt' => $start->modify('+3 hours')->format('Y-m-d\TH:i:s\Z'), 'startsOn' => $start->format('Y-m-d')];
     }
 
     /**

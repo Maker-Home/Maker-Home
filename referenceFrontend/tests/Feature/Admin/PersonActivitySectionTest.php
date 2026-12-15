@@ -99,7 +99,7 @@ final class PersonActivitySectionTest extends AdminTestCase
             self::line('certification', 'revoked', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
             self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
             self::line('registration', 'canceled', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'attended', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics', 'meetingId' => 'MeetingMeetingMeeting1']),
+            self::line('registration', 'attended', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
             self::line('registration', 'completed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
             self::line('registration', 'missed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Wood shop basics']),
         ]));

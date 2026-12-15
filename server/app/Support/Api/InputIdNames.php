@@ -53,7 +53,6 @@ final class InputIdNames
         'itemIds' => 'itemId',
         'keepSignInOfPersonId' => 'personId',
         'lists' => 'mailingListId',
-        'meetingId' => 'meetingId',
         'membershipId' => 'membershipId',
         'mergedPersonId' => 'personId',
         'moveTo' => 'areaId',

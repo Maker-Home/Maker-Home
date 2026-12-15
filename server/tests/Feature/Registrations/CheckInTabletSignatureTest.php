@@ -89,7 +89,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         [$tapped, $byPass] = $at['registrations'];
         $pass = $this->app->make(ClassPasses::class)->issue($byPass)->text();
         $passCheckIn = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201)->assertJsonPath('credentialType', 'classPass');
-        $nameCheckIn = $this->checkIn($at['event'], $tapped, $this->meetings($at['event'])[0], $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('credentialType', null);
+        $nameCheckIn = $this->checkIn($at['event'], $tapped, $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('credentialType', null);
 
         $byPassMade = $this->press((string) $passCheckIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
         $byNameMade = $this->press((string) $nameCheckIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
@@ -121,8 +121,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->pointed($at['event'], $at['teacher']);
         [$emailed, $coded] = $at['registrations'];
-        $meeting = $this->meetings($at['event'])[0];
-        $emailedIn = $this->checkIn($at['event'], $emailed, $meeting, $this->asHardware($tablet))->assertStatus(201);
+        $emailedIn = $this->checkIn($at['event'], $emailed, $this->asHardware($tablet))->assertStatus(201);
         $pass = $this->app->make(ClassPasses::class)->issue($coded)->text();
         $codedIn = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201);
         $byLink = $this->email((string) $emailedIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
@@ -145,7 +144,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
         $this->point($at['event'], $tablet['hardware']->public_id, KeysAlone::headers($key))->assertStatus(200);
-        $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->meetings($at['event'])[0], $this->asHardware($tablet))->assertStatus(201);
+        $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->asHardware($tablet))->assertStatus(201);
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
         $this->sign($made)->assertStatus(200);
@@ -177,7 +176,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->pointed($at['event'], $at['teacher']);
-        $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->meetings($at['event'])[0], $this->asHardware($tablet))->assertStatus(201);
+        $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->asHardware($tablet))->assertStatus(201);
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
         $this->sign($made, ['credentialType' => 'badge'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
@@ -258,16 +257,16 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     }
 
     /**
-     * Scan a credential at a tablet to check a person in at a class's meeting.
+     * Scan a credential at a tablet to check a person in at a class.
      *
-     * @param  array{event: Event, meetingId: string}  $at  The class.
+     * @param  array{event: Event}  $at  The class.
      * @param  string  $credential  The code scanned.
      * @param  array{hardware: Hardware, key: string}  $tablet  The tablet.
      * @return TestResponse<Response>
      */
     private function scanAtTablet(array $at, string $credential, array $tablet): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $credential, 'meetingId' => $at['meetingId']], $this->asHardware($tablet));
+        return $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $credential], $this->asHardware($tablet));
     }
 
     /**

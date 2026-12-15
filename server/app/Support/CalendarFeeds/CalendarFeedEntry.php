@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Support\CalendarFeeds;
 
 /**
- * One meeting of an event as a calendar feed holds it (docs/design.md EVT-14, API-23): one `VEVENT` of
+ * One event as a calendar feed holds it (docs/design.md EVT-14, API-23): one `VEVENT` of
  * the file. A private feed's entry holds no place and no link.
  */
 final readonly class CalendarFeedEntry
 {
     /**
-     * @param  string  $uid  What names this meeting in every calendar, the same on each fetch: the event's id and the meeting's number.
+     * @param  string  $uid  What names this event in every calendar, the same on each fetch: the event's id.
      * @param  string  $title  What the event is called.
-     * @param  \DateTimeInterface  $startsAt  The meeting's start.
+     * @param  \DateTimeInterface  $startsAt  The event's start.
      * @param  \DateTimeInterface  $endsAt  Its end, later than its start.
      * @param  bool  $canceled  Whether the event is canceled.
      * @param  \DateTimeInterface  $revisedAt  When what the feed says of the event last changed.

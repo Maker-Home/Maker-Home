@@ -14,8 +14,7 @@ use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
-use App\Models\Events\EventMeetingArea;
+use App\Models\Events\EventArea;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
@@ -215,26 +214,25 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
             $registrations[$person->id] = $this->registered($event, $person);
         }
         $pass = $this->app->make(ClassPasses::class)->issue($registrations[$scanned->id])->text();
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         $as = $this->signedIn(person: $teacher)[1];
-        $scan = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $pass, 'meetingId' => $meeting->public_id], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
-        $first = $this->checkIn($event, $registrations[$tapped->id], $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
+        $scan = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value]);
+        $first = $this->checkIn($event, $registrations[$tapped->id], $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
         $scan()->assertStatus(201)->assertJsonPath('checkedInAt', null);
 
-        $this->checkIn($event, $registrations[$tapped->id], $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.checkedInAt', null);
+        $this->checkIn($event, $registrations[$tapped->id], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn')->assertJsonPath('error.checkIn.checkedInAt', null);
         $scan()->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
         $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registrations[$tapped->id]->public_id));
 
         $this->app->make(SignedAgreementFixture::class)->requireOn($shop);
 
-        $again = $this->checkIn($event, $registrations[$tapped->id], $meeting, $as)->assertStatus(201)->assertJsonPath('id', $first->json('id'))->assertJsonPath('toSign', []);
+        $again = $this->checkIn($event, $registrations[$tapped->id], $as)->assertStatus(201)->assertJsonPath('id', $first->json('id'))->assertJsonPath('toSign', []);
         $this->assertNotNull($again->json('checkedInAt'));
         $this->assertNotNull($scan()->assertStatus(201)->json('checkedInAt'));
         foreach ($registrations as $registration) {
             $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id), 'Announced once.');
         }
-        $this->checkIn($event, $registrations[$tapped->id], $meeting, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
+        $this->checkIn($event, $registrations[$tapped->id], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
     }
 
     public function test_a_members_only_agreement_of_the_place_is_not_asked_of_a_nonmember_nor_signed_through_a_request_and_a_widening_asks_it_at_the_next_check_in(): void
@@ -251,7 +249,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
         $this->setAudience($shopRules, null);
         $this->signDocument($this->placeAgreement, $nonmember);
-        $again = $this->checkIn($event, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $nonmember->id)->sole(), $at['meeting'], $at['as'])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
+        $again = $this->checkIn($event, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $nonmember->id)->sole(), $at['as'])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
         $this->assertSame([$shopRules->public_id], array_column((array) $again->json('error.checkIn.toSign'), 'documentId'), 'Widened, the next check-in is judged again and waits on it.');
         $this->assertNull($again->json('error.checkIn.checkedInAt'));
     }
@@ -465,25 +463,24 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
     }
 
     /**
-     * A person registered for a class, who arrives at its meeting, checked in by a person who teaches it.
+     * A person registered for a class, who arrives at it, checked in by a person who teaches it.
      *
      * @param  Event  $event  The class.
      * @param  Person  $person  Who arrives.
      * @param  bool  $waits  Whether they wait to sign.
-     * @return array{checkIn: TestResponse<Response>, as: array<string, string>, meeting: EventMeeting}
+     * @return array{checkIn: TestResponse<Response>, as: array<string, string>}
      */
     private function arrive(Event $event, Person $person, bool $waits = true): array
     {
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         $as = $this->signedIn(person: $teacher)[1];
-        $checkIn = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $checkIn = $this->checkIn($event, $registration, $as)->assertStatus(201);
         $this->assertSame($waits, $checkIn->json('checkedInAt') === null);
 
-        return ['checkIn' => $checkIn, 'as' => $as, 'meeting' => $meeting];
+        return ['checkIn' => $checkIn, 'as' => $as];
     }
 
     /**
@@ -534,14 +531,14 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
     }
 
     /**
-     * The rows of the areas an event's meetings are held in.
+     * The rows of the areas an event books.
      *
      * @param  Event  $event  The event.
-     * @return list<EventMeetingArea>
+     * @return list<EventArea>
      */
     private function areaRowsOf(Event $event): array
     {
-        return array_values((new EventMeetingArea)->newQuery()->whereIn('event_meeting_id', (new EventMeeting)->newQuery()->where('event_id', $event->id)->select('id'))->orderBy('id')->get()->all());
+        return array_values((new EventArea)->newQuery()->where('event_id', $event->id)->orderBy('id')->get()->all());
     }
 
     /**

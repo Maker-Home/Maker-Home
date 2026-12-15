@@ -44,7 +44,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -341,7 +340,7 @@ final readonly class Courses implements CourseRepository
         $now = CarbonImmutable::instance($this->clock->now())->format('Y-m-d H:i:s.uP');
         $taking = Event::query()->where('course_id', $stored->id)->whereNotNull('published_at')->whereNull('canceled_at')
             ->where('registration', EventRegistration::Here->value)
-            ->whereExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now))
+            ->where('ends_at', '>', $now)
             ->exists();
         if (! $taking) {
             return null;
@@ -500,7 +499,7 @@ final readonly class Courses implements CourseRepository
     {
         if ($sort->byLastClass()) {
             $lastStarts = $this->classes->startedClasses()->toBase()->select('events.course_id')
-                ->selectRaw('max(first_meetings.first_start) AS last_start')->groupBy('events.course_id');
+                ->selectRaw('max(events.starts_at) AS last_start')->groupBy('events.course_id');
             $query->select('courses.*')->leftJoinSub($lastStarts, 'last_classes', 'last_classes.course_id', '=', 'courses.id')
                 ->selectRaw("COALESCE(last_classes.last_start, '-infinity'::timestamptz) AS last_class_order");
             $query = Course::query()->fromSub($query, 'courses');

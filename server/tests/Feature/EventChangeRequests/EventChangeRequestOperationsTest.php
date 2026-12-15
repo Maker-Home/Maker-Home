@@ -6,7 +6,7 @@ namespace Tests\Feature\EventChangeRequests;
 
 use App\Enums\Catalogue\TaskListKey;
 use App\Models\EventChangeRequests\EventChangeRequest;
-use App\Models\Events\EventMeeting;
+use App\Models\Events\Event;
 use App\Support\Tasks\TaskListDeclaration;
 use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +18,7 @@ use Tests\Support\Audit\AuditedModelCensus;
  * is refused; a request is an item of the events role's task list while it waits and leaves when it is decided or
  * withdrawn; the class's answer names the request waiting to its instructor and to an admin who runs events,
  * and to nobody else; and the record passes the audit census with one request of a class pending at a time
- * held by the database. A move asked is bounded as an instructor's own scheduling is, a move of a meeting
+ * held by the database. A move asked is bounded as an instructor's own scheduling is, a move of a class
  * that holds attendance is refused at asking, an end left out is worked out when the request is made and
  * kept, and a reason is as long as an admin's own.
  */
@@ -39,49 +39,34 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     {
         [$event, $teacher] = $this->taughtClass();
         [, $as] = $this->signedIn(person: $teacher);
-        $meeting = $this->meetings($event)[0];
-        $move = fn (array $meetings): array => ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => $this->inEventArea($event, $meetings)];
+        $move = fn (array $times): array => ['type' => 'move', 'reason' => 'I am away that week.', ...$this->inEventArea($event, $times)];
         $before = $this->stored(EventChangeRequest::class)->count();
 
-        $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addDay()), 'endsAt' => self::iso($meeting->starts_at->addDays(61))]]), $as)
-            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.endsAt' => 'A meeting of '.$this->courseOf($event)->name.' is '.$this->lengthOf($meeting).' long.']);
-        $this->ask($event, $move(array_map(fn (int $day): array => ['startsAt' => self::iso($this->at($day))], range(2, 14))), $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['meetings']]]);
-        $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(366))]]), $as)
-            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'A class you schedule starts at most a year ahead.']);
-        $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($this->at(-30))]]), $as)
-            ->assertStatus(400)->assertJsonPath('error.fields', ['meetings.0.startsAt' => 'The start time must be in the future.']);
+        $this->ask($event, $move(['startsAt' => self::iso($event->starts_at->addDay()), 'endsAt' => self::iso($event->starts_at->addDays(61))]), $as)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['endsAt' => 'A class of '.$this->courseOf($event)->name.' is '.$this->lengthOf($event).' long.']);
+        $this->ask($event, $move(['startsAt' => self::iso($this->at(366))]), $as)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['startsAt' => 'A class you schedule starts at most a year ahead.']);
+        $this->ask($event, $move(['startsAt' => self::iso($this->at(-30))]), $as)
+            ->assertStatus(400)->assertJsonPath('error.fields', ['startsAt' => 'The start time must be in the future.']);
         $this->ask($event, ['type' => 'cancel', 'reason' => str_repeat('a', 501)], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count(), 'Nothing is asked past a bound.');
-        $this->ask($event, $move([['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addDay()), 'endsAt' => self::iso($meeting->ends_at->addDay())]]), $as)
-            ->assertStatus(201)->assertJsonPath('move.meetings.0.endsAt', self::iso($meeting->ends_at->addDay()));
-        $this->callOperationFromRead('DELETE', '/api/v1/eventChangeRequests/'.$this->stored(EventChangeRequest::class)->where('event_id', $event->id)->sole()->public_id, headers: $as)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
-
-        [$under, $underTeacher] = [$this->aClass(1, meetings: 2), $this->people->withSignIn()];
-        $this->teach($under, [$underTeacher]);
-        [$first, $second] = $this->meetings($under);
-        $this->travelTo($first->starts_at->addMinute());
-        $this->ask($under, $move([['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at)], ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at->addDay())]]), $this->signedIn(person: $underTeacher)[1])
-            ->assertStatus(201);
-        $this->travelBack();
+        $this->ask($event, $move(['startsAt' => self::iso($event->starts_at->addDay()), 'endsAt' => self::iso($event->ends_at->addDay())]), $as)
+            ->assertStatus(201)->assertJsonPath('move.endsAt', self::iso($event->ends_at->addDay()));
     }
 
-    public function test_a_move_of_a_meeting_that_holds_attendance_is_refused_when_it_is_asked(): void
+    public function test_a_move_of_a_class_that_holds_attendance_is_refused_when_it_is_asked(): void
     {
-        $event = $this->aClass(2, meetings: 2);
+        $event = $this->aClass(2);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
-        [$first, $second] = $this->meetings($event);
-        $this->travelTo($first->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $this->checkIn($event, $registration, $first, $as)->assertStatus(201);
+        $this->checkIn($event, $registration, $as)->assertStatus(201);
         $before = $this->stored(EventChangeRequest::class)->count();
 
-        $this->ask($event, ['type' => 'move', 'reason' => 'Later is better.', 'meetings' => $this->inEventArea($event, [
-            ['id' => $first->public_id, 'startsAt' => self::iso($first->starts_at->addHour())],
-            ['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at)],
-        ])], $as)->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance')->assertJsonStructure(['error' => ['fields' => ['meetings.0']]]);
+        $this->ask($event, ['type' => 'move', 'reason' => 'Later is better.', ...$this->inEventArea($event, ['startsAt' => self::iso($event->starts_at->addHour())])], $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
 
         $this->assertSame($before, $this->stored(EventChangeRequest::class)->count());
         $this->travelBack();
@@ -90,10 +75,9 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     public function test_an_end_left_out_is_worked_out_when_it_is_asked_and_kept_so_a_later_length_changes_nothing(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
-        $meeting = $this->meetings($event)[0];
-        $length = $meeting->starts_at->diffInSeconds($meeting->ends_at);
+        $length = $event->starts_at->diffInSeconds($event->ends_at);
         $asked = $this->ask($event, $this->moveBody($event, 3), $this->signedIn(person: $teacher)[1])->assertStatus(201)
-            ->assertJsonPath('move.meetings.0.endsAt', self::iso($meeting->ends_at->addDays(3)));
+            ->assertJsonPath('move.endsAt', self::iso($event->ends_at->addDays(3)));
         DB::transaction(function () use ($event): void {
             $course = $this->courseOf($event);
             $course->length_seconds = 86_400;
@@ -102,7 +86,7 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
 
         $this->approve((string) $asked->json('id'), $this->eventsAdmin())->assertStatus(200);
 
-        $moved = $this->meetings($event)[0];
+        $moved = $this->stored(Event::class)->whereKey($event->id)->sole();
         $this->assertSame((int) $length, (int) $moved->starts_at->diffInSeconds($moved->ends_at), 'What is approved is what was asked.');
     }
 
@@ -168,13 +152,13 @@ final class EventChangeRequestOperationsTest extends EventChangeRequestsTestCase
     }
 
     /**
-     * How long a meeting is, as the refusal of a wrong end words it: the fixture's courses are whole hours.
+     * How long a class is, as the refusal of a wrong end words it: the fixture's courses are whole hours.
      *
-     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Event  $event  The class.
      */
-    private function lengthOf(EventMeeting $meeting): string
+    private function lengthOf(Event $event): string
     {
-        $hours = intdiv((int) $meeting->starts_at->diffInSeconds($meeting->ends_at), 3600);
+        $hours = intdiv((int) $event->starts_at->diffInSeconds($event->ends_at), 3600);
 
         return $hours.($hours === 1 ? ' hour' : ' hours');
     }

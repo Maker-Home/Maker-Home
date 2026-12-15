@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\EventListings;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingPicture;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Enums\Events\EventRegistration;
@@ -19,7 +19,7 @@ final readonly class PreparedListing
      * @param  string  $title  The event's title.
      * @param  string  $text  What the listing says of the event, as plain text.
      * @param  string  $link  The address of the event's page here.
-     * @param  list<EventListingMeeting>  $meetings  The meetings it names, in time order.
+     * @param  list<EventListingDate>  $dates  The dates it names, in time order.
      * @param  string  $location  Where it is, in words; empty where a visitor is not told.
      * @param  EventRegistration  $registration  How a person comes.
      * @param  string  $digest  The digest of all of the above, the picture by its id.
@@ -30,7 +30,7 @@ final readonly class PreparedListing
         public string $title,
         public string $text,
         public string $link,
-        public array $meetings,
+        public array $dates,
         public string $location,
         public EventRegistration $registration,
         public string $digest,
@@ -44,6 +44,6 @@ final readonly class PreparedListing
      */
     public function request(string $idempotencyKey): EventListingRequest
     {
-        return new EventListingRequest($idempotencyKey, $this->title, $this->text, $this->link, $this->meetings, $this->location, $this->registration, $this->picture);
+        return new EventListingRequest($idempotencyKey, $this->title, $this->text, $this->link, $this->dates, $this->location, $this->registration, $this->picture);
     }
 }

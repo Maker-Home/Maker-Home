@@ -6,11 +6,9 @@ namespace App\Services\InstructorPay;
 
 use App\Contracts\Events\TimedClasses;
 use App\Http\Resources\InstructorPay\TaughtEvent;
-use App\Http\Resources\InstructorPay\TaughtMeeting;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\People\Person;
@@ -30,8 +28,8 @@ use Illuminate\Database\Eloquent\Model;
  * The classes one instructor taught (docs/design.md INS-1, INS-2, INS-7): each class whose attendance is
  * submitted and which kept them among its instructors then, paid or not, the latest submitted first, a page
  * of one calendar year at a time by the moment it was submitted, where the organization is. Each is given
- * with whether it was paid by the hours taught, its meetings, and for such a class this instructor's own
- * times and no other's, since with the class's rate another's times are their pay; and with what this
+ * with whether it was paid by the hours taught, its scheduled start and end, and for such a class this
+ * instructor's own times and no other's, since with the class's rate another's times are their pay; and with what this
  * instructor's lines for it come to, all of them, those approved and those paid. A page is read in a fixed
  * number of statements however many classes it holds. While the migration that adds what a class keeps at
  * its submission is pending, none is listed.
@@ -99,11 +97,7 @@ final readonly class TaughtEventReader
         $eventKeys = array_map(static fn (Event $event): int => $event->id, $events);
         $titles = $this->rules->of($events);
         $timed = array_flip($this->timed->listTimed($events));
-        $meetings = [];
-        foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->orderBy('starts_at')->orderBy('id')->get()->all() as $meeting) {
-            $meetings[$meeting->event_id][] = $meeting;
-        }
-        $entries = $this->ownEntries($person, $meetings, $timed);
+        $entries = $this->ownEntries($person, array_values(array_filter($eventKeys, static fn (int $key): bool => isset($timed[$key]))));
         $lines = [];
         if ($this->tables->earningsAreThere()) {
             $lines = array_values(PersonEarning::query()->where('person_id', $person->id)->whereIn('event_id', $eventKeys)->orderBy('id')->get()->all());
@@ -118,18 +112,18 @@ final readonly class TaughtEventReader
             }
         }
 
-        return array_map(static function (Event $event) use ($titles, $timed, $meetings, $entries, $byEvent, $approved, $paid): TaughtEvent {
+        return array_map(static function (Event $event) use ($titles, $timed, $entries, $byEvent, $approved, $paid): TaughtEvent {
             $isTimed = isset($timed[$event->id]);
+            $entry = $isTimed ? ($entries[$event->id] ?? null) : null;
             $ofEvent = $byEvent[$event->id] ?? [];
 
             return new TaughtEvent(
                 Reference::byId($event->publicId(), isset($titles[$event->id]) ? $titles[$event->id]->title : ''),
                 $isTimed,
-                array_map(static function (EventMeeting $meeting) use ($isTimed, $entries): TaughtMeeting {
-                    $entry = $isTimed ? ($entries[$meeting->id] ?? null) : null;
-
-                    return new TaughtMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $entry?->started_at, $entry?->stopped_at);
-                }, $meetings[$event->id] ?? []),
+                $event->starts_at,
+                $event->ends_at,
+                $entry?->started_at,
+                $entry?->stopped_at,
                 self::totals($ofEvent),
                 self::totals(array_values(array_filter($ofEvent, static fn (PersonEarning $line): bool => isset($approved[$line->id])))),
                 self::totals(array_values(array_filter($ofEvent, static fn (PersonEarning $line): bool => isset($paid[$line->id])))),
@@ -138,30 +132,20 @@ final readonly class TaughtEventReader
     }
 
     /**
-     * This person's own times of the meetings of the timed classes, in one statement: never another
-     * instructor's.
+     * This person's own times at the timed classes, in one statement: never another instructor's.
      *
      * @param  Person  $person  The instructor.
-     * @param  array<int, list<EventMeeting>>  $meetings  The meetings, by their class's row key.
-     * @param  array<int, int>  $timed  The timed classes, by row key.
-     * @return array<int, EventTimeEntry> By the meeting's row key.
+     * @param  list<int>  $eventKeys  The timed classes' row keys.
+     * @return array<int, EventTimeEntry> By the class's row key.
      */
-    private function ownEntries(Person $person, array $meetings, array $timed): array
+    private function ownEntries(Person $person, array $eventKeys): array
     {
-        $meetingKeys = [];
-        foreach ($meetings as $eventKey => $ofEvent) {
-            if (isset($timed[$eventKey])) {
-                foreach ($ofEvent as $meeting) {
-                    $meetingKeys[] = $meeting->id;
-                }
-            }
-        }
-        if ($meetingKeys === [] || ! $this->timeEntries->isThere()) {
+        if ($eventKeys === [] || ! $this->timeEntries->isThere()) {
             return [];
         }
         $entries = [];
-        foreach (EventTimeEntry::query()->whereIn('meeting_id', $meetingKeys)->where('person_id', $person->id)->get()->all() as $entry) {
-            $entries[$entry->meeting_id] = $entry;
+        foreach (EventTimeEntry::query()->whereIn('event_id', $eventKeys)->where('person_id', $person->id)->get()->all() as $entry) {
+            $entries[$entry->event_id] = $entry;
         }
 
         return $entries;

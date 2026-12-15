@@ -7,7 +7,6 @@ namespace App\Services\Registrations;
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\SettingsReader;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
@@ -25,7 +24,7 @@ use App\Support\System\SystemSettings;
  * of its roster on the member's side, where the attendance is submitted. The notice is sent after the
  * hook, so the event is read as it stands now: nobody is told of an event gone, canceled, or whose
  * attendance was submitted since. An instructor whose reach over the class has ended, the organization's
- * days after its last meeting (EVT-11), is told no more, since they can no longer submit it; the list of
+ * days after it ended (EVT-11), is told no more, since they can no longer submit it; the list of
  * the events role keeps the task. An event nobody teaches tells nobody.
  */
 final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
@@ -80,10 +79,9 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
         if ($people === []) {
             return [];
         }
-        $first = EventMeeting::query()->where('event_id', $event->id)->min('starts_at');
         $values = [
             self::CLASS_TITLE => $this->rules->one($event)->title,
-            self::DAY => is_string($first) ? $this->days->local(new \DateTimeImmutable($first))->format(self::DAY_WORDS) : 'the day it was held',
+            self::DAY => $this->days->local($event->starts_at)->format(self::DAY_WORDS),
             self::LINK => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::ROSTER_PATH.$event->public_id,
         ];
         $targets = [];

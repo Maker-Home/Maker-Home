@@ -1,6 +1,6 @@
 {{--
     The page the class pass's link opens (App\Http\Controllers\Public\Registrations\ShowRegistrationPass):
-    the title; the class's title, a line that it moved where it did, each meeting's day and time and
+    the title; the class's title, a line that it moved where it did, its day and time and
     where it is held, or, with no event read, the line that the details are in the confirmation email;
     then the pass. The pass is drawn by public/assets/pass.js from the part of the address after `#`, which
     no server sees: in its holder (#passCode) the script draws the QR code, or shows the hidden line that
@@ -32,12 +32,8 @@
                 @if ($moved)
                     <p class="mh-pass__screen" data-testid="passMoved">{{ ShowRegistrationPass::MOVED }}</p>
                 @endif
-                @if ($meetings !== [])
-                    <ul class="list-unstyled mb-2" data-testid="passWhen">
-                        @foreach ($meetings as $meeting)
-                            <li>{{ $meeting }}</li>
-                        @endforeach
-                    </ul>
+                @if ($when !== null)
+                    <p class="mb-2" data-testid="passWhen">{{ $when }}</p>
                 @endif
                 @if ($where !== [])
                     <p class="mb-3" data-testid="passWhere">{{ implode(' · ', $where) }}</p>

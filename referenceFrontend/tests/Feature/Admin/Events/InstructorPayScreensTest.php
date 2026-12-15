@@ -58,7 +58,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
      */
     private static function arrangement(array $fields = []): array
     {
-        return ['type' => null, 'amount' => null, 'per' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null, ...$fields];
+        return ['type' => null, 'amount' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null, ...$fields];
     }
 
     /**
@@ -79,7 +79,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
      */
     private static function flat(): array
     {
-        return ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class'];
+        return ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD']];
     }
 
     /**
@@ -187,14 +187,13 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertSame([], $this->changes(), 'Nothing answers at the old addresses.');
     }
 
-    public function test_a_class_whose_pay_can_no_longer_be_set_says_each_type_in_one_line_and_not_set(): void
+    public function test_a_class_whose_pay_cannot_be_set_says_each_type_in_one_line_and_not_set(): void
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView);
         $lines = [
             'Not set' => [],
             'None' => ['type' => 'none'],
             'Flat fee: $50.00 for the class' => self::flat(),
-            'Flat fee: $50.00 for each meeting' => [...self::flat(), 'per' => 'meeting'],
             'Hourly: $25.00 an hour, for the hours scheduled' => ['type' => 'hourly', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'hours' => 'scheduled'],
             'Hourly: $25.00 an hour, for the hours taught' => ['type' => 'hourly', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'hours' => 'taught'],
             'Per attendee: $5.00 for each person who attends' => ['type' => 'perAttendee', 'amount' => ['amount' => 500, 'currency' => 'USD']],
@@ -278,7 +277,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertFalse($group->hasAttribute('disabled'));
         $this->assertFalse(self::element($html, 'fieldset[data-testid="courseOwnFields"]')->hasAttribute('disabled'));
         $this->assertLessThan(strpos($html, 'data-testid="instructorPayGroup"'), strpos($html, 'name="picture"'), 'The pay stands after the picture.');
-        $form->assertSeeInOrder(['<legend class="form-label">Instructor pay</legend>', 'Type', 'Flat fee', 'Hourly', 'Per attendee', 'Percent of fees', 'None', 'Amount', 'Paid for',
+        $form->assertSeeInOrder(['<legend class="form-label">Instructor pay</legend>', 'Type', 'Flat fee', 'Hourly', 'Per attendee', 'Percent of fees', 'None', 'Amount',
             'Amount an hour', 'Hours', 'Instructors press Start class, and submitting attendance ends it.', 'Amount for each person', 'Percent', 'Count the materials fee'], false);
         $form->assertSee('name="pay[type]" value="hourly" required checked', false)->assertSee('name="pay[hourlyAmount]" value="25.50"', false)
             ->assertSee('data-mh-shown-when="pay[type]:hourly"', false)->assertSee('name="pay[currency]" value="USD"', false);
@@ -301,7 +300,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $form = self::fieldsOf($html, 'courseForm');
         $this->assertArrayNotHasKey('pay', $form, 'Nothing of it is sent.');
 
-        $this->patch(self::COURSE_PAGE, [...$form, 'name' => 'Sample course two', 'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
+        $this->patch(self::COURSE_PAGE, [...$form, 'name' => 'Sample course two', 'pay' => ['drawn' => 'flat|50.00', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75']])
             ->assertRedirect(self::COURSE_PAGE)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertSame([], $this->changes(), 'A group sent anyway is answered as the disabled group, and nothing of the save is sent.');
@@ -338,9 +337,9 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement()));
         $this->api->fallback('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement());
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
-        $every = ['flatAmount' => '50', 'per' => 'meeting', 'hourlyAmount' => '25.50', 'hours' => 'taught', 'perAttendeeAmount' => '5', 'percent' => '60', 'materialsFeeCounts' => '1'];
+        $every = ['flatAmount' => '50', 'hourlyAmount' => '25.50', 'hours' => 'taught', 'perAttendeeAmount' => '5', 'percent' => '60', 'materialsFeeCounts' => '1'];
         $sent = [
-            'flat' => ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'meeting'],
+            'flat' => ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD']],
             'hourly' => ['type' => 'hourly', 'amount' => ['amount' => 2550, 'currency' => 'USD'], 'hours' => 'taught'],
             'perAttendee' => ['type' => 'perAttendee', 'amount' => ['amount' => 500, 'currency' => 'USD']],
             'feePercent' => ['type' => 'feePercent', 'percent' => 60, 'materialsFeeCounts' => true],
@@ -477,7 +476,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
         $this->patch(self::COURSE_PAGE, ['etag' => self::COURSE_TAG, 'drawn' => ['taxClasses' => ['classSeat' => '', 'materialsFee' => '']],
             'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant',
-            'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
+            'pay' => ['drawn' => 'flat|50.00', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75']])
             ->assertRedirect(self::COURSE_PAGE)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertSame([], $this->changes(), 'Not even the pay, which the person may set, is sent: no part of the save is left out without a word.');
@@ -533,7 +532,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
         $this->assertSame(['PATCH '.self::EVENT_PATH, 'PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
         $this->assertSame([self::EVENT_TAG, self::TAG_ONE], $this->tags(), 'The pay goes with the tag the facts answered.');
-        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 6000, 'currency' => 'USD'], 'per' => 'class',
+        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 6000, 'currency' => 'USD'],
             'shares' => [['personId' => A::id('ann'), 'percent' => 70], ['personId' => A::id('bo'), 'percent' => 30]]], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement')[0]['body'] ?? null);
     }
 
@@ -554,7 +553,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->patch(self::EVENT_PAGE, [...$following, 'pay' => array_diff_key($following['pay'], ['fromCourse' => true])])->assertRedirect(self::EVENT_PAGE);
 
         $this->assertSame(['DELETE '.self::EVENT_PATH.'/payArrangement', 'PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
-        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class'], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement')[0]['body'] ?? null, 'Unticked, the course\'s arrangement drawn becomes the class\'s own.');
+        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD']], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement')[0]['body'] ?? null, 'Unticked, the course\'s arrangement drawn becomes the class\'s own.');
         $this->assertSame(self::EVENT_TAG, $this->api->callsTo('DELETE', self::EVENT_PATH.'/payArrangement')[0]['headers']['If-Match'] ?? null);
     }
 
@@ -632,7 +631,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
             ->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.done', 'Event saved');
 
         $this->assertSame(['PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
-        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 8000, 'currency' => 'USD'], 'per' => 'class',
+        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 8000, 'currency' => 'USD'],
             'shares' => [['personId' => A::id('ann'), 'percent' => 60], ['personId' => A::id('bo'), 'percent' => 40]]], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement')[0]['body'] ?? null);
     }
 
@@ -693,7 +692,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $form = self::fieldsOf($html, 'eventFactsForm');
         $this->assertArrayNotHasKey('pay', $form);
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
+        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => ['drawn' => 'flat|50.00', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75']])
             ->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.refusal.message', NoPermission::WORDS);
 
         $this->assertSame([], $this->changes(), 'A group sent anyway is answered as the disabled group, and nothing of the save is sent.');
@@ -714,7 +713,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertFalse(self::element($html, 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'));
         $form = self::fieldsOf($html, 'eventFactsForm');
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'pay' => [...$form['pay'], 'per' => 'meeting']])->assertRedirect(self::EVENT_PAGE);
+        $this->patch(self::EVENT_PAGE, [...$form, 'pay' => [...$form['pay'], 'flatAmount' => '60']])->assertRedirect(self::EVENT_PAGE);
 
         $this->assertSame(['PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
         $this->assertSame([self::EVENT_TAG], $this->tags());

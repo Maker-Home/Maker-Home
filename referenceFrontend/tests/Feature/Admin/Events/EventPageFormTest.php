@@ -92,9 +92,8 @@ final class EventPageFormTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $clash = 'Area one is booked then by Laser night, from 6:00 PM to 8:00 PM.';
-        $this->api->respond('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', $clash));
-        $moved = self::unchangedEdit(self::managed());
-        $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 409, self::refused('areaClash', $clash));
+        $moved = [...self::unchangedEdit(self::managed()), 'startsAt' => self::typed(self::at('+3 days'))];
 
         $this->patch(self::PAGE, $moved)->assertRedirect(self::PAGE);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();

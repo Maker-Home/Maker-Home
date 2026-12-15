@@ -22,15 +22,13 @@ final class RosterBadBodyTest extends AttendanceTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
-        $this->checkIn($event, $registration, $meeting, $this->signedIn(person: $teacher)[1])->assertStatus(201);
+        $this->travelTo($event->starts_at);
+        $this->checkIn($event, $registration, $this->signedIn(person: $teacher)[1])->assertStatus(201);
         $checkIn = $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->sole();
         [, $blind] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
-        $meetingId = $meeting->public_id;
         $calls = [
-            'markRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$id.'/noShows/'.$meetingId, ['nope' => true], $blind)],
-            'clearRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$id.'/noShows/'.$meetingId, ['nope' => true], $blind)],
+            'markRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$id.'/noShow', ['nope' => true], $blind)],
+            'clearRegistrationNoShow' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperation('DELETE', '/api/v1/eventRegistrations/'.$id.'/noShow', ['nope' => true], $blind)],
             'clearRegistrationCompletion' => [$registration->public_id, fn (string $id): TestResponse => $this->callOperationFromRead('DELETE', '/api/v1/eventRegistrations/'.$id.'/completion', ['nope' => true], $blind)],
             'changeEventCheckIn' => [$checkIn->public_id, fn (string $id): TestResponse => $this->callOperation('PATCH', '/api/v1/eventCheckIns/'.$id, ['late' => 'nope'], $blind)],
             'removeEventCheckIn' => [$checkIn->public_id, fn (string $id): TestResponse => $this->callOperation('DELETE', '/api/v1/eventCheckIns/'.$id, ['nope' => true], $blind)],

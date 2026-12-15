@@ -23,16 +23,16 @@ final readonly class Registrant
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
      * @param  \DateTimeImmutable|null  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
      * @param  string|null  $photoUrl  The address of the roster's photo of them: readEventRegistrationPhoto for the registration on this server, whose query changes when the photo does, so a changed photo is a new address. Given only for a registration confirmed, of a person with a private photo the caller is given or a photo they gave; null otherwise.
-     * @param  Attendance|string|null  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
-     * @param  \DateTimeImmutable|null  $checkedInAt  When they were last checked in at a meeting; null for never.
+     * @param  Attendance|string|null  $attendance  Attended once checked in; a no-show once attendance is submitted, where not checked in and not canceled before the cancellation deadline; null otherwise.
+     * @param  \DateTimeImmutable|null  $checkedInAt  When they were checked in; null for never.
      * @param  \DateTimeImmutable|null  $completedAt  When they were marked completed; null for not marked.
      * @param  \DateTimeImmutable|null  $notCompletedAt  When they were marked Did not complete: they came and did not finish, and are granted nothing; null for not so marked.
      * @param  string|null  $completionNote  Why they did not complete it, and what is left to do, for whoever teaches them next; null for not so marked. Given to a caller who reads the event's roster.
      * @param  NotCompletedBefore|null  $notCompletedBefore  The latest earlier class of the same course they were marked Did not complete in, with its note; null for none. Given to a caller who reads the event's roster.
      * @param  list<Reference>  $earnedCertifications  The certifications they earned by completing it, by name; empty for none.
-     * @param  list<string>  $noShowMeetingIds  The meetings they are marked no-shows at; empty for none.
+     * @param  bool  $noShow  Whether they are marked a no-show.
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
-     * @param  list<LinkedRegistration>|null  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is; left out for an instructor.
+     * @param  list<LinkedRegistration>|null  $linked  The registrations of the same person that a cancel of it cancels with it, the earliest class first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is; left out for an instructor.
      * @param  PersonReference|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
      * @param  string|null  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  bool|null  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
@@ -59,7 +59,7 @@ final readonly class Registrant
         public ?string $completionNote,
         public ?NotCompletedBefore $notCompletedBefore,
         public array $earnedCertifications,
-        public array $noShowMeetingIds,
+        public bool $noShow,
         public ?array $restsOn,
         public ?array $linked,
         public ?PersonReference $walkInBy,
@@ -98,7 +98,7 @@ final readonly class Registrant
             completionNote: ($data['completionNote'] ?? null) === null ? null : Decode::asString($data['completionNote'] ?? null),
             notCompletedBefore: ($data['notCompletedBefore'] ?? null) === null ? null : NotCompletedBefore::fromArray(Decode::asObject($data['notCompletedBefore'] ?? null)),
             earnedCertifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'earnedCertifications'))),
-            noShowMeetingIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'noShowMeetingIds'))),
+            noShow: Decode::asBool(Decode::field($data, 'noShow')),
             restsOn: ($data['restsOn'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList($data['restsOn'] ?? null)),
             linked: ($data['linked'] ?? null) === null ? null : array_map(static fn (mixed $item): LinkedRegistration => LinkedRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['linked'] ?? null)),
             walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
@@ -136,7 +136,7 @@ final readonly class Registrant
         $fields['completionNote'] = $this->completionNote;
         $fields['notCompletedBefore'] = $this->notCompletedBefore === null ? null : $this->notCompletedBefore->toArray();
         $fields['earnedCertifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->earnedCertifications);
-        $fields['noShowMeetingIds'] = $this->noShowMeetingIds;
+        $fields['noShow'] = $this->noShow;
         $fields['restsOn'] = $this->restsOn === null ? null : array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
         $fields['linked'] = $this->linked === null ? null : array_map(static fn (LinkedRegistration $item): array => $item->toArray(), $this->linked);
         $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();

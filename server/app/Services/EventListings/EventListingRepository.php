@@ -13,7 +13,6 @@ use App\Enums\Events\EventState;
 use App\Enums\Integrations\PluginState;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -48,7 +47,7 @@ final readonly class EventListingRepository
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  EventRepository  $events  The events of a run and their meetings.
+     * @param  EventRepository  $events  The events of a run, and whether each is over.
      * @param  EventDays  $days  The time now.
      * @param  EventListingDestinations  $destinations  The destinations.
      * @param  EventListingOptions  $options  Whether an event is posted to a destination.
@@ -88,23 +87,20 @@ final readonly class EventListingRepository
         if (! $head instanceof Event) {
             throw new \LogicException('A repeat names the first event of its run, which is on record.');
         }
-        $meetings = $this->events->meetingsOf($events);
-        $starts = [];
         $published = [];
         $standing = [];
         foreach ($events as $each) {
-            $own = $meetings[$each->id] ?? [];
-            $starts[$each->id] = $own === [] ? null : min(array_map(static fn (EventMeeting $meeting): int => $meeting->starts_at->getTimestamp(), $own));
             if ($each->published_at !== null && ! $each->private) {
-                $published = [...$published, ...$own];
+                $published[] = $each;
             }
             if ($each->state() === EventState::Published) {
                 $standing[] = $each;
             }
         }
-        usort($standing, static fn (Event $one, Event $other): int => [$starts[$one->id] ?? PHP_INT_MAX, $one->id] <=> [$starts[$other->id] ?? PHP_INT_MAX, $other->id]);
+        usort($standing, static fn (Event $one, Event $other): int => [$one->starts_at, $one->id] <=> [$other->starts_at, $other->id]);
+        $over = $published !== [] && array_filter($published, fn (Event $one): bool => ! $this->events->isOver($one)) === [];
 
-        return new ListingRun($head, $standing, $published !== [] && $this->events->isOver($published), count($events) > 1);
+        return new ListingRun($head, $standing, $over, count($events) > 1);
     }
 
     /**

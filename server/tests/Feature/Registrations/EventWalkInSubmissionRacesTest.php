@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use Carbon\CarbonImmutable;
@@ -33,11 +32,9 @@ final class EventWalkInSubmissionRacesTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        // The class's meeting is moved to have started an hour before the test's clock, which the processes share.
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
+        // The class is moved to have started an hour before the test's clock, which the processes share.
         $now = CarbonImmutable::now();
-        $this->byHand($meeting, ['starts_at' => $now->subHour(), 'ends_at' => $now->addHour()]);
+        $this->byHand($event, ['starts_at' => $now->subHour(), 'ends_at' => $now->addHour()]);
         $code = $this->code($event, $teacher);
         $gate = 'test.gate:walkInSubmission-'.bin2hex(random_bytes(4));
 

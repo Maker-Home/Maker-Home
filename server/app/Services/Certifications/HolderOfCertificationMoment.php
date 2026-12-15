@@ -180,9 +180,6 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         if ($class === null) {
             return "{$course} No class of that course is scheduled yet.";
         }
-        if ($class->startsAt === null) {
-            return "{$course} Its next class is {$class->title}.";
-        }
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
         $starts = CarbonImmutable::instance($class->startsAt)->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC')->format(self::START_WORDS);
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');

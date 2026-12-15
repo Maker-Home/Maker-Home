@@ -206,27 +206,26 @@ func TestEachPersonIsTheirPhotoOrTheirInitials(t *testing.T) {
 // pngBytes is the start of a PNG, enough for its type to be sniffed.
 var pngBytes = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 
-func TestUpcomingEventsShowsEachMeetingInTheSpan(t *testing.T) {
+func TestUpcomingEventsShowsEachEventInTheSpan(t *testing.T) {
 	b := newBench(t)
 	b.api.Layout = "upcomingEvents"
 	now := b.clock.Now()
-	at := func(days, hour int) apitest.Meeting {
+	at := func(title string, days, hour int) apitest.Event {
 		day := now.AddDate(0, 0, days)
 		starts := time.Date(day.Year(), day.Month(), day.Day(), hour, 30, 0, 0, now.Location())
-		return apitest.Meeting{StartsAt: starts, Day: starts.Format(time.DateOnly)}
+		return apitest.Event{Title: title, StartsAt: starts, Day: starts.Format(time.DateOnly)}
 	}
-	b.api.Events = []apitest.Event{
-		{Title: "Open shop night", Meetings: []apitest.Meeting{at(0, 19), at(14, 19)}},
-		{Title: "Laser basics", Members: true, Meetings: []apitest.Meeting{at(1, 18)}},
-		{Title: "Welding", Meetings: []apitest.Meeting{at(5, 10)}},
-		{Title: "Called off", Canceled: true, Meetings: []apitest.Meeting{at(2, 10)}},
-	}
+	laser := at("Laser basics", 1, 18)
+	laser.Members = true
+	calledOff := at("Called off", 2, 10)
+	calledOff.Canceled = true
+	b.api.Events = []apitest.Event{at("Open shop night", 0, 19), at("Open shop night", 14, 19), laser, at("Welding", 5, 10), calledOff}
 	page, _ := b.step(t)
 	fifth := now.AddDate(0, 0, 5).Format("Monday, January 2")
 	has(t, page, "Upcoming events", ">Today<", ">7:30 PM<", ">Open shop night<", ">Tomorrow<", ">6:30 PM<", ">Laser basics<", ">Members<", ">"+fifth+"<", ">10:30 AM<", ">Welding<")
 	hasNot(t, page, "Called off")
 	if strings.Count(page, "Open shop night") != 1 {
-		t.Error("a meeting past the span was drawn")
+		t.Error("an event past the span was drawn")
 	}
 	if strings.Count(page, ">Members<") != 1 {
 		t.Error("Members was drawn beside an event for everyone")
@@ -236,7 +235,7 @@ func TestUpcomingEventsShowsEachMeetingInTheSpan(t *testing.T) {
 		t.Errorf("asked %v", sent)
 	}
 	if strings.Index(page, "Laser basics") < strings.Index(page, "Open shop night") || strings.Index(page, "Welding") < strings.Index(page, "Laser basics") {
-		t.Error("the meetings are not in the order they start")
+		t.Error("the events are not in the order they start")
 	}
 }
 
@@ -245,7 +244,7 @@ func TestUpcomingEventsReadsUpTo100Events(t *testing.T) {
 	b.api.Layout = "upcomingEvents"
 	now := b.clock.Now()
 	for i := range 130 {
-		b.api.Events = append(b.api.Events, apitest.Event{Title: fmt.Sprintf("Event %d", i), Meetings: []apitest.Meeting{{StartsAt: now.Add(time.Duration(i) * time.Minute), Day: now.Format(time.DateOnly)}}})
+		b.api.Events = append(b.api.Events, apitest.Event{Title: fmt.Sprintf("Event %d", i), StartsAt: now.Add(time.Duration(i) * time.Minute), Day: now.Format(time.DateOnly)})
 	}
 	page, _ := b.step(t)
 	has(t, page, ">Event 99<")
@@ -566,7 +565,7 @@ func TestNoScreenHasALinkAFormAFieldOrAnInlineScript(t *testing.T) {
 	b := newBench(t)
 	now := b.clock.Now()
 	b.api.Names = []string{"Member One"}
-	b.api.Events = []apitest.Event{{Title: "Welding", Meetings: []apitest.Meeting{{StartsAt: now, Day: now.Format(time.DateOnly)}}}}
+	b.api.Events = []apitest.Event{{Title: "Welding", StartsAt: now, Day: now.Format(time.DateOnly)}}
 	var pages []string
 	for _, layout := range []string{"whosHere", "upcomingEvents", "", "pictures"} {
 		b.api.Layout = layout

@@ -7,9 +7,12 @@ namespace App\Services\Events;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Attendance;
 use App\ApiClient\EventCheckIn;
+use App\ApiClient\EventCheckInList;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
+use App\ApiClient\RegistrantList;
 use App\ApiClient\RegistrationState;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -17,9 +20,9 @@ use App\Support\Events\RosterLine;
 use App\Support\Kit\PictureUrl;
 
 /**
- * An event's roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10), for any page that takes
+ * An event's roster (docs/design.md POR-12, EVT-9, EVT-10), for any page that takes
  * attendance: the registrations the server lists (`listEventRegistrations`), the confirmed ones alone,
- * each with its check-in at the meeting (`listEventCheckIns`), by name; a check-in with no moment of
+ * each with its check-in (`listEventCheckIns`), by name; a check-in with no moment of
  * being checked in is a person who arrived and waits to sign what the class asks, each document of
  * which is the registration's own `toSign`. A person waiting, held unpaid or
  * canceled is not on it. One page of each is read, as large as a list gives, which holds every seat of a
@@ -40,20 +43,32 @@ final readonly class RosterReader
     ) {}
 
     /**
-     * The roster at one meeting.
+     * The roster's two reads, asked together with whatever else the page asks before it answers any.
      *
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  One of its meetings.
+     * @return array{PendingCall<RegistrantList>, PendingCall<EventCheckInList>}
+     */
+    public function ask(string $eventId): array
+    {
+        return [$this->pool->listEventRegistrations($eventId, null, self::MOST), $this->pool->listEventCheckIns($eventId, null, self::MOST)];
+    }
+
+    /**
+     * The roster.
+     *
+     * @param  string  $eventId  The event.
+     * @param  ?array{PendingCall<RegistrantList>, PendingCall<EventCheckInList>}  $asked  Its reads, asked already ({@see ask()}); null to ask them now.
      * @return list<RosterLine>|ShownRefusal The lines by name; or the server's refusal of either read,
      *                                       `secondFactorNeeded` among them.
      */
-    public function lines(string $eventId, string $meetingId): array|ShownRefusal
+    public function lines(string $eventId, ?array $asked = null): array|ShownRefusal
     {
-        $registrations = $this->pool->listEventRegistrations($eventId, null, self::MOST)->answer();
+        [$askedRegistrations, $askedCheckIns] = $asked ?? $this->ask($eventId);
+        $registrations = $askedRegistrations->answer();
         if ($registrations instanceof Refusal) {
             return $this->refusals->forPerson($registrations, 'listEventRegistrations');
         }
-        $checkIns = $this->pool->listEventCheckIns($eventId, $meetingId, null, self::MOST)->answer();
+        $checkIns = $askedCheckIns->answer();
         if ($checkIns instanceof Refusal) {
             return $this->refusals->forPerson($checkIns, 'listEventCheckIns');
         }
@@ -64,7 +79,7 @@ final readonly class RosterReader
         $lines = [];
         foreach ($registrations->items as $registrant) {
             if ($registrant->state === RegistrationState::Confirmed) {
-                $lines[] = self::line($registrant, $byRegistration[$registrant->id] ?? null, $meetingId);
+                $lines[] = self::line($registrant, $byRegistration[$registrant->id] ?? null);
             }
         }
         usort($lines, static fn (RosterLine $one, RosterLine $other): int => strnatcasecmp($one->name, $other->name));
@@ -99,10 +114,9 @@ final readonly class RosterReader
      * One line.
      *
      * @param  Registrant  $registrant  The registration, as the roster lists it.
-     * @param  ?EventCheckIn  $checkIn  Its check-in at the meeting; null for none.
-     * @param  string  $meetingId  The meeting.
+     * @param  ?EventCheckIn  $checkIn  Its check-in; null for none.
      */
-    private static function line(Registrant $registrant, ?EventCheckIn $checkIn, string $meetingId): RosterLine
+    private static function line(Registrant $registrant, ?EventCheckIn $checkIn): RosterLine
     {
         return new RosterLine(
             $registrant->id,
@@ -114,7 +128,7 @@ final readonly class RosterReader
             $checkIn?->checkedInAt,
             $checkIn !== null && $checkIn->late,
             $checkIn !== null && $checkIn->leftEarly,
-            in_array($meetingId, $registrant->noShowMeetingIds, true),
+            $registrant->noShow,
             $registrant->completedAt !== null,
             $registrant->attendance === Attendance::Attended || $checkIn?->checkedInAt !== null,
             $checkIn !== null && $checkIn->checkedInAt === null,

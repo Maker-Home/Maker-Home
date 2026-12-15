@@ -261,7 +261,7 @@ final class ClassLinksTest extends PortalTestCase
     public function test_save_sends_the_whole_list_once_in_the_order_set_with_the_tag_and_redraws_the_head_and_the_foot(): void
     {
         $this->signInTeaching();
-        $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
+        $card = self::card();
         $saved = $this->taught(true, ['links' => [['title' => 'Safety video', 'url' => 'https://video.example.org/saw'], ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Glue chart', 'url' => 'https://example.org/glue']]]);
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 200, $saved);
 
@@ -270,7 +270,7 @@ final class ClassLinksTest extends PortalTestCase
             1 => ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'position' => '1'],
             3 => ['title' => 'Glue chart', 'url' => 'https://example.org/glue', 'position' => '3'],
             4 => ['title' => '', 'url' => '', 'position' => ''],
-        ]], [], [], InPlace::fromModal($meetingCard))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
+        ]], [], [], InPlace::fromModal($card))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $card);
 
         $sets = $this->sets();
         $this->assertCount(1, $sets);
@@ -282,7 +282,7 @@ final class ClassLinksTest extends PortalTestCase
         $this->assertSame(self::TAG, $sets[0]['headers']['If-Match'] ?? null);
         $this->assertSame(['PUT /api/v1/events/'.A::id(self::CLASS_WORD).'/links'], $this->writes(), 'Nothing else is sent: nothing of the course\'s documents.');
         $this->scriptCard($saved);
-        $html = (string) $this->get($meetingCard, InPlace::read(ShowTeachingCard::LINKS))->assertOk()->getContent();
+        $html = (string) $this->get($card, InPlace::read(ShowTeachingCard::LINKS))->assertOk()->getContent();
         $this->assertStringContainsString('>Glue chart</a>', InPlace::part($html, 'cardHead'));
         $this->assertStringContainsString('data-testid="classLinks"', InPlace::part($html, 'cardFoot'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.SetClassLinks::SAVED.'</div>', $html);

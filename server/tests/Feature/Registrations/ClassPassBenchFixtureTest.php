@@ -9,7 +9,6 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Areas\Area;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
@@ -23,7 +22,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The bench's sample class pass (docs/design.md EVT-33, EVT-34), as `mh db load-samples` makes it: a
  * nonmember's pass of the text the samples name, for a class held in no area whose access names the area
- * the bench reader is placed at; let in there from the load through its meeting, and "Not valid here" at
+ * the bench reader is placed at; let in there from the load through its end, and "Not valid here" at
  * an area the class does not name; made once however often the samples are loaded.
  */
 final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
@@ -42,8 +41,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $this->assertInstanceOf(Person::class, $person);
         $this->assertSame([ClassPassBenchFixture::PERSON, 'nonmember'], [$person->display_name, $registration->price_for->value]);
         $this->assertNull($this->firstAreaKey($this->stored(Event::class)->whereKey($registration->event_id)->sole()), 'The class is held in no area.');
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $registration->event_id)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
+        $class = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
         foreach ([$first, $second] as $lines) {
             $this->assertStringContainsString(ClassPassBenchFixture::PASS, implode("\n", $lines));
             $this->assertStringContainsString('Not valid here', implode("\n", $lines));
@@ -56,13 +54,13 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
         $this->assertNotNull($classroom);
         $decision = $this->app->make(AccessDecision::class);
         $ask = static fn (Area $place, \DateTimeImmutable $at): AccessQuestion => new AccessQuestion($person, $at, true, null, AccessCredentialType::ClassPass, $pass->id, $place);
-        $loaded = $meeting->starts_at->toDateTimeImmutable()->modify('-30 minutes');
+        $loaded = $class->starts_at->toDateTimeImmutable()->modify('-30 minutes');
         $this->assertTrue($this->app->make(AccessDoors::class)->isExteriorDoor($bench, $loaded), 'The site has no reader, so the bench area\'s door is an outside door.');
 
         $this->assertTrue($decision->decide($ask($bench, $loaded))->allowed, 'Let in at the bench as soon as the samples are loaded.');
-        $this->assertTrue($decision->decide($ask($bench, $meeting->ends_at->toDateTimeImmutable()))->allowed);
+        $this->assertTrue($decision->decide($ask($bench, $class->ends_at->toDateTimeImmutable()))->allowed);
         $this->assertSame([AccessReason::PassNotValidHere], $decision->decide($ask($classroom, $loaded))->reasons);
-        $this->assertSame([AccessReason::PassNotValidNow], $decision->decide($ask($bench, $meeting->ends_at->toDateTimeImmutable()->modify('+1 hour')))->reasons);
+        $this->assertSame([AccessReason::PassNotValidNow], $decision->decide($ask($bench, $class->ends_at->toDateTimeImmutable()->modify('+1 hour')))->reasons);
     }
 
     /**
@@ -77,9 +75,8 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
             return;
         }
         $eventId = $this->stored(Registration::class)->whereKey($pass->event_registration_id)->value('event_id');
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $eventId)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
-        $this->travelTo($meeting->starts_at->toDateTimeImmutable()->modify('-30 minutes'));
+        $class = $this->stored(Event::class)->whereKey($eventId)->sole();
+        $this->travelTo($class->starts_at->toDateTimeImmutable()->modify('-30 minutes'));
     }
 
     /**

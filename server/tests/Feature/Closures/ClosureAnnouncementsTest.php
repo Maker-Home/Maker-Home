@@ -111,7 +111,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->placeTransport(['carriesEmail']);
         $later = $this->aClass(3);
         $over = $this->aClass(1);
-        $this->travelTo($this->meetings($over)[0]->ends_at->addHour());
+        $this->travelTo($over->ends_at->addHour());
         $title = 'Closed '.$this->unknownId()->value;
         $broadcasts = DB::table('broadcasts')->count();
 

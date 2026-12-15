@@ -9,8 +9,8 @@ use App\Support\Events\RosterCount;
 
 /**
  * How a class's roster stands in numbers (docs/design.md EVT-9, POR-12), as the registrations part answers
- * it to the events part: how many are registered, and at each meeting how many are checked in and how many
- * are marked no-shows, each a count of people registered by name, and how many guests are among those
+ * it to the events part: how many are registered, how many are checked in and how many are marked
+ * no-shows, each a count of people registered by name, and how many guests are among those
  * registered and those checked in. Worked out when asked, never stored.
  */
 interface RosterCounts

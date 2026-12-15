@@ -24,7 +24,7 @@ final class EventAccessFields
     public const string SCHEMA = 'eventAccessInput';
 
     /** What the object is. */
-    public const string WORDS = 'What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent.';
+    public const string WORDS = 'What a registration lets its holder into, sent whole: the areas and tools it opens, the window around the event, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent.';
 
     /** What the areas are. */
     public const string AREAS_WORDS = 'The areas whose readers a registration opens, each once, up to 25; none opens no door. An area not on record, retired, or one the caller may not see is refused with unknownReference.';
@@ -42,10 +42,10 @@ final class EventAccessFields
     public const string INSTRUCTOR_FIRST_WORDS = 'Whether the tool opens only once an instructor has badged on to it or has checked the person in. False opens it on the registration alone.';
 
     /** What the time before is. */
-    public const string STARTS_BEFORE_WORDS = 'How long before each meeting starts the window opens, in seconds.';
+    public const string STARTS_BEFORE_WORDS = 'How long before the event starts the window opens, in seconds.';
 
     /** What the time after is. */
-    public const string ENDS_AFTER_WORDS = 'How long after each meeting ends the window closes, in seconds.';
+    public const string ENDS_AFTER_WORDS = 'How long after the event ends the window closes, in seconds.';
 
     /** What an outside door's instructor first is. */
     public const string OUTSIDE_DOORS_WORDS = 'Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.';
@@ -57,10 +57,10 @@ final class EventAccessFields
     public const string UNLOCK_AREA_ID_WORDS = 'An area\'s id, one of areaIds.';
 
     /** What a door kept unlocked's time is. */
-    public const string UNLOCK_SECONDS_WORDS = 'How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting. At most the setting doorUnlockMaxSeconds; more is refused.';
+    public const string UNLOCK_SECONDS_WORDS = 'How long the door stays unlocked by itself, in seconds, from the opening of the window before the event. At most the setting doorUnlockMaxSeconds; more is refused.';
 
     /** What a tool's unlock is. */
-    public const string TOOL_UNLOCK_SECONDS_WORDS = 'How long the tool stays switched on for anyone, with nobody signed in, in seconds, from the opening of the window before each meeting; null or left out, it stays locked. At most the setting doorUnlockMaxSeconds; more is refused.';
+    public const string TOOL_UNLOCK_SECONDS_WORDS = 'How long the tool stays switched on for anyone, with nobody signed in, in seconds, from the opening of the window before the event; null or left out, it stays locked. At most the setting doorUnlockMaxSeconds; more is refused.';
 
     /** The fewest seconds a door is kept unlocked: a minute. */
     public const int FEWEST_UNLOCK_SECONDS = 60;

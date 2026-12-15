@@ -3,9 +3,9 @@
     admin/events/dateAndTime.blade.php), drawn directly under the times, as the usual calendars draw it.
 
     "Repeat" is one select: "Does not repeat", first and chosen, then the usual rules worked out from the
-    first meeting's day (App\Support\Admin\Events\RepeatPreset), then Custom…, which alone shows the custom
+    event's day (App\Support\Admin\Events\RepeatPreset), then Custom…, which alone shows the custom
     rule: "Repeat every" a number and day, week, month or year, said in the number's form; for weeks,
-    "Repeat on", a row of seven weekday buttons, Monday first, the first meeting's own day pressed and
+    "Repeat on", a row of seven weekday buttons, Monday first, the event's own day pressed and
     fixed where it is known; for months, its day of the month, its numbered weekday where that is the
     first to the fourth, or the last such weekday where it is that (App\Support\Admin\Events\MonthlyRepeat).
     "Ends" shows only while a rule is chosen: Never, On a day, or After a number of occurrences, which
@@ -15,8 +15,8 @@
     say how often alone ("Weekly"). The parts follow the choices (<x-fits>, drawn by the rule and the
     unit chosen), and the unit's words and the count by the marks of the same script.
 
-    $form is the form's name; $start the first meeting's day in the organization's time zone
-    (App\Support\Admin\Events\RepeatStart), as drawn or as typed, or null; $dayFrom the field of the first
+    $form is the form's name; $start the event's day in the organization's time zone
+    (App\Support\Admin\Events\RepeatStart), as drawn or as typed, or null; $dayFrom the field of its
     start. The server's words on any part of the recurrence are drawn on its field, or under "Repeat" where
     the field is not drawn.
 

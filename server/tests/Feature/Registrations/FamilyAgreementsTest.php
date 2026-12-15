@@ -34,14 +34,13 @@ final class FamilyAgreementsTest extends AttendanceTestCase
         $this->assertInstanceOf(Registration::class, $registration);
         $this->assertNotNull($registration->confirmed_at, 'Confirmed, with something still to sign.');
         $this->assertSame($payer->id, $registration->registered_by_person_id);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $admin] = $this->signedIn([Permission::EventsEventCheckInCreate, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsEventRegistrationSearchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $roster = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $admin)->assertStatus(200)->json('items');
         $row = array_values(array_filter($roster, static fn (mixed $item): bool => is_array($item) && ($item['person']['id'] ?? null) === $adult->public_id))[0] ?? [];
         $this->assertNotSame([], $row['toSign'] ?? [], 'The roster answers what the adult has still to sign.');
 
-        $this->checkIn($event, $registration, $meeting, $admin)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonCount(1, 'toSign');
+        $this->checkIn($event, $registration, $admin)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonCount(1, 'toSign');
 
         $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $byPayer)->assertStatus(200);
         $this->assertNull($read->json('toSign'), 'Whoever registered them is given nothing of what they have signed.');

@@ -14,7 +14,7 @@ use Tests\Support\Lists\OrganizationDays;
 
 /**
  * readEventNeighbors (docs/design.md ADM-1, R526, API-25): an event's place in the list of events under the
- * list's own span, states and filters, by first meeting, as listing events gives it to the caller. The
+ * list's own span, states and filters, by start, as listing events gives it to the caller. The
  * events on either side are those beside it on the list's own pages, with two that start at the same
  * moment, and a draft and a private event among them where the states ask for them; an event the filter no
  * longer keeps keeps its place; a category that is not on file keeps nothing; a span of a year places an

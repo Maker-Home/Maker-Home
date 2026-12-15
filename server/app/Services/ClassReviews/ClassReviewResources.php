@@ -29,7 +29,7 @@ final readonly class ClassReviewResources
 {
     /**
      * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
-     * @param  EventRepository  $events  Each class's title and first meeting.
+     * @param  EventRepository  $events  Each class's title.
      * @param  ClassReviewPictures  $pictures  Each review's pictures.
      * @param  PictureUrls  $addresses  The URL of each picture.
      */
@@ -159,18 +159,17 @@ final readonly class ClassReviewResources
     }
 
     /**
-     * Each class named with its title and the start of its first meeting.
+     * Each class named with its title and its start.
      *
      * @param  list<Event>  $events  The classes.
      * @return array<int, ClassSummary> By the events' row keys.
      */
     public function summariesOf(array $events): array
     {
-        $meetings = $this->events->meetingsOf($events);
         $rules = $this->events->rulesOfEach($events);
         $summaries = [];
         foreach ($events as $event) {
-            $summaries[$event->id] = new ClassSummary($event->publicId(), $rules[$event->id]->title, ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
+            $summaries[$event->id] = new ClassSummary($event->publicId(), $rules[$event->id]->title, $event->starts_at);
         }
 
         return $summaries;

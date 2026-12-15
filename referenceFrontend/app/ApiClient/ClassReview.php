@@ -17,7 +17,7 @@ final readonly class ClassReview
      * @param  string  $id  The review's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference|null  $person  Who it is for: the person registered. Null for a caller who may not be given that person's name.
-     * @param  ClassSummary  $event  The class, with its title and when its first meeting started.
+     * @param  ClassSummary  $event  The class, with its title and when it started.
      * @param  Reference  $course  The class's course.
      * @param  ClassReviewState|string  $state  Open, while it may be answered; answered; or closed, unanswered.
      * @param  \DateTimeImmutable  $askedAt  When it was asked, as the class's attendance was handed in.

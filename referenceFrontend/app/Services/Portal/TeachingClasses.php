@@ -7,7 +7,6 @@ namespace App\Services\Portal;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarEventList;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRegistration;
@@ -20,7 +19,6 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\ChangeRequestWords;
 use App\Support\Events\GuestWords;
-use App\Support\Events\MeetingChoice;
 use App\Support\Events\PracticeId;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\TaughtClass;
@@ -30,12 +28,12 @@ use Psr\Clock\ClockInterface;
 /**
  * The classes the signed-in person teaches (docs/design.md POR-12, EVT-11), as `listEvents` answers them
  * when asked with the person's own id as `instructorId`: those registered for here and not canceled,
- * today's first, then by the next meeting, then those whose meetings are all over, the latest first.
+ * today's first, then by the next to start, then those over, the latest first.
  *
  * - **The list** reads the widest span the operation takes, back and then ahead: in one call for a person
  *   whose role reads every event, whom the server holds to no most days, and in two, of {@see self::DAYS}
  *   each, for any other, or where the one call is refused. It keeps a class while
- *   a meeting of it is yet to end or its attendance is not submitted. The server says it is not submitted
+ *   it is yet to end or its attendance is not submitted. The server says it is not submitted
  *   by letting the person take its attendance (`yours.mayTakeAttendance`). While the person's second
  *   factor is not live the server lets them take none, and says nothing of a submission, so then a class
  *   over is kept unless the server says it was submitted: its roster then leads them to give the factor.
@@ -46,7 +44,7 @@ use Psr\Clock\ClockInterface;
  *   the home asks with its other reads ({@see self::ask()}). It is bound for the request, so the card
  *   reads the call the home asked. The practice class is not counted there.
  * - **The practice class** (EVT-48) is in the list where the server lists it, to a person to whom teaching is
- *   offered, today, marked by its id ({@see PracticeId}); it is kept whatever its meetings and its
+ *   offered, today, marked by its id ({@see PracticeId}); it is kept whatever its times and its
  *   attendance, and its line says it is the practice class.
  */
 final class TeachingClasses implements PooledReader
@@ -156,7 +154,7 @@ final class TeachingClasses implements PooledReader
         }
         $events = [];
         foreach ($listed as $event) {
-            if (PracticeId::is($event->id) || (self::counts($event) && (MeetingChoice::next($event->meetings, $now) !== null || self::notSubmitted($event, $token) || $event->teachingClosedAt !== null))) {
+            if (PracticeId::is($event->id) || (self::counts($event) && ($event->endsAt > $now || self::notSubmitted($event, $token) || $event->teachingClosedAt !== null))) {
                 $events[$event->id] = $event;
             }
         }
@@ -209,7 +207,7 @@ final class TeachingClasses implements PooledReader
         if ($listed instanceof Refusal) {
             return $this->refusals->forPerson($listed, 'listEvents');
         }
-        $events = array_filter($listed->items, static fn (CalendarEvent $event): bool => ! PracticeId::is($event->id) && self::counts($event) && MeetingChoice::today($event->meetings, $now, $zone) !== null);
+        $events = array_filter($listed->items, static fn (CalendarEvent $event): bool => ! PracticeId::is($event->id) && self::counts($event) && self::onToday($event, $now, $zone));
 
         return $this->ordered(array_values($events), $now);
     }
@@ -286,7 +284,7 @@ final class TeachingClasses implements PooledReader
     }
 
     /**
-     * The classes as the list draws them: today's first, then by the next meeting, then those all over,
+     * The classes as the list draws them: today's first, then by the next to start, then those over,
      * the latest first.
      *
      * @param  list<CalendarEvent>  $events  The classes.
@@ -298,15 +296,10 @@ final class TeachingClasses implements PooledReader
         $zone = $this->organization->zone();
         $shown = [];
         foreach ($events as $event) {
-            $today = MeetingChoice::today($event->meetings, $now, $zone);
-            $next = MeetingChoice::next($event->meetings, $now);
-            $meeting = $today ?? $next ?? MeetingChoice::last($event->meetings);
-            if ($meeting === null) {
-                continue;
-            }
-            $group = $today !== null ? 0 : ($next !== null ? 1 : 2);
-            $at = $meeting->startsAt->getTimestamp();
-            $shown[] = [[$group, $group === 2 ? -$at : $at, $event->title], $this->line($event, $meeting, $today !== null, $zone)];
+            $today = self::onToday($event, $now, $zone);
+            $group = $today ? 0 : ($event->endsAt > $now ? 1 : 2);
+            $at = $event->startsAt->getTimestamp();
+            $shown[] = [[$group, $group === 2 ? -$at : $at, $event->title], $this->line($event, $today, $zone)];
         }
         usort($shown, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
 
@@ -317,24 +310,35 @@ final class TeachingClasses implements PooledReader
      * One class as a line draws it.
      *
      * @param  CalendarEvent  $event  The class.
-     * @param  CalendarMeeting  $meeting  The meeting shown.
      * @param  bool  $today  Whether it is on today.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
-    private function line(CalendarEvent $event, CalendarMeeting $meeting, bool $today, \DateTimeZone $zone): TaughtClass
+    private function line(CalendarEvent $event, bool $today, \DateTimeZone $zone): TaughtClass
     {
         return new TaughtClass(
             $event->id,
             $event->title,
             $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
-            $meeting->startsAt->setTimezone($zone)->format('D j F, g:i a'),
+            $event->startsAt->setTimezone($zone)->format('D j F, g:i a'),
             self::where($event),
-            self::countWords($event->registeredCount, $meeting->checkedInCount, $event->registeredGuestCount, $meeting->guestsCheckedInCount),
+            self::countWords($event->registeredCount, $event->checkedInCount, $event->registeredGuestCount, $event->guestsCheckedInCount),
             $today,
             $event->pendingChangeRequest === null ? null : ChangeRequestWords::mark($event->pendingChangeRequest->type),
             self::closedWords($event),
             PracticeId::is($event->id),
         );
+    }
+
+    /**
+     * Whether the class starts on today, in the organization's time zone.
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @param  \DateTimeImmutable  $now  Now.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function onToday(CalendarEvent $event, \DateTimeImmutable $now, \DateTimeZone $zone): bool
+    {
+        return $event->startsAt->setTimezone($zone)->format('Y-m-d') === $now->setTimezone($zone)->format('Y-m-d');
     }
 
     /**
@@ -346,11 +350,10 @@ final class TeachingClasses implements PooledReader
      */
     private static function closedWords(CalendarEvent $event): ?string
     {
-        $last = MeetingChoice::last($event->meetings);
-        if ($event->teachingClosedAt === null || $last === null || $event->yours?->mayTakeAttendance === true) {
+        if ($event->teachingClosedAt === null || $event->yours?->mayTakeAttendance === true) {
             return null;
         }
-        $days = max(1, (int) round(($event->teachingClosedAt->getTimestamp() - $last->endsAt->getTimestamp()) / 86400));
+        $days = max(1, (int) round(($event->teachingClosedAt->getTimestamp() - $event->endsAt->getTimestamp()) / 86400));
 
         return 'This class closed '.$days.' '.($days === 1 ? 'day' : 'days').' after it ended. Ask an admin to submit its attendance.';
     }
@@ -360,9 +363,9 @@ final class TeachingClasses implements PooledReader
      * class whose registrations bring guests, "8 registered and 4 guests, 5 checked in and 2 guests".
      *
      * @param  ?int  $registered  How many are registered.
-     * @param  ?int  $checkedIn  How many are checked in at the meeting.
+     * @param  ?int  $checkedIn  How many are checked in.
      * @param  ?int  $registeredGuests  How many guests the registrations bring.
-     * @param  ?int  $guestsCheckedIn  How many guests came with those checked in at the meeting.
+     * @param  ?int  $guestsCheckedIn  How many guests came with those checked in.
      */
     public static function countWords(?int $registered, ?int $checkedIn, ?int $registeredGuests = null, ?int $guestsCheckedIn = null): ?string
     {

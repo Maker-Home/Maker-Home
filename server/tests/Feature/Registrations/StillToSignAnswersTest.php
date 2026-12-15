@@ -44,7 +44,7 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
  * not ended, what is still to sign, to the person and to a guardian reading a child's, while either part of a child's
  * is missing, and only to a caller who may read that person's agreements: never to another adult of the household,
  * its payer who is not the guardian, or a caller that views registrations and not agreements; every other answer of a registration says null. An
- * event says whether its first meeting has started, and leaves it out of the short answer. What an event is to the
+ * event says whether it has started, and leaves it out of the short answer. What an event is to the
  * caller says whether they may message the people registered, as the send itself would let them. What is still to
  * sign costs a person's list of registrations the same statements for three as for thirty.
  *
@@ -118,7 +118,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->signAgreement($person);
         $this->assertSame([], $listed()[$coming->public_id], 'Once both are signed.');
 
-        $this->travelTo(CarbonImmutable::instance($this->meetings($soon)[0]->ends_at)->addMinute());
+        $this->travelTo(CarbonImmutable::instance($soon->ends_at)->addMinute());
         $this->assertSame([], $listed()[$soon->public_id], 'A class that has ended names nothing.');
 
         $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200);
@@ -183,17 +183,17 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame($both, $toSign($adult, $role), 'A role that views both.');
     }
 
-    public function test_an_event_says_whether_its_first_meeting_has_started_and_leaves_it_out_of_the_short_answer(): void
+    public function test_an_event_says_whether_it_has_started_and_leaves_it_out_of_the_short_answer(): void
     {
         $event = $this->classAsking(3);
         $forMembers = $this->aClass(4);
         $as = $this->signedIn(person: $this->people->withSignIn())[1];
         $started = fn (): mixed => $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('started');
 
-        $this->assertFalse($started(), 'Before its first meeting.');
-        $this->travelTo(CarbonImmutable::instance($this->meetings($event)[0]->starts_at)->subSecond());
+        $this->assertFalse($started(), 'Before it starts.');
+        $this->travelTo(CarbonImmutable::instance($event->starts_at)->subSecond());
         $this->assertFalse($started(), 'A second before.');
-        $this->travelTo($this->meetings($event)[0]->starts_at);
+        $this->travelTo($event->starts_at);
         $this->assertTrue($started(), 'From its start.');
 
         $short = $this->callOperation('GET', '/api/v1/events/'.$forMembers->public_id, headers: $as)->assertStatus(200)->assertJsonPath('whole', false);
@@ -218,8 +218,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]));
         $this->assertArrayNotHasKey('yours', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $key)->assertStatus(200)->json(), 'A key is told nothing of its own.');
 
-        $meetings = $this->meetings($event);
-        $this->travelTo($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meetings[count($meetings) - 1]->ends_at));
+        $this->travelTo($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($event->ends_at));
         $this->assertFalse($mayMessage($event, $this->live($teacher)), 'An instructor whose reach over the class has ended.');
         $this->assertTrue($mayMessage($event, $admin()));
 

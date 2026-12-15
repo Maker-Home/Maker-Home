@@ -13,7 +13,6 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementSignatures;
@@ -30,8 +29,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Who is registered for a coming event and has not signed what it asks, for a day (docs/design.md AGR-9,
  * AGR-4, AGR-5, AGR-8, REP-4): for each registration confirmed and not canceled at the run's moment, for an
- * event not canceled whose next meeting starts after that moment and within the days chosen, a row for each
- * document the event asks of which its person still has a part to sign then, by the meeting's start, then
+ * event not canceled that starts after that moment and within the days chosen, a row for each
+ * document the event asks of which its person still has a part to sign then, by the event's start, then
  * by name, then by the document's order. What an event asks is read as the lists stand when the report is
  * run, from {@see RegistrationChecks::askedOfEach()}, the one read registration and check-in make, so an
  * event that asks nothing gives no row; who still signs is read from {@see AgreementSignatures} alone.
@@ -102,7 +101,7 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
     {
         return [
             new ReportNumber('Registration', 'A registration with nothing left to pay that is not canceled, for an event that is not canceled and asks something to be signed, at the end of the day, or now for today.'),
-            new ReportNumber('Starts', 'The start of the event\'s next meeting after the end of the day, or now for today, within the days chosen.'),
+            new ReportNumber('Starts', 'The start of the event, after the end of the day, or now for today, within the days chosen.'),
             new ReportNumber('Agreement', 'A document the event asks to be signed, by its title now: the agreements its place requires and its course\'s documents, as they stand when the report is run.'),
             new ReportNumber('Still to sign', 'The parts of the document not signed or no longer counting then, the person\'s own first, then the guardian\'s for a person under 18.'),
         ];
@@ -216,8 +215,8 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
     }
 
     /**
-     * Each document an event coming within the days chosen asks that a registrant still signs, by the next
-     * meeting's start, then by name, then by the document's order, a batch at a time.
+     * Each document an event coming within the days chosen asks that a registrant still signs, by the event's
+     * start, then by name, then by the document's order, a batch at a time.
      *
      * @param  ReportQuery  $query  The day and the parameters.
      * @param  int  $limit  The most rows a run keeps.
@@ -245,10 +244,7 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
             $rules = $this->rules->of(array_values($events));
             foreach ($this->stillToSign($batch, $people, $asks, $query->at) as [$registration, $asked, $missing]) {
                 $person = $people[$registration->person_id] ?? throw new \LogicException('A registration is for a person on file.');
-                $start = $registration->getAttribute('next_start');
-                if (! $start instanceof \DateTimeInterface) {
-                    throw new \LogicException('A registration of the report has a meeting to come.');
-                }
+                $start = $events[$registration->event_id]->starts_at;
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
                     'event' => $rules[$registration->event_id]->title,
@@ -266,9 +262,8 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
     }
 
     /**
-     * The registrations confirmed and not canceled at a moment, for an event not canceled then, with a
-     * meeting that starts after the moment and by a later one, each with its next meeting's start, by
-     * that start, then by its person's name, then by row key.
+     * The registrations confirmed and not canceled at a moment, for an event not canceled then that starts
+     * after the moment and by a later one, by its start, then by its person's name, then by row key.
      *
      * @param  string  $at  The moment, as a database compares it.
      * @param  string  $until  The latest start, as a database compares it.
@@ -276,18 +271,14 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
      */
     private function registrations(string $at, string $until): Builder
     {
-        $coming = static fn (): Builder => EventMeeting::query()->whereColumn('event_meetings.event_id', 'event_registrations.event_id')->where('event_meetings.starts_at', '>', $at);
-
         return Registration::query()->select('event_registrations.*')
-            ->selectSub($coming()->selectRaw('min(event_meetings.starts_at)'), 'next_start')
             ->join('people', 'people.id', '=', 'event_registrations.person_id')
             ->join('events', 'events.id', '=', 'event_registrations.event_id')
             ->whereNotNull('event_registrations.confirmed_at')->where('event_registrations.confirmed_at', '<=', $at)
             ->where(static fn (Builder $open): Builder => $open->whereNull('event_registrations.canceled_at')->orWhere('event_registrations.canceled_at', '>', $at))
             ->where(static fn (Builder $open): Builder => $open->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $at))
-            ->whereExists($coming()->selectRaw('1')->where('event_meetings.starts_at', '<=', $until)->getQuery())
-            ->withCasts(['next_start' => 'immutable_datetime'])
-            ->orderBy('next_start')->orderBy('people.display_name')->orderBy('event_registrations.id');
+            ->where('events.starts_at', '>', $at)->where('events.starts_at', '<=', $until)
+            ->orderBy('events.starts_at')->orderBy('people.display_name')->orderBy('event_registrations.id');
     }
 
     /**

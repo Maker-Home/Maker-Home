@@ -34,7 +34,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
 
         [, $admin] = $this->admin();
         foreach ($made as $event) {
-            $starts = (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200)->json('meetings.0.startsAt');
+            $starts = (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $admin)->assertStatus(200)->json('startsAt');
             $this->assertGreaterThan($now, new \DateTimeImmutable($starts), 'Every event is after the moved clock.');
         }
         $read = fn (Event $event, array $headers = []): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->json();
@@ -45,9 +45,8 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         $this->assertSame('none', $read($made['openNight'])['registration']);
         $elsewhere = $read($made['elsewhere']);
         $this->assertSame(['none', 'elsewhere', 'The parking lot'], [$elsewhere['registration'], $elsewhere['place']['type'], $elsewhere['place']['words']]);
-        $series = $read($made['series']);
-        $this->assertCount(4, $series['meetings']);
-        $this->assertSame(1, count(array_unique(array_map(static fn (array $meeting): string => (new \DateTimeImmutable($meeting['startsAt']))->format('l'), $series['meetings']))), 'The meetings are a week apart.');
+        $long = $read($made['longClass']);
+        $this->assertSame(150 * 60, (new \DateTimeImmutable($long['endsAt']))->getTimestamp() - (new \DateTimeImmutable($long['startsAt']))->getTimestamp(), 'The long class lasts two and a half hours.');
         $this->assertSame('The instructor is unwell.', $read($made['canceled'])['cancellation']['reason']);
         foreach (['draft', 'privateBooking'] as $hidden) {
             $this->callOperation('GET', '/api/v1/events/'.$made[$hidden]->public_id)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

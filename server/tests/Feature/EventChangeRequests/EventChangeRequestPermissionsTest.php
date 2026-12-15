@@ -11,7 +11,6 @@ use App\Enums\CredentialType;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Models\EventChangeRequests\EventChangeRequest;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\EventChangeRequests\EventChangeRequests;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepository;
@@ -67,7 +66,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsEventChangeRequestMineCreate, $event));
 
         [$over, $overTeacher] = $this->taughtClass(1);
-        $this->travelTo($this->meetings($over)[0]->ends_at->addMinute());
+        $this->travelTo($over->ends_at->addMinute());
         [, $asOver] = $this->signedIn(person: $overTeacher);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$over->public_id.'/submitAttendance', headers: $asOver)->assertStatus(200);
         $this->answered($this->ask($over, $body, $asOver), 403, 'over, with attendance submitted')->assertJsonPath('error.code', 'permissionMissing');
@@ -115,7 +114,6 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->assertSame([$firstId], $listed($asFirst));
         $this->assertSame([$secondId], $listed($asSecond));
         $this->assertSame([$secondId, $firstId], $listed($this->eventsAdmin()));
-        $this->assertSame(1, $this->stored(EventMeeting::class)->where('event_id', $event->id)->count());
     }
 
     public function test_a_person_taken_off_the_class_has_their_waiting_request_withdrawn_and_asks_nothing_more(): void
@@ -159,7 +157,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $id = (string) $this->ask($event, $this->moveBody($event), $this->signedIn(person: $first)[1])->assertStatus(201)->json('id');
         $read = fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/eventChangeRequests/'.$id, headers: $as);
 
-        $asker = $read($this->signedIn(person: $first)[1])->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('requestedBy.id', $first->public_id)->assertJsonPath('move.meetings.0.endsAt', self::iso($this->meetings($event)[0]->ends_at->addDays(7)));
+        $asker = $read($this->signedIn(person: $first)[1])->assertStatus(200)->assertJsonPath('id', $id)->assertJsonPath('requestedBy.id', $first->public_id)->assertJsonPath('move.endsAt', self::iso($event->ends_at->addDays(7)));
         $this->assertStringContainsString('no-store', (string) $asker->headers->get('Cache-Control'));
         $read($this->eventsAdmin())->assertStatus(200)->assertJsonPath('id', $id);
         $this->answered($read($this->signedIn(person: $second)[1]), 403, 'another instructor of the class')->assertJsonPath('error.code', 'permissionMissing');

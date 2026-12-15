@@ -17,7 +17,7 @@ final readonly class Registration
      * @param  string  $id  The registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $event  The event.
-     * @param  \DateTimeImmutable|null  $eventStartsAt  When its event's first meeting starts, the moment until which it may be canceled; null for an event with no meeting yet.
+     * @param  \DateTimeImmutable  $eventStartsAt  When its event starts, the moment until which it may be canceled.
      * @param  PersonReference|null  $person  Who is registered. Null to the link that manages it while the address its confirmation went to is not proven, so a mistyped address learns no name.
      * @param  PersonReference|null  $registeredBy  Who registered them: the person, their guardian or an admin; null where an integration key did.
      * @param  Reference|null  $registeredByIntegrationKey  The integration key that registered them, where a key did; null where a person did.
@@ -31,18 +31,18 @@ final readonly class Registration
      * @param  \DateTimeImmutable|null  $confirmedAt  When nothing was left to pay for it; null while something is.
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, which freed its seat; null while it stands.
      * @param  string|null  $cancelReason  Why it was canceled, in plain words; null while it stands.
-     * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not canceled and its first meeting has not started.
-     * @param  \DateTimeImmutable|null  $mayCancelUntil  When its first meeting starts, after which only an admin cancels it; null for an event with no meeting yet.
-     * @param  \DateTimeImmutable|null  $fullRefundUntil  Until when a cancel of it gives back everything: its event's deadline, or the start where the event moved after its seat was taken (EVT-8); null for one canceled, or an event with no meeting yet.
+     * @param  bool  $mayCancel  Whether its person, their guardian or its link may cancel it now: it is not canceled and its event has not started.
+     * @param  \DateTimeImmutable  $mayCancelUntil  When its event starts, after which only an admin cancels it.
+     * @param  \DateTimeImmutable|null  $fullRefundUntil  Until when a cancel of it gives back everything: its event's deadline, or the start where the event moved after its seat was taken (EVT-8); null for one canceled.
      * @param  int  $guestCount  How many guests the person brings, each taking a seat and none named.
      * @param  \DateTimeImmutable|null  $passIssuedAt  When the class pass that works was last issued, for a seat priced as a nonmember's; null where it has no working pass.
-     * @param  \DateTimeImmutable|null  $checkedInAt  When they were last checked in at a meeting; null for never.
-     * @param  Attendance|string|null  $attendance  Attended once checked in at any meeting; a no-show once attendance is submitted, where checked in at none and not canceled before the cancellation deadline; null otherwise.
+     * @param  \DateTimeImmutable|null  $checkedInAt  When they were checked in; null for never.
+     * @param  Attendance|string|null  $attendance  Attended once checked in; a no-show once attendance is submitted, where not checked in and not canceled before the cancellation deadline; null otherwise.
      * @param  \DateTimeImmutable|null  $completedAt  When they were marked completed, once the class's attendance is submitted; null before that, and for one not marked.
      * @param  \DateTimeImmutable|null  $notCompletedAt  When they were marked Did not complete, once the class's attendance is submitted: they came and did not finish, and are granted nothing (EVT-10); null before that, and for one not so marked.
      * @param  string|null  $completionNote  Why they did not complete it, and what is left to do, in the instructor's words, once it is marked; null for one not so marked. Given to a caller who sees who is registered for the event, and never to its person.
      * @param  list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration that gives it (CERT-5); empty where it rests on nothing.
-     * @param  list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, each class's first meeting first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is, and for a caller who reaches it only as the person who registered it.
+     * @param  list<LinkedRegistration>  $linked  The registrations of the same person that a cancel of it cancels with it, the earliest class first: those that rest on it, down the chain, and each earlier one it rests on that nothing else of theirs would (CERT-5, EVT-7); empty where none is, and for a caller who reaches it only as the person who registered it.
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
@@ -52,12 +52,12 @@ final readonly class Registration
      * @param  list<EventLink>|null  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
      * @param  Reference|null  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the event offers several.
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its event sets, where the event offers several levels and sets one; an admin who manages events, and an instructor of the class, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
-     * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its first meeting; null where no person may, or the event has no meeting yet.
+     * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the event's number of hours before its start; null where no person may.
      * @param  list<PricingLevelChangeOption>|null  $pricingLevelChanges  Each other level its event offers, with what a change to it costs or gives back now and whether it is sold out, in the event's order: given by the read alone, where the caller may change it now, and null otherwise.
      * @param  list<string>|null  $itemIds  The ids of the Store items its event lists, in the order they are shown, those the Store does not show among them: its course's for a class (EVT-45). Given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer. listItems kept to the event answers them.
-     * @param  \DateTimeImmutable|null  $materialsFeeKeptFrom  The moment from which a cancel of it gives back nothing of its materials fee, and the seat less the cancellation fee (EVT-7): the full-refund deadline, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, it has no meeting yet, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept.
-     * @param  bool  $mayMessage  Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after its last meeting ends, has not passed. False for a general event, which has no instructor.
-     * @param  \DateTimeImmutable|null  $mayMessageUntil  When its class's time for messages ends, after which nobody writes about it; null for a general event, and for a class with no meeting yet.
+     * @param  \DateTimeImmutable|null  $materialsFeeKeptFrom  The moment from which a cancel of it gives back nothing of its materials fee, and the seat less the cancellation fee (EVT-7): the full-refund deadline, where its course or general event keeps the fee. Null where a cancel at any moment gives the fee back as the seat: the event keeps no fee, the organization moved it after the seat was taken or canceled it, its level has no materials fee, or it was given at no charge. A canceled one keeps it, so the answer of its cancel says whether the fee was kept.
+     * @param  bool  $mayMessage  Whether its person's side may write to its class's instructors now (EVT-46): it is confirmed, its class names an instructor, and the class's time for messages, a set number of days after it ends, has not passed. False for a general event, which has no instructor.
+     * @param  \DateTimeImmutable|null  $mayMessageUntil  When its class's time for messages ends, after which nobody writes about it; null for a general event.
      * @param  int  $messageCount  How many messages there are about it, between its person's side and its class's instructors (EVT-46); 0 for none.
      * @param  RegistrationClassReview|null  $classReview  The review its person was asked for once its class's attendance was handed in, where its course asks for reviews (EVT-47): its id, where it stands, when it closes and whether its words may be quoted. Null where none was asked. Given to its person, the link that asks for it and an admin who views every review, and to nobody else, so its class's instructor is not told who answered.
      * @param  RegistrationIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
@@ -68,7 +68,7 @@ final readonly class Registration
         public string $id,
         public string $etag,
         public Reference $event,
-        public ?\DateTimeImmutable $eventStartsAt,
+        public \DateTimeImmutable $eventStartsAt,
         public ?PersonReference $person,
         public ?PersonReference $registeredBy,
         public ?Reference $registeredByIntegrationKey,
@@ -83,7 +83,7 @@ final readonly class Registration
         public ?\DateTimeImmutable $canceledAt,
         public ?string $cancelReason,
         public bool $mayCancel,
-        public ?\DateTimeImmutable $mayCancelUntil,
+        public \DateTimeImmutable $mayCancelUntil,
         public ?\DateTimeImmutable $fullRefundUntil,
         public int $guestCount,
         public ?\DateTimeImmutable $passIssuedAt,
@@ -129,7 +129,7 @@ final readonly class Registration
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
-            eventStartsAt: (Decode::field($data, 'eventStartsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'eventStartsAt')),
+            eventStartsAt: Decode::asMoment(Decode::field($data, 'eventStartsAt')),
             person: (Decode::field($data, 'person')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             registeredBy: ($data['registeredBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['registeredBy'] ?? null)),
             registeredByIntegrationKey: ($data['registeredByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['registeredByIntegrationKey'] ?? null)),
@@ -144,7 +144,7 @@ final readonly class Registration
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
             cancelReason: (Decode::field($data, 'cancelReason')) === null ? null : Decode::asString(Decode::field($data, 'cancelReason')),
             mayCancel: Decode::asBool(Decode::field($data, 'mayCancel')),
-            mayCancelUntil: (Decode::field($data, 'mayCancelUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'mayCancelUntil')),
+            mayCancelUntil: Decode::asMoment(Decode::field($data, 'mayCancelUntil')),
             fullRefundUntil: (Decode::field($data, 'fullRefundUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'fullRefundUntil')),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
             passIssuedAt: (Decode::field($data, 'passIssuedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'passIssuedAt')),
@@ -189,7 +189,7 @@ final readonly class Registration
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['event'] = $this->event->toArray();
-        $fields['eventStartsAt'] = $this->eventStartsAt === null ? null : Decode::moment($this->eventStartsAt);
+        $fields['eventStartsAt'] = Decode::moment($this->eventStartsAt);
         $fields['person'] = $this->person === null ? null : $this->person->toArray();
         $fields['registeredBy'] = $this->registeredBy === null ? null : $this->registeredBy->toArray();
         $fields['registeredByIntegrationKey'] = $this->registeredByIntegrationKey === null ? null : $this->registeredByIntegrationKey->toArray();
@@ -204,7 +204,7 @@ final readonly class Registration
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);
         $fields['cancelReason'] = $this->cancelReason;
         $fields['mayCancel'] = $this->mayCancel;
-        $fields['mayCancelUntil'] = $this->mayCancelUntil === null ? null : Decode::moment($this->mayCancelUntil);
+        $fields['mayCancelUntil'] = Decode::moment($this->mayCancelUntil);
         $fields['fullRefundUntil'] = $this->fullRefundUntil === null ? null : Decode::moment($this->fullRefundUntil);
         $fields['guestCount'] = $this->guestCount;
         $fields['passIssuedAt'] = $this->passIssuedAt === null ? null : Decode::moment($this->passIssuedAt);

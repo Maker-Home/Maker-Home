@@ -49,13 +49,12 @@ final class KitTest extends TestCase
      *
      * @param  int  $days  How many days from today it is.
      * @param  string  $title  Its title.
-     * @param  list<string>  $meets  Every day it meets on, as `Y-m-d`; none for its first alone.
      */
-    private static function event(int $days, string $title, array $meets = []): CalendarEvent
+    private static function event(int $days, string $title): CalendarEvent
     {
         $starts = self::today()->modify('+'.$days.' days')->setTime(18, 30);
 
-        return new CalendarEvent('/events/'.$days, 'Class', CalendarTone::Teaching, $title, $starts, $starts->modify('+2 hours'), 'Room one', '5 seats left', CalendarSeats::Few, '40.00 USD', 'members free', 'Details', false, marks: [new CalendarMark('Moved', CalendarTone::Lacking)], days: $meets);
+        return new CalendarEvent('/events/'.$days, 'Class', CalendarTone::Teaching, $title, $starts, $starts->modify('+2 hours'), 'Room one', '5 seats left', CalendarSeats::Few, '40.00 USD', 'members free', 'Details', false, marks: [new CalendarMark('Moved', CalendarTone::Lacking)]);
     }
 
     public function test_a_menu_down_the_side_is_entries_and_groups_with_the_page_marked(): void
@@ -224,7 +223,7 @@ final class KitTest extends TestCase
     public function test_a_gallery_draws_each_picture_lazily_as_a_link_to_its_own_page_or_alone_with_what_stands_under_it(): void
     {
         $picture = new CourseClassReviewPicture('galleryPicture000000001', '"rc5d6e7f8091021324354657687980a1b"', 'https://server.invalid/api/v1/courses/galleryCourse000000001/classReviewPictures/galleryPicture000000001', 1600, 1200,
-            new ClassSummary('galleryClass0000000001', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', null));
+            new ClassSummary('galleryClass0000000001', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', new \DateTimeImmutable('2030-01-15T18:00:00Z')));
 
         $html = (string) $this->blade('<x-gallery label="Pictures from classes" testid="sampleGallery"><x-gallery.picture :picture="$picture" href="/classes/galleryCourse000000001/pictures/galleryPicture000000001" alt="Laser basics" public /><x-gallery.picture :picture="$picture" alt="Alone"><span data-testid="underIt">Waiting</span></x-gallery.picture></x-gallery>', ['picture' => $picture]);
 
@@ -422,21 +421,6 @@ final class KitTest extends TestCase
         if ($first->format('Y-m') === self::today()->format('Y-m')) {
             $this->assertStringContainsString('href="#cal-day-'.$first->format('Y-m-d').'"', $html);
         }
-    }
-
-    public function test_a_class_of_several_meetings_is_marked_on_each_of_its_days_and_listed_once(): void
-    {
-        $first = self::today()->modify('first day of this month')->setTime(18, 30);
-        $meets = [$first->format('Y-m-d'), $first->modify('+7 days')->format('Y-m-d'), $first->modify('+14 days')->format('Y-m-d')];
-        $line = new CalendarEvent('/events/series', 'Class · 3 meetings', CalendarTone::Teaching, 'A class of three', $first, $first->modify('+2 hours'), 'Room one', null, CalendarSeats::Plenty, 'Free', null, 'Details', false, days: $meets);
-        $list = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" />', ['events' => [$line], 'today' => self::today(), 'query' => new CalendarQuery]);
-        $month = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" views />', ['events' => [$line], 'today' => self::today(), 'query' => new CalendarQuery(CalendarView::Month)]);
-
-        $this->assertSame(1, substr_count($list, 'class="mh-event"'));
-        foreach ($meets as $day) {
-            $this->assertMatchesRegularExpression('#mh-month__day--on[^>]*>'.(int) substr($day, 8).'<#', $list);
-        }
-        $this->assertSame(3, substr_count($month, '<a class="mh-month__event" href="/events/series" data-mh-page>A class of three</a>'));
     }
 
     public function test_the_events_page_offers_list_month_and_week_and_draws_the_month_big(): void

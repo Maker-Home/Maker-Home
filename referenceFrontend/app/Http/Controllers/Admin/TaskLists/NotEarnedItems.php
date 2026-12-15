@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationState;
 use App\ApiClient\Reference;
@@ -86,9 +85,7 @@ final readonly class NotEarnedItems
      */
     private function line(Registration $registration, CalendarEvent $event, ?string $personId): string
     {
-        $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings);
-        sort($days);
-        $line = $registration->event->name.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'.';
+        $line = $registration->event->name.', '.OnItsWayWords::day($event->startsOn).'.';
         $needs = $this->notHeld($event->requiredCertifications ?? [], $personId);
 
         return $needs === [] ? $line : $line.' Needs '.implode(', ', array_map(static fn (Reference $certification): string => $certification->name, $needs)).'.';

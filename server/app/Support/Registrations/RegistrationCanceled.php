@@ -17,7 +17,7 @@ final readonly class RegistrationCanceled
     /**
      * @param  Registration  $registration  The registration, canceled.
      * @param  ?RefundOrder  $refund  The refund ordered; null for none.
-     * @param  list<RegistrationCanceled>  $withIt  The linked registrations canceled with it, each class's first meeting first; empty for none.
+     * @param  list<RegistrationCanceled>  $withIt  The linked registrations canceled with it, the earliest class first; empty for none.
      */
     public function __construct(
         public Registration $registration,

@@ -7,18 +7,17 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Events\EventPlaceType;
 use App\Http\Resources\Registrations\Registration as RegistrationResource;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventTermsSettings;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
 
@@ -54,7 +53,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
     }
 
     /**
-     * Move an event's one meeting to another start, as an admin does.
+     * Move an event to another start, as an admin does.
      *
      * @param  Event  $event  The event.
      * @param  CarbonImmutable  $start  Its new start.
@@ -62,9 +61,7 @@ final class RefundAfterMovePurchaseTest extends EventPurchasesTestCase
     private function move(Event $event, CarbonImmutable $start): void
     {
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $moved = $this->app->make(EventRepository::class)->schedule($stored, new EventSchedule(
-            [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])],
+        $moved = $this->app->make(EventRepository::class)->schedule($stored, EventSchedule::whole(new EventTimesInput($start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new BookedAreaInput($this->ground->area()->id)]),
             new EventPlaceInput(EventPlaceType::Area),
             'The room is being painted',
         ));

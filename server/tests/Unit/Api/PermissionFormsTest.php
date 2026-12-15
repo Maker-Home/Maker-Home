@@ -177,7 +177,7 @@ final class PermissionFormsTest extends TestCase
         $this->assertSame($prefix.'byPath,alsoFor=own|signedIn', CheckPermission::byPath(alsoFor: [Relationship::Own, BuiltInHolder::SignedIn]));
         $this->assertSame($prefix.'byPath,onlyFor=', CheckPermission::byPath(onlyFor: []), 'A list given empty is written, so the walk finds it built in for nobody.');
         $this->assertSame($prefix.'byPath,alsoForEach=courseId:courseInstructor|personId:own', CheckPermission::byPath(alsoForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own]));
-        $this->assertSame($prefix.'byPath,onlyForEach=meetingId:instructor|personId:own', CheckPermission::byPath(onlyForEach: ['meetingId' => Relationship::Instructor, 'personId' => Relationship::Own]));
+        $this->assertSame($prefix.'byPath,onlyForEach=eventId:instructor|personId:own', CheckPermission::byPath(onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]));
         $this->assertSame($prefix.'byPath,inGoodStanding=true,ownRecords=true,eachRecord=true,addressesPerson=true', CheckPermission::byPath(inGoodStanding: true, ownRecords: true, eachRecord: true, addressesPerson: []));
         $this->assertSame($prefix.'byPath,addressesPerson=true|private|admin', CheckPermission::byPath(addressesPerson: [VisibilityClass::Private, VisibilityClass::Admin]));
 

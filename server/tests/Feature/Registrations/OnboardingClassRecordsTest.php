@@ -50,14 +50,13 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(1000)]);
         $came = $this->registered($event);
         $absent = $this->registered($event);
-        [$meeting] = $this->meetings($event);
         [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView], person: $this->member(null));
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $reader)->assertStatus(200)->assertJsonPath('rosterType', $rosterType);
 
-        $this->checkedIn($event, $came, $meeting);
-        $this->travelTo($meeting->starts_at->addMinutes(10));
+        $this->checkedIn($event, $came);
+        $this->travelTo($event->starts_at->addMinutes(10));
         [, $instructor] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$absent->public_id.'/noShows/'.$meeting->public_id, headers: $instructor)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$absent->public_id.'/noShow', headers: $instructor)->assertStatus(200);
         $this->travelBack();
         $this->submitLast($event, $teacher);
 
@@ -65,8 +64,8 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
         $earnings = $this->earningsOf($event)[$teacher->id] ?? [];
 
         return [
-            'checkedIn' => $this->stored(EventCheckIn::class)->where('event_meeting_id', $meeting->id)->whereNotNull('checked_in_at')->count(),
-            'noShows' => $this->stored(EventNoShow::class)->where('event_meeting_id', $meeting->id)->count(),
+            'checkedIn' => $this->stored(EventCheckIn::class)->whereIn('event_registration_id', [$came->id, $absent->id])->whereNotNull('checked_in_at')->count(),
+            'noShows' => $this->stored(EventNoShow::class)->whereIn('event_registration_id', [$came->id, $absent->id])->count(),
             'submitted' => $this->fresh($event)->attendance_submitted_at !== null,
             'attendance' => array_values(array_map(static fn (array $row): ?string => $row['attendance'], $rows)),
             'pay' => array_map(static fn (PersonEarning $line): int => $line->amount, $earnings),

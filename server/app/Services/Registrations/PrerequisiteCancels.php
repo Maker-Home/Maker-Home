@@ -6,7 +6,6 @@ namespace App\Services\Registrations;
 
 use App\Contracts\NamedLock;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
 use App\Support\Refusal;
@@ -100,6 +99,6 @@ final readonly class PrerequisiteCancels
             ->whereNotNull('confirmed_at')
             ->whereNull('canceled_at')
             ->whereIn('event_id', Event::query()->select('id')->whereNotNull('course_id')->whereNull('canceled_at')
-                ->whereIn('id', EventMeeting::query()->select('event_id')->where('starts_at', '>', CarbonImmutable::instance($this->days->now()))));
+                ->where('starts_at', '>', CarbonImmutable::instance($this->days->now())));
     }
 }

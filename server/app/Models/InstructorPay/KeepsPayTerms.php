@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Models\InstructorPay;
 
 use App\Enums\AuditClass;
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Support\InstructorPay\PayTerms;
@@ -18,7 +17,6 @@ use App\Support\Memberships\Money;
  * @property string $type
  * @property ?int $amount In minor units; null for a type that states none.
  * @property ?string $currency With the amount; null with it.
- * @property ?string $per What a set amount is for; null for any other type.
  * @property ?string $hours Which hours are counted; null for any other type.
  * @property ?int $percent The percent of the fees; null for any other type.
  * @property ?bool $materials_fee_counts Whether the materials fee counts; null for any other type.
@@ -26,7 +24,7 @@ use App\Support\Memberships\Money;
 trait KeepsPayTerms
 {
     /** The columns of the terms. */
-    public const array TERM_COLUMNS = ['type', 'amount', 'currency', 'per', 'hours', 'percent', 'materials_fee_counts'];
+    public const array TERM_COLUMNS = ['type', 'amount', 'currency', 'hours', 'percent', 'materials_fee_counts'];
 
     /**
      * The terms as kept.
@@ -36,7 +34,6 @@ trait KeepsPayTerms
         return new PayTerms(
             PayArrangementType::from($this->type),
             $this->amount === null || $this->currency === null ? null : new Money($this->amount, $this->currency),
-            $this->per === null ? null : FlatPayPer::from($this->per),
             $this->hours === null ? null : PaidHours::from($this->hours),
             $this->percent,
             $this->materials_fee_counts,

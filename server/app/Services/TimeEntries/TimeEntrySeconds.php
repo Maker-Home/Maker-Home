@@ -6,14 +6,13 @@ namespace App\Services\TimeEntries;
 
 use App\Contracts\Events\ClassTimes;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\TimeEntries\EventTimeEntry;
 
 /**
  * How long each instructor of a class taught it (docs/design.md INS-2, INS-4), worked out from the times
- * recorded and never stored: at each meeting, the stop recorded or else the scheduled end, less the start
- * recorded or else the scheduled start, never below nothing. In two statements, however many classes,
- * meetings and people. While the migration that adds the table is pending, the scheduled times stand at every meeting.
+ * recorded and never stored: the stop recorded or else the scheduled end, less the start recorded or else
+ * the scheduled start, never below nothing. In two statements, however many classes and people. While the
+ * migration that adds the table is pending, the scheduled times stand.
  */
 final readonly class TimeEntrySeconds implements ClassTimes
 {
@@ -47,22 +46,22 @@ final readonly class TimeEntrySeconds implements ClassTimes
         if ($personKeys === []) {
             return [];
         }
-        $meetings = [];
-        foreach (EventMeeting::query()->whereIn('event_id', array_keys($personKeys))->orderBy('id')->get()->all() as $meeting) {
-            $meetings[$meeting->event_id][] = $meeting;
-        }
-        $entries = $this->entriesOf(array_merge([], ...array_values($meetings)), array_values(array_unique(array_merge([], ...array_values($personKeys)))));
+        $events = Event::query()->whereKey(array_keys($personKeys))->get()->keyBy('id')->all();
+        $entries = $this->entriesOf(array_keys($personKeys), array_values(array_unique(array_merge([], ...array_values($personKeys)))));
         $seconds = [];
         foreach ($personKeys as $eventKey => $people) {
             $seconds[$eventKey] = [];
+            $event = $events[$eventKey] ?? null;
             foreach ($people as $personKey) {
-                $seconds[$eventKey][$personKey] = 0;
-                foreach ($meetings[$eventKey] ?? [] as $meeting) {
-                    $entry = $entries[$meeting->id][$personKey] ?? null;
-                    $start = $entry === null ? $meeting->starts_at : $entry->started_at ?? $meeting->starts_at;
-                    $stop = $entry === null ? $meeting->ends_at : $entry->stopped_at ?? $meeting->ends_at;
-                    $seconds[$eventKey][$personKey] += max(0, $stop->getTimestamp() - $start->getTimestamp());
+                if ($event === null) {
+                    $seconds[$eventKey][$personKey] = 0;
+
+                    continue;
                 }
+                $entry = $entries[$eventKey][$personKey] ?? null;
+                $start = $entry->started_at ?? $event->starts_at;
+                $stop = $entry->stopped_at ?? $event->ends_at;
+                $seconds[$eventKey][$personKey] = max(0, $stop->getTimestamp() - $start->getTimestamp());
             }
         }
 
@@ -70,23 +69,22 @@ final readonly class TimeEntrySeconds implements ClassTimes
     }
 
     /**
-     * Of some meetings and the people who teach each, those whose start or whose stop was not recorded,
-     * in one statement.
+     * Of some classes and the people who teach each, those whose start or whose stop was not recorded, in
+     * one statement.
      *
-     * @param  array<int, list<int>>  $personKeys  The people of each meeting, by the meetings' row keys.
-     * @return array<int, list<int>> By the meetings' row keys, the people given with a time not recorded.
+     * @param  array<int, list<int>>  $personKeys  The people of each class, by the classes' row keys.
+     * @return array<int, list<int>> By the classes' row keys, the people given with a time not recorded.
      */
     #[\Override]
-    public function listNotRecordedByMeeting(array $personKeys): array
+    public function listNotRecordedByClass(array $personKeys): array
     {
-        $meetings = $personKeys === [] ? [] : array_values(EventMeeting::query()->whereKey(array_keys($personKeys))->orderBy('id')->get()->all());
-        $entries = $this->entriesOf($meetings, array_values(array_unique(array_merge([], ...array_values($personKeys)))));
+        $entries = $this->entriesOf(array_keys($personKeys), array_values(array_unique(array_merge([], ...array_values($personKeys)))));
         $missing = [];
-        foreach ($personKeys as $meetingKey => $people) {
+        foreach ($personKeys as $eventKey => $people) {
             foreach ($people as $personKey) {
-                $entry = $entries[$meetingKey][$personKey] ?? null;
+                $entry = $entries[$eventKey][$personKey] ?? null;
                 if ($entry?->started_at === null || $entry->stopped_at === null) {
-                    $missing[$meetingKey][] = $personKey;
+                    $missing[$eventKey][] = $personKey;
                 }
             }
         }
@@ -95,18 +93,18 @@ final readonly class TimeEntrySeconds implements ClassTimes
     }
 
     /**
-     * The entries of some people at some meetings, in one statement; none while the table is not there.
+     * The entries of some people at some classes, in one statement; none while the table is not there.
      *
-     * @param  list<EventMeeting>  $meetings  The meetings.
+     * @param  list<int>  $eventKeys  The classes' row keys.
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, array<int, EventTimeEntry>> By the meetings' row keys, then by the people's.
+     * @return array<int, array<int, EventTimeEntry>> By the classes' row keys, then by the people's.
      */
-    private function entriesOf(array $meetings, array $personKeys): array
+    private function entriesOf(array $eventKeys, array $personKeys): array
     {
         $entries = [];
-        if ($meetings !== [] && $personKeys !== [] && $this->table->isThere()) {
-            foreach (EventTimeEntry::query()->whereIn('meeting_id', array_map(static fn (EventMeeting $meeting): int => $meeting->id, $meetings))->whereIn('person_id', $personKeys)->get()->all() as $entry) {
-                $entries[$entry->meeting_id][$entry->person_id] = $entry;
+        if ($eventKeys !== [] && $personKeys !== [] && $this->table->isThere()) {
+            foreach (EventTimeEntry::query()->whereIn('event_id', $eventKeys)->whereIn('person_id', $personKeys)->get()->all() as $entry) {
+                $entries[$entry->event_id][$entry->person_id] = $entry;
             }
         }
 

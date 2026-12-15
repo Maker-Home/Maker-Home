@@ -106,7 +106,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
      */
     private static function newForm(array $typed = []): array
     {
-        return ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open evening', 'registration' => 'none', 'taxClasses' => ['classSeat' => '', 'materialsFee' => ''], 'advisedBy' => '', ...$typed];
+        return [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open evening', 'registration' => 'none', 'taxClasses' => ['classSeat' => '', 'materialsFee' => ''], 'advisedBy' => '', ...$typed];
     }
 
     /**
@@ -187,7 +187,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
 
         $this->get('/admin/events/'.self::EVENT)->assertOk()->assertDontSee('Tax class of the seat')->assertDontSee('name="taxClasses', false);
         $this->get('/admin/events/new?course='.self::COURSE)->assertOk()->assertDontSee('name="taxClasses', false);
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']])
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
@@ -432,7 +432,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::created());
 
         $html = (string) $this->get('/admin/events/new?from='.self::EVENT)->assertOk()->getContent();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'fromEventId' => self::EVENT, 'courseId' => 'none'])->assertSessionMissing('admin.done');
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'fromEventId' => self::EVENT, 'courseId' => 'none'])->assertSessionMissing('admin.done');
 
         $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\\[materialsFee\\]"[^>]*disabled[^>]*>\\s*<option value="" selected>As materials fees/', $html, 'The new event takes the class of the type, so that is what is drawn.');
         $this->assertSame(['POST /api/v1/events'], $this->changes());

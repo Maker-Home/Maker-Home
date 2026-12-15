@@ -188,7 +188,7 @@ final readonly class ShowChildRegistrations
             'registrationId' => $registration->id,
             'title' => $registration->event->name,
             'href' => $this->urls->route('events.event', ['eventId' => $registration->event->id]),
-            'when' => $registration->eventStartsAt?->setTimezone($zone)->format('D j F, g:i a') ?? '',
+            'when' => $registration->eventStartsAt->setTimezone($zone)->format('D j F, g:i a'),
             'paying' => $registration->state === RegistrationState::AwaitingPayment,
             'bringing' => Guests::words($registration->guestCount),
             'restsOn' => $registration->restsOn,
@@ -203,8 +203,7 @@ final readonly class ShowChildRegistrations
     }
 
     /**
-     * Whether a registration is coming up: it is not canceled and its event has not started, or has no
-     * meeting yet.
+     * Whether a registration is coming up: it is not canceled and its event has not started.
      *
      * @param  Registration  $registration  The registration.
      * @param  \DateTimeImmutable  $now  Now.
@@ -212,7 +211,7 @@ final readonly class ShowChildRegistrations
     private static function isComing(Registration $registration, \DateTimeImmutable $now): bool
     {
         return $registration->state !== RegistrationState::Canceled
-            && ($registration->eventStartsAt === null || $registration->eventStartsAt > $now);
+            && $registration->eventStartsAt > $now;
     }
 
     /**

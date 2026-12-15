@@ -109,13 +109,12 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
     public function test_a_class_with_its_attendance_submitted_gives_no_code(): void
     {
         [$event, $teacher] = $this->taughtClass();
-        $meeting = $this->meetings($event)[0];
-        $this->travelTo($meeting->starts_at->addMinutes(5));
+        $this->travelTo($event->starts_at->addMinutes(5));
         [, $as] = $this->signedIn(person: $teacher);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 
-        $this->answered($this->press($event, $as), 409, 'submitted while the meeting runs')->assertJsonPath('error.code', 'attendanceSubmitted');
-        $this->travelTo($meeting->ends_at->addMinute());
+        $this->answered($this->press($event, $as), 409, 'submitted while the class runs')->assertJsonPath('error.code', 'attendanceSubmitted');
+        $this->travelTo($event->ends_at->addMinute());
         $this->answered($this->press($event, $this->signedIn(person: $teacher)[1]), 403, 'submitted and over')->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(EventWalkInCode::class)->where('event_id', $event->id)->count());
         $this->travelBack();

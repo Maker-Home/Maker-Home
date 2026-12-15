@@ -9,7 +9,7 @@ namespace App\Http\Resources\Courses;
  * and never a name, worked out when asked and never stored. The people who want it are each person with
  * an open request for it and, while no class of it is coming and the setting `classDemandCountsExpiring`
  * is on, each holder due for renewal or expired in a certification it refreshes, each person once. A coming class is a published class of it, not
- * canceled and not private, whose first meeting has not started. It needs a teacher while the people
+ * canceled and not private, that has not started. It needs a teacher while the people
  * who want it are at or over the setting `classDemandThreshold` and no class of it is coming. Of its last
  * classes that have started, as many as the setting `unmetDemandClasses`, it is not meeting demand where
  * as many as the setting `unmetDemandClassesWaiting` began with a place still on the waiting list.

@@ -12,13 +12,12 @@ use App\Support\Events\CourseDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The record of what a class ran at (docs/design.md EVT-1, P6, P7): the one writer of it. A class follows
- * its course until it is over, when its last meeting has ended, or until it is canceled. Then its course's
- * name, description, categories, who can attend with the age lines, whether the agreements of its place are asked, the
- * duration of a meeting and the seats are written once onto the class, each as the course gives it at that moment, with the moment they were
+ * its course until it is over, when it has ended, or until it is canceled. Then its course's
+ * name, description, categories, who can attend with the age lines, whether the agreements of its place are asked and
+ * the seats are written once onto the class, each as the course gives it at that moment, with the moment they were
  * recorded. From then on they never change, and {@see EventRules} answers them in place of the course's, so
  * a report on a past class shows it as it ran. Its pricing levels are recorded too, as copies of its
  * course's that are its own, and its registrations, the seats its purchases hold and its places waiting move
@@ -90,8 +89,8 @@ final readonly class ClassRecords
     /**
      * Record one class from its course, in the open transaction, and save it with whatever else it holds
      * unsaved: a cancel's moment and reason. A class recorded already is only saved, and so is one that,
-     * its meetings read again now that its lock is held, is neither canceled nor over: a meeting may have
-     * been added while a caller waited on the lock, after it had found the class over.
+     * read again now that its lock is held, is neither canceled nor over: it may have been moved while a
+     * caller waited on the lock, after it had found the class over.
      *
      * @param  Event  $class  The class, locked.
      * @param  CourseDetails  $course  Its course, as it stands.
@@ -116,7 +115,6 @@ final readonly class ClassRecords
             'description' => $course->description,
             'audience' => $course->whoCanCome->audience,
             'agreements_asked' => true,
-            'length_seconds' => $course->lengthSeconds,
             'seat_limit' => $course->seats,
             'recorded_at' => CarbonImmutable::instance($this->days->now()),
         ]);
@@ -133,20 +131,19 @@ final readonly class ClassRecords
     }
 
     /**
-     * Whether a class has meetings and every one of them has ended, read afresh.
+     * Whether a class has ended: its end, read afresh under its lock, is now or past.
      *
      * @param  Event  $class  The class, locked.
      */
     private function over(Event $class): bool
     {
         $now = CarbonImmutable::instance($this->days->now())->format('Y-m-d H:i:s.uP');
-        $meetings = $this->connections->connection()->table('event_meetings')->where('event_id', $class->id);
 
-        return (clone $meetings)->exists() && ! $meetings->where('ends_at', '>', $now)->exists();
+        return $this->connections->connection()->table('events')->where('id', $class->id)->where('ends_at', '<=', $now)->exists();
     }
 
     /**
-     * The classes with no record yet that are canceled, or whose every meeting has ended.
+     * The classes with no record yet that are canceled, or that have ended.
      *
      * @return Builder<Event>
      */
@@ -155,9 +152,6 @@ final readonly class ClassRecords
         $now = CarbonImmutable::instance($this->days->now())->format('Y-m-d H:i:s.uP');
 
         return Event::query()->whereNotNull('course_id')->whereNull('recorded_at')
-            ->where(static fn (Builder $over): Builder => $over->whereNotNull('canceled_at')
-                ->orWhere(static fn (Builder $ended): Builder => $ended
-                    ->whereExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id'))
-                    ->whereNotExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now))));
+            ->where(static fn (Builder $over): Builder => $over->whereNotNull('canceled_at')->orWhere('ends_at', '<=', $now));
     }
 }

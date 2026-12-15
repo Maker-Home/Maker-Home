@@ -22,9 +22,9 @@ final readonly class StatedTerms
     public const string CLOSES_HOURS = 'registrationClosesHoursBefore';
 
     /**
-     * @param  ?int  $cancelHoursBefore  The hours before the first meeting until which a cancel gives back everything; null for the setting.
+     * @param  ?int  $cancelHoursBefore  The hours before the event starts until which a cancel gives back everything; null for the setting.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null for the setting.
-     * @param  ?int  $registrationClosesHoursBefore  The hours before the first meeting at which registration closes; null for the setting.
+     * @param  ?int  $registrationClosesHoursBefore  The hours before the event starts at which registration closes; null for the setting.
      * @param  list<string>  $sent  The fields sent, for a change; every field for terms as they stand.
      */
     public function __construct(

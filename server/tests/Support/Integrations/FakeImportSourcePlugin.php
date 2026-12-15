@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * the people named when asked, and only the records named by its ids when asked; a type a test leaves
  * unread it gives none of, saying why. Asked for outlines, it
  * gives each invoice and payment it holds without its lines and without what it pays, and each event
- * without its description and its meetings, as a source's lists show them; it gives no outline of another
+ * without its description, as a source's lists show them; it gives no outline of another
  * type.
  *
  * It writes its roll as a real source does (MIG-42), on the records it holds: it finds a person's record
@@ -292,14 +292,14 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
 
     /**
      * A record as its source's list shows it: without the lines of an invoice, without what a payment
-     * pays, and without an event's description and meetings.
+     * pays, and without an event's description.
      *
      * @param  ImportedRecord  $record  The record in full.
      */
     private static function outlineOf(ImportedRecord $record): ImportedRecord
     {
         $fields = array_filter($record->fields, static fn (string $name): bool => ! str_starts_with($name, 'lines.') && ! str_starts_with($name, 'pays.')
-            && ($record->type !== ImportType::Events || ($name !== ImportFields::DESCRIPTION && ! str_starts_with($name, 'meetings.'))), ARRAY_FILTER_USE_KEY);
+            && ($record->type !== ImportType::Events || $name !== ImportFields::DESCRIPTION), ARRAY_FILTER_USE_KEY);
 
         return new ImportedRecord($record->type, $record->externalId, $fields, $record->changedAt);
     }

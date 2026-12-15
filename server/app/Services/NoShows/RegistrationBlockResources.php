@@ -15,7 +15,6 @@ use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\NoShows\NoShow;
@@ -30,7 +29,6 @@ final readonly class RegistrationBlockResources
     /**
      * @param  NoShows  $noShows  Each person's ladder, for the step of each block's no-show.
      * @param  EventRules  $rules  Each class's title.
-     * @param  EventRepository  $events  Each class's meetings.
      * @param  EventDays  $days  The organization's day a class ended.
      * @param  RegistrationBlockTerms  $terms  What an approval would write now.
      * @param  IntegrationKeyService  $keys  The id of a key that decided or ended one.
@@ -38,7 +36,6 @@ final readonly class RegistrationBlockResources
     public function __construct(
         private NoShows $noShows,
         private EventRules $rules,
-        private EventRepository $events,
         private EventDays $days,
         private RegistrationBlockTerms $terms,
         private IntegrationKeyService $keys,
@@ -111,7 +108,7 @@ final readonly class RegistrationBlockResources
 
     /**
      * Some registrations as a block and a person's history of no-shows give them: each with its class's
-     * title and the day the class's last meeting ended, in a fixed number of statements.
+     * title and the day the class ended, in a fixed number of statements.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, RegistrationBlockRegistration> By the registration's row key.
@@ -127,12 +124,8 @@ final readonly class RegistrationBlockResources
             $titles[$key] = $set->title;
         }
         $endsOn = [];
-        foreach ($this->events->meetingsOf($events) as $key => $meetings) {
-            $last = null;
-            foreach ($meetings as $meeting) {
-                $last = $last === null || $meeting->ends_at > $last ? $meeting->ends_at : $last;
-            }
-            $endsOn[$key] = $last === null ? null : $this->days->dayOf($last);
+        foreach ($events as $event) {
+            $endsOn[$event->id] = $this->days->dayOf($event->ends_at);
         }
         $eventIds = [];
         foreach ($events as $event) {
@@ -140,7 +133,7 @@ final readonly class RegistrationBlockResources
         }
         $answered = [];
         foreach ($registrations as $registration) {
-            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), Reference::byId($eventIds[$registration->event_id], $titles[$registration->event_id] ?? ''), $endsOn[$registration->event_id] ?? null);
+            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), Reference::byId($eventIds[$registration->event_id], $titles[$registration->event_id] ?? ''), $endsOn[$registration->event_id] ?? throw new \LogicException('A registration names an event on file.'));
         }
 
         return $answered;

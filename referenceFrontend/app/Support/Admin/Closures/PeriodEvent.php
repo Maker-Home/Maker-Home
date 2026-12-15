@@ -5,21 +5,17 @@ declare(strict_types=1);
 namespace App\Support\Admin\Closures;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 
 /**
- * One event with a meeting in a closure's period, as the closure's pages draw it: the event as
- * listEvents answers it, and its first meeting in the period, which says when.
+ * One event in a closure's period, as the closure's pages draw it: the event as listEvents answers it.
  */
 final readonly class PeriodEvent
 {
     /**
      * @param  CalendarEvent  $event  The event.
-     * @param  CalendarMeeting  $meeting  Its first meeting in the period.
      */
     public function __construct(
         public CalendarEvent $event,
-        public CalendarMeeting $meeting,
     ) {}
 
     /**

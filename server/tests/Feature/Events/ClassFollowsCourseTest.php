@@ -9,7 +9,6 @@ use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Events\PricingLevel;
 use App\Models\Memberships\Membership;
 use App\Services\Courses\Courses;
@@ -24,7 +23,7 @@ use Illuminate\Support\Facades\DB;
  * A class follows its course's prices, materials fee, length and seats (docs/design.md EVT-1, EVT-2,
  * EVT-5, EVT-6, EVT-15, P6): a class is sent none of them, and each sent, null included, is refused with
  * setOnTheCourse; a course's change is read on a published class at once, and none of the five is kept on
- * a class; a meeting sent with no end takes the course's length at that moment; a draft given a course
+ * a class; a class sent with no end takes the course's length at that moment; a draft given a course
  * drops its own and one made general takes its course's as its own; an event started from a class and a
  * repeat of one copy none of them; the calendar's `free` filter gives the answer its read gives; a course
  * keeps a price a published class still to come needs; and publishing a class whose course has no price
@@ -43,11 +42,11 @@ final class ClassFollowsCourseTest extends EventsTestCase
 
         foreach ([['seats' => 4], ['seats' => null], ['pricingLevels' => [['memberPrice' => ['amount' => 5, 'currency' => $currency]]]], ['pricingLevels' => [['nonmemberPrice' => null]]], ['pricingLevels' => [['materialsFee' => ['amount' => 0, 'currency' => $currency]]]]] as $sent) {
             $field = (string) array_key_first($sent);
-            $refused = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, ...$sent], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            $refused = $this->callOperationFromRead('POST', '/api/v1/events', [...$this->timesBody(), 'courseId' => $course->id, ...$sent], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
                 ->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
             $this->assertSame([$field => $words], (array) $refused->json('error.fields'));
         }
-        $all = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, 'seats' => 2, 'pricingLevels' => [['memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $all = $this->callOperationFromRead('POST', '/api/v1/events', [...$this->timesBody(), 'courseId' => $course->id, 'seats' => 2, 'pricingLevels' => [['memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'setOnTheCourse');
         $this->assertEqualsCanonicalizing(['seats', 'pricingLevels'], array_keys((array) $all->json('error.fields')));
         $this->assertSame($before, DB::table('events')->count());
@@ -76,7 +75,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $listed = $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id))->assertStatus(200);
         $this->assertSame([$class->public_id, 1200, 5], [$listed->json('items.0.id'), $listed->json('items.0.pricingLevels.0.memberPrice.amount'), $listed->json('items.0.seats.limit')]);
         $stored = $this->fresh($class);
-        $this->assertSame([null, null, null], [$stored->seat_limit, $this->ownPrices($class), $stored->length_seconds]);
+        $this->assertSame([null, null], [$stored->seat_limit, $this->ownPrices($class)]);
         $this->assertCount($hooks, $this->eventHooks(), 'A change on the course is no change of the event.');
     }
 
@@ -98,33 +97,27 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
 
         [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'courseId' => $course->id, 'meetings' => [['startsAt' => self::iso($this->at(12, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'courseId' => $course->id, 'startsAt' => self::iso($this->at(12, 10))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$class->public_id, ['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'registrationClosesHoursBefore' => null], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)->assertJsonPath('terms.cancelHoursBefore', 24)
             ->assertJsonMissingPath('cancelHoursBefore')->assertJsonMissingPath('cancellationFeePercent')->assertJsonMissingPath('registrationClosesHoursBefore');
     }
 
-    public function test_a_meeting_sent_with_no_end_takes_the_courses_length_at_that_moment_and_a_later_change_moves_no_meeting(): void
+    public function test_a_class_sent_with_no_end_takes_the_courses_length_at_that_moment_and_a_later_change_moves_no_class(): void
     {
         [, $as] = $this->admin();
         [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
-        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, 'meetings' => [['startsAt' => self::iso($this->at(6, 10))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(6, 13)))->assertJsonPath('lengthSeconds', 10800);
+        $made = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->id, 'startsAt' => self::iso($this->at(6, 10))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('endsAt', self::iso($this->at(6, 13)));
         $id = (string) $made->json('id');
-        $meeting = (string) $made->json('meetings.0.id');
 
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['lengthSeconds' => 3600], $courses)->assertStatus(200);
 
-        $this->callOperation('GET', '/api/v1/events/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('lengthSeconds', 3600)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(6, 13)));
-        $kept = ['id' => $meeting, 'startsAt' => self::iso($this->at(6, 10)), 'endsAt' => self::iso($this->at(6, 13))];
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$id.'/meetings', ['meetings' => [$kept, ['startsAt' => self::iso($this->at(13, 10))]], 'place' => ['type' => 'elsewhere', 'words' => 'The lot']], $as)
-            ->assertStatus(200)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(6, 13)))->assertJsonPath('meetings.1.endsAt', self::iso($this->at(13, 11)));
-        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->id, ['lengthSeconds' => null], $courses)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$id.'/meetings', ['meetings' => [$kept, ['startsAt' => self::iso($this->at(20, 10))]], 'place' => ['type' => 'elsewhere', 'words' => 'The lot']], $as)
-            ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonPath('error.fields', ['meetings.1.endsAt' => 'Give its end: its course has no duration to take it from.']);
-        $this->assertSame(2, $this->stored(EventMeeting::class)->where('event_id', $this->stored(Event::class)->where('public_id', $id)->sole()->id)->count());
+        $this->callOperation('GET', '/api/v1/events/'.$id, headers: $as)->assertStatus(200)->assertJsonPath('endsAt', self::iso($this->at(6, 13)));
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$id, ['startsAt' => self::iso($this->at(13, 10)), 'place' => ['type' => 'elsewhere', 'words' => 'The lot']], $as)
+            ->assertStatus(200)->assertJsonPath('endsAt', self::iso($this->at(13, 13)));
     }
 
     public function test_a_draft_given_a_course_drops_its_own_and_a_draft_made_general_takes_its_courses_as_its_own(): void
@@ -136,15 +129,15 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $this->assertSame([3, [500, 700, null]], [$this->fresh($draft)->seat_limit, $this->ownPrices($draft)]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => $course->id], $as)->assertStatus(200)
-            ->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)->assertJsonPath('seats.limit', 12)->assertJsonPath('lengthSeconds', 10800);
-        $this->assertSame([null, null, null], [$this->fresh($draft)->seat_limit, $this->ownPrices($draft), $this->fresh($draft)->length_seconds], 'Its own levels are retired, and its course\'s read.');
+            ->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)->assertJsonPath('seats.limit', 12);
+        $this->assertSame([null, null], [$this->fresh($draft)->seat_limit, $this->ownPrices($draft)], 'Its own levels are retired, and its course\'s read.');
 
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$draft->public_id, ['courseId' => null, 'title' => 'Made general', 'categoryIds' => [$category->id], 'seats' => 8], $as)->assertStatus(200)
             ->assertJsonPath('type', 'generalEvent')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 2000)
-            ->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)->assertJsonPath('seats.limit', 8)->assertJsonPath('lengthSeconds', 10800);
+            ->assertJsonPath('pricingLevels.0.materialsFee.amount', 300)->assertJsonPath('seats.limit', 8);
         $this->ground->changeCourse($course, 'Other words.', $this->money(9900), 2);
         $general = $this->fresh($draft);
-        $this->assertSame([8, [1000, 2000, 300], 10800], [$general->seat_limit, $this->ownPrices($general), $general->length_seconds], 'Its own from now, copies of its course\'s: the course changes none of it.');
+        $this->assertSame([8, [1000, 2000, 300]], [$general->seat_limit, $this->ownPrices($general)], 'Its own from now, copies of its course\'s: the course changes none of it.');
     }
 
     public function test_an_event_started_from_a_class_and_the_repeats_of_a_class_copy_none_of_its_courses_prices_and_seats(): void
@@ -154,14 +147,14 @@ final class ClassFollowsCourseTest extends EventsTestCase
         $area = $this->ground->area();
         $class = $this->events->event('A class', [$this->ground->category()], EventFixture::area($area), $this->at(5), ['courseId' => $course->id]);
 
-        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'meetings' => [['startsAt' => self::iso($this->at(40, 10)), 'areas' => [['areaId' => $area->id]]]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('type', 'class')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('meetings.0.endsAt', self::iso($this->at(40, 13)));
+        $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $class->public_id, 'startsAt' => self::iso($this->at(40, 10)), 'areas' => [['areaId' => $area->id]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('type', 'class')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('endsAt', self::iso($this->at(40, 13)));
         $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeat', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->json('items');
         $ids = [(string) $started->json('id'), ...array_map(static fn (array $item): string => (string) $item['id'], $repeats)];
         $this->assertCount(3, $ids);
         foreach ($this->stored(Event::class)->whereIn('public_id', $ids)->get() as $made) {
-            $this->assertSame([null, null, null], [$made->seat_limit, $this->ownPrices($made), $made->length_seconds]);
+            $this->assertSame([null, null], [$made->seat_limit, $this->ownPrices($made)]);
         }
 
         $this->ground->changeCourse($course, 'Other words.', $this->money(4400), 6);

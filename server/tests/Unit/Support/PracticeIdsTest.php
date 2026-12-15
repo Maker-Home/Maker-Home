@@ -16,7 +16,7 @@ final class PracticeIdsTest extends TestCase
 {
     public function test_the_ids_are_ids_and_begin_with_the_prefix(): void
     {
-        $ids = [PracticeIds::EVENT, PracticeIds::MEETING, PracticeIds::COURSE, PracticeIds::CERTIFICATION, PracticeIds::DOCUMENT, PracticeIds::PRICING_LEVEL, PracticeIds::AREA, PracticeIds::numbered('Registration', 7), PracticeIds::numbered('WalkInCode', 12)];
+        $ids = [PracticeIds::EVENT, PracticeIds::COURSE, PracticeIds::CERTIFICATION, PracticeIds::DOCUMENT, PracticeIds::PRICING_LEVEL, PracticeIds::AREA, PracticeIds::numbered('Registration', 7), PracticeIds::numbered('WalkInCode', 12)];
 
         foreach ($ids as $id) {
             $this->assertInstanceOf(PublicId::class, PublicId::fromText($id), $id);

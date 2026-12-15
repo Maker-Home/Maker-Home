@@ -19,7 +19,6 @@ use App\Http\Requests\Events\RepeatEventRequest;
 use App\Http\Requests\Events\ScheduleClassRequest;
 use App\Http\Requests\Events\SetEventInstructorsRequest;
 use App\Http\Requests\Events\SetEventLinksRequest;
-use App\Http\Requests\Events\SetEventMeetingsRequest;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -43,7 +42,7 @@ use Tests\Support\Events\SetUpForEvents;
 abstract class EventsTestCase extends MembershipsTestCase
 {
     /** The form requests an operation of the two tags binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventMeetingsRequest::class, SetEventInstructorsRequest::class, SetEventLinksRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ScheduleClassRequest::class, ListEventsRequest::class, ListAreaBusyTimesRequest::class, ReadEventNeighborsRequest::class];
+    private const array FORM_REQUESTS = [CreateEventRequest::class, ChangeEventRequest::class, SetEventInstructorsRequest::class, SetEventLinksRequest::class, CancelEventRequest::class, RepeatEventRequest::class, ScheduleClassRequest::class, ListEventsRequest::class, ListAreaBusyTimesRequest::class, ReadEventNeighborsRequest::class];
 
     protected SetUpForEvents $ground;
 
@@ -146,6 +145,18 @@ abstract class EventsTestCase extends MembershipsTestCase
     protected function at(int $days, int $hour = 18): \DateTimeImmutable
     {
         return CarbonImmutable::now()->utc()->startOfDay()->addDays($days)->setTime($hour, 0)->toDateTimeImmutable();
+    }
+
+    /**
+     * The start and the end a new event is made with in a body: some whole days on, from six in the evening to
+     * eight, in UTC.
+     *
+     * @param  int  $days  How many days on.
+     * @return array{startsAt: string, endsAt: string}
+     */
+    protected function timesBody(int $days = 3): array
+    {
+        return ['startsAt' => self::iso($this->at($days)), 'endsAt' => self::iso($this->at($days, 20))];
     }
 
     /**

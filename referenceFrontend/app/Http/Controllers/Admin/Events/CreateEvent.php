@@ -143,7 +143,7 @@ final readonly class CreateEvent
         }
         $access = ChangeEvent::accessToSet($request);
         $event = $access instanceof Refusal ? $access : $input->toCreate($access ?? Omitted::Field);
-        $repeat = $input->repeats() ? $input->toRepeat($input->firstStart()) : null;
+        $repeat = $input->repeats() ? $input->toRepeat($input->start()) : null;
         if ($event instanceof Refusal) {
             return $this->refused($request, EventInput::together($event, $repeat instanceof Refusal ? $repeat : null), $picture, $general, $backTo);
         }

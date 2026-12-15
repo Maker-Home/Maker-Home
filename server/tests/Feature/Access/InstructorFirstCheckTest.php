@@ -11,7 +11,6 @@ use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
@@ -28,11 +27,10 @@ use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Support\ActedBy;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
@@ -61,8 +59,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * an area inside it, and not for an instructor of another class, a scan of theirs refused, an ask, a scan
  * before the window opened, one at another building's door, or one of a person no longer named on the
  * class; a tool set to wait opens once an instructor of the class started a session on it inside the
- * window, ended or not, or checked the person in at that meeting inside its window, and not for a session
- * on another tool, a check-in at another meeting, one made days ahead, a row waiting to sign, or a
+ * window, ended or not, or checked the person in inside its window, and not for a session on another
+ * tool, a check-in made days ahead, a row waiting to sign, or a
  * check-in by a key, by an admin who does not teach the class, or by a person since taken off it; a
  * member's registration asks the address at a door as a pass does, the address's reason before the
  * instructor's; and the statements of the check and of the reader stay the same with one registration that
@@ -146,10 +144,9 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         $class = $this->classWithPass(new EventAccess([$this->areaKey($shop)], [], 900, 900, true), $start);
         $teacher = $this->teacher($class['event']);
-        // The meeting names the shop, the outside door, for its second hour alone (EVT-25).
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class['event']->id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($class['event'], new EventSchedule([
-            new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())]),
+        // The class books the shop, the outside door, for its second hour alone (EVT-25).
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($class['event'], new EventSchedule(null, null, [
+            new BookedAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
         ], new EventPlaceInput(EventPlaceType::Area), 'Held in the shop for its second hour.')));
 
         $this->travelTo($start->addMinutes(10));
@@ -188,7 +185,6 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $classes['waiting to sign'] = $this->classWithPass($waits, $start, signs: false);
         $classes['waiting to sign']['teacher'] = $this->teacher($classes['waiting to sign']['event']);
         $member = $this->memberRegistered($classes['a session']['event']);
-        $this->secondMeeting($classes['checked in']['event'], $start->addDay());
         $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView])->key;
         $replacement = $this->teacherOnCourse($classes['by one taken off']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
 
@@ -224,8 +220,6 @@ final class InstructorFirstCheckTest extends AreasTestCase
         ], self::withoutTags($reasons), 'The session, ended, opens the tool, and so does a check-in an instructor made inside the window, and not one made days ahead; a tool set not to wait opens on the pass alone.');
         $this->travel(2)->seconds();
         $this->assertTrue($this->scan($this->badgeOf($member), $atTool['key'])->json('allowed'), 'The member\'s badge reads the same rule.');
-        $this->travelTo($start->addDay());
-        $this->assertSame('instructorNotPresent', $this->scan($classes['checked in']['text'], $atTool['key'])->json('reason'), 'A check-in at another meeting does not count.');
     }
 
     public function test_a_members_registration_asks_the_address_at_a_door_and_says_it_before_the_instructor(): void
@@ -312,12 +306,12 @@ final class InstructorFirstCheckTest extends AreasTestCase
     }
 
     /**
-     * A class made through the events part, held elsewhere, free, with one meeting of two hours, given its
-     * access, and a person registered for it by an admin, current in every agreement asked unless told
+     * A class made through the events part, held elsewhere, free, two hours long, given its access,
+     * and a person registered for it by an admin, current in every agreement asked unless told
      * otherwise; a nonmember is given a pass of a text of this test's own.
      *
      * @param  EventAccess  $access  What its registrations open.
-     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
      * @param  bool  $signs  Whether the person registered is made current in the agreements the areas at the top list.
@@ -409,31 +403,15 @@ final class InstructorFirstCheckTest extends AreasTestCase
     }
 
     /**
-     * Add a second meeting of two hours to a class.
-     *
-     * @param  Event  $event  The class.
-     * @param  CarbonImmutable  $start  Its start.
-     */
-    private function secondMeeting(Event $event, CarbonImmutable $start): void
-    {
-        $first = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([
-            new MeetingInput($first->public_id, $first->starts_at->toDateTimeImmutable(), $first->ends_at->toDateTimeImmutable()),
-            new MeetingInput(null, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'A second meeting')));
-    }
-
-    /**
-     * Check a class's registration in at its first meeting, through the check-ins' own service.
+     * Check a class's registration in, through the check-ins' own service.
      *
      * @param  array{event: Event, registration: Registration, text: string}  $class  The class.
      * @param  ActedBy  $by  Who checks them in.
-     * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the meeting is taken.
+     * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the class is taken.
      */
     private function checkIn(array $class, ActedBy $by, bool $allowEarly = false): EventCheckIn
     {
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class['event']->id)->orderBy('starts_at')->firstOrFail();
-        $checkIn = $this->app->make(CheckIns::class)->checkIn($class['event'], $class['registration'], $meeting, false, true, $by, allowEarly: $allowEarly);
+        $checkIn = $this->app->make(CheckIns::class)->checkIn($class['event'], $class['registration'], false, true, $by, allowEarly: $allowEarly);
         $this->assertInstanceOf(EventCheckIn::class, $checkIn);
 
         return $checkIn;

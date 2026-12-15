@@ -594,14 +594,14 @@ enum RefusalCode: string
     /** The event is canceled, so it is changed, moved, published or repeated no more (EVT-8). */
     case EventCanceled = 'eventCanceled';
 
-    /** The event is over: its last meeting has ended, so it is moved, published or canceled no more (EVT-8). */
+    /** The event is over: it has ended, so it is moved, published or canceled no more (EVT-8). */
     case EventEnded = 'eventEnded';
 
     /** The announcement has ended, by its end or by being retired, so it is changed no more (MSG-12). */
     case AnnouncementEnded = 'announcementEnded';
 
     /**
-     * The event lacks what publishing asks: a meeting that has not ended, a place, and, where people
+     * The event lacks what publishing asks: an end still to come, a place, and, where people
      * register here, its prices, a class's its course's. Or a course's change would clear a price that a
      * published class of it, not over, needs. fields names each thing missing (EVT-1, EVT-5, EVT-8).
      */
@@ -641,7 +641,7 @@ enum RefusalCode: string
     /** The pricing level chosen has reached its number at the event, so nobody more registers as it; another level may still have room (EVT-43). */
     case PricingLevelSoldOut = 'pricingLevelSoldOut';
 
-    /** The time until which a person changes the pricing level of their own registration has passed: the event's number of hours before its first meeting (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
+    /** The time until which a person changes the pricing level of their own registration has passed: the event's number of hours before it starts (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
     case PricingLevelChangeClosed = 'pricingLevelChangeClosed';
 
     /** The event lets no person change the pricing level of their own registration (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
@@ -684,8 +684,8 @@ enum RefusalCode: string
     case CancelsLinked = 'cancelsLinked';
 
     /**
-     * The registration is not one to check in, or to mark, at that meeting, or to change the pricing level of:
-     * it is of another event, it is not confirmed (waiting, held unpaid or canceled), the meeting is of another event, the meeting's
+     * The registration is not one to check in, or to mark, at that event, or to change the pricing level of:
+     * it is of another event, it is not confirmed (waiting, held unpaid or canceled), the event's
      * day has not come for a no-show mark, or it is earlier than a check-in is taken where the organization
      * refuses an early one outright. The words say which, and when it can be done (EVT-9).
      */
@@ -693,13 +693,13 @@ enum RefusalCode: string
 
     /**
      * Nobody may write about the registration now (EVT-46): its class's time for messages has passed, a set
-     * number of days after its last meeting ends, it names no instructor, or it is a general event, which has
+     * number of days after it ends, it names no instructor, or it is a general event, which has
      * none. The words say which.
      */
     case MessagingClosed = 'messagingClosed';
 
     /**
-     * The person is checked in at that meeting already, so nothing changes. The refusal carries the
+     * The person is checked in at that event already, so nothing changes. The refusal carries the
      * check-in as it stands, with when they were checked in (EVT-9).
      */
     case AlreadyCheckedIn = 'alreadyCheckedIn';
@@ -710,17 +710,17 @@ enum RefusalCode: string
      */
     case AttendanceSubmitted = 'attendanceSubmitted';
 
-    /** The person is checked in at no meeting of the class, so they are not marked completed. Check them in first (EVT-10). */
+    /** The person is not checked in at the class, so they are not marked completed. Check them in first (EVT-10). */
     case NotCheckedIn = 'notCheckedIn';
 
-    /** The class's last meeting has not started, so its attendance is not submitted yet (EVT-10). */
-    case LastMeetingNotStarted = 'lastMeetingNotStarted';
+    /** The class has not started, so its attendance is not submitted yet (EVT-10). */
+    case EventNotStarted = 'eventNotStarted';
 
     /** The registration is the caller's own, and only an admin who manages events marks a person's own completion (EVT-10). */
     case OwnRegistration = 'ownRegistration';
 
-    /** A meeting the change would remove has people checked in or marked no-shows at it, so it stays; the refusal names it (EVT-9). */
-    case MeetingHasAttendance = 'meetingHasAttendance';
+    /** The event has people checked in or marked no-shows, so its start and end stay as they are (EVT-9). */
+    case AttendanceTaken = 'attendanceTaken';
 
     /**
      * The person whose code was scanned at a class's check-in is not registered for the class, so nobody
@@ -780,8 +780,8 @@ enum RefusalCode: string
     case AlreadySigned = 'alreadySigned';
 
     /**
-     * The meeting starts later than the organization's minutes from now, so a check-in at it, or Start
-     * class, is not taken yet, and nothing changed. The words give the meeting's day and time, so a class
+     * The event starts later than the organization's minutes from now, so a check-in at it, or Start
+     * class, is not taken yet, and nothing changed. The words give the event's day and time, so a class
      * opened on the wrong day is caught. The refusal carries `opensAt`, from when it is taken without a word.
      * Send allowEarly to take it anyway.
      */
@@ -878,7 +878,7 @@ enum RefusalCode: string
     /**
      * Start class or End class was pressed for a class that is not timed, or outside the time a class's times are taken:
      * Start class earlier than it is taken where the organization refuses an early one outright, End
-     * class before the start of the meeting's day, or either more than twelve hours after its scheduled
+     * class before the start of the class's day, or either more than twelve hours after its scheduled
      * start. The message says which, and when it can be done; an admin who manages money corrects a time
      * after that (INS-2).
      */
@@ -1337,13 +1337,13 @@ enum RefusalCode: string
             self::NotWaiting,
             self::AlreadySigned,
             self::TooEarly,
-            self::MeetingHasAttendance => RefusalType::Conflict,
+            self::AttendanceTaken => RefusalType::Conflict,
             self::RegistrationNotValid,
             self::MessagingClosed,
             self::NotRegistered,
             self::CredentialNotAccepted,
             self::NotCheckedIn,
-            self::LastMeetingNotStarted,
+            self::EventNotStarted,
             self::OwnRegistration,
             self::RegistrationNotHere,
             self::PassNotIssued,

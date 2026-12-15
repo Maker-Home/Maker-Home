@@ -12,7 +12,6 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
@@ -138,17 +137,15 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $this->assertInstanceOf(Course::class, $course);
         $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseDetails, $this->at(2));
         $admin = $this->people->withSignIn();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
         $people = ['lapsed' => $this->people->person(), 'teaches' => $this->people->person(), 'holds' => $this->people->person()];
         $registrations = array_map(fn (Person $person): Registration => $this->registrations->byAdmin($class, $person, $admin), $people);
-        $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
         foreach ($registrations as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
-        $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addDays(5)->setTime(12, 0));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addDays(5)->setTime(12, 0));
         $removing = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
             new CertificationDetails('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true),
         )));

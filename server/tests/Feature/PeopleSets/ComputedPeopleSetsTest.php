@@ -11,7 +11,6 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
@@ -225,7 +224,7 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
     }
 
     /**
-     * Mark a registration completed in its class's one meeting, checked in, before its attendance is submitted.
+     * Mark a registration completed in its class, checked in, before its attendance is submitted.
      *
      * @param  Event  $class  The class.
      * @param  Registration  $registration  The registration.
@@ -233,12 +232,10 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
      */
     private function markCompleted(Event $class, Registration $registration, Person $admin): void
     {
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
-        if (CarbonImmutable::now() < CarbonImmutable::instance($meeting->starts_at)->addMinutes(30)) {
-            $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
+        if (CarbonImmutable::now() < CarbonImmutable::instance($class->starts_at)->addMinutes(30)) {
+            $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
         }
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
     }
 

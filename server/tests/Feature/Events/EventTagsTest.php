@@ -63,16 +63,16 @@ final class EventTagsTest extends InstructorClassActsTestCase
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
 
         $registration = $this->registered($class);
-        $this->travelTo(CarbonImmutable::instance($this->meetings($class)[0]->starts_at)->addMinutes(10));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(10));
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        $this->checkIn($class, $registration, $this->meetings($class)[0], $asTeacher)->assertStatus(201);
+        $this->checkIn($class, $registration, $asTeacher)->assertStatus(201);
         // An admin of the same roles reads it now, whose powers are live after the clock moved on.
         [, $as] = $this->signedIn(self::ADMIN);
 
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
         $this->assertNotSame($before->json('seats.left'), $after->json('seats.left'), 'A registration took a seat.');
         $this->assertNotSame($before->json('registeredCount'), $after->json('registeredCount'));
-        $this->assertNotSame($before->json('meetings.0.checkedInCount'), $after->json('meetings.0.checkedInCount'));
+        $this->assertNotSame($before->json('checkedInCount'), $after->json('checkedInCount'));
         $moved = array_keys(array_filter((array) $after->json(), static fn (mixed $value, string $field): bool => $field !== 'etag' && $value !== ($before->json()[$field] ?? null), ARRAY_FILTER_USE_BOTH));
         $this->assertSame($before->json('etag'), $after->json('etag'), 'Moved: '.implode(', ', $moved));
     }
@@ -97,7 +97,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
                 'meanwhile' => function () use ($read, $as): void {
                     $this->callOperationFromRead('PATCH', $read, ['note' => 'Changed meanwhile '.bin2hex(random_bytes(3))], $as)->assertStatus(200);
                 },
-                'stored' => static fn (): array => [(array) DB::table('events')->where('public_id', basename($read))->first(), DB::table('event_meetings')->where('event_id', $event->id)->count()],
+                'stored' => static fn (): array => [(array) DB::table('events')->where('public_id', basename($read))->first(), DB::table('event_areas')->where('event_id', $event->id)->count()],
             ];
         };
         $withPicture = function () use ($on, $as): array {
@@ -112,7 +112,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
             'changeEventText' => $on('PATCH', '/text', ['description' => 'Bring a headset.']),
             'changeEvent, its access alone' => $on('PATCH', '', ['access' => [...self::ACCESS, 'startsBeforeSeconds' => 600]]),
             'setEventInstructors' => $on('PUT', '/instructors', ['personIds' => []]),
-            'setEventMeetings' => $on('PUT', '/meetings', ['meetings' => [['startsAt' => $this->at(12)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(12)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.']),
+            'changeEvent, its times' => $on('PATCH', '', ['startsAt' => $this->at(12)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(12)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.']),
             'cancelEvent' => $on('POST', '/cancel', ['reason' => 'Not enough people.']),
             'publishEvent' => fn (): array => $on('POST', '/publish', null, $this->draft())(),
             'setEventPicture' => function () use ($on): array {
@@ -123,7 +123,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
             'removeEventPicture' => $withPicture,
             'submitEventAttendance' => function () use ($on): array {
                 [$class] = $this->taughtClass(1);
-                $this->travelTo(CarbonImmutable::instance($this->meetings($class)[0]->starts_at)->addMinutes(30));
+                $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
                 // An admin signed in now, whose powers are live after the clock moved on.
                 [, $as] = $this->signedIn(self::ADMIN);
 
@@ -146,7 +146,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
             seats: 10,
         );
         $start = $this->at(9);
-        $event = $this->app->make(EventRepository::class)->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        $event = $this->app->make(EventRepository::class)->create($input, null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
 
         return $event;

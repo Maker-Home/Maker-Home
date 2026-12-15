@@ -265,7 +265,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
             'categoryIds' => [$this->category->id],
             'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => $this->money(0)->currency], 'nonmemberPrice' => ['amount' => 0, 'currency' => $this->money(0)->currency]]],
             'place' => ['type' => 'elsewhere', 'words' => 'The back room'],
-            'meetings' => [['startsAt' => self::iso($this->at(7)), 'endsAt' => self::iso($this->at(7, 20))]],
+            'startsAt' => self::iso($this->at(7)), 'endsAt' => self::iso($this->at(7, 20)),
             ...$body,
         ], [...$headers, 'Idempotency-Key' => 'event-'.$this->unknownId()->value]);
     }

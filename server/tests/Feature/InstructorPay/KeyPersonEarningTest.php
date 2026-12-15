@@ -127,7 +127,7 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         $teacher = $this->people->withSignIn();
         $event = $this->aClass();
         $this->teach($event, [$teacher, $maker]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($event, $teacher);
         $this->freezeTime();
         $makers = $this->earningsOf($event)[$maker->id][0];

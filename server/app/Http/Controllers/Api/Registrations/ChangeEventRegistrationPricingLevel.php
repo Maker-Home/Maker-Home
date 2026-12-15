@@ -33,7 +33,7 @@ use App\Support\Refusal;
 /**
  * Change the pricing level of a registration for an event (docs/design.md EVT-44): to another level the
  * event offers that is not sold out. A person changes their own, their child's, or one they registered and
- * paid for, until the number of hours before the event's first meeting that the event sets, and not where it
+ * paid for, until the number of hours before the event starts that the event sets, and not where it
  * sets none; an admin who manages events changes any, and an instructor of the class one of a person on their
  * roster, until the event's attendance is submitted. An integration key given the permission changes any as
  * an admin does.

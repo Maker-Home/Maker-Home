@@ -18,10 +18,10 @@ use App\Models\Registrations\Registration;
 use App\Services\EventChangeRequests\EventChangeRequestNotices;
 use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Hooks\HookAnnouncement;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What an admin's decision on a request to move or cancel a class does (docs/design.md EVT-8, EVT-11,
- * EVT-25): the critical test set for the money and the change. An approved move changes the meetings and
+ * EVT-25): the critical test set for the money and the change. An approved move changes the times and
  * the area exactly as asked and tells who is registered as a move does; a move to a time its area is held
  * is answered as a double booking and changes nothing until it is allowed; an approved cancel carries the
  * request's reason and refunds as a cancel does, and gives back once for a registration canceled before
@@ -43,60 +43,54 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
     /** What an admin who runs events and decides change requests holds. */
     private const array EVENTS_ADMIN = [Permission::EventsEventChangeRequestApprove, Permission::EventsEventChangeRequestDecline, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestListView, Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventPublish, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
-    public function test_an_approved_move_changes_the_meetings_and_the_area_as_asked_and_tells_who_is_registered(): void
+    public function test_an_approved_move_changes_the_times_and_the_area_as_asked_and_tells_who_is_registered(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
         $registration = $this->registered($event);
         $area = $this->ground->area();
         $body = $this->moveBody($event, 3, $area->id);
         $id = (string) $this->ask($event, $body, $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-        $meeting = $this->meetings($event)[0];
 
         $this->approve($id, $this->eventsAdmin())->assertStatus(200)->assertJsonPath('state', 'approved');
 
-        $moved = $this->meetings($event);
-        $this->assertCount(1, $moved);
-        $this->assertSame([$meeting->public_id, $body['meetings'][0]['startsAt'], self::iso($meeting->ends_at->addDays(3))], [$moved[0]->public_id, self::iso($moved[0]->starts_at), self::iso($moved[0]->ends_at)]);
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
+        $this->assertSame([$body['startsAt'], self::iso($event->ends_at->addDays(3))], [self::iso($stored->starts_at), self::iso($stored->ends_at)]);
         $this->assertSame([$area->key, 'I am away that week.'], [$this->firstAreaKey($stored), $stored->move_reason]);
-        $this->assertSame([['place', 'meetings']], array_map(static fn (object $row): mixed => json_decode((string) $row->changed_fields, true), DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->get()->all()));
-        $this->app->make(TellRegistrationsOfMovedEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], ['place', 'meetings'], [], null, null, null));
+        $this->assertSame([['startsAt', 'endsAt', 'areas']], array_map(static fn (object $row): mixed => json_decode((string) $row->changed_fields, true), DB::table('hook_outbox')->where('name', HookName::EventChanged->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->get()->all()));
+        $this->app->make(TellRegistrationsOfMovedEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], ['startsAt', 'endsAt', 'areas'], [], null, null, null));
         $this->assertContains(RegistrationNotices::CHANGED, $this->noticesFor($registration->public_id));
     }
 
     public function test_a_move_to_a_time_its_area_is_held_changes_nothing_until_a_double_booking_is_allowed(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
-        $meeting = $this->meetings($event)[0];
         $area = $this->ground->area();
-        $this->events->event('Another class', [$this->category], EventFixture::area($area), $meeting->starts_at->addDays(3)->toDateTimeImmutable(), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members]);
+        $this->events->event('Another class', [$this->category], EventFixture::area($area), $event->starts_at->addDays(3)->toDateTimeImmutable(), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members]);
         $id = (string) $this->ask($event, $this->moveBody($event, 3, $area->id), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
         $admin = $this->eventsAdmin();
 
         $this->approve($id, $admin)->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
         $this->assertSame(EventChangeRequestState::Pending, $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state);
-        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at), 'Nothing was moved.');
+        $this->assertTrue($this->storedEvent($event)->starts_at->equalTo($event->starts_at), 'Nothing was moved.');
         $this->approve($id, $admin, ['allowDoubleBooking' => true])->assertStatus(200)->assertJsonPath('state', 'approved');
-        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at->addDays(3)));
+        $this->assertTrue($this->storedEvent($event)->starts_at->equalTo($event->starts_at->addDays(3)));
     }
 
-    public function test_an_approved_move_that_would_remove_a_meeting_holding_attendance_is_refused_and_changes_nothing(): void
+    public function test_an_approved_move_of_a_class_that_holds_attendance_is_refused_and_changes_nothing(): void
     {
-        $event = $this->aClass(2, meetings: 2);
+        $event = $this->aClass(2);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event);
-        [$first, $second] = $this->meetings($event);
-        $body = ['type' => 'move', 'reason' => 'One evening is enough.', 'meetings' => $this->inEventArea($event, [['id' => $second->public_id, 'startsAt' => self::iso($second->starts_at)]])];
-        $id = (string) $this->ask($event, $body, $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
-        $this->travelTo($first->starts_at);
-        $this->checkIn($event, $registration, $first, $this->signedIn(person: $teacher)[1])->assertStatus(201);
+        $id = (string) $this->ask($event, $this->moveBody($event, 1), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
+        $this->travelTo($event->starts_at);
+        $this->checkIn($event, $registration, $this->signedIn(person: $teacher)[1])->assertStatus(201);
 
-        $this->approve($id, $this->eventsAdmin())->assertStatus(409)->assertJsonPath('error.code', 'meetingHasAttendance');
+        $this->approve($id, $this->eventsAdmin())->assertStatus(409)->assertJsonPath('error.code', 'attendanceTaken');
 
         $this->assertSame(EventChangeRequestState::Pending, $this->stored(EventChangeRequest::class)->where('public_id', $id)->sole()->state);
-        $this->assertCount(2, $this->meetings($event), 'Nothing was moved.');
+        $this->assertTrue($this->storedEvent($event)->starts_at->equalTo($event->starts_at), 'Nothing was moved.');
     }
 
     public function test_an_approved_cancel_carries_the_reason_and_refunds_as_a_cancel_does(): void
@@ -181,12 +175,11 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
     public function test_a_decline_changes_nothing_and_tells_the_instructor_the_admins_words(): void
     {
         [$event, $teacher] = $this->taughtClass(10);
-        $meeting = $this->meetings($event)[0];
         $id = (string) $this->ask($event, $this->moveBody($event), $this->signedIn(person: $teacher)[1])->assertStatus(201)->json('id');
 
         $this->decline($id, $this->eventsAdmin())->assertStatus(200)->assertJsonPath('state', 'declined')->assertJsonPath('declineReason', 'Another class holds the area then.');
 
-        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at));
+        $this->assertTrue($this->storedEvent($event)->starts_at->equalTo($event->starts_at));
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->moved_at);
         $this->assertSame([EventChangeRequestNotices::DECLINED], $this->noticesOf($id));
         $this->assertSame(1, $this->sendNotices($id));
@@ -213,9 +206,8 @@ final class EventChangeRequestDecisionsTest extends EventChangeRequestsTestCase
         $movedId = (string) $this->ask($moved, ['type' => 'cancel', 'reason' => 'I have to be away.'], $this->signedIn(person: $movedTeacher)[1])->json('id');
         [$canceled, $canceledTeacher] = $this->taughtClass(12);
         $canceledId = (string) $this->ask($canceled, $this->moveBody($canceled), $this->signedIn(person: $canceledTeacher)[1])->json('id');
-        $meeting = $this->meetings($moved)[0];
 
-        $this->assertInstanceOf(Event::class, $book->schedule($moved, new EventSchedule([new MeetingInput($meeting->public_id, $meeting->starts_at->addDay()->toDateTimeImmutable(), $meeting->ends_at->addDay()->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.')));
+        $this->assertInstanceOf(Event::class, $book->schedule($moved, EventSchedule::whole(new EventTimesInput($moved->starts_at->addDay()->toDateTimeImmutable(), $moved->ends_at->addDay()->toDateTimeImmutable(), [new BookedAreaInput($this->ground->area()->id)]), new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.')));
         $this->assertInstanceOf(Event::class, $book->cancel($canceled, 'The room flooded.'));
 
         foreach ([$movedId, $canceledId] as $id) {

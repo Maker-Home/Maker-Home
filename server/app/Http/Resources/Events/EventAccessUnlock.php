@@ -15,7 +15,7 @@ final readonly class EventAccessUnlock
 {
     /**
      * @param  Reference  $area  The area whose door stays unlocked, one of the areas the event opens.
-     * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting; at least 60.
+     * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before the event; at least 60.
      */
     public function __construct(
         #[References('area')] public Reference $area,

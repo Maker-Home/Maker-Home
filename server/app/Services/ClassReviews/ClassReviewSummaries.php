@@ -31,7 +31,7 @@ use App\Support\ClassReviews\ClassReviewSettings;
 final readonly class ClassReviewSummaries
 {
     /**
-     * @param  ClassReviewResources  $resources  Each class named with its first meeting.
+     * @param  ClassReviewResources  $resources  Each class named with its start.
      * @param  SettingsReader  $settings  The fewest answered reviews a class needs.
      * @param  ClassReviewPictures  $pictures  The pictures of the reviews.
      */

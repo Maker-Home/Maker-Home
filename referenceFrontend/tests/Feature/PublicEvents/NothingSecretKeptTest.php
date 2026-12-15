@@ -139,7 +139,7 @@ final class NothingSecretKeptTest extends TestCase
             'etag' => '"r00734c1eccf7524a1fd1f718f1a9863b"', 'title' => 'Sample class', 'description' => 'A sample class.', 'type' => 'class',
             'course' => null, 'categories' => [['id' => A::id('category'), 'etag' => '"rd8562cd3289114220fc4aef331a82f19"', 'name' => 'Sample category']], 'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"r2337b9f0a67cfd9ffbca4fa1124aec63"', 'name' => 'Area one'], 'address' => null, 'words' => null],
-            'meetings' => [['id' => A::id('meeting'), 'etag' => '"rc7a448e2293c4ed6d15d9c8f55f9ec1f"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
+            'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'startsOn' => $starts->format('Y-m-d'),
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(['amount' => 0, 'currency' => 'USD'], ['amount' => 4000, 'currency' => 'USD'], null),
             'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [], 'whole' => true, 'agreementsAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,

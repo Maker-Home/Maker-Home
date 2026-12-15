@@ -7,8 +7,8 @@ namespace App\Http\Resources\Calendar;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * One page of the calendar (docs/design.md EVT-2, API-5): the published events with a meeting that starts
- * on a day of the span asked, each once, in the order of the first such meeting.
+ * One page of the calendar (docs/design.md EVT-2, API-5): the published events that start on a day
+ * of the span asked, each once, in the order of their starts.
  */
 final readonly class CalendarEventList
 {

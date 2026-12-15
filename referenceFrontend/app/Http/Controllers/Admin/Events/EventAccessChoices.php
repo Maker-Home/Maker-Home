@@ -56,14 +56,14 @@ final readonly class EventAccessChoices
      * The choices, around what is set now.
      *
      * @param  ?EventAccess  $access  What is set now, as the server answered it; null for a new course.
-     * @param  ?int  $meetingSeconds  The length of the event's first meeting, or of the course's meeting; null where none is known.
+     * @param  ?int  $lengthSeconds  The length of the event, or of the course's class; null where none is known.
      * @return array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int} The limit is null where readOrganization could not be read.
      */
-    public function around(?EventAccess $access, ?int $meetingSeconds): array
+    public function around(?EventAccess $access, ?int $lengthSeconds): array
     {
         return $this->aroundAnswered(
             $access,
-            $meetingSeconds,
+            $lengthSeconds,
             $this->mayListAreas() ? $this->pool->listAreas(limit: self::MOST)->answer() : null,
             $this->mayListTools() ? $this->pool->listTools(limit: self::MOST)->answer() : null,
         );
@@ -97,12 +97,12 @@ final readonly class EventAccessChoices
      * The choices, around what is set now, from the lists as they were answered ({@see around()}).
      *
      * @param  ?EventAccess  $access  What is set now, as the server answered it; null for a new course.
-     * @param  ?int  $meetingSeconds  The length of the event's first meeting, or of the course's meeting; null where none is known.
+     * @param  ?int  $lengthSeconds  The length of the event, or of the course's class; null where none is known.
      * @param  AccessAreaList|Refusal|null  $areas  listAreas's answer; null where it was not read.
      * @param  ToolList|Refusal|null  $tools  listTools's answer; null where it was not read.
      * @return array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int} The limit is null where readOrganization could not be read.
      */
-    public function aroundAnswered(?EventAccess $access, ?int $meetingSeconds, AccessAreaList|Refusal|null $areas, ToolList|Refusal|null $tools): array
+    public function aroundAnswered(?EventAccess $access, ?int $lengthSeconds, AccessAreaList|Refusal|null $areas, ToolList|Refusal|null $tools): array
     {
         $set = EventAccessFields::ofAnswer($access);
         $limit = $this->organization->organization()?->doorUnlockMaxSeconds;
@@ -111,7 +111,7 @@ final readonly class EventAccessChoices
             'areas' => $areas === null ? null : $this->areas($access, $areas),
             'tools' => $tools === null ? null : $this->tools($access, $tools),
             'unlockLimit' => $limit,
-            'unlockStart' => EventAccessFields::startingUnlock($set['startsBeforeSeconds'], $set['endsAfterSeconds'], $meetingSeconds, $limit),
+            'unlockStart' => EventAccessFields::startingUnlock($set['startsBeforeSeconds'], $set['endsAfterSeconds'], $lengthSeconds, $limit),
         ];
     }
 

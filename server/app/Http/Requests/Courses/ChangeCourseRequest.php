@@ -47,7 +47,7 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee.currency')]
 #[Describes(PricingLevelFields::LIMIT_WORDS, field: PricingLevelFields::FIELD.'.*.limit')]
 #[NamedInput(PricingLevelFields::FIELD.'.*', PricingLevelFields::SCHEMA)]
-#[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes; null takes it away. A meeting already scheduled keeps its end.', field: 'lengthSeconds')]
+#[Describes('The length of a new class of it, in seconds, which a class sent with no end takes; null takes it away. A class already scheduled keeps its end.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.', field: 'seats')]
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(ListedItemFields::WORDS.' Every class of it answers them as its own. Left out, it is unchanged.', field: ListedItemFields::FIELD)]

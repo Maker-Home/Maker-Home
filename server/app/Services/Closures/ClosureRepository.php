@@ -16,7 +16,6 @@ use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
@@ -104,7 +103,7 @@ final readonly class ClosureRepository
      * @param  ActedBy  $by  Who declares it: a person, or an integration key; never the system.
      * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the declarer may not send the announcement's broadcast, given locked; null where they may.
      * @return Closure|Refusal A refusal: `unknownReference` naming `events.N.eventId` for an event that is
-     *                         not published, is canceled already or has no meeting in the period;
+     *                         not published, is canceled already or does not fall in the period;
      *                         `invalidArgument` naming `events.N.action` where an event with no instructor on
      *                         record is to be asked; the refusal of a cancel, `eventEnded`, naming
      *                         `events.N.eventId`; and the announcement's refusals
@@ -133,17 +132,17 @@ final readonly class ClosureRepository
                     $locked[$event->public_id] = $event;
                 }
                 $keys = array_map(static fn (Event $event): int => $event->id, array_values($locked));
-                $inPeriod = $keys === [] ? [] : array_flip(array_map(intval(...), EventMeeting::query()->whereIn('event_id', $keys)
+                $inPeriod = $keys === [] ? [] : array_flip(array_map(intval(...), Event::query()->whereKey($keys)
                     ->where('starts_at', '<', CarbonImmutable::instance($new->endsAt))
                     ->where('ends_at', '>', CarbonImmutable::instance($new->startsAt))
-                    ->distinct()->pluck('event_id')->all()));
+                    ->pluck('id')->all()));
                 foreach ($new->events as $index => $choice) {
                     $event = $locked[$choice->eventId] ?? null;
                     if ($event === null || $event->state() !== EventState::Published) {
                         return EventRepository::unknown("events.{$index}.eventId", 'No published event that is not canceled has that id.');
                     }
                     if (! isset($inPeriod[$event->id])) {
-                        return EventRepository::unknown("events.{$index}.eventId", 'That event has no meeting in the period.');
+                        return EventRepository::unknown("events.{$index}.eventId", 'That event does not fall in the period.');
                     }
                 }
                 $asked = array_values(array_filter($new->events, static fn (ClosureEventChoice $choice): bool => $choice->action === ClosureEventAction::AskInstructor));

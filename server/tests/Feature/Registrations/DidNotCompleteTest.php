@@ -75,15 +75,14 @@ final class DidNotCompleteTest extends AttendanceTestCase
         $again = $this->registered($later, $person);
         $teacher = $this->people->withSignIn();
         $this->teach($later, [$teacher]);
-        [$meeting] = $this->meetings($later);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($later->starts_at);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
         $rows = (array) $this->callOperation('GET', '/api/v1/events/'.$later->public_id.'/registrations', headers: $asTeacher)->assertStatus(200)->json('items');
         $this->assertSame(self::NOTE, $rows[0]['notCompletedBefore']['note'] ?? null);
         $this->assertSame($event->public_id, $rows[0]['notCompletedBefore']['event']['id'] ?? null);
         [, $blind] = $this->signedIn(self::MARKING);
-        $this->checkIn($later, $again, $meeting, $blind)->assertStatus(201);
+        $this->checkIn($later, $again, $blind)->assertStatus(201);
         $row = (array) $this->mark($again, ['status' => 'incomplete', 'note' => 'Again.'], $blind)->assertStatus(200)->json();
         $this->assertIsString($row['notCompletedAt']);
         $this->assertArrayNotHasKey('completionNote', $row);
@@ -103,7 +102,7 @@ final class DidNotCompleteTest extends AttendanceTestCase
     }
 
     /**
-     * A class whose course grants a certification, at the start of its one meeting, with a member
+     * A class whose course grants a certification, at its start, with a member
      * registered and checked in by an admin who takes attendance and reads the roster.
      *
      * @return array{0: Event, 1: Certification, 2: Registration, 3: Person, 4: array<string, string>} The class, the certification, the registration, its person and the admin's headers.
@@ -114,10 +113,9 @@ final class DidNotCompleteTest extends AttendanceTestCase
         $certification = $this->certificationOf($this->courseOf($event));
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn([...self::MARKING, Permission::EventsEventRosterView]);
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->checkIn($event, $registration, $as)->assertStatus(201);
 
         return [$event, $certification, $registration, $person, $as];
     }

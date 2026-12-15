@@ -6,9 +6,8 @@ namespace App\Services\EventChangeRequests;
 
 use App\Contracts\Events\AreaRepository;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
-use App\Http\Resources\Calendar\MeetingArea;
+use App\Http\Resources\Calendar\CalendarArea;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest as EventChangeRequestResource;
-use App\Http\Resources\EventChangeRequests\EventChangeRequestMeeting;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMove;
 use App\Http\Resources\Reference;
 use App\Models\EventChangeRequests\EventChangeRequest;
@@ -86,10 +85,8 @@ final readonly class EventChangeRequestResources
         $keys = $this->keys->referencesOf(array_map(static fn (EventChangeRequest $request): ?int => $request->decided_by_integration_key_id, $requests));
         $areaIds = [];
         foreach ($requests as $request) {
-            foreach ($request->meetings ?? [] as $meeting) {
-                foreach ($meeting['areas'] as $area) {
-                    $areaIds[$area['areaId']] = $area['areaId'];
-                }
+            foreach ($request->areas ?? [] as $area) {
+                $areaIds[$area['areaId']] = $area['areaId'];
             }
         }
         // The areas the moves name, read at once however many requests and areas the page holds.
@@ -104,17 +101,14 @@ final readonly class EventChangeRequestResources
         return array_map(static function (EventChangeRequest $request) use ($byKey, $titles, $people, $keys, $areas): EventChangeRequestResource {
             $asker = $people->get($request->requested_by_person_id);
             $decider = $request->decided_by_person_id === null ? null : $people->get($request->decided_by_person_id);
-            $move = $request->type !== EventChangeRequestType::Move ? null : new EventChangeRequestMove(
-                array_map(static fn (array $meeting): EventChangeRequestMeeting => new EventChangeRequestMeeting(
-                    $meeting['meetingId'],
-                    CarbonImmutable::parse($meeting['startsAt']),
-                    $meeting['endsAt'] === null ? null : CarbonImmutable::parse($meeting['endsAt']),
-                    array_values(array_filter(array_map(static fn (array $area): ?MeetingArea => isset($areas[$area['areaId']]) ? new MeetingArea(
-                        $areas[$area['areaId']],
-                        $area['startsAt'] === null ? null : CarbonImmutable::parse($area['startsAt']),
-                        $area['endsAt'] === null ? null : CarbonImmutable::parse($area['endsAt']),
-                    ) : null, $meeting['areas']))),
-                ), self::inOrder($request->meetings ?? [])),
+            $move = $request->type !== EventChangeRequestType::Move || $request->starts_at === null || $request->ends_at === null ? null : new EventChangeRequestMove(
+                $request->starts_at,
+                $request->ends_at,
+                array_values(array_filter(array_map(static fn (array $area): ?CalendarArea => isset($areas[$area['areaId']]) ? new CalendarArea(
+                    $areas[$area['areaId']],
+                    $area['startsAt'] === null ? null : CarbonImmutable::parse($area['startsAt']),
+                    $area['endsAt'] === null ? null : CarbonImmutable::parse($area['endsAt']),
+                ) : null, $request->areas ?? []))),
             );
 
             return new EventChangeRequestResource(
@@ -133,18 +127,5 @@ final readonly class EventChangeRequestResources
                 $request->decline_reason,
             );
         }, $requests);
-    }
-
-    /**
-     * A move's meetings, the first first.
-     *
-     * @param  list<array{meetingId: ?string, startsAt: string, endsAt: ?string, areas: list<array{areaId: string, startsAt: ?string, endsAt: ?string}>}>  $meetings  The meetings as kept.
-     * @return list<array{meetingId: ?string, startsAt: string, endsAt: ?string, areas: list<array{areaId: string, startsAt: ?string, endsAt: ?string}>}>
-     */
-    private static function inOrder(array $meetings): array
-    {
-        usort($meetings, static fn (array $one, array $other): int => strcmp($one['startsAt'], $other['startsAt']));
-
-        return $meetings;
     }
 }

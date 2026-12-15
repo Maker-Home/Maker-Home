@@ -10,14 +10,13 @@ use App\Models\Hardware\Hardware;
 use App\Services\IntegrationKeys\KeyColumns;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
  * The event each piece of hardware reaches now (docs/design.md HW-11, EVT-35): the one place it is worked
  * out, at each read and never stored. A piece reaches the event it is pointed at while it is of a type that
  * is pointed at an event ({@see HardwareType::isPointedAtEvent()}), is not retired, and the event is not
- * canceled and its window has not closed: up to, and not including, the end of its last meeting and its
+ * canceled and its window has not closed: up to, and not including, its end and its
  * `access_ends_after_seconds` after, the numbers a pass reads. So a move of the class moves the window, a
  * cancel ends it at once, and nothing is ended by hand. A piece that reaches none is idle.
  *
@@ -103,20 +102,15 @@ final readonly class PointedEvents
     }
 
     /**
-     * Whether an event's window is open now, as a piece pointed at it would reach it: it has a meeting, and
-     * the moment is before the end of its last meeting and its `access_ends_after_seconds` after. Whether
+     * Whether an event's window is open now, as a piece pointed at it would reach it: the moment is before
+     * its end and its `access_ends_after_seconds` after. Whether
      * it is canceled is asked apart.
      *
      * @param  Event  $event  The event.
      */
     public function windowOpen(Event $event): bool
     {
-        $last = $this->connections->connection()->table('event_meetings')->where('event_id', $event->id)->max('ends_at');
-        if (! is_string($last)) {
-            return false;
-        }
-
-        return CarbonImmutable::instance($this->clock->now()) < CarbonImmutable::parse($last)->addSeconds($event->access_ends_after_seconds);
+        return CarbonImmutable::instance($this->clock->now()) < $event->ends_at->addSeconds($event->access_ends_after_seconds);
     }
 
     /**
@@ -136,10 +130,7 @@ final readonly class PointedEvents
             ->whereIn('hardware.type', $types)
             ->whereNull('hardware.retired_at')
             ->whereNull('events.canceled_at')
-            ->whereExists(static function (Builder $meetings) use ($now): void {
-                $meetings->selectRaw('1')->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')
-                    ->havingRaw('?::timestamptz < max(event_meetings.ends_at) + make_interval(secs => events.access_ends_after_seconds)', [$now]);
-            })
+            ->whereRaw('?::timestamptz < events.ends_at + make_interval(secs => events.access_ends_after_seconds)', [$now])
             ->get(['hardware.id as hardware_id', 'events.id as event_id']);
         foreach ($rows as $row) {
             $reached[(int) $row->hardware_id] = (int) $row->event_id;

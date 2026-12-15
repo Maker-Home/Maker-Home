@@ -208,7 +208,7 @@ abstract class ApiTestCase extends TestCase
     /**
      * Where a write takes the tag of a record that has no read of one, the list that gives its row and how its
      * row is known there (docs/design.md API-26): a check-in in its event's check-ins, a time entry in its
-     * class's entries at its meeting, a class request in its person's requests, a category in the categories
+     * class's entries, a class request in its person's requests, a category in the categories
      * in use, an instructor of a course in the course's instructors, and a membership's switch row in the
      * list of the move off the import source. Null for any other record.
      *
@@ -223,7 +223,7 @@ abstract class ApiTestCase extends TestCase
 
         return match ($named) {
             'eventCheckInId' => ['/api/v1/events/'.DB::table('event_check_ins')->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')->join('events', 'events.id', '=', 'event_registrations.event_id')->where('event_check_ins.public_id', $value('eventCheckInId'))->value('events.public_id').'/checkIns?limit=200', $byId($value('eventCheckInId'))],
-            'timeEntry' => ['/api/v1/events/'.DB::table('event_meetings')->join('events', 'events.id', '=', 'event_meetings.event_id')->where('event_meetings.public_id', $value('meetingId'))->value('events.public_id').'/timeEntries?limit=200&meetingId='.$value('meetingId'), static fn (array $row): bool => is_array($row['instructor'] ?? null) && ($row['instructor']['id'] ?? null) === $value('personId')],
+            'timeEntry' => ['/api/v1/events/'.$value('eventId').'/timeEntries?limit=200', static fn (array $row): bool => is_array($row['instructor'] ?? null) && ($row['instructor']['id'] ?? null) === $value('personId')],
             'classRequestId' => ['/api/v1/people/'.DB::table('class_requests')->join('people', 'people.id', '=', 'class_requests.person_id')->where('class_requests.public_id', $value('classRequestId'))->value('people.public_id').'/classRequests?limit=200', $byId($value('classRequestId'))],
             'eventCategoryId' => ['/api/v1/eventCategories?limit=200', $byId($value('eventCategoryId'))],
             'freeMonthGrantId' => ['/api/v1/memberships/'.DB::table('free_month_grants')->join('memberships', 'memberships.id', '=', 'free_month_grants.membership_id')->where('free_month_grants.public_id', $value('freeMonthGrantId'))->value('memberships.public_id').'/freeMonthGrants?limit=200', $byId($value('freeMonthGrantId'))],
@@ -499,7 +499,7 @@ abstract class ApiTestCase extends TestCase
             RefusalCode::TooEarly => ['code', 'message', 'devMessage', 'fields', 'opensAt'],
             default => ['code', 'message', 'devMessage', 'fields'],
         };
-        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, certifications a class requires or whose requirements are not met name them in a fifth, a class\'s attendance not submitted for want of requirements names the registrations given in a fifth, a person checked in already carries the check-in in a fifth, a cancel that later registrations rest on names them in a fifth, a class with a request waiting carries the request in a fifth, a person scanned who is not registered says whether a seat is free in a fifth, a scanned code not taken says why in a fifth, a price not the one shown carries the total in a fifth, a person blocked from registering carries when the block ends in a fifth, and a meeting begun too early carries when it is taken in a fifth.');
+        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, certifications a class requires or whose requirements are not met name them in a fifth, a class\'s attendance not submitted for want of requirements names the registrations given in a fifth, a person checked in already carries the check-in in a fifth, a cancel that later registrations rest on names them in a fifth, a class with a request waiting carries the request in a fifth, a person scanned who is not registered says whether a seat is free in a fifth, a scanned code not taken says why in a fifth, a price not the one shown carries the total in a fifth, a person blocked from registering carries when the block ends in a fifth, and a check-in or Start class asked too early carries when it is taken in a fifth.');
         if ($code === RefusalCode::PermissionMissing) {
             $this->assertNotNull(Permission::tryFrom((string) $error->permission), 'The missing permission is a key of the catalogue.');
         }

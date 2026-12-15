@@ -151,14 +151,14 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
     }
 
     /**
-     * Submit a class's attendance as its instructor does, at half an hour into its meeting; the clock is put back.
+     * Submit a class's attendance as its instructor does, at half an hour into it; the clock is put back.
      *
      * @param  Event  $event  The class.
      * @param  Person  $teacher  Its instructor.
      */
     protected function submitAttendance(Event $event, Person $teacher): void
     {
-        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
+        $this->travelTo($event->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $this->travelBack();

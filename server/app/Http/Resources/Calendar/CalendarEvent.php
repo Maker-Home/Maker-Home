@@ -47,7 +47,7 @@ use App\Support\PublicId;
  * who can come are its course's, read at the moment of the answer, a class always asks the agreements, and its course is named.
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
- * EVT-2, R402, SEC-6, EVT-33): its id, its title, who can come, its meetings, its canceling where it is
+ * EVT-2, R402, SEC-6, EVT-33): its id, its title, who can come, its start and its end, its canceling where it is
  * canceled, whether it is over, when it last moved without why, a class's course, which anyone reads
  * (EVT-17), and, read by its id, the words that say
  * who it is for, with `whole` false, so that a class pass's page can say the class is over or moved; every other field is left
@@ -75,8 +75,10 @@ final readonly class CalendarEvent
      * @param  PublicId  $id  The event's id.
      * @param  string  $title  What it is called.
      * @param  WhoCanCome  $whoCanCome  Who can come: who it is for and the line for every age band; a class's is its course's.
-     * @param  list<CalendarMeeting>  $meetings  Every meeting, the first first; more than one is a series.
-     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, meetings, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
+     * @param  \DateTimeInterface  $startsAt  Its start, a moment in UTC.
+     * @param  \DateTimeInterface  $endsAt  Its end, later than its start.
+     * @param  string  $startsOn  The day it starts on in the organization's time zone, `Y-m-d`, which is the day the calendar lists it under.
+     * @param  bool  $whole  Whether the whole event is answered; false for an event for members answered to a caller outside its audience, which carries no field but its id, title, who can come, its start and end, its canceling, where it is held without its address or words, whether it is over, its last move without its reason, read by its id the words that say who it is for, and to a caller who teaches it what it is to them.
      * @param  ?CalendarCancellation  $cancellation  Its canceling; left out while it is not canceled.
      * @param  ?string  $forWhom  The plain sentence that says who it is for; given only in the short answer of the read by its id.
      * @param  ?string  $description  What it is, written in Markdown as a document's text is (CNT-7): a class's is its course's; left out of the short answer.
@@ -85,6 +87,7 @@ final readonly class CalendarEvent
      * @param  ?CalendarNamed  $course  The course a class teaches, given in the short answer too, since anyone reads a course (EVT-17); left out for a general event.
      * @param  ?list<CalendarNamed>  $categories  Its categories, one or more; left out of the short answer.
      * @param  ?CalendarPlace  $place  Where it is; left out for a draft with no place yet, and of the short answer.
+     * @param  ?list<CalendarArea>  $areas  The areas it books, in the order named, each with its part; none for a place that is no area; left out of the short answer, which gives no place.
      * @param  ?EventRegistration  $registration  How a person comes: registration none is a thing to simply come to, and free; left out of the short answer.
      * @param  ?CalendarSeats  $seats  How its seats stand; left out of the short answer.
      * @param  ?list<PricingLevel>  $pricingLevels  Its pricing levels, in order, each with the member's price and the nonmember's both and whether it is sold out (EVT-43): a class's its course's. A retired level is answered only to a caller who reads every event. Where there is one, no page names it. Left out of the short answer.
@@ -97,8 +100,8 @@ final readonly class CalendarEvent
      * @param  ?bool  $agreementsAsked  Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. True for a class, a general event's own; a class's course's documents are asked either way. Left out of the short answer.
      * @param  ?list<CalendarToSign>  $agreements  What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a class's course's documents that must be signed. Empty where it asks nothing; left out of the short answer.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
-     * @param  ?bool  $over  Whether its last meeting has ended.
-     * @param  ?bool  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.
+     * @param  ?bool  $over  Whether it has ended.
+     * @param  ?bool  $started  Whether it has started, read at the moment of the answer: true from its start on; left out of the short answer.
      * @param  ?CalendarMove  $move  Its last move after it was published; left out for none. The short answer gives no reason.
      * @param  ?CalendarTerms  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  ?CalendarYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the event.
@@ -108,9 +111,12 @@ final readonly class CalendarEvent
      * @param  ?list<CalendarInstructor>  $instructors  The people who teach it, by name, eight at most; empty for none, and left out of the short answer.
      * @param  ?int  $registeredCount  How many registrations it has that are not canceled, people registered by name; left out for a caller who may not read its roster.
      * @param  ?int  $registeredGuestCount  How many guests those registrations bring; left out for a caller who may not read its roster.
+     * @param  ?int  $checkedInCount  How many people registered by name are checked in; left out for a caller who may not read its roster.
+     * @param  ?int  $noShowCount  How many are marked no-shows; left out for a caller who may not read its roster.
+     * @param  ?int  $guestsCheckedInCount  How many guests came with the people checked in; left out for a caller who may not read its roster.
      * @param  ?string  $rosterType  The key of the roster type in force, which page its instructors use for its people: a class's course's where that type is declared, and the standard roster otherwise, a general event's included; left out for a caller who may not read its roster.
      * @param  ?\DateTimeInterface  $attendanceSubmittedAt  When its attendance was submitted, to a caller who may read its roster; left out before that, and for any other caller.
-     * @param  ?\DateTimeInterface  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
+     * @param  ?\DateTimeInterface  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after it ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  ?EventPicture  $picture  Its picture, which its page and the calendar show: the URL of its read at the event's address, with its id, width and height; a general event's own, and a class's its course's, under the course picture's id. Left out where it has none, of the short answer and of the answer an event walk-in code gives.
      * @param  ?list<DocumentSummary>  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
      * @param  ?list<EventLink>  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its course's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every event, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
@@ -121,7 +127,6 @@ final readonly class CalendarEvent
      * @param  ?EventState  $state  Where it stands, worked out from its moments; given only to a caller who reads every event.
      * @param  ?bool  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every event.
      * @param  ?string  $onlineLink  The link of an online event; null for any other event. Given only to a caller who reads every event.
-     * @param  ?int  $lengthSeconds  How long a meeting of it lasts where its end is not given, a class's its course's; null for none. Given only to a caller who reads every event.
      * @param  ?\DateTimeInterface  $recordedAt  When a class that is over or canceled recorded what it ran at from its course, which it answers from then on; null while it follows its course, and for a general event. Given only to a caller who reads every event.
      * @param  ?\DateTimeInterface  $createdAt  When it was made; given only to a caller who reads every event.
      * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none. Given only to a caller who reads every event.
@@ -145,7 +150,9 @@ final readonly class CalendarEvent
         public PublicId $id,
         public string $title,
         public WhoCanCome $whoCanCome,
-        public array $meetings,
+        public \DateTimeInterface $startsAt,
+        public \DateTimeInterface $endsAt,
+        public string $startsOn,
         public bool $whole,
         #[MayBeLeftOut] public ?CalendarCancellation $cancellation = null,
         #[MayBeLeftOut] public ?string $forWhom = null,
@@ -155,6 +162,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?CalendarNamed $course = null,
         #[MayBeLeftOut] public ?array $categories = null,
         #[MayBeLeftOut] public ?CalendarPlace $place = null,
+        #[MayBeLeftOut] public ?array $areas = null,
         #[MayBeLeftOut] public ?EventRegistration $registration = null,
         #[MayBeLeftOut] #[Derived] public ?CalendarSeats $seats = null,
         #[MayBeLeftOut] public ?array $pricingLevels = null,
@@ -180,6 +188,9 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?array $instructors = null,
         #[MayBeLeftOut] #[Derived] public ?int $registeredCount = null,
         #[MayBeLeftOut] #[Derived] public ?int $registeredGuestCount = null,
+        #[MayBeLeftOut] #[Derived] public ?int $checkedInCount = null,
+        #[MayBeLeftOut] #[Derived] public ?int $noShowCount = null,
+        #[MayBeLeftOut] #[Derived] public ?int $guestsCheckedInCount = null,
         #[MayBeLeftOut] public ?string $rosterType = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $attendanceSubmittedAt = null,
         #[MayBeLeftOut] #[Derived] public ?\DateTimeInterface $teachingClosedAt = null,
@@ -191,7 +202,6 @@ final readonly class CalendarEvent
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?EventState $state = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?bool $private = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?string $onlineLink = null,
-        #[ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?int $lengthSeconds = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?\DateTimeInterface $recordedAt = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?\DateTimeInterface $createdAt = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?\DateTimeInterface $publishedAt = null,
@@ -210,13 +220,13 @@ final readonly class CalendarEvent
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?EventRangeCounts $ranges = null,
         /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), level by level, each naming its level, its seat (`classSeat`) before its materials fee (`materialsFee`); empty where none is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it. */
         #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxClassEdit, countsAsUse: false)] public ?array $taxClasses = null,
-        /** @var ?int Until how many hours before its first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as it states it: its course's for a class, its own for a general event (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force. */
+        /** @var ?int Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as it states it: its course's for a class, its own for a general event (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force. */
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
         /** @var ?bool Whether a person changes the pricing level of their own registration at all: its course's for a class, its own for a general event; false allows no change, whatever the setting says (EVT-44). Left out of the short answer. */
         #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
-        /** @var ?int How many hours before its first meeting registration closes, as the event states it (EVT-7); left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force. */
+        /** @var ?int How many hours before it starts registration closes, as the event states it (EVT-7); left out where it states none, for the setting eventRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force. */
         #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
-        /** @var ?int The hours before its first meeting until which a cancel gives back everything, as the event states them (EVT-7); left out where it states none, for the setting eventCancelHoursBefore, and of the short answer. */
+        /** @var ?int The hours before it starts until which a cancel gives back everything, as the event states them (EVT-7); left out where it states none, for the setting eventCancelHoursBefore, and of the short answer. */
         #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
         /** @var ?int The cancellation fee after that, in whole percent of what was paid, as the event states it (EVT-7); left out where it states none, for the setting eventCancellationFeePercent, and of the short answer. */
         #[MayBeLeftOut] public ?int $cancellationFeePercent = null,

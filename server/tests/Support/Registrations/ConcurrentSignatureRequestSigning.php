@@ -24,7 +24,7 @@ use Tests\Support\StaticSettings;
 /**
  * A process of its own that signs the agreement through a signature request at the same moment as another,
  * as two phones with one code do, for the tests of things sent together. Its clock stands at a moment the
- * test gives, the day of the check-in's meeting. Started as `php -r` with the run's environment; once booted it says `ready` and waits at the gate, a session lock the test holds,
+ * test gives, the day of the check-in's class. Started as `php -r` with the run's environment; once booted it says `ready` and waits at the gate, a session lock the test holds,
  * then signs and prints `signed`, or the refusal's code. Given whose part it signs, it then checks in what
  * waited for the person, as the listener does once the signature commits.
  */

@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $course_id
  * @property int $tool_id The row key of the tool.
  * @property bool $instructor_first Whether the tool opens only once an instructor has badged on to it or has checked the person in.
- * @property ?int $unlock_seconds How long the tool stays switched on for anyone, in seconds from the opening of the window before each meeting (EVT-39); null keeps it locked.
+ * @property ?int $unlock_seconds How long the tool stays switched on for anyone, in seconds from the opening of the window before a class starts (EVT-39); null keeps it locked.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

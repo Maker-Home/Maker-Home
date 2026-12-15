@@ -25,7 +25,7 @@ use Tests\Support\PricingLevelAnswers;
 /**
  * A code scanned on the teaching card (docs/design.md POR-12, EVT-9, SEC-19), with the client faked: the
  * panel drawn hidden where the person may take attendance and not where they may not; the scan's call
- * with the code, the meeting and a key made for it; each answer's tone and words in the panel; the second
+ * with the code and a key made for it; each answer's tone and words in the panel; the second
  * factor's lead; the script and the decoder's address on the card and on no other page; the decoder's
  * folder; and the code kept in no page, header, log line, session or old input after a scan of each
  * outcome.
@@ -108,7 +108,7 @@ final class TeachingScanTest extends PortalTestCase
         }
     }
 
-    public function test_a_scan_calls_check_in_with_the_code_and_the_meeting_and_a_key_made_for_it_and_comes_back_to_the_roster(): void
+    public function test_a_scan_calls_check_in_with_the_code_and_a_key_made_for_it_and_comes_back_to_the_roster(): void
     {
         $this->signInTeaching();
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse());
@@ -116,7 +116,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->post(self::card().'/scan', ['credential' => self::CODE, 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(303)->assertRedirect(self::card());
 
         $call = $this->api->callsTo('POST', $this->checkIns())[0];
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'credential' => self::CODE], $call['body']);
+        $this->assertSame(['credential' => self::CODE], $call['body']);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $call['headers']['Idempotency-Key'] ?? '');
         $this->assertNotSame(str_repeat('a', 32), $call['headers']['Idempotency-Key'], 'The key is the frontend\'s, made for this scan.');
     }
@@ -285,7 +285,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r539e0eed3b0dc2ae0a61e82f3c9cf078"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]));
         $this->api->respond('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
     }
@@ -302,17 +302,17 @@ final class TeachingScanTest extends PortalTestCase
 
         return [
             'id' => A::id('amyC'),
-            'etag' => '"r4d5501e908c28504310294f9f4aac6ef"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'],
+            'etag' => '"r4d5501e908c28504310294f9f4aac6ef"', 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"rd4f1225665b262314df3f0c00415d75a"', 'name' => 'Amy Arrived'],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
         ];
     }
 
     /**
-     * The roster at the class's meeting.
+     * The roster.
      */
     private static function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 
     /**

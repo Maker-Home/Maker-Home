@@ -59,7 +59,7 @@ final class EventsJoinedTest extends EventsTestCase
         $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->json('id'),
             'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => self::iso($this->at(3)), 'areas' => [['areaId' => $areaId]]]],
+            'startsAt' => self::iso($this->at(3)), 'areas' => [['areaId' => $areaId]],
         ], $this->making($as))->assertStatus(201);
         $eventId = (string) $made->json('id');
         $this->callOperationFromRead('POST', "/api/v1/events/{$eventId}/publish", null, $as)->assertStatus(422)->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);
@@ -79,14 +79,14 @@ final class EventsJoinedTest extends EventsTestCase
             $this->assertSame(['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'], ApiTestCase::withoutTags($answer['place']['address']), 'The area takes the building\'s address.');
             $this->assertSame([2000, 3500, 1500], [$answer['pricingLevels'][0]['memberPrice']['amount'], $answer['pricingLevels'][0]['nonmemberPrice']['amount'], $answer['pricingLevels'][0]['materialsFee']['amount']]);
             $this->assertSame(['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($answer['seats']));
-            $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
+            $this->assertSame(self::iso($this->at(3, 20)), $answer['endsAt'], 'The class takes the course\'s length.');
         }
 
         $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'Another class',
             'categoryIds' => [$categoryId],
             'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [['areaId' => $areaId]]]],
+            'startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21)), 'areas' => [['areaId' => $areaId]],
         ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
         $this->areaFixture->retireStillNamed($area);
@@ -94,7 +94,7 @@ final class EventsJoinedTest extends EventsTestCase
             'title' => 'In a retired area',
             'categoryIds' => [$categoryId],
             'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => self::iso($this->at(6)), 'endsAt' => self::iso($this->at(6, 21)), 'areas' => [['areaId' => $areaId]]]],
+            'startsAt' => self::iso($this->at(6)), 'endsAt' => self::iso($this->at(6, 21)), 'areas' => [['areaId' => $areaId]],
         ], $this->making($as))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('GET', "/api/v1/events/{$eventId}")->assertStatus(200)->assertJsonPath('place.area.name', $area->name);
     }
@@ -109,7 +109,7 @@ final class EventsJoinedTest extends EventsTestCase
             'whoCanCome' => ['audience' => 'members', 'ageLines' => []],
             'registration' => 'none',
             'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'],
-            'meetings' => [['startsAt' => self::iso($this->at(2)), 'endsAt' => self::iso($this->at(2, 20))]],
+            'startsAt' => self::iso($this->at(2)), 'endsAt' => self::iso($this->at(2, 20)),
         ]);
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
 
@@ -121,7 +121,7 @@ final class EventsJoinedTest extends EventsTestCase
             'categoryIds' => [$categoryId],
             'registration' => 'none',
             'place' => ['type' => 'elsewhere', 'words' => 'The front hall'],
-            'meetings' => [['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21))]],
+            'startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21)),
         ]);
         $repeats = (array) $this->callOperationFromRead('POST', "/api/v1/events/{$night}/repeat", ['recurrence' => ['frequency' => 'weekly', 'count' => 4]], $this->making($as))->assertStatus(201)->json('items');
         $nights = [$night, ...array_map(static fn (array $repeat): string => (string) $repeat['id'], $repeats)];
@@ -132,7 +132,7 @@ final class EventsJoinedTest extends EventsTestCase
         foreach ($nights as $id) {
             $this->assertContains($id, $visitor);
             $this->assertContains($id, $justCome);
-            $days[] = (string) $this->callOperation('GET', "/api/v1/events/{$id}")->assertStatus(200)->json('meetings.0.day');
+            $days[] = (string) $this->callOperation('GET', "/api/v1/events/{$id}")->assertStatus(200)->json('startsOn');
         }
         $this->assertSame([$this->at(4)->format('Y-m-d'), $this->at(11)->format('Y-m-d'), $this->at(18)->format('Y-m-d'), $this->at(25)->format('Y-m-d')], $days, 'One open night each week.');
         $this->assertNotContains($social, $justCome, 'The filter is asked by a visitor, who is not in the audience.');
@@ -149,14 +149,14 @@ final class EventsJoinedTest extends EventsTestCase
             'private' => true,
             'registration' => 'none',
             'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $areaId]]]],
+            'startsAt' => self::iso($this->at(5)), 'endsAt' => self::iso($this->at(5, 21)), 'areas' => [['areaId' => $areaId]],
         ], $this->making($as))->assertStatus(201)->assertJsonPath('state', 'private')->json('id');
 
         $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'A class at that time',
             'categoryIds' => [$categoryId],
             'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 20)), 'areas' => [['areaId' => $areaId]]]],
+            'startsAt' => self::iso($this->at(5, 19)), 'endsAt' => self::iso($this->at(5, 20)), 'areas' => [['areaId' => $areaId]],
         ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());

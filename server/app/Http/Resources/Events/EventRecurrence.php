@@ -11,7 +11,7 @@ use App\Support\Events\RecurrenceRule;
 /**
  * How an event's run recurs (docs/design.md EVT-15), in the calendar standard's terms, as kept on the run's
  * first event: how often, every so many of them, on which days, and when it ends. It is read from the rule
- * the run's first event keeps, from the first meeting of the event last repeated.
+ * the run's first event keeps, from the start of the event last repeated.
  */
 final readonly class EventRecurrence
 {

@@ -52,7 +52,7 @@ use Illuminate\Http\Response;
  * Teaching. An instructor is a person to whom the read of who is calling offers teaching
  * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. For an instructor the
  * teaching stands first, under the heading Teaching: "Classes you teach", the classes they teach, today's
- * first, then by the next meeting ({@see TeachingClasses::classes()}), each one link to its roster, the
+ * first, then by when each starts ({@see TeachingClasses::classes()}), each one link to its roster, the
  * practice class (EVT-48, POR-21), which the server lists to a person to whom teaching is offered, drawn first,
  * or last and dimmed once the person did it; then the card
  * of {@see TeachingBoard} (CERT-11), "Courses you teach", each with Pause my teaching or Resume my teaching
@@ -177,7 +177,7 @@ final readonly class ShowClasses
     {
         $scheduled = array_values(array_filter($courses, static fn (Course $course): bool => $course->nextClass !== null));
         $rest = array_values(array_filter($courses, static fn (Course $course): bool => $course->nextClass === null));
-        usort($scheduled, static fn (Course $one, Course $other): int => ($one->nextClass?->startsAt?->getTimestamp() ?? PHP_INT_MAX) <=> ($other->nextClass?->startsAt?->getTimestamp() ?? PHP_INT_MAX));
+        usort($scheduled, static fn (Course $one, Course $other): int => ($one->nextClass?->startsAt->getTimestamp() ?? PHP_INT_MAX) <=> ($other->nextClass?->startsAt->getTimestamp() ?? PHP_INT_MAX));
 
         return [...$scheduled, ...$rest];
     }

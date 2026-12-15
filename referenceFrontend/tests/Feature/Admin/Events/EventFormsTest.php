@@ -105,7 +105,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $words = 'An event that asks agreements takes no guests.';
         $this->api->respond('POST', '/api/v1/events', 422, self::refused('guestsNotAllowed', $words, ['agreementsAsked' => $words]));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here', 'agreementsAsked' => '0', 'guestLimit' => '2'])
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here', 'agreementsAsked' => '0', 'guestLimit' => '2'])
             ->assertRedirect('http://localhost/admin/events/new');
         $page = $this->get('/admin/events/new')->assertOk();
 
@@ -126,22 +126,23 @@ final class EventFormsTest extends EventsScreenTestCase
             'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'note' => 'Bring shoes.', 'registration' => 'here', 'agreementsAsked' => '1',
             'pricingLevels' => [[self::ROW_ID => '', 'name' => '', 'memberPrice' => '20', 'nonmemberPrice' => '35.50', 'materialsFee' => '']], 'seats' => '6',
             'place' => ['type' => 'area', 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
-            'meetings' => [['startsAt' => self::typed($starts), 'endsAt' => self::typed($ends), 'areas' => [
+            'startsAt' => self::typed($starts), 'endsAt' => self::typed($ends), 'areas' => [
                 ['areaId' => self::AREA, 'startsAt' => self::typed($starts), 'endsAt' => self::typed(self::at('+3 days +1 hour'))],
                 ['areaId' => 'AreaAreaAreaAreaArea02', 'startsAt' => '', 'endsAt' => ''],
                 ['areaId' => '', 'startsAt' => '', 'endsAt' => ''],
-            ]]],
+            ],
         ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionMissing('admin.done');
 
         $call = $this->api->callsTo('POST', '/api/v1/events')[0];
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);
         $this->assertSame([
+            'startsAt' => substr($starts, 0, 16).':00Z',
             'title' => 'Safety evening', 'categoryIds' => [self::CATEGORY], 'courseId' => null, 'private' => false, 'note' => 'Bring shoes.', 'registration' => 'here',
             'seats' => 6, 'pricingLevels' => [['memberPrice' => ['amount' => 2000, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 3550, 'currency' => 'USD']]], 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []], 'place' => ['type' => 'area'],
-            'meetings' => [['startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr($ends, 0, 16).':00Z', 'areas' => [
+            'endsAt' => substr($ends, 0, 16).':00Z', 'areas' => [
                 ['areaId' => self::AREA, 'startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr(self::at('+3 days +1 hour'), 0, 16).':00Z'],
                 ['areaId' => 'AreaAreaAreaAreaArea02'],
-            ]]],
+            ],
         ], $call['body']);
     }
 
@@ -150,14 +151,13 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
-        $this->post('/admin/events', [
+        $this->post('/admin/events', [...self::startTyped(),
             'idempotencyKey' => self::KEY, 'title' => 'Typed with script off', 'courseId' => self::COURSE, 'description' => 'Not sent', 'categoryIds' => [self::CATEGORY],
             'whoCanCome' => ['audience' => 'members'], 'agreementsAsked' => '0',
-            'pricingLevels' => [['memberPrice' => '', 'nonmemberPrice' => '', 'materialsFee' => '']], 'seats' => '', 'place' => ['type' => ''],
-            'meetings' => [['startsAt' => '', 'endsAt' => '']],
+            'pricingLevels' => [['memberPrice' => '', 'nonmemberPrice' => '', 'materialsFee' => '']], 'seats' => '', 'place' => ['type' => ''], 'endsAt' => '',
         ])->assertRedirect();
 
-        $this->assertSame(['courseId' => self::COURSE], $this->api->callsTo('POST', '/api/v1/events')[0]['body'], 'A class is sent none of its course\'s facts.');
+        $this->assertSame(['startsAt' => self::newStart(), 'courseId' => self::COURSE], $this->api->callsTo('POST', '/api/v1/events')[0]['body'], 'A class is sent none of its course\'s facts.');
     }
 
     public function test_a_general_event_started_from_another_sends_the_one_it_starts_from_and_no_course(): void
@@ -165,9 +165,9 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'courseId' => 'none', 'fromEventId' => self::EVENT])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'title' => 'Open night', 'courseId' => 'none', 'fromEventId' => self::EVENT])->assertRedirect();
 
-        $this->assertSame(['title' => 'Open night', 'courseId' => null, 'fromEventId' => self::EVENT], $this->api->callsTo('POST', '/api/v1/events')[0]['body']);
+        $this->assertSame(['startsAt' => self::newStart(), 'title' => 'Open night', 'courseId' => null, 'fromEventId' => self::EVENT], $this->api->callsTo('POST', '/api/v1/events')[0]['body']);
     }
 
     public function test_no_price_is_sent_where_people_just_come_and_no_nonmembers_price_for_members(): void
@@ -176,12 +176,26 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
         $prices = [['memberPrice' => '5', 'nonmemberPrice' => '10', 'materialsFee' => '2']];
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'registration' => 'none', 'pricingLevels' => $prices, 'seats' => '8'])->assertRedirect();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Members class', 'whoCanCome' => ['audience' => 'members'], 'registration' => 'here', 'pricingLevels' => $prices])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'title' => 'Open night', 'registration' => 'none', 'pricingLevels' => $prices, 'seats' => '8'])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'title' => 'Members class', 'whoCanCome' => ['audience' => 'members'], 'registration' => 'here', 'pricingLevels' => $prices])->assertRedirect();
 
         $calls = $this->api->callsTo('POST', '/api/v1/events');
-        $this->assertSame(['title' => 'Open night', 'registration' => 'none'], $calls[0]['body']);
-        $this->assertSame(['title' => 'Members class', 'registration' => 'here', 'pricingLevels' => [['memberPrice' => ['amount' => 500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']]], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $calls[1]['body']);
+        $this->assertSame(['startsAt' => self::newStart(), 'title' => 'Open night', 'registration' => 'none'], $calls[0]['body']);
+        $this->assertSame(['startsAt' => self::newStart(), 'title' => 'Members class', 'registration' => 'here', 'pricingLevels' => [['memberPrice' => ['amount' => 500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']]], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $calls[1]['body']);
+    }
+
+    public function test_a_new_event_with_no_start_is_refused_on_its_field_and_nothing_is_sent(): void
+    {
+        $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->scriptChoices();
+
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'startsAt' => '', 'endsAt' => ''])
+            ->assertRedirect('http://localhost/admin/events/new');
+        $page = $this->get('/admin/events/new')->assertOk();
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events'));
+        $page->assertSee('Give when it starts.');
+        $this->assertMatchesRegularExpression('/is-invalid" id="event-startsAt"/', (string) $page->getContent());
     }
 
     public function test_a_time_the_clocks_skip_is_refused_on_its_field_and_nothing_is_sent(): void
@@ -189,13 +203,13 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'meetings' => [['startsAt' => self::skipped(), 'endsAt' => '']]])
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'startsAt' => self::skipped(), 'endsAt' => ''])
             ->assertRedirect('http://localhost/admin/events/new');
         $page = $this->get('/admin/events/new')->assertOk();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events'));
         $page->assertSee('Give a time outside the hour the clocks skip.');
-        $this->assertMatchesRegularExpression('/is-invalid" id="event-meetings-0-startsAt"/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/is-invalid" id="event-startsAt"/', (string) $page->getContent());
         $page->assertSee('value="'.self::skipped().'"', false)->assertSee('value="Open night"', false);
     }
 
@@ -204,7 +218,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'A class', 'registration' => 'here', 'pricingLevels' => [['memberPrice' => '20.555']], 'seats' => 'six'])
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'title' => 'A class', 'registration' => 'here', 'pricingLevels' => [['memberPrice' => '20.555']], 'seats' => 'six'])
             ->assertRedirect('http://localhost/admin/events/new');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events'));
@@ -216,15 +230,15 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->scriptChoices();
         $words = 'Area one is held then by Open night, from 19:00 to 22:00.';
-        $this->api->respond('POST', '/api/v1/events', 409, self::refused('areaClash', $words, ['meetings.0.startsAt' => $words]));
+        $this->api->respond('POST', '/api/v1/events', 409, self::refused('areaClash', $words, ['startsAt' => $words]));
 
-        $response = $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'place' => ['type' => 'area'], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'areas' => [['areaId' => self::AREA]]]]]);
+        $response = $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'title' => 'Safety class one', 'place' => ['type' => 'area'], 'areas' => [['areaId' => self::AREA]]]);
 
         $response->assertRedirect('http://localhost/admin/events/new');
         $page = $this->get('/admin/events/new')->assertOk();
 
         $page->assertSee($words)->assertSee('value="Safety class one"', false)->assertSee('name="place[type]" value="area" checked', false);
-        $this->assertMatchesRegularExpression('/is-invalid" id="event-meetings-0-startsAt"/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/is-invalid" id="event-startsAt"/', (string) $page->getContent());
     }
 
     public function test_a_form_saved_in_the_modal_is_answered_as_the_script_reads_it(): void
@@ -232,7 +246,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
-        $this->withHeader(RespondToModal::HEADER, '1')->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Safety class one'])
+        $this->withHeader(RespondToModal::HEADER, '1')->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'title' => 'Safety class one'])
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/events/'.self::EVENT);
     }
 
@@ -295,7 +309,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $row = static fn (string $name, string $price, string $noLimit): array => [self::ROW_ID => '', 'name' => $name, 'memberPrice' => $price, 'noLimit' => $noLimit, 'limit' => '4'];
 
         foreach ([['1', '0', '1'], ['0', '1', '1'], ['1', '1', '1']] as [$total, $regular, $vip]) {
-            $this->post('/admin/events', [...$typed, 'seatsNoLimit' => $total, 'pricingLevels' => [$row('Regular', '20', $regular), $row('VIP', '40', $vip)]])->assertRedirect();
+            $this->post('/admin/events', [...self::startTyped(), ...$typed, 'seatsNoLimit' => $total, 'pricingLevels' => [$row('Regular', '20', $regular), $row('VIP', '40', $vip)]])->assertRedirect();
         }
 
         $this->assertStringNotContainsString('name="seatLimit"', $new, 'No select of how seats are limited.');
@@ -369,7 +383,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $own);
         $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $own);
         $created = ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'everyone'],
-            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'place' => ['type' => ''], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'endsAt' => '']]];
+            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'place' => ['type' => ''], 'startsAt' => self::typed(self::at('+3 days')), 'endsAt' => ''];
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
             'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'waitlistMode' => 'inTurn', 'waitlistFollowsOrganizationSettings' => '0', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => ''];
 
@@ -409,14 +423,14 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/publish', 422, self::refused('eventIncomplete', 'This event lacks what publishing it needs.', [
-            'meetings' => 'It needs a meeting.', 'pricingLevels.0.nonmemberPrice' => 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.',
+            'place' => 'It needs a location.', 'pricingLevels.0.nonmemberPrice' => 'It is for everyone and people register here, so it needs a nonmember\'s price, zero where it is free.',
         ]));
 
         $this->post('/admin/events/'.self::EVENT.'/publication', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
         $this->assertSame(self::KEY, $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/publish')[0]['headers']['Idempotency-Key']);
-        $page->assertSee('data-testid="publishRefused"', false)->assertSee('This event lacks what publishing it needs.')->assertSee('It needs a meeting.');
+        $page->assertSee('data-testid="publishRefused"', false)->assertSee('This event lacks what publishing it needs.')->assertSee('It needs a location.');
         $page->assertSee('so it needs a nonmember&#039;s price', false);
     }
 

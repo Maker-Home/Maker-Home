@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * A registration's terms (docs/design.md EVT-7, EVT-8): a cancel at the very instant of the deadline gives
  * back everything and one a microsecond after it gives it less the cancellation fee; a person cancels until the instant the
- * first meeting starts; the terms of a canceled event give back everything at any moment; and whether a
+ * event starts; the terms of a canceled event give back everything at any moment; and whether a
  * cancel gives back everything until the start, which a move's notice tells.
  */
 final class RegistrationTermsTest extends TestCase
@@ -43,13 +43,13 @@ final class RegistrationTermsTest extends TestCase
         $this->assertTrue($terms->everythingUntilStart());
     }
 
-    public function test_everything_until_the_start_holds_for_a_deadline_at_the_start_or_no_fee_and_never_without_a_meeting(): void
+    public function test_everything_until_the_start_holds_for_a_deadline_at_the_start_or_no_fee(): void
     {
         [$deadline, $start] = self::moments();
 
         $this->assertTrue((new RegistrationTerms($start, $start, $start, 24, self::FEE))->everythingUntilStart(), 'Moved after the seat was taken.');
         $this->assertTrue((new RegistrationTerms($start, $deadline, $start, 24, 0))->everythingUntilStart(), 'No cancellation fee after the deadline.');
-        $this->assertFalse((new RegistrationTerms(null, null, null, 24, self::FEE))->everythingUntilStart(), 'No meeting yet.');
+        $this->assertFalse((new RegistrationTerms($start, $deadline, $start, 24, self::FEE))->everythingUntilStart(), 'A fee after a deadline before the start.');
     }
 
     /**

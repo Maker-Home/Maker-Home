@@ -6,12 +6,10 @@ namespace App\Services\InstructorPay;
 
 use App\Contracts\Events\ClassTimes;
 use App\Contracts\SettingsReader;
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\RefundLine;
@@ -32,13 +30,13 @@ use App\Support\System\SystemSettings;
  * nothing of the ledger, the registrations or the class times is changed.
  *
  * - None, or nothing set: nothing.
- * - A flat amount: the amount for the class, or the amount times its meetings, divided by the percents kept.
- * - By the hour: each instructor's own hours, divided by nothing: the meetings' scheduled lengths, or the
- *   hours taught ({@see ClassTimes}); the amount for each hour times the seconds, over 3600, to the nearest
+ * - A flat amount: the amount for the class, divided by the percents kept.
+ * - By the hour: each instructor's own hours, divided by nothing: the class's scheduled length, its end
+ *   less its start, or the hours taught ({@see ClassTimes}); the amount for each hour times the seconds, over 3600, to the nearest
  *   whole unit, a half up.
- * - By the head: the amount times the people checked in at one meeting or more, each once for the class
- *   however many registrations they hold, with the most guests recorded as present with them at any one
- *   meeting, divided by the percents kept.
+ * - By the head: the amount times the people checked in, each once for the class however many
+ *   registrations they hold, with the most guests recorded as present with them, divided by the percents
+ *   kept.
  * - A percent of the fees: that percent, to the nearest whole unit, a half up, of what the class's seats
  *   were paid less what was given back, before tax, with the materials fees where the terms count them,
  *   divided by the percents kept. A line paid in full keeps its price less what refunds gave back of the
@@ -85,11 +83,7 @@ final readonly class EarningFigures
         if ($shares === []) {
             return [];
         }
-        $meetings = EventMeeting::query()->where('event_id', $event->id)->orderBy('id')->get()->all();
-        $scheduled = 0;
-        foreach ($meetings as $meeting) {
-            $scheduled += max(0, $meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp());
-        }
+        $scheduled = max(0, $event->ends_at->getTimestamp() - $event->starts_at->getTimestamp());
         $taught = $this->times->getSecondsTaught($event, array_map(static fn (array $share): int => $share[0]->id, $shares));
         $heads = $this->headCounts([$event])[$event->id];
         $fees = $this->feesCollected([$event], $terms->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true)[$event->id];
@@ -100,7 +94,7 @@ final readonly class EarningFigures
         }
         $figures = [];
         foreach ($shares as [$person, $percent]) {
-            $facts = new EarningDetails($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent);
+            $facts = new EarningDetails($terms, $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent);
             $figures[$person->id] = [
                 'person' => $person,
                 'amount' => self::amountOf($facts, $person->id, $percents, $currency),
@@ -130,7 +124,7 @@ final readonly class EarningFigures
 
         return match ($terms->type) {
             PayArrangementType::None => $nothing,
-            PayArrangementType::Flat => self::divided($amount->multipliedBy($terms->per === FlatPayPer::Meeting ? $facts->meetings : 1), $percents)[$personKey] ?? $nothing,
+            PayArrangementType::Flat => self::divided($amount, $percents)[$personKey] ?? $nothing,
             PayArrangementType::PerAttendee => self::divided($amount->multipliedBy($facts->headCount), $percents)[$personKey] ?? $nothing,
             PayArrangementType::FeePercent => self::divided(new Money($facts->feesCollected, $amount->currency)->fraction((int) $terms->percent, 100, Rounding::HalfUp), $percents)[$personKey] ?? $nothing,
             PayArrangementType::Hourly => $amount->fraction($terms->hours === PaidHours::Scheduled ? $facts->scheduledSeconds : $facts->taughtSeconds, self::HOUR, Rounding::HalfUp),
@@ -158,9 +152,8 @@ final readonly class EarningFigures
     }
 
     /**
-     * The people checked in at one meeting or more of each of some classes, each once however many
-     * registrations they hold for it, with the most guests recorded as present with them at any one
-     * meeting: in one statement, however many classes. At a moment, only the check-ins made by then count,
+     * The people checked in at each of some classes, each once however many registrations they hold for
+     * it, with the most guests recorded as present with them: in one statement, however many classes. At a moment, only the check-ins made by then count,
      * so a report for a past day reads what was true then (docs/design.md REP-2).
      *
      * @param  list<Event>  $events  The classes.

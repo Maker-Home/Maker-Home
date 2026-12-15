@@ -16,7 +16,6 @@ use App\Http\Resources\Registrations\Registrant;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
@@ -158,12 +157,11 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->teach($event, [$teacher]);
         $this->registered($event, $first);
         $this->registered($event, $second);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         $as = $this->signedIn(person: $teacher)[1];
         $arrived = [];
         foreach ([$first, $second] as $person) {
-            $arrived[$person->id] = $this->checkIn($event, $this->registrationOf($event, $person), $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
+            $arrived[$person->id] = $this->checkIn($event, $this->registrationOf($event, $person), $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
         }
         $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived[$first->id]), 'The check-in says each left.');
 
@@ -351,12 +349,11 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $byAdmin = $this->people->withSignIn();
         $this->registered($event, $byKey);
         $this->registered($event, $byAdmin);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         $callers = [$byKey->id => KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::CHECKING_IN)), $byAdmin->id => $this->signedIn(self::CHECKING_IN)[1]];
         $arrived = [];
         foreach ([$byKey, $byAdmin] as $person) {
-            $arrived[$person->id] = $this->checkIn($event, $this->registrationOf($event, $person), $meeting, $callers[$person->id])->assertStatus(201)->assertJsonPath('checkedInAt', null);
+            $arrived[$person->id] = $this->checkIn($event, $this->registrationOf($event, $person), $callers[$person->id])->assertStatus(201)->assertJsonPath('checkedInAt', null);
             $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived[$person->id]));
         }
 
@@ -389,10 +386,9 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertInstanceOf(Registration::class, $brought);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
 
-        $arrived = $this->checkIn($event, $brought, $meeting, $this->signedIn(person: $teacher)[1])->assertStatus(201)->assertJsonPath('checkedInAt', null);
+        $arrived = $this->checkIn($event, $brought, $this->signedIn(person: $teacher)[1])->assertStatus(201)->assertJsonPath('checkedInAt', null);
         $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived));
         $this->signAgreement($person);
         $this->signDocument($this->rules, $person);
@@ -484,7 +480,6 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->byHand($this->courseOf($event), ['seats' => 40]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        [$meeting] = $this->meetings($event);
         $people = [];
         for ($made = 0; $made < 30; $made++) {
             $person = $this->people->withSignIn();
@@ -494,11 +489,11 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
             }
             $people[] = $person;
         }
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         $as = $this->signedIn(person: $teacher)[1];
-        $arrive = function (array $arriving) use ($event, $meeting, $as): void {
+        $arrive = function (array $arriving) use ($event, $as): void {
             foreach ($arriving as $person) {
-                $this->checkIn($event, $this->registrationOf($event, $person), $meeting, $as)->assertStatus(201);
+                $this->checkIn($event, $this->registrationOf($event, $person), $as)->assertStatus(201);
             }
         };
         $checkIns = 0;
@@ -540,22 +535,21 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     }
 
     /**
-     * A person registered for a class, who arrives at its meeting, checked in by a person who teaches it.
+     * A person registered for a class, who arrives at it, checked in by a person who teaches it.
      *
      * @param  Event  $event  The class.
      * @param  Person  $person  Who arrives.
-     * @return array{person: Person, checkIn: TestResponse<Response>, as: array<string, string>, meeting: EventMeeting}
+     * @return array{person: Person, checkIn: TestResponse<Response>, as: array<string, string>}
      */
     private function arrive(Event $event, Person $person): array
     {
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         $as = $this->signedIn(person: $teacher)[1];
 
-        return ['person' => $person, 'checkIn' => $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null), 'as' => $as, 'meeting' => $meeting];
+        return ['person' => $person, 'checkIn' => $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null), 'as' => $as];
     }
 
     /**

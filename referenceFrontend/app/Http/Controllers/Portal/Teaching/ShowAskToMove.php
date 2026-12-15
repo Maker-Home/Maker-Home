@@ -13,10 +13,9 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
-use App\Support\Admin\Events\MeetingAreaRows;
+use App\Support\Admin\Events\AreaRows;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Events\MeetingChoice;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -26,14 +25,13 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/teaching/{eventId}/changeRequests/move`: Ask to move, the form an instructor asks for a
  * class they teach to be moved with (docs/design.md EVT-11, POR-12), a page of its own that opens in the
- * modal. For each meeting its date, start time and end time, filled with what stands, in the organization's
- * time zone. Where the page knows the length its course states (`readClassScheduling`), End time is not a
- * field: the end is shown, worked out from the start, as Schedule a class shows it, and none is sent. Where
- * it cannot know it (a person no longer on the course's list), End time stays a field. Under each meeting
- * its Areas, each with the part it is held for, filled with what stands (EVT-25), so every meeting is sent
- * whole; Reason; and Send request ({@see RequestChange}). The areas offered are those
- * `readClassScheduling` gives a person who may schedule a class, and those the meetings name already; for
- * anyone else no read gives more than those.
+ * modal. Its date, start time and end time, filled with what stands, in the organization's time zone.
+ * Where the page knows the length its course states (`readClassScheduling`), End time is not a field: the
+ * end is shown, worked out from the start, as Schedule a class shows it, and none is sent. Where it cannot
+ * know it (a person not on the course's list), End time stays a field. Then its Areas, each with the part it
+ * is held for, filled with what stands (EVT-25); Reason; and Send request ({@see RequestChange}). The areas
+ * offered are those `readClassScheduling` gives a person who may schedule a class, and those the class
+ * books already; for anyone else no read gives more than those.
  * A refusal comes back in the server's words, at its field, with what was typed kept; a double booking
  * comes back as Schedule a class shows it, with Move anyway beside the form's button. Where the event
  * answers that a change by this person would be made at once (`yours.mayMoveOrCancel`), the page is Move
@@ -88,30 +86,25 @@ final readonly class ShowAskToMove
         $length = self::lengthOf($event, $options);
         $refused = FormFaults::fromSession($this->session)->form === RequestChange::MOVE_FORM;
         $atOnce = $event->yours?->mayMoveOrCancel === true;
-        $rows = [];
-        foreach (MeetingChoice::ordered($event->meetings) as $index => $meeting) {
-            $row = [
-                'id' => $meeting->id,
-                'date' => $meeting->startsAt->setTimezone($zone)->format('Y-m-d'),
-                'startTime' => $meeting->startsAt->setTimezone($zone)->format('H:i'),
-                'endTime' => $meeting->endsAt->setTimezone($zone)->format('H:i'),
-            ];
-            $date = $refused ? $request->old('meetings.'.$index.'.date') : null;
-            $start = $refused ? $request->old('meetings.'.$index.'.startTime') : null;
-            $starts = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', (is_string($date) ? $date : $row['date']).' '.(is_string($start) ? $start : $row['startTime']), $zone);
-            $row['endShown'] = $length === null ? null : ($starts instanceof \DateTimeImmutable ? $starts->modify('+'.$length.' seconds')->format('g:i a') : '');
-            $typedAreas = $refused ? $request->old('meetings.'.$index.'.areas') : null;
-            $row['areas'] = is_array($typedAreas) ? MeetingAreaRows::typed($typedAreas) : MeetingAreaRows::ofMeeting($meeting, $this->organization);
-            $rows[] = $row;
-        }
+        $times = [
+            'date' => $event->startsAt->setTimezone($zone)->format('Y-m-d'),
+            'startTime' => $event->startsAt->setTimezone($zone)->format('H:i'),
+            'endTime' => $event->endsAt->setTimezone($zone)->format('H:i'),
+        ];
+        $date = $refused ? $request->old('date') : null;
+        $start = $refused ? $request->old('startTime') : null;
+        $starts = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', (is_string($date) ? $date : $times['date']).' '.(is_string($start) ? $start : $times['startTime']), $zone);
+        $typedAreas = $refused ? $request->old('areas') : null;
 
         return new Response($this->views->make('portal.teaching.askToMove', [
             'event' => $event,
             'title' => $atOnce ? self::TITLE_AT_ONCE : self::TITLE,
             'save' => $atOnce ? 'Move' : 'Send request',
             'atOnce' => $atOnce,
-            'rows' => $rows,
-            'areaChoices' => MeetingAreaRows::choices($options->areas ?? [], $event->meetings),
+            'times' => $times,
+            'endShown' => $length === null ? null : ($starts instanceof \DateTimeImmutable ? $starts->modify('+'.$length.' seconds')->format('g:i a') : ''),
+            'areas' => is_array($typedAreas) ? AreaRows::typed($typedAreas) : AreaRows::ofEvent($event, $this->organization),
+            'areaChoices' => AreaRows::choices($options->areas ?? [], $event->areas ?? []),
             'faults' => FormFaults::fromSession($this->session),
             'form' => RequestChange::MOVE_FORM,
             'action' => $this->urls->route('portal.teaching.changeRequests.send', ['eventId' => $event->id]),
@@ -136,7 +129,7 @@ final readonly class ShowAskToMove
     }
 
     /**
-     * How long a meeting of the class's course is, where the page can know it; null where the course
+     * How long a class of its course is, where the page can know it; null where the course
      * states no length or the person's courses do not include it.
      *
      * @param  CalendarEvent  $event  The class.

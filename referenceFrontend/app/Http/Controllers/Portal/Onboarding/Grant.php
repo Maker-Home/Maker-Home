@@ -88,7 +88,7 @@ final readonly class Grant implements ProvenAction
     }
 
     /**
-     * Where the browser goes once the grant is made: the class's page at its meeting where the person's
+     * Where the browser goes once the grant is made: the class's page where the person's
      * page was opened from a class, else the tool's first page.
      *
      * @param  array<string, string>  $from  Where the person's page was opened from ({@see OnboardingFrom}).
@@ -99,11 +99,8 @@ final readonly class Grant implements ProvenAction
         if ($eventId === null) {
             return $this->urls->route('portal.onboarding');
         }
-        $meetingId = $from[OnboardingFrom::MEETING] ?? null;
 
-        return $meetingId === null
-            ? $this->urls->route('portal.teaching.class', ['eventId' => $eventId])
-            : $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
     }
 
     /**

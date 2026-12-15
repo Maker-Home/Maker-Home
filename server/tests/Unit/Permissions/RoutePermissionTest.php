@@ -31,7 +31,7 @@ final class RoutePermissionTest extends TestCase
             'a read of a record' => ['GET', '/people/{personId}', 'People\\ReadPerson', CheckPermission::byPath(), 'members.person.view'],
             'a create' => ['POST', '/people', 'People\\CreatePerson', CheckPermission::byPath(), 'members.person.create'],
             'a change by PATCH' => ['PATCH', '/tools/{toolId}', 'Tools\\ChangeTool', CheckPermission::byPath(), 'access.tool.edit'],
-            'a change by PUT' => ['PUT', '/events/{eventId}/meetings', 'Events\\SetEventMeetings', CheckPermission::byPath(), 'events.meeting.edit'],
+            'a change by PUT' => ['PUT', '/events/{eventId}/links', 'Events\\SetEventLinks', CheckPermission::byPath(), 'events.link.edit'],
             'a removal' => ['DELETE', '/tools/{toolId}', 'Tools\\RetireTool', CheckPermission::byPath(), 'access.tool.delete'],
             'a custom method' => ['POST', '/events/{eventId}/publish', 'Events\\PublishEvent', CheckPermission::byPath(), 'events.event.publish'],
             'a verb after a collection' => ['POST', '/people/{personId}/secondFactors/reset', 'People\\ResetSecondFactor', CheckPermission::byPath(), 'members.secondFactor.reset'],

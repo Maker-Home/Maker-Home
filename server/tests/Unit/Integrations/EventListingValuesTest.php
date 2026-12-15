@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginNonsense;
@@ -32,7 +32,7 @@ final class EventListingValuesTest extends TestCase
     {
         $fields = array_map(static fn (\ReflectionProperty $property): string => $property->getName(), (new \ReflectionClass(EventListingRequest::class))->getProperties());
 
-        $this->assertSame(['idempotencyKey', 'title', 'text', 'url', 'meetings', 'location', 'registration', 'picture'], $fields);
+        $this->assertSame(['idempotencyKey', 'title', 'text', 'url', 'dates', 'location', 'registration', 'picture'], $fields);
     }
 
     public function test_a_listing_without_a_key_a_title_or_a_url_is_nonsense(): void
@@ -47,13 +47,13 @@ final class EventListingValuesTest extends TestCase
         }
     }
 
-    public function test_a_meeting_that_does_not_end_after_it_starts_is_nonsense(): void
+    public function test_a_date_that_does_not_end_after_it_starts_is_nonsense(): void
     {
         $now = new \DateTimeImmutable;
-        $this->assertSame($now, (new EventListingMeeting($now, $now->modify('+1 minute')))->startsAt);
+        $this->assertSame($now, (new EventListingDate($now, $now->modify('+1 minute')))->startsAt);
         $this->expectException(PluginNonsense::class);
 
-        new EventListingMeeting($now, $now);
+        new EventListingDate($now, $now);
     }
 
     public function test_a_posted_listing_has_an_id_and_a_web_address(): void

@@ -278,9 +278,9 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/events/'.A::id('tourClass'), 200, $event);
         $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
 
-        $html = (string) $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('tourClass').'&'.ShowOnboardingPerson::FROM_MEETING.'='.A::id('tourClassm0'))->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('tourClass'))->assertOk()->getContent();
 
-        $back = 'href="http://localhost/portal/teaching/'.A::id('tourClass').'/meetings/'.A::id('tourClassm0').'" data-testid="onboardingBackToClass">';
+        $back = 'href="http://localhost/portal/teaching/'.A::id('tourClass').'" data-testid="onboardingBackToClass">';
         $this->assertStringContainsString($back, $html);
         $this->assertMatchesRegularExpression('#data-testid="onboardingBackToClass">.*?Back to New member tour</a>.*id="onboardingSteps"#s', $html);
     }

@@ -119,7 +119,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         [$third, $thirdMissed] = $this->missedOne();
         $this->appeal($thirdMissed, $this->signedIn(person: $third)[1])->assertStatus(201);
         $class = $this->classOf($thirdMissed);
-        $this->checkIn($class, $thirdMissed, $this->meetings($class)[0], $this->admin())->assertStatus(201);
+        $this->checkIn($class, $thirdMissed, $this->admin())->assertStatus(201);
         $this->workNoShows();
         $this->readAppeal($this->appealOf($thirdMissed), $this->reader())->assertJsonPath('status', 'withdrawn');
     }

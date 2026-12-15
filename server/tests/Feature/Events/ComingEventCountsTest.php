@@ -11,7 +11,7 @@ use Database\Fixtures\EventFixture;
 /**
  * How many coming events name each category, as the list of categories gives it (docs/design.md EVT-29,
  * EVT-2): the events every caller sees whole on the calendar, published, not private, not canceled, for
- * everyone, with a meeting not yet over, a class counted under its course's categories, each event once
+ * everyone, not yet over, a class counted under its course's categories, each event once
  * however it names a category. A draft, a private event, a canceled one, one for members and one that is
  * over are not counted, and every caller is answered the same.
  */
@@ -24,7 +24,7 @@ final class ComingEventCountsTest extends EventsTestCase
         $empty = $this->ground->category('Empty');
         $area = $this->ground->area();
         $this->events->event('Open night', [$counted, $other], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
-        $this->events->event('Later open night', [$counted], self::elsewhere(), $this->at(9), ['registration' => EventRegistration::None], meetings: 3);
+        $this->events->event('Later open night', [$counted], self::elsewhere(), $this->at(9), ['registration' => EventRegistration::None]);
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
         $this->events->event('A class', [$counted], EventFixture::area($area), $this->at(4), ['courseId' => $course->id]);
         $this->events->event('A draft', [$counted], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None], publish: false);

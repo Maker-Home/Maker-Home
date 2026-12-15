@@ -59,8 +59,8 @@ use Tests\Support\Files\LocalStorageInTest;
  * fact that manages an event, an online link included, is given. Without a state the list is the calendar's
  * for every caller; each state keeps exactly what it says, drafts and private events for a caller who reads
  * every event alone. The span may be open on either side, and lasts past 92 days only for a caller who reads
- * every event. The list is by the first meeting in it, those
- * with none last, then by id, across its cursor. A filter by area leaves a short event out. A page costs the
+ * every event. The list is by the start, then by id,
+ * across its cursor. A filter by area leaves a short event out. A page costs the
  * same for three events as for thirty. A signed-in caller's answers are not stored.
  *
  * Its tests of every caller against every event take seconds, so they are in the group slow, which the
@@ -167,24 +167,23 @@ final class EventReadersTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/events?'.$span.'&state=draft,over', headers: $callers['holder'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['state']]]);
     }
 
-    public function test_the_span_may_be_open_on_either_side_and_the_list_is_by_the_first_meeting_in_it_then_those_with_none_then_by_id_across_its_cursor(): void
+    public function test_the_span_may_be_open_on_either_side_and_the_list_is_by_the_start_then_by_id_across_its_cursor(): void
     {
         $area = $this->ground->area();
         $category = $this->ground->category();
         $place = EventFixture::area($area);
-        $later = $this->events->event('Later', [$category], $place, $this->at(6), ['registration' => EventRegistration::None], meetings: 2, publish: false);
+        $later = $this->events->event('Later', [$category], $place, $this->at(6), ['registration' => EventRegistration::None], publish: false);
         $sooner = $this->events->event('Sooner', [$category], $place, $this->at(2), ['registration' => EventRegistration::None], publish: false);
-        $unplaced = $this->events->event('Unplaced', [$category], $place, $this->at(1), ['registration' => EventRegistration::None], meetings: 0, publish: false);
-        $alsoUnplaced = $this->events->event('Also unplaced', [$category], $place, $this->at(1), ['registration' => EventRegistration::None], meetings: 0, publish: false);
+        $first = $this->events->event('First', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None], publish: false);
+        $alsoFirst = $this->events->event('Also first', [$category], self::elsewhere(), $this->at(1), ['registration' => EventRegistration::None], publish: false);
         [, $holder] = $this->admin();
         $ids = static fn (Event ...$events): array => array_map(static fn (Event $event): string => $event->public_id, $events);
-        // An event with no meeting names no area yet (EVT-25), so the list is narrowed by its category.
         $query = 'state=draft&categoryId='.$category->id;
 
-        $this->assertSame($ids($sooner, $later, $unplaced, $alsoUnplaced), $this->walked($query, $holder, 1), 'With no span, by the first meeting, those with none last, then by id.');
-        $this->assertSame($ids($later), $this->walked($query.'&from='.$this->at(3)->format('Y-m-d'), $holder, 1), 'From alone, by the first meeting from then.');
-        $this->assertSame($ids($sooner, $later), $this->walked($query.'&until='.$this->at(20)->format('Y-m-d'), $holder, 1), 'Until alone.');
-        $this->assertSame($ids($later), $this->walked($query.'&from='.$this->at(10)->format('Y-m-d').'&until='.$this->at(20)->format('Y-m-d'), $holder, 1), 'A later meeting places an event in a span its first is before.');
+        $this->assertSame($ids($first, $alsoFirst, $sooner, $later), $this->walked($query, $holder, 1), 'With no span, by the start, then by id.');
+        $this->assertSame($ids($later), $this->walked($query.'&from='.$this->at(3)->format('Y-m-d'), $holder, 1), 'From alone, by the start from then.');
+        $this->assertSame($ids($first, $alsoFirst, $sooner, $later), $this->walked($query.'&until='.$this->at(20)->format('Y-m-d'), $holder, 1), 'Until alone.');
+        $this->assertSame([], $this->walked($query.'&from='.$this->at(10)->format('Y-m-d').'&until='.$this->at(20)->format('Y-m-d'), $holder, 1), 'An event that starts before the span is not in it.');
         $today = CarbonImmutable::now()->utc();
         $this->callOperation('GET', '/api/v1/events?datePreset=thisMonth&from='.$today->format('Y-m-d'), headers: $holder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['datePreset']]]);
     }
@@ -337,7 +336,7 @@ final class EventReadersTest extends EventsTestCase
         }
         [, $treasurer] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $money = $this->money(5000);
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$events['class']->public_id.'/payArrangement', ['type' => 'flat', 'amount' => ['amount' => $money->amount, 'currency' => $money->currency], 'per' => 'class'], $treasurer)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$events['class']->public_id.'/payArrangement', ['type' => 'flat', 'amount' => ['amount' => $money->amount, 'currency' => $money->currency]], $treasurer)->assertStatus(200);
         // A role that reads every event, held until moments before the clock moves on, and a role that needs a
         // certification its holder let lapse days ago: neither counts by the time the callers call.
         $ended = $this->people->withSignIn();

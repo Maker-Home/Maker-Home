@@ -53,7 +53,7 @@ final readonly class ApproveEventChangeRequest
      *                                    cancel a class; `unavailable` for a key while the update that keeps
      *                                    it has not run; `changeRequestDecided`; `areaClash`; `eventEnded`;
      *                                    `eventCanceled`; `invalidArgument`, `unknownReference` or
-     *                                    `meetingHasAttendance` for a move the class can no longer take,
+     *                                    `attendanceTaken` for a move the class can no longer take,
      *                                    each naming no field.
      */
     public function __invoke(DecideEventChangeRequestRequest $request, EventChangeRequestRecord $eventChangeRequestId): EventChangeRequest|Refusal

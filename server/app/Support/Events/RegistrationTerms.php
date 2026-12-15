@@ -12,20 +12,20 @@ namespace App\Support\Events;
 final readonly class RegistrationTerms
 {
     /**
-     * @param  ?\DateTimeImmutable  $closesAt  When registration closes; null for an event with no meeting yet.
-     * @param  ?\DateTimeImmutable  $fullRefundUntil  Until when, inclusive, a cancel gives back everything; null for an event with no meeting yet.
-     * @param  ?\DateTimeImmutable  $startsAt  When its first meeting starts, after which a person cancels no more; null for none.
-     * @param  int  $cancelHoursBefore  How many hours before the first meeting the full refund ends.
+     * @param  \DateTimeImmutable  $closesAt  When registration closes.
+     * @param  \DateTimeImmutable  $fullRefundUntil  Until when, inclusive, a cancel gives back everything.
+     * @param  \DateTimeImmutable  $startsAt  When the event starts, after which a person cancels no more.
+     * @param  int  $cancelHoursBefore  How many hours before the event starts the full refund ends.
      * @param  int  $cancellationFeePercent  The cancellation fee after that: the share of what was paid that is kept, in whole percent from 0 to 100.
      * @param  bool  $byTheOrganization  Whether they give back everything because the organization moved the event after the seat was taken, or canceled it (EVT-8), so nothing of a materials fee is kept (EVT-7).
-     * @param  int  $closesHoursBefore  How many hours before the first meeting registration closes, from which $closesAt is worked out.
+     * @param  int  $closesHoursBefore  How many hours before the event starts registration closes, from which $closesAt is worked out.
      *
      * @throws \InvalidArgumentException When either hours are below none or the fee is outside 0 to 100 percent.
      */
     public function __construct(
-        public ?\DateTimeImmutable $closesAt,
-        public ?\DateTimeImmutable $fullRefundUntil,
-        public ?\DateTimeImmutable $startsAt,
+        public \DateTimeImmutable $closesAt,
+        public \DateTimeImmutable $fullRefundUntil,
+        public \DateTimeImmutable $startsAt,
         public int $cancelHoursBefore,
         public int $cancellationFeePercent,
         public bool $byTheOrganization = false,
@@ -46,27 +46,22 @@ final readonly class RegistrationTerms
     }
 
     /**
-     * Whether a cancel gives back everything until the first meeting starts, as a person is told after a
-     * move: false for an event with no meeting yet.
+     * Whether a cancel gives back everything until the event starts, as a person is told after a move.
      */
     public function everythingUntilStart(): bool
     {
-        if ($this->startsAt === null) {
-            return false;
-        }
-
-        return $this->cancellationFeePercent === 0 || ($this->fullRefundUntil !== null && $this->fullRefundUntil >= $this->startsAt);
+        return $this->cancellationFeePercent === 0 || $this->fullRefundUntil >= $this->startsAt;
     }
 
     /**
-     * Whether a person may cancel their own registration at a moment: until the first meeting starts,
-     * and at any moment for an event with no meeting yet. An admin cancels at any time.
+     * Whether a person may cancel their own registration at a moment: until the event starts. An admin
+     * cancels at any time.
      *
      * @param  \DateTimeImmutable  $at  The moment of the cancel.
      */
     public function personMayCancelAt(\DateTimeImmutable $at): bool
     {
-        return $this->startsAt === null || $at < $this->startsAt;
+        return $at < $this->startsAt;
     }
 
     /**
@@ -77,6 +72,6 @@ final readonly class RegistrationTerms
      */
     public function refundPercentAt(\DateTimeImmutable $at): int
     {
-        return $this->fullRefundUntil === null || $at <= $this->fullRefundUntil ? 100 : 100 - $this->cancellationFeePercent;
+        return $at <= $this->fullRefundUntil ? 100 : 100 - $this->cancellationFeePercent;
     }
 }

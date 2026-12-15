@@ -13,7 +13,7 @@ use PHPUnit\Framework\TestCase;
 /**
  * Where the sample set's events fall ({@see EventPlan}): about 38 a month from eight weeks back to twelve
  * ahead, each row anchored on its first weekday after the day of the load, so the seven days ahead hold
- * an open night, a meeting of the welding class, the two Saturday classes and a public night; no two
+ * an open night, the welding class, the two Saturday classes and a public night; no two
  * events meet in one area, before or after a move; a clash between two rows shifts the rarer a week, and
  * one that cannot be shifted stops the plan, naming both titles.
  */
@@ -41,10 +41,8 @@ final class EventPlanTest extends TestCase
             $until = $from->modify('+7 days');
             $ahead = static function (string $row) use ($plan, $from, $until): bool {
                 foreach ($plan[$row] as $event) {
-                    foreach ($event->meetings as [$start]) {
-                        if ($start > $from && $start <= $until) {
-                            return true;
-                        }
+                    if ($event->start() > $from && $event->start() <= $until) {
+                        return true;
                     }
                 }
 
@@ -76,7 +74,7 @@ final class EventPlanTest extends TestCase
             $this->assertGreaterThanOrEqual($from->modify('-8 weeks'), $event->start());
             $this->assertLessThan($from->modify('+12 weeks +1 day'), $event->start());
         }
-        $this->assertCount(4, $plan['introToWelding'][0]->meetings, 'The welding class meets four Wednesdays.');
+        $this->assertSame('Wed 18:30', $plan['introToWelding'][0]->start()->setTimezone($zone)->format('D H:i'), 'The welding class is a Wednesday evening.');
         foreach ($plan['boardGameNight'] as $event) {
             $this->assertGreaterThan((int) $event->start()->format('t') - 7, (int) $event->start()->format('j'), 'The last Saturday of its month.');
             $this->assertSame('Sat', $event->start()->format('D'));
@@ -86,11 +84,11 @@ final class EventPlanTest extends TestCase
     public function test_a_moved_event_holds_its_area_at_its_new_time(): void
     {
         $plan = $this->plan()->plan('2026-11-14', 8, 12);
-        $moved = array_values(array_filter($plan['multimeter'], static fn (PlannedEvent $event): bool => $event->movedMeetings !== null));
+        $moved = array_values(array_filter($plan['multimeter'], static fn (PlannedEvent $event): bool => $event->movedSpan !== null));
 
         $this->assertCount(1, $moved);
-        $this->assertSame('15:30', ($moved[0]->movedMeetings[0][0] ?? null)?->format('H:i'));
-        $this->assertSame('10:00', $moved[0]->meetings[0][0]->format('H:i'));
+        $this->assertSame('15:30', ($moved[0]->movedSpan[0] ?? null)?->format('H:i'));
+        $this->assertSame('10:00', $moved[0]->span[0]->format('H:i'));
     }
 
     public function test_a_clash_between_two_rows_shifts_the_rarer_a_week(): void

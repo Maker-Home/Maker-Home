@@ -21,18 +21,21 @@ use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Change an event's facts (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-28, EVT-29): everything but its
- * times and its place, which setEventMeetings changes. Only what is sent changes. A published event is
+ * Change an event (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-25, EVT-28, EVT-29): its facts, its start,
+ * its end, the areas it books and its place. Only what is sent changes. A published event given another
+ * start, end, area or place keeps the move with its reason, which its registrants are told, and an event
+ * that holds attendance keeps its start and its end. A published event is
  * never made private, and a canceled one changes no more. A draft given a course, or another course, is
  * refused while anyone named on it is not on that course's list of instructors (CERT-11); the refusal
  * names them only where the caller may see each of their names (SEC-10). A change to a published event
  * announces `event.changed` with the fields that changed. Where it is posted is sent whole and replaces
  * every choice before (EVT-13, EVT-38). With a range, the facts sent are given to this and following events
- * or all events of its run as one (EVT-15), each changed as one event is, those that have started, are
- * canceled or hold attendance left as they are; where a run is posted is set on its first event alone.
+ * or all events of its run as one (EVT-15), each changed as one event is, its times and areas moved by its
+ * own distance in days from this one, those that have started, are canceled or hold attendance left as
+ * they are; where a run is posted is set on its first event alone.
  *
  * What its registrations open (EVT-34, EVT-39, D122, D285), where sent, replaces each event's whole, as a
- * course's does: the areas whose readers it opens and the tools, the window around each meeting, whether an
+ * course's does: the areas whose readers it opens and the tools, the window around the event, whether an
  * outside door waits for an instructor and the doors kept unlocked. Each area and tool is one the caller may
  * see, or one already on the event the path names and sent as it stands there; another is refused exactly as one that does not exist is refused the caller, before anything is written. It follows the range as
  * the other facts do, but for a place the caller may not see, which stays on each event as that event holds it, and its change is written apart from theirs, so it is a line of the audit trail of its
@@ -76,7 +79,10 @@ final readonly class ChangeEvent
      *                               `invalidArgument` naming `listingChoices` for a repeat, and
      *                               `unknownReference` naming the choice of a place that is no option of it;
      *                               `invalidArgument` naming `range` for an event of no run, or a range of more
-     *                               than 400 events.
+     *                               than 400 events; `eventEnded` for times given to an event that is over;
+     *                               `invalidArgument` naming `reason` for a published event moved with none;
+     *                               `attendanceTaken` for an event that holds attendance given another start or
+     *                               end; `areaClash`, unless a double booking is allowed.
      */
     public function __invoke(ChangeEventRequest $request, Event $eventId): CalendarEvent|Refusal
     {
@@ -96,7 +102,7 @@ final readonly class ChangeEvent
                 }
             }
             $keep = $access === null ? null : fn (EventAccess $own, EventAccess $resolved): EventAccess|Refusal => $this->places->keep($caller, $resolved, $own, EventAccessFields::FIELD.'.');
-            $event = $this->ranges->change($eventId, $request->range(), $request->getDetails(), fn (Person $person): bool => $this->views->mayAddress($person, $caller), $access, $keep);
+            $event = $this->ranges->change($eventId, $request->range(), $request->getDetails(), fn (Person $person): bool => $this->views->mayAddress($person, $caller), $access, $keep, $request->schedule(), $request->allowDoubleBooking());
             if ($event instanceof Event && $locked !== null) {
                 $this->choices->write($locked, $choices);
             }

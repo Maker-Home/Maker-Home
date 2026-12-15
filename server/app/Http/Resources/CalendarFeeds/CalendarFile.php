@@ -9,7 +9,7 @@ use App\Support\CalendarFeeds\CalendarFileWriter;
 
 /**
  * A calendar feed as an iCalendar file (docs/design.md EVT-14, API-23), which any calendar program reads
- * and fetches again: one event a meeting, written as {@see CalendarFileWriter} says.
+ * and fetches again: one `VEVENT` an event, written as {@see CalendarFileWriter} says.
  */
 final readonly class CalendarFile implements TextResource
 {

@@ -17,13 +17,13 @@ final readonly class RegistrationBlockRegistration
      * @param  string  $id  The registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $event  The class.
-     * @param  string|null  $endsOn  The day the class's last meeting ended, where the organization is; null for a class with no meeting.
+     * @param  string  $endsOn  The day the class ended, where the organization is.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public Reference $event,
-        public ?string $endsOn,
+        public string $endsOn,
     ) {}
 
     /**
@@ -39,7 +39,7 @@ final readonly class RegistrationBlockRegistration
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
-            endsOn: (Decode::field($data, 'endsOn')) === null ? null : Decode::asString(Decode::field($data, 'endsOn')),
+            endsOn: Decode::asString(Decode::field($data, 'endsOn')),
         );
     }
 

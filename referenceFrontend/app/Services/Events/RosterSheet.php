@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * What one person's sheet of a roster draws (<x-feature::events.roster.sheet>, docs/design.md POR-12, EVT-9, EVT-24), the
  * page More on their row opens, for any page that takes attendance: the line of their marks and each rare
- * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Arrived
+ * act on them, by their state at the event. Not here yet: No-show, or Undo no-show once marked. Arrived
  * and not checked in, waiting to sign or with nothing left: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they
  * bring guests and the count may still change, Late and Left early, each drawn pressed while set and
  * sending the value it would change to, and Undo check-in; and, where the page marks completion, Did not
@@ -30,7 +30,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * the guests is drawn disabled with the kit's sentence (`permitted` false), in place of being left out
  * (docs/codingStandards.md, Pages). A refusal of one of them comes back to the sheet, in the server's words.
  *
- * The page of a real roster ({@see self::page()}) reads the roster at the meeting as the roster does, and
+ * The page of a real roster ({@see self::page()}) reads the roster as the roster does, and
  * is drawn in the layout of the roster it was opened from, by the view events/rosterPerson.
  */
 final readonly class RosterSheet
@@ -40,7 +40,7 @@ final readonly class RosterSheet
 
     /**
      * @param  OrganizationTime  $organization  The time zone the time of a check-in is written in.
-     * @param  RosterReader  $roster  The roster at the meeting.
+     * @param  RosterReader  $roster  The roster.
      * @param  Session  $session  A refusal of one of the sheet's acts.
      * @param  Factory  $views  Blade.
      */
@@ -55,7 +55,6 @@ final readonly class RosterSheet
      * The page of one person's sheet on a real roster.
      *
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $registrationId  The registration.
      * @param  \Closure(RosterLine): array{checkIn: ?string, noShow: string, guestsChange: bool, email?: ?array{action: string, keyFor: \Closure(string): string, permitted: bool}, completion?: ?string, notCompleted?: ?string, messages?: ?string}  $addresses  Where the person's acts send, by their line, with Email the link where the page offers it and the key each of its forms carries, by the form's name, and, where the page marks completion, the address Undo of Did not complete sends to and the form of Did not complete, and where the page offers it, the thread of messages with the person's side (EVT-46).
      * @param  bool  $editable  Whether the marks can still be changed.
@@ -66,9 +65,9 @@ final readonly class RosterSheet
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the event.
      */
-    public function page(string $eventId, string $meetingId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout, bool $permitted = true, ?string $option = null): Response
+    public function page(string $eventId, string $registrationId, \Closure $addresses, bool $editable, string $back, string $layout, bool $permitted = true, ?string $option = null): Response
     {
-        $lines = $this->roster->lines($eventId, $meetingId);
+        $lines = $this->roster->lines($eventId);
         $readRefused = $lines instanceof ShownRefusal ? $lines : null;
         $line = null;
         foreach (is_array($lines) ? $lines : [] as $candidate) {
@@ -104,7 +103,7 @@ final readonly class RosterSheet
      * The sheet of one person.
      *
      * @param  RosterLine  $line  The person.
-     * @param  ?string  $checkIn  The address of their check-in at the meeting, which Late, Left early,
+     * @param  ?string  $checkIn  The address of their check-in, which Late, Left early,
      *                            the guests and each Undo of it send to; null where they have none.
      * @param  string  $noShow  The address No-show and Undo no-show send to.
      * @param  bool  $editable  Whether the marks can still be changed; where not, the sheet has no act.
@@ -163,7 +162,7 @@ final readonly class RosterSheet
         }
         $before = $line->notCompletedBefore;
         if ($before !== null) {
-            $notes[] = 'Did not complete '.$before->event->name.($before->endsAt === null ? '' : ', '.$before->endsAt->setTimezone($zone)->format('D j M Y')).': '.$before->note;
+            $notes[] = 'Did not complete '.$before->event->name.', '.$before->endsAt->setTimezone($zone)->format('D j M Y').': '.$before->note;
         }
 
         return $notes;
@@ -209,7 +208,7 @@ final readonly class RosterSheet
     }
 
     /**
-     * The line of a person's marks under their name: where they stand at the meeting, and Completed, or Did
+     * The line of a person's marks under their name: where they stand at the event, and Completed, or Did
      * not complete where its note is not given, which says it otherwise ({@see self::notes()}). A
      * person waiting reads what is left ({@see RosterLine::waitingLine()}); one who arrived with nothing
      * left is not here yet, until a second Check in checks them in.

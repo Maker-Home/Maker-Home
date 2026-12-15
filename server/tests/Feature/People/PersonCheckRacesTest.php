@@ -32,7 +32,7 @@ use Tests\Support\People\ConcurrentPersonWrite;
 #[Group('races')]
 final class PersonCheckRacesTest extends PeopleOperationsTestCase
 {
-    /** How many times each meeting is run. */
+    /** How many times each race is run. */
     private const int ROUNDS = 3;
 
     public function test_two_admins_suspending_each_other_at_once_take_turns(): void

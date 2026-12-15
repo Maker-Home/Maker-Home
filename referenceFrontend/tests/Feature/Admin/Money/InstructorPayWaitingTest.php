@@ -58,7 +58,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
             'reason' => null,
-            'details' => self::getDetails(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class']),
+            'details' => self::getDetails(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD']]),
             'status' => 'waiting',
             'payment' => null,
             ...$fields,
@@ -75,8 +75,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
     private static function getDetails(array $terms, array $fields = []): array
     {
         return [
-            'terms' => ['type' => null, 'amount' => null, 'per' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null, ...$terms],
-            'meetings' => 1,
+            'terms' => ['type' => null, 'amount' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null, ...$terms],
             'scheduledSeconds' => 10800,
             'taughtSeconds' => 9000,
             'headCount' => 12,
@@ -118,7 +117,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             self::line('share', ['person' => ['id' => A::id('second'), 'etag' => '"r41dc8b2d3b7709735c39962e0d3462cf"', 'name' => 'Second Instructor'], 'amount' => ['amount' => 24000, 'currency' => 'USD'],
                 'details' => self::getDetails(['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false], ['percent' => 50])]),
             self::line('fix', ['type' => 'correction', 'corrects' => A::id('pay'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -1500, 'currency' => 'USD'], 'details' => null]),
-            self::line('older', ['type' => 'correction', 'corrects' => A::id('approved'), 'reason' => 'The second meeting was cut short.', 'event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => -500, 'currency' => 'USD']]),
+            self::line('older', ['type' => 'correction', 'corrects' => A::id('approved'), 'reason' => 'The class was cut short.', 'event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => -500, 'currency' => 'USD']]),
         ], 'nextWaiting'));
         $this->api->respond('GET', self::LIST, 200, A::list([self::line('approved', ['event' => ['id' => A::id('weld'), 'etag' => '"r94f141e901e01b67e31306921c4533a3"', 'name' => 'Welding one'], 'amount' => ['amount' => 7500, 'currency' => 'USD'], 'status' => 'approved'])]));
 
@@ -133,7 +132,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'Sample Instructor', 'A seat was refunded.', '-$15.00', 'Correction of the pay of $50.00',
             'Welding one',
             'Sample Instructor', 'Hourly: $25.00 an hour, for the hours taught, 2.5 hours taught', '$62.50', 'Pay',
-            'Sample Instructor', 'The second meeting was cut short.', '-$5.00', 'Correction of the pay of $75.00',
+            'Sample Instructor', 'The class was cut short.', '-$5.00', 'Correction of the pay of $75.00',
         ]);
         $page->assertSee('href="http://localhost/admin/events/'.A::id('laser').'"', false)->assertSee('href="http://localhost/admin/people/'.A::id('second').'"', false);
         $page->assertSee('id="earning-'.A::id('fix').'"', false);

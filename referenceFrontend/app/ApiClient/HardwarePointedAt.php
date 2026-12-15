@@ -16,13 +16,15 @@ final readonly class HardwarePointedAt
      *
      * @param  string  $eventId  The event's id.
      * @param  string  $title  The event's title, which the tablet shows.
-     * @param  list<CalendarMeeting>|null  $meetings  The class's meetings, the first first, without counts. Given only to the tablet's own read of itself, and left out of every other read.
-     * @param  HardwareCheckInWindow|null  $checkIn  The meeting the tablet checks people in at now, and when check-in at it opens and closes. Given only to the tablet's own read of itself, and left out of every other read.
+     * @param  \DateTimeImmutable|null  $startsAt  The class's start. Given only to the tablet's own read of itself, and left out of every other read.
+     * @param  \DateTimeImmutable|null  $endsAt  The class's end. Given only to the tablet's own read of itself, and left out of every other read.
+     * @param  HardwareCheckInWindow|null  $checkIn  When check-in at the class opens and closes. Given only to the tablet's own read of itself, and left out of every other read.
      */
     public function __construct(
         public string $eventId,
         public string $title,
-        public ?array $meetings,
+        public ?\DateTimeImmutable $startsAt,
+        public ?\DateTimeImmutable $endsAt,
         public ?HardwareCheckInWindow $checkIn,
     ) {}
 
@@ -38,7 +40,8 @@ final readonly class HardwarePointedAt
         return new self(
             eventId: Decode::asString(Decode::field($data, 'eventId')),
             title: Decode::asString(Decode::field($data, 'title')),
-            meetings: ($data['meetings'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarMeeting => CalendarMeeting::fromArray(Decode::asObject($item)), Decode::asList($data['meetings'] ?? null)),
+            startsAt: ($data['startsAt'] ?? null) === null ? null : Decode::asMoment($data['startsAt'] ?? null),
+            endsAt: ($data['endsAt'] ?? null) === null ? null : Decode::asMoment($data['endsAt'] ?? null),
             checkIn: ($data['checkIn'] ?? null) === null ? null : HardwareCheckInWindow::fromArray(Decode::asObject($data['checkIn'] ?? null)),
         );
     }
@@ -53,7 +56,8 @@ final readonly class HardwarePointedAt
         $fields = [];
         $fields['eventId'] = $this->eventId;
         $fields['title'] = $this->title;
-        $fields['meetings'] = $this->meetings === null ? null : array_map(static fn (CalendarMeeting $item): array => $item->toArray(), $this->meetings);
+        $fields['startsAt'] = $this->startsAt === null ? null : Decode::moment($this->startsAt);
+        $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
         $fields['checkIn'] = $this->checkIn === null ? null : $this->checkIn->toArray();
 
         return $fields;

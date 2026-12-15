@@ -18,10 +18,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\SignIn\SignedInSession;
-use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
-use App\Support\Calendar\CalendarQuery;
-use App\Support\Calendar\CalendarSpan;
 use App\Support\Classes\CourseGallery;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
@@ -30,7 +27,6 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
-use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -76,7 +72,6 @@ final readonly class ShowPublicCourse
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
-     * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      */
     public function __construct(
@@ -85,7 +80,6 @@ final readonly class ShowPublicCourse
         private SignedInSession $session,
         private UrlGenerator $urls,
         private OrganizationTime $organization,
-        private ClockInterface $clock,
         private RefusalsForPeople $refusals,
     ) {}
 
@@ -153,14 +147,10 @@ final readonly class ShowPublicCourse
     private function lines(CalendarEventList $classes, bool $members): array
     {
         $zone = $this->organization->zone();
-        $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($zone);
-        $span = CalendarSpan::of(CalendarQuery::fromQuery([]), $today);
         $lines = [];
         foreach ($classes->items as $class) {
-            $line = CalendarLines::line($class, $this->urls->route('events.event', ['eventId' => $class->id]), $zone, $span);
-            if ($line instanceof CalendarEvent) {
-                $lines[] = ['starts' => $line->starts, 'seatsWords' => $line->seatsWords, 'seats' => $line->seats, 'href' => $members ? $this->signInTo($class->id) : $line->href, 'signIn' => $members];
-            }
+            $line = CalendarLines::line($class, $this->urls->route('events.event', ['eventId' => $class->id]), $zone);
+            $lines[] = ['starts' => $line->starts, 'seatsWords' => $line->seatsWords, 'seats' => $line->seats, 'href' => $members ? $this->signInTo($class->id) : $line->href, 'signIn' => $members];
         }
 
         return $lines;

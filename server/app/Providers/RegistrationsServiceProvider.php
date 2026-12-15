@@ -10,7 +10,7 @@ use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\Events\ClassEnding;
-use App\Contracts\Events\MeetingAttendance;
+use App\Contracts\Events\EventAttendance;
 use App\Contracts\Events\RegisteredPeople;
 use App\Contracts\Events\RegistrationDetails;
 use App\Contracts\Events\RosterCounts;
@@ -70,6 +70,7 @@ use App\Services\Registrations\ComingRegistrations;
 use App\Services\Registrations\Completions;
 use App\Services\Registrations\CourseCompletionReader;
 use App\Services\Registrations\EmailHints;
+use App\Services\Registrations\EventAttendanceReader;
 use App\Services\Registrations\EventHolds;
 use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\EventPurchases;
@@ -82,7 +83,6 @@ use App\Services\Registrations\EventWalkInCodeResources;
 use App\Services\Registrations\EventWalkInCodes;
 use App\Services\Registrations\HardwareSignatureRequests;
 use App\Services\Registrations\InstructorsOfAttendanceDue;
-use App\Services\Registrations\MeetingAttendanceReader;
 use App\Services\Registrations\OnItsWayResources;
 use App\Services\Registrations\PersonEventRegistrationsInclude;
 use App\Services\Registrations\PersonSignatureRequestsInclude;
@@ -183,12 +183,12 @@ use Illuminate\Support\ServiceProvider;
  * costs ({@see PricingLevelChangePurchaseType}), adds the seats open purchases hold to those an event has taken, and
  * owns a registration's two single-purpose links, the one that manages it and the one that proves its
  * address. It resolves the path parameter
- * `eventRegistrationId`, and those of taking attendance, `eventCheckInId` and `meetingId`, registers its holder of references to people for a merge, and declares the two
+ * `eventRegistrationId`, and that of a check-in, `eventCheckInId`, registers its holder of references to people for a merge, and declares the two
  * settings of an event's terms and its four notices. It listens to
  * `event.canceled`, to cancel every registration of the event with a full refund, and to `event.changed`,
  * to tell each registration of a move, and to `agreement.signed`, to check in a person who arrived waiting to
  * sign. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
- * which meetings hold attendance ({@see MeetingAttendance}). It schedules the hourly job that tells the
+ * which events hold attendance ({@see EventAttendance}). It schedules the hourly job that tells the
  * instructors of a class whose attendance is due ({@see AnnounceAttendanceDue}), declares the setting of
  * how many days after a class that is, and the events role's task list of attendance due (EVT-24). It schedules
  * the job that reminds a person registered of what they still have to sign before a class, every ten
@@ -210,13 +210,14 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RegistrationDetails::class, RegistrationDetailsReader::class);
         $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
-        $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
+        $this->app->singleton(EventAttendance::class, EventAttendanceReader::class);
         $this->app->singleton(RegisteredPeople::class, RegisteredPeopleReader::class);
         // The handler of replies to a message's notice, given to a transport that receives replies (EVT-46).
         $this->app->singleton(MessageReplies::class, RegistrationReplies::class);
         $this->app->singleton(MessageReplyHandlers::class, RegistrationReplies::class);
         $this->app->singleton(CheckInCredentialTypeColumn::class);
         $this->app->singleton(CheckInGuestsPresentColumn::class);
+        $this->app->singleton(EventAttendanceReader::class);
         $this->app->singleton(EventWalkInCodeColumns::class);
         $this->app->singleton(RegistrationFullRefundColumn::class);
         $this->app->singleton(SentToPersonColumn::class);
@@ -227,6 +228,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(AttendanceSubmissions::class);
         $this->app->singleton(CertificationNotEarnedTaskList::class);
         $this->app->singleton(CertificationsOnTheWay::class);
+        $this->app->singleton(CheckInPathResolver::class);
         $this->app->singleton(CheckInScans::class);
         $this->app->singleton(CheckIns::class);
         $this->app->singleton(ClassPassNotices::class);
@@ -248,7 +250,6 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(EventWalkInCodes::class);
         $this->app->singleton(HardwareSignatureRequests::class);
         $this->app->singleton(InstructorsOfAttendanceDue::class);
-        $this->app->singleton(MeetingAttendanceReader::class);
         $this->app->singleton(OnItsWayResources::class);
         $this->app->singleton(PersonEventRegistrationsInclude::class);
         $this->app->singleton(PersonSignatureRequestsInclude::class);
@@ -352,9 +353,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->registerResource(CheckInRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(CheckInRecordResource::class));
         $this->app->make(PathRecords::class)->register('eventWalkInCodeId', fn (): PathRecordResolver => $this->app->make(EventWalkInCodePathResolver::class));
         $this->app->make(PathRecords::class)->register('signatureRequestId', fn (): PathRecordResolver => $this->app->make(SignatureRequestPathResolver::class));
-        foreach (['eventCheckInId', 'meetingId'] as $parameter) {
-            $this->app->make(PathRecords::class)->register($parameter, fn (): PathRecordResolver => $this->app->make(CheckInPathResolver::class, ['parameter' => $parameter]));
-        }
+        $this->app->make(PathRecords::class)->register('eventCheckInId', fn (): PathRecordResolver => $this->app->make(CheckInPathResolver::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(WaitlistReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventWalkInCodeReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignatureRequestReferenceHolder::class));

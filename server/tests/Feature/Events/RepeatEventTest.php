@@ -44,7 +44,7 @@ final class RepeatEventTest extends EventsTestCase
         $this->assertCount(3, (array) $made->json('items'));
         $weekday = strtoupper(substr(CarbonImmutable::instance($start)->setTimezone($zone)->format('D'), 0, 2));
         foreach ((array) $made->json('items') as $index => $repeat) {
-            $local = CarbonImmutable::parse($repeat['meetings'][0]['startsAt'])->setTimezone($zone);
+            $local = CarbonImmutable::parse($repeat['startsAt'])->setTimezone($zone);
             $this->assertSame('19:00', $local->format('H:i'), 'The time of day is kept where the organization is.');
             $this->assertSame(CarbonImmutable::instance($start)->setTimezone($zone)->addWeeks($index + 1)->format('Y-m-d'), $local->format('Y-m-d'));
             $this->assertSame($night->public_id, $repeat['firstOfRunId']);
@@ -52,12 +52,12 @@ final class RepeatEventTest extends EventsTestCase
             $this->assertSame(['frequency' => 'weekly', 'interval' => 1, 'byDay' => [$weekday], 'byMonthDay' => [], 'count' => 4, 'until' => null], ApiTestCase::withoutTags($repeat['recurrence']), 'Every event of the run answers its rule.');
         }
         $this->assertNotSame(
-            CarbonImmutable::parse((string) $made->json('items.0.meetings.0.startsAt'))->format('H:i'),
-            CarbonImmutable::parse((string) $made->json('items.2.meetings.0.startsAt'))->format('H:i'),
+            CarbonImmutable::parse((string) $made->json('items.0.startsAt'))->format('H:i'),
+            CarbonImmutable::parse((string) $made->json('items.2.startsAt'))->format('H:i'),
             'In UTC the hour moves with the clocks, so no fixed number of seconds was added.',
         );
         $this->assertCount(3, array_filter($this->eventHooks(), static fn (array $hook): bool => $hook[0] === HookName::EventPublished));
-        $last = CarbonImmutable::parse((string) $made->json('items.2.meetings.0.startsAt'))->setTimezone($zone)->format('Y-m-d');
+        $last = CarbonImmutable::parse((string) $made->json('items.2.startsAt'))->setTimezone($zone)->format('Y-m-d');
         $this->callOperation('GET', '/api/v1/events/'.$night->public_id, headers: $as)->assertStatus(200)->assertJsonPath('runEndsOn', $last)->assertJsonPath('firstOfRunId', null)->assertJsonPath('recurrence.count', 4);
         $kept = (string) DB::table('events')->where('id', $night->id)->value('recurrence');
         $this->assertSame('DTSTART;TZID=America/New_York:'.CarbonImmutable::instance($start)->setTimezone($zone)->format('Ymd\THis')."\r\nRRULE:FREQ=WEEKLY;BYDAY={$weekday};COUNT=4", $kept, 'The rule is kept as the standard\'s text on the run\'s first event.');
@@ -92,7 +92,7 @@ final class RepeatEventTest extends EventsTestCase
         $tenth = $month->setDay(10)->setTime(14, 0);
         $yearAgo = CarbonImmutable::now($zone)->subYear()->addDays(5)->setTime(14, 0);
         $draft = fn (string $title, CarbonImmutable $start): Event => $this->events->event($title, [$category], self::elsewhere(), $start->utc()->toDateTimeImmutable(), ['registration' => EventRegistration::None], publish: false);
-        $local = static fn (array $made): CarbonImmutable => CarbonImmutable::parse($made['meetings'][0]['startsAt'])->setTimezone($zone);
+        $local = static fn (array $made): CarbonImmutable => CarbonImmutable::parse($made['startsAt'])->setTimezone($zone);
 
         $made = (array) $this->repeat($draft('Run on the second', $second), ['frequency' => 'monthly', 'byDay' => ['2SA'], 'count' => 3], $as)->assertStatus(201)->json('items');
         foreach ($made as $index => $repeat) {
@@ -144,7 +144,7 @@ final class RepeatEventTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $fifth = $this->fifthWeekday($this->ground->category());
-        $start = CarbonImmutable::instance($this->meetingStart($fifth))->setTimezone($this->zone());
+        $start = CarbonImmutable::instance($this->startOf($fifth))->setTimezone($this->zone());
         $code = strtoupper(substr($start->format('D'), 0, 2));
 
         $this->repeat($fifth, ['frequency' => 'monthly', 'byDay' => ['5'.$code], 'count' => 2], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['recurrence.byDay.0']]]);
@@ -165,11 +165,11 @@ final class RepeatEventTest extends EventsTestCase
         $more = (array) $this->repeat($made[1]['id'], ['frequency' => 'daily', 'count' => 2], $as)->assertStatus(201)->json('items');
 
         $this->assertSame($first->public_id, $more[0]['firstOfRunId'], 'The repeats of the last event join its run.');
-        $this->assertSame($this->localDay(17), $this->localDayOf((string) $more[0]['meetings'][0]['startsAt']));
+        $this->assertSame($this->localDay(17), $this->localDayOf((string) $more[0]['startsAt']));
         $this->assertSame(['frequency' => 'daily', 'interval' => 1, 'byDay' => [], 'byMonthDay' => [], 'count' => 2, 'until' => null], ApiTestCase::withoutTags($more[0]['recurrence']));
         $this->callOperation('GET', '/api/v1/events/'.$first->public_id, headers: $as)->assertJsonPath('recurrence.frequency', 'daily');
         $this->assertStringContainsString('DTSTART;TZID='.$this->zone()->getName().':'.CarbonImmutable::instance($this->at(16))->setTimezone($this->zone())->format('Ymd\THis'), (string) DB::table('events')->where('id', $first->id)->value('recurrence'), 'The new rule starts from the event repeated.');
-        $this->assertSame([$this->localDay(9), $this->localDay(16)], array_map(fn (array $event): string => $this->localDayOf($event['meetings'][0]['startsAt']), $made), 'The events already made keep their dates.');
+        $this->assertSame([$this->localDay(9), $this->localDay(16)], array_map(fn (array $event): string => $this->localDayOf($event['startsAt']), $made), 'The events already made keep their dates.');
         $this->callOperation('GET', '/api/v1/events/'.$this->events->event('Alone and kept', [$category], self::elsewhere(), $this->at(2), publish: false)->public_id, headers: $as)->assertJsonPath('recurrence', null);
     }
 
@@ -278,24 +278,24 @@ final class RepeatEventTest extends EventsTestCase
     }
 
     /**
-     * The day of the first meeting of each event a repeat made, where the organization is.
+     * The day each event a repeat made starts on, where the organization is.
      *
      * @param  TestResponse<Response>  $made  The repeat's answer.
      * @return list<string>
      */
     private function days(TestResponse $made): array
     {
-        return array_map(fn (array $event): string => $this->localDayOf((string) $event['meetings'][0]['startsAt']), array_values((array) $made->json('items')));
+        return array_map(fn (array $event): string => $this->localDayOf((string) $event['startsAt']), array_values((array) $made->json('items')));
     }
 
     /**
-     * When an event's first meeting starts.
+     * When an event starts.
      *
      * @param  Event  $event  The event.
      */
-    private function meetingStart(Event $event): \DateTimeImmutable
+    private function startOf(Event $event): \DateTimeImmutable
     {
-        return new \DateTimeImmutable((string) DB::table('event_meetings')->where('event_id', $event->id)->min('starts_at'));
+        return new \DateTimeImmutable((string) DB::table('events')->where('id', $event->id)->value('starts_at'));
     }
 
     /**

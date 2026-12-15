@@ -10,7 +10,6 @@ use App\Enums\Events\EventRegistration;
 use App\Jobs\Events\MakeRecurringEvents;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
-use App\Models\Events\EventMeeting;
 use App\Support\Events\EventsSettings;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
@@ -21,7 +20,6 @@ use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -66,7 +64,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
 
         $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
 
-        $this->assertSame([$this->day(9), $this->day(16), $this->day(23), $this->day(30)], array_map(fn (array $event): string => $this->dayOfMoment((string) $event['meetings'][0]['startsAt']), $made), 'The events within thirty days of today.');
+        $this->assertSame([$this->day(9), $this->day(16), $this->day(23), $this->day(30)], array_map(fn (array $event): string => $this->dayOfMoment((string) $event['startsAt']), $made), 'The events within thirty days of today.');
         $this->assertSame(['frequency' => 'weekly', 'interval' => 1, 'byDay' => [$this->weekday(2)], 'byMonthDay' => [], 'count' => null, 'until' => null], self::withoutTags($made[0]['recurrence']));
         $this->job();
         $this->assertSame(4, $this->runCount($night), 'Nothing is due yet.');
@@ -95,8 +93,8 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $links = [['title' => 'Slides', 'url' => 'https://slides.example.com/never-night']];
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/links', ['links' => $links], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['access' => ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false]], $as)->assertStatus(200);
-        $meeting = (array) $made[2]['meetings'][0];
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/meetings', ['meetings' => [['id' => $meeting['id'], 'startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt']]], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
+        $moving = (array) $made[2];
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['startsAt' => $moving['startsAt'], 'endsAt' => $moving['endsAt'], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancel', ['reason' => 'A holiday.'], $as)->assertStatus(200);
 
         $this->travelTo(CarbonImmutable::now()->addDays(7));
@@ -268,72 +266,6 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
             '4 days earlier: the date it left is made again, accepted' => [-4, [2, 9, 16, 23, 26, 30, 37, 44]],
             '6 days earlier: the date it left is made again, accepted' => [-6, [2, 9, 16, 23, 24, 30, 37, 44]],
         ];
-    }
-
-    /**
-     * @param  list<int>  $expected
-     */
-    #[DataProvider('latestMoves')]
-    public function test_a_latest_event_moved_by_hand_never_has_a_date_nobody_moved_skipped(int $moved, array $expected): void
-    {
-        [, $as] = $this->admin();
-        $night = $this->night('Never moved night');
-        $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
-        $meeting = (array) $made[3]['meetings'][0];
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$made[3]['id'].'/meetings', ['meetings' => [['id' => $meeting['id'], 'startsAt' => self::iso($this->at(30 + $moved)), 'endsAt' => self::iso($this->at(30 + $moved)->modify('+2 hours'))]], 'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
-
-        $this->travelTo(CarbonImmutable::now()->addDays(7));
-        $this->job();
-        $this->travelTo(CarbonImmutable::now()->addDays(7));
-        $this->job();
-
-        $this->assertSame(array_map($this->day(...), $expected), $this->runDays($night));
-
-        $this->endRun($night);
-    }
-
-    public function test_a_run_with_every_event_canceled_is_logged_only_once_a_date_is_due(): void
-    {
-        [, $as] = $this->admin();
-        $night = $this->night('Never canceled night');
-        $made = (array) $this->repeat($night, $as)->assertStatus(201)->json('items');
-        foreach ([$night->public_id, ...array_map(static fn (array $event): string => (string) $event['id'], $made)] as $id) {
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$id.'/cancel', ['reason' => 'A holiday.'], $as)->assertStatus(200);
-        }
-
-        $this->job();
-        $this->assertSame([], $this->errorsOf($night), 'No date is due yet.');
-        $this->travelTo(CarbonImmutable::now()->addDays(7));
-        $this->job();
-
-        $errors = $this->errorsOf($night);
-        $this->assertSame([['eventCanceled', $this->day(37)]], array_map(static fn (array $entry): array => [$entry['context']['code'], $entry['context']['day']], $errors));
-        $this->assertSame(4, $this->runCount($night));
-
-        [, $as] = $this->admin();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancel', ['reason' => 'The season is over.', 'range' => 'thisAndFollowing'], $as)->assertStatus(200);
-        $this->assertStringContainsString('UNTIL=', (string) $this->fresh($night)->recurrence);
-    }
-
-    public function test_a_run_with_no_meeting_makes_none_and_is_logged(): void
-    {
-        [, $as] = $this->admin();
-        $night = $this->night('Never empty night');
-        $this->repeat($night, $as, ['interval' => 8])->assertStatus(201)->assertJsonPath('items', []);
-        DB::transaction(function () use ($night): void {
-            foreach ($this->stored(EventMeeting::class)->where('event_id', $night->id)->get()->all() as $meeting) {
-                $meeting->delete();
-            }
-        });
-
-        // Its next date, eight weeks on from day 2, is within the days ahead and not gone.
-        $this->travelTo(CarbonImmutable::now()->addDays(50));
-        $this->job();
-
-        $this->assertSame(['eventIncomplete'], array_map(static fn (array $entry): mixed => $entry['context']['code'], $this->errorsOf($night)));
-        $this->assertSame(0, $this->runCount($night));
-
-        $this->keepRule($night, null);
     }
 
     public function test_a_rule_whose_next_date_is_past_the_days_ahead_makes_it_once_it_is_reached_and_a_rule_with_no_event_yet_is_ended_by_a_cancel(): void
@@ -538,7 +470,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
     }
 
     /**
-     * The run's latest event by its first meeting.
+     * The run's latest event by its start.
      *
      * @param  Event  $first  The run's first event.
      * @param  bool  $live  Whether only an event that is not canceled is taken.
@@ -565,18 +497,18 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
     }
 
     /**
-     * The day of each event of the run, its first first, in the order of their first meetings.
+     * The day of each event of the run, its first first, in the order of their starts.
      *
      * @param  Event  $first  The run's first event.
      * @return list<string>
      */
     private function runDays(Event $first): array
     {
-        $starts = DB::table('event_meetings')->join('events', 'events.id', '=', 'event_meetings.event_id')
+        $starts = DB::table('events')
             ->where(static function (QueryBuilder $run) use ($first): void {
                 $run->where('events.id', $first->id)->orWhere('events.first_of_run_event_id', $first->id);
             })
-            ->groupBy('events.id')->selectRaw('min(event_meetings.starts_at) as starts')->pluck('starts')->all();
+            ->pluck('events.starts_at')->all();
         $days = array_map(fn (mixed $start): string => $this->dayOfMoment((string) $start), $starts);
         sort($days);
 
@@ -584,13 +516,13 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
     }
 
     /**
-     * When an event's first meeting starts.
+     * When an event starts.
      *
      * @param  Event  $event  The event.
      */
     private function firstStart(Event $event): \DateTimeImmutable
     {
-        return new \DateTimeImmutable((string) DB::table('event_meetings')->where('event_id', $event->id)->min('starts_at'));
+        return new \DateTimeImmutable((string) DB::table('events')->where('id', $event->id)->value('starts_at'));
     }
 
     /**

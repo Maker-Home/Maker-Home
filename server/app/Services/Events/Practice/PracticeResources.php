@@ -29,9 +29,9 @@ use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestState;
+use App\Http\Resources\Calendar\CalendarArea;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Http\Resources\Calendar\CalendarInstructor;
-use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Http\Resources\Calendar\CalendarMissing;
 use App\Http\Resources\Calendar\CalendarNamed;
 use App\Http\Resources\Calendar\CalendarPlace;
@@ -39,7 +39,6 @@ use App\Http\Resources\Calendar\CalendarSeats;
 use App\Http\Resources\Calendar\CalendarTerms;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Calendar\CalendarYours;
-use App\Http\Resources\Calendar\MeetingArea;
 use App\Http\Resources\ClassRequests\ClassSummary;
 use App\Http\Resources\Courses\Course;
 use App\Http\Resources\Courses\CourseDemand;
@@ -48,7 +47,6 @@ use App\Http\Resources\Courses\CourseYoursInstructor;
 use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
-use App\Http\Resources\EventChangeRequests\EventChangeRequestMeeting;
 use App\Http\Resources\EventChangeRequests\EventChangeRequestMove;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\Events\EventLink;
@@ -89,10 +87,10 @@ use App\Support\System\SystemSettings;
  */
 final readonly class PracticeResources
 {
-    /** How long before the class was first read today its one meeting started, in seconds. */
+    /** How long before the class was first read today it started, in seconds. */
     public const int STARTED_BEFORE = 600;
 
-    /** How long the meeting lasts, in seconds. */
+    /** How long the class lasts, in seconds. */
     public const int LENGTH = 7200;
 
     /** How many seats the class has. */
@@ -131,12 +129,15 @@ final readonly class PracticeResources
         $ask = EventResources::agreementsAsk($agreements);
         $closed = RegistrationChecks::closed();
         $change = self::pendingChange($state);
+        $here = array_values(array_filter($people, static fn (string $key): bool => self::in($state, $key) !== null));
 
         return new CalendarEvent(
             id: PracticeIds::id(PracticeIds::EVENT),
             title: PracticeRoster::TITLE,
             whoCanCome: self::whoCanCome(),
-            meetings: [$this->meeting($state)],
+            startsAt: $starts,
+            endsAt: $starts->modify('+'.self::LENGTH.' seconds'),
+            startsOn: $this->dayOf($starts),
             whole: true,
             description: $this->description($state),
             descriptionText: MarkdownText::plain($this->description($state)),
@@ -144,6 +145,7 @@ final readonly class PracticeResources
             course: new CalendarNamed(PracticeIds::COURSE, PracticeRoster::TITLE),
             categories: [],
             place: new CalendarPlace(EventPlaceType::Area, self::area(), null, null),
+            areas: [new CalendarArea(self::area(), null, null)],
             registration: EventRegistration::Here,
             seats: new CalendarSeats(self::SEATS, self::SEATS - count($people), EventSeatsStatus::Many),
             pricingLevels: [$this->pricingLevel(false)],
@@ -182,6 +184,9 @@ final readonly class PracticeResources
             instructors: [new CalendarInstructor($instructor->publicId(), $instructor->display_name, null)],
             registeredCount: count($people),
             registeredGuestCount: array_sum(array_map(static fn (string $key): int => PracticeRoster::guests($key), $people)),
+            checkedInCount: count($here),
+            noShowCount: count(array_filter($people, static fn (string $key): bool => ($state['people'][$key]['noShow'] ?? false) === true)),
+            guestsCheckedInCount: array_sum(array_map(static fn (string $key): int => self::guestsPresent($state, $key), $here)),
             rosterType: 'standard',
             attendanceSubmittedAt: $submitted,
             pendingChangeRequest: $change === null ? null : new PendingChangeRequest(PracticeIds::id($change['id']), $change['type']),
@@ -190,28 +195,6 @@ final readonly class PracticeResources
             inRun: false,
             itemIds: [],
             keepsMaterialsFee: false,
-        );
-    }
-
-    /**
-     * The class's one meeting, with its counts.
-     *
-     * @param  array<string, mixed>  $state  What was pressed.
-     */
-    public function meeting(array $state): CalendarMeeting
-    {
-        $starts = self::startsAt($state);
-        $here = array_values(array_filter(self::onRoster($state), static fn (string $key): bool => self::in($state, $key) !== null));
-
-        return new CalendarMeeting(
-            PracticeIds::id(PracticeIds::MEETING),
-            $starts,
-            $starts->modify('+'.self::LENGTH.' seconds'),
-            $this->dayOf($starts),
-            count($here),
-            count(array_filter(self::onRoster($state), static fn (string $key): bool => ($state['people'][$key]['noShow'] ?? false) === true)),
-            array_sum(array_map(static fn (string $key): int => self::guestsPresent($state, $key), $here)),
-            [new MeetingArea(self::area(), null, null)],
         );
     }
 
@@ -261,7 +244,7 @@ final readonly class PracticeResources
             completionNote: is_string($marks['note'] ?? null) ? $marks['note'] : null,
             notCompletedBefore: null,
             earnedCertifications: $completed === null ? [] : [self::certification()],
-            noShowMeetingIds: $noShow ? [PracticeIds::id(PracticeIds::MEETING)] : [],
+            noShow: $noShow,
             emailHint: MaskedEmail::of(PracticeRoster::ADDRESS),
             guardianOnRecord: $key === PracticeRoster::MINOR,
             record: self::eventRecord(),
@@ -272,7 +255,7 @@ final readonly class PracticeResources
     }
 
     /**
-     * The check-ins at the meeting, as listEventCheckIns answers them, each person who arrived.
+     * The check-ins at the class, as listEventCheckIns answers them, each person who arrived.
      *
      * @param  array<string, mixed>  $state  What was pressed.
      * @return list<EventCheckIn>
@@ -297,7 +280,6 @@ final readonly class PracticeResources
 
         return new EventCheckIn(
             PracticeIds::id(PracticeRoster::checkInId($key)),
-            PracticeIds::id(PracticeIds::MEETING),
             PracticeIds::id(PracticeRoster::registrationId($key)),
             self::person($key),
             PracticeRoster::guests($key),
@@ -420,7 +402,7 @@ final readonly class PracticeResources
     }
 
     /**
-     * The instructor's time entry at the meeting, as a class paid by the hour has one from the outset: its start
+     * The instructor's time entry at the class, as a class paid by the hour has one from the outset: its start
      * once Start class is pressed, and its stop once End class or Submit attendance is.
      *
      * @param  array<string, mixed>  $state  What was pressed.
@@ -432,7 +414,7 @@ final readonly class PracticeResources
         $ended = self::moment($state['ended'] ?? null);
         $starts = self::startsAt($state);
 
-        return new TimeEntry(PracticeIds::id(PracticeIds::EVENT), PracticeIds::id(PracticeIds::MEETING), Reference::of($instructor), $starts, $starts->modify('+'.self::LENGTH.' seconds'), $started, $ended, null);
+        return new TimeEntry(PracticeIds::id(PracticeIds::EVENT), Reference::of($instructor), $starts, $starts->modify('+'.self::LENGTH.' seconds'), $started, $ended, null);
     }
 
     /**
@@ -463,22 +445,15 @@ final readonly class PracticeResources
     {
         $change = $state['changes'][$number];
         $type = EventChangeRequestType::from((string) $change['type']);
-        $meetings = is_array($change['meetings'] ?? null) ? $change['meetings'] : [];
+        $starts = is_string($change['startsAt'] ?? null) ? new \DateTimeImmutable($change['startsAt']) : self::startsAt($state);
+        $ends = is_string($change['endsAt'] ?? null) ? new \DateTimeImmutable($change['endsAt']) : $starts->modify('+'.self::LENGTH.' seconds');
 
         return new EventChangeRequest(
             id: PracticeIds::id(PracticeIds::numbered('Change', $number)),
             event: Reference::byId(PracticeIds::id(PracticeIds::EVENT), PracticeRoster::TITLE),
             requestedBy: Reference::of($instructor),
             type: $type,
-            move: $type === EventChangeRequestType::Move ? new EventChangeRequestMove(array_values(array_map(
-                static fn (array $meeting): EventChangeRequestMeeting => new EventChangeRequestMeeting(
-                    is_string($meeting['id'] ?? null) ? $meeting['id'] : null,
-                    new \DateTimeImmutable((string) $meeting['startsAt']),
-                    is_string($meeting['endsAt'] ?? null) ? new \DateTimeImmutable($meeting['endsAt']) : null,
-                    [],
-                ),
-                $meetings,
-            ))) : null,
+            move: $type === EventChangeRequestType::Move ? new EventChangeRequestMove($starts, $ends, [new CalendarArea(self::area(), null, null)]) : null,
             reason: is_string($change['reason'] ?? null) ? $change['reason'] : null,
             state: EventChangeRequestState::from((string) $change['state']),
             automatic: false,
@@ -668,7 +643,7 @@ final readonly class PracticeResources
     }
 
     /**
-     * When the class's meeting started: minutes before the class was first read today.
+     * When the class started: minutes before the class was first read today.
      *
      * @param  array<string, mixed>  $state  What was pressed.
      */

@@ -21,7 +21,7 @@ use App\Support\Refusal;
 /**
  * Mark a person who came completed or Did not complete (docs/design.md EVT-10, CERT-3), the mark set whole
  * on the roster by an instructor of the class or an admin who takes attendance: a registration confirmed
- * and checked in at a meeting. Did not complete carries a note for whoever teaches them next, and grants
+ * and checked in. Did not complete carries a note for whoever teaches them next, and grants
  * nothing; it asks nothing of the certifications. Completed carries the
  * certifications its course grants that the person earned, all of them where none is named. A mark is
  * refused while the person does not meet every requirement of each certification the class's course grants,

@@ -14,18 +14,19 @@ use App\Services\Events\EventRepository;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\EventListings\ListingChoice;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventSchedule;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\GuestRule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * The rules the events part's form requests share (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-28,
- * EVT-29): an event's facts, its place and its meetings, each as the API names it.
+ * EVT-29): an event's facts, its place and its times, each as the API names it.
  */
 final class EventFields
 {
@@ -50,26 +51,23 @@ final class EventFields
     /** The most characters of a reason. */
     public const int REASON_MAX = 500;
 
-    /** The most meetings of one event. */
-    public const int MOST_MEETINGS = 60;
+    /** What the field of the areas an event books says (EVT-25). */
+    public const string AREAS_WORDS = 'The areas it books, in order, one or more for an event in areas and none for another place; the first is the event\'s place on the calendar. Each is held for its part, or for the whole event, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the event, and an area may be named twice.';
+
+    /** What the field of an area an event books says. */
+    public const string AREA_ID_WORDS = 'The area, not retired or one this event books already.';
+
+    /** What the start of an area's part says. */
+    public const string AREA_STARTS_WORDS = 'The start of the part of the event the area is held for, inside the event, sent with endsAt. Both left out, it is held for the whole event.';
+
+    /** What the end of an area's part says. */
+    public const string AREA_ENDS_WORDS = 'The end of the part, after its start and inside the event, sent with startsAt.';
 
     /** What the field that saves a double booking says. */
-    /** What the field of a meeting's areas says (EVT-25). */
-    public const string MEETING_AREAS_WORDS = 'The areas the meeting is held in, in order, one or more for an event in areas and none for another place; the first area of the first meeting is the event\'s place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the meeting, and an area may be named twice.';
-
-    /** What the field of a meeting's area says. */
-    public const string MEETING_AREA_ID_WORDS = 'The area, not retired or one this meeting is held in already.';
-
-    /** What the start of a meeting area's part says. */
-    public const string MEETING_AREA_STARTS_WORDS = 'The start of the part of the meeting the area is held for, inside the meeting, sent with endsAt. Both left out, it is held for the whole meeting.';
-
-    /** What the end of a meeting area's part says. */
-    public const string MEETING_AREA_ENDS_WORDS = 'The end of the part, after its start and inside the meeting, sent with startsAt.';
-
-    public const string DOUBLE_BOOKING_WORDS = 'True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.';
+    public const string DOUBLE_BOOKING_WORDS = 'True to save it although it is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.';
 
     /** What sending an early check-in or Start class anyway does (EVT-9, INS-2). */
-    public const string EARLY_WORDS = 'True to take it although the meeting starts later than the organization\'s minutes from now. Left out or false, that is answered with tooEarly, which gives the meeting\'s time, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.';
+    public const string EARLY_WORDS = 'True to take it although the event starts later than the organization\'s minutes from now. Left out or false, that is answered with tooEarly, which gives the event\'s start, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.';
 
     /** The most places one event names a choice for. */
     public const int MOST_LISTING_CHOICES = 50;
@@ -130,35 +128,28 @@ final class EventFields
     }
 
     /**
-     * The rules of the meetings.
+     * The rules of an event's times: its start, its end and the areas it books.
      *
-     * @param  bool  $required  Whether they must be sent, and may each name a meeting the event has.
+     * @param  bool  $startRequired  Whether its start must be sent, as a new event's.
      * @return array<string, list<mixed>>
      */
-    public static function meetingRules(bool $required): array
+    public static function timesRules(bool $startRequired): array
     {
-        $rules = [
-            'meetings' => [$required ? 'required' : 'sometimes', 'list', 'min:1', 'max:'.self::MOST_MEETINGS],
-            'meetings.*' => ['array'],
-            'meetings.*.startsAt' => ['required', 'string', self::MOMENT_FORMATS],
-            'meetings.*.endsAt' => ['sometimes', 'string', self::MOMENT_FORMATS],
-            ...self::meetingAreaRules('meetings.*.areas'),
+        return [
+            'startsAt' => [$startRequired ? 'required' : 'sometimes', 'string', self::MOMENT_FORMATS],
+            'endsAt' => ['sometimes', 'string', self::MOMENT_FORMATS],
+            ...self::areaRules('areas'),
         ];
-        if ($required) {
-            $rules['meetings.*.id'] = ['sometimes', 'string', self::ID_PATTERN];
-        }
-
-        return $rules;
     }
 
     /**
-     * The rules of the areas a meeting is held in (EVT-25): each area's id, and the part of the meeting it
-     * is held for, its start and its end, both or neither.
+     * The rules of the areas an event books (EVT-25): each area's id, and the part of the event it is held
+     * for, its start and its end, both or neither.
      *
-     * @param  string  $field  The field of the list, such as `meetings.*.areas`.
+     * @param  string  $field  The field of the list, such as `areas`.
      * @return array<string, list<mixed>>
      */
-    public static function meetingAreaRules(string $field): array
+    public static function areaRules(string $field): array
     {
         return [
             $field => ['sometimes', 'list'],
@@ -170,21 +161,20 @@ final class EventFields
     }
 
     /**
-     * The areas of one meeting as sent, in the order sent.
+     * The areas an event books as sent, in the order sent.
      *
      * @param  ?array<mixed>  $areas  The list as validated, each area an array of its fields; null for none sent.
-     * @return list<MeetingAreaInput>
+     * @return list<BookedAreaInput>
      */
-    public static function meetingAreas(?array $areas): array
+    public static function areas(?array $areas): array
     {
         if ($areas === null) {
             return [];
         }
-        $moment = static fn (mixed $value): ?\DateTimeImmutable => is_string($value) ? CarbonImmutable::parse($value)->utc()->toDateTimeImmutable() : null;
         $named = [];
         foreach ($areas as $area) {
             $area = (array) $area;
-            $named[] = new MeetingAreaInput((string) $area['areaId'], $moment($area['startsAt'] ?? null), $moment($area['endsAt'] ?? null));
+            $named[] = new BookedAreaInput((string) $area['areaId'], is_string($area['startsAt'] ?? null) ? self::moment($area['startsAt']) : null, is_string($area['endsAt'] ?? null) ? self::moment($area['endsAt']) : null);
         }
 
         return $named;
@@ -268,7 +258,7 @@ final class EventFields
 
     /**
      * The checks the rules cannot state: a place names exactly the fact its type takes, an age band is given
-     * one line, a place an event is posted to is named once, a meeting sent with its end ends after it
+     * one line, a place an event is posted to is named once, an event sent with its end ends after it
      * starts, and hours are not sent with a change of pricing level not allowed.
      *
      * @param  ApiRequest  $request  The request, its input as sent.
@@ -292,7 +282,7 @@ final class EventFields
                 };
                 $given = array_values(array_intersect(['onlineLink', 'words'], array_keys($place)));
                 if ($wanted !== null && $given !== $wanted) {
-                    $validator->errors()->add('place', $wanted === [] ? 'A place in areas is sent with its type alone: its areas are its meetings\'.' : "A place of this type is sent with {$wanted[0]} and nothing else.");
+                    $validator->errors()->add('place', $wanted === [] ? 'A place in areas is sent with its type alone: its areas are sent beside it.' : "A place of this type is sent with {$wanted[0]} and nothing else.");
                 }
             };
         }
@@ -315,19 +305,13 @@ final class EventFields
                 }
             };
         }
-        if (array_key_exists('meetings', $request->rules())) {
-            $checks['meetings'] = static function (Validator $validator) use ($request): void {
-                $meetings = $request->input('meetings');
-                if (! is_array($meetings) || $validator->errors()->has('meetings.*')) {
-                    return;
-                }
-                foreach ($meetings as $meeting) {
-                    if (is_array($meeting) && is_string($meeting['startsAt'] ?? null) && is_string($meeting['endsAt'] ?? null)
-                        && CarbonImmutable::parse($meeting['endsAt'])->lessThanOrEqualTo(CarbonImmutable::parse($meeting['startsAt']))) {
-                        $validator->errors()->add('meetings', 'A meeting ends after it starts.');
-
-                        return;
-                    }
+        if (array_key_exists('endsAt', $request->rules())) {
+            $checks['endsAt'] = static function (Validator $validator) use ($request): void {
+                $start = $request->input('startsAt');
+                $end = $request->input('endsAt');
+                if (is_string($start) && is_string($end) && ! $validator->errors()->has('startsAt') && ! $validator->errors()->has('endsAt')
+                    && CarbonImmutable::parse($end)->lessThanOrEqualTo(CarbonImmutable::parse($start))) {
+                    $validator->errors()->add('endsAt', 'An event ends after it starts.');
                 }
             };
         }
@@ -392,24 +376,52 @@ final class EventFields
     }
 
     /**
-     * The meetings sent, as validated, in the order sent; none where none was sent.
+     * The times sent, as validated, for a new event: its start, its end where sent, and its areas.
      *
      * @param  ApiRequest  $request  The request, validated.
-     * @return list<MeetingInput>
+     *
+     * @throws \LogicException When it is read before the input was checked, or of a request whose start is not required.
      */
-    public static function meetings(ApiRequest $request): array
+    public static function times(ApiRequest $request): EventTimesInput
     {
-        $meetings = [];
-        foreach ((array) $request->validated('meetings', []) as $meeting) {
-            $meeting = (array) $meeting;
-            $meetings[] = new MeetingInput(
-                is_string($meeting['id'] ?? null) ? $meeting['id'] : null,
-                CarbonImmutable::parse((string) $meeting['startsAt'])->utc()->toDateTimeImmutable(),
-                is_string($meeting['endsAt'] ?? null) ? CarbonImmutable::parse($meeting['endsAt'])->utc()->toDateTimeImmutable() : null,
-                self::meetingAreas(is_array($meeting['areas'] ?? null) ? $meeting['areas'] : null),
-            );
+        $start = $request->validated('startsAt');
+        if (! is_string($start)) {
+            throw new \LogicException('A new event\'s start is read once the input has been checked.');
         }
+        $end = $request->validated('endsAt');
+        $areas = $request->validated('areas');
 
-        return $meetings;
+        return new EventTimesInput(self::moment($start), is_string($end) ? self::moment($end) : null, self::areas(is_array($areas) ? $areas : null));
+    }
+
+    /**
+     * The times and place sent, as validated, each null where it was not sent, with the reason.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     */
+    public static function schedule(ApiRequest $request): EventSchedule
+    {
+        $start = $request->validated('startsAt');
+        $end = $request->validated('endsAt');
+        $areas = $request->validated('areas');
+        $reason = $request->validated('reason');
+
+        return new EventSchedule(
+            is_string($start) ? self::moment($start) : null,
+            is_string($end) ? self::moment($end) : null,
+            is_array($areas) ? self::areas($areas) : null,
+            self::place($request),
+            is_string($reason) ? $reason : null,
+        );
+    }
+
+    /**
+     * A moment as sent, in UTC.
+     *
+     * @param  string  $value  The moment's text as validated.
+     */
+    private static function moment(string $value): \DateTimeImmutable
+    {
+        return CarbonImmutable::parse($value)->utc()->toDateTimeImmutable();
     }
 }

@@ -13,16 +13,16 @@ final readonly class RosterCount
 {
     /**
      * @param  int  $registered  How many registrations are not canceled: people registered by name.
-     * @param  array<int, int>  $checkedIn  How many are checked in, by meeting row key; a meeting with none may be left out.
-     * @param  array<int, int>  $noShows  How many are marked no-shows, by meeting row key; a meeting with none may be left out.
+     * @param  int  $checkedIn  How many are checked in.
+     * @param  int  $noShows  How many are marked no-shows.
      * @param  int  $registeredGuests  How many guests those registrations bring.
-     * @param  array<int, int>  $guestsCheckedIn  How many guests came with the people checked in, by meeting row key; a meeting with none may be left out.
+     * @param  int  $guestsCheckedIn  How many guests came with the people checked in.
      */
     public function __construct(
         public int $registered,
-        public array $checkedIn,
-        public array $noShows,
+        public int $checkedIn,
+        public int $noShows,
         public int $registeredGuests,
-        public array $guestsCheckedIn,
+        public int $guestsCheckedIn,
     ) {}
 }

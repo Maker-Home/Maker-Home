@@ -30,9 +30,9 @@ use Illuminate\Database\Eloquent\Model;
  * is: its name and its description in Markdown (CNT-7), with its categories as {@see CourseCategoryLink} rows.
  * Its rules, which every class of it follows from the moment they change: who it is for and, as
  * {@see CourseAgeLine} rows, the line for each age band, which together are who can come. And what every class of it holds, read from here at each moment, each null
- * where it gives none: the length of a meeting and the number of seats. What a class of it costs is its
+ * where it gives none: the length of a class and the number of seats. What a class of it costs is its
  * {@see PricingLevel} rows, which every class of it reads (EVT-43). A class takes, when it
- * is made, what its registrations open (EVT-34), which is always given: the window around each meeting, whether an outside
+ * is made, what its registrations open (EVT-34), which is always given: the window around each class, whether an outside
  * door waits, and the places of {@see CourseAccessArea} and {@see CourseAccessTool} rows. It names the
  * roster type its classes' instructors use, a key of {@see RosterTypes}, and its roster scope, whom they
  * see ({@see RosterScope}). It is retired,
@@ -43,19 +43,19 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property string $name
  * @property string $description Markdown, as a document's text is written (CNT-7), every line ended by a line feed.
- * @property ?int $length_seconds The length of a meeting of every class of it, in seconds; null for none.
+ * @property ?int $length_seconds The length of a new class of it, in seconds, which a class sent with no end takes; null for none.
  * @property ?int $seats The seats of every class of it; null for no limit.
- * @property ?int $pricing_level_change_hours_before Until how many hours before a class's first meeting a person changes the pricing level of their own registration; null for the setting eventPricingLevelChangeHoursBefore where it allows a change (EVT-44).
+ * @property ?int $pricing_level_change_hours_before Until how many hours before a class starts a person changes the pricing level of their own registration; null for the setting eventPricingLevelChangeHoursBefore where it allows a change (EVT-44).
  * @property bool $pricing_level_change_allowed Whether a person changes the pricing level of their own registration to a class of it (EVT-44).
- * @property ?int $cancel_hours_before The hours before a class's first meeting until which a cancel gives back everything, which a new class of it starts with; null for the setting (EVT-7).
+ * @property ?int $cancel_hours_before The hours before a class starts until which a cancel gives back everything, which a new class of it starts with; null for the setting (EVT-7).
  * @property ?int $cancellation_fee_percent The cancellation fee after that, in whole percent of what was paid, which a new class of it starts with; null for the setting.
- * @property ?int $registration_closes_hours_before The hours before a class's first meeting at which registration closes, which a new class of it starts with; null for the setting.
+ * @property ?int $registration_closes_hours_before The hours before a class starts at which registration closes, which a new class of it starts with; null for the setting.
  * @property bool $keeps_materials_fee Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
  * @property ?bool $class_reviews_asked Whether its classes ask their attendees for a review once attendance is handed in (EVT-47); null where it follows the setting classReviewsAsked.
  * @property EventAudience $audience Who every class of it is for.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
- * @property int $access_starts_before_seconds How long before each meeting starts a class's registrations open its places, as a usual arrangement (EVT-34).
- * @property int $access_ends_after_seconds How long after each meeting ends they stop, as a usual arrangement.
+ * @property int $access_starts_before_seconds How long before a class starts its registrations open its places, as a usual arrangement (EVT-34).
+ * @property int $access_ends_after_seconds How long after it ends they stop, as a usual arrangement.
  * @property bool $instructor_first_at_outside_doors Whether an outside door waits for an instructor of the class, as a usual arrangement (D122).
  * @property ?int $instructor_certification_id The certification its teachers hold, made with its first instructor; null until then (CERT-11).
  * @property ?string $roster_type The key of the roster type its classes' instructors use, kept as stored though no part declares it any more; null only on a course read while the migration that adds it is pending.

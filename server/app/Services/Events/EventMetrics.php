@@ -9,21 +9,19 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Metrics\MetricUnit;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Events\SeatsTaken;
 use App\Support\Metrics\MetricDefinition;
 use App\Support\Metrics\MetricValue;
-use Illuminate\Database\Query\Builder;
 
 /**
  * The events' metric (docs/design.md REP-1, REP-4, QUE-1, EVT-6, P6): of the seats offered by the
- * published events that limit their seats and first meet this week, how many are taken, asked with
+ * published events that limit their seats and start this week, how many are taken, asked with
  * `events.event.view`.
  *
  * The week is Monday to Sunday, in the organization's days, of the week holding today. An event counts
- * where it is published, not canceled, not private, its people register here, and its first meeting
- * starts in the week. Its limit and its seats taken are read as {@see EventSeats} reads them, from
+ * where it is published, not canceled, not private, its people register here, and it starts in the
+ * week. Its limit and its seats taken are read as {@see EventSeats} reads them, from
  * {@see EventRules} and {@see SeatsTaken}, once for all the events: one with no limit is left out, and one
  * whose limit was lowered below what was sold counts as full, never more. It reads a ceiling of events,
  * the earliest first; past it, the value says it is more.
@@ -68,7 +66,7 @@ final readonly class EventMetrics implements MetricSource
     public function metrics(): array
     {
         return [
-            new MetricDefinition(self::SEATS_FILLED, 'Seats filled', 'Of the seats offered by the published events that limit their seats and first meet this week, Monday to Sunday, how many are taken.', MetricUnit::Count, Permission::EventsEventView),
+            new MetricDefinition(self::SEATS_FILLED, 'Seats filled', 'Of the seats offered by the published events that limit their seats and start this week, Monday to Sunday, how many are taken.', MetricUnit::Count, Permission::EventsEventView),
         ];
     }
 
@@ -103,16 +101,12 @@ final readonly class EventMetrics implements MetricSource
         $start = $this->days->startOf($monday->format('Y-m-d'))->format('Y-m-d H:i:s.uP');
         $end = $this->days->startOf($monday->modify('+7 days')->format('Y-m-d'))->format('Y-m-d H:i:s.uP');
 
-        $firsts = EventMeeting::query()->selectRaw('event_id, min(starts_at) as first_start')
-            ->where('starts_at', '>=', $start)->where('starts_at', '<', $end)->groupBy('event_id');
         /** @var list<Event> $rows */
-        $rows = array_values(Event::query()->select('events.*')
-            ->joinSub($firsts, 'firsts', 'firsts.event_id', '=', 'events.id')
+        $rows = array_values(Event::query()
+            ->where('events.starts_at', '>=', $start)->where('events.starts_at', '<', $end)
             ->whereNotNull('events.published_at')->whereNull('events.canceled_at')->where('events.private', false)
             ->where('events.registration', EventRegistration::Here->value)
-            ->whereNotExists(static fn (Builder $earlier): Builder => $earlier->from('event_meetings as earlier')
-                ->whereColumn('earlier.event_id', 'events.id')->where('earlier.starts_at', '<', $start))
-            ->orderBy('firsts.first_start')->orderBy('events.id')
+            ->orderBy('events.starts_at')->orderBy('events.id')
             ->limit($this->ceiling + 1)->get()->all());
         $more = count($rows) > $this->ceiling;
         $events = array_slice($rows, 0, $this->ceiling);

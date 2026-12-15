@@ -46,9 +46,9 @@ final class AdminEventsScreensFixtureTest extends EventsTestCase
         $this->assertSame(EventState::Published, $event->state());
         $this->assertSame(EventRegistration::None, $event->registration);
         $this->assertStringStartsWith('Open night ', $made['title']);
-        $meeting = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->json('meetings.0');
-        $this->assertSame(self::iso(CarbonImmutable::now()->utc()->addDays(2)->setTime(14, 0)), $meeting['startsAt']);
-        $this->assertSame(self::iso(CarbonImmutable::now()->utc()->addDays(2)->setTime(17, 0)), $meeting['endsAt']);
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->json();
+        $this->assertSame(self::iso(CarbonImmutable::now()->utc()->addDays(2)->setTime(14, 0)), $read['startsAt']);
+        $this->assertSame(self::iso(CarbonImmutable::now()->utc()->addDays(2)->setTime(17, 0)), $read['endsAt']);
         $this->assertContains($event->public_id, $this->listed($this->span($made['categoryId'], 0, 7)));
     }
 }

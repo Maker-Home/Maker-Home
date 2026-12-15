@@ -95,8 +95,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
         $class = $this->aClass(3);
         $this->registered($class, $person);
         $other = $this->member();
-        $meetings = $this->meetings($class);
-        $this->travelTo($meetings[0]->starts_at);
+        $this->travelTo($class->starts_at);
         $admin = $this->admin();
 
         DB::beginTransaction();

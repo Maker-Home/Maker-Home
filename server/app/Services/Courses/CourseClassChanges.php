@@ -9,13 +9,12 @@ use App\Enums\Catalogue\HookName;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
  * Announces a change of what a course's classes show of it (docs/design.md EVT-1, EVT-13, EVT-38): its
  * name, its description or its picture, which every class of it shows as its own. Each class of the course
- * that is published, not canceled and has a meeting yet to end is announced `event.changed` once, naming
+ * that is published, not canceled and not yet ended is announced `event.changed` once, naming
  * the fields as an event's change names them (`title`, `description`, `picture`), so each place it is
  * posted takes the change as it takes any change of the event. A class that is over or canceled, and a
  * draft, is announced nothing. A change of these is no move, so nobody registered is told. It is called
@@ -34,7 +33,7 @@ final readonly class CourseClassChanges
 
     /**
      * @param  HookAnnouncer  $hooks  Announces each class's change.
-     * @param  ClockInterface  $clock  Which meetings are yet to end.
+     * @param  ClockInterface  $clock  Which classes are yet to end.
      */
     public function __construct(
         private HookAnnouncer $hooks,
@@ -54,7 +53,7 @@ final readonly class CourseClassChanges
         }
         $now = CarbonImmutable::instance($this->clock->now())->format('Y-m-d H:i:s.uP');
         $classes = Event::query()->where('course_id', $course->id)->whereNotNull('published_at')->whereNull('canceled_at')
-            ->whereExists(static fn (QueryBuilder $meetings): QueryBuilder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'events.id')->where('event_meetings.ends_at', '>', $now))
+            ->where('ends_at', '>', $now)
             ->orderBy('id')->pluck('public_id');
         foreach ($classes as $publicId) {
             $this->hooks->announce(HookName::EventChanged, ['eventId' => (string) $publicId], $fields);

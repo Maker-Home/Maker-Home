@@ -25,7 +25,7 @@
     marks can be changed (`editable`): Check in, a POST to `checkIn` carrying the idempotency key `key`,
     for a person not here yet, a no-show included, since a person may arrive after all, and one who arrived
     and has nothing left to sign, whom it checks in; for a person here,
-    where the page gives `completion` (the last meeting has started and the class grants a
+    where the page gives `completion` (the class has started and grants a
     certification), Mark completed, a PUT there, or a link to the form that names the certifications
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
     which a press undoes as a DELETE; either carries the version tag of the person's row of the roster

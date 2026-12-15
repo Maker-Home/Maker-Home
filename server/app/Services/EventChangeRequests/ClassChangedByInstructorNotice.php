@@ -59,7 +59,7 @@ final readonly class ClassChangedByInstructorNotice
      * @param  NotificationRoles  $roles  Who holds the events role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  Notifier  $notifier  Sends them.
-     * @param  EventRepository  $events  The class's meetings.
+     * @param  EventRepository  $events  The class's areas.
      * @param  EventRules  $rules  The class's title.
      * @param  AreaRepository  $areas  The area's name.
      * @param  EventDays  $days  The organization's time of a moment.
@@ -116,20 +116,14 @@ final readonly class ClassChangedByInstructorNotice
         $key = $request->type === EventChangeRequestType::Move ? self::MOVED : self::CANCELED;
         $entry = $this->catalogue->find($key) ?? throw new \LogicException('The notice of a class changed by its instructor is declared.');
         $instructor = Person::query()->whereKey($request->requested_by_person_id)->first();
-        $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
-        $first = $meetings[0] ?? null;
-        $lastEnd = null;
-        foreach ($meetings as $meeting) {
-            $lastEnd = $lastEnd === null || $meeting->ends_at > $lastEnd ? $meeting->ends_at : $lastEnd;
-        }
         $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
         $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
         $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($event)->title,
-            'when' => $first === null ? 'a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
-            'until' => $lastEnd === null ? 'a time still to be set' : $this->days->local($lastEnd)->format('l j F \a\t g:i a'),
+            'when' => $this->days->local($event->starts_at)->format('l j F \a\t g:i a'),
+            'until' => $this->days->local($event->ends_at)->format('l j F \a\t g:i a'),
             'area' => $area->name ?? 'no area',
             'link' => $url === '' ? '' : $url.ClassScheduledNotice::EVENT_PAGE_PATH.$event->public_id,
         ];

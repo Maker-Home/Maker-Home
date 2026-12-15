@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * description, its prices, materials fee, length and seats and its lines for the age bands. A value left
  * out is none, and zero is free. A band given no line takes part alone. What a class's registrations open is a usual
  * arrangement too (EVT-34): each area and tool one the caller may see, and left out, no place, a quarter of
- * an hour either side of each meeting, and an outside door that waits for an instructor. What it grants
+ * an hour either side of each class, and an outside door that waits for an instructor. What it grants
  * and what it requires before registering are set with it (CERT-1, CERT-5), and so are whether its classes ask
  * for reviews (EVT-47) and the documents it carries (CNT-7).
  */

@@ -12,7 +12,7 @@ final readonly class DeclareClosureRequestEvents
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $eventId  A published event, not canceled, with a meeting in the period; any other is refused with unknownReference.
+     * @param  string  $eventId  A published event, not canceled, that falls in the period; any other is refused with unknownReference.
      * @param  ClosureEventAction  $action  Cancel it, as an admin's cancel does, or ask its instructors to decide, which needs an instructor on record.
      */
     public function __construct(

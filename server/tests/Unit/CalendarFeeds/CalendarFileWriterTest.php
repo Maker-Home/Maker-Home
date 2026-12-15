@@ -11,20 +11,20 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A calendar feed written as RFC 5545 writes an iCalendar file (docs/design.md EVT-14, API-23): the object
- * with its version, product, name and refresh interval (RFC 7986); one event a meeting with its id, stamp,
+ * with its version, product, name and refresh interval (RFC 7986); one `VEVENT` an event with its id, stamp,
  * times in UTC, title and status, and its place and link where given; every line ending in CRLF and folded
  * at 75 octets with a leading space, never inside a character; and text escaped, a backslash, a semicolon,
  * a comma and a line break each as the standard writes it, with any other control character left out.
  */
 final class CalendarFileWriterTest extends TestCase
 {
-    public function test_the_file_holds_the_object_and_one_event_a_meeting_in_utc(): void
+    public function test_the_file_holds_the_object_and_one_vevent_an_event_in_utc(): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('America/New_York')))->setTime(18, 30);
         $utc = static fn (string $change): string => $starts->modify($change)->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z');
         $file = CalendarFileWriter::write('Sample feed', [
-            new CalendarFeedEntry('sampleEventId-1', 'Open night', $starts, $starts->modify('+2 hours'), false, $starts->modify('-1 day'), 'Area one', 'https://frontend.example.org/events/sampleEventId'),
-            new CalendarFeedEntry('sampleEventId-2', 'Open night', $starts->modify('+7 days'), $starts->modify('+7 days 2 hours'), true, $starts->modify('-1 day')),
+            new CalendarFeedEntry('sampleEventId', 'Open night', $starts, $starts->modify('+2 hours'), false, $starts->modify('-1 day'), 'Area one', 'https://frontend.example.org/events/sampleEventId'),
+            new CalendarFeedEntry('otherEventId', 'Open night', $starts->modify('+7 days'), $starts->modify('+7 days 2 hours'), true, $starts->modify('-1 day')),
         ]);
 
         $this->assertSame(implode("\r\n", [
@@ -34,7 +34,7 @@ final class CalendarFileWriterTest extends TestCase
             'NAME:Sample feed',
             'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
             'BEGIN:VEVENT',
-            'UID:sampleEventId-1',
+            'UID:sampleEventId',
             'DTSTAMP:'.$utc('-1 day'),
             'DTSTART:'.$utc('+0 days'),
             'DTEND:'.$utc('+2 hours'),
@@ -44,7 +44,7 @@ final class CalendarFileWriterTest extends TestCase
             'URL:https://frontend.example.org/events/sampleEventId',
             'END:VEVENT',
             'BEGIN:VEVENT',
-            'UID:sampleEventId-2',
+            'UID:otherEventId',
             'DTSTAMP:'.$utc('-1 day'),
             'DTSTART:'.$utc('+7 days'),
             'DTEND:'.$utc('+7 days 2 hours'),
@@ -90,7 +90,7 @@ final class CalendarFileWriterTest extends TestCase
         $starts = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $title = str_repeat(CertificationSamples::CERTIFICATIONS['laserCutter'][0].', safety; and basics ', 6);
 
-        $file = CalendarFileWriter::write('Sample feed', [new CalendarFeedEntry('sampleEventId-1', $title, $starts, $starts->modify('+1 hour'), false, $starts)]);
+        $file = CalendarFileWriter::write('Sample feed', [new CalendarFeedEntry('sampleEventId', $title, $starts, $starts->modify('+1 hour'), false, $starts)]);
 
         $this->assertStringEndsWith("END:VCALENDAR\r\n", $file);
         $this->assertSame(0, preg_match('/(?<!\r)\n/', $file), 'Every line break is CRLF.');

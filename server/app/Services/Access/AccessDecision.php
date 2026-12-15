@@ -50,7 +50,7 @@ use App\Support\Access\UnlockCandidate;
 use App\Support\Access\UnlockQuestion;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\HeldParts;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Memberships\PersonStatus;
 
@@ -74,24 +74,24 @@ use App\Support\Memberships\PersonStatus;
  * it is not refunded, everything paid for it having gone back by a refund or by a void into credit
  * (EVT-35), else `registrationCanceled` saying it was refunded;
  * the tool or the area the reader is located at is on the class's list, exactly, else `passNotValidHere`;
- * the moment is inside the window of one of the class's meetings, from so long before it starts up to,
- * but not including, so long after it ends, else `passNotValidNow`, with when the next window opens or
- * none. A meeting held in areas holds the place for the parts of the rows whose area is in the place's
- * chain, and for the whole meeting where no row does ({@see HeldParts}), so the window is around each such
- * part (EVT-25): a door above every area named keeps the meeting's, an area's door its part's, and a tool or
- * an area inside a named area that area's part's; at an area, the address the confirmation went to is proven, else `addressNotConfirmed` (a tool
+ * the moment is inside the class's window, from so long before it starts up to, but not including, so
+ * long after it ends, else `passNotValidNow`, with when the window opens or none. A class held in areas
+ * holds the place for the parts of the rows whose area is in the place's chain, and for the whole class
+ * where no row does ({@see HeldParts}), so the window is around each such part (EVT-25): a door above
+ * every area named keeps the class's, an area's door its part's, and a tool or an area inside a named area
+ * that area's part's; at an area, the address the confirmation went to is proven, else `addressNotConfirmed` (a tool
  * asks nothing of it); and where the place waits for an instructor, one is there, else
  * `instructorNotPresent`. A tool waits where the class sets it to; an outside door, the way into the
  * outermost area that has a reader (D285), waits where the class sets its outside doors to (D122).
  * Whether an area is an outside door is asked of {@see AccessDoors} here, and only where the class sets
  * its outside doors to wait, so no asker can leave it out. The window that counts for the instructor is
- * that of the meeting or its part that holds the moment, the one that opened first where two do, from its
+ * that of the class or its part that holds the moment, the one that opened first where two do, from its
  * opening up to the moment. An instructor is a person the class names to teach it at the scan (EVT-11). An outside
  * door that waits opens once an instructor was let in inside that window at that area or at an area or a
  * tool inside it; a tool that waits, once an instructor was let in at that tool inside it, a session
- * started or extended there, or once an instructor checked the registration in at a meeting a window of
- * whose spans holds the moment, the check-in made inside the window of that meeting, never of its part
- * (EVT-9): one made before it opened, an early one among them, does not count. Let in is an allowed check made to open, as {@see AccessPresence} answers it
+ * started or extended there, or once an instructor checked the registration in while a window of the
+ * class's spans holds the moment, the check-in made inside the window of the class itself, never of its
+ * part (EVT-9): one made before it opened, an early one among them, does not count. Let in is an allowed check made to open, as {@see AccessPresence} answers it
  * from the access record: an ask, a refused check, and one before the window opened never count, and
  * nothing of it is stored (P6). The presence is asked only where the place waits, and in one statement for
  * every registration that waits at the place.
@@ -181,7 +181,7 @@ use App\Support\Memberships\PersonStatus;
  * more span, for that piece alone. A place is unlocked when all hold: no out-of-service mark is on it or on
  * an area above it (ACC-12); an event that is published or private, and not canceled, names the place
  * with a set time, or an admin's unlock of the piece holds; and the moment is inside a span of it. A span runs from
- * the opening of a meeting's window for the time stored, cut at the setting
+ * the opening of an event's window for the time stored, cut at the setting
  * {@see AccessSettings::DOOR_UNLOCK_MAX_SECONDS} as it stands now, its opening included and its end not;
  * spans at one area that overlap or meet run as one, so the answer's end is the end of the joined span
  * that holds the moment. What it names is the one whose own span holds the moment and ends last: an event,
@@ -938,7 +938,7 @@ final readonly class AccessDecision
         $waiting = [];
         foreach ($registrations as $index => $registration) {
             $answers[$index] = AccessResult::allowed();
-            // The place's chain is read only where a meeting names its areas, once for them all.
+            // The place's chain is read only where a class names its areas, once for them all.
             if ($registration->heldParts !== [] && $place !== null) {
                 $chain ??= array_map(static fn (Area $area): int => $area->id, ($question->chain ?? self::chainOf($place))->areas);
             }
@@ -1016,30 +1016,30 @@ final readonly class AccessDecision
     }
 
     /**
-     * The spans each meeting of a registration's class holds a place for, by the one rule of
-     * {@see HeldParts}: the parts of the rows whose area is in the place's chain, else the whole meeting.
+     * The spans a registration's class holds a place for, by the one rule of {@see HeldParts}: the parts of
+     * the rows whose area is in the place's chain, else the whole class.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  list<int>  $chainKeys  The row keys of the place's chain; empty where no meeting names its areas, or at no place.
-     * @return array<int, list<MeetingSpan>> By the meeting's index.
+     * @param  list<int>  $chainKeys  The row keys of the place's chain; empty where the class names no areas, or at no place.
+     * @return list<TimeSpan>
      */
     private static function spansFor(RegistrationAccess $registration, array $chainKeys): array
     {
-        return HeldParts::spans($registration->meetings, $registration->heldParts, $chainKeys);
+        return HeldParts::spans($registration->span, $registration->heldParts, $chainKeys);
     }
 
     /**
      * When the first window after a moment opens.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  array<int, list<MeetingSpan>>  $spans  The spans each meeting holds the place for.
+     * @param  list<TimeSpan>  $spans  The spans the class holds the place for.
      * @param  \DateTimeImmutable  $at  The moment, in no window.
      * @return ?\DateTimeImmutable Null where every window has closed.
      */
     private static function nextOpening(RegistrationAccess $registration, array $spans, \DateTimeImmutable $at): ?\DateTimeImmutable
     {
         $next = null;
-        foreach (array_merge([], ...array_values($spans)) as $span) {
+        foreach ($spans as $span) {
             $opens = self::opens($registration, $span->start);
             if ($opens > $at && ($next === null || $opens < $next)) {
                 $next = $opens;
@@ -1050,10 +1050,10 @@ final readonly class AccessDecision
     }
 
     /**
-     * When the window of a meeting, or of a part of it, opens.
+     * When the window of a class, or of a part of it, opens.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  \DateTimeImmutable  $start  The meeting's start, or the part's.
+     * @param  \DateTimeImmutable  $start  The class's start, or the part's.
      */
     private static function opens(RegistrationAccess $registration, \DateTimeImmutable $start): \DateTimeImmutable
     {
@@ -1065,14 +1065,14 @@ final readonly class AccessDecision
      * opened first.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  array<int, list<MeetingSpan>>  $spans  The spans each meeting holds the place for.
+     * @param  list<TimeSpan>  $spans  The spans the class holds the place for.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return ?\DateTimeImmutable Null where no window holds it.
      */
     private static function windowAt(RegistrationAccess $registration, array $spans, \DateTimeImmutable $at): ?\DateTimeImmutable
     {
         $found = null;
-        foreach (array_merge([], ...array_values($spans)) as $span) {
+        foreach ($spans as $span) {
             $opens = self::opens($registration, $span->start);
             if ($opens <= $at && $at < self::closes($registration, $span->end) && ($found === null || $opens < $found)) {
                 $found = $opens;
@@ -1083,10 +1083,10 @@ final readonly class AccessDecision
     }
 
     /**
-     * When the window of a meeting, or of a part of it, closes: so long after it ends, that moment not included.
+     * When the window of a class, or of a part of it, closes: so long after it ends, that moment not included.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  \DateTimeImmutable  $end  The meeting's end, or the part's.
+     * @param  \DateTimeImmutable  $end  The class's end, or the part's.
      */
     private static function closes(RegistrationAccess $registration, \DateTimeImmutable $end): \DateTimeImmutable
     {
@@ -1094,31 +1094,26 @@ final readonly class AccessDecision
     }
 
     /**
-     * Whether an instructor of the class checked the registration in at a meeting a window of whose spans
-     * at the place holds the moment, the check-in made inside the window of the meeting itself, never of its
-     * part: from the meeting's opening up to the moment. So a check-in in one area at the start of the class
-     * counts at a tool held for a later part. A check-in made before the meeting's window opened, an early
-     * one among them, does not count.
+     * Whether an instructor of the class checked the registration in while a window of the class's spans at
+     * the place holds the moment, the check-in made inside the window of the class itself, never of its part:
+     * from the class's opening up to the moment. So a check-in in one area at the start of the class counts
+     * at a tool held for a later part. A check-in made before the class's window opened, an early one among
+     * them, does not count.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  array<int, list<MeetingSpan>>  $spans  The spans each meeting holds the place for.
+     * @param  list<TimeSpan>  $spans  The spans the class holds the place for.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     private static function checkedInByInstructor(RegistrationAccess $registration, array $spans, \DateTimeImmutable $at): bool
     {
-        foreach ($registration->instructorCheckIns as $index => $checkedInAt) {
-            $meeting = $registration->meetings[$index] ?? null;
-            if ($meeting === null) {
-                continue;
-            }
-            $holds = array_filter($spans[$index] ?? [], static fn (MeetingSpan $span): bool => self::opens($registration, $span->start) <= $at && $at < self::closes($registration, $span->end)) !== [];
-            $opens = self::opens($registration, $meeting->start);
-            if ($holds && $opens <= $checkedInAt && $checkedInAt <= $at) {
-                return true;
-            }
+        $checkedInAt = $registration->instructorCheckIn;
+        if ($checkedInAt === null) {
+            return false;
         }
+        $holds = array_filter($spans, static fn (TimeSpan $span): bool => self::opens($registration, $span->start) <= $at && $at < self::closes($registration, $span->end)) !== [];
+        $opens = self::opens($registration, $registration->span->start);
 
-        return false;
+        return $holds && $opens <= $checkedInAt && $checkedInAt <= $at;
     }
 
     /**

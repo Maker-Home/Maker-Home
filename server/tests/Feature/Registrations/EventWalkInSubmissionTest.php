@@ -6,7 +6,6 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -44,7 +43,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
 
     public function test_a_charge_settled_after_the_submission_confirms_a_seat_that_is_no_no_show_and_an_admin_checks_it_in(): void
     {
-        [$event, $teacher, $meeting, $absent] = $this->startedClass();
+        [$event, $teacher, $absent] = $this->startedClass();
         $made = $this->answered($this->registerWith($this->member(), $event, $this->code($event, $teacher)), 201, 'a member by saved method');
         $walkIn = $this->stored(Registration::class)->where('public_id', (string) $made->json('registrations.0.id'))->sole();
         $this->assertNull($walkIn->confirmed_at, 'Paying while attendance is submitted.');
@@ -57,7 +56,7 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
         [, $admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
         $this->assertSame([$absent->public_id => 'noShow', $walkIn->public_id => null], $this->attendance($event, $admin), 'On no roster while attendance was taken: no no-show.');
 
-        $this->answered($this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $walkIn->public_id, 'meetingId' => $meeting->public_id], $admin), 201, 'an admin who manages events checks them in');
+        $this->answered($this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $walkIn->public_id], $admin), 201, 'an admin who manages events checks them in');
         $this->assertSame('attended', $this->attendance($event, $admin)[$walkIn->public_id]);
         $this->travelBack();
     }
@@ -85,10 +84,10 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
     }
 
     /**
-     * A class for everyone with a price, its instructor, its meeting and a registration made before it
-     * started, and the clock moved to five minutes after the meeting started.
+     * A class for everyone with a price, its instructor and a registration made before it started, and
+     * the clock moved to five minutes after it started.
      *
-     * @return array{0: Event, 1: Person, 2: EventMeeting, 3: Registration}
+     * @return array{0: Event, 1: Person, 2: Registration}
      */
     private function startedClass(): array
     {
@@ -99,11 +98,9 @@ final class EventWalkInSubmissionTest extends EventWalkInsTestCase
         $this->work();
         $before = $this->stored(Registration::class)->where('public_id', (string) $made->json('registrations.0.id'))->sole();
         $this->assertNotNull($before->confirmed_at);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
-        $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(5));
+        $this->travelTo(CarbonImmutable::instance($event->starts_at)->addMinutes(5));
 
-        return [$event, $teacher, $meeting, $before];
+        return [$event, $teacher, $before];
     }
 
     /**

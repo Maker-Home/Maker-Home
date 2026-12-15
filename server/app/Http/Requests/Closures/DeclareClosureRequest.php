@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
 #[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.pinnedDestinations.*.pluginId')]
 #[Describes(PostAnnouncementRequest::PINNED_DESTINATION, field: 'announcement.pinnedDestinations.*.destination')]
 #[Describes('The events of the period the board names, each once. An event of the period that is not named is kept as it is.', field: 'events', checkedBeyondRules: true)]
-#[Describes('A published event, not canceled, with a meeting in the period; any other is refused with unknownReference.', field: 'events.*.eventId')]
+#[Describes('A published event, not canceled, that falls in the period; any other is refused with unknownReference.', field: 'events.*.eventId')]
 #[Describes('Cancel it, as an admin\'s cancel does, or ask its instructors to decide, which needs an instructor on record.', field: 'events.*.action')]
 #[Example(['startsAt' => '2030-09-10T00:00:00Z', 'endsAt' => '2030-09-12T00:00:00Z', 'reason' => 'A storm is coming.', 'announcement' => ['title' => 'Closed for the storm', 'body' => 'The space is closed while the storm passes. Stay safe.', 'websiteVisibility' => 'everyone'], 'events' => [['eventId' => 'Ev4tLb9WpY8sHdKq7mZx2N', 'action' => 'cancel']]])]
 final class DeclareClosureRequest extends ApiRequest

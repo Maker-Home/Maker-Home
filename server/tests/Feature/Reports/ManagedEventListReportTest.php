@@ -21,7 +21,7 @@ use Tests\Support\Lists\OrganizationDays;
 /**
  * The admins' list of events as a report (docs/design.md REP-3, ADM-1, EVT-26): it gives the events the list
  * gives under the same filters, by the same names, in the list's order, and each cell as the list answers
- * that event: its title, type, course, first meeting, place, state, audience, registration and who teaches
+ * that event: its title, type, course, start, place, state, audience, registration and who teaches
  * it, for a draft, a private event, a canceled one and a series alike. A preset of days gives what its two
  * days give; a run for a past day holds the events on file by its end; a filter the list refuses, and a
  * category not on file, find none; and a run costs the same statements for one event as for eleven.
@@ -48,7 +48,7 @@ final class ManagedEventListReportTest extends EventsTestCase
         $this->events->event('Ignored', [$category], EventFixture::area($area), $this->at(3), ['courseId' => $course->id]);
         $this->events->event('Open night', [$category], EventFixture::area($area), $this->at(1), [...self::FREE, 'audience' => EventAudience::Everyone]);
         $this->events->event('Draft night', [$category], null, $this->at(2), publish: false);
-        $this->events->event('Two meetings', [$category], EventFixture::area($area), $this->at(5), self::FREE, meetings: 2);
+        $this->events->event('Long night', [$category], EventFixture::area($area), $this->at(5), self::FREE, minutes: 600);
         $this->events->privateBooking($area, $category, $this->at(7));
         $canceled = $this->events->event('Canceled night', [$category], self::elsewhere(), $this->at(8), self::FREE);
         [, $canceler] = $this->admin();
@@ -65,7 +65,7 @@ final class ManagedEventListReportTest extends EventsTestCase
 
         $this->assertSame(['Open night', 'Open night', 'Open night', 'Open night'], array_column($this->rows($this->runReport([...$base, 'search' => 'OPEN night'], $admin)), 'title'), 'The search keeps the events whose name holds its words, case ignored.');
         $rows = $this->rows($this->runReport($base, $admin));
-        $this->assertSame(['Open night', 'Draft night', $course->name, 'Two meetings', 'Private booking', 'Canceled night', 'Open night', 'Open night', 'Open night'], array_column($rows, 'title'), 'By first meeting, a draft, a private event, a canceled one and a series among them.');
+        $this->assertSame(['Open night', 'Draft night', $course->name, 'Long night', 'Private booking', 'Canceled night', 'Open night', 'Open night', 'Open night'], array_column($rows, 'title'), 'By start, a draft, a private event, a canceled one and a series among them.');
         $this->assertSame(['private', true], [$rows[4]['state'], $rows[4]['private']]);
         $this->assertSame(['canceled', 'elsewhere'], [$rows[5]['state'], $rows[5]['placeType']]);
         $this->assertSame([null, null, 'draft'], [$rows[1]['placeType'], $rows[1]['place'], $rows[1]['state']]);
@@ -174,8 +174,6 @@ final class ManagedEventListReportTest extends EventsTestCase
         $event = $item;
         /** @var ?array<string, mixed> $place */
         $place = $event['place'] ?? null;
-        /** @var list<array<string, mixed>> $meetings */
-        $meetings = $event['meetings'];
         /** @var list<array<string, mixed>> $instructors */
         $instructors = $event['instructors'] ?? [];
 
@@ -183,7 +181,7 @@ final class ManagedEventListReportTest extends EventsTestCase
             'title' => $event['title'],
             'type' => $event['type'] ?? null,
             'course' => $event['course']['name'] ?? null,
-            'firstMeetsAt' => $meetings === [] ? null : CarbonImmutable::parse((string) $meetings[0]['startsAt'])->utc()->format('Y-m-d\TH:i:s.u\Z'),
+            'startsAt' => CarbonImmutable::parse((string) $event['startsAt'])->utc()->format('Y-m-d\TH:i:s.u\Z'),
             'placeType' => $place['type'] ?? null,
             'place' => match ($place['type'] ?? null) {
                 'area' => $place['area']['name'] ?? null,

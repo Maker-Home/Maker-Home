@@ -13,7 +13,7 @@ final readonly class EventAccessInputUnlockAreas
      * The fields, as the contract names them.
      *
      * @param  string  $areaId  An area's id, one of areaIds.
-     * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting. At most the setting doorUnlockMaxSeconds; more is refused.
+     * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before the event. At most the setting doorUnlockMaxSeconds; more is refused.
      */
     public function __construct(
         public string $areaId,

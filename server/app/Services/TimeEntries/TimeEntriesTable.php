@@ -10,8 +10,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Asks the database whether `event_time_entries` is there yet (docs/design.md INS-2), and keeps the answer
  * once it is yes: a migration is never taken back, so the table stays. Until the migration that adds it has
- * run, a meeting that is removed is removed as before, with no entries to take with it, so a server whose
- * code is newer than its database still changes a class's meetings.
+ * run, every time is the scheduled one, so a server whose code is newer than its database still works out
+ * what a class's instructors earn.
  */
 final class TimeEntriesTable
 {

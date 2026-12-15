@@ -7,7 +7,6 @@ namespace App\Services\InstructorPay\Reports;
 use App\Contracts\SettingsReader;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
@@ -16,7 +15,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * What the reports on instructor pay read alike of the classes they cover (docs/design.md INS-8, REP-2):
- * the classes whose attendance was submitted in a period, their names, courses and meetings, the lines on
+ * the classes whose attendance was submitted in a period, their names, courses and days, the lines on
  * file at a moment and the people they name, each in one statement however many classes. A class counts
  * from the moment its attendance was submitted, and a line from the moment it was made.
  */
@@ -87,44 +86,14 @@ final readonly class InstructorPayReportClasses
     }
 
     /**
-     * The meetings of each of some classes, in the order they were made, in one statement.
+     * The day each of some classes starts on, where the organization is.
      *
-     * @param  list<int>  $eventKeys  The classes' row keys.
-     * @return array<int, list<EventMeeting>> By the classes' row keys; a class with none is left out.
-     */
-    public function meetings(array $eventKeys): array
-    {
-        if ($eventKeys === []) {
-            return [];
-        }
-        $meetings = [];
-        foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->orderBy('id')->get()->all() as $meeting) {
-            $meetings[$meeting->event_id][] = $meeting;
-        }
-
-        return $meetings;
-    }
-
-    /**
-     * The day each of some classes' last meeting starts on, from meetings already read.
-     *
-     * @param  array<int, list<EventMeeting>>  $meetings  The meetings of each class.
+     * @param  array<int, Event>  $events  The classes, by their row keys.
      * @return array<int, string> By the classes' row keys, `Y-m-d`.
      */
-    public function lastDays(array $meetings): array
+    public function startDays(array $events): array
     {
-        $days = [];
-        foreach ($meetings as $eventKey => $ofClass) {
-            $last = null;
-            foreach ($ofClass as $meeting) {
-                $last = $last === null || $meeting->starts_at > $last ? $meeting->starts_at : $last;
-            }
-            if ($last !== null) {
-                $days[$eventKey] = $this->days->dayOf($last);
-            }
-        }
-
-        return $days;
+        return array_map(fn (Event $event): string => $this->days->dayOf($event->starts_at), $events);
     }
 
     /**

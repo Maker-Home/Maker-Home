@@ -17,7 +17,7 @@ final readonly class LinkedRegistration
      * @param  string  $id  The linked registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $event  Its event.
-     * @param  string  $startsOn  The day its event's first meeting starts, where the organization is.
+     * @param  string  $startsOn  The day its event starts, where the organization is.
      * @param  RegistrationLink|string  $link  Whether it rests on the registration (a later class), or the registration rests on it (an earlier class).
      */
     public function __construct(

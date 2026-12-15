@@ -58,7 +58,7 @@ enum AccessReason: string
      */
     case SessionEnded = 'sessionEnded';
 
-    /** A class pass shown outside every window of its class's meetings: before the next opens, or after the last has closed (EVT-34). */
+    /** A class pass shown outside every window of its class: before the first opens, or after the last has closed (EVT-34). */
     case PassNotValidNow = 'passNotValidNow';
 
     /** A class pass shown at a tool or an area its class does not name (EVT-34). */

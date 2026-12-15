@@ -179,9 +179,9 @@ abstract class SampleSetTestCase extends ApiTestCase
         $ada = $this->person('Ada');
         $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada, secondFactor: false));
         $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
-        $ends = array_reduce((array) $woodshop['meetings'], static fn (CarbonImmutable $last, array $meeting): CarbonImmutable => $last->max(CarbonImmutable::parse((string) $meeting['endsAt'])), CarbonImmutable::parse((string) $woodshop['meetings'][0]['startsAt']));
+        $ends = CarbonImmutable::parse((string) $woodshop['endsAt']);
         $title = SampleSetWords::EVENTS[SampleSetWords::RESTS_ON_WOODSHOP]['title'];
-        $later = array_column(array_filter($this->comingList($signedIn['headers'], ''), static fn (array $item): bool => $item['title'] === $title && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['meetings'][0]['startsAt'])->greaterThan($ends)), 'id');
+        $later = array_column(array_filter($this->comingList($signedIn['headers'], ''), static fn (array $item): bool => $item['title'] === $title && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['startsAt'])->greaterThan($ends)), 'id');
         $events = DB::table('events')->whereIn('public_id', $later)->pluck('id')->all();
         // The registrations of loads up to now alone: a test that loads a week or two on leaves its own.
         $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereIn('event_id', $events)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
@@ -205,8 +205,8 @@ abstract class SampleSetTestCase extends ApiTestCase
     protected function nextComing(string $row, array $headers): array
     {
         $now = CarbonImmutable::now();
-        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['meetings'][0]['startsAt'])->greaterThan($now)));
-        usort($items, static fn (array $one, array $other): int => strcmp((string) $one['meetings'][0]['startsAt'], (string) $other['meetings'][0]['startsAt']));
+        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['startsAt'])->greaterThan($now)));
+        usort($items, static fn (array $one, array $other): int => strcmp((string) $one['startsAt'], (string) $other['startsAt']));
         $this->assertNotEmpty($items, "A {$row} is coming.");
 
         return $items[0];

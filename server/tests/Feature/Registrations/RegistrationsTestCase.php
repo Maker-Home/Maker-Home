@@ -221,7 +221,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
             agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
-        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);
@@ -252,16 +252,16 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     }
 
     /**
-     * Close an event's registration at a moment, or within the hour after it: the whole hours before its
-     * first meeting starts that put the close there.
+     * Close an event's registration at a moment, or within the hour after it: the whole hours before it
+     * starts that put the close there.
      *
-     * @param  Event  $event  The event, with a meeting.
+     * @param  Event  $event  The event.
      * @param  \DateTimeImmutable  $moment  The moment.
      */
     protected function closeRegistrationAt(Event $event, \DateTimeImmutable $moment): void
     {
         $book = $this->app->make(EventRepository::class);
-        $start = $book->meetingsOf([$event])[$event->id][0]->starts_at;
+        $start = $event->starts_at;
         $hours = intdiv($start->getTimestamp() - $moment->getTimestamp(), 3600);
         $this->assertInstanceOf(Event::class, $book->change($event, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: $hours)));
     }

@@ -39,10 +39,10 @@ final readonly class EventInput
      * @param  ?string  $note  A word for this one event; null, sent, for none.
      * @param  ?int  $guestLimit  How many guests one registration may bring, 0 to 8.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list works; null, sent, for the organization's default.
-     * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything; null, sent, for the setting.
+     * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything; null, sent, for the setting.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null, sent, for the setting.
-     * @param  ?int  $registrationClosesHoursBefore  The hours before its first meeting at which registration closes; null, sent, for the setting.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before its first meeting a person changes the pricing level of their own registration; null, sent, for the setting (EVT-44).
+     * @param  ?int  $registrationClosesHoursBefore  The hours before it starts at which registration closes; null, sent, for the setting.
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before it starts a person changes the pricing level of their own registration; null, sent, for the setting (EVT-44).
      * @param  ?list<string>  $itemIds  The public ids of the Store items it lists, whole, in order (EVT-45).
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline keeps the materials fee (EVT-7).
      * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all; null where it was not sent (EVT-44).

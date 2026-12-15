@@ -8,13 +8,11 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TeachingOfferDetails;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -90,10 +88,8 @@ final readonly class TeachingOffersTaskList implements TaskListReader
         $eventKeys = array_values(array_unique(array_filter(array_map(static fn (TeachingOffer $offer): ?int => $offer->event_id, $offers), static fn (?int $key): bool => $key !== null)));
         $classes = [];
         if ($eventKeys !== []) {
-            $first = EventMeeting::query()->toBase()->selectRaw('min(event_meetings.starts_at)')->whereColumn('event_meetings.event_id', 'events.id');
-            foreach (Event::query()->whereKey($eventKeys)->select('events.*')->selectSub($first, 'first_start')->get()->all() as $event) {
-                $start = $event->getAttribute('first_start');
-                $classes[$event->id] = [$event->publicId(), is_string($start) ? CarbonImmutable::parse($start)->toDateTimeImmutable() : null];
+            foreach (Event::query()->whereKey($eventKeys)->get()->all() as $event) {
+                $classes[$event->id] = [$event->publicId(), $event->starts_at->toDateTimeImmutable()];
             }
         }
         $items = [];

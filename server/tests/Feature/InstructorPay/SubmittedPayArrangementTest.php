@@ -8,7 +8,6 @@ use App\Contracts\Events\ClassEnding;
 use App\Contracts\Events\TimedClasses;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\EventPayArrangement;
 use App\Models\InstructorPay\EventPayShare;
 use App\Models\InstructorPay\SubmittedPayArrangement;
@@ -50,11 +49,11 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         [$flat, [$other]] = $this->taughtClass();
         [, $as] = $this->payAdmin();
         $this->setCourse($this->courseOf($timed), ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'taught'], $as)->assertStatus(200);
-        $this->setCourse($this->courseOf($flat), ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
+        $this->setCourse($this->courseOf($flat), ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
         $this->submitAttendance($timed, $teacher);
         $this->submitAttendance($flat, $other);
 
-        $this->setCourse($this->courseOf($timed), ['type' => 'flat', 'amount' => $this->amount(99_999_900), 'per' => 'class'], $as)->assertStatus(200);
+        $this->setCourse($this->courseOf($timed), ['type' => 'flat', 'amount' => $this->amount(99_999_900)], $as)->assertStatus(200);
         $this->setCourse($this->courseOf($flat), ['type' => 'hourly', 'amount' => $this->amount(9000), 'hours' => 'taught'], $as)->assertStatus(200);
 
         $this->managed($timed, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', 'hourly')->assertJsonPath('payArrangement.amount.amount', 2500)
@@ -73,14 +72,14 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
         [, $as] = $this->payAdmin();
-        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class', 'shares' => [['personId' => $first->public_id, 'percent' => 70], ['personId' => $second->public_id, 'percent' => 30]]], $as)->assertStatus(200);
+        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000), 'shares' => [['personId' => $first->public_id, 'percent' => 70], ['personId' => $second->public_id, 'percent' => 30]]], $as)->assertStatus(200);
         $this->submitAttendance($event, $first);
 
         $this->teach($event, [$first, $second, $this->people->withSignIn()]);
 
         $shares = $this->managed($event, $as)->assertStatus(200)->assertJsonPath('payArrangement.sharesEqual', false)->assertJsonPath('payArrangement.fromCourse', false)->json('payArrangement.shares');
         $this->assertSame([[$first->public_id, 70], [$second->public_id, 30]], array_map(static fn (array $one): array => [$one['personId'], $one['percent']], $shares));
-        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class'], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
+        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000)], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->assertSame(2, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count());
     }
 
@@ -126,9 +125,9 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->setEvent($event, [...$hourly, 'shares' => [$share($second, 40), $share($first, 60)]], $as)->assertStatus(200)
             ->assertJsonPath('type', 'hourly')->assertJsonPath('amount.amount', 3000)->assertJsonPath('fromCourse', false)->assertJsonPath('sharesEqual', false);
         $this->assertTrue($classes->isTimed($this->fresh($event)), 'Timed once set to the hours taught.');
-        $this->assertSame(0, DB::table('event_time_entries')->whereIn('meeting_id', array_map(static fn (EventMeeting $meeting): int => $meeting->id, $this->meetings($event)))->count(), 'Set after it was handed in, it has no times recorded: its scheduled times stand.');
+        $this->assertSame(0, DB::table('event_time_entries')->where('event_id', $event->id)->count(), 'Set after it was handed in, it has no times recorded: its scheduled times stand.');
 
-        $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
+        $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$third]));
         $shares = $this->managed($event, $as)->assertJsonPath('payArrangement.type', 'hourly')->assertJsonPath('payArrangement.sharesEqual', false)->json('payArrangement.shares');
         $this->assertSame([[$first->public_id, 60], [$second->public_id, 40]], array_map(static fn (array $one): array => [$one['personId'], $one['percent']], $shares));
@@ -175,7 +174,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             $rows[$row->person_id] = $row->public_id;
         }
 
-        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class', 'shares' => [['personId' => $first->public_id, 'percent' => 60], ['personId' => $second->public_id, 'percent' => 40]]], $as)->assertStatus(200);
+        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(20000), 'shares' => [['personId' => $first->public_id, 'percent' => 60], ['personId' => $second->public_id, 'percent' => 40]]], $as)->assertStatus(200);
 
         foreach ([[$first, 60], [$second, 40]] as [$person, $percent]) {
             $audit = DB::table('audit_entries')->where('record_public_id', $rows[$person->id])->where('action', 'updated')->sole();
@@ -208,7 +207,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
             for ($index = 0; $index < $count; $index++) {
                 [$event, $people] = $this->taughtClass(2);
                 if ($index % 2 === 0) {
-                    $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class'], $as)->assertStatus(200);
+                    $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
                 }
                 $this->submitAttendance($event, $people[0]);
                 $events[] = $this->fresh($event);
@@ -233,7 +232,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         [, $as] = $this->payAdmin();
         $this->setCourse($this->courseOf($event), ['type' => 'none'], $as)->assertStatus(200);
         $this->app->make(ClassEndings::class)->register(static fn (): ClassEnding => new FailingClassEnding);
-        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
+        $this->travelTo($event->starts_at->addMinutes(30));
 
         try {
             $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), ActedBy::person($teacher));
@@ -254,7 +253,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->setCourse($this->courseOf($event), ['type' => 'none'], $as)->assertStatus(200);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $asTeacher)->assertStatus(422)->assertJsonPath('error.code', 'lastMeetingNotStarted');
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $asTeacher)->assertStatus(422)->assertJsonPath('error.code', 'eventNotStarted');
 
         $this->assertSame(0, $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->count());
         $this->assertSame(0, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count());
@@ -276,7 +275,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->managed($set, $as)->assertJsonPath('payArrangement.amount.amount', 600)->assertJsonPath('payArrangement.fromCourse', true);
         $this->setEvent($set, ['type' => 'none'], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->setEvent($unset, ['type' => 'none'], $as)->assertStatus(200);
-        $this->setEvent($unset, ['type' => 'flat', 'amount' => $this->amount(100), 'per' => 'class'], $as)->assertStatus(409);
+        $this->setEvent($unset, ['type' => 'flat', 'amount' => $this->amount(100)], $as)->assertStatus(409);
         $this->assertSame(0, $this->stored(SubmittedPayArrangement::class)->whereIn('event_id', [$set->id, $unset->id])->count());
     }
 
@@ -365,7 +364,7 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
     private function submittedWithNothingKept(Event $event): void
     {
         $stored = $this->fresh($event);
-        $stored->attendance_submitted_at = $this->meetings($event)[0]->starts_at;
+        $stored->attendance_submitted_at = $event->starts_at;
         DB::transaction(static fn (): bool => $stored->save());
     }
 

@@ -2,8 +2,7 @@
     The page of an event for members, for a caller outside its audience (public/events/members.blade.php),
     laid out as the event's own page is (public/events/panel.blade.php): the head (<x-page-header>), with
     "Calendar", the way back to the caller's home ($home), the title, and in its line the mark "For members"
-    and who can come beside it, over the kit's two columns (<x-split>). The main column: when it is, the line
-    that names each meeting's day for an event of several, that it was canceled with its reason where it
+    and who can come beside it, over the kit's two columns (<x-split>). The main column: when it is, that it was canceled with its reason where it
     was, and the server's one sentence that says who it is for, and nothing else of the event. The side: the
     two sides of the registration panel (docs/design.md POR-18, D299), one card: for a visitor the side that
     offers joining (public/events/joinSide.blade.php) above the member's side with the frontend's own
@@ -53,9 +52,6 @@
                         <x-facts.fact :label="$fact['label']" :value="$fact['value']" :attention="$fact['attention']" />
                     @endforeach
                 </x-facts>
-            @endif
-            @if ($panel->meetingDays !== null)
-                <p class="mh-event-page__line" data-testid="eventMeetings">{{ $panel->meetingDays }}</p>
             @endif
         </div>
         <p class="fw-medium mb-0" data-testid="eventPanelNotice">{{ $event->cancellation !== null ? 'Canceled: '.$event->cancellation->reason.' ' : '' }}{{ $forWhom }}</p>

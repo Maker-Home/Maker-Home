@@ -45,12 +45,11 @@ final class PartsToSignTest extends SignatureRequestsTestCase
         foreach ($expected as [$person]) {
             $registrations[$person->id] = $this->registered($event, $person);
         }
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach ($expected as [$person, $parts, $isCurrent, $signers]) {
-            $checkIn = $this->checkIn($event, $registrations[$person->id], $meeting, $as)->assertStatus(201);
+            $checkIn = $this->checkIn($event, $registrations[$person->id], $as)->assertStatus(201);
             $this->assertSame($isCurrent ? [] : [[$parts, $signers]], self::parts((array) $checkIn->json('toSign')));
         }
         $roster = $this->byPerson((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'));
@@ -68,11 +67,10 @@ final class PartsToSignTest extends SignatureRequestsTestCase
         $this->teach($event, [$teacher]);
         $person = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
         $registration = $this->registered($event, $person);
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('toSign', []);
+        $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('toSign', []);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.toSign', []);
     }
 

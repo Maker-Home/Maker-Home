@@ -12,10 +12,10 @@ use Illuminate\Http\Request;
 
 /**
  * The marks of an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), under
- * `/admin/events/{eventId}/attendance/meetings/{meetingId}`: Check in, Late and Left early, how many
+ * `/admin/events/{eventId}/attendance`: Check in, Late and Left early, how many
  * guests came, No-show, Mark completed and Did not complete, each with its Undo, Show code to sign and Email the link
  * with Close of the code (AGR-6, {@see TeachingSignatureRequests}), and Submit attendance. Each calls its one operation
- * ({@see RosterActions}) and comes back to the roster at the meeting it was pressed at
+ * ({@see RosterActions}) and comes back to the roster it was pressed at
  * ({@see ShowAttendance}), with a refusal in the server's words where there is one; a refusal of a press
  * on the person's sheet goes back to the sheet ({@see ShowAttendancePerson}).
  */
@@ -37,12 +37,11 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function checkIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function checkIn(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->checkIn($request, $eventId, $meetingId, $eventRegistrationId, $this->roster($eventId, $meetingId));
+        return $this->actions->checkIn($request, $eventId, $eventRegistrationId, $this->roster($eventId));
     }
 
     /**
@@ -50,13 +49,12 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      * @param  string  $eventCheckInId  The check-in.
      */
-    public function changeCheckIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    public function changeCheckIn(Request $request, string $eventId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {
-        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
+        return $this->actions->changeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId), $this->sheet($eventId, $eventRegistrationId));
     }
 
     /**
@@ -64,39 +62,36 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      * @param  string  $eventCheckInId  The check-in.
      */
-    public function removeCheckIn(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    public function removeCheckIn(Request $request, string $eventId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {
-        return $this->actions->removeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
+        return $this->actions->removeCheckIn($request, $eventCheckInId, $eventRegistrationId, $this->roster($eventId), $this->sheet($eventId, $eventRegistrationId));
     }
 
     /**
-     * No-show, at the meeting.
+     * No-show.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function markNoShow(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function markNoShow(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->markNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
+        return $this->actions->markNoShow($request, $eventRegistrationId, $this->roster($eventId), $this->sheet($eventId, $eventRegistrationId));
     }
 
     /**
-     * Undo a no-show, at the meeting.
+     * Undo a no-show.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function clearNoShow(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function clearNoShow(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->clearNoShow($request, $eventRegistrationId, $meetingId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
+        return $this->actions->clearNoShow($request, $eventRegistrationId, $this->roster($eventId), $this->sheet($eventId, $eventRegistrationId));
     }
 
     /**
@@ -105,14 +100,13 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function complete(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function complete(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        $form = $this->urls->route('admin.events.attendance.completion', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+        $form = $this->urls->route('admin.events.attendance.completion', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]);
 
-        return $this->actions->complete($request, $eventRegistrationId, $this->roster($eventId, $meetingId), $form);
+        return $this->actions->complete($request, $eventRegistrationId, $this->roster($eventId), $form);
     }
 
     /**
@@ -121,14 +115,13 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function notComplete(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function notComplete(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        $form = $this->urls->route('admin.events.attendance.notCompleted.show', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+        $form = $this->urls->route('admin.events.attendance.notCompleted.show', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]);
 
-        return $this->actions->notComplete($request, $eventRegistrationId, $this->roster($eventId, $meetingId), $form);
+        return $this->actions->notComplete($request, $eventRegistrationId, $this->roster($eventId), $form);
     }
 
     /**
@@ -136,26 +129,24 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function clearCompletion(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function clearCompletion(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->clearCompletion($request, $eventRegistrationId, $this->roster($eventId, $meetingId));
+        return $this->actions->clearCompletion($request, $eventRegistrationId, $this->roster($eventId));
     }
 
     /**
-     * Submit attendance, with the form's idempotency key: back to the roster at the meeting, whose own
+     * Submit attendance, with the form's idempotency key: back to the roster, whose own
      * line then says it is submitted, with the sentence that says so, which a press made in place says as
      * a notice; or the refusal.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      */
-    public function submit(Request $request, string $eventId, string $meetingId): RedirectResponse
+    public function submit(Request $request, string $eventId): RedirectResponse
     {
-        $roster = $this->roster($eventId, $meetingId);
+        $roster = $this->roster($eventId);
 
         return $this->actions->submit($request, $eventId, $roster, $roster);
     }
@@ -166,46 +157,42 @@ final readonly class AttendanceMarks
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      * @param  string  $eventCheckInId  The check-in that waits to sign.
      */
-    public function requestSignature(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    public function requestSignature(Request $request, string $eventId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {
-        return $this->signing->make($request, $eventId, $eventRegistrationId, $eventCheckInId, $this->roster($eventId, $meetingId), $this->sheet($eventId, $meetingId, $eventRegistrationId));
+        return $this->signing->make($request, $eventId, $eventRegistrationId, $eventCheckInId, $this->roster($eventId), $this->sheet($eventId, $eventRegistrationId));
     }
 
     /**
      * Close of the code to sign: the code kept for the panel is forgotten, back to the roster.
      *
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      */
-    public function closeSigningCode(string $eventId, string $meetingId): RedirectResponse
+    public function closeSigningCode(string $eventId): RedirectResponse
     {
-        return $this->signing->close($eventId, $this->roster($eventId, $meetingId));
+        return $this->signing->close($eventId, $this->roster($eventId));
     }
 
     /**
-     * The sheet of one person on the roster at the meeting.
+     * The sheet of one person on the roster.
      *
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting.
      * @param  string  $eventRegistrationId  The registration.
      */
-    private function sheet(string $eventId, string $meetingId, string $eventRegistrationId): string
+    private function sheet(string $eventId, string $eventRegistrationId): string
     {
-        return $this->urls->route('admin.events.attendance.person', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]);
+        return $this->urls->route('admin.events.attendance.person', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]);
     }
 
     /**
-     * The roster at the meeting.
+     * The roster.
      *
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting.
      */
-    private function roster(string $eventId, string $meetingId): string
+    private function roster(string $eventId): string
     {
-        return $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+        return $this->urls->route('admin.events.attendance', ['eventId' => $eventId]);
     }
 }

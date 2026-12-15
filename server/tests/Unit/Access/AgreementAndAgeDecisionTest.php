@@ -26,7 +26,7 @@ use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\EventAccess;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use App\Support\People\AgeBand;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
@@ -210,7 +210,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
         foreach ([AccessCredentialType::Badge, AccessCredentialType::AccessCard] as $type) {
             $this->assertTrue($this->decision->decide(new AccessQuestion($this->person, $this->at, true, null, $type, 1, $door, new AreaChain([$door])))->agreementsNotAsked, $type->value);
         }
-        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([1], [], 7200, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))], [], []);
+        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([1], [], 7200, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
         $this->assertSame([true, true], [$this->pass($door, true)->allowed, $this->pass($door, true)->agreementsNotAsked], 'A class pass of the same member: the grace is the person\'s.');
 
         $this->steps->ages->band = new AgeBand(0, 16);
@@ -264,7 +264,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
     public function test_a_class_pass_takes_both_steps_after_its_own_and_a_place_out_of_service_still_answers_alone(): void
     {
         $door = $this->area(2, null);
-        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 900, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))], [], []);
+        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 900, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
         $this->steps->agreements->notCurrentInOne();
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->given(AgeLine::WithGuardian, AgeLine::Alone, AgeLine::Alone);
@@ -273,7 +273,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
         $this->assertSame([AccessReason::PassNotValidNow, AccessReason::AgreementMissing, AccessReason::GuardianRequired], $early->reasons);
         $this->assertEquals($this->at->modify('+45 minutes'), $early->opensAt, 'The pass\'s own reason keeps when its window opens.');
 
-        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 7200, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))], [], []);
+        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 7200, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
         $this->assertSame([AccessReason::AgreementMissing, AccessReason::GuardianRequired], $this->pass($door, true)->reasons, 'In its window, the agreements and the age are its reasons.');
         $this->assertSame([AccessReason::OutOfService], $this->pass($door, false)->reasons, 'Out of service is the one reason, and the registration is not read.');
     }

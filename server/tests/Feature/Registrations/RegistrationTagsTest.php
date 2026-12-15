@@ -39,9 +39,9 @@ final class RegistrationTagsTest extends AttendanceTestCase
         $class = $this->aClass(1);
         $full = $this->membersClass(1, 0);
         $this->registered($full);
-        // A class takes no registration once its meeting starts, so each write's registration is made before.
+        // A class takes no registration once it starts, so each write's registration is made before.
         $registrations = array_map(fn (int $one): Registration => $this->registered($class), range(1, 5));
-        $this->travelTo(CarbonImmutable::instance($this->meetings($class)[0]->starts_at)->addMinutes(5));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(5));
         [, $as] = $this->signedIn(self::ADMIN);
 
         $this->assertStaleRefusedAndCurrentTakenAsSent($this->writes($class, $full, $registrations, $as), $as);
@@ -68,7 +68,7 @@ final class RegistrationTagsTest extends AttendanceTestCase
     /**
      * Each guarded write of a registration, a check-in and a place on a waitlist, on a record of its own.
      *
-     * @param  Event  $class  A class whose meeting has started.
+     * @param  Event  $class  A class that has started.
      * @param  Event  $full  A class with no seat left, which takes places on its waitlist.
      * @param  list<Registration>  $registrations  Registrations for the class, one for each write that needs one.
      * @param  array<string, string>  $as  The admin who makes them.
@@ -76,7 +76,6 @@ final class RegistrationTagsTest extends AttendanceTestCase
      */
     private function writes(Event $class, Event $full, array $registrations, array $as): array
     {
-        $meeting = $this->meetings($class)[0];
         $ofRegistration = fn (Registration $registration, string $method, string $suffix, ?array $body, bool $answersRecord): array => [
             'method' => $method,
             'uri' => '/api/v1/eventRegistrations/'.$registration->public_id.$suffix,
@@ -95,10 +94,10 @@ final class RegistrationTagsTest extends AttendanceTestCase
 
             return $registration;
         };
-        $checkedIn = function () use ($class, $meeting, $as, $next): array {
+        $checkedIn = function () use ($class, $as, $next): array {
             $registration = $next();
 
-            return [$registration, (string) $this->checkIn($class, $registration, $meeting, $as)->assertStatus(201)->json('id')];
+            return [$registration, (string) $this->checkIn($class, $registration, $as)->assertStatus(201)->json('id')];
         };
         $ofCheckIn = function (string $method, ?array $body, bool $answersRecord) use ($checkedIn): array {
             [$registration, $checkIn] = $checkedIn();

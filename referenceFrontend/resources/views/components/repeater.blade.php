@@ -22,9 +22,9 @@
     are two or more, and keeps each row's field of position (inside data-mh-order-position) in step; the
     row's title for those buttons' names is its field marked data-mh-order-title-field. `mark` is the text
     the template of an empty row carries where its place goes, App\Support\Kit\Repeater::PLACE by default; a
-    list drawn inside a row of another (a meeting's areas inside the meetings) takes
+    list drawn inside a row of another (a group's items inside the groups) takes
     App\Support\Kit\Repeater::INNER_PLACE, so the outer list's Add writes its own place and leaves the inner
-    one's, and its `name` is the dotted path of its rows (`meetings.0.areas`), which the buttons send.
+    one's, and its `name` is the dotted path of its rows (`groups.0.items`), which the buttons send.
 
     `columns`, given, draws the list as a table where each row is a line of cells under one head row (a
     course's pricing levels): the headings in order, each mapped to its column's width, `text` (the room

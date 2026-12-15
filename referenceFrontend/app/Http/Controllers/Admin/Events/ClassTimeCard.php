@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\TimeEntry;
+use App\ApiClient\TimeEntryList;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -16,8 +18,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * What the Class time card of a class's attendance page draws (docs/design.md INS-1, INS-2): each
- * instructor at each meeting, as `listEventTimeEntries` answers them and in its order, with the meeting's
- * day, the times it was scheduled for, and when the instructor really started and stopped it, or that a
+ * instructor, as `listEventTimeEntries` answers them and in its order, with the day and the times the
+ * class was scheduled for, and when the instructor really started and stopped it, or that a
  * time was not recorded; a row that was corrected is marked so. The card is drawn only for an admin who
  * may call `listEventTimeEntries`, and only where the list gives entries, which it does only for a timed
  * class; the page draws each row's Edit disabled for one who may not call `correctTimeEntry`; the server
@@ -31,10 +33,10 @@ final readonly class ClassTimeCard
     /** The most pages read. */
     private const int MOST_PAGES = 10;
 
-    /** How a meeting's day is shown. */
+    /** How the class's day is shown. */
     public const string DAY = 'D j M';
 
-    /** How a time of the meeting's day is shown. */
+    /** How a time of the class's day is shown. */
     public const string TIME = 'g:i a';
 
     /** What a time not recorded reads. */
@@ -56,19 +58,33 @@ final readonly class ClassTimeCard
     ) {}
 
     /**
+     * The first page of the entries, asked together with whatever else the page asks before it answers any;
+     * null where the admin may not read the times.
+     *
+     * @param  string  $eventId  The class.
+     * @param  list<Relationship>  $relationships  What the admin is to the class, as its read names them.
+     * @return ?PendingCall<TimeEntryList>
+     */
+    public function ask(string $eventId, array $relationships = []): ?PendingCall
+    {
+        return $this->access->mayCallAs('listEventTimeEntries', $relationships) ? $this->pool->listEventTimeEntries($eventId, null, self::PAGE) : null;
+    }
+
+    /**
      * The card's facts; null where the admin may not read the times or the list gives no entry, so no
      * card is drawn.
      *
      * @param  string  $eventId  The class.
      * @param  list<Relationship>  $relationships  What the admin is to the class, as its read names them: its instructor reads its times.
-     * @return ?array{rows: list<array{day: string, instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: string}>, refused: ?ShownRefusal}
+     * @param  ?PendingCall<TimeEntryList>  $asked  Its first page, asked already ({@see ask()}); null to ask it now.
+     * @return ?array{rows: list<array{instructor: string, scheduled: string, started: string, ended: string, corrected: bool, edit: string}>, refused: ?ShownRefusal}
      */
-    public function of(string $eventId, array $relationships = []): ?array
+    public function of(string $eventId, array $relationships = [], ?PendingCall $asked = null): ?array
     {
         if (! $this->access->mayCallAs('listEventTimeEntries', $relationships)) {
             return null;
         }
-        $entries = $this->entries($eventId, null);
+        $entries = $this->entries($eventId, $asked);
         if ($entries instanceof Refusal) {
             return ['rows' => [], 'refused' => $this->refusals->forPerson($entries, 'listEventTimeEntries')];
         }
@@ -80,23 +96,23 @@ final readonly class ClassTimeCard
         return ['rows' => array_map(fn (TimeEntry $entry): array => [
             ...self::shown($entry, $zone),
             'corrected' => $entry->correction !== null,
-            'edit' => $this->urls->route('admin.events.attendance.timeEntry', ['eventId' => $eventId, 'meetingId' => $entry->meetingId, 'personId' => $entry->instructor->id]),
+            'edit' => $this->urls->route('admin.events.attendance.timeEntry', ['eventId' => $eventId, 'personId' => $entry->instructor->id]),
         ], $entries), 'refused' => null];
     }
 
     /**
-     * The entries of the class, or of one of its meetings, every page of them.
+     * The entries of the class, every page of them.
      *
      * @param  string  $eventId  The class.
-     * @param  ?string  $meetingId  The meeting; null for every meeting.
+     * @param  ?PendingCall<TimeEntryList>  $first  Its first page, asked already; null to ask it now.
      * @return list<TimeEntry>|Refusal
      */
-    public function entries(string $eventId, ?string $meetingId): array|Refusal
+    public function entries(string $eventId, ?PendingCall $first = null): array|Refusal
     {
         $entries = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $this->pool->listEventTimeEntries($eventId, $meetingId, $cursor, self::PAGE)->answer();
+            $list = ($page === 0 && $first !== null ? $first : $this->pool->listEventTimeEntries($eventId, $cursor, self::PAGE))->answer();
             if ($list instanceof Refusal) {
                 return $list;
             }
@@ -111,21 +127,20 @@ final readonly class ClassTimeCard
     }
 
     /**
-     * One entry's words: the meeting's day, the instructor, the scheduled times, and each time recorded,
-     * with its day where it falls on another than the meeting's.
+     * One entry's words: the instructor, the scheduled day and times, and each time recorded, with its
+     * day where it falls on another than the class's.
      *
      * @param  TimeEntry  $entry  The entry.
      * @param  \DateTimeZone  $zone  The organization's zone.
-     * @return array{day: string, instructor: string, scheduled: string, started: string, ended: string}
+     * @return array{instructor: string, scheduled: string, started: string, ended: string}
      */
     public static function shown(TimeEntry $entry, \DateTimeZone $zone): array
     {
         $starts = $entry->scheduledStartsAt->setTimezone($zone);
 
         return [
-            'day' => $starts->format(self::DAY),
             'instructor' => $entry->instructor->name,
-            'scheduled' => $starts->format(self::TIME).' to '.$entry->scheduledEndsAt->setTimezone($zone)->format(self::TIME),
+            'scheduled' => $starts->format(self::DAY.', '.self::TIME).' to '.$entry->scheduledEndsAt->setTimezone($zone)->format(self::TIME),
             'started' => self::time($entry->startedAt, $starts, $zone),
             'ended' => self::time($entry->stoppedAt, $starts, $zone),
         ];
@@ -135,7 +150,7 @@ final readonly class ClassTimeCard
      * A time recorded, or that none was.
      *
      * @param  ?\DateTimeImmutable  $moment  The time; null for not recorded.
-     * @param  \DateTimeImmutable  $day  The meeting's scheduled start, in the zone.
+     * @param  \DateTimeImmutable  $day  The class's scheduled start, in the zone.
      * @param  \DateTimeZone  $zone  The organization's zone.
      */
     private static function time(?\DateTimeImmutable $moment, \DateTimeImmutable $day, \DateTimeZone $zone): string

@@ -21,7 +21,7 @@ final readonly class CourseClassReviewPicture
      * @param  string  $url  The URL of `readCourseClassReviewPicture` for it, which gives it to anyone.
      * @param  int  $width  Its width, in pixels.
      * @param  int  $height  Its height, in pixels.
-     * @param  ClassSummary  $event  The class it was taken at, with its title and when its first meeting started.
+     * @param  ClassSummary  $event  The class it was taken at, with its title and when it started.
      */
     public function __construct(
         public PublicId $id,

@@ -20,7 +20,6 @@ use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\Imports\ImportLink;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -48,11 +47,10 @@ use App\Support\Access\AccessSettings;
 use App\Support\Access\RosterEntry;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentChange;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Events\SeatsTaken;
 use App\Support\Memberships\Money;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -321,8 +319,7 @@ final class ClassPassCheckTest extends AreasTestCase
         [$canceledEvent, , $canceledText] = $this->classWithPass($access, $start);
 
         $moved = $start->addDays(2);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule($moved->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved')));
         $this->app->make(RegistrationFixture::class)->canceled($second, $this->personOf($second));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($canceledEvent, 'Called off'));
 
@@ -346,11 +343,10 @@ final class ClassPassCheckTest extends AreasTestCase
         $atTool = $this->readerAt($admin['headers'], 'tool', $toolId);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         [$event, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($classroom), $this->areaKey($shop)], [$this->toolKey($toolId) => false], 900, 900, false), $start);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [
-            new MeetingAreaInput($classroom, $start->toDateTimeImmutable(), $start->addHour()->toDateTimeImmutable()),
-            new MeetingAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ])], new EventPlaceInput(EventPlaceType::Area), 'Held in two areas.')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule(null, null, [
+            new BookedAreaInput($classroom, $start->toDateTimeImmutable(), $start->addHour()->toDateTimeImmutable()),
+            new BookedAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
+        ], new EventPlaceInput(EventPlaceType::Area), 'Held in two areas.')));
 
         $this->travelTo($start);
         $this->assertTrue($this->scan($text, $atClassroom['key'])->json('allowed'), 'The classroom in its hour.');
@@ -706,13 +702,13 @@ final class ClassPassCheckTest extends AreasTestCase
     }
 
     /**
-     * A class made through the events part, named "Sample class", held elsewhere, free, with one meeting of
-     * two hours, given its access, and a person registered for it by an admin; a nonmember is given a pass
-     * of a text of this test's own. The person registered is current in the agreement unless told otherwise.
+     * A class made through the events part, named "Sample class", held elsewhere, free, two hours long,
+     * given its access, and a person registered for it by an admin; a nonmember is given a pass of a text of
+     * this test's own. The person registered is current in the agreement unless told otherwise.
      * A class with a price is the same price for everyone, and its invoice is paid in full before the pass.
      *
      * @param  EventAccess  $access  What its registrations open.
-     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
      * @param  bool  $signs  Whether the person registered is made current in the agreement and every agreement the areas at the top list.

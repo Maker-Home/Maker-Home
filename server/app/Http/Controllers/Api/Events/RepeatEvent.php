@@ -41,8 +41,8 @@ final readonly class RepeatEvent
      *
      * @param  RepeatEventRequest  $request  The recurrence.
      * @param  Event  $eventId  The event the path names.
-     * @return RepeatedEvents|Refusal A refusal: `eventCanceled`; `eventIncomplete` for an event with no
-     *                                meeting, or a published class nobody teaches; `unknownReference` for an area, a category or a course
+     * @return RepeatedEvents|Refusal A refusal: `eventCanceled`; `eventIncomplete` for a published class
+     *                                nobody teaches; `unknownReference` for an area, a category or a course
      *                                retired since; `invalidArgument` naming the part of `recurrence` that does not
      *                                fit the event or would make more than 366 events, or `recurrence` for an
      *                                event with a later event in its run or of a run that never ends; `areaClash` naming `recurrence`; `unavailable`

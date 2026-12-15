@@ -132,7 +132,7 @@ final readonly class MailingListChoices
                 $events = $this->pool->listEvents($from->format('Y-m-d'), $from->modify('+'.self::SPAN_DAYS.' days')->format('Y-m-d'), limit: self::MOST)->answer();
 
                 return $events instanceof Refusal ? $this->refusals->forPerson($events, 'listEvents')
-                    : array_column(array_map(static fn (CalendarEvent $event): array => [$event->id, $event->title.', '.MembershipWords::day(($event->meetings[0] ?? null)?->day)], $events->items), 1, 0);
+                    : array_column(array_map(static fn (CalendarEvent $event): array => [$event->id, $event->title.', '.MembershipWords::day($event->startsOn)], $events->items), 1, 0);
             case PeopleSetRecordType::Course:
                 $courses = $this->pool->listCourses(limit: self::MOST)->answer();
 

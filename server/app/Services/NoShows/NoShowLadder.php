@@ -9,12 +9,10 @@ use App\Contracts\SettingsReader;
 use App\Enums\Events\Attendance;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\People\UnmergedPeople;
 use App\Services\Registrations\AttendanceReader;
@@ -28,8 +26,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The ladder of no-shows (docs/design.md EVT-21), worked out and never stored (P6). A registration is a
  * no-show as attendance says ({@see AttendanceReader}). It counts where it is not excused and its event has
  * a seat limit as read now, or the setting counts one without. Its step is one more than the person's other
- * counted no-shows whose class ended in the window's days before its own class ended: a class ends when its
- * last meeting ends, and two that end together are ordered by the registration's key. Step 1 is the
+ * counted no-shows whose class ended in the window's days before its own class ended: a class ends when it
+ * ends, and two that end together are ordered by the registration's key. Step 1 is the
  * warning; step 2 and later call for a block of the days the setting gives that step.
  *
  * Settling a person makes or withdraws their waiting block: a pending block whose no-show no longer calls
@@ -45,7 +43,6 @@ final readonly class NoShowLadder implements NoShows
      * @param  ConnectionResolverInterface  $connections  The transaction a person is settled in. Its default connection is asked at each call.
      * @param  UnmergedPeople  $people  Holds the person settled.
      * @param  AttendanceReader  $attendance  Which registrations are no-shows.
-     * @param  EventRepository  $events  Each event's meetings.
      * @param  EventRules  $rules  Each event's seat limit, as read now.
      * @param  SettingsReader  $settings  The policy's settings.
      * @param  EventDays  $days  The moment now.
@@ -55,7 +52,6 @@ final readonly class NoShowLadder implements NoShows
         private ConnectionResolverInterface $connections,
         private UnmergedPeople $people,
         private AttendanceReader $attendance,
-        private EventRepository $events,
         private EventRules $rules,
         private SettingsReader $settings,
         private EventDays $days,
@@ -88,13 +84,12 @@ final readonly class NoShowLadder implements NoShows
         }
         /** @var array<int, Event> $events */
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $missed))))->get()->keyBy('id')->all();
-        $meetings = $this->events->meetingsOf(array_values($events));
         $rules = $this->rules->of(array_values($events));
         $withoutLimit = $this->settings->boolean(NoShowSettings::COUNTS_WITHOUT_SEAT_LIMIT);
         $window = $this->settings->integer(NoShowSettings::WINDOW_DAYS);
         $ended = [];
         foreach ($events as $key => $event) {
-            $ended[$key] = self::endOf($event, $meetings[$key] ?? []);
+            $ended[$key] = $event->ends_at->toDateTimeImmutable();
         }
         /** @var array<int, list<Registration>> $byPerson */
         $byPerson = [];
@@ -185,23 +180,5 @@ final readonly class NoShowLadder implements NoShows
                 }
             }
         });
-    }
-
-    /**
-     * When a class ended: when its last meeting ended, or when its attendance was submitted where it keeps
-     * no meeting.
-     *
-     * @param  Event  $event  The class, its attendance submitted.
-     * @param  list<EventMeeting>  $meetings  Its meetings.
-     */
-    private static function endOf(Event $event, array $meetings): \DateTimeImmutable
-    {
-        $end = null;
-        foreach ($meetings as $meeting) {
-            $at = $meeting->ends_at->toDateTimeImmutable();
-            $end = $end === null || $at > $end ? $at : $end;
-        }
-
-        return $end ?? ($event->attendance_submitted_at?->toDateTimeImmutable() ?? throw new \LogicException('A class with no meeting has its attendance submitted.'));
     }
 }

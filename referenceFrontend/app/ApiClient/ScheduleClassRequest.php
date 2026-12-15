@@ -12,11 +12,15 @@ final readonly class ScheduleClassRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<ScheduleClassRequestMeetings>  $meetings  Its meetings, one to twelve, none overlapping another, the first starting later than now; each holds the areas it names.
-     * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
+     * @param  \DateTimeImmutable  $startsAt  Its start, later than now and at most a year ahead; one later is refused with invalidArgument.
+     * @param  list<ScheduleClassRequestAreas>  $areas  The areas it books, in order, one or more; the first is the class's place on the calendar. Each is held for its part, or for the whole class, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Parts may overlap and need not fill the class, and an area may be named twice.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  Its end, after its start and at most twelve hours after it. Left out, it is the start and the course's length; where the course states a length, one sent is taken only where it is the start and that length, and any other is refused with invalidArgument, as one left out where the course states none is.
+     * @param  bool|Omitted  $allowDoubleBooking  True to save it although it is at a time another event holds an area it names: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
-        public array $meetings,
+        public \DateTimeImmutable $startsAt,
+        public array $areas,
+        public \DateTimeImmutable|Omitted $endsAt = Omitted::Field,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
@@ -30,7 +34,9 @@ final readonly class ScheduleClassRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            meetings: array_map(static fn (mixed $item): ScheduleClassRequestMeetings => ScheduleClassRequestMeetings::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'meetings'))),
+            startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
+            areas: array_map(static fn (mixed $item): ScheduleClassRequestAreas => ScheduleClassRequestAreas::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'areas'))),
+            endsAt: array_key_exists('endsAt', $data) ? (Decode::asMoment($data['endsAt'])) : Omitted::Field,
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
@@ -43,7 +49,11 @@ final readonly class ScheduleClassRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['meetings'] = array_map(static fn (ScheduleClassRequestMeetings $item): array => $item->toArray(), $this->meetings);
+        $fields['startsAt'] = Decode::moment($this->startsAt);
+        $fields['areas'] = array_map(static fn (ScheduleClassRequestAreas $item): array => $item->toArray(), $this->areas);
+        if ($this->endsAt !== Omitted::Field) {
+            $fields['endsAt'] = Decode::moment($this->endsAt);
+        }
         if ($this->allowDoubleBooking !== Omitted::Field) {
             $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }

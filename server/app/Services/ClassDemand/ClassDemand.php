@@ -32,9 +32,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * {@see CertificationStatuses} decides it today, in a certification not deleted that the course
  * refreshes; a person counts once. It needs a teacher while
  * they are at or over the threshold and no class is coming. Its last classes that have started are its
- * published classes, not canceled and not private, whose first meeting has started, the latest first, as
- * many as the setting says; one began with a place still on the waiting list where a place joined by
- * the start of its first meeting had not ended by then. It is not meeting demand where as many of them
+ * published classes, not canceled and not private, that have started, the latest first, as many as the
+ * setting says; one began with a place still on the waiting list where a place joined by its start had
+ * not ended by then. It is not meeting demand where as many of them
  * as the other setting says began so. The same rule is asked of a moment before now ({@see unmetAt()}):
  * the classes published, not canceled and started by then.
  *
@@ -320,7 +320,7 @@ final readonly class ClassDemand
     /**
      * Of the last classes of the course of the row that had started by a moment, how many are looked at,
      * how many began with a place still on the waiting list, and when the last began: the classes
-     * published by then, not canceled by then and not private, whose first meeting had started by then.
+     * published by then, not canceled by then and not private, that had started by then.
      * A class published, canceled or started after the moment is as it was then.
      *
      * @param  \DateTimeImmutable  $at  The moment.
@@ -329,21 +329,19 @@ final readonly class ClassDemand
     {
         $moment = $at->format(self::MOMENT_FORMAT);
         $last = $this->connections->connection()->table('events')
-            ->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->whereColumn('events.course_id', 'courses.id')
             ->whereNotNull('events.published_at')->where('events.published_at', '<=', $moment)
             ->where(static fn (QueryBuilder $status): QueryBuilder => $status->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $moment))
             ->where('events.private', false)
-            ->groupBy('events.id')
-            ->havingRaw('min(event_meetings.starts_at) <= ?', [$moment])
-            ->select('events.id')->selectRaw('min(event_meetings.starts_at) AS first_start')
-            ->orderByRaw('min(event_meetings.starts_at) DESC')->orderByDesc('events.id')
+            ->where('events.starts_at', '<=', $moment)
+            ->select(['events.id', 'events.starts_at'])
+            ->orderByDesc('events.starts_at')->orderByDesc('events.id')
             ->limit($this->settings->integer(ClassDemandSettings::CLASSES));
 
         return $this->connections->connection()->table($last, 'last_classes')
             ->selectRaw('count(*) AS recent_class_count')
-            ->selectRaw('count(*) FILTER (WHERE EXISTS (SELECT 1 FROM event_waitlist_entries waiting WHERE waiting.event_id = last_classes.id AND waiting.created_at <= last_classes.first_start AND (waiting.ended_at IS NULL OR waiting.ended_at > last_classes.first_start))) AS recent_classes_waiting')
-            ->selectRaw('max(last_classes.first_start) AS last_taught_at');
+            ->selectRaw('count(*) FILTER (WHERE EXISTS (SELECT 1 FROM event_waitlist_entries waiting WHERE waiting.event_id = last_classes.id AND waiting.created_at <= last_classes.starts_at AND (waiting.ended_at IS NULL OR waiting.ended_at > last_classes.starts_at))) AS recent_classes_waiting')
+            ->selectRaw('max(last_classes.starts_at) AS last_taught_at');
     }
 
     /**

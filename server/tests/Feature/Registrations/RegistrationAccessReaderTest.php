@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * What the access part reads of registrations (docs/design.md EVT-4, EVT-33 to EVT-37, P6): a pass's
- * registration with its class's access and meetings; an address proven by the press, or by a purchase a
+ * registration with its class's access and times; an address proven by the press, or by a purchase a
  * person signed in started, and never by an admin's act; a person's confirmed registrations whose widest window could hold a moment, with the
  * edges of that bound, and none canceled or of a canceled class; a replaced pass that is nobody's; and the
  * passes of an event with the registration of each.
@@ -43,8 +43,7 @@ final class RegistrationAccessReaderTest extends EventPurchasesTestCase
         $this->assertNotNull($read);
         $this->assertSame([$registration->id, RegistrationState::Confirmed, false, false], [$read->registrationKey, $read->state, $read->eventCanceled, $read->addressProven]);
         $this->assertTrue($read->access->sameAs($access));
-        $this->assertCount(1, $read->meetings);
-        $this->assertEquals($this->at(10), $read->meetings[0]->start);
+        $this->assertEquals($this->at(10), $read->span->start);
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(Registrations::class)->markAddressConfirmed($registration)));
         $this->assertTrue($reader->findByClassPass($pass->id)?->addressProven, 'The press proves it.');
         $this->assertNull($reader->findByClassPass(0));

@@ -58,7 +58,7 @@ abstract class PersonPaymentsTestCase extends EarningsTestCase
     {
         $event = $this->aClass();
         $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount($fee), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount($fee)]);
         $this->submitLast($event, $teacher);
         $this->freezeTime();
         $line = $this->earningsOf($event)[$teacher->id][0];

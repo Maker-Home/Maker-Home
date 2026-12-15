@@ -68,8 +68,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
         $this->assertSame('ended', $this->statusOf($code), 'Its maker is suspended.');
 
         [$third, $submitter] = $this->taughtClass();
-        $meeting = $this->meetings($third)[0];
-        $this->travelTo($meeting->starts_at->addMinutes(5));
+        $this->travelTo($third->starts_at->addMinutes(5));
         [, $as] = $this->signedIn(person: $submitter);
         $running = $this->press($third, $as)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($running), 'A code works after the class has started.');

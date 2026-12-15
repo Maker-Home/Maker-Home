@@ -153,7 +153,7 @@ final readonly class Registrations
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering.
      * @param  RegistrationReader  $reader  The registrations as they stand.
-     * @param  EventRepository  $events  An event's meetings.
+     * @param  EventRepository  $events  An event's rules.
      * @param  RegistrationTermsReader  $terms  The terms that hold for a registration, for canceling it.
      * @param  EventPurchases  $purchases  Lets go the open purchases of seats of the people registered.
      * @param  PriceQuotes  $quotes  Prices the lines.
@@ -438,7 +438,7 @@ final readonly class Registrations
                 return;
             }
             $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
-            $terms = $this->terms->of([$stored], [$event->id => $event], $this->events->meetingsOf([$event]))[$stored->id];
+            $terms = $this->terms->of([$stored], [$event->id => $event])[$stored->id];
             $this->markCanceled($stored, ActedBy::system(), self::BROUGHT_CANCEL_REASON, $terms);
             $this->voidOwed($stored, 'The registration was canceled.', ActedBy::system());
             $this->log->info('Registration an import brought canceled, as its source canceled it', ['eventRegistrationId' => $stored->public_id]);
@@ -507,7 +507,7 @@ final readonly class Registrations
                 continue;
             }
             $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
-            $terms = $this->terms->of([$registration], [$event->id => $event], $this->events->meetingsOf([$event]))[$registration->id];
+            $terms = $this->terms->of([$registration], [$event->id => $event])[$registration->id];
             $this->markCanceled($registration, ActedBy::system(), 'The payment for it did not go through.', $terms);
             $this->voidLines($this->reader->linesOf($registration), 'The registration was canceled, as the payment for it did not go through.', ActedBy::system(), ['eventRegistrationId' => $registration->public_id], whole: true);
             $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_PAID, $registration->public_id));
@@ -1064,10 +1064,10 @@ final readonly class Registrations
             return new RegistrationCanceled($stored, $this->refundOf($stored));
         }
         $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
-        $terms = $this->terms->of([$stored], [$event->id => $event], $this->events->meetingsOf([$event]))[$stored->id];
+        $terms = $this->terms->of([$stored], [$event->id => $event])[$stored->id];
         $now = $this->days->now();
         if (! $asAdmin && ! $terms->personMayCancelAt($now)) {
-            throw new RegistrationRefused(new Refusal(RefusalCode::RegistrationClosed, 'This event has started, so the registration can no longer be canceled here. Please ask an admin.', 'A person cancels their own registration until the first meeting starts.'));
+            throw new RegistrationRefused(new Refusal(RefusalCode::RegistrationClosed, 'This event has started, so the registration can no longer be canceled here. Please ask an admin.', 'A person cancels their own registration until the event starts.'));
         }
         $lines = $this->reader->linesOf($stored);
         $charges = $this->chargesOf($lines);
@@ -1496,7 +1496,7 @@ final readonly class Registrations
             'canceled_at' => $now,
             ...$this->keyColumns->columns($by, 'event_registrations', 'canceled'),
             'cancel_reason' => mb_substr($reason, 0, 500),
-            ...($this->fullRefundColumn->isThere() ? ['full_refund_until' => $terms->fullRefundUntil === null ? $now : CarbonImmutable::instance($terms->fullRefundUntil)] : []),
+            ...($this->fullRefundColumn->isThere() ? ['full_refund_until' => CarbonImmutable::instance($terms->fullRefundUntil)] : []),
         ]);
         $registration->save();
         $this->hooks->announce(HookName::RegistrationCanceled, $this->about($registration));

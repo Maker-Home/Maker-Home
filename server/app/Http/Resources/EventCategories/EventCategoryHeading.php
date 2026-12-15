@@ -18,7 +18,7 @@ final readonly class EventCategoryHeading
     /**
      * @param  PublicId  $id  The category's id.
      * @param  string  $name  Its name.
-     * @param  int  $comingEventCount  How many coming events name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, with a meeting not yet over, a class by its course's categories.
+     * @param  int  $comingEventCount  How many coming events name it, as every caller sees them whole on the calendar: published, not canceled, for everyone, not yet over, a class by its course's categories.
      */
     public function __construct(
         public PublicId $id,

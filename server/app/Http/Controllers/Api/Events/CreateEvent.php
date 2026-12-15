@@ -21,8 +21,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Make an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-25, EVT-26, EVT-28, EVT-29): a draft, or
  * a private event, which holds its area and is never published. What the call leaves out is filled from a
- * previous event where one is named, else from the course, and is then the event's own. Every meeting holds
- * its area, and one at a time another event holds the area is answered as a double booking, naming that
+ * previous event where one is named, else from the course, and is then the event's own. It holds the areas
+ * it books, and one at a time another event holds the area is answered as a double booking, naming that
  * event, and saved only where the caller says to save it anyway. Where it is posted when it is published is
  * written with it, or taken from the previous event where none is sent (EVT-13, EVT-38). What its registrations
  * open is sent as a change sends it (EVT-34), each area and tool one the caller may see. The idempotency key
@@ -54,7 +54,7 @@ final readonly class CreateEvent
      * @return CalendarEvent|Refusal A refusal: `unknownReference` naming the field for a previous event, a
      *                               category, a course or an area not on record or retired;
      *                               `currencyRefused` naming the price; `ageBandUnknown` naming
-     *                               `ageLines`; `invalidArgument` for no category, or a meeting with no end and
+     *                               `ageLines`; `invalidArgument` for no category, or an end left out with
      *                               no length to take it from; `areaClash` naming the event that holds the
      *                               area and its time; `unknownReference` naming an area or a tool of
      *                               `access` not on record, retired or not the caller's to see, or the choice of a place
@@ -78,7 +78,7 @@ final readonly class CreateEvent
             return $access;
         }
         $event = $this->connections->connection()->transaction(function () use ($request, $choices, $from, $access): Event|Refusal {
-            $event = $this->repository->create($request->getDetails(), $from, $request->place(), $request->meetings(), $request->allowDoubleBooking(), access: $access);
+            $event = $this->repository->create($request->getDetails(), $from, $request->place(), $request->times(), $request->allowDoubleBooking(), access: $access);
             if ($event instanceof Event && $choices !== null) {
                 $this->choices->write($event, $choices);
             } elseif ($event instanceof Event && $from !== null) {

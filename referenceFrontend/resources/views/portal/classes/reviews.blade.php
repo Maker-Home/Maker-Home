@@ -25,7 +25,7 @@
         @endif
         @foreach (ClassReviewSummaryWords::classes($summary) as $reviewedClass)
             <section @class(['border-top', 'pt-3', 'mb-3' => ! $loop->last]) data-testid="courseReviewClass">
-                <h3 class="h4 mb-1">{{ $reviewedClass->event->title }}@if ($reviewedClass->event->startsAt !== null), {{ ClassReviewForm::day($reviewedClass->event->startsAt, $reviewsTime->zone()) }}@endif</h3>
+                <h3 class="h4 mb-1">{{ $reviewedClass->event->title }}, {{ ClassReviewForm::day($reviewedClass->event->startsAt, $reviewsTime->zone()) }}</h3>
                 <p class="text-secondary mb-2" data-testid="courseReviewCounts">{{ ClassReviewSummaryWords::counts($reviewedClass) }}</p>
                 @if ($reviewedClass->pictures !== [])
                     <x-gallery class="mb-2" label="Pictures from this class" testid="courseReviewPictures">

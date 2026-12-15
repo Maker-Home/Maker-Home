@@ -156,7 +156,7 @@ final class PracticeRoster
     }
 
     /**
-     * The id of a person's check-in at the one meeting.
+     * The id of a person's check-in at the class.
      *
      * @param  string  $key  The person.
      */

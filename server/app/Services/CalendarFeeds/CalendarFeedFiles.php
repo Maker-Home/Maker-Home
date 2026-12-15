@@ -28,18 +28,17 @@ use App\Support\System\SystemSettings;
 /**
  * What the calendar feeds hold (docs/design.md EVT-14, API-23, EVT-2, EVT-26, D216): the events of the
  * calendar from {@see DAYS_BEFORE} days back to {@see DAYS_AFTER} ahead, days where the organization is, one
- * entry a meeting that starts in that span, read through the calendar's own list and answers and nothing
+ * entry an event that starts in that span, read through the calendar's own list and answers and nothing
  * of the events part's records directly.
  *
  * The public feed holds the published events as a visitor's calendar gives them, filtered by category
- * where asked: each meeting's title, times, status, place and the address of the event's page, and an
+ * where asked: each event's title, times, status, place and the address of the event's page, and an
  * event for members its title, times and status alone. The private feed holds the events the person holds
  * a registration for that is not canceled or is named on as an instructor, each once, for members ones
  * included, by their titles, times and status alone, and nothing that says which are taught. A draft and a private event are in neither, and a canceled event is marked so until it is over,
  * as the calendar lists it.
  *
- * An entry's id is the event's id and the meeting's number among the event's meetings, the first 1, so a
- * calendar program updates a meeting in place on each fetch. Each feed holds at most {@see MOST_EVENTS}
+ * An entry's id is the event's id, so a calendar program updates an event in place on each fetch. Each feed holds at most {@see MOST_EVENTS}
  * events, the soonest first, so one call costs a bounded number of pages.
  */
 final readonly class CalendarFeedFiles
@@ -158,8 +157,8 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * An event's entries: one a meeting that starts in the span, each where its first area is, for an event in
-     * areas answered whole.
+     * An event's entry where it starts in the span, where its first area is, for an event in areas answered
+     * whole; none where it starts outside the span.
      *
      * @param  Event  $event  The event.
      * @param  CalendarEvent  $answer  The event as a visitor is given it.
@@ -172,26 +171,22 @@ final readonly class CalendarFeedFiles
         $today = $this->days->dayOf($this->days->now());
         $from = $this->days->startOf(EventDays::daysAfter($today, -self::DAYS_BEFORE));
         $until = $this->days->startOf(EventDays::daysAfter($today, self::DAYS_AFTER + 1));
-        $entries = [];
-        foreach ($answer->meetings as $index => $meeting) {
-            if ($meeting->startsAt < $from || $meeting->startsAt >= $until) {
-                continue;
-            }
-            $firstArea = ($meeting->areas ?? [])[0] ?? null;
-            $entries[] = new CalendarFeedEntry(
-                $answer->id->value.'-'.($index + 1),
-                $answer->title,
-                $meeting->startsAt,
-                $meeting->endsAt,
-                $answer->cancellation !== null,
-                $event->updated_at,
-                // An event in areas is where each meeting's first area is (EVT-25).
-                $location !== null && $firstArea !== null ? $firstArea->area->name : $location,
-                $page,
-            );
+        if ($answer->startsAt < $from || $answer->startsAt >= $until) {
+            return [];
         }
+        $firstArea = ($answer->areas ?? [])[0] ?? null;
 
-        return $entries;
+        return [new CalendarFeedEntry(
+            $answer->id->value,
+            $answer->title,
+            $answer->startsAt,
+            $answer->endsAt,
+            $answer->cancellation !== null,
+            $event->updated_at,
+            // An event in areas is where its first area is (EVT-25).
+            $location !== null && $firstArea !== null ? $firstArea->area->name : $location,
+            $page,
+        )];
     }
 
     /**

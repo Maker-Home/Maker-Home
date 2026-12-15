@@ -114,7 +114,7 @@ final class TeachingBoardTest extends PortalTestCase
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
      * @param  string  $courseWord  Its course's word.
-     * @param  string  $days  When its first meeting starts, from now ("+3 days").
+     * @param  string  $days  When it starts, from now ("+3 days").
      * @return array<string, mixed>
      */
     private function coming(string $word, string $title, string $courseWord, string $days): array

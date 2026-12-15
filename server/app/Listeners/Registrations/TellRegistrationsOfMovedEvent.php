@@ -16,8 +16,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
 
 /**
  * Tells the people registered for an event the organization moved (docs/design.md EVT-8, MSG-2; proposal N8
- * of the plan): the registrations part's listener on `event.changed`, for a change of its meetings or its
- * place. Each registration not canceled is sent the notice Changed, with the new time and place and the
+ * of the plan): the registrations part's listener on `event.changed`, for a change of its start, its end, its
+ * areas or its place. Each registration not canceled is sent the notice Changed, with the new time and place and the
  * reason. Its words say that it may be canceled for a full refund until the event starts only where its own
  * terms say so, for a registration whose seat was taken before the move, and are asked when the notice is
  * sent: a person who registered after the move is told the new time alone. A change of anything else tells
@@ -32,7 +32,7 @@ final readonly class TellRegistrationsOfMovedEvent implements HookListener
     public const HookName HOOK = HookName::EventChanged;
 
     /** The fields whose change is a move. */
-    private const array MOVES = ['meetings', 'place'];
+    private const array MOVES = ['startsAt', 'endsAt', 'areas', 'place'];
 
     /**
      * @param  EventRepository  $events  Finds the event.

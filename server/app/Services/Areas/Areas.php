@@ -210,8 +210,8 @@ final readonly class Areas
      * Retire an area now, moving what uses it to the area that takes it. One retired already is left as it
      * is, and nothing moves. Under the lock on the tree, every area directly inside it goes inside the area
      * that takes them, every tool of it becomes a tool of that area, and every piece of hardware located at
-     * it is located there, its key untouched; every coming event held in it is held there, its meetings
-     * kept, as a move of its place by hand moves it; every coming event and every course whose access
+     * it is located there, its key untouched; every coming event held in it is held there, its times
+     * kept, as a change of its areas by hand moves it; every coming event and every course whose access
      * opens it opens that area in its place, once, the retired area's door kept unlocked turned off; every
      * certification that belongs to it belongs to that area; and that area is given, band by band, the
      * retired area's age line where it is stricter. Retired, canceled and past records stay where they are.

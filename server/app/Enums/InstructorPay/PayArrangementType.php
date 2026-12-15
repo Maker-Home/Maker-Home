@@ -14,7 +14,7 @@ enum PayArrangementType: string
     /** Nothing is owed: the class is taught unpaid. */
     case None = 'none';
 
-    /** A set amount, for the class or for each meeting of it. */
+    /** A set amount, for the class. */
     case Flat = 'flat';
 
     /** An amount for each hour, the hours scheduled or the hours really taught, each instructor paid for their own hours. */

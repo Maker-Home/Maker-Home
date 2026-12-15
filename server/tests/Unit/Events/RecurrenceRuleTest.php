@@ -201,7 +201,7 @@ final class RecurrenceRuleTest extends TestCase
     }
 
     /**
-     * A recurrence moved to a new first meeting, by the days it moved, with the events it holds from there,
+     * A recurrence moved to a new start, by the days it moved, with the events it holds from there,
      * and the rule it becomes.
      *
      * @return array<string, array{0: Recurrence, 1: string, 2: int, 3: list<string>, 4: list<int>}>
@@ -225,7 +225,7 @@ final class RecurrenceRuleTest extends TestCase
      * @param  list<int>  $byMonthDay  The day of the month it becomes.
      */
     #[DataProvider('moves')]
-    public function test_a_run_moved_starts_again_from_its_new_first_meeting_and_counts_the_events_from_there(Recurrence $recurrence, string $start, int $days, array $byDay, array $byMonthDay): void
+    public function test_a_run_moved_starts_again_from_its_new_start_and_counts_the_events_from_there(Recurrence $recurrence, string $start, int $days, array $byDay, array $byMonthDay): void
     {
         $moved = RecurrenceRule::movedTo($recurrence, new \DateTimeImmutable($start, new \DateTimeZone(self::ZONE)), $days, 3);
 

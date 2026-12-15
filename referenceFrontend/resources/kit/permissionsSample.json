@@ -490,7 +490,7 @@
    "resource": "eventArea",
    "action": "view",
    "words": "View the areas an event can use",
-   "sentence": "Also needed to move an event's meetings to another area.",
+   "sentence": "Also needed to move an event to another area.",
    "meaning": "View the areas an event can use",
    "row": "events",
    "column": "create"
@@ -1119,7 +1119,7 @@
    "resource": "timeEntry",
    "action": "view",
    "words": "View time entries",
-   "meaning": "Read when each instructor of a class really started and stopped each meeting: a role that sees events, and the instructors of the class.",
+   "meaning": "Read when each instructor of a class really started and stopped it: a role that sees events, and the instructors of the class.",
    "row": "timeEntries",
    "column": "view"
   },

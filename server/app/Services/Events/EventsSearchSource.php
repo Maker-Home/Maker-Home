@@ -16,8 +16,8 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Search\SearchFieldType;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
+use App\Models\Events\EventArea;
 use App\Models\Events\EventCategoryLink;
-use App\Models\Events\EventMeeting;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Documents\MarkdownText;
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
  * What it is about is held twice, the second time only for an event anyone may see whole, so a caller who
  * is given an event for members in its short form never finds it by words that form leaves out. Beside
  * those it holds the facts an ask is kept to: whether it is published, whether it is private, and when
- * its last meeting ends. It never holds the online link, a reason or a person.
+ * it ends. It never holds the online link, a reason or a person.
  *
  * An admin who may see every event searches them all. Any other person signed in, a member or not,
  * searches the published events that are not private and not over, as the calendar lists them. The lines
@@ -68,14 +68,14 @@ final readonly class EventsSearchSource implements SearchSource
     /** The type of a category of events, as the audit trail names it. */
     private const string CATEGORY_TYPE = 'eventCategory';
 
-    /** How the first meeting is written in a line. */
+    /** How an event's start is written in a line. */
     private const string WHEN = 'D j M Y, g:i a';
 
     /**
      * @param  Authorizer  $permissions  Who may see every event.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
      * @param  EventResources  $resources  The calendar's and the admins' answers.
-     * @param  EventRepository  $repository  The meetings, and whether an event is over.
+     * @param  EventRepository  $repository  The areas each event books, and whether an event is over.
      * @param  EventRules  $rules  What each event is, a class's from its course.
      * @param  EventDays  $days  Now, and a moment on the organization's clock.
      * @param  CourseRepository  $courses  The courses' names.
@@ -134,7 +134,7 @@ final readonly class EventsSearchSource implements SearchSource
     }
 
     /**
-     * An event, its meetings and its categories, and the courses, areas and categories whose names and
+     * An event, the areas it books and its categories, and the courses, areas and categories whose names and
      * rules it copies.
      *
      * @return list<string>
@@ -144,7 +144,7 @@ final readonly class EventsSearchSource implements SearchSource
     {
         return [
             (new Event)->getAuditRecordType(),
-            (new EventMeeting)->getAuditRecordType(),
+            (new EventArea)->getAuditRecordType(),
             (new EventCategoryLink)->getAuditRecordType(),
             self::COURSE_TYPE,
             self::COURSE_CATEGORY_LINK_TYPE,
@@ -154,9 +154,9 @@ final readonly class EventsSearchSource implements SearchSource
     }
 
     /**
-     * The events a changed record feeds: the event itself, the event of a meeting or a category link,
+     * The events a changed record feeds: the event itself, the event of a booked area or a category link,
      * every class of a course, every event in an area, and every event a category names, by itself or
-     * through its course. A meeting or a link already removed names no event any more, and its event's
+     * through its course. A booked area or a link already removed names no event any more, and its event's
      * document is put right by the catch-up.
      *
      * @param  ChangedRecord  $record  The record.
@@ -169,8 +169,8 @@ final readonly class EventsSearchSource implements SearchSource
         switch ($record->type) {
             case (new Event)->getAuditRecordType():
                 return [$record->publicId];
-            case (new EventMeeting)->getAuditRecordType():
-                $events->whereIn('id', EventMeeting::query()->select('event_id')->where('public_id', $record->publicId));
+            case (new EventArea)->getAuditRecordType():
+                $events->whereIn('id', EventArea::query()->select('event_id')->where('public_id', $record->publicId));
 
                 break;
             case (new EventCategoryLink)->getAuditRecordType():
@@ -194,10 +194,9 @@ final readonly class EventsSearchSource implements SearchSource
                 if ($area === null) {
                     return [];
                 }
-                $events->where('place_type', EventPlaceType::Area->value)->whereIn('id', $this->connections->connection()->table('event_meeting_areas')
-                    ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
-                    ->select('event_meetings.event_id')
-                    ->where('event_meeting_areas.area_id', $area->key));
+                $events->where('place_type', EventPlaceType::Area->value)->whereIn('id', $this->connections->connection()->table('event_areas')
+                    ->select('event_areas.event_id')
+                    ->where('event_areas.area_id', $area->key));
 
                 break;
             case self::CATEGORY_TYPE:
@@ -250,21 +249,18 @@ final readonly class EventsSearchSource implements SearchSource
             return [];
         }
         $rules = $this->rules->of($events);
-        $meetings = $this->repository->meetingsOf($events);
-        $meetingAreas = $this->repository->meetingAreasOf($events);
+        $booked = $this->repository->areasOf($events);
         $areaKeys = [];
         $courseKeys = [];
         $categoryKeys = [];
-        // The areas each event's meetings name, each once, in the order first named (EVT-25).
+        // The areas each event books, each once, in the order first named (EVT-25).
         $named = [];
         foreach ($events as $event) {
             $named[$event->id] = [];
             if ($event->place_type === EventPlaceType::Area) {
-                foreach ($meetings[$event->id] ?? [] as $meeting) {
-                    foreach ($meetingAreas[$meeting->id] ?? [] as $area) {
-                        $named[$event->id][$area->areaKey] = $area->areaKey;
-                        $areaKeys[$area->areaKey] = true;
-                    }
+                foreach ($booked[$event->id] ?? [] as $area) {
+                    $named[$event->id][$area->areaKey] = $area->areaKey;
+                    $areaKeys[$area->areaKey] = true;
                 }
             }
             if ($event->course_id !== null) {
@@ -298,10 +294,7 @@ final readonly class EventsSearchSource implements SearchSource
                     $about[] = $categories[$key]->name;
                 }
             }
-            $endsAt = 0;
-            foreach ($meetings[$event->id] ?? [] as $meeting) {
-                $endsAt = max($endsAt, $meeting->ends_at->getTimestamp());
-            }
+            $endsAt = $event->ends_at->getTimestamp();
             $documents[] = new SearchDocument($event->public_id, [
                 'title' => $set->title,
                 'about' => $about,
@@ -344,7 +337,7 @@ final readonly class EventsSearchSource implements SearchSource
     }
 
     /**
-     * A line for each event found as the caller's own list gives it now: the title, the first meeting,
+     * A line for each event found as the caller's own list gives it now: the title, its start,
      * the place where the caller is given it, and the mark of a canceling.
      *
      * @param  Caller  $caller  Who asked.
@@ -422,8 +415,8 @@ final readonly class EventsSearchSource implements SearchSource
     }
 
     /**
-     * The calendar's answers of the events among some that the calendar lists: published, not private,
-     * with a meeting and not over, by their ids.
+     * The calendar's answers of the events among some that the calendar lists: published, not private
+     * and not over, by their ids.
      *
      * @param  list<Event>  $events  The events.
      * @param  CalendarViewer  $viewer  Who reads them.
@@ -431,9 +424,7 @@ final readonly class EventsSearchSource implements SearchSource
      */
     private function onCalendar(array $events, CalendarViewer $viewer): array
     {
-        $meetings = $this->repository->meetingsOf($events);
-        $listed = array_values(array_filter($events, fn (Event $event): bool => $event->published_at !== null && ! $event->private
-            && ($meetings[$event->id] ?? []) !== [] && ! $this->repository->isOver($meetings[$event->id])));
+        $listed = array_values(array_filter($events, fn (Event $event): bool => $event->published_at !== null && ! $event->private && ! $this->repository->isOver($event)));
         $resources = [];
         foreach ($listed === [] ? [] : $this->resources->calendar($listed, $viewer) as $answer) {
             $resources[$answer->id->value] = $answer;
@@ -443,17 +434,14 @@ final readonly class EventsSearchSource implements SearchSource
     }
 
     /**
-     * What a line says beside an event's title: its first meeting, its place where the answer gives it,
+     * What a line says beside an event's title: its start, its place where the answer gives it,
      * and whether it is canceled.
      *
      * @param  CalendarEvent  $answer  The event as the caller's list gives it.
      */
-    private function detail(CalendarEvent $answer): ?MarkedText
+    private function detail(CalendarEvent $answer): MarkedText
     {
-        $parts = [];
-        if ($answer->meetings !== []) {
-            $parts[] = $this->days->local($answer->meetings[0]->startsAt)->format(self::WHEN);
-        }
+        $parts = [$this->days->local($answer->startsAt)->format(self::WHEN)];
         $place = match ($answer->place?->type) {
             null => null,
             EventPlaceType::Area => $answer->place->area?->name,
@@ -467,6 +455,6 @@ final readonly class EventsSearchSource implements SearchSource
             $parts[] = 'Canceled';
         }
 
-        return $parts === [] ? null : new MarkedText(implode(' · ', $parts));
+        return new MarkedText(implode(' · ', $parts));
     }
 }

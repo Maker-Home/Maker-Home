@@ -310,8 +310,6 @@ final class ImportedEventRegistrationTest extends RegistrationsTestCase
             ImportFields::SEAT_LIMIT => 5,
             ImportFields::STARTS_AT => $start->format(\DateTimeInterface::ATOM),
             ImportFields::ENDS_AT => $start->addHours(2)->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::STARTS_AT) => $start->format(\DateTimeInterface::ATOM),
-            ImportFields::meetingField(0, ImportFields::ENDS_AT) => $start->addHours(2)->format(\DateTimeInterface::ATOM),
             ImportFields::tagField(0) => $this->category->name,
             ...$more,
         ]);

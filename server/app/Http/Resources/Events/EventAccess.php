@@ -18,8 +18,8 @@ final readonly class EventAccess
     /**
      * @param  list<Reference>  $areas  The areas whose readers it opens, by name, 25 at most.
      * @param  list<EventAccessTool>  $tools  The tools it opens, by name, 25 at most.
-     * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds, 0 to 7,200.
-     * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds, 0 to 7,200.
+     * @param  int  $startsBeforeSeconds  How long before the event starts the window opens, in seconds, 0 to 7,200.
+     * @param  int  $endsAfterSeconds  How long after the event ends the window closes, in seconds, 0 to 7,200.
      * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.
      * @param  list<EventAccessUnlock>  $unlockAreas  The doors that stay unlocked by themselves, each one of the areas, with how long, by the area's name; none where no door does.
      */

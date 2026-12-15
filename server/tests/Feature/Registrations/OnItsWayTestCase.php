@@ -8,7 +8,6 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Certifications\CertificationHoldings;
@@ -83,7 +82,7 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     }
 
     /**
-     * A published class of a course, one meeting of two hours, starting some days from now.
+     * A published class of a course, two hours long, starting some days from now.
      *
      * @param  CourseDetails  $course  The course.
      * @param  int  $days  How many days from now it starts.
@@ -136,20 +135,18 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     }
 
     /**
-     * Take a class's attendance once its meeting has started: each registration given checked in and
+     * Take a class's attendance once it has started: each registration given checked in and
      * marked completed, earning what its course grants; then submit it.
      *
-     * @param  Event  $class  The class, of one meeting.
+     * @param  Event  $class  The class.
      * @param  list<Registration>  $completed  Who completed it.
      */
     protected function submit(Event $class, array $completed = []): void
     {
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
-        $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
+        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
         $admin = $this->people->withSignIn();
         foreach ($completed as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));

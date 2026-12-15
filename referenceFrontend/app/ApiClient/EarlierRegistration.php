@@ -17,7 +17,7 @@ final readonly class EarlierRegistration
      * @param  string  $id  The earlier registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $event  Its event.
-     * @param  string  $endsOn  The day its event's last meeting ends, where the organization is.
+     * @param  string  $endsOn  The day its event ends, where the organization is.
      */
     public function __construct(
         public string $id,

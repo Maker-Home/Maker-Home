@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\EarningDetails;
-use App\ApiClient\FlatPayPer;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangementType;
 use App\ApiClient\PersonEarning;
@@ -19,8 +18,7 @@ use App\Support\Admin\Words;
  * What a line of what an instructor earned says on the treasurer's page of instructor pay (docs/design.md
  * INS-4, INS-5): what it was worked from, in words, its amount with its sign, and its type. A pay line is
  * worked from the arrangement, in the words of the Instructor pay card ({@see PayArrangementWords}), and
- * then the facts that arrangement reads: the meetings of a flat fee for each meeting, the hours of pay by
- * the hour, the people of pay by the head, the fees of a percent of them, and the instructor's share of
+ * then the facts that arrangement reads: the hours of pay by the hour, the people of pay by the head, the fees of a percent of them, and the instructor's share of
  * what the class earned as a whole where it is not all of it. A correction says its reason instead. A
  * correction names the line it corrects by that line's type and amount, where the page has read it. A
  * line's status reads Waiting, Approved, or Paid with the day of its payment (INS-6). A reimbursement line says
@@ -122,7 +120,6 @@ final class EarningWords
     {
         $terms = $facts->terms;
         $read = match ($terms->type) {
-            PayArrangementType::Flat => $terms->per === FlatPayPer::Meeting ? [self::count($facts->meetings, 'meeting', 'meetings')] : [],
             PayArrangementType::Hourly => $terms->hours === PaidHours::Taught
                 ? [self::hours($facts->taughtSeconds).' taught']
                 : [self::hours($facts->scheduledSeconds).' scheduled'],

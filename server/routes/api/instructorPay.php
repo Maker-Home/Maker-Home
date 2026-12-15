@@ -153,7 +153,7 @@ Route::get('/people/{personId}/taughtEvents', [ListPersonTaughtEvents::class, '_
     CheckScope::using(TokenScope::Everything),
 ]);
 // Taken at any time, attendance submitted or not, by a person who has just proven who they are.
-Route::post('/eventMeetings/{meetingId}/timeEntries/{personId}/correct', [CorrectTimeEntry::class, '__invoke'])->middleware([
+Route::post('/events/{eventId}/timeEntries/{personId}/correct', [CorrectTimeEntry::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

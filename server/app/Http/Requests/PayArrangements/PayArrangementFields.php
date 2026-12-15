@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\PayArrangements;
 
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Requests\ApiRequest;
@@ -22,16 +21,13 @@ use Illuminate\Validation\Validator;
 final class PayArrangementFields
 {
     /** What the type says. */
-    public const string TYPE_WORDS = 'How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.';
+    public const string TYPE_WORDS = 'How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.';
 
     /** What the amount says. */
-    public const string AMOUNT_WORDS = 'The amount, for flat, hourly and perAttendee alone: for the class or each meeting, for each hour, or for each person who showed up.';
+    public const string AMOUNT_WORDS = 'The amount, for flat, hourly and perAttendee alone: for the class, for each hour, or for each person who showed up.';
 
     /** What the amount's currency says. */
     public const string CURRENCY_WORDS = 'An ISO 4217 currency code: the organization\'s own, or the call is refused with currencyRefused.';
-
-    /** What `per` says. */
-    public const string PER_WORDS = 'For flat alone: whether the amount is for the class as a whole or for each meeting of it.';
 
     /** What `hours` says. */
     public const string HOURS_WORDS = 'For hourly alone: whether the hours counted are those scheduled or those really taught.';
@@ -45,7 +41,7 @@ final class PayArrangementFields
     /** Which fields each type takes. */
     private const array TAKES = [
         'none' => [],
-        'flat' => ['amount', 'per'],
+        'flat' => ['amount'],
         'hourly' => ['amount', 'hours'],
         'perAttendee' => ['amount'],
         'feePercent' => ['percent', 'materialsFeeCounts'],
@@ -63,7 +59,6 @@ final class PayArrangementFields
             'amount' => ['sometimes', 'array', 'min:1'],
             'amount.amount' => ['required_with:amount', 'integer:strict', 'min:0', 'max:'.Money::LARGEST],
             'amount.currency' => ['required_with:amount', 'string', PlanFields::CURRENCY_PATTERN],
-            'per' => ['sometimes', Rule::enum(FlatPayPer::class)],
             'hours' => ['sometimes', Rule::enum(PaidHours::class)],
             'percent' => ['sometimes', 'integer:strict', 'min:1', 'max:100'],
             'materialsFeeCounts' => ['sometimes', 'boolean:strict'],
@@ -84,7 +79,7 @@ final class PayArrangementFields
                 if (! is_string($type) || ! isset(self::TAKES[$type]) || $validator->errors()->has('type')) {
                     return;
                 }
-                foreach (['amount', 'per', 'hours', 'percent', 'materialsFeeCounts'] as $field) {
+                foreach (['amount', 'hours', 'percent', 'materialsFeeCounts'] as $field) {
                     $takes = in_array($field, self::TAKES[$type], true);
                     $sent = $request->exists($field);
                     if ($takes && ! $sent) {
@@ -105,7 +100,6 @@ final class PayArrangementFields
     public static function terms(ApiRequest $request): PayTerms
     {
         $amount = $request->validated('amount');
-        $per = $request->validated('per');
         $hours = $request->validated('hours');
         $percent = $request->validated('percent');
         $counts = $request->validated('materialsFeeCounts');
@@ -113,7 +107,6 @@ final class PayArrangementFields
         return new PayTerms(
             PayArrangementType::from((string) $request->validated('type')),
             is_array($amount) ? new Money((int) $amount['amount'], (string) $amount['currency']) : null,
-            is_string($per) ? FlatPayPer::from($per) : null,
             is_string($hours) ? PaidHours::from($hours) : null,
             is_int($percent) ? $percent : null,
             is_bool($counts) ? $counts : null,

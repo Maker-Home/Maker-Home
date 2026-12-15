@@ -7,7 +7,7 @@ namespace App\Http\Resources\TimeEntries;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of a class's time entries (docs/design.md INS-2), in the meetings' order and then by name.
+ * A page of a class's time entries (docs/design.md INS-2), by name.
  */
 final readonly class TimeEntryList
 {

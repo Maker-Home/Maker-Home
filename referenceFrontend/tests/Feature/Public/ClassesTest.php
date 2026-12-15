@@ -144,7 +144,7 @@ final class ClassesTest extends PortalTestCase
         ]));
         // A visitor is listed a class for members short, with its course.
         $short = static fn (string $word, int $days): array => [
-            ...array_intersect_key(C::event($word, 'Router sign-off', self::at($days)), array_flip(['id', 'etag', 'title', 'meetings'])),
+            ...array_intersect_key(C::event($word, 'Router sign-off', self::at($days)), array_flip(['id', 'etag', 'title', 'startsAt', 'endsAt', 'startsOn'])),
             'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'whole' => false, 'over' => false, 'course' => ['id' => A::id('cnc'), 'etag' => '"r6644c9a55dd376ee2f01a9c1bcda90c1"', 'name' => 'Router sign-off'],
         ];
         $this->api->respond('GET', '/api/v1/events', 200, A::list([$short('cncClass', 5), $short('cncLater', 12)]));

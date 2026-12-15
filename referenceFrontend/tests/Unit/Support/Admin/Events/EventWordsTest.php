@@ -19,13 +19,12 @@ use Tests\Feature\Admin\Events\EventsScreenTestCase as Answers;
 
 final class EventWordsTest extends TestCase
 {
-    public function test_a_class_names_its_course_and_a_series_its_meetings_and_never_calls_a_series_a_course(): void
+    public function test_a_class_names_its_course(): void
     {
-        $meeting = Answers::calendarEvent()['meetings'][0];
-        $series = CalendarEvent::fromArray(Answers::calendarEvent(['meetings' => [$meeting, [...$meeting, 'id' => 'SecondSecondSecondSe01', 'etag' => '"r5272cac9b3f8b936d819830bb4c1ab85"']]]));
+        $class = CalendarEvent::fromArray(Answers::calendarEvent());
         $general = CalendarEvent::fromArray(Answers::calendarEvent(['type' => 'generalEvent', 'course' => null]));
 
-        $this->assertSame('A class of Sample course, a series of 2 meetings', EventWords::type($series));
+        $this->assertSame('A class of Sample course', EventWords::type($class));
         $this->assertSame('A general event', EventWords::type($general));
     }
 

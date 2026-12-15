@@ -12,7 +12,7 @@ use App\Support\Refusal;
 /**
  * The references of time entries to people, for a merge (docs/design.md MEM-14, INS-2): an entry names its
  * instructor and who last corrected it, and each moves to the person kept. Where the person kept has an
- * entry at the same meeting already, theirs stands and the one of the person merged is removed, as who
+ * entry at the same class already, theirs stands and the one of the person merged is removed, as who
  * teaches a class is.
  */
 final readonly class TimeEntryReferenceHolder implements PersonReferenceHolder
@@ -30,16 +30,16 @@ final readonly class TimeEntryReferenceHolder implements PersonReferenceHolder
 
     /**
      * Move each column that names the person merged, through the audit path, removing an entry of theirs
-     * at a meeting where the person kept has one.
+     * at a class where the person kept has one.
      *
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
     public function moveReferences(PersonMerge $merge): void
     {
-        $kept = array_map(intval(...), EventTimeEntry::query()->where('person_id', $merge->to->id)->pluck('meeting_id')->all());
+        $kept = array_map(intval(...), EventTimeEntry::query()->where('person_id', $merge->to->id)->pluck('event_id')->all());
         foreach (EventTimeEntry::query()->where('person_id', $merge->from->id)->orderBy('id')->get()->all() as $entry) {
-            if (in_array($entry->meeting_id, $kept, true)) {
+            if (in_array($entry->event_id, $kept, true)) {
                 $entry->delete();
 
                 continue;

@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('course_pay_arrangements')]
-#[Fillable(['course_id', 'type', 'amount', 'currency', 'per', 'hours', 'percent', 'materials_fee_counts'])]
+#[Fillable(['course_id', 'type', 'amount', 'currency', 'hours', 'percent', 'materials_fee_counts'])]
 final class CoursePayArrangement extends Model implements AuditedRecord
 {
     use Audited;

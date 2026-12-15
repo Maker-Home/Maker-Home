@@ -8,14 +8,13 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Events\EventRegistration;
 use App\Http\Resources\Events\EventRecurrence;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventsSettings;
-use App\Support\Events\MeetingSpan;
-use App\Support\Events\PlannedMeeting;
+use App\Support\Events\EventTimes;
 use App\Support\Events\RecurrenceRule;
+use App\Support\Events\TimeSpan;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaPlace;
@@ -95,19 +94,19 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $event = $this->events->event('Range evening', [$this->ground->category()], self::elsewhere(), $this->at(3), ['registration' => EventRegistration::None]);
-        $meeting = $this->meetings($event)[0];
-        $move = ['meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addHour()), 'endsAt' => self::iso($meeting->ends_at->addHour())]], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is closed.'];
+        $stored = $this->fresh($event);
+        $move = ['startsAt' => self::iso($stored->starts_at->addHour()), 'endsAt' => self::iso($stored->ends_at->addHour()), 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is closed.'];
 
         foreach (['thisAndFollowing', 'allEvents'] as $range) {
             $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => $range], $as)
                 ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'This event is not part of a run.']);
-            $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', [...$move, 'range' => $range], $as)
+            $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, [...$move, 'range' => $range], $as)
                 ->assertStatus(400)->assertJsonPath('error.fields', ['range' => 'This event is not part of a run.']);
         }
         $this->assertNull($this->fresh($event)->canceled_at);
-        $this->assertTrue($this->meetings($event)[0]->starts_at->equalTo($meeting->starts_at));
+        $this->assertTrue($this->fresh($event)->starts_at->equalTo($stored->starts_at));
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', [...$move, 'range' => 'thisEvent'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, [...$move, 'range' => 'thisEvent'], $as)->assertStatus(200);
     }
 
     public function test_a_move_of_this_and_following_events_moves_each_by_its_own_distance_and_starts_the_rule_again_from_it(): void
@@ -115,22 +114,22 @@ final class EventRangesTest extends EventsTestCase
         [, $as] = $this->admin();
         $run = $this->runOf(3);
         $days = $this->app->make(EventDays::class);
-        $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
+        $before = array_map(fn (Event $event): Event => $this->fresh($event), $run);
         $start = $before[1]->starts_at->toDateTimeImmutable()->modify('+1 day +1 hour');
         $this->hooks->announced = [];
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[1]->public_id.'/meetings', [
-            'meetings' => [['id' => $before[1]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+90 minutes'))]],
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, [
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+90 minutes')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'thisAndFollowing',
         ], $as)->assertStatus(200)->assertJsonPath('move.reason', 'The room is being painted.');
 
-        $after = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
+        $after = array_map(fn (Event $event): Event => $this->fresh($event), $run);
         $this->assertTrue($after[0]->starts_at->equalTo($before[0]->starts_at), 'An event before the one named is left as it is.');
         $this->assertSame([self::iso($start), self::iso($start->modify('+90 minutes'))], [self::iso($after[1]->starts_at), self::iso($after[1]->ends_at)]);
         $seventh = $days->movedByDays($start, 7);
-        $this->assertSame([$before[2]->public_id, self::iso($seventh), self::iso($days->movedByDays($start->modify('+90 minutes'), 7))], [$after[2]->public_id, self::iso($after[2]->starts_at), self::iso($after[2]->ends_at)], 'The next event keeps its meeting row, a week after the one named.');
+        $this->assertSame([$before[2]->public_id, self::iso($seventh), self::iso($days->movedByDays($start->modify('+90 minutes'), 7))], [$after[2]->public_id, self::iso($after[2]->starts_at), self::iso($after[2]->ends_at)], 'The next event moves with it, a week after the one named.');
         $this->assertSame(['The back yard', 'The room is being painted.'], [$this->fresh($run[2])->place_words, $this->fresh($run[2])->move_reason]);
         $this->assertSame([$run[1]->public_id, $run[2]->public_id], $this->announcedFor(HookName::EventChanged));
         $recurrence = RecurrenceRule::fromText((string) $this->fresh($run[0])->recurrence);
@@ -141,28 +140,28 @@ final class EventRangesTest extends EventsTestCase
     public function test_a_move_of_all_events_named_from_an_event_that_has_started_is_refused_and_moves_nothing_sent_twice(): void
     {
         $run = $this->runOf(3);
-        $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
+        $before = array_map(fn (Event $event): Event => $this->fresh($event), $run);
         $kept = $this->fresh($run[0])->recurrence;
         $this->travelTo($before[0]->starts_at->toDateTimeImmutable()->modify('+1 minute'));
         // Signed in again, after the time travelled.
         [, $as] = $this->admin();
         $start = $before[0]->starts_at->toDateTimeImmutable()->modify('+1 day');
-        $path = '/api/v1/events/'.$run[0]->public_id.'/meetings';
+        $path = '/api/v1/events/'.$run[0]->public_id;
         $body = [
-            'meetings' => [['id' => $before[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'allEvents',
         ];
-        $headers = $this->withTagOfWritten('PUT', $path, $body, $as);
+        $headers = $this->withTagOfWritten('PATCH', $path, $body, $as);
         $this->hooks->announced = [];
 
         foreach ([1, 2] as $send) {
-            $this->callOperation('PUT', $path, $body, $headers)->assertStatus(400)
+            $this->callOperation('PATCH', $path, $body, $headers)->assertStatus(400)
                 ->assertJsonPath('error.fields', ['range' => 'You can\'t move other events from this one: it has started or has people checked in. Move it alone, or choose the next event and This and following events.']);
         }
 
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => self::iso($meeting->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run), 'Nothing is moved.');
+        $this->assertSame(array_map(static fn (Event $stored): string => self::iso($stored->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run), 'Nothing is moved.');
         $this->assertSame([], $this->announcedFor(HookName::EventChanged));
         $this->assertSame($kept, $this->fresh($run[0])->recurrence);
     }
@@ -171,19 +170,19 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(3);
-        $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
+        $before = array_map(fn (Event $event): Event => $this->fresh($event), $run);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$run[1]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
         $start = $before[1]->starts_at->toDateTimeImmutable()->modify('+1 day');
         $this->hooks->announced = [];
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[1]->public_id.'/meetings', [
-            'meetings' => [['id' => $before[1]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, [
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'allEvents',
         ], $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
 
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => self::iso($meeting->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run), 'Nothing is moved.');
+        $this->assertSame(array_map(static fn (Event $stored): string => self::iso($stored->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run), 'Nothing is moved.');
         $this->assertSame([], $this->announcedFor(HookName::EventChanged));
     }
 
@@ -253,20 +252,20 @@ final class EventRangesTest extends EventsTestCase
         $ahead = (8 - (int) $days->local($this->at(2))->format('N')) % 7;
         $start = $this->at(2 + $ahead);
         $run = $this->runBy(['frequency' => 'weekly', 'interval' => 2, 'byDay' => ['MO', 'FR'], 'count' => 4], $start);
-        $before = array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run);
+        $before = array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run);
         $kept = $this->fresh($run[0])->recurrence;
-        $meeting = $this->meetings($run[0])[0];
-        $moved = $days->movedByDays($meeting->starts_at, 3);
+        $stored = $this->fresh($run[0]);
+        $moved = $days->movedByDays($stored->starts_at, 3);
 
         // Every other week on Thursday and Monday cannot say a Thursday and the Monday after it.
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
-            'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($moved), 'endsAt' => self::iso($moved->modify('+2 hours'))]],
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, [
+            'startsAt' => self::iso($moved), 'endsAt' => self::iso($moved->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'allEvents',
-        ], $as)->assertStatus(400)->assertJsonPath('error.fields', ['meetings' => 'You can\'t move these events together to that day: their repeat can\'t be kept on it. Choose another day, or move this event alone.']);
+        ], $as)->assertStatus(400)->assertJsonPath('error.fields', ['startsAt' => 'You can\'t move these events together to that day: their repeat can\'t be kept on it. Choose another day, or move this event alone.']);
 
-        $this->assertSame($before, array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run), 'Nothing is moved.');
+        $this->assertSame($before, array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run), 'Nothing is moved.');
         $this->assertSame($kept, $this->fresh($run[0])->recurrence);
     }
 
@@ -340,25 +339,22 @@ final class EventRangesTest extends EventsTestCase
         $area = $this->ground->area('Range room');
         $place = EventFixture::areaById($area->id);
         $run = $this->runOf(5, $place);
-        $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
+        $before = array_map(fn (Event $event): Event => $this->fresh($event), $run);
         $other = $this->events->event('Range neighbor', [$this->ground->category()], $place, $before[3]->starts_at->toDateTimeImmutable()->modify('+1 day'), ['registration' => EventRegistration::None]);
-        $move = fn (\DateTimeImmutable $start, string $range = 'allEvents', array $more = []): array => [
-            'meetings' => [['id' => $before[0]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]]], ...$more],
+        $move = fn (\DateTimeImmutable $start, string $range = 'allEvents'): array => [
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')), 'areas' => [['areaId' => $area->id]],
             'place' => ['type' => 'area'],
             'reason' => 'The room is being painted.',
             'range' => $range,
         ];
         $first = $before[0]->starts_at->toDateTimeImmutable();
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move($first->modify('+1 day')), $as)
-            ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.meetings', fn (string $words): bool => str_contains($words, 'Range neighbor'));
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move($first, more: [['startsAt' => self::iso($first->modify('+7 days')), 'endsAt' => self::iso($first->modify('+7 days +1 hour')), 'areas' => [['areaId' => $area->id]]]]), $as)
-            ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.meetings', fn (string $words): bool => str_contains($words, 'Range night'));
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => self::iso($meeting->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run), 'Nothing is moved.');
-        $this->assertSame([1, 1, 1, 1, 1], array_map(fn (Event $event): int => count($this->meetings($event)), $run));
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, $move($first->modify('+1 day')), $as)
+            ->assertStatus(409)->assertJsonPath('error.code', 'areaClash')->assertJsonPath('error.fields.areas', fn (string $words): bool => str_contains($words, 'Range neighbor'));
+        $this->assertSame(array_map(static fn (Event $stored): string => self::iso($stored->starts_at), $before), array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run), 'Nothing is moved.');
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', $move($first->modify('+1 hour')), $as)->assertStatus(200);
-        $this->assertSame(array_map(static fn (EventMeeting $meeting): string => self::iso($meeting->starts_at->addHour()), $before), array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run));
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, $move($first->modify('+1 hour')), $as)->assertStatus(200);
+        $this->assertSame(array_map(static fn (Event $stored): string => self::iso($stored->starts_at->addHour()), $before), array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run));
         $this->assertNull($this->fresh($other)->canceled_at);
     }
 
@@ -366,22 +362,22 @@ final class EventRangesTest extends EventsTestCase
     {
         [, $as] = $this->admin();
         $run = $this->runOf(3);
-        $path = '/api/v1/events/'.$run[2]->public_id.'/meetings';
+        $path = '/api/v1/events/'.$run[2]->public_id;
         $read = $this->callOperation('GET', '/api/v1/events/'.$run[2]->public_id, headers: $as)->assertStatus(200)->assertJsonPath('ranges.allEvents', ['events' => 3, 'people' => 0]);
-        $before = array_map(fn (Event $event): EventMeeting => $this->meetings($event)[0], $run);
+        $before = array_map(fn (Event $event): Event => $this->fresh($event), $run);
         $start = $before[2]->starts_at->toDateTimeImmutable()->modify('+1 hour');
         $this->travelTo($before[0]->starts_at->toDateTimeImmutable()->modify('+1 minute'));
         // Signed in again, after the time travelled.
         [, $as] = $this->admin();
 
-        $this->callOperation('PUT', $path, [
-            'meetings' => [['id' => $before[2]->public_id, 'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours'))]],
+        $this->callOperation('PATCH', $path, [
+            'startsAt' => self::iso($start), 'endsAt' => self::iso($start->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => 'allEvents',
         ], [...$as, 'If-Match' => (string) $read->json('etag')])->assertStatus(200);
 
-        $this->assertSame([self::iso($before[0]->starts_at), self::iso($before[1]->starts_at->addHour()), self::iso($start)], array_map(fn (Event $event): string => self::iso($this->meetings($event)[0]->starts_at), $run), 'The event started since the read is left; the rest are moved.');
+        $this->assertSame([self::iso($before[0]->starts_at), self::iso($before[1]->starts_at->addHour()), self::iso($start)], array_map(fn (Event $event): string => self::iso($this->fresh($event)->starts_at), $run), 'The event started since the read is left; the rest are moved.');
     }
 
     public function test_ranges_says_how_many_events_each_choice_changes_to_a_reader_of_every_event_alone(): void
@@ -408,9 +404,9 @@ final class EventRangesTest extends EventsTestCase
         // A first act reads what later ones keep, so it is left out of the comparison.
         foreach ([2, 3, 4, 6] as $count) {
             $run = $this->runOf($count);
-            $meeting = $this->meetings($run[0])[0];
-            $moved = $this->statements(fn (): mixed => $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[0]->public_id.'/meetings', [
-                'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($meeting->starts_at->addHour()), 'endsAt' => self::iso($meeting->ends_at->addHour())]],
+            $stored = $this->fresh($run[0]);
+            $moved = $this->statements(fn (): mixed => $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, [
+                'startsAt' => self::iso($stored->starts_at->addHour()), 'endsAt' => self::iso($stored->ends_at->addHour()),
                 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
                 'reason' => 'The room is being painted.',
                 'range' => 'allEvents',
@@ -439,7 +435,7 @@ final class EventRangesTest extends EventsTestCase
             $start = $this->at(2);
             for ($index = 1; $index <= 400; $index++) {
                 $begins = $start->modify('+'.(15 * $index).' minutes');
-                $book->make($details, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+10 minutes')))], $first->id, false, $access);
+                $book->make($details, $place, new EventTimes(new TimeSpan($begins, $begins->modify('+10 minutes'))), $first->id, false, $access);
             }
         });
 
@@ -463,7 +459,7 @@ final class EventRangesTest extends EventsTestCase
             $place = EventRepository::storedPlace($first);
             foreach ([400, 401, 402] as $day) {
                 $begins = $this->at(2 + $day);
-                $later[] = $book->make($details, $place, [new PlannedMeeting(new MeetingSpan($begins, $begins->modify('+2 hours')))], $first->id, true, $access);
+                $later[] = $book->make($details, $place, new EventTimes(new TimeSpan($begins, $begins->modify('+2 hours'))), $first->id, true, $access);
             }
         });
         $this->travelTo($this->at(398));
@@ -494,7 +490,7 @@ final class EventRangesTest extends EventsTestCase
     }
 
     /**
-     * Move an event's one meeting, with a range of its run, by whole days on the organization's calendar and
+     * Move an event, with a range of its run, by whole days on the organization's calendar and
      * some hours, as an admin does, answered 200.
      *
      * @param  Event  $event  The event named.
@@ -505,10 +501,10 @@ final class EventRangesTest extends EventsTestCase
     private function moveFrom(Event $event, string $range, int $days, int $hours = 0): void
     {
         [, $as] = $this->admin();
-        $meeting = $this->meetings($event)[0];
-        $moved = $this->app->make(EventDays::class)->movedByDays($meeting->starts_at, $days)->modify("+{$hours} hours");
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/meetings', [
-            'meetings' => [['id' => $meeting->public_id, 'startsAt' => self::iso($moved), 'endsAt' => self::iso($moved->modify('+2 hours'))]],
+        $stored = $this->fresh($event);
+        $moved = $this->app->make(EventDays::class)->movedByDays($stored->starts_at, $days)->modify("+{$hours} hours");
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, [
+            'startsAt' => self::iso($moved), 'endsAt' => self::iso($moved->modify('+2 hours')),
             'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
             'reason' => 'The room is being painted.',
             'range' => $range,
@@ -516,7 +512,7 @@ final class EventRangesTest extends EventsTestCase
     }
 
     /**
-     * The day each event's first meeting falls on where the organization is.
+     * The day each event starts on where the organization is.
      *
      * @param  list<Event>  $events  The events.
      * @return list<string> Each `Y-m-d`.
@@ -578,28 +574,17 @@ final class EventRangesTest extends EventsTestCase
     }
 
     /**
-     * An event's meetings as they are stored, the first first.
-     *
-     * @param  Event  $event  The event.
-     * @return list<EventMeeting>
-     */
-    private function meetings(Event $event): array
-    {
-        return array_values($this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->get()->all());
-    }
-
-    /**
-     * When an event's first meeting starts.
+     * When an event starts.
      *
      * @param  Event  $event  The event.
      */
     private function firstStart(Event $event): \DateTimeImmutable
     {
-        return $this->meetings($event)[0]->starts_at->toDateTimeImmutable();
+        return $this->fresh($event)->starts_at->toDateTimeImmutable();
     }
 
     /**
-     * The day before an event's first meeting, where the organization is.
+     * The day before an event starts, where the organization is.
      *
      * @param  Event  $event  The event.
      * @return string The day, `Y-m-d`.

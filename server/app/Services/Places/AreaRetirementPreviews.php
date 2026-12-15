@@ -70,12 +70,11 @@ final readonly class AreaRetirementPreviews
         foreach ($this->events->rulesOfEach(array_values(array_filter([...$moves->comingEvents, ...$moves->eventAccess], $readable))) as $key => $rules) {
             $titles[$key] = $rules->title;
         }
-        $starts = $this->contents->nextMeetingStarts(array_values(array_filter($moves->comingEvents, $readable)));
         $coming = [];
         foreach (array_filter($moves->comingEvents, $readable) as $event) {
-            $coming[] = new ComingEventItem($event->publicId(), $titles[$event->id] ?? '', ($starts[$event->id] ?? throw new \LogicException('A coming event has a meeting not yet ended.'))->toDateTimeImmutable());
+            $coming[] = new ComingEventItem($event->publicId(), $titles[$event->id] ?? '', $event->starts_at->toDateTimeImmutable());
         }
-        usort($coming, static fn (ComingEventItem $one, ComingEventItem $other): int => [$one->nextMeetingStart, $one->id->value] <=> [$other->nextMeetingStart, $other->id->value]);
+        usort($coming, static fn (ComingEventItem $one, ComingEventItem $other): int => [$one->startsAt, $one->id->value] <=> [$other->startsAt, $other->id->value]);
         $eventAccess = array_map(static fn (Event $event): RetirementItem => new RetirementItem($event->publicId(), $titles[$event->id] ?? ''), array_values(array_filter($moves->eventAccess, $readable)));
         $eventUnlocks = array_map(static fn (Event $event): RetirementItem => new RetirementItem($event->publicId(), $titles[$event->id] ?? ''), array_values(array_filter($moves->eventUnlocks, $readable)));
         $published = array_values(array_filter($moves->comingEvents, static fn (Event $event): bool => $event->published_at !== null));

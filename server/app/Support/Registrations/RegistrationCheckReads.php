@@ -6,7 +6,6 @@ namespace App\Support\Registrations;
 
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
@@ -24,9 +23,6 @@ use App\Support\People\AgeOnRecord;
  */
 final class RegistrationCheckReads
 {
-    /** @var ?array<int, list<EventMeeting>> Each event's meetings, by its row key, the first first. */
-    public ?array $meetings = null;
-
     /** @var ?array<int, EventRuleSet> What each event is and who can come, by its row key. */
     public ?array $rules = null;
 

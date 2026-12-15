@@ -70,10 +70,9 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
         $this->freezeTime();
         $class = $this->aClass();
         $registration = $this->registered($class);
-        $meeting = $this->meetings($class)[0];
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($class->starts_at);
         $as = $this->admin();
-        $this->checkIn($class, $registration, $meeting, $as)->assertStatus(201);
+        $this->checkIn($class, $registration, $as)->assertStatus(201);
         $read = $this->readTag($registration, $as);
         $row = $this->rosterTag($class, $registration, $as);
         $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/completion';

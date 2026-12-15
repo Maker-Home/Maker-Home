@@ -13,8 +13,7 @@ final readonly class MessageWindow
     /**
      * @param  bool  $open  Whether they may write now: the registration is confirmed, its class names an
      *                      instructor, and its time for messages has not passed.
-     * @param  ?\DateTimeImmutable  $until  When the class's time for messages ends; null for a general event and a
-     *                                      class with no meeting yet.
+     * @param  ?\DateTimeImmutable  $until  When the class's time for messages ends; null for a general event.
      */
     public function __construct(
         public bool $open,

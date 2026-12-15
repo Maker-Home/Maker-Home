@@ -53,7 +53,7 @@ final readonly class Waitlists
      * @param  RegistrationChecks  $checks  The checks of joining, as registering asks them.
      * @param  WaitlistReader  $reader  Where each place stands.
      * @param  SeatsTaken  $seats  The seats taken but the waitlist's.
-     * @param  EventRepository  $events  An event's meetings.
+     * @param  EventRepository  $events  An event's rules.
      * @param  EventTermsReader  $terms  When registration closes.
      * @param  Purchases  $purchases  The keyed digest of a caller's address.
      * @param  HookAnnouncer  $hooks  Announces a seat offered.
@@ -310,10 +310,7 @@ final readonly class Waitlists
         if ($limit === null || $this->modes->of($event) === WaitlistMode::Everyone || $this->checks->openRefusal($event) !== null) {
             return 0;
         }
-        $closesAt = $this->terms->termsOf($event, $this->events->meetingsOf([$event])[$event->id] ?? [])->closesAt;
-        if ($closesAt === null) {
-            return 0;
-        }
+        $closesAt = $this->terms->termsOf($event)->closesAt;
         $now = $this->days->now();
         $free = $this->freeForOffers($event, $level, $limit);
         $together = $closesAt->getTimestamp() - $now->getTimestamp() <= $this->settings->integer(RegistrationSettings::WAITLIST_TOGETHER_SECONDS);

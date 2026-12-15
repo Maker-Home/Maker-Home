@@ -207,7 +207,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
             categoryIds: [$this->category->id],
             audience: $audience,
             seats: 10,
-        ), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        ), null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

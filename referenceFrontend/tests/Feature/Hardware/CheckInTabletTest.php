@@ -32,7 +32,7 @@ use Tests\TestCase;
  * is tested in full: pointed, with nothing a touch could follow but the way to sign an agreement and
  * nothing of a person; the read again that leaves the class, and the one that leads it to its class; the search from the third
  * letter, none under it, the line for no match, each match a button with the name alone; a check-in by
- * scan and by name at the meeting of today, never with allowEarly, and its answer for its seconds; too
+ * scan and by name, never with allowEarly, and its answer for its seconds; too
  * early; refusals in the server's words; Sign {title}, which makes a code request and opens the
  * tablet's signing page with the secret kept for it alone; and the code and the name typed kept in no
  * page, session, log line or address.
@@ -176,7 +176,7 @@ final class CheckInTabletTest extends TestCase
         $this->assertStringContainsString(TabletWords::NO_MATCH, $matches);
     }
 
-    public function test_a_check_in_by_scan_is_made_at_the_meeting_its_own_read_names_with_the_code_and_a_key_made_for_it_and_never_allow_early(): void
+    public function test_a_check_in_by_scan_is_made_with_the_code_and_a_key_made_for_it_and_never_allow_early(): void
     {
         $this->scriptClass();
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
@@ -184,7 +184,7 @@ final class CheckInTabletTest extends TestCase
         $this->post(self::screen().'/scan', ['credential' => self::CODE, 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::screen());
 
         $call = $this->api->callsTo('POST', self::path('checkIns'))[0];
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m1'), 'credential' => self::CODE], $call['body'], 'The meeting its own read names, the code, and no allowEarly.');
+        $this->assertSame(['credential' => self::CODE], $call['body'], 'The code, and no allowEarly.');
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $call['headers']['Idempotency-Key'] ?? '');
         $this->assertNotSame(str_repeat('a', 32), $call['headers']['Idempotency-Key']);
     }
@@ -197,7 +197,7 @@ final class CheckInTabletTest extends TestCase
         $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::screen());
 
         $call = $this->api->callsTo('POST', self::path('checkIns'))[0];
-        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('amy')], $call['body']);
+        $this->assertSame(['eventRegistrationId' => A::id('amy')], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -253,7 +253,7 @@ final class CheckInTabletTest extends TestCase
         }
     }
 
-    public function test_a_private_class_checks_in_at_the_meeting_its_own_read_names_and_the_class_is_never_read(): void
+    public function test_a_private_class_checks_in_at_the_class_its_own_read_names_and_the_class_is_never_read(): void
     {
         $this->scriptClass();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 404, A::refusal('notFound', 'There is no such event.'));
@@ -263,8 +263,8 @@ final class CheckInTabletTest extends TestCase
         $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletClass::ANSWER);
 
         $this->assertStringContainsString(TabletWords::checkedIn('Amy Arrived'), $answer);
-        $this->assertSame(A::id(self::CLASS_WORD.'m1'), $this->api->callsTo('POST', self::path('checkIns'))[0]['body']['meetingId'] ?? null);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD)), 'The class is not read: its own read names the meeting.');
+        $this->assertSame(A::id('amy'), $this->api->callsTo('POST', self::path('checkIns'))[0]['body']['eventRegistrationId'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD)), 'The class is not read: its own read names it.');
     }
 
     public function test_a_search_draws_no_answer_so_a_key_typed_clears_the_line_of_the_last_press_and_the_line_that_offers_sign_stays_fifteen_seconds(): void
@@ -430,23 +430,18 @@ final class CheckInTabletTest extends TestCase
     }
 
     /**
-     * The class the tablet is pointed at, as its own read of itself answers it: with its meetings and the
-     * meeting check-in is at now, this evening's, which opens an hour before it starts.
+     * The class the tablet is pointed at, as its own read of itself answers it: this evening, with check-in
+     * opening an hour before it starts.
      *
      * @return array<string, mixed>
      */
     public static function pointedAt(): array
     {
         $now = CarbonImmutable::now('UTC');
-        $meetings = [];
-        foreach ([-1, 0, 1] as $at => $days) {
-            $starts = $now->modify(($days >= 0 ? '+' : '').$days.' day')->setTime(18, 0);
-            $meetings[] = ['id' => A::id(self::CLASS_WORD.'m'.$at), 'etag' => '"rd527d2cb05a0ff02ab5d138cf2610ddf"', 'startsAt' => $starts->format(C::MOMENT), 'endsAt' => $starts->modify('+2 hours')->format(C::MOMENT), 'day' => $starts->format('Y-m-d')];
-        }
         $tonight = $now->setTime(18, 0);
 
-        return ['eventId' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'meetings' => $meetings, 'checkIn' => [
-            'meetingId' => A::id(self::CLASS_WORD.'m1'), 'opensAt' => $tonight->modify('-1 hour')->format(C::MOMENT), 'closesAt' => $tonight->modify('+2 hours 15 minutes')->format(C::MOMENT),
+        return ['eventId' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'startsAt' => $tonight->format(C::MOMENT), 'endsAt' => $tonight->modify('+2 hours')->format(C::MOMENT), 'checkIn' => [
+            'opensAt' => $tonight->modify('-1 hour')->format(C::MOMENT), 'closesAt' => $tonight->modify('+2 hours 15 minutes')->format(C::MOMENT),
         ]];
     }
 
@@ -475,7 +470,7 @@ final class CheckInTabletTest extends TestCase
 
         return [
             'id' => A::id('amyC'),
-            'etag' => '"r4f1499437d8274020a8e2188101edcdf"', 'meetingId' => A::id(self::CLASS_WORD.'m1'), 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"r09e8250c63c37a9ca7bab28ef97c651d"', 'name' => 'Amy Arrived'],
+            'etag' => '"r4f1499437d8274020a8e2188101edcdf"', 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"r09e8250c63c37a9ca7bab28ef97c651d"', 'name' => 'Amy Arrived'],
             'guestCount' => 2, 'guestsPresent' => 2, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
         ];
     }

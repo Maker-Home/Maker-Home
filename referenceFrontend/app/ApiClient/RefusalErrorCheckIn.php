@@ -16,7 +16,6 @@ final readonly class RefusalErrorCheckIn
      *
      * @param  string  $id  The check-in's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $meetingId  The meeting.
      * @param  string  $eventRegistrationId  The registration.
      * @param  PersonReference  $person  Who is registered.
      * @param  int  $guestCount  How many guests they bring.
@@ -25,13 +24,12 @@ final readonly class RefusalErrorCheckIn
      * @param  \DateTimeImmutable|null  $checkedInAt  When they were checked in; null while it waits to sign.
      * @param  list<RefusalErrorCheckInToSign>  $toSign  Each document the class asks to be signed that they are not current in now, with who still signs it, in order: where the class asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each its course asks; empty where nothing is left. A check-in waits until it is empty.
      * @param  bool  $late  Whether they came late.
-     * @param  bool  $leftEarly  Whether they left before the meeting ended.
+     * @param  bool  $leftEarly  Whether they left before the event ended.
      * @param  AccessCredentialType|string|null  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public string $meetingId,
         public string $eventRegistrationId,
         public PersonReference $person,
         public int $guestCount,
@@ -56,7 +54,6 @@ final readonly class RefusalErrorCheckIn
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            meetingId: Decode::asString(Decode::field($data, 'meetingId')),
             eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
@@ -80,7 +77,6 @@ final readonly class RefusalErrorCheckIn
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['meetingId'] = $this->meetingId;
         $fields['eventRegistrationId'] = $this->eventRegistrationId;
         $fields['person'] = $this->person->toArray();
         $fields['guestCount'] = $this->guestCount;

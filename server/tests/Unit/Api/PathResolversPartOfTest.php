@@ -43,7 +43,7 @@ final class PathResolversPartOfTest extends TestCase
         'hardwareReleaseId' => null, 'hardwareType' => null, 'heldPaymentId' => null, 'householdId' => null, 'importRunId' => null,
         'incomingWebhookId' => null, 'instructorApplicationId' => null, 'personEarningId' => null, 'personPaymentId' => null, 'integrationKeyId' => null,
         'invoiceId' => null, 'itemId' => null, 'itemUnitId' => null, 'itemWaitlistEntryId' => null, 'jobQueueItemId' => null,
-        'legacySubscriptionId' => null, 'lineType' => null, 'mailingListId' => null, 'meetingId' => null, 'membershipId' => null,
+        'legacySubscriptionId' => null, 'lineType' => null, 'mailingListId' => null, 'membershipId' => null,
         'membershipInvitationId' => null, 'messageId' => null, 'noShowAppealId' => null, 'notificationKey' => null, 'organizationLogoId' => null, 'paymentId' => null, 'presencePhotoId' => null,
         'permissionKey' => null, 'personId' => null, 'planId' => null, 'pluginId' => null, 'postingId' => null, 'profileFieldKey' => null,
         'publisherId' => null, 'purchaseId' => null, 'taskListKey' => null, 'reauthenticationId' => null, 'recoveryCaseId' => null, 'reimbursementRequestId' => null,

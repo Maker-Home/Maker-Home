@@ -13,7 +13,6 @@ use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Person;
@@ -25,12 +24,12 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Services\Registrations\RegistrationFullRefundColumn;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\ActedBy;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventTermsSettings;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
@@ -191,7 +190,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $before = $this->registeredMember($class);
         $this->move($class, CarbonImmutable::instance($this->at(11)));
         $after = $this->registeredMember($class);
-        $hook = new HookAnnouncement($this->unknownId(), HookName::EventChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], ['meetings', 'place'], [], null, null, null);
+        $hook = new HookAnnouncement($this->unknownId(), HookName::EventChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], ['startsAt', 'endsAt'], [], null, null, null);
 
         $this->app->make(TellRegistrationsOfMovedEvent::class)->handle($hook);
 
@@ -268,25 +267,20 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $event = $this->stored(Event::class)->whereKey($class->id)->sole();
         $movedAt = $event->moved_at?->toDateTimeImmutable();
         $this->assertNotNull($movedAt);
-        $meetings = $this->app->make(EventRepository::class)->meetingsOf([$event])[$event->id];
-        $start = $meetings[0]->starts_at->toDateTimeImmutable();
+        $start = $event->starts_at->toDateTimeImmutable();
         $reader = $this->app->make(EventTermsReader::class);
 
-        $this->assertEquals($start, $reader->termsOf($event, $meetings, $movedAt->modify('-1 microsecond'))->fullRefundUntil, 'A microsecond before the move.');
-        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings, $movedAt)->fullRefundUntil, 'At the moment of the move.');
-        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings, $movedAt->modify('+1 microsecond'))->fullRefundUntil, 'After the move.');
-        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $meetings)->fullRefundUntil, 'The event\'s own terms.');
+        $this->assertEquals($start, $reader->termsOf($event, $movedAt->modify('-1 microsecond'))->fullRefundUntil, 'A microsecond before the move.');
+        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $movedAt)->fullRefundUntil, 'At the moment of the move.');
+        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event, $movedAt->modify('+1 microsecond'))->fullRefundUntil, 'After the move.');
+        $this->assertEquals($start->modify('-24 hours'), $reader->termsOf($event)->fullRefundUntil, 'The event\'s own terms.');
     }
 
-    public function test_registration_closes_the_events_hours_before_its_first_meeting_and_a_move_moves_the_close_with_it(): void
+    public function test_registration_closes_the_events_hours_before_it_starts_and_a_move_moves_the_close_with_it(): void
     {
         $class = $this->movableClass(10);
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($class, new EventInput(['registrationClosesHoursBefore'], registrationClosesHoursBefore: 5)));
-        $closesAt = function () use ($class): ?\DateTimeImmutable {
-            $event = $this->stored(Event::class)->whereKey($class->id)->sole();
-
-            return $this->app->make(EventTermsReader::class)->termsOf($event, $this->app->make(EventRepository::class)->meetingsOf([$event])[$event->id])->closesAt;
-        };
+        $closesAt = fn (): \DateTimeImmutable => $this->app->make(EventTermsReader::class)->termsOf($this->stored(Event::class)->whereKey($class->id)->sole())->closesAt;
         $this->assertEquals(CarbonImmutable::instance($this->at(10))->subHours(5)->toDateTimeImmutable(), $closesAt());
 
         $this->move($class, CarbonImmutable::instance($this->at(12)));
@@ -627,7 +621,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     }
 
     /**
-     * Move a class's one meeting to another start, as an admin does, a minute after the last thing the test did.
+     * Move a class to another start, as an admin does, a minute after the last thing the test did.
      *
      * @param  Event  $class  The class.
      * @param  CarbonImmutable  $start  Its new start.
@@ -636,9 +630,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
     {
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $stored = $this->stored(Event::class)->whereKey($class->id)->sole();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->sole();
-        $moved = $this->app->make(EventRepository::class)->schedule($stored, new EventSchedule(
-            [new MeetingInput($meeting->public_id, $start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new MeetingAreaInput($this->ground->area()->id)])],
+        $moved = $this->app->make(EventRepository::class)->schedule($stored, EventSchedule::whole(new EventTimesInput($start->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable(), [new BookedAreaInput($this->ground->area()->id)]),
             new EventPlaceInput(EventPlaceType::Area),
             'The room is being painted',
         ));

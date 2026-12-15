@@ -70,15 +70,14 @@ final readonly class TeachingWalkIns
     ) {}
 
     /**
-     * Make a code for the event, keep it, and go back to the card at the meeting.
+     * Make a code for the event, keep it, and go back to the card.
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the card shows.
      */
-    public function make(Request $request, string $eventId, string $meetingId): RedirectResponse
+    public function make(Request $request, string $eventId): RedirectResponse
     {
-        $card = $this->card($eventId, $meetingId);
+        $card = $this->card($eventId);
         $code = $this->api->createEventWalkInCode($eventId, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($code instanceof Refusal) {
             return $this->outcome->refused($request, $code, 'createEventWalkInCode', self::FORM, $card);
@@ -99,16 +98,15 @@ final readonly class TeachingWalkIns
     }
 
     /**
-     * Close the panel: forget the code kept for the event, and go back to the card at the meeting.
+     * Close the panel: forget the code kept for the event, and go back to the card.
      *
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the card shows.
      */
-    public function close(string $eventId, string $meetingId): RedirectResponse
+    public function close(string $eventId): RedirectResponse
     {
         $this->forget($eventId);
 
-        return new RedirectResponse($this->card($eventId, $meetingId), 303);
+        return new RedirectResponse($this->card($eventId), 303);
     }
 
     /**
@@ -119,10 +117,9 @@ final readonly class TeachingWalkIns
      *
      * @param  Request  $request  The request, for the key Add a walk-in carries.
      * @param  CalendarEvent  $event  The class.
-     * @param  string  $meetingId  The meeting the card shows.
      * @return array{make: ?array{action: string, key: string}, close: string, panel: ?array{state: CodePanelState, names: list<string>, address: ?string}, paying: int}
      */
-    public function of(Request $request, CalendarEvent $event, string $meetingId): array
+    public function of(Request $request, CalendarEvent $event): array
     {
         $codes = $this->codes($event->id);
         $mayMake = $this->mayMake($event);
@@ -131,10 +128,10 @@ final readonly class TeachingWalkIns
 
         return [
             'make' => $mayMake ? [
-                'action' => $this->urls->route('portal.teaching.walkInCodes', ['eventId' => $event->id, 'meetingId' => $meetingId]),
+                'action' => $this->urls->route('portal.teaching.walkInCodes', ['eventId' => $event->id]),
                 'key' => $this->keys->forForm($request, self::FORM),
             ] : null,
-            'close' => $this->urls->route('portal.teaching.walkInCode.close', ['eventId' => $event->id, 'meetingId' => $meetingId]),
+            'close' => $this->urls->route('portal.teaching.walkInCode.close', ['eventId' => $event->id]),
             'panel' => $panel,
             'paying' => $paying,
         ];
@@ -388,13 +385,12 @@ final readonly class TeachingWalkIns
     }
 
     /**
-     * The card at a meeting.
+     * The card.
      *
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting.
      */
-    private function card(string $eventId, string $meetingId): string
+    private function card(string $eventId): string
     {
-        return $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
     }
 }

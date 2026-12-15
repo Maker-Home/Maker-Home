@@ -15,7 +15,7 @@ use Tests\Support\PricingLevelAnswers;
  * The calendar on the three pages that draw it, the visitor's home, the member's home and `/events`, fed
  * by listEvents and listEventCategories as scripted here on a mix shaped like what the organization runs:
  * an open night and a public meetup that a person just comes to, a class with two prices and a materials
- * fee, an online class, a class of four meetings, a night that was canceled and a fair at a place
+ * fee, an online class, a long class, a night that was canceled and a fair at a place
  * elsewhere that a person just comes to; and for a member, the classes for members at the member's price. Every word of a line is
  * from the answer; each chip is passed to the server; nothing is filtered, counted or priced here; and a
  * calendar the server could not give says it cannot be shown, never that nothing is on. The month and
@@ -60,7 +60,7 @@ final class CalendarPagesTest extends PortalTestCase
             C::event('twoPrices', 'Make and take one', self::at(2), ['pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), C::money(1500)), 'seats' => ['limit' => 3, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']]]),
             C::event('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]),
             C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
-            C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),
+            C::event('longClass', 'Long evening class', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]]),
             C::dropIn('canceled', 'Canceled night', self::at(5), ['cancellation' => ['canceledAt' => self::at(-1)->format(C::MOMENT), 'reason' => 'A sample reason.']]),
             C::event('fair', 'Fair elsewhere', self::at(6, 10), [
                 'etag' => '"rf65557562dfa356ca26777567666264c"',
@@ -138,7 +138,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response->assertDontSee('You sign the liability waiver first.');
         $response->assertSeeInOrder(['Online class one', '12:00 pm to 2:00 pm · Online']);
         $response->assertSeeInOrder(['Drop-in', 'Another category', 'Meetup one', 'No sign-up needed']);
-        $response->assertSee('Class · 4 '.self::at(4)->format('l').'s');
+        $response->assertSeeInOrder(['Sample category', 'Another category', 'Long evening class']);
         $response->assertSeeInOrder(['Drop-in', 'Canceled', 'Canceled night']);
         $response->assertSeeInOrder(['Fair elsewhere', 'At a hall across town', 'No sign-up needed']);
         $response->assertSee('mh-seats mh-seats--few', false);
@@ -277,18 +277,6 @@ final class CalendarPagesTest extends PortalTestCase
 
         $response->assertSeeInOrder(['The first page\'s class', 'The second page\'s class']);
         $this->assertSame('nextPage', $this->lastListed()['cursor']);
-    }
-
-    public function test_a_class_of_several_meetings_is_listed_once_and_marked_on_each_of_its_days_in_the_month(): void
-    {
-        $first = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('first day of this month')->setTime(18, 0);
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('series', 'A class of three', $first, [], 3)]));
-
-        $html = self::withoutPopovers((string) $this->get('/?view=month')->assertOk()->getContent());
-
-        $this->assertSame(3, substr_count($html, '>A class of three</a>'), 'The big month draws it on each of its days.');
-        $this->assertStringContainsString('Class · 3 '.$first->format('l').'s', $html, 'The list on a phone draws it once, with its count.');
-        $this->assertSame(1, substr_count($html, 'class="mh-event"'));
     }
 
     public function test_the_month_asks_for_the_busy_times_of_its_span_and_draws_private_event_in_the_days_box_with_no_link(): void

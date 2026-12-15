@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/events/{eventId}/attendance/meetings/{meetingId}/registrations/{eventRegistrationId}/messages`:
+ * `GET /admin/events/{eventId}/attendance/registrations/{eventRegistrationId}/messages`:
  * the messages about a registration, as an admin who manages events reads them (docs/design.md EVT-46,
  * `readEventRegistration` with its include `messages`). Messages on the person's sheet of the admin's roster
  * opens it in the dialog. The thread newest first, each message with whom it went to, on which channel and
@@ -59,17 +59,16 @@ final readonly class ShowAttendanceMessages
      *
      * @param  Request  $request  The request, for the key the form carries.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): Response
     {
         $token = $this->person->token();
         $registration = $this->pool->readEventRegistration($eventRegistrationId, RegistrationInclude::Messages->value)->answer();
         if ($registration instanceof Refusal) {
             return $this->responses->refusedPage($registration, 'readEventRegistration', 'Messages');
         }
-        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
+        $at = ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId];
 
         return new Response($this->views->make('portal.registrations.messages', [
             'layout' => 'layouts.admin',
@@ -83,7 +82,7 @@ final readonly class ShowAttendanceMessages
             'faults' => FormFaults::fromSession($this->session),
             'form' => SendAttendanceMessage::FORM,
             'action' => $this->urls->route('admin.events.attendance.messages.send', $at),
-            'back' => $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]),
+            'back' => $this->urls->route('admin.events.attendance', ['eventId' => $eventId]),
             'idempotencyKey' => $this->keys->forForm($request, SendAttendanceMessage::FORM),
         ])->render());
     }

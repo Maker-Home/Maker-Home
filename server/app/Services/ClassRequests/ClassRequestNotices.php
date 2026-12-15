@@ -16,7 +16,6 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
 use App\Support\Notifications\NotificationEntry;
@@ -57,13 +56,11 @@ final readonly class ClassRequestNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  ClassRequestReader  $reader  The request as it stands when the notice is sent.
-     * @param  EventRepository  $events  The class's meetings.
      * @param  EventDays  $days  The organization's time of a moment.
      */
     public function __construct(
         private Notifier $notifier,
         private ClassRequestReader $reader,
-        private EventRepository $events,
         private EventDays $days,
     ) {}
 
@@ -124,8 +121,7 @@ final readonly class ClassRequestNotices
             if ($event === null) {
                 return false;
             }
-            $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
-            $parameters['when'] = $first === null ? 'a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a');
+            $parameters['when'] = $this->days->local($event->starts_at)->format('l j F \a\t g:i a');
         } else {
             $parameters['reason'] = (string) $request->end_reason;
         }

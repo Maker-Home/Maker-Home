@@ -11,7 +11,7 @@ use App\Enums\Events\RegistrationState;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
-use App\Models\Events\EventMeeting;
+use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -185,7 +185,7 @@ final readonly class HardwareSignatureRequests
             throw new \LogicException('A class pass found names a registration on record.');
         }
         if ($access->state !== RegistrationState::Confirmed || $access->eventCanceled || $access->refunded
-            || $this->events->isOver(array_values(EventMeeting::query()->where('event_id', $registration->event_id)->get()->all()))) {
+            || $this->events->isOver(Event::query()->whereKey($registration->event_id)->firstOrFail())) {
             return null;
         }
         $person = Person::query()->whereKey($registration->person_id)->first();

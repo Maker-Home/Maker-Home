@@ -67,11 +67,7 @@
                     <x-slot:suffix><span class="input-group-text">{{ $pay['currency'] }}</span></x-slot:suffix>
                 </x-field>
             </x-fits>
-            @if ($chosen === 'flat')
-                <x-fits :when="$group.'[type]:flat'" :current="$typeNow">
-                    <x-choices class="mb-3" :name="$group.'[per]'" :id="$form.'-pay-per'" label="Paid for" :value="$entered('per')" :choices="['class' => 'The class', 'meeting' => 'Each meeting']" :error="$faults->fieldFor($form, $group.'.per')" />
-                </x-fits>
-            @elseif ($chosen === 'hourly')
+            @if ($chosen === 'hourly')
                 <x-fits class="mb-3" :when="$group.'[type]:hourly'" :current="$typeNow">
                     <x-choices :name="$group.'[hours]'" :id="$form.'-pay-hours'" label="Hours" :value="$entered('hours')" :choices="['scheduled' => 'Scheduled', 'taught' => 'Taught']" :error="$faults->fieldFor($form, $group.'.hours')" />
                     <x-fits as="p" class="form-hint mb-0" :when="$group.'[hours]:taught'" :current="$hoursNow" data-testid="taughtLine">Instructors press Start class, and submitting attendance ends it.</x-fits>

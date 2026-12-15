@@ -11,11 +11,11 @@ namespace Database\Fixtures\Samples;
  *
  * A row is anchored on its first weekday after the day given, and counted back and forward from there in
  * whole steps: weeks, or for a row on the last such weekday of each month, months. A row of single
- * weeks lists them. Only the events whose first meeting falls from the weeks back to the weeks ahead of
- * the day are planned. Each meeting is at its time of day where the organization is, across a change of
+ * weeks lists them. Only the events that start from the weeks back to the weeks ahead of the day are
+ * planned. Each event is at its time of day where the organization is, across a change of
  * the clocks.
  *
- * Two events that would meet in one area at once, before or after a move, are a clash. The event of the
+ * Two events that would be in one area at once, before or after a move, are a clash. The event of the
  * rarer row is shifted a week, unless its row is one run of repeats; a clash that remains stops the plan,
  * naming both titles.
  */
@@ -126,19 +126,16 @@ final readonly class EventPlan
         }
         [$hour, $minute] = array_map(intval(...), explode(':', (string) $row['start']));
         $minutes = self::int($row, 'minutes');
-        $meetings = [];
-        for ($meeting = 0; $meeting < self::int($row, 'meetings', 1); $meeting++) {
-            $start = $date->modify("+{$meeting} weeks")->setTime($hour, $minute);
-            $meetings[] = [$start, $start->modify("+{$minutes} minutes")];
-        }
+        $start = $date->setTime($hour, $minute);
+        $span = [$start, $start->modify("+{$minutes} minutes")];
         $state = self::stateOf($row, $step);
         $moved = null;
         if ($state !== null && $state[0] === 'moved') {
             $by = (int) $state[2];
-            $moved = array_map(static fn (array $span): array => [$span[0]->modify("+{$by} minutes"), $span[1]->modify("+{$by} minutes")], $meetings);
+            $moved = [$span[0]->modify("+{$by} minutes"), $span[1]->modify("+{$by} minutes")];
         }
 
-        return new PlannedEvent($key, $step, $meetings, $moved);
+        return new PlannedEvent($key, $step, $span, $moved);
     }
 
     /**
@@ -182,10 +179,10 @@ final readonly class EventPlan
             if (! is_string($area)) {
                 continue;
             }
-            // A row's parts, each an area held from so many minutes after a meeting starts until so many (EVT-25).
+            // A row's parts, each an area held from so many minutes after an event starts until so many (EVT-25).
             $parts = is_array($rows[$key]['parts'] ?? null) ? $rows[$key]['parts'] : [[$area, null, null]];
             foreach ($events as $event) {
-                foreach ([...$event->meetings, ...($event->movedMeetings ?? [])] as $span) {
+                foreach ([$event->span, ...($event->movedSpan === null ? [] : [$event->movedSpan])] as $span) {
                     foreach ($parts as [$partArea, $from, $until]) {
                         $held[(string) $partArea][] = $from === null ? [$span[0], $span[1], $event] : [$span[0]->modify('+'.(int) $from.' minutes'), $span[0]->modify('+'.(int) $until.' minutes'), $event];
                     }

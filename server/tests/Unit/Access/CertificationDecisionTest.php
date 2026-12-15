@@ -26,7 +26,7 @@ use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\EventAccess;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
@@ -212,7 +212,7 @@ final class CertificationDecisionTest extends TestCase
     public function test_a_member_lacking_the_certification_is_told_the_registration_waits(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
-        $this->registrations->confirmed = [new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => true], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], [])];
+        $this->registrations->confirmed = [new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => true], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null)];
 
         $result = $this->badge($this->saw);
 
@@ -267,11 +267,11 @@ final class CertificationDecisionTest extends TestCase
     }
 
     /**
-     * A registration whose class names the saw, with one meeting of two hours at the test's moment.
+     * A registration whose class names the saw, two hours long from the test's moment.
      */
     private function registration(): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], []);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => false], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null);
     }
 
     /**

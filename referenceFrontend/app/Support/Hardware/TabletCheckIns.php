@@ -28,10 +28,9 @@ use Psr\Clock\ClockInterface;
  * pressed, and the request to sign for a check-in that waits to sign. Each leaves one answer
  * for the screen ({@see TabletAnswers}) and goes back to the class's screen.
  *
- * A check-in is made at the meeting the tablet's own read of itself names (`pointedAt.checkIn`), read at
- * each press, so the server chooses the meeting on now or next, a private class's as any other, and a
- * tablet left on the screen across two days checks in at the right one. A tablet no longer pointed at the
- * class goes back to its own page. It is never sent with `allowEarly`: nobody stands behind the tablet
+ * A check-in is made while the window the tablet's own read of itself gives (`pointedAt.checkIn`) is
+ * open, read at each press, a private class's as any other. A tablet no longer pointed at the class goes
+ * back to its own page. It is never sent with `allowEarly`: nobody stands behind the tablet
  * to confirm. Taken, the screen says "Checked in. Welcome, {name}."; where something is still to sign,
  * "{name}, sign {title} to finish checking in." with Sign {title}, the first document left. Too early, it says when check-in
  * opens, from the refusal's `opensAt`, with the day where it is not today. A check-in that may have gone through and
@@ -201,7 +200,6 @@ final readonly class TabletCheckIns
             return $this->back($eventId);
         }
         $answer = $api->checkInRegistration($eventId, new CheckInRegistrationRequest(
-            meetingId: $window->meetingId,
             eventRegistrationId: $registrationId ?? Omitted::Field,
             credential: $credential ?? Omitted::Field,
         ), $idempotencyKey === '' ? null : $idempotencyKey);

@@ -9,7 +9,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\Hooks\HookOutbox;
@@ -18,7 +17,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
-use Tests\Support\Events\ConcurrentMeetings;
+use Tests\Support\Events\ConcurrentEventChange;
 use Tests\Support\FakeActorContext;
 use Tests\Support\TestClock;
 
@@ -69,28 +68,27 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
     public function test_a_move_of_a_run_and_a_move_of_one_of_its_events_at_once_each_end_whole(): void
     {
         [$run, $place] = $this->classRun(3);
-        $meetings = array_map(fn (Event $event): EventMeeting => $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole(), $run);
         [, $as] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
         $calls = [];
-        foreach ([[$run[0], $meetings[0], 'allEvents', 1], [$run[2], $meetings[2], 'thisEvent', 2]] as $index => [$event, $meeting, $range, $hours]) {
-            $path = '/api/v1/events/'.$event->public_id.'/meetings';
+        foreach ([[$run[0], 'allEvents', 1], [$run[2], 'thisEvent', 2]] as $index => [$event, $range, $hours]) {
+            $path = '/api/v1/events/'.$event->public_id;
             $body = [
-                'meetings' => [['id' => $meeting->public_id, 'startsAt' => $meeting->starts_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $meeting->ends_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $place->id]]]],
-                'place' => ['type' => 'area'],
+                'startsAt' => $event->starts_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'),
+                'endsAt' => $event->ends_at->addHours($hours)->utc()->format('Y-m-d\TH:i:s\Z'),
+                'areas' => [['areaId' => $place->id]],
                 'reason' => 'The room is being painted.',
                 'range' => $range,
             ];
-            $calls[] = ['path' => $path, 'method' => 'PUT', 'body' => $body, 'headers' => $this->withTagOfWritten('PUT', $path, $body, $as), 'address' => '2001:db8:54:ff::'.dechex($index + 1)];
+            $calls[] = ['path' => $path, 'method' => 'PATCH', 'body' => $body, 'headers' => $this->withTagOfWritten('PATCH', $path, $body, $as), 'address' => '2001:db8:54:ff::'.dechex($index + 1)];
         }
 
         $statuses = $this->atOnce($calls);
 
         $this->assertContains($statuses, [[200, 200], [200, 412]]);
-        $after = array_map(fn (Event $event): array => $this->stored(EventMeeting::class)->where('event_id', $event->id)->get()->all(), $run);
-        $this->assertSame([1, 1, 1], array_map('count', $after), 'Each event keeps one meeting.');
-        $this->assertTrue($after[0][0]->starts_at->equalTo($meetings[0]->starts_at->addHour()));
-        $this->assertTrue($after[1][0]->starts_at->equalTo($meetings[1]->starts_at->addHour()));
-        $this->assertTrue($after[2][0]->starts_at->equalTo($meetings[2]->starts_at->addHour()) || $after[2][0]->starts_at->equalTo($meetings[2]->starts_at->addHours(2)));
+        $after = array_map(fn (Event $event): Event => $this->stored(Event::class)->whereKey($event->id)->sole(), $run);
+        $this->assertTrue($after[0]->starts_at->equalTo($run[0]->starts_at->addHour()));
+        $this->assertTrue($after[1]->starts_at->equalTo($run[1]->starts_at->addHour()));
+        $this->assertTrue($after[2]->starts_at->equalTo($run[2]->starts_at->addHour()) || $after[2]->starts_at->equalTo($run[2]->starts_at->addHours(2)));
     }
 
     /**
@@ -128,7 +126,7 @@ final class EventRangesAtOnceTest extends RegistrationsTestCase
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
         $started = [];
         foreach ($calls as $call) {
-            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentMeetings::command([...$call, 'gate' => $gate]))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentEventChange::command([...$call, 'gate' => $gate]))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }

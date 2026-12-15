@@ -43,7 +43,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         [, $asMember] = $this->signedIn(person: $member['person']);
         $read = fn (Event $event): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $asMember)->assertStatus(200)->json();
         foreach (['freeClass', 'pricedClass', 'fullClass'] as $name) {
-            $this->assertGreaterThan($now, new \DateTimeImmutable((string) $read($made[$name])['meetings'][0]['startsAt']), "The {$name} is after the moved clock.");
+            $this->assertGreaterThan($now, new \DateTimeImmutable((string) $read($made[$name])['startsAt']), "The {$name} is after the moved clock.");
         }
         $free = $read($made['freeClass']);
         $this->assertSame(['member', 0], [$free['priceFor'], $free['pricingLevels'][0]['memberPrice']['amount']]);

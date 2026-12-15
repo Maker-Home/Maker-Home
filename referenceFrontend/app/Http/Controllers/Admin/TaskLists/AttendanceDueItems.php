@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Admin\TaskLists;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRecordType;
@@ -68,11 +67,9 @@ final readonly class AttendanceDueItems
      */
     private static function line(CalendarEvent $event): string
     {
-        $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings);
-        sort($days);
         $names = array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $event->instructors ?? []);
 
-        return $event->title.($days === [] ? '' : ', '.OnItsWayWords::day($days[0])).'. '
+        return $event->title.', '.OnItsWayWords::day($event->startsOn).'. '
             .($names === [] ? 'Nobody teaches it.' : 'Taught by '.implode(', ', $names).'.');
     }
 }

@@ -64,7 +64,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $entries = self::entriesOf($file);
         $this->assertCount(1, $entries);
         $this->assertSame(['UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'SUMMARY', 'STATUS'], array_keys($entries[0]), 'Titles, times and status alone: no place and no link.');
-        $this->assertSame([$registered->public_id.'-1', 'CONFIRMED', CarbonImmutable::instance($this->at(4))->format('Ymd\THis\Z')], [$entries[0]['UID'], $entries[0]['STATUS'], $entries[0]['DTSTART']]);
+        $this->assertSame([$registered->public_id, 'CONFIRMED', CarbonImmutable::instance($this->at(4))->format('Ymd\THis\Z')], [$entries[0]['UID'], $entries[0]['STATUS'], $entries[0]['DTSTART']]);
         $this->assertStringNotContainsString('LOCATION', $file);
         $this->assertStringNotContainsString('URL:', $file);
     }
@@ -81,7 +81,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
 
         $entries = self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent());
 
-        $this->assertSame([$social->public_id.'-1'], array_column($entries, 'UID'));
+        $this->assertSame([$social->public_id], array_column($entries, 'UID'));
         $this->assertSame('Sample members evening', $entries[0]['SUMMARY']);
     }
 
@@ -94,7 +94,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $file = (string) $this->callOperation('GET', $path)->assertStatus(200)->getContent();
 
         $entries = self::entriesOf($file);
-        $this->assertSame([$taught->public_id.'-1'], array_column($entries, 'UID'));
+        $this->assertSame([$taught->public_id], array_column($entries, 'UID'));
         $this->assertSame(['UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'SUMMARY', 'STATUS'], array_keys($entries[0]), 'Titles, times and status alone: nothing says it is taught.');
         $this->assertSame([$this->stored(Course::class)->whereKey($taught->course_id)->value('name'), 'CONFIRMED', CarbonImmutable::instance($this->at(4))->format('Ymd\THis\Z')], [$entries[0]['SUMMARY'], $entries[0]['STATUS'], $entries[0]['DTSTART']]);
     }
@@ -111,7 +111,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
 
         $entries = self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent());
 
-        $this->assertSame([$taught->public_id.'-1'], array_column($entries, 'UID'));
+        $this->assertSame([$taught->public_id], array_column($entries, 'UID'));
     }
 
     public function test_a_class_the_instructor_is_taken_off_is_gone_from_their_feed(): void
@@ -126,7 +126,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->assertSame([], self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent()));
     }
 
-    public function test_a_class_they_both_teach_and_are_registered_for_gives_one_entry_a_meeting(): void
+    public function test_a_class_they_both_teach_and_are_registered_for_gives_one_entry(): void
     {
         $teacher = $this->member();
         $taught = $this->taughtClass($teacher, 4);
@@ -135,7 +135,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
 
         $entries = self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent());
 
-        $this->assertSame([$taught->public_id.'-1'], array_column($entries, 'UID'));
+        $this->assertSame([$taught->public_id], array_column($entries, 'UID'));
     }
 
     public function test_a_draft_class_the_instructor_is_named_on_is_not_in_their_feed(): void

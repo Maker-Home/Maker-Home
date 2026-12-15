@@ -17,7 +17,7 @@ final readonly class CertificationRefresher
 {
     /**
      * @param  Reference  $course  The refresher course.
-     * @param  ?ClassSummary  $nextClass  Its next class, the one whose first meeting starts first; null where none is scheduled.
+     * @param  ?ClassSummary  $nextClass  Its next class, the one that starts first; null where none is scheduled.
      */
     public function __construct(
         #[References('course')] public Reference $course,

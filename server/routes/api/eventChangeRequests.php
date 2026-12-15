@@ -43,7 +43,7 @@ Route::post('/events/{eventId}/changeRequests', [RequestEventChange::class, '__i
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChangeRequestPending, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance, RefusalCode::AreaClash),
+    DeclareRefusals::using(RefusalCode::ChangeRequestPending, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::AttendanceTaken, RefusalCode::AreaClash),
     // A repeat answers the request the first call made, and makes no second one.
     KeepIdempotency::class,
     SetResponseStatus::using(201),
@@ -94,7 +94,7 @@ Route::post('/eventChangeRequests/{eventChangeRequestId}/approve', [ApproveEvent
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::MeetingHasAttendance, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::ChangeRequestDecided, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::UnknownReference, RefusalCode::AttendanceTaken, RefusalCode::Unavailable),
     KeepIdempotency::class,
     RequireIfMatch::of('eventChangeRequestId'),
 ]);

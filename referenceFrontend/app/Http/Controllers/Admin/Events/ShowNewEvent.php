@@ -33,8 +33,8 @@ use Illuminate\Http\Response;
  * head with Back alone, its button (Create, or Book the area) that can be pressed from the start, and
  * neither More nor Discard. Its sections are the event's own, from the same field views: Details (a class of
  * a course or a general event, its title, text and categories as boxes that can each be ticked, whether it
- * is a private use of an area, a note, and beside them its picture), Date and place (its first meeting with
- * how it repeats under it, and its place), Who can attend, Registration and prices with a general event's
+ * is a private use of an area, a note, and beside them its picture), Date and place (its start and end with
+ * how it repeats under them, and its place), Who can attend, Registration and prices with a general event's
  * Store items, Access, Links and posting, and People with who teaches it, a line of pills searched from the
  * roll, or for a class among its course's instructors (EVT-11), following the course chosen in Details. Instructor pay, Which events and the other cards of People are not drawn, since they are of an event
  * that exists. Access starts as a class's course's, or as the event it starts from has it, and is sent only

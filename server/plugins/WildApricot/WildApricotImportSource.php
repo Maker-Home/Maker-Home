@@ -90,7 +90,7 @@ use Psr\Log\NullLogger;
  * a moment given for them is passed over and their lists are read whole. An outline is each event as the list shows it ({@see EventFields::outline()}),
  * which carries neither its details nor its sessions, with no moment it last changed, since the account
  * gives an event none; the list holds past events as well as coming ones (both confirmed against the
- * account). An event in full is read by its id, for its sessions, its description and its registration
+ * account). An event in full is read by its id, for its description and its registration
  * types, and its registrations by the event, with their details, where alone the account gives each one's
  * guests, and without its waiting list, as one list held to its own count, which leaves the waiting list
  * out as the list does (confirmed); each is given as {@see EventFields::full()} says, which takes how many

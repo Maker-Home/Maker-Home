@@ -103,12 +103,12 @@ final class CalendarYoursTest extends RegistrationsTestCase
         };
 
         [$mayCancel, $yours, $until] = $read();
-        $this->assertTrue($mayCancel, 'Before the first meeting starts.');
+        $this->assertTrue($mayCancel, 'Before the event starts.');
         $this->assertSame($yours, $mayCancel, 'The same as the event\'s read says.');
-        $this->assertEquals($startsAt, new \DateTimeImmutable((string) $until), 'Until the first meeting starts.');
+        $this->assertEquals($startsAt, new \DateTimeImmutable((string) $until), 'Until the event starts.');
         $this->travelTo(CarbonImmutable::now()->addHours(31));
         [$mayCancel, $yours] = $read();
-        $this->assertFalse($mayCancel, 'Once the first meeting has started.');
+        $this->assertFalse($mayCancel, 'Once the event has started.');
         $this->assertSame($yours, $mayCancel);
     }
 
@@ -254,7 +254,7 @@ final class CalendarYoursTest extends RegistrationsTestCase
         $course = $this->ground->membersCourse($this->money(0), 4);
         $made = $this->callOperationFromRead('POST', '/api/v1/events', [
             'courseId' => $course->id,
-            'place' => ['type' => 'area'], 'meetings' => [['startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]]]],
+            'place' => ['type' => 'area'], 'startsAt' => CarbonImmutable::instance($this->at(6))->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $this->ground->area()->id]],
             'cancellationFeePercent' => 50, 'registrationClosesHoursBefore' => 5,
         ], [...$admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
         $id = (string) $made->json('id');

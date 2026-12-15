@@ -17,9 +17,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/events/{eventId}/attendance/meetings/{meetingId}/timeEntries/{personId}`: correct when an
- * instructor started and stopped one meeting of a class (docs/design.md INS-2, `correctTimeEntry`), and
- * go back to the class's attendance page at that meeting, which says so once. Each time is read where
+ * `PUT /admin/events/{eventId}/attendance/timeEntries/{personId}`: correct when an
+ * instructor started and stopped a class (docs/design.md INS-2, `correctTimeEntry`), and go back to
+ * the class's attendance page, which says so once. Each time is read where
  * the organization is; one left empty is sent as not recorded. The form sends beside each field the
  * moment it showed, so a time sent back unchanged keeps its seconds and, in the hour the clocks repeat,
  * its moment ({@see OrganizationTime::fromFieldKeeping()}). The correction asks a recent reauthentication:
@@ -53,12 +53,11 @@ final readonly class CorrectTimeEntry
      *
      * @param  Request  $request  The form, with `startedAt`, `stoppedAt` and `reason`.
      * @param  string  $eventId  The class, from the path.
-     * @param  string  $meetingId  The meeting, from the path.
      * @param  string  $personId  The instructor, from the path.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $personId): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $personId): RedirectResponse
     {
-        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'personId' => $personId];
+        $at = ['eventId' => $eventId, 'personId' => $personId];
         $backTo = $this->urls->route('admin.events.attendance.timeEntry', $at);
         $started = $this->typed($request, 'startedAt');
         $stopped = $this->typed($request, 'stoppedAt');
@@ -69,12 +68,12 @@ final readonly class CorrectTimeEntry
         if ($etag === null) {
             return $this->outcome->untagged($request, 'correctTimeEntry', self::FORM, $backTo);
         }
-        $corrected = $this->api->correctTimeEntry($meetingId, $personId, new CorrectTimeEntryRequest($started, $stopped, FormInput::text($request, 'reason')), $etag);
+        $corrected = $this->api->correctTimeEntry($eventId, $personId, new CorrectTimeEntryRequest($started, $stopped, FormInput::text($request, 'reason')), $etag);
         if ($corrected instanceof Refusal) {
-            return $this->outcome->refused($request, $corrected, 'correctTimeEntry', self::FORM, $backTo, ['meetingId' => $meetingId, 'personId' => $personId]);
+            return $this->outcome->refused($request, $corrected, 'correctTimeEntry', self::FORM, $backTo, $at);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'Class time corrected');
+        return $this->outcome->done($request, $this->urls->route('admin.events.attendance', ['eventId' => $eventId]), 'Class time corrected');
     }
 
     /**

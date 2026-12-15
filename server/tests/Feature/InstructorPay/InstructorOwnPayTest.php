@@ -111,12 +111,11 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         [$event, $teaching] = $this->taughtClass(2);
         [$mine, $theirs] = $teaching;
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
-        $meeting = $this->meetings($event)[0];
-        $this->travelTo($meeting->starts_at->addMinutes(10));
-        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
+        $this->travelTo($event->starts_at->addMinutes(10));
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
         $theirStart = now()->toImmutable();
-        $this->travelTo($meeting->starts_at->addMinutes(20));
-        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
+        $this->travelTo($event->starts_at->addMinutes(20));
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
         $myStart = now()->toImmutable();
         $this->travelBack();
         $this->submitLast($event, $mine);
@@ -126,13 +125,11 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $listed = $this->taughtOf($mine, $this->asInstructor($mine), $this->yearOf($event));
         $this->assertCount(1, $listed);
         $this->assertSame([$event->public_id, true], [$listed[0]['event']['id'], $listed[0]['timed']]);
-        $this->assertCount(1, $listed[0]['meetings']);
-        $this->assertSame($meeting->public_id, $listed[0]['meetings'][0]['meetingId']);
-        $this->assertSame($myStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['meetings'][0]['startedAt']))->format(DATE_RFC3339), 'Their own start.');
-        $this->assertNotNull($listed[0]['meetings'][0]['stoppedAt'], 'The submission stopped them.');
-        $this->assertSame($meeting->starts_at->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['meetings'][0]['scheduledStartsAt']))->format(DATE_RFC3339));
+        $this->assertSame($myStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['startedAt']))->format(DATE_RFC3339), 'Their own start.');
+        $this->assertNotNull($listed[0]['stoppedAt'], 'The submission stopped them.');
+        $this->assertSame($event->starts_at->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['scheduledStartsAt']))->format(DATE_RFC3339));
         $theirsListed = $this->taughtOf($theirs, $this->asInstructor($theirs), $this->yearOf($event));
-        $this->assertSame($theirStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $theirsListed[0]['meetings'][0]['startedAt']))->format(DATE_RFC3339), 'The other instructor reads their own start.');
+        $this->assertSame($theirStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $theirsListed[0]['startedAt']))->format(DATE_RFC3339), 'The other instructor reads their own start.');
         $currency = $this->money(0)->currency;
         // Started twenty minutes in, stopped by the submission at thirty: ten minutes at 3600 an hour.
         $this->assertSame([[['amount' => 600, 'currency' => $currency]], [], []], ApiTestCase::withoutTags([$listed[0]['earned'], $listed[0]['approved'], $listed[0]['paid']]));
@@ -155,7 +152,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->assertSame([$unpaid->public_id, $flat->public_id], array_map(static fn (array $item): string => $item['event']['id'], $listed), 'The latest submitted first.');
         $this->assertSame([false, []], [$listed[0]['timed'], $listed[0]['earned']], 'A class with no arrangement is listed, with nothing earned.');
         $this->assertFalse($listed[1]['timed']);
-        $this->assertSame([null, null], [$listed[1]['meetings'][0]['startedAt'], $listed[1]['meetings'][0]['stoppedAt']], 'A class not timed has no times.');
+        $this->assertSame([null, null], [$listed[1]['startedAt'], $listed[1]['stoppedAt']], 'A class not timed has no times.');
         $paid = [['amount' => 5000, 'currency' => $currency]];
         $this->assertSame([$paid, $paid, $paid], [$listed[1]['earned'], $listed[1]['approved'], $listed[1]['paid']]);
         $this->assertSame([], $this->taughtOf($teacher, $this->asInstructor($teacher), $this->yearOf($flat) - 1), 'Another year lists none.');

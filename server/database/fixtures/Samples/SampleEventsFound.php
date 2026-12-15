@@ -23,7 +23,7 @@ final readonly class SampleEventsFound
 {
     /**
      * @param  EventLists  $lists  The list of events.
-     * @param  EventRepository  $repository  Each event's meetings.
+     * @param  EventRepository  $repository  Each event's title.
      */
     public function __construct(
         private EventLists $lists,
@@ -31,7 +31,7 @@ final readonly class SampleEventsFound
     ) {}
 
     /**
-     * The events that name one of some categories, by title, with the start of each one's first meeting.
+     * The events that name one of some categories, by title, with the start of each.
      *
      * @param  array<string, EventCategoryDetails>  $categories  The categories.
      * @return array<string, list<array{event: Event, start: \DateTimeImmutable}>>
@@ -44,12 +44,9 @@ final readonly class SampleEventsFound
                 $events[$event->id] = $event;
             }
         }
-        $meetings = $this->repository->meetingsOf(array_values($events));
         $found = [];
-        foreach ($events as $key => $event) {
-            if (isset($meetings[$key][0])) {
-                $found[$this->repository->rulesOf($event)->title][] = ['event' => $event, 'start' => $meetings[$key][0]->starts_at->toDateTimeImmutable()];
-            }
+        foreach ($events as $event) {
+            $found[$this->repository->rulesOf($event)->title][] = ['event' => $event, 'start' => $event->starts_at->toDateTimeImmutable()];
         }
         foreach ($found as $title => $list) {
             usort($list, static fn (array $one, array $other): int => $one['start'] <=> $other['start']);

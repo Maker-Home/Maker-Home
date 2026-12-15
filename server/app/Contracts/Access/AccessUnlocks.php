@@ -21,8 +21,8 @@ interface AccessUnlocks
     public const int MERGE_HORIZON_SECONDS = 86400;
 
     /**
-     * Every candidate span at some areas and tools for a moment, in one statement: each meeting of an event,
-     * whatever its state, whose access names one of the places with a set time, whose window opens no later
+     * Every candidate span at some areas and tools for a moment, in one statement: each event, whatever its
+     * state, whose access names one of the places with a set time, whose window opens no later
      * than {@see MERGE_HORIZON_SECONDS} after the moment, and whose opening plus the time stored is after it.
      *
      * @param  list<int>  $areaKeys  The areas, by row key.
@@ -34,7 +34,7 @@ interface AccessUnlocks
 
     /**
      * Every candidate span at any area or tool that might begin, end or join another inside a window: each
-     * meeting of an event, whatever its state, whose access names a place with a set time, whose window
+     * event, whatever its state, whose access names a place with a set time, whose window
      * opens before the window's end and {@see MERGE_HORIZON_SECONDS} after it, and whose opening plus the
      * time stored is after the window's start.
      *

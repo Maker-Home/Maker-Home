@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Course;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
@@ -90,9 +89,6 @@ final readonly class ClassDemandItems
      */
     private static function classLine(CalendarEvent $event): string
     {
-        $days = array_map(static fn (CalendarMeeting $meeting): string => $meeting->day, $event->meetings);
-        sort($days);
-
-        return $event->title.($days === [] ? '' : ', '.OnItsWayWords::day($days[0]));
+        return $event->title.', '.OnItsWayWords::day($event->startsOn);
     }
 }

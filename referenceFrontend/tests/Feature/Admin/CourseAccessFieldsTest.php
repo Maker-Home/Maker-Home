@@ -152,7 +152,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-pill-of="accessPlaces:'.A::id('shop').'" data-testid="eventAccessArea"', $edit, 'The door\'s own line follows its pill.');
         $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="1"', $edit);
         $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="40"', $edit, 'Ten minutes before and an hour and a half.');
-        $this->assertStringContainsString('From 10 minutes before each meeting. Up to 8 hours. Anyone can walk in, unrecorded.', $edit);
+        $this->assertStringContainsString('From 10 minutes before the start. Up to 8 hours. Anyone can walk in, unrecorded.', $edit);
 
         $unknown = (string) $this->get('/admin/courses/'.self::COURSE)->assertOk()->getContent();
 

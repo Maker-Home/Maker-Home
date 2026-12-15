@@ -23,7 +23,6 @@ use App\Http\Requests\TimeEntries\ListEventTimeEntriesRequest;
 use App\Http\Requests\TimeEntries\StartClassRequest;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\CourseInstructors;
@@ -124,9 +123,9 @@ final class PracticeClassTest extends InstructorClassActsTestCase
 
     public function test_it_is_listed_to_its_instructor_on_today_and_in_no_other_list(): void
     {
-        [$event, $teacher, , $meeting] = $this->realClass();
+        [$event, $teacher] = $this->realClass();
         [, $as] = $this->signedIn(person: $teacher);
-        $today = $meeting->starts_at->format('Y-m-d');
+        $today = $event->starts_at->format('Y-m-d');
         $mine = '/api/v1/events?instructorId='.$teacher->public_id;
 
         $listed = $this->callOperation('GET', $mine.'&from='.$today.'&until='.$today.'&returnTotalSize=true', headers: $as)->assertStatus(200);
@@ -165,7 +164,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
 
     public function test_each_operation_answers_on_the_practice_class_as_on_a_real_class(): void
     {
-        [$event, $teacher, $people, $meeting] = $this->realClass();
+        [$event, $teacher, $people] = $this->realClass();
         [, $as] = $this->signedIn(person: $teacher);
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->ground->relist($made);
@@ -174,12 +173,12 @@ final class PracticeClassTest extends InstructorClassActsTestCase
         foreach (['sample', 'other'] as $signs) {
             $this->signAgreement($this->stored(Person::class)->whereKey($people[$signs]->person_id)->sole());
         }
-        $real = new PracticeCalls('/api/v1/events/'.$event->public_id, $meeting->public_id, $this->courseOf($event)->public_id, $teacher->public_id, [
+        $real = new PracticeCalls('/api/v1/events/'.$event->public_id, $this->courseOf($event)->public_id, $teacher->public_id, [
             PracticeRoster::SAMPLE => $people['sample']->public_id,
             PracticeRoster::NOT_SIGNED => $people['waiting']->public_id,
             PracticeRoster::GUESTS => $people['other']->public_id,
         ]);
-        $practice = new PracticeCalls(self::EVENT, PracticeIds::MEETING, PracticeIds::COURSE, $teacher->public_id, [
+        $practice = new PracticeCalls(self::EVENT, PracticeIds::COURSE, $teacher->public_id, [
             PracticeRoster::SAMPLE => PracticeRoster::registrationId(PracticeRoster::SAMPLE),
             PracticeRoster::NOT_SIGNED => PracticeRoster::registrationId(PracticeRoster::NOT_SIGNED),
             PracticeRoster::GUESTS => PracticeRoster::registrationId(PracticeRoster::GUESTS),
@@ -203,18 +202,18 @@ final class PracticeClassTest extends InstructorClassActsTestCase
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::RegistrationMessage), 2);
         $this->settings->set(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON, 5);
         $this->settings->set(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, 1);
-        [$event, $teacher, $people, $meeting] = $this->realClass();
+        [$event, $teacher, $people] = $this->realClass();
         [, $practiceTeacher] = $this->realClass();
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->ground->relist($made);
         $this->placeAgreement = $made;
-        $this->travelTo($meeting->starts_at->modify('+5 minutes'));
+        $this->travelTo($event->starts_at->modify('+5 minutes'));
         $classes = [
-            'real' => [$this->signedIn(person: $teacher)[1], '/api/v1/events/'.$event->public_id, $meeting->public_id, $people['waiting']->public_id, $people['sample']->public_id],
-            'practice' => [$this->signedIn(person: $practiceTeacher)[1], self::EVENT, PracticeIds::MEETING, PracticeRoster::registrationId(PracticeRoster::NOT_SIGNED), PracticeRoster::registrationId(PracticeRoster::SAMPLE)],
+            'real' => [$this->signedIn(person: $teacher)[1], '/api/v1/events/'.$event->public_id, $people['waiting']->public_id, $people['sample']->public_id],
+            'practice' => [$this->signedIn(person: $practiceTeacher)[1], self::EVENT, PracticeRoster::registrationId(PracticeRoster::NOT_SIGNED), PracticeRoster::registrationId(PracticeRoster::SAMPLE)],
         ];
         $answers = ['real' => [], 'practice' => [], 'real words' => [], 'practice words' => []];
-        foreach ($classes as $which => [$as, $class, $meetingId, $waiting, $sample]) {
+        foreach ($classes as $which => [$as, $class, $waiting, $sample]) {
             $key = fn (): array => [...$as, 'Idempotency-Key' => 'practice-'.$this->unknownId()->value];
             $codes = [];
             for ($press = 0; $press < 3; $press++) {
@@ -224,7 +223,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
             for ($press = 0; $press < 3; $press++) {
                 $replies[] = $this->callOperation('POST', '/api/v1/eventRegistrations/'.$sample.'/messages', ['text' => 'See you there.'], $key());
             }
-            $arrived = $this->callOperation('POST', $class.'/checkIns', ['eventRegistrationId' => $waiting, 'meetingId' => $meetingId], $as)->assertStatus(201);
+            $arrived = $this->callOperation('POST', $class.'/checkIns', ['eventRegistrationId' => $waiting], $as)->assertStatus(201);
             $links = [];
             for ($press = 0; $press < 2; $press++) {
                 $links[] = $this->callOperation('POST', '/api/v1/eventCheckIns/'.$arrived->json('id').'/signatureRequests', ['delivery' => 'email'], $key());
@@ -336,10 +335,10 @@ final class PracticeClassTest extends InstructorClassActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
         $this->checkInPractice(PracticeRoster::SAMPLE, $as)->assertStatus(201);
 
-        $this->callOperation('POST', self::EVENT.'/reset', null, $as)->assertStatus(200)->assertJsonPath('meetings.0.checkedInCount', 0);
+        $this->callOperation('POST', self::EVENT.'/reset', null, $as)->assertStatus(200)->assertJsonPath('checkedInCount', 0);
         $toured = $this->callOperation('POST', self::EVENT.'/reset', ['forTour' => true], $as)->assertStatus(200);
 
-        $toured->assertJsonPath('meetings.0.checkedInCount', 1)->assertJsonPath('meetings.0.guestsCheckedInCount', 3);
+        $toured->assertJsonPath('checkedInCount', 1)->assertJsonPath('guestsCheckedInCount', 3);
         $roster = $this->callOperation('GET', self::EVENT.'/registrations', headers: $as);
         $this->assertNotNull($this->rowOf($roster, PracticeRoster::GUESTS)['checkedInAt']);
         $this->assertNull($this->rowOf($roster, PracticeRoster::SAMPLE)['checkedInAt']);
@@ -367,24 +366,21 @@ final class PracticeClassTest extends InstructorClassActsTestCase
 
     public function test_a_practice_id_beside_a_real_one_is_answered_as_an_id_of_none(): void
     {
-        [$event, $teacher, $people, $meeting] = $this->realClass();
+        [$event, $teacher, $people] = $this->realClass();
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => PracticeRoster::registrationId(PracticeRoster::SAMPLE), 'meetingId' => $meeting->public_id], $as)
+        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => PracticeRoster::registrationId(PracticeRoster::SAMPLE)], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', self::EVENT.'/checkIns', ['eventRegistrationId' => $people['sample']->public_id, 'meetingId' => PracticeIds::MEETING], $as)
+        $this->callOperation('POST', self::EVENT.'/checkIns', ['eventRegistrationId' => $people['sample']->public_id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields', ['eventRegistrationId' => 'Nothing with this id could be found.']);
-        $mixed = $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$people['sample']->public_id.'/noShows/'.PracticeIds::MEETING, null, $as);
-        $none = $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$people['sample']->public_id.'/noShows/'.$this->unknownId()->value, null, $as);
-        $this->assertSame([$none->getStatusCode(), $none->json('error.code')], [$mixed->getStatusCode(), $mixed->json('error.code')]);
         $this->callOperation('PATCH', self::EVENT, ['title' => 'Mine now'], $as)->assertStatus(403);
     }
 
     /**
      * A real class today, of a course that grants a certification, for everyone, timed, with its instructor, a
-     * member in good standing, and three people registered, the clock five minutes after its meeting starts.
+     * member in good standing, and three people registered, the clock five minutes after it starts.
      *
-     * @return array{0: Event, 1: Person, 2: array{sample: Registration, other: Registration, waiting: Registration}, 3: EventMeeting}
+     * @return array{0: Event, 1: Person, 2: array{sample: Registration, other: Registration, waiting: Registration}}
      */
     private function realClass(): array
     {
@@ -394,10 +390,9 @@ final class PracticeClassTest extends InstructorClassActsTestCase
         $this->teach($event, [$teacher]);
         $this->assertTrue($this->app->make(PayArrangements::class)->setForEvent($event, new PayTerms(PayArrangementType::Hourly, $this->money(2500), hours: PaidHours::Taught), null));
         $people = ['sample' => $this->registered($event), 'other' => $this->registered($event), 'waiting' => $this->registered($event)];
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at->modify('+5 minutes'));
+        $this->travelTo($event->starts_at->modify('+5 minutes'));
 
-        return [$event, $teacher, $people, $meeting];
+        return [$event, $teacher, $people];
     }
 
     /**
@@ -409,7 +404,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
      */
     private function checkInPractice(string $key, array $as): TestResponse
     {
-        return $this->callOperation('POST', self::EVENT.'/checkIns', ['eventRegistrationId' => PracticeRoster::registrationId($key), 'meetingId' => PracticeIds::MEETING], $as);
+        return $this->callOperation('POST', self::EVENT.'/checkIns', ['eventRegistrationId' => PracticeRoster::registrationId($key)], $as);
     }
 
     /**
@@ -420,7 +415,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
      */
     private function scan(array $as): TestResponse
     {
-        return $this->callOperation('POST', self::EVENT.'/checkIns', ['credential' => '0004417832', 'meetingId' => PracticeIds::MEETING], $as);
+        return $this->callOperation('POST', self::EVENT.'/checkIns', ['credential' => '0004417832'], $as);
     }
 
     /**
@@ -453,16 +448,16 @@ final class PracticeClassTest extends InstructorClassActsTestCase
         $waiting = PracticeRoster::checkInId(PracticeRoster::NOT_SIGNED);
 
         return [
-            'Check in' => ['POST', self::EVENT.'/checkIns', ['eventRegistrationId' => $sample, 'meetingId' => PracticeIds::MEETING], 201, null],
-            'arrive waiting' => ['POST', self::EVENT.'/checkIns', ['eventRegistrationId' => PracticeRoster::registrationId(PracticeRoster::NOT_SIGNED), 'meetingId' => PracticeIds::MEETING], 201, null],
+            'Check in' => ['POST', self::EVENT.'/checkIns', ['eventRegistrationId' => $sample], 201, null],
+            'arrive waiting' => ['POST', self::EVENT.'/checkIns', ['eventRegistrationId' => PracticeRoster::registrationId(PracticeRoster::NOT_SIGNED)], 201, null],
             'Late' => ['PATCH', '/api/v1/eventCheckIns/'.PracticeRoster::checkInId(PracticeRoster::SAMPLE), ['late' => true], 200, self::EVENT.'/checkIns'],
             'Show code to sign' => ['POST', '/api/v1/eventCheckIns/'.$waiting.'/signatureRequests', ['delivery' => 'code'], 201, null],
-            'No-show' => ['PUT', '/api/v1/eventRegistrations/'.PracticeRoster::registrationId(PracticeRoster::PHOTO).'/noShows/'.PracticeIds::MEETING, null, 200, null],
-            'Clear the no-show' => ['DELETE', '/api/v1/eventRegistrations/'.PracticeRoster::registrationId(PracticeRoster::PHOTO).'/noShows/'.PracticeIds::MEETING, null, 200, null],
+            'No-show' => ['PUT', '/api/v1/eventRegistrations/'.PracticeRoster::registrationId(PracticeRoster::PHOTO).'/noShow', null, 200, null],
+            'Clear the no-show' => ['DELETE', '/api/v1/eventRegistrations/'.PracticeRoster::registrationId(PracticeRoster::PHOTO).'/noShow', null, 200, null],
             'Mark completed' => ['PUT', '/api/v1/eventRegistrations/'.$sample.'/completion', ['status' => 'completed'], 200, self::EVENT.'/registrations'],
             'Undo completed' => ['DELETE', '/api/v1/eventRegistrations/'.$sample.'/completion', null, 200, self::EVENT.'/registrations'],
             'Add a walk-in' => ['POST', self::EVENT.'/walkInCodes', null, 201, null],
-            'Start class' => ['POST', '/api/v1/eventMeetings/'.PracticeIds::MEETING.'/timeEntries/'.$teacher->public_id.'/start', null, 200, null],
+            'Start class' => ['POST', self::EVENT.'/timeEntries/'.$teacher->public_id.'/start', null, 200, null],
             'Ask to cancel' => ['POST', self::EVENT.'/changeRequests', ['type' => 'cancel', 'reason' => 'Practice'], 201, null],
             'Withdraw' => ['DELETE', '/api/v1/eventChangeRequests/'.PracticeIds::numbered('Change', 1), null, 200, self::EVENT.'/changeRequests'],
             'Message the class' => ['POST', self::EVENT.'/message', ['subject' => 'Practice', 'body' => 'Practice words.'], 200, null],
@@ -472,7 +467,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
             'Ask for a reimbursement' => ['POST', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests', ['amount' => ['amount' => 100, 'currency' => 'USD'], 'description' => 'Glue', 'method' => 'paidOut', 'eventId' => PracticeIds::EVENT, 'receiptsBase64' => [base64_encode(self::png())]], 201, null],
             'Withdraw the reimbursement' => ['DELETE', '/api/v1/reimbursementRequests/'.PracticeIds::numbered('Reimburse', 1), null, 200, '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?eventId='.PracticeIds::EVENT],
             'Undo the check-in' => ['DELETE', '/api/v1/eventCheckIns/'.PracticeRoster::checkInId(PracticeRoster::SAMPLE), null, 204, self::EVENT.'/checkIns'],
-            'End class' => ['POST', '/api/v1/eventMeetings/'.PracticeIds::MEETING.'/timeEntries/'.$teacher->public_id.'/end', null, 200, null],
+            'End class' => ['POST', self::EVENT.'/timeEntries/'.$teacher->public_id.'/end', null, 200, null],
             'Submit attendance' => ['POST', self::EVENT.'/submitAttendance', null, 200, null],
             'Start over' => ['POST', self::EVENT.'/reset', ['forTour' => true], 200, null],
         ];
@@ -505,7 +500,7 @@ final class PracticeClassTest extends InstructorClassActsTestCase
     private function paritySteps(): array
     {
         $key = fn (array $as): array => [...$as, 'Idempotency-Key' => 'practice-'.$this->unknownId()->value];
-        $checkIn = fn (PracticeCalls $on, string $who, array $as): TestResponse => $this->callOperation('POST', $on->event.'/checkIns', ['eventRegistrationId' => $on->registrations[$who], 'meetingId' => $on->meeting], $as);
+        $checkIn = fn (PracticeCalls $on, string $who, array $as): TestResponse => $this->callOperation('POST', $on->event.'/checkIns', ['eventRegistrationId' => $on->registrations[$who]], $as);
         $checkInOf = fn (PracticeCalls $on, string $who, array $as): string => (string) collect((array) $this->callOperation('GET', $on->event.'/checkIns', headers: $as)->json('items'))->firstWhere('eventRegistrationId', $on->registrations[$who])['id'];
 
         return [
@@ -513,20 +508,20 @@ final class PracticeClassTest extends InstructorClassActsTestCase
             'listEventRegistrations' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/registrations', headers: $as),
             'checkInRegistration' => fn (PracticeCalls $on, array $as): TestResponse => $checkIn($on, PracticeRoster::SAMPLE, $as),
             'a second check-in' => fn (PracticeCalls $on, array $as): TestResponse => $checkIn($on, PracticeRoster::SAMPLE, $as),
-            'malformed input' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->event.'/checkIns', ['eventRegistrationId' => $on->registrations[PracticeRoster::SAMPLE], 'meetingId' => $on->meeting, 'late' => 'often'], $as),
+            'malformed input' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->event.'/checkIns', ['eventRegistrationId' => $on->registrations[PracticeRoster::SAMPLE], 'late' => 'often'], $as),
             'a check-in waiting to sign' => fn (PracticeCalls $on, array $as): TestResponse => $checkIn($on, PracticeRoster::NOT_SIGNED, $as),
-            'listEventCheckIns' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/checkIns?meetingId='.$on->meeting, headers: $as),
+            'listEventCheckIns' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/checkIns', headers: $as),
             'createSignatureRequest' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', '/api/v1/eventCheckIns/'.$checkInOf($on, PracticeRoster::NOT_SIGNED, $as).'/signatureRequests', ['delivery' => 'code'], $key($as)),
             'listEventSignatureRequests' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/signatureRequests', headers: $as),
             'createEventWalkInCode' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->event.'/walkInCodes', null, $key($as)),
             'listEventWalkInCodes' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/walkInCodes', headers: $as),
-            'startClass' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', '/api/v1/eventMeetings/'.$on->meeting.'/timeEntries/'.$on->teacher.'/start', null, $as),
+            'startClass' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->event.'/timeEntries/'.$on->teacher.'/start', null, $as),
             'listEventTimeEntries' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/timeEntries', headers: $as),
             'listEventCheckInTablets' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/checkInTablets', headers: $as),
             'requestEventChange' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->event.'/changeRequests', ['type' => 'cancel', 'reason' => 'Ill'], $key($as)),
             'a second change request' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('POST', $on->event.'/changeRequests', ['type' => 'cancel', 'reason' => 'Ill'], $key($as)),
             'listEventChangeRequests' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('GET', $on->event.'/changeRequests', headers: $as),
-            'markRegistrationNoShow' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$on->registrations[PracticeRoster::GUESTS].'/noShows/'.$on->meeting, null, $as),
+            'markRegistrationNoShow' => fn (PracticeCalls $on, array $as): TestResponse => $this->callOperation('PUT', '/api/v1/eventRegistrations/'.$on->registrations[PracticeRoster::GUESTS].'/noShow', null, $as),
             'setRegistrationCompletion' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PUT', '/api/v1/eventRegistrations/'.$on->registrations[PracticeRoster::SAMPLE].'/completion', ['status' => 'completed'], $as, $on->event.'/registrations'),
             'completion of a person not here' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PUT', '/api/v1/eventRegistrations/'.$on->registrations[PracticeRoster::GUESTS].'/completion', ['status' => 'completed'], $as, $on->event.'/registrations'),
             'changeEventCheckIn' => fn (PracticeCalls $on, array $as): TestResponse => $this->fromRow('PATCH', '/api/v1/eventCheckIns/'.$checkInOf($on, PracticeRoster::SAMPLE, $as), ['leftEarly' => true], $as, $on->event.'/checkIns'),

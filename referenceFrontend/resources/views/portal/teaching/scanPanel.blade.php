@@ -13,7 +13,7 @@
     last scan where there was one, and `offer`, where there is one, the id of the form that Add a walk-in
     sends, drawn under an answer that the person is not registered (docs/design.md EVT-40); and `early`,
     whether the scan came too early (docs/design.md EVT-9), drawn as Check in, which sends the panel's
-    second form, the confirmation of the meeting with no code, which comes back with the panel asking for
+    second form, the confirmation of the class with no code, which comes back with the panel asking for
     the code again.
 
     Both forms name the parts of the page their answer redraws (data-mh-target): on the teaching card

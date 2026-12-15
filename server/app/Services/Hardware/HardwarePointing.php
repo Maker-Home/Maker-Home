@@ -86,7 +86,7 @@ final readonly class HardwarePointing
                 return new Refusal(RefusalCode::EventCanceled, 'This class was canceled, so no tablet can be pointed at it.', 'The event is canceled.');
             }
             if (! $this->pointed->windowOpen($stored)) {
-                return new Refusal(RefusalCode::EventEnded, 'This class is over, so no tablet can be pointed at it.', 'The event\'s window has closed: its last meeting ended, and the time after it that access lasts has passed.');
+                return new Refusal(RefusalCode::EventEnded, 'This class is over, so no tablet can be pointed at it.', 'The event\'s window has closed: it ended, and the time after it that access lasts has passed.');
             }
             $reached = $this->pointed->eventKeyOf($locked);
             if ($reached === $stored->id) {

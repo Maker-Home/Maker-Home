@@ -162,13 +162,13 @@ func TestEventsFollowsEveryPageUpTo100Events(t *testing.T) {
 	defer api.Close()
 	now := time.Now()
 	for i := range 130 {
-		api.Events = append(api.Events, apitest.Event{Title: fmt.Sprintf("Event %d", i), Members: i%2 == 1, Canceled: i == 3, Meetings: []apitest.Meeting{{StartsAt: now, Day: now.Format(time.DateOnly)}}})
+		api.Events = append(api.Events, apitest.Event{Title: fmt.Sprintf("Event %d", i), Members: i%2 == 1, Canceled: i == 3, StartsAt: now, Day: now.Format(time.DateOnly)})
 	}
 	events, err := client(t, api).Events(context.Background(), "2", "3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(events) != 100 || events[99].Title != "Event 99" || !events[1].Members || events[0].Members || !events[3].Canceled || len(events[0].Meetings) != 1 {
+	if len(events) != 100 || events[99].Title != "Event 99" || !events[1].Members || events[0].Members || !events[3].Canceled || !events[0].StartsAt.Equal(now.Truncate(time.Second)) || events[0].Day != now.Format(time.DateOnly) {
 		t.Fatalf("read %d events: %+v", len(events), events[:4])
 	}
 	sent := api.Sent("/api/v1/events")

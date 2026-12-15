@@ -11,7 +11,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventSeatsStatus;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
@@ -190,33 +189,20 @@ final readonly class CheckInScans
         if (! $readable) {
             return CheckIns::notValid('This pass is for another class.');
         }
-        $today = $this->days->dayOf($this->days->now());
-        $meetings = array_values(EventMeeting::query()->where('event_id', $other->id)->orderBy('starts_at')->get()->all());
-        $next = null;
-        foreach ($meetings as $meeting) {
-            if ($this->days->dayOf($meeting->starts_at) >= $today) {
-                $next = $meeting;
-
-                break;
-            }
-        }
-        $shown = $next ?? ($meetings === [] ? null : $meetings[count($meetings) - 1]);
         $title = $this->events->rulesOf($other)->title;
 
-        return self::otherClassRefusal($title, $shown === null ? null : $this->days->local($shown->starts_at));
+        return self::otherClassRefusal($title, $this->days->local($other->starts_at));
     }
 
     /**
-     * The refusal of a pass of another class that the caller may read, naming it and the day of its next
-     * meeting, or its last: the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     * The refusal of a pass of another class that the caller may read, naming it and its day: the one
+     * sentence, which the practice class answers too (docs/design.md EVT-48).
      *
      * @param  string  $title  The other class's title.
-     * @param  ?\DateTimeImmutable  $day  When the meeting shown starts, where the organization is; null for a class with none.
+     * @param  \DateTimeImmutable  $day  When it starts, where the organization is.
      */
-    public static function otherClassRefusal(string $title, ?\DateTimeImmutable $day): Refusal
+    public static function otherClassRefusal(string $title, \DateTimeImmutable $day): Refusal
     {
-        return CheckIns::notValid($day === null
-            ? "This pass is for another class, {$title}."
-            : "This pass is for another class, {$title}, on ".$day->format('l, F j').'.');
+        return CheckIns::notValid("This pass is for another class, {$title}, on ".$day->format('l, F j').'.');
     }
 }

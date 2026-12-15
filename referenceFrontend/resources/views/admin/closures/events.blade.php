@@ -1,7 +1,7 @@
 {{--
     The second page that declares a closure (App\Services\Admin\Closures\ClosurePages, EVT-27): every
-    published event with a meeting in the period, $events, in the order of their start, each with its
-    title, when it first meets in the period, how many are registered, and a choice of Keep, Cancel and
+    published event in the period, $events, in the order of their start, each with its
+    title, when it starts, how many are registered, and a choice of Keep, Cancel and
     Ask the instructor, the last offered only for an event with an instructor on record. Each starts at
     Keep, or as $draft carries it. Keep all, Cancel all and Ask all instructors draw the page again with
     every row set, keeping what was typed. Under the events, the card Announcement holds the
@@ -40,7 +40,7 @@
                         @php($chosen = $draft->choiceFor($event->id()))
                         <tr data-testid="periodEvent">
                             <td>{{ $event->title() }}</td>
-                            <td><x-moment :at="$event->meeting->startsAt" /></td>
+                            <td><x-moment :at="$event->event->startsAt" /></td>
                             <td>{{ $event->registered() ?? '—' }}</td>
                             <td>
                                 <x-choices :name="ClosureDraft::CHOICES.'['.$event->id().']'" :id="'closureChoice-'.$event->id()" :label="$event->title()" hide-label

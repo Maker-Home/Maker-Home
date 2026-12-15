@@ -51,7 +51,7 @@ final readonly class CourseDemandReport implements ReportDefinition
                     AND NOT EXISTS (SELECT 1 FROM events coming
                         WHERE coming.course_id = courses.id AND coming.published_at <= asked.created_at
                         AND (coming.canceled_at IS NULL OR coming.canceled_at > asked.created_at) AND NOT coming.private
-                        AND (SELECT min(meetings.starts_at) FROM event_meetings meetings WHERE meetings.event_id = coming.id) > asked.created_at)
+                        AND coming.starts_at > asked.created_at)
                 ) AS requests
             FROM courses
             LEFT JOIN LATERAL (
@@ -66,23 +66,22 @@ final readonly class CourseDemandReport implements ReportDefinition
                         (SELECT min(running.created_at) FROM (
                             SELECT seat.created_at, sum(1 + seat.guest_count) OVER (ORDER BY seat.created_at, seat.id) AS seats
                             FROM event_registrations seat
-                            WHERE seat.event_id = counted.id AND seat.created_at <= counted.first_start AND (seat.canceled_at IS NULL OR seat.canceled_at > counted.first_start)
+                            WHERE seat.event_id = counted.id AND seat.created_at <= counted.class_start AND (seat.canceled_at IS NULL OR seat.canceled_at > counted.class_start)
                         ) running WHERE running.seats >= courses.seats) AS filled_at
                     FROM (
                         SELECT class_starts.*,
                             (SELECT coalesce(sum(1 + seat.guest_count), 0) FROM event_registrations seat
-                                WHERE seat.event_id = class_starts.id AND seat.created_at <= class_starts.first_start AND (seat.canceled_at IS NULL OR seat.canceled_at > class_starts.first_start)) AS taken,
+                                WHERE seat.event_id = class_starts.id AND seat.created_at <= class_starts.class_start AND (seat.canceled_at IS NULL OR seat.canceled_at > class_starts.class_start)) AS taken,
                             (SELECT count(*) FROM event_waitlist_entries place
-                                WHERE place.event_id = class_starts.id AND place.created_at <= class_starts.first_start AND (place.ended_at IS NULL OR place.ended_at > class_starts.first_start)) AS waiting,
+                                WHERE place.event_id = class_starts.id AND place.created_at <= class_starts.class_start AND (place.ended_at IS NULL OR place.ended_at > class_starts.class_start)) AS waiting,
                             (SELECT coalesce(sum(place.offers_missed), 0) FROM event_waitlist_entries place WHERE place.event_id = class_starts.id) AS missed
                         FROM (
-                            SELECT events.id, events.published_at, min(event_meetings.starts_at) AS first_start,
+                            SELECT events.id, events.published_at, events.starts_at AS class_start,
                                 EXISTS (SELECT 1 FROM import_links brought WHERE brought.event_id = events.id AND brought.type = 'event') AS imported
-                            FROM events JOIN event_meetings ON event_meetings.event_id = events.id
+                            FROM events
                             WHERE events.course_id = courses.id AND events.published_at IS NOT NULL AND events.published_at <= ?
                             AND (events.canceled_at IS NULL OR events.canceled_at > ?) AND NOT events.private
-                            GROUP BY events.id
-                            HAVING min(event_meetings.starts_at) > ? AND min(event_meetings.starts_at) <= ?
+                            AND events.starts_at > ? AND events.starts_at <= ?
                         ) class_starts
                     ) counted
                 ) filled
@@ -141,13 +140,13 @@ final readonly class CourseDemandReport implements ReportDefinition
     {
         return [
             new ReportNumber('Course', 'The course, named as it is now.'),
-            new ReportNumber('Classes', 'Its classes published, not private and not canceled by the end of the period, whose first meeting started in it.'),
+            new ReportNumber('Classes', 'Its classes published, not private and not canceled by the end of the period, that started in it.'),
             new ReportNumber('Full', 'Of those classes, how many had every seat taken when they started: the registrations made by then and not canceled by then, each with its guests, as many as the course\'s seats are now. A course with no limit on seats is never full.'),
             new ReportNumber('Median hours to full', 'Of the full classes, the middle of the hours from publishing to the registration that took the last seat, rounded to the hour. A class brought in by an import is left out, since it was published when it was brought in. Empty where none was full.'),
-            new ReportNumber('Waiting at start', 'Of those classes, the places joined on a waiting list by the start of the first meeting and not ended by then.'),
+            new ReportNumber('Waiting at start', 'Of those classes, the places joined on a waiting list by its start and not ended by then.'),
             new ReportNumber('Offers ran out', 'Of those classes, the offers from a waiting list that ran out without an answer.'),
             new ReportNumber('Interested', 'The people who became interested in the course in the period, at a moment when no class of it was coming: published, not private, not canceled and not started.'),
-            new ReportNumber('Not meeting demand', 'Whether, at the end of the period, enough of the course\'s last classes that had started began with people still on the waiting list: of its classes published, not private and not canceled by then whose first meeting had started by then, the latest as many as the setting of classes looked at says, as many as the setting of classes waiting says began with a place joined by the start of the first meeting and not ended by then. The two settings are read as they stand.'),
+            new ReportNumber('Not meeting demand', 'Whether, at the end of the period, enough of the course\'s last classes that had started began with people still on the waiting list: of its classes published, not private and not canceled by then whose first meeting had started by then, the latest as many as the setting of classes looked at says, as many as the setting of classes waiting says began with a place joined by its start and not ended by then. The two settings are read as they stand.'),
         ];
     }
 

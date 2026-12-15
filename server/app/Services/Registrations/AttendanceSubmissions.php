@@ -14,7 +14,6 @@ use App\Jobs\NoShows\SettleNoShows;
 use App\Jobs\Registrations\CancelPrerequisitesNotPassedNow;
 use App\Jobs\Registrations\SendRegistrationNotice;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
@@ -28,9 +27,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Submitting a class's attendance (docs/design.md EVT-10, CERT-3, POR-12): one act, from the start of its
- * last meeting, that stores its moment on the event and, in the same transaction, gives effect to each
- * completion marked on a registration confirmed and checked in at a meeting ({@see Completions::takeEffect()}).
+ * Submitting a class's attendance (docs/design.md EVT-10, CERT-3, POR-12): one act, from its start, that
+ * stores its moment on the event and, in the same transaction, gives effect to each
+ * completion marked on a registration confirmed and checked in ({@see Completions::takeEffect()}).
  * Each later registration that rested on the class and needs a certification its person was not marked as
  * having earned there is told of its window to register for another class, by a job pushed in the same
  * transaction, and the job that cancels those with no window is pushed beside it (CERT-5), and so is the settling
@@ -79,7 +78,7 @@ final readonly class AttendanceSubmissions
      * @param  ActedBy  $by  Who submits it: a person, or an integration key.
      * @param  ?Caller  $caller  Who is calling, given the registrations a refusal names as the roster gives
      *                           them; null where nobody calls through the API, and each is named.
-     * @return Event|Refusal The event as it now stands, or a refusal: `eventCanceled`; `lastMeetingNotStarted`;
+     * @return Event|Refusal The event as it now stands, or a refusal: `eventCanceled`; `eventNotStarted`;
      *                       `requirementsNotMet` naming each registration marked completed whose person
      *                       does not meet a requirement of a certification the class's course grants.
      */
@@ -94,11 +93,10 @@ final readonly class AttendanceSubmissions
                 return EventRepository::canceled();
             }
             $now = $this->days->now();
-            $lastStart = EventMeeting::query()->where('event_id', $locked->id)->max('starts_at');
-            if (! is_string($lastStart) || new \DateTimeImmutable($lastStart) > $now) {
-                return new Refusal(RefusalCode::LastMeetingNotStarted, 'The last meeting of this class has not started, so its attendance is not submitted yet.', 'The event\'s last meeting has not started.');
+            if ($locked->starts_at > $now) {
+                return new Refusal(RefusalCode::EventNotStarted, 'This class has not started, so its attendance is not submitted yet.', 'The event has not started.');
             }
-            // Only a registration checked in at a meeting completes, whatever its mark says.
+            // Only a registration checked in completes, whatever its mark says.
             $completed = Registration::query()->where('event_id', $locked->id)->whereNotNull('completed_at')
                 ->whereExists(static function (QueryBuilder $checkIns): void {
                     $checkIns->from('event_check_ins')->whereColumn('event_check_ins.event_registration_id', 'event_registrations.id')->whereNotNull('event_check_ins.checked_in_at');

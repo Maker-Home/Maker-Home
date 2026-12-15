@@ -290,7 +290,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $second = $this->member(null);
         $at = $this->arrivedWaiting(others: [$second]);
         $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
-        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['meeting'], $at['as'])->assertStatus(201)->json('id');
+        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['as'])->assertStatus(201)->json('id');
         $this->settings->set(RateLimitSettings::TYPED_ADDRESS_PER_TARGET, 1);
         $typed = 'typed-'.bin2hex(random_bytes(4)).'@example.net';
 

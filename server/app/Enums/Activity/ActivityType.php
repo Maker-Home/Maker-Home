@@ -38,7 +38,7 @@ enum ActivityType: string
     /** A certification granted to the person, renewed or revoked, with how and by whom (CERT-4, CERT-7, CERT-9). */
     case Certification = 'certification';
 
-    /** A class or other event registered for, a registration canceled, attended at a meeting, completed, or missed as a no-show (EVT-7, EVT-21). */
+    /** A class or other event registered for, a registration canceled, attended, completed, or missed as a no-show (EVT-7, EVT-21). */
     case Registration = 'registration';
 
     /** A violation recorded on the person, or withdrawn, with its type (VIO-7). */

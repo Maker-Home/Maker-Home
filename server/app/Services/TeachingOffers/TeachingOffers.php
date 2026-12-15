@@ -26,7 +26,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Refusal;
 use App\Support\TeachingOffers\TeachingOfferAcceptance;
 use App\Support\TeachingOffers\TeachingOfferInput;
@@ -180,7 +180,7 @@ final readonly class TeachingOffers
      *                               `startsAt` where an offer for a course is sent none, or a field sent for
      *                               an offer for a class; what {@see EventRepository::create()} refuses of the class
      *                               (`unknownReference` naming an area's `areaId`, `invalidArgument` naming `endsAt` for a
-     *                               meeting with no end and no length to take it from, or `areas` at fault, `areaClash`); or what
+     *                               class with no end and no length to take it from, or `areas` at fault, `areaClash`); or what
      *                               {@see EventInstructors::add()} refuses (`notCourseInstructor` for an
      *                               instructor taken off the course's list since, `eventCanceled`, or
      *                               `invalidArgument` naming `personIds` past the most instructors of a class).
@@ -205,9 +205,9 @@ final readonly class TeachingOffers
                 $course = Course::query()->whereKey($locked->course_id)->firstOrFail();
                 if ($locked->forCourse()) {
                     $place = $acceptance->areas === null ? null : new EventPlaceInput(EventPlaceType::Area);
-                    $made = $this->events->create(new EventInput(['courseId'], courseId: $course->public_id), null, $place, [new MeetingInput(null, $acceptance->startsAt ?? throw new \LogicException('An offer for a course is accepted with a start.'), $acceptance->endsAt, $acceptance->areas ?? [])], $acceptance->allowDoubleBooking, $readsEveryEvent);
+                    $made = $this->events->create(new EventInput(['courseId'], courseId: $course->public_id), null, $place, new EventTimesInput($acceptance->startsAt ?? throw new \LogicException('An offer for a course is accepted with a start.'), $acceptance->endsAt, $acceptance->areas ?? []), $acceptance->allowDoubleBooking, $readsEveryEvent);
                     if ($made instanceof Refusal) {
-                        throw new TeachingOfferRefused(self::asSent($made));
+                        throw new TeachingOfferRefused($made);
                     }
                     $event = $made;
                     $named = $this->instructors->set($event, [$instructor]);
@@ -350,22 +350,6 @@ final readonly class TeachingOffers
         if (! $this->locks->acquireForTransaction(self::PERSON_LOCK.$personKey, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another act on the person\'s offers to teach did not finish in time.');
         }
-    }
-
-    /**
-     * A refusal of the making of the class, with each field named as this call names it.
-     *
-     * @param  Refusal  $refusal  The refusal.
-     */
-    private static function asSent(Refusal $refusal): Refusal
-    {
-        $names = ['meetings' => 'startsAt', 'meetings.0.startsAt' => 'startsAt', 'meetings.0.endsAt' => 'endsAt'];
-        $fields = [];
-        foreach ($refusal->fields as $field => $words) {
-            $fields[$names[$field] ?? (str_starts_with($field, 'meetings.0.areas') ? substr($field, strlen('meetings.0.')) : $field)] = $words;
-        }
-
-        return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, $fields, $refusal->permission, $refusal->audience, $refusal->certifications, $refusal->checkIn);
     }
 
     /**

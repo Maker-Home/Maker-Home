@@ -12,7 +12,6 @@ use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
-use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Support\Events\EventRuleSet;
 
@@ -23,11 +22,9 @@ use App\Support\Events\EventRuleSet;
 final readonly class TeachingOfferResources
 {
     /**
-     * @param  EventRepository  $events  The classes' first meetings.
      * @param  EventRules  $rules  Each class's title.
      */
     public function __construct(
-        private EventRepository $events,
         private EventRules $rules,
     ) {}
 
@@ -47,11 +44,10 @@ final readonly class TeachingOfferResources
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (TeachingOffer $offer): int => $offer->person_id, $offers))))->get()->keyBy('id');
         $courses = Course::query()->whereKey(array_values(array_unique(array_map(static fn (TeachingOffer $offer): int => $offer->course_id, $offers))))->get()->keyBy('id');
         $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (TeachingOffer $offer): ?int => $offer->event_id, $offers)))))->get()->all());
-        $meetings = $this->events->meetingsOf($events);
         $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of($events));
         $classes = [];
         foreach ($events as $event) {
-            $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], ($meetings[$event->id] ?? [])[0]->starts_at ?? null);
+            $classes[$event->id] = new ClassSummary($event->publicId(), $titles[$event->id], $event->starts_at);
         }
 
         return array_map(static function (TeachingOffer $offer) use ($people, $courses, $classes): TeachingOfferResource {

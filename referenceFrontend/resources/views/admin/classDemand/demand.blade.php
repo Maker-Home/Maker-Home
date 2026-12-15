@@ -67,7 +67,7 @@
                                         </x-permitted-action>
                                     </td>
                                     <td>
-                                        @if ($course->lastClass?->startsAt === null)
+                                        @if ($course->lastClass === null)
                                             Never
                                         @else
                                             <x-moment :at="$course->lastClass->startsAt" />

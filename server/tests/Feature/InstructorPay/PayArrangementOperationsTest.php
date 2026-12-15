@@ -33,8 +33,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         [, $as] = $this->payAdmin();
         $types = [
             ['type' => 'none'],
-            ['type' => 'flat', 'amount' => $this->amount(15000), 'per' => 'class'],
-            ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'meeting'],
+            ['type' => 'flat', 'amount' => $this->amount(15000)],
             ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'scheduled'],
             ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'taught'],
             ['type' => 'perAttendee', 'amount' => $this->amount(1000)],
@@ -42,7 +41,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         ];
 
         foreach ($types as $body) {
-            $whole = [...['type' => $body['type'], 'amount' => null, 'per' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ...$body];
+            $whole = [...['type' => $body['type'], 'amount' => null, 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ...$body];
             $this->assertSame($whole, $this->setCourse($course, $body, $as)->assertStatus(200)->json(), $body['type']);
             $this->assertSame($whole, $this->course($course, $as)->assertStatus(200)->json('payArrangement'), $body['type'].' read on the course');
             $this->assertSame($body['type'], $this->managed($event, $as)->json('payArrangement.type'));
@@ -56,7 +55,6 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $course = $this->courseOf($event);
         [, $as] = $this->payAdmin();
         $refused = [
-            'per' => ['type' => 'flat', 'amount' => $this->amount(100)],
             'amount' => ['type' => 'none', 'amount' => $this->amount(100)],
             'hours' => ['type' => 'hourly', 'amount' => $this->amount(100)],
             'percent' => ['type' => 'hourly', 'amount' => $this->amount(100), 'hours' => 'taught', 'percent' => 10],
@@ -87,8 +85,8 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->setCourse($course, ['type' => 'perAttendee', 'amount' => $this->amount(1200)], $as)->assertStatus(200);
         $this->managed($event, $as)->assertJsonPath('payArrangement.type', 'perAttendee')->assertJsonPath('payArrangement.amount.amount', 1200)->assertJsonPath('payArrangement.fromCourse', true);
 
-        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(9000), 'per' => 'meeting'], $as)->assertStatus(200)
-            ->assertJsonPath('type', 'flat')->assertJsonPath('per', 'meeting')->assertJsonPath('fromCourse', false);
+        $this->setEvent($event, ['type' => 'flat', 'amount' => $this->amount(9000)], $as)->assertStatus(200)
+            ->assertJsonPath('type', 'flat')->assertJsonPath('fromCourse', false);
         $this->managed($event, $as)->assertJsonPath('payArrangement.amount.amount', 9000)->assertJsonPath('payArrangement.fromCourse', false);
         $this->setCourse($course, ['type' => 'none'], $as)->assertStatus(200);
         $this->managed($event, $as)->assertJsonPath('payArrangement.type', 'flat');
@@ -105,7 +103,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
         [, $as] = $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $flat = ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class'];
+        $flat = ['type' => 'flat', 'amount' => $this->amount(20000)];
         $shares = static fn (string $one, string $other): array => [...$flat, 'shares' => [['personId' => $one, 'percent' => 50], ['personId' => $other, 'percent' => 50]]];
 
         $out = $this->setEvent($event, $shares($first->public_id, $second->public_id), $as);
@@ -121,7 +119,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
         [, $as] = $this->payAdmin();
-        $flat = ['type' => 'flat', 'amount' => $this->amount(20000), 'per' => 'class'];
+        $flat = ['type' => 'flat', 'amount' => $this->amount(20000)];
         $share = static fn (Person $person, int $percent): array => ['personId' => $person->public_id, 'percent' => $percent];
 
         $answer = $this->setEvent($event, $flat, $as)->assertStatus(200)->assertJsonPath('sharesEqual', true)->json('shares');
@@ -170,7 +168,7 @@ final class PayArrangementOperationsTest extends InstructorPayTestCase
         $this->setCourse($this->courseOf($set), ['type' => 'perAttendee', 'amount' => $this->amount(500)], $as)->assertStatus(200);
         $this->submitAttendance($set, $teacher);
         $this->submitAttendance($unset, $other);
-        $body = ['type' => 'flat', 'amount' => $this->amount(10000), 'per' => 'class'];
+        $body = ['type' => 'flat', 'amount' => $this->amount(10000)];
 
         $this->setEvent($set, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
         $this->clearEvent($set, $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');

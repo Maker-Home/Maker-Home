@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
@@ -18,7 +17,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/events/{eventId}/attendance/meetings/{meetingId}/registrations/{eventRegistrationId}`: one
+ * `GET /admin/events/{eventId}/attendance/registrations/{eventRegistrationId}`: one
  * person's sheet on an event's roster on the admin's side (docs/design.md EVT-9, EVT-10), which More on
  * their row opens: No-show and its Undo, Late, Left early, how many guests came and Undo check-in, each a
  * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The event is read
@@ -54,12 +53,11 @@ final readonly class ShowAttendancePerson
      *
      * @param  Request  $request  The request, for the key Send carries.
      * @param  string  $eventId  The event.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      *
-     * @throws NotFoundHttpException For a meeting the event does not have, or a registration that is not a confirmed one of it.
+     * @throws NotFoundHttpException For a registration that is not a confirmed one of the event.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): Response
     {
         $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', RosterSheet::TITLE);
         if ($unopened !== null) {
@@ -71,14 +69,11 @@ final readonly class ShowAttendancePerson
             return $this->responses->refusedPage($managed, 'readEvent', RosterSheet::TITLE);
         }
         $event = $managed;
-        if (! in_array($meetingId, array_map(static fn (CalendarMeeting $meeting): string => $meeting->id, $event->meetings), true)) {
-            throw new NotFoundHttpException('The event has no such meeting.');
-        }
-        $at = ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId];
+        $at = ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId];
         $submitted = $event->attendanceSubmittedAt !== null;
         $permitted = $managed->mayTakeAttendance === true && (! $submitted || $this->person->mayCall('changeEvent'));
 
-        return $this->sheet->page($eventId, $meetingId, $eventRegistrationId, fn (RosterLine $line): array => [
+        return $this->sheet->page($eventId, $eventRegistrationId, fn (RosterLine $line): array => [
             'checkIn' => $line->checkInId === null ? null : $this->urls->route('admin.events.attendance.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),
             'noShow' => $this->urls->route('admin.events.attendance.noShow', $at),
             'guestsChange' => ! $submitted,
@@ -91,6 +86,6 @@ final readonly class ShowAttendancePerson
             'notCompleted' => $this->urls->route('admin.events.attendance.notCompleted.show', $at),
             // The messages about the registration, with whom each went to (EVT-46).
             'messages' => $this->urls->route('admin.events.attendance.messages', $at),
-        ], true, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin', $permitted);
+        ], true, $this->urls->route('admin.events.attendance', ['eventId' => $eventId]), 'layouts.admin', $permitted);
     }
 }

@@ -106,7 +106,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             ageLines: $lines,
         );
         $book = $this->app->make(EventRepository::class);
-        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);
@@ -135,7 +135,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             ageLines: [],
         );
         $book = $this->app->make(EventRepository::class);
-        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

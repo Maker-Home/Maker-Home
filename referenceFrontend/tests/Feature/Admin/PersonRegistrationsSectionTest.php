@@ -56,7 +56,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
             self::registration('RegRegRegRegRegRegReg1', 'Laser basics', ['completedAt' => self::at('-1 hour'), 'attendance' => 'attended', 'guestCount' => 2]),
             self::registration('RegRegRegRegRegRegReg2', 'Welding basics', ['attendance' => 'attended', 'notCompletedAt' => self::at('-1 hour'), 'completionNote' => 'Left before the hands-on part.']),
             self::registration('RegRegRegRegRegRegReg3', 'Wood shop', ['attendance' => 'noShow']),
-            self::registration('RegRegRegRegRegRegReg4', 'Open house', ['state' => 'awaitingPayment', 'confirmedAt' => null, 'eventStartsAt' => null]),
+            self::registration('RegRegRegRegRegRegReg4', 'Open house', ['state' => 'awaitingPayment', 'confirmedAt' => null, 'eventStartsAt' => self::at('+3 days')]),
             self::registration('RegRegRegRegRegRegReg5', 'Soldering', ['state' => 'canceled', 'canceledAt' => self::at('-3 days')]),
         ]));
         $this->api->respond('GET', self::PERSON.'/noShows', 200, self::page([]));
@@ -71,7 +71,7 @@ final class PersonRegistrationsSectionTest extends AdminTestCase
             'Laser basics', '+2 guests', 'Confirmed', 'Completed',
             'Welding basics', 'Confirmed', 'Did not complete', 'Left before the hands-on part.',
             'Wood shop', 'Confirmed', 'No-show',
-            'Open house', 'No date yet', 'Awaiting payment',
+            'Open house', '<time', 'Awaiting payment',
             'Soldering', 'Canceled', '<time',
             'data-testid="personNoShows"', 'None'], false);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'">Laser basics</a>', false);

@@ -14,7 +14,7 @@ use Tests\Support\CalendarAnswers as C;
 
 /**
  * The class pass's page (docs/design.md EVT-33, EVT-35), with the client faked: it reads the event the
- * query names, as anyone reads it, and draws its title, each meeting and where it is held, with the
+ * query names, as anyone reads it, and draws its title, its day and time and where it is held, with the
  * holder the pass is drawn in, what to do with it, Print and the line about a newer pass, the same signed
  * in or not; with no event, a malformed one or one refused it draws the pass with no facts; a class
  * canceled or over says the pass opens nothing and draws no code and no Print; a moved class says the
@@ -46,14 +46,14 @@ final class RegistrationPassTest extends PortalTestCase
         if ($signedIn) {
             $this->signInAsMember();
         }
-        $this->scriptEvent([], 2);
+        $this->scriptEvent();
 
         $page = $this->get('/registrations/pass?event='.$this->eventId);
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7);
         $page->assertSeeInOrder([ShowRegistrationPass::TITLE, 'Sample class',
-            $starts->format('D j F').', 2:00 pm to 4:00 pm', $starts->addDays(7)->format('D j F').', 2:00 pm to 4:00 pm', 'Area one',
+            $starts->format('D j F').', 2:00 pm to 4:00 pm', 'Area one',
             'id="passCode"', 'Turn on JavaScript to show your pass.', 'This link is not complete. Open the link in your confirmation email again.',
             ShowRegistrationPass::SHOW_IT, 'Print</button>', ShowRegistrationPass::NEWEST], false);
         $page->assertSee('/assets/pass.js?v=', false)->assertSee('/assets/vendor/qrcode-generator/qrcode.js?v=', false)->assertSee('/assets/pass.css?v=', false);
@@ -121,7 +121,7 @@ final class RegistrationPassTest extends PortalTestCase
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
         $whole = C::event('event', 'Sample class', $starts, ['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'], 'over' => $over]);
-        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'place', 'over', 'move'])), 'whole' => false]);
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'place', 'over', 'move'])), 'whole' => false]);
 
         $page = $this->get('/registrations/pass?event='.$this->eventId)->assertOk();
 
@@ -179,11 +179,10 @@ final class RegistrationPassTest extends PortalTestCase
      * Script readEvent's answer: a class at 2:00 pm a week from now, two hours long, in Area one.
      *
      * @param  array<string, mixed>  $fields  What the answer holds besides.
-     * @param  int  $meetings  How many meetings, a week apart.
      */
-    private function scriptEvent(array $fields = [], int $meetings = 1): void
+    private function scriptEvent(array $fields = []): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, $fields, $meetings));
+        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, $fields));
     }
 }

@@ -10,12 +10,10 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\WorkingTable;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
 use App\Services\Registrations\AttendanceDueAnnouncements;
 use App\Services\Registrations\Registrations;
@@ -33,8 +31,8 @@ use Illuminate\Database\Query\Builder;
  * the registrations part's one way in for an import ({@see Registrations::bring()}): it takes a seat, and one
  * for each guest, shows on the roster and on its person's page, and is given at no charge with its reason,
  * since it is paid or owed in the old member system. Nothing of it is charged, announced or told, and no
- * check-in, no mark of completion and no certification is written: the source's check-in names no meeting
- * and was made under none of this system's rules, so the source's count of people checked in is compared
+ * check-in, no mark of completion and no certification is written: the source's check-in was made under none
+ * of this system's rules, so the source's count of people checked in is compared
  * and nothing more.
  *
  * Each is placed after its event, in the event's transaction, under its lock. Its person is the source's
@@ -55,7 +53,7 @@ use Illuminate\Database\Query\Builder;
  * person holds a seat there and paid or owes there: the event then stands full, its seats left never below
  * none, nobody's seat is taken, and the run lists the event with how many it is over.
  *
- * An event whose last meeting had ended before the run that first brought it, the moment of its link, never
+ * An event that had ended before the run that first brought it, the moment of its link, never
  * waits for attendance (MIG-23): it is passed over in the transaction that places its registrations, and a
  * whole run passes over every such linked event that has no claim yet. An event brought while still to come
  * is live here, and its attendance comes due as any event's, taken here by a person.
@@ -109,7 +107,6 @@ final readonly class ImportedRegistrations
      * @param  ImportLinkColumns  $columns  Whether a link can name a registration.
      * @param  Registrations  $registrations  Brings a registration, and cancels one brought.
      * @param  AttendanceDueAnnouncements  $attendance  Passes over an event that had ended before it was brought.
-     * @param  EventRepository  $repository  Each event's meetings.
      * @param  EventRules  $rules  Each event's seats, a class's its course's.
      * @param  SeatsTaken  $taken  The seats taken of each event.
      */
@@ -119,7 +116,6 @@ final readonly class ImportedRegistrations
         private ImportLinkColumns $columns,
         private Registrations $registrations,
         private AttendanceDueAnnouncements $attendance,
-        private EventRepository $repository,
         private EventRules $rules,
         private SeatsTaken $taken,
     ) {}
@@ -189,7 +185,7 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * Pass over every event of a source that the import first brought after its last meeting had ended and
+     * Pass over every event of a source that the import first brought after it had ended and
      * that has no claim yet, so none waits for attendance nobody here took (MIG-23), in one transaction. Run
      * once at the end of each whole run.
      *
@@ -202,7 +198,7 @@ final readonly class ImportedRegistrations
             ->join('import_links', 'import_links.event_id', '=', 'events.id')
             ->where('import_links.plugin_id', $pluginId)
             ->where('import_links.type', ImportLinkType::Event->value)
-            ->whereRaw('(SELECT max(event_meetings.ends_at) FROM event_meetings WHERE event_meetings.event_id = events.id) <= import_links.created_at')
+            ->whereColumn('events.ends_at', '<=', 'import_links.created_at')
             ->whereNotExists(static function (Builder $claims): void {
                 $claims->selectRaw('1')->from(WorkingTable::AttendanceDueAnnouncements->value)->whereColumn('attendance_due_announcements.event_id', 'events.id');
             })
@@ -239,8 +235,8 @@ final readonly class ImportedRegistrations
     /**
      * What the comparison counts here of the registrations of the source's events a run read: the live
      * registrations of those events that a link of the source names, the live ones no link names, made here,
-     * and the registrations not canceled checked in at them, each counted once however many meetings it was
-     * checked in at, and its guests not counted. Every figure is none while a link cannot name a
+     * and the registrations not canceled checked in at them, each counted once, and its guests not
+     * counted. Every figure is none while a link cannot name a
      * registration.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -448,7 +444,7 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * Pass over an event the import first brought after its last meeting had ended, in the open
+     * Pass over an event the import first brought after it had ended, in the open
      * transaction, so its attendance is never due.
      *
      * @param  Event  $event  The event.
@@ -456,8 +452,7 @@ final readonly class ImportedRegistrations
      */
     private function passOverEndedBefore(Event $event, ImportLink $eventLink): void
     {
-        $ends = array_map(static fn (EventMeeting $meeting): int => $meeting->ends_at->getTimestamp(), $this->repository->meetingsOf([$event])[$event->id] ?? []);
-        if ($ends !== [] && max($ends) <= $eventLink->created_at->getTimestamp()) {
+        if ($event->ends_at->getTimestamp() <= $eventLink->created_at->getTimestamp()) {
             $this->attendance->passOver($event);
         }
     }

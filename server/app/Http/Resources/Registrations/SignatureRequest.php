@@ -35,7 +35,7 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  string  $forName  The display name of the person it is for.
      * @param  list<AgreementSigner>  $stillToSign  Who still signs the agreement it asks for its person, now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. An adult's is `person` alone; empty once the person is current, and where it asks no agreement.
      * @param  list<AgreementSigner>  $signers  The parts the agreement it asks takes for its person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed. Empty where it asks no agreement.
-     * @param  ?SignatureRequestEvent  $event  The class, and the meeting the person waits at; null for a request made for a person.
+     * @param  ?SignatureRequestEvent  $event  The class the person waits at; null for a request made for a person.
      * @param  ?SignatureRequestPlace  $place  Where the request was made at a check-in tablet from a badge or a class pass scanned there, whether or not the tablet is pointed at a class: what the tablet's place still asks the person to sign. Null for any other request.
      * @param  ?string  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
      * @param  ?PublicId  $eventCheckInId  The check-in that waits to sign; null for a request made for a person.

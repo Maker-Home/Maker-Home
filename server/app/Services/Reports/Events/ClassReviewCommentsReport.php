@@ -93,7 +93,7 @@ final readonly class ClassReviewCommentsReport implements ReportDefinition
     {
         return [
             new ReportNumber('Review', 'Each class review answered in the period.'),
-            new ReportNumber('Class', 'The class it is about, and the day its first meeting started.'),
+            new ReportNumber('Class', 'The class it is about, and the day it started.'),
             new ReportNumber('Course', 'The course the class teaches, named as it is now.'),
             new ReportNumber('Written by', 'Who wrote it, by display name. Shown only to a reader who may view every person.'),
             new ReportNumber('May be quoted', 'Whether the person lets the organization quote their words on its website and in its publicity, as it stands now. A review whose person did not answer, or withdrew it, may not be quoted.'),
@@ -272,9 +272,9 @@ final readonly class ClassReviewCommentsReport implements ReportDefinition
             };
         }
         $starts = [];
-        foreach (Event::query()->whereKey(array_keys($events))->join('event_meetings', 'event_meetings.event_id', '=', 'events.id')->groupBy('events.id')->selectRaw('events.id, min(event_meetings.starts_at) AS first_start')->toBase()->get()->all() as $row) {
-            /** @var object{id: int|string, first_start: string} $row */
-            $starts[(int) $row->id] = new \DateTimeImmutable($row->first_start);
+        foreach (Event::query()->whereKey(array_keys($events))->toBase()->get(['id', 'starts_at'])->all() as $row) {
+            /** @var object{id: int|string, starts_at: string} $row */
+            $starts[(int) $row->id] = new \DateTimeImmutable($row->starts_at);
         }
         $questions = ClassReviewSettings::questions($this->settings->structured(ClassReviewSettings::QUESTIONS));
         $rows = [];

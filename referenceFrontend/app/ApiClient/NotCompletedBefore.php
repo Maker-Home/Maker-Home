@@ -15,12 +15,12 @@ final readonly class NotCompletedBefore
      * The fields, as the contract names them.
      *
      * @param  Reference  $event  The earlier class.
-     * @param  \DateTimeImmutable|null  $endsAt  When its last meeting ended; null for a class with no meeting.
+     * @param  \DateTimeImmutable  $endsAt  When it ended.
      * @param  string  $note  Why they did not complete it, and what was left to do, in the instructor's words.
      */
     public function __construct(
         public Reference $event,
-        public ?\DateTimeImmutable $endsAt,
+        public \DateTimeImmutable $endsAt,
         public string $note,
     ) {}
 
@@ -35,7 +35,7 @@ final readonly class NotCompletedBefore
     {
         return new self(
             event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
-            endsAt: (Decode::field($data, 'endsAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endsAt')),
+            endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             note: Decode::asString(Decode::field($data, 'note')),
         );
     }
@@ -49,7 +49,7 @@ final readonly class NotCompletedBefore
     {
         $fields = [];
         $fields['event'] = $this->event->toArray();
-        $fields['endsAt'] = $this->endsAt === null ? null : Decode::moment($this->endsAt);
+        $fields['endsAt'] = Decode::moment($this->endsAt);
         $fields['note'] = $this->note;
 
         return $fields;

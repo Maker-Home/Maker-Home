@@ -58,7 +58,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     public function test_a_flat_amount_for_the_class_is_divided_by_uneven_percents_and_the_unit_left_over_goes_to_the_lowest_row_key(): void
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'shares' => [['personId' => $first->public_id, 'percent' => 70], ['personId' => $second->public_id, 'percent' => 30]]]);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(10001), 'shares' => [['personId' => $first->public_id, 'percent' => 70], ['personId' => $second->public_id, 'percent' => 30]]]);
 
         $this->submitLast($event, $first);
 
@@ -69,18 +69,18 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertSame('pay', $line['type']);
         $this->assertSame('waiting', $line['status']);
         $this->assertNull($line['corrects']);
-        $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['details']['terms']));
-        $this->assertSame([1, 7200, 7200, 0, 70], [$line['details']['meetings'], $line['details']['scheduledSeconds'], $line['details']['taughtSeconds'], $line['details']['headCount'], $line['details']['percent']]);
+        $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['details']['terms']));
+        $this->assertSame([7200, 7200, 0, 70], [$line['details']['scheduledSeconds'], $line['details']['taughtSeconds'], $line['details']['headCount'], $line['details']['percent']]);
         $this->assertSame($event->public_id, $line['event']['id']);
         $this->assertStringStartsWith('Safety class one', $line['event']['name']);
     }
 
-    public function test_a_flat_amount_for_each_meeting_of_a_class_of_three_meetings_is_divided_in_equal_parts(): void
+    public function test_a_flat_amount_with_no_shares_is_divided_in_equal_parts(): void
     {
-        $event = $this->aClass(meetings: 3);
+        $event = $this->aClass();
         $people = [$this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn()];
         $this->teach($event, $people);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(1001), 'per' => 'meeting']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(3003)]);
 
         $this->submitLast($event, $people[0]);
 
@@ -88,22 +88,19 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         sort($keys);
         // 3003 by 34, 33 and 33: 1021, 990 and 990, and the two units left to the two lowest row keys.
         $this->assertSame([$keys[0] => 1022, $keys[1] => 991, $keys[2] => 990], array_replace(array_flip($keys), $this->totalsOf($event)));
-        $this->assertSame(3, $this->earningsOf($event)[$keys[0]][0]->meetings);
     }
 
-    public function test_by_the_head_counts_each_person_once_for_the_class_and_nobody_who_was_not_checked_in(): void
+    public function test_by_the_head_counts_each_person_checked_in_and_nobody_who_was_not(): void
     {
-        $event = $this->aClass(meetings: 2);
+        $event = $this->aClass();
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);
-        $both = $this->registered($event);
-        $once = $this->registered($event);
+        $came = $this->registered($event);
+        $alsoCame = $this->registered($event);
         $this->registered($event);
-        [$first, $second] = $this->meetings($event);
-        $this->checkedIn($event, $both, $first);
-        $this->checkedIn($event, $both, $second);
-        $this->checkedIn($event, $once, $second);
+        $this->checkedIn($event, $came);
+        $this->checkedIn($event, $alsoCame);
 
         $this->submitLast($event, $teacher);
 
@@ -132,8 +129,8 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         [, $as] = $this->signedIn(person: $member);
         $this->callOperationFromRead('POST', '/api/v1/people/'.$member->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'guestCount' => 2], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value])->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->sole();
-        $checkIn = $this->checkedIn($event, $registration, $this->meetings($event)[0]);
-        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(6));
+        $checkIn = $this->checkedIn($event, $registration);
+        $this->travelTo($event->starts_at->addMinutes(6));
         $this->callOperationFromRead('PATCH', '/api/v1/eventCheckIns/'.$checkIn, ['guestsPresent' => 1], $this->eventsAdmin())->assertStatus(200);
         $this->travelBack();
 
@@ -144,26 +141,25 @@ final class EarningsWorkedOutTest extends EarningsTestCase
 
     public function test_by_the_hours_scheduled_each_instructor_is_paid_their_own_hours_undivided(): void
     {
-        $event = $this->aClass(meetings: 2);
+        $event = $this->aClass();
         $people = [$this->people->withSignIn(), $this->people->withSignIn()];
         $this->teach($event, $people);
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'scheduled']);
 
         $this->submitLast($event, $people[0]);
 
-        $this->assertSame([$people[0]->id => 10000, $people[1]->id => 10000], array_replace([$people[0]->id => null, $people[1]->id => null], $this->totalsOf($event)));
-        $this->assertSame(14400, $this->earningsOf($event)[$people[0]->id][0]->scheduled_seconds);
+        $this->assertSame([$people[0]->id => 5000, $people[1]->id => 5000], array_replace([$people[0]->id => null, $people[1]->id => null], $this->totalsOf($event)));
+        $this->assertSame(7200, $this->earningsOf($event)[$people[0]->id][0]->scheduled_seconds);
     }
 
     public function test_by_the_hours_taught_a_start_and_the_submission_count_and_no_time_recorded_takes_the_scheduled_time(): void
     {
         [$event, $teaching] = $this->taughtClass(2);
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'taught']);
-        $meeting = $this->meetings($event)[0];
         $starter = $teaching[0];
-        $this->travelTo($meeting->starts_at->addMinutes(10));
+        $this->travelTo($event->starts_at->addMinutes(10));
         [, $as] = $this->signedIn(person: $starter);
-        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$meeting->public_id.'/timeEntries/'.$starter->public_id.'/start', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$starter->public_id.'/start', headers: $as)->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $starter);
@@ -176,20 +172,19 @@ final class EarningsWorkedOutTest extends EarningsTestCase
 
     public function test_by_the_hours_taught_a_start_with_no_stop_takes_the_scheduled_end(): void
     {
-        $event = $this->aClass(meetings: 2);
+        $event = $this->aClass();
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
-        $first = $this->meetings($event)[0];
-        $this->travelTo($first->starts_at->addMinutes(30));
+        $this->travelTo($event->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('POST', '/api/v1/eventMeetings/'.$first->public_id.'/timeEntries/'.$teacher->public_id.'/start', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$teacher->public_id.'/start', headers: $as)->assertStatus(200);
         $this->travelBack();
 
         $this->submitLast($event, $teacher);
 
-        // The first meeting from thirty minutes in to its scheduled end, the second as scheduled.
-        $this->assertSame([$teacher->id => 5400 + 7200], $this->totalsOf($event));
+        // From thirty minutes in to its scheduled end.
+        $this->assertSame([$teacher->id => 5400], $this->totalsOf($event));
     }
 
     public function test_a_percent_of_the_fees_counts_what_was_paid_less_a_refund_made_before_the_submission(): void
@@ -250,7 +245,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     {
         [$event, [$teacher]] = $this->taughtClass();
         $this->arrange($event, ['type' => 'feePercent', 'percent' => 40, 'materialsFeeCounts' => true]);
-        $this->checkedIn($event, $this->registered($event), $this->meetings($event)[0]);
+        $this->checkedIn($event, $this->registered($event));
 
         $this->submitLast($event, $teacher);
 
@@ -275,9 +270,9 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
         [, $as] = $this->treasurer();
-        $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(6000), 'per' => 'class'], $as)->assertStatus(200);
+        $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(6000)], $as)->assertStatus(200);
         $this->submitLast($event, $first);
-        $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(90000), 'per' => 'class'], $as)->assertStatus(200);
+        $this->setCourse($this->courseOf($event), ['type' => 'flat', 'amount' => $this->amount(90000)], $as)->assertStatus(200);
         $this->teach($event, [$first, $second, $this->people->withSignIn()]);
 
         $this->assertSame([$first->id => 3000, $second->id => 3000], array_replace([$first->id => null, $second->id => null], array_map(static fn (array $figure): int => $figure['amount']->amount, $this->app->make(EarningFigures::class)->of($this->fresh($event)))));
@@ -287,9 +282,9 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     public function test_a_submission_that_fails_after_the_lines_are_made_keeps_none(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->app->make(ClassEndings::class)->registerLast(static fn (): ClassEnding => new FailingClassEnding);
-        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
+        $this->travelTo($event->starts_at->addMinutes(30));
 
         try {
             $this->app->make(AttendanceSubmissions::class)->submit($this->fresh($event), ActedBy::person($teacher));
@@ -304,9 +299,9 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     public function test_while_the_migration_is_pending_attendance_is_submitted_and_no_line_is_made(): void
     {
         [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
+        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $window = $this->app->make(MigrationWindow::class);
-        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
+        $this->travelTo($event->starts_at->addMinutes(30));
         [, $teacherAs] = $this->signedIn(person: $teacher);
         [, $as] = $this->treasurer();
 
@@ -370,12 +365,12 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);
         $signed = $this->registered($event);
         $waits = $this->registered($event);
-        $this->checkedIn($event, $signed, $this->meetings($event)[0]);
+        $this->checkedIn($event, $signed);
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', [], null));
         $this->assertInstanceOf(Document::class, $made);
         // The class's area lists a new agreement nobody has signed, so the class asks it (ACC-30, AGR-4).
         $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($this->firstAreaKey($event))->sole(), $made);
-        $arrived = $this->checkedIn($event, $waits, $this->meetings($event)[0]);
+        $arrived = $this->checkedIn($event, $waits);
         $this->assertNull($this->stored(EventCheckIn::class)->where('public_id', $arrived)->sole()->checked_in_at, 'They arrived and wait on the agreement.');
 
         $this->submitLast($event, $teacher);
@@ -391,8 +386,8 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);
         $first = $this->registered($event);
         $second = $this->registered($event);
-        $this->checkedIn($event, $first, $this->meetings($event)[0]);
-        $this->checkedIn($event, $second, $this->meetings($event)[0]);
+        $this->checkedIn($event, $first);
+        $this->checkedIn($event, $second);
         // As a merge leaves them: the one canceled, both now the one person's.
         DB::transaction(function () use ($first, $second): void {
             $moved = $this->stored(Registration::class)->whereKey($second->id)->sole();
@@ -418,7 +413,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $book = $this->app->make(EventRepository::class);
         $start = $this->at(3);
         $class = $book->create(new EventInput(['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'], title: 'Sample open evening', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 10,
-            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], agreementsAsked: false, ageLines: [], guestLimit: $guestLimit), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], agreementsAsked: false, ageLines: [], guestLimit: $guestLimit), null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $class);
         $published = $this->app->make(EventFixture::class)->publish($class);
         $this->assertInstanceOf(Event::class, $published);

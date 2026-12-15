@@ -39,7 +39,7 @@ use Tests\Support\Registrations\ConcurrentRegistration;
 #[Group('races')]
 final class PersonPhotoRacesTest extends RegistrationsTestCase
 {
-    /** How many times the meeting is run. */
+    /** How many times the race is run. */
     private const int ROUNDS = 3;
 
     /** The folder of plugins the store of files is read from, for the photo's process to read too. */

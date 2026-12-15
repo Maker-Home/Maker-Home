@@ -141,11 +141,11 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
     }
 
     /**
-     * A free class held elsewhere, with one meeting of two hours, given its access, and a person registered
+     * A free class held elsewhere, two hours long, given its access, and a person registered
      * for it by an admin, current in the agreements, their address proven; a nonmember is given a pass.
      *
      * @param  EventAccess  $access  What its registrations open.
-     * @param  CarbonImmutable  $start  Its meeting's start.
+     * @param  CarbonImmutable  $start  Its start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @return string The pass's text; empty for a member's registration.
      */

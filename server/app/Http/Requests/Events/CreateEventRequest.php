@@ -16,12 +16,12 @@ use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventAccessInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use Illuminate\Validation\Validator;
 
 /**
  * The input of making an event (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-26, EVT-28, EVT-29, R570,
- * R392, R412): its facts, a previous event to start from, its place and its first meetings. A general event
+ * R392, R412): its facts, a previous event to start from, its place, its start, its end and the areas it books. A general event
  * states its title, text, categories, who can come, whether the agreements of its place are asked, its pricing levels and its seats; a class names
  * its course and is sent none of those, which are its course's. Either may be sent what its registrations open (EVT-34). What is left out is filled from the
  * previous event, else left empty.
@@ -29,8 +29,8 @@ use Illuminate\Validation\Validator;
 #[Describes('What a general event is called, one line; a general event made with none, and none from a previous event, is refused with invalidArgument. A class is never sent it: that is refused with setOnTheCourse.', field: 'title')]
 #[Describes('What a general event is. '.DocumentText::DESCRIPTION_MARKDOWN.' Left out, it is the previous event\'s, else empty. A class is never sent it.', field: 'description')]
 #[Describes('The public ids of a general event\'s categories, one to eight, each in use. Left out, they are the previous event\'s; a general event with none is refused. A class is never sent them: it is listed under its course\'s.', field: 'categoryIds')]
-#[Describes('The course a class teaches; null for a general event. A class\'s name, text, categories, who can come, whether the agreements of its place are asked, pricing levels, length of a meeting and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.', field: 'courseId')]
-#[Describes('A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, whether the agreements of its place are asked, copies of its pricing levels, length and seats. Its meetings and its note are not taken.', field: 'fromEventId')]
+#[Describes('The course a class teaches; null for a general event. A class\'s name, text, categories, who can come, whether the agreements of its place are asked, pricing levels and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.', field: 'courseId')]
+#[Describes('A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, whether the agreements of its place are asked, copies of its pricing levels and seats, and its length, which an end left out takes. Its start and end, its areas and its note are not taken.', field: 'fromEventId')]
 #[Describes('Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.', field: 'private')]
 #[Describes('A word for this one event, as plain text, shown with it; null or left out for none.', field: 'note')]
 #[Describes(WhoCanComeFields::WORDS, field: 'whoCanCome')]
@@ -51,19 +51,18 @@ use Illuminate\Validation\Validator;
 #[Describes(EventTermsFields::CANCELLATION_FEE_WORDS.' Left out, it is the course\'s for a class whose course states it, else the previous event\'s, else the setting\'s.', field: EventTermsFields::CANCELLATION_FEE)]
 #[Describes(EventTermsFields::CLOSES_WORDS.' Left out, it is the course\'s for a class whose course states it, else the previous event\'s, else the setting\'s.', field: EventTermsFields::CLOSES_HOURS)]
 #[Describes('How many guests one registration may bring, 0 to 8. Left out, it is the previous event\'s, or 0. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.', field: 'guestLimit')]
-#[Describes('Where it is: in areas, which its meetings name, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event\'s, or none yet.', field: 'place', checkedBeyondRules: true)]
+#[Describes('Where it is: in areas, which areas names, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event\'s, or none yet.', field: 'place', checkedBeyondRules: true)]
 #[Describes('Which of the three.', field: 'place.type')]
 #[Describes('The link, for an online event, given to admins alone.', field: 'place.onlineLink')]
 #[Describes('Where it is, one line, for a place elsewhere.', field: 'place.words')]
-#[Describes('Its meetings, none overlapping another; each holds the areas it names.', field: 'meetings', checkedBeyondRules: true)]
+#[Describes('Its start.', field: 'startsAt')]
+#[Describes('Its end, after its start. Left out, it is the start and a class\'s course\'s length, else the previous event\'s length; with neither it is refused with invalidArgument.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes(EventFields::AREAS_WORDS, field: 'areas')]
+#[Describes(EventFields::AREA_ID_WORDS, field: 'areas.*.areaId')]
+#[Describes(EventFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
+#[Describes(EventFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
-#[Describes('The meeting\'s start.', field: 'meetings.*.startsAt')]
-#[Describes('Its end, after its start. Left out, it is the start and the event\'s length, a class\'s its course\'s; with no length it is refused with invalidArgument.', field: 'meetings.*.endsAt')]
-#[Describes(EventFields::MEETING_AREAS_WORDS, field: 'meetings.*.areas')]
-#[Describes(EventFields::MEETING_AREA_ID_WORDS, field: 'meetings.*.areas.*.areaId')]
-#[Describes(EventFields::MEETING_AREA_STARTS_WORDS, field: 'meetings.*.areas.*.startsAt')]
-#[Describes(EventFields::MEETING_AREA_ENDS_WORDS, field: 'meetings.*.areas.*.endsAt')]
-#[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'place' => ['type' => 'area'], 'meetings' => [['startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N', 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T19:00:00Z'], ['areaId' => 'Hd8sWpY4tLb9Kq7mZx2NvR']]]]])]
+#[Example(['title' => 'Open evening', 'categoryIds' => ['Kq7mZx2NvR9tLb4WpY8sHd'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'seats' => 6, 'pricingLevels' => [['memberPrice' => ['amount' => 0, 'currency' => 'USD']]], 'place' => ['type' => 'area'], 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N', 'startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T19:00:00Z'], ['areaId' => 'Hd8sWpY4tLb9Kq7mZx2NvR']]])]
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, the event follows the organization\'s default.', field: 'waitlistMode')]
 #[Describes(EventFields::LISTING_CHOICES_WORDS.' Left out, it is the choices of the previous event, else none, and each place follows its default.', field: 'listingChoices', checkedBeyondRules: true)]
 #[Describes('The place, by the id listEventPublishers gives it.', field: 'listingChoices.*.publisherId')]
@@ -83,7 +82,7 @@ use Illuminate\Validation\Validator;
 #[Describes(PricingLevelFields::CURRENCY_WORDS, field: PricingLevelFields::FIELD.'.*.materialsFee.currency')]
 #[Describes(PricingLevelFields::LIMIT_WORDS, field: PricingLevelFields::FIELD.'.*.limit')]
 #[NamedInput(PricingLevelFields::FIELD.'.*', PricingLevelFields::SCHEMA)]
-#[Describes(EventAccessFields::WORDS.' Left out, a class takes its course\'s, an event started from a previous one takes that event\'s, and any other opens no place, from a quarter of an hour before each meeting to a quarter of an hour after, with an outside door that waits for an instructor.', field: 'access')]
+#[Describes(EventAccessFields::WORDS.' Left out, a class takes its course\'s, an event started from a previous one takes that event\'s, and any other opens no place, from a quarter of an hour before it starts to a quarter of an hour after it ends, with an outside door that waits for an instructor.', field: 'access')]
 #[Describes(EventAccessFields::AREAS_WORDS, field: 'access.areaIds')]
 #[Describes(EventAccessFields::AREA_ID_WORDS, field: 'access.areaIds.*')]
 #[Describes(EventAccessFields::TOOLS_WORDS, field: 'access.tools', checkedBeyondRules: true)]
@@ -113,7 +112,7 @@ final class CreateEventRequest extends ApiRequest
             ...ListedItemFields::rules(),
             'fromEventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             ...EventFields::placeRules(false),
-            ...EventFields::meetingRules(false),
+            ...EventFields::timesRules(true),
             ...EventFields::doubleBookingRules(),
             ...EventFields::listingChoiceRules(),
             ...EventAccessFields::rules(true),
@@ -179,13 +178,11 @@ final class CreateEventRequest extends ApiRequest
     }
 
     /**
-     * The meetings sent.
-     *
-     * @return list<MeetingInput>
+     * Its start, its end where sent, and its areas.
      */
-    public function meetings(): array
+    public function times(): EventTimesInput
     {
-        return EventFields::meetings($this);
+        return EventFields::times($this);
     }
 
     /**

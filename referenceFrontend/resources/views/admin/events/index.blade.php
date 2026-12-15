@@ -1,6 +1,6 @@
 {{--
     The list of events (App\Http\Controllers\Admin\Events\ListEvents, ADM-1, W-39, W-54): $events is a page
-    of listEvents, drafts and private ones among them, by first meeting. Over it stands the list's
+    of listEvents, drafts and private ones among them, by start. Over it stands the list's
     bar (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Events\EventList):
     Views, with the built-in views and the saved views of the list's report; then one form with Status,
     Category and Meets, the rest under Add filter, sent by its one Apply; then Clear all. A refusal of a
@@ -75,11 +75,7 @@
                                 @endif
                             </td>
                             <td>
-                                @if ($event->meetings === [])
-                                    <span class="text-secondary">No time yet</span>
-                                @else
-                                    <x-moment :at="$event->meetings[0]->startsAt" />
-                                @endif
+                                <x-moment :at="$event->startsAt" />
                             </td>
                             <td>{{ EventWords::place($event->place) }}</td>
                             <td><x-status :tone="EventWords::stateTone($event->state)">{{ EventWords::state($event->state) }}</x-status></td>

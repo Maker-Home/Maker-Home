@@ -29,7 +29,7 @@ abstract class SigningTestCase extends PortalTestCase
     /** The request's id. */
     protected string $requestId;
 
-    /** When the class's meeting starts. */
+    /** When the class starts. */
     protected CarbonImmutable $startsAt;
 
     #[\Override]

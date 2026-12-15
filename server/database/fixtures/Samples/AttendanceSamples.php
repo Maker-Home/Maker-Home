@@ -10,7 +10,6 @@ use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -36,7 +35,7 @@ use App\Support\Refusal;
  * registrations part as an instructor takes it, at the real now: of the classes that ended in the past
  * weeks, the latest before the last with two people confirmed or more, taught by the first sample
  * member who signs in, put on its course's list of instructors first, has each person
- * confirmed checked in at its first meeting, the first of them late, but the last, who is marked a
+ * confirmed checked in, the first of them late, but the last, who is marked a
  * no-show; each person checked in is given what they lack of the joined lists of what the course grants
  * ({@see SampleRequirements}; CERT-15) and marked completed, but the second of three or more, whom the
  * teacher marks Did not complete with a note (EVT-10); and its attendance is submitted by the sample
@@ -66,7 +65,7 @@ final readonly class AttendanceSamples implements SampleChapter
 
     /**
      * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventRepository  $repository  Each class's meetings.
+     * @param  EventRepository  $repository  Whether each class is over.
      * @param  EventInstructors  $instructors  Who teaches it.
      * @param  Courses  $courses  The class's course.
      * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which the teacher is put on first.
@@ -146,7 +145,7 @@ final readonly class AttendanceSamples implements SampleChapter
         if ($chosen === null) {
             return 0;
         }
-        [$class, $confirmed, $meeting] = $chosen;
+        [$class, $confirmed] = $chosen;
         if ($this->namesNobodyYet($context, $class)) {
             $details = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
             $course = $details === null ? null : $this->courses->record($details->id);
@@ -161,8 +160,8 @@ final readonly class AttendanceSamples implements SampleChapter
         foreach ($confirmed as $place => $registration) {
             $last = $place === count($confirmed) - 1 && $place > 0;
             $done = $last
-                ? $this->checkIns->markNoShow($registration, $meeting, true)
-                : $this->checkIns->checkIn($class, $registration, $meeting, $place === 0, true, ActedBy::person($teacher));
+                ? $this->checkIns->markNoShow($registration, true)
+                : $this->checkIns->checkIn($class, $registration, $place === 0, true, ActedBy::person($teacher));
             if ($done instanceof Refusal) {
                 throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
             }
@@ -264,11 +263,11 @@ final readonly class AttendanceSamples implements SampleChapter
     }
 
     /**
-     * The class to take, its people confirmed and its first meeting; null where none is taken now.
+     * The class to take and its people confirmed; null where none is taken now.
      *
      * @param  SampleContext  $context  The load.
      * @param  Person  $teacher  The sample member who teaches it.
-     * @return ?array{0: Event, 1: list<Registration>, 2: EventMeeting}
+     * @return ?array{0: Event, 1: list<Registration>}
      */
     private function chosen(SampleContext $context, Person $teacher): ?array
     {
@@ -280,7 +279,7 @@ final readonly class AttendanceSamples implements SampleChapter
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null
             && in_array($this->repository->rulesOf($event)->title, $titles, true)
-            && $this->repository->isOver($this->repository->meetingsOf([$event])[$event->id] ?? [])));
+            && $this->repository->isOver($event)));
         $teaches = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
         if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
             return null;
@@ -300,11 +299,10 @@ final readonly class AttendanceSamples implements SampleChapter
                 break;
             }
         }
-        $meeting = $class === null ? null : (($this->repository->meetingsOf([$class])[$class->id] ?? [])[0] ?? null);
-        if ($class === null || $meeting === null) {
+        if ($class === null) {
             return null;
         }
 
-        return [$class, $confirmed, $meeting];
+        return [$class, $confirmed];
     }
 }

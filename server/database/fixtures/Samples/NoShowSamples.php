@@ -34,7 +34,7 @@ use App\Support\Registrations\RegistrationAsk;
  * the oldest first, the sample admin registers at no charge each of the six who has not yet missed as
  * many classes as they are to, after the registrations chapter has filled the class. At the real now,
  * after the attendance chapter has taken its class, each class one of them was so registered for has
- * everyone else confirmed checked in at its first meeting and its attendance submitted by the sample
+ * everyone else confirmed checked in and its attendance submitted by the sample
  * admin, so the six are its no-shows, each only while they have missed fewer than they are to, a class
  * the attendance chapter took counted already; and each of the six is settled on the ladder: one counted no-show
  * gives a warning, and two give a block that waits for an admin. Then the sample admin decides: the
@@ -80,7 +80,7 @@ final readonly class NoShowSamples implements SampleChapter
 
     /**
      * @param  Registrations  $registrations  Registers each of them.
-     * @param  EventRepository  $repository  Each class's meetings.
+     * @param  EventRepository  $repository  Whether each class is over.
      * @param  CheckIns  $checkIns  Checks everyone else in.
      * @param  AttendanceSubmissions  $submissions  Submits each class's attendance.
      * @param  NoShowLadder  $ladder  Settles each of them.
@@ -194,9 +194,8 @@ final readonly class NoShowSamples implements SampleChapter
         }
         $made = 0;
         foreach ($classes as $class) {
-            $meetings = $this->repository->meetingsOf([$class])[$class->id] ?? [];
             $taught = $teacher !== null && (new EventInstructor)->newQuery()->where('event_id', $class->id)->where('person_id', $teacher->id)->exists();
-            if ($meetings === [] || $taught || ! $this->repository->isOver($meetings)) {
+            if ($taught || ! $this->repository->isOver($class)) {
                 continue;
             }
             foreach ((new Registration)->newQuery()->where('event_id', $class->id)->orderBy('id')->get()->all() as $registration) {
@@ -210,7 +209,7 @@ final readonly class NoShowSamples implements SampleChapter
 
                     continue;
                 }
-                $done = $this->checkIns->checkIn($class, $registration, $meetings[0], false, true, ActedBy::system());
+                $done = $this->checkIns->checkIn($class, $registration, false, true, ActedBy::system());
                 if ($done instanceof Refusal) {
                     throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
                 }

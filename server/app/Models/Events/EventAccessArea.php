@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $event_id
  * @property int $area_id The row key of the area.
- * @property ?int $unlock_seconds How long its door stays unlocked by itself, in seconds from the opening of the window before each meeting (EVT-39); null keeps it locked.
+ * @property ?int $unlock_seconds How long its door stays unlocked by itself, in seconds from the opening of the window before the event (EVT-39); null keeps it locked.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

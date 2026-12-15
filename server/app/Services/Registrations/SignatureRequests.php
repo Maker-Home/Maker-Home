@@ -28,7 +28,6 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
@@ -237,8 +236,8 @@ final readonly class SignatureRequests
      * the event's lock, taken as a check-in takes it: the event for share, then the registration and the
      * check-in for update. Its maker is asked again to teach the class or to check people in to every class, a
      * key to hold the class's check-in as its permissions and its maker give it now, and the
-     * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day of
-     * the check-in's meeting, and the person to wait still. A request asks one document (CNT-7): the one named,
+     * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day the
+     * class starts, and the person to wait still. A request asks one document (CNT-7): the one named,
      * which must be one the check-in waits on; where none is named, the first it waits on, in the class's
      * order. Called inside the transaction the request is made in.
      *
@@ -251,7 +250,7 @@ final readonly class SignatureRequests
      *                                for a check-in gone; `eventCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
      *                                `notWaiting` for a person
-     *                                checked in, a meeting on another day than today, or a person current
+     *                                checked in, a class on another day than today, or a person current
      *                                in everything the class asks; `unknownReference` naming `documentId`
      *                                for a document the check-in does not wait on.
      */
@@ -277,8 +276,7 @@ final readonly class SignatureRequests
             return $unconfirmed;
         }
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
-        $meeting = EventMeeting::query()->whereKey($stored->event_meeting_id)->firstOrFail();
-        $left = $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($event), $person);
+        $left = $stored->checked_in_at !== null || ! $this->onTheEventsDay($event) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($event), $person);
         if ($left === []) {
             return self::notWaiting($person->display_name);
         }
@@ -707,8 +705,8 @@ final readonly class SignatureRequests
      * is judged as one that names none. A check-in's request:
      *
      * - `signed`: a signature names it that made its person current;
-     * - `open`: it has not run out; today, in the organization's days, is the day of its check-in's
-     *   meeting, so it ends with that day whatever its link has left; its registration is confirmed; its
+     * - `open`: it has not run out; today, in the organization's days, is the day its check-in's
+     *   class starts, so it ends with that day whatever its link has left; its registration is confirmed; its
      *   check-in still waits on the document it asks, not checked in, the event still asking it, and its
      *   person not current in it; the
      *   event is neither canceled nor submitted; its maker is not suspended
@@ -828,7 +826,6 @@ final readonly class SignatureRequests
         $signed = $this->completed($requests);
         $checkInKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->event_check_in_id, $requests)));
         $checkIns = EventCheckIn::query()->whereKey($checkInKeys)->get()->keyBy('id')->all();
-        $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
         $waiting = $this->waitingOf($requests, $checkIns, $registrations, $events);
@@ -854,14 +851,12 @@ final readonly class SignatureRequests
             $checkIn = $checkIns[$checkInKey] ?? null;
             $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
             $event = $registration === null ? null : ($events[$registration->event_id] ?? null);
-            $meeting = $checkIn === null ? null : ($meetings[$checkIn->event_meeting_id] ?? null);
             $statuses[$request->id] = match (true) {
                 isset($signed[$request->id]) => SignatureRequestStatus::Signed,
                 $event !== null
-                    && $meeting !== null
                     && $request->expires_at > $now
                     && CheckIns::unconfirmed($registration) === null
-                    && $this->days->dayOf($now) === $this->days->dayOf($meeting->starts_at)
+                    && $this->days->dayOf($now) === $this->days->dayOf($event->starts_at)
                     && isset($waiting[$request->id])
                     && $event->canceled_at === null
                     && $event->attendance_submitted_at === null
@@ -896,14 +891,14 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Whether today, in the organization's days, is the day a meeting starts on: the one day a request for
-     * a check-in at it is made and stays open.
+     * Whether today, in the organization's days, is the day an event starts on: the one day a request for a
+     * check-in at it is made and stays open.
      *
-     * @param  EventMeeting  $meeting  The check-in's meeting.
+     * @param  Event  $event  The check-in's event.
      */
-    private function onTheMeetingsDay(EventMeeting $meeting): bool
+    private function onTheEventsDay(Event $event): bool
     {
-        return $this->days->dayOf($this->days->now()) === $this->days->dayOf($meeting->starts_at);
+        return $this->days->dayOf($this->days->now()) === $this->days->dayOf($event->starts_at);
     }
 
     /**

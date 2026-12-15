@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\RollWritten;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Integrations\ImportType;
+use App\Support\Imports\ImportFields;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 use Tests\ApiTestCase;
@@ -23,7 +24,7 @@ use Tests\ApiTestCase;
  * none twice; a cursor it did not give is refused; and its own test answers without throwing. A source
  * that declares `readsOutlines` gives every invoice and payment it reads as an outline too, the same
  * records to the end, each with the moment it last changed and none with a line or what it pays, and
- * every event it reads as an outline with no description and no meeting; a source that does not declare
+ * every event it reads as an outline with no description; a source that does not declare
  * it is never asked for one, since the guard refuses that first. A source that reads events gives, asked
  * for some of them by its ids, those and no other.
  *
@@ -441,7 +442,7 @@ abstract class ImportSourceInterfaceConformance extends TestCase
             foreach ($page->records as $record) {
                 $this->assertSame(ImportType::Events, $record->type);
                 foreach (array_keys($record->fields) as $name) {
-                    $this->assertDoesNotMatchRegularExpression('/^(description$|meetings\.)/', $name, 'An outline of an event carries no description and no meeting.');
+                    $this->assertNotSame(ImportFields::DESCRIPTION, $name, 'An outline of an event carries no description.');
                 }
                 $outlines[] = $record->externalId;
             }

@@ -101,8 +101,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The events part and the calendar (docs/design.md section 11.1, EVT-25, EVT-26): events, their meetings,
- * age lines and categories, and the public calendar of them.
+ * The events part and the calendar (docs/design.md section 11.1, EVT-25, EVT-26): events, the areas they book,
+ * their age lines and categories, and the public calendar of them.
  *
  * It keeps the one registry of what takes an event's seats ({@see SeatsTaken}), to which the later slices
  * add their counters; reads the areas events are held in through {@see EventAreas}; declares the setting

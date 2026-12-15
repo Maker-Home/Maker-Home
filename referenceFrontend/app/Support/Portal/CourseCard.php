@@ -66,7 +66,7 @@ final readonly class CourseCard
         $asked = $course->yours?->classRequest !== null;
         $mayAsk = $course->yours !== null && $course->yours->mayRequest;
         [$line, $dot] = match (true) {
-            $next !== null => [$next->startsAt === null ? 'Next class' : 'Next class '.$next->startsAt->setTimezone($zone)->format(self::DAY), CalendarSeats::Plenty],
+            $next !== null => ['Next class '.$next->startsAt->setTimezone($zone)->format(self::DAY), CalendarSeats::Plenty],
             $asked => ['You\'re interested', CalendarSeats::Few],
             default => ['Nothing scheduled', CalendarSeats::NoSignUp],
         };

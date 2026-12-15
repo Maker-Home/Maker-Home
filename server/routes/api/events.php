@@ -2,7 +2,7 @@
 
 /*
  * The operations of the events tag (docs/design.md EVT-1, EVT-8, EVT-15, EVT-25, EVT-26, ADM-1): the admins
- * who run events make them, change them, give them their meetings and place and what their registrations
+ * who run events make them, change them, give them their times and place and what their registrations
  * open and who teaches them, publish, cancel and repeat them, read every one, drafts and private ones included, list a
  * course's coming classes and list the areas one can be held in; an instructor of a course schedules a class of it from the member's side; and
  * an instructor of a general event changes its text and picture, an instructor of an event sets its links, and an instructor of an event messages the people registered for it (EVT-11); and the instructor of the practice class starts it over (EVT-48). Loaded under /api/v1 in the api group.
@@ -32,7 +32,6 @@ use App\Http\Controllers\Api\Events\ScheduleClass;
 use App\Http\Controllers\Api\Events\SendEventMessage;
 use App\Http\Controllers\Api\Events\SetEventInstructors;
 use App\Http\Controllers\Api\Events\SetEventLinks;
-use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Controllers\Api\Events\SetEventPicture;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -63,18 +62,7 @@ Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware(
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::EventCanceled, RefusalCode::PrivateNotPublished, RefusalCode::SetOnTheCourse, RefusalCode::CourseFixed, RefusalCode::GuestsNotAllowed, RefusalCode::NotCourseInstructor),
-    // The tag is the named event's alone. The other events of a range are named only through the range, and
-    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
-    // attendance (EVT-15).
-    RequireIfMatch::of('eventId'),
-]);
-Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'event'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::MeetingHasAttendance),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::EventCanceled, RefusalCode::PrivateNotPublished, RefusalCode::SetOnTheCourse, RefusalCode::CourseFixed, RefusalCode::GuestsNotAllowed, RefusalCode::NotCourseInstructor, RefusalCode::AreaClash, RefusalCode::EventEnded, RefusalCode::AttendanceTaken),
     // The tag is the named event's alone. The other events of a range are named only through the range, and
     // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
     // attendance (EVT-15).

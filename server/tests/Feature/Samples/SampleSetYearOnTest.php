@@ -72,7 +72,7 @@ final class SampleSetYearOnTest extends ApiTestCase
             $this->assertSame(0, $exit, "A load {$age} days after the first: {$output}");
             $this->assertStringContainsString('The sample set loaded in', $output);
             $weeksAhead = SampleSize::small()->weeksAhead;
-            $this->assertTrue(DB::table('event_meetings')->where('starts_at', '>', CarbonImmutable::now()->addWeeks($weeksAhead - 1))->exists(), "A load {$age} days after the first adds the events of the coming weeks.");
+            $this->assertTrue(DB::table('events')->where('starts_at', '>', CarbonImmutable::now()->addWeeks($weeksAhead - 1))->exists(), "A load {$age} days after the first adds the events of the coming weeks.");
         }
     }
 

@@ -36,7 +36,7 @@ final readonly class ApiClient
      * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. For an instructor, their students alone. A course not on record is refused with unknownReference.
      * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
+     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has not ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
@@ -391,7 +391,7 @@ final readonly class ApiClient
      * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. A course not on record is refused with unknownReference.
      * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
+     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has not ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
@@ -7238,22 +7238,22 @@ final readonly class ApiClient
     }
 
     /**
-     * Correct when an instructor started and stopped a meeting of a timed class.
+     * Correct when an instructor started and stopped a timed class.
      *
-     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correct`, permission money.timeEntry.correct.
+     * `POST /api/v1/events/{eventId}/timeEntries/{personId}/correct`, permission money.timeEntry.correct.
      *
-     * @param  string  $meetingId  The meeting's id.
+     * @param  string  $eventId  The event's id.
      * @param  string  $personId  The person's id.
      * @param  CorrectTimeEntryRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function correctTimeEntry(string $meetingId, string $personId, CorrectTimeEntryRequest $body, string $ifMatch): TimeEntry|Refusal
+    public function correctTimeEntry(string $eventId, string $personId, CorrectTimeEntryRequest $body, string $ifMatch): TimeEntry|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('POST', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/correct', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/timeEntries/{personId}/correct', ['{eventId}' => rawurlencode((string) $eventId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -8723,8 +8723,8 @@ final readonly class ApiClient
      *
      * `GET /api/v1/events`, public.
      *
-     * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
+     * @param  string|null  $from  The span's first day, where the organization is: only events that start on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only events that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
@@ -8736,7 +8736,7 @@ final readonly class ApiClient
      * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
-     * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $coming  True for only the events still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
@@ -8864,7 +8864,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change an event's facts.
+     * Change an event.
      *
      * `PATCH /api/v1/events/{eventId}`, permission events.event.edit.
      *
@@ -8960,29 +8960,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Give an event its meetings and its place.
-     *
-     * `PUT /api/v1/events/{eventId}/meetings`, permission events.event.edit.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  SetEventMeetingsRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setEventMeetings(string $eventId, SetEventMeetingsRequest $body, string $ifMatch): CalendarEvent|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/meetings', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CalendarEvent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Message the class.
      *
      * `POST /api/v1/events/{eventId}/message`, permission events.event.message.
@@ -9011,8 +8988,8 @@ final readonly class ApiClient
      * `GET /api/v1/events/{eventId}/neighbors`, permission events.event.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
+     * @param  string|null  $from  The span's first day, where the organization is: only events that start on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only events that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
@@ -9024,7 +9001,7 @@ final readonly class ApiClient
      * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
-     * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $coming  True for only the events still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
@@ -9700,18 +9677,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Mark a person a no-show at a meeting of a class, there and then, from the roster of the teacher card or the roster's page.
+     * Mark a person a no-show at a class, there and then, from the roster of the teacher card or the roster's page.
      *
-     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.eventAttendance.edit.
+     * `PUT /api/v1/eventRegistrations/{eventRegistrationId}/noShow`, permission events.eventAttendance.edit.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string  $meetingId  The meeting's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function markRegistrationNoShow(string $eventRegistrationId, string $meetingId): Registrant|Refusal
+    public function markRegistrationNoShow(string $eventRegistrationId): Registrant|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId), '{meetingId}' => rawurlencode((string) $meetingId)]), [], null, []);
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShow', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9720,18 +9696,17 @@ final readonly class ApiClient
     }
 
     /**
-     * Clear a person's no-show mark at a meeting of a class.
+     * Clear a person's no-show mark at a class.
      *
-     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}`, permission events.eventAttendance.edit.
+     * `DELETE /api/v1/eventRegistrations/{eventRegistrationId}/noShow`, permission events.eventAttendance.edit.
      *
      * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string  $meetingId  The meeting's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function clearRegistrationNoShow(string $eventRegistrationId, string $meetingId): Registrant|Refusal
+    public function clearRegistrationNoShow(string $eventRegistrationId): Registrant|Refusal
     {
-        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId), '{meetingId}' => rawurlencode((string) $meetingId)]), [], null, []);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/noShow', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9909,24 +9884,20 @@ final readonly class ApiClient
     }
 
     /**
-     * List a class's check-ins, newest first, for the teacher card and the roster's page.
+     * List a class's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
      *
      * `GET /api/v1/events/{eventId}/checkIns`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventCheckInList|Refusal
+    public function listEventCheckIns(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): EventCheckInList|Refusal
     {
         $query = [];
-        if ($meetingId !== null) {
-            $query['meetingId'] = $meetingId;
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -9945,7 +9916,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Check a person in at a meeting of a class, called by the teacher card and the roster's page when an instructor of the class, or an admin who checks people in to every class, taps a name or scans the code a person shows, and by a check-in tablet pointed at the class for a scan or a name found as it is typed.
+     * Check a person in at a class, called by the teacher card and the roster's page when an instructor of the class, or an admin who checks people in to every class, taps a name or scans the code a person shows, and by a check-in tablet pointed at the class for a scan or a name found as it is typed.
      *
      * `POST /api/v1/events/{eventId}/checkIns`, permission events.eventCheckIn.create.
      *
@@ -10079,7 +10050,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Submit a class's attendance, the last act of the teacher card, by an instructor of the class or an admin who takes attendance, from the start of its last meeting.
+     * Submit a class's attendance, the last act of the teacher card, by an instructor of the class or an admin who takes attendance, from its start.
      *
      * `POST /api/v1/events/{eventId}/submitAttendance`, permission events.event.submitAttendance.
      *
@@ -10190,7 +10161,7 @@ final readonly class ApiClient
      * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.eventRegistration.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
+     * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in. Every registration where left out.
      * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By when each was made, the newest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -12074,65 +12045,20 @@ final readonly class ApiClient
     }
 
     /**
-     * End class.
-     *
-     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end`, built in for instructor of meetingId and own of personId.
-     *
-     * @param  string  $meetingId  The meeting's id.
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function endClass(string $meetingId, string $personId): TimeEntry|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/end', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return TimeEntry::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Start class.
-     *
-     * `POST /api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start`, built in for instructor of meetingId and own of personId.
-     *
-     * @param  string  $meetingId  The meeting's id.
-     * @param  string  $personId  The person's id.
-     * @param  StartClassRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function startClass(string $meetingId, string $personId, StartClassRequest $body): TimeEntry|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/eventMeetings/{meetingId}/timeEntries/{personId}/start', ['{meetingId}' => rawurlencode((string) $meetingId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return TimeEntry::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List when each instructor of a class was to start and end each meeting and when they really started and stopped it.
+     * List when each instructor of a class was to start and end it and when they really started and stopped it.
      *
      * `GET /api/v1/events/{eventId}/timeEntries`, permission events.timeEntry.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $meetingId  Only the entries at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TimeEntryList|Refusal
+    public function listEventTimeEntries(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): TimeEntryList|Refusal
     {
         $query = [];
-        if ($meetingId !== null) {
-            $query['meetingId'] = $meetingId;
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -12148,6 +12074,47 @@ final readonly class ApiClient
         }
 
         return TimeEntryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * End class.
+     *
+     * `POST /api/v1/events/{eventId}/timeEntries/{personId}/end`, built in for instructor of eventId and own of personId.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function endClass(string $eventId, string $personId): TimeEntry|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/timeEntries/{personId}/end', ['{eventId}' => rawurlencode((string) $eventId), '{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntry::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Start class.
+     *
+     * `POST /api/v1/events/{eventId}/timeEntries/{personId}/start`, built in for instructor of eventId and own of personId.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  string  $personId  The person's id.
+     * @param  StartClassRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function startClass(string $eventId, string $personId, StartClassRequest $body): TimeEntry|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/events/{eventId}/timeEntries/{personId}/start', ['{eventId}' => rawurlencode((string) $eventId), '{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return TimeEntry::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -13806,7 +13773,7 @@ final readonly class ApiClient
      *
      * @param  string  $areaId  The area's id.
      * @param  string|null  $moveTo  The area that takes what uses this one, by its id, which the caller must manage too: the areas, the tools and the hardware inside it, the coming events held in it, the coming events and the courses whose access opens it, and the certifications that belong to it. Needed where any of these is there; never the area itself or an area inside it. The age lines alone never need it.
-     * @param  bool|null  $allowDoubleBooking  `true` to move a coming event to the area that takes it although one of its meetings is at a time another event holds that area: the double booking stands. Left out or `false`, that is answered with areaClash and nothing moves.
+     * @param  bool|null  $allowDoubleBooking  `true` to move a coming event to the area that takes it although it is at a time another event holds that area: the double booking stands. Left out or `false`, that is answered with areaClash and nothing moves.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.

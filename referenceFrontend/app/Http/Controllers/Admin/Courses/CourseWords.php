@@ -118,7 +118,7 @@ final class CourseWords
     }
 
     /**
-     * A course's length of a meeting as a page shows it: hours and minutes, and seconds where there are any.
+     * A course's length of a class as a page shows it: hours and minutes, and seconds where there are any.
      *
      * @param  ?int  $seconds  The length the API answered; null for not set.
      */
@@ -160,7 +160,7 @@ final class CourseWords
     /**
      * Until when a person changes their own option, as a course's page and an event's say it (EVT-44).
      *
-     * @param  ?int  $hours  The hours before the first meeting; null where a person may not.
+     * @param  ?int  $hours  The hours before the event starts; null where a person may not.
      */
     public static function optionChange(?int $hours): string
     {

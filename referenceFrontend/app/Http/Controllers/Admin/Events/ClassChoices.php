@@ -16,8 +16,8 @@ use Illuminate\Container\Attributes\Scoped;
 
 /**
  * The classes a list of class demand or of instructor pay is filtered by (docs/design.md ADM-1,
- * listEvents): the API's classes with a meeting from ninety days ago on, by the organization's day, each
- * named by its title and the day of its first meeting, asked only of a person who may list events, up to
+ * listEvents): the API's classes from ninety days ago on, by the organization's day, each named by its
+ * title and the day it starts, asked only of a person who may list events, up to
  * the largest page it gives.
  */
 #[Scoped]
@@ -79,8 +79,7 @@ final class ClassChoices implements RecordChoices
         $zone = $this->time->zone();
         $choices = [];
         foreach ($classes->items as $class) {
-            $first = $class->meetings[0] ?? null;
-            $choices[$class->id] = $first === null ? $class->title : $class->title.', '.$first->startsAt->setTimezone($zone)->format('j M Y');
+            $choices[$class->id] = $class->title.', '.$class->startsAt->setTimezone($zone)->format('j M Y');
         }
 
         return $choices;

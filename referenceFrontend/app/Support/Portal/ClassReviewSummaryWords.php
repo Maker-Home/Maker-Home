@@ -83,7 +83,7 @@ final class ClassReviewSummaryWords
     public static function classes(ClassReviewSummary $summary): array
     {
         $classes = $summary->classes;
-        usort($classes, static fn (ClassReviewSummaryClass $one, ClassReviewSummaryClass $other): int => ($other->event->startsAt?->getTimestamp() ?? 0) <=> ($one->event->startsAt?->getTimestamp() ?? 0));
+        usort($classes, static fn (ClassReviewSummaryClass $one, ClassReviewSummaryClass $other): int => $other->event->startsAt <=> $one->event->startsAt);
 
         return $classes;
     }

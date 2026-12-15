@@ -14,7 +14,6 @@ use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\CoursePayArrangement;
 use App\Models\InstructorPay\EventPayArrangement;
 use App\Models\InstructorPay\PersonEarning;
@@ -35,8 +34,8 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * What the treasurer should look at, at the end of a day (docs/design.md INS-8, INS-2, INS-3, INS-5,
  * REP-2): each class with no pay arrangement set, submitted with none and still with none or published and
- * yet to be held; each meeting held of a class paid by the hours really taught at which an instructor's
- * start or stop was not recorded, as the class times answer it ({@see ClassTimes::listNotRecordedByMeeting()}); and
+ * yet to be held; each class held and paid by the hours really taught at which an instructor's start or
+ * stop was not recorded, as the class times answer it ({@see ClassTimes::listNotRecordedByClass()}); and
  * each line that has waited for approval longer than a number of days, by the part's reader; and each
  * reimbursement request that has waited as long (PAY-79). Each row says which of the four it is. A row about a class names no one person, so the report is given only to
  * a caller who reads instructor pay for everyone ({@see WholeReport}); it names instructors, so it holds
@@ -47,7 +46,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
     /** A class with no arrangement set. */
     public const string NO_ARRANGEMENT = 'noArrangement';
 
-    /** A meeting at which an instructor's start or stop was not recorded. */
+    /** A class at which an instructor's start or stop was not recorded. */
     public const string TIME_NOT_RECORDED = 'timeNotRecorded';
 
     /** A line waiting for approval longer than the days given. */
@@ -66,7 +65,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
     private const array ORDER = [self::NO_ARRANGEMENT => 0, self::TIME_NOT_RECORDED => 1, self::WAITING_LONG => 2, self::REQUEST_WAITING_LONG => 3];
 
     /**
-     * @param  InstructorPayReportClasses  $classes  The classes, their meetings and the people.
+     * @param  InstructorPayReportClasses  $classes  The classes and the people.
      * @param  PayArrangementReader  $arrangements  The terms in force, and who each class keeps.
      * @param  PayTimedClasses  $timed  Which classes are paid by the hours really taught.
      * @param  ClassTimes  $times  Whose times were not recorded.
@@ -106,7 +105,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'Classes with no pay arrangement set, meetings of classes paid by the hours taught with a start or stop not recorded, and earnings and reimbursement requests waiting for approval too long.';
+        return 'Classes with no pay arrangement set, classes paid by the hours taught with a start or stop not recorded, and earnings and reimbursement requests waiting for approval too long.';
     }
 
     /**
@@ -120,7 +119,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         return [
             ...InstructorPayReportWords::numbers(),
             new ReportNumber('noArrangement', 'A class whose attendance was submitted with no arrangement set and that has none set yet, since the day it was submitted; or a class published and not started by the end of the day with none set, its own or its course\'s, since the day it was published. An arrangement set is read as it stands now.'),
-            new ReportNumber('timeNotRecorded', 'A meeting that ended by the end of the day, of a class paid by the hours really taught, at which an instructor of the class has no start or no stop recorded, since the day the meeting ended. The scheduled time stands for the time not recorded. Times are read as they stand now.'),
+            new ReportNumber('timeNotRecorded', 'A class that ended by the end of the day, paid by the hours really taught, at which an instructor of the class has no start or no stop recorded, since the day the class ended. The scheduled time stands for the time not recorded. Times are read as they stand now.'),
             new ReportNumber('waitingLong', 'A line on file and not approved at the end of the day, made more than the days given before it: 14 unless the run says otherwise. Since the day it was made.'),
             new ReportNumber('requestWaitingLong', 'A reimbursement request on file and neither approved, declined nor withdrawn at the end of the day, made more than the days given before it, as a line is. Since the day it was made.'),
         ];
@@ -148,7 +147,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         return [
             new ReportColumn('type', 'Type', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
-            new ReportColumn('meeting', 'Meeting', ReportColumnType::Date),
+            new ReportColumn('classDate', 'Class date', ReportColumnType::Date),
             new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('since', 'Since', ReportColumnType::Date),
         ];
@@ -261,8 +260,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             ->whereIn('id', SubmittedPayArrangement::query()->whereNull('type')->select('event_id'))->orderBy('id')->get()->all();
         $upcoming = Event::query()->whereNotNull('course_id')->whereNull('attendance_submitted_at')->where('published_at', '<=', $at)
             ->where(static fn (Builder $open): Builder => $open->whereNull('canceled_at')->orWhere('canceled_at', '>', $at))
-            ->whereIn('id', EventMeeting::query()->select('event_id'))
-            ->whereNotIn('id', EventMeeting::query()->where('starts_at', '<=', $at)->select('event_id'))
+            ->where('starts_at', '>', $at)
             ->whereNotIn('id', EventPayArrangement::query()->select('event_id'))
             ->whereNotIn('course_id', CoursePayArrangement::query()->select('course_id'))->orderBy('id')->get()->all();
         $upcoming = array_values($upcoming);
@@ -278,7 +276,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
                 $rows[] = [[self::ORDER[self::NO_ARRANGEMENT], $since, $event->id, 0], new ReportRowValues(null, [
                     'type' => self::NO_ARRANGEMENT,
                     'class' => $names[$event->id][0],
-                    'meeting' => null,
+                    'classDate' => null,
                     'instructor' => null,
                     'since' => $since,
                 ])];
@@ -289,9 +287,8 @@ final readonly class InstructorPayToCheckReport implements WholeReport
     }
 
     /**
-     * The meetings that ended by the query's moment, of the classes paid by the hours really taught, at
-     * which an instructor the class keeps has no start or no stop recorded: a row for each meeting and
-     * instructor.
+     * The classes that ended by the query's moment, paid by the hours really taught, at which an instructor
+     * the class keeps has no start or no stop recorded: a row for each class and instructor.
      *
      * @param  ReportQuery  $query  The day.
      * @return list<array{0: array{int, string, int, int}, 1: ReportRowValues}>
@@ -302,7 +299,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         $taughtHours = static fn (Builder $arrangement): Builder => $arrangement->where('type', PayArrangementType::Hourly->value)->where('hours', PaidHours::Taught->value);
         $candidates = Event::query()->whereNotNull('course_id')
             ->where(static fn (Builder $open): Builder => $open->whereNull('canceled_at')->orWhere('canceled_at', '>', $at))
-            ->whereIn('id', EventMeeting::query()->where('ends_at', '<=', $at)->select('event_id'))
+            ->where('ends_at', '<=', $at)
             ->where(static function (Builder $timed) use ($taughtHours): void {
                 $timed->whereIn('id', $taughtHours(SubmittedPayArrangement::query())->select('event_id'))
                     ->orWhere(static function (Builder $live) use ($taughtHours): void {
@@ -320,26 +317,26 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             return [];
         }
         $inForce = $this->arrangements->inForceOfEvents($events);
-        $meetings = EventMeeting::query()->whereIn('event_id', array_keys($timed))->where('ends_at', '<=', $at)->orderBy('starts_at')->orderBy('id')->get()->all();
+        usort($events, static fn (Event $one, Event $other): int => [$one->starts_at, $one->id] <=> [$other->starts_at, $other->id]);
         $people = [];
-        foreach ($meetings as $meeting) {
-            $people[$meeting->id] = array_map(static fn (array $share): int => $share[0]->id, $inForce[$meeting->event_id][2] ?? []);
+        foreach ($events as $event) {
+            $people[$event->id] = array_map(static fn (array $share): int => $share[0]->id, $inForce[$event->id][2] ?? []);
         }
-        $missing = $this->times->listNotRecordedByMeeting(array_filter($people, static fn (array $keys): bool => $keys !== []));
+        $missing = $this->times->listNotRecordedByClass(array_filter($people, static fn (array $keys): bool => $keys !== []));
         $persons = $this->classes->people(array_merge([], ...array_values($missing)));
         $names = $this->classes->names($events);
         $rows = [];
-        foreach ($meetings as $meeting) {
-            foreach ($missing[$meeting->id] ?? [] as $personKey) {
+        foreach ($events as $event) {
+            foreach ($missing[$event->id] ?? [] as $personKey) {
                 $person = $persons[$personKey] ?? null;
                 if ($person === null) {
                     continue;
                 }
-                $since = $this->classes->dayOf($meeting->ends_at);
-                $rows[] = [[self::ORDER[self::TIME_NOT_RECORDED], $since, $meeting->id, $person->id], new ReportRowValues($person->publicId(), [
+                $since = $this->classes->dayOf($event->ends_at);
+                $rows[] = [[self::ORDER[self::TIME_NOT_RECORDED], $since, $event->id, $person->id], new ReportRowValues($person->publicId(), [
                     'type' => self::TIME_NOT_RECORDED,
-                    'class' => $names[$meeting->event_id][0] ?? '',
-                    'meeting' => $this->classes->dayOf($meeting->starts_at),
+                    'class' => $names[$event->id][0] ?? '',
+                    'classDate' => $this->classes->dayOf($event->starts_at),
                     'instructor' => $person->display_name,
                     'since' => $since,
                 ])];
@@ -376,7 +373,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             $rows[] = [[self::ORDER[self::WAITING_LONG], $since, $line->id, $person->id], new ReportRowValues($person->publicId(), [
                 'type' => self::WAITING_LONG,
                 'class' => $line->event_id === null ? '' : ($names[$line->event_id][0] ?? ''),
-                'meeting' => null,
+                'classDate' => null,
                 'instructor' => $person->display_name,
                 'since' => $since,
             ])];
@@ -411,7 +408,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
             $rows[] = [[self::ORDER[self::REQUEST_WAITING_LONG], $since, $request->id, $person->id], new ReportRowValues($person->publicId(), [
                 'type' => self::REQUEST_WAITING_LONG,
                 'class' => $request->event_id === null ? '' : ($names[$request->event_id][0] ?? ''),
-                'meeting' => null,
+                'classDate' => null,
                 'instructor' => $person->display_name,
                 'since' => $since,
             ])];

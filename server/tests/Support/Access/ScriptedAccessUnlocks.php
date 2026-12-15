@@ -69,7 +69,7 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
     }
 
     /**
-     * Give a span: an event's meeting whose window opens at a moment, kept unlocked for so long.
+     * Give a span: an event whose window opens at a moment, kept unlocked for so long.
      *
      * @param  int  $areaKey  The area's row key.
      * @param  int  $eventKey  The event's row key.

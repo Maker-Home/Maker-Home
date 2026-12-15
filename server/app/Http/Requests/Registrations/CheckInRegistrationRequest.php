@@ -13,18 +13,17 @@ use App\Support\Contract\PresentedCredentialInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of checking a person in at a meeting of a class (docs/design.md EVT-9, POR-12), one of two
+ * The input of checking a person in at a class (docs/design.md EVT-9, POR-12), one of two
  * ways: by a tap on a name, their registration and whether they came late; or by a scan, the code the
  * person showed as it was scanned, a secret taken exactly as sent. One of the two is sent, never both.
  * Either way, an early check-in is taken once it is sent with `allowEarly`.
  */
 #[Describes('The registration of the person checked in, one of this class\'s. Sent for a tap on a name, and never beside credential: one of the two is sent.', field: 'eventRegistrationId', checkedBeyondRules: true)]
 #[Describes('The code the person showed, a badge or a class pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside eventRegistrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.', field: 'credential', checkedBeyondRules: true)]
-#[Describes('The meeting of this class they are checked in at.', field: 'meetingId')]
 #[Describes('Whether they came late. Taken with eventRegistrationId alone.', field: 'late', checkedBeyondRules: true)]
 #[Describes(EventFields::EARLY_WORDS, field: 'allowEarly')]
 #[InputDefault('late', false)]
-#[Example(['eventRegistrationId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'meetingId' => 'Lr8nAy3OwS0uMc5XqZ9tJe'])]
+#[Example(['eventRegistrationId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
 #[PresentedCredentialInput('credential')]
 final class CheckInRegistrationRequest extends ApiRequest
 {
@@ -42,7 +41,6 @@ final class CheckInRegistrationRequest extends ApiRequest
         return [
             'eventRegistrationId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'credential' => ['sometimes', 'string', 'min:1', 'max:'.self::LONGEST_CREDENTIAL],
-            'meetingId' => ['required', 'string', EventFields::ID_PATTERN],
             'late' => ['sometimes', 'boolean'],
             ...EventFields::earlyRules(),
         ];
@@ -93,16 +91,6 @@ final class CheckInRegistrationRequest extends ApiRequest
         $value = $this->validated('credential');
 
         return is_string($value) ? $value : null;
-    }
-
-    /**
-     * The meeting's public id.
-     */
-    public function meetingId(): string
-    {
-        $value = $this->validated('meetingId');
-
-        return is_string($value) ? $value : '';
     }
 
     /**

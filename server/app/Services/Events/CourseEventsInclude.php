@@ -126,7 +126,7 @@ final readonly class CourseEventsInclude implements RecordInclude
     }
 
     /**
-     * The page, and each fact its events name (their meetings, course, categories, prices, instructors and seats), read once for the page at each step that names it, however many events it holds. Two more count the list's total.
+     * The page, and each fact its events name (their areas, course, categories, prices, instructors and seats), read once for the page at each step that names it, however many events it holds. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int

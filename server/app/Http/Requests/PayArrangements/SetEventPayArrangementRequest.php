@@ -20,7 +20,6 @@ use Illuminate\Validation\Validator;
 #[Describes(PayArrangementFields::AMOUNT_WORDS, field: 'amount')]
 #[Describes('A count of minor units, nothing or more.', field: 'amount.amount')]
 #[Describes(PayArrangementFields::CURRENCY_WORDS, field: 'amount.currency')]
-#[Describes(PayArrangementFields::PER_WORDS, field: 'per')]
 #[Describes(PayArrangementFields::HOURS_WORDS, field: 'hours')]
 #[Describes(PayArrangementFields::PERCENT_WORDS, field: 'percent')]
 #[Describes(PayArrangementFields::MATERIALS_WORDS, field: 'materialsFeeCounts')]

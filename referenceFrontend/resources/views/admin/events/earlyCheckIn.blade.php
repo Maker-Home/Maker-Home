@@ -1,7 +1,7 @@
 {{--
     A check-in or Start class too early (docs/design.md EVT-9, INS-2): where the server answered the press
     `tooEarly`, the kit's confirm box, drawn open and shown as a modal as the page is drawn, with the
-    server's words, which give the meeting's time, and one button, "Check in" or "Start class", which sends
+    server's words, which give the class's time, and one button, "Check in" or "Start class", which sends
     the same press again with the confirmation (App\Services\Events\EarlyCheckIns::FIELD). It is an
     ordinary form, so with script off the box stands open in the page and its button works the same.
     With script, its Confirm acts in place (public/assets/parts.js): Start class again (a PUT) redraws

@@ -59,7 +59,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $second = $this->member(null);
         $at = $this->arrivedWaiting(others: [$second]);
         $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
-        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['meeting'], $at['as'])->assertStatus(201)->json('id');
+        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['as'])->assertStatus(201)->json('id');
         $mine = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $theirs = $this->email($secondCheckIn, $at['as'])->assertStatus(201);
         $code = $this->press($secondCheckIn, $at['as'])->assertStatus(201);

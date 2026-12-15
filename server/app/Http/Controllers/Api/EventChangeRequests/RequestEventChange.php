@@ -49,8 +49,8 @@ final readonly class RequestEventChange
      *                                                    `permissionMissing` for a person taken off
      *                                                    the class meanwhile; `changeRequestPending`, carrying the request waiting;
      *                                                    `eventCanceled`; `eventEnded`; `invalidArgument` for a move that
-     *                                                    changes nothing, meetings at fault or a reason left out where
-     *                                                    one is needed; `unknownReference` for an area or a meeting not on
+     *                                                    changes nothing, times at fault or a reason left out where
+     *                                                    one is needed; `unknownReference` for an area not on
      *                                                    record; `areaClash` for a move made at once into an area held then,
      *                                                    naming the other event where the caller may read it;
      *                                                    `overLimit` with `Retry-After` for a change made at once past

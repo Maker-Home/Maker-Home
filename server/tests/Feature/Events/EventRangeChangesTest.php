@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\Events\MeetingAttendance;
+use App\Contracts\Events\EventAttendance;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use Illuminate\Support\Facades\DB;
 
@@ -49,7 +48,7 @@ final class EventRangeChangesTest extends EventsTestCase
         [, $as] = $this->admin();
         $run = $this->runOf(4);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancel', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
-        $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $run[0]->id)->sole()->starts_at->addHour());
+        $this->travelTo($this->stored(Event::class)->whereKey($run[0]->id)->sole()->starts_at->addHour());
         [, $as] = $this->admin();
         $this->hooks->announced = [];
 
@@ -199,26 +198,26 @@ final class EventRangeChangesTest extends EventsTestCase
         $run = $this->classRunOf(3);
         $teacher = $this->people->person();
         $this->onCourseList($run[0], [$teacher]);
-        $held = array_values(array_map(intval(...), $this->stored(EventMeeting::class)->where('event_id', $run[1]->id)->pluck('id')->all()));
-        $this->swap(MeetingAttendance::class, new class($held) implements MeetingAttendance
+        $held = [$run[1]->id];
+        $this->swap(EventAttendance::class, new class($held) implements EventAttendance
         {
             /**
-             * Which meetings hold attendance, whatever is recorded at them.
+             * Which events hold attendance, whatever is recorded at them.
              *
-             * @param  list<int>  $held  The row keys of the meetings that hold attendance.
+             * @param  list<int>  $held  The row keys of the events that hold attendance.
              */
             public function __construct(private readonly array $held) {}
 
             /**
-             * Of some meetings, those given as holding attendance.
+             * Of some events, those given as holding attendance.
              *
-             * @param  list<int>  $meetingKeys  The meetings' row keys.
+             * @param  list<int>  $eventKeys  The events' row keys.
              * @return list<int>
              */
             #[\Override]
-            public function listWithAttendance(array $meetingKeys): array
+            public function listWithAttendance(array $eventKeys): array
             {
-                return array_values(array_intersect($meetingKeys, $this->held));
+                return array_values(array_intersect($eventKeys, $this->held));
             }
         });
         $before = $this->teachersOf([$run[1]])[0];
@@ -236,7 +235,7 @@ final class EventRangeChangesTest extends EventsTestCase
         $teacher = $this->people->person();
         $this->onCourseList($run[0], [$teacher]);
         $before = $this->teachersOf([$run[0]])[0];
-        $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $run[0]->id)->sole()->starts_at->addHour());
+        $this->travelTo($this->stored(Event::class)->whereKey($run[0]->id)->sole()->starts_at->addHour());
         [, $as] = $this->namingAdmin();
 
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$run[2]->public_id.'/instructors', ['personIds' => [$teacher->public_id], 'range' => 'allEvents'], $as)->assertStatus(200);
@@ -334,10 +333,10 @@ final class EventRangeChangesTest extends EventsTestCase
     }
 
     /**
-     * What an event's registrations open with no place: a window from so long before each meeting, a quarter of
+     * What an event's registrations open with no place: a window from so long before the event, a quarter of
      * an hour after, and an outside door that waits.
      *
-     * @param  int  $before  The seconds before each meeting.
+     * @param  int  $before  The seconds before the event.
      * @return array<string, mixed>
      */
     private static function window(int $before): array
@@ -346,7 +345,7 @@ final class EventRangeChangesTest extends EventsTestCase
     }
 
     /**
-     * How long before each meeting each event's window opens, as stored.
+     * How long before each event its window opens, as stored.
      *
      * @param  list<Event>  $events  The events.
      * @return list<int>

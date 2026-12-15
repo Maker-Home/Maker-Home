@@ -18,7 +18,7 @@ use App\Support\Access\AccessResult;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\EventAccess;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
@@ -30,23 +30,23 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
 /**
  * The decider's step 4 for a class pass and for a member registered for a class (docs/design.md ACC-2,
  * EVT-34, EVT-35, EVT-36, D122, D285, D303): each step of a pass in its order with the reason it refuses
- * by; the window's edges, a meeting's start less the time before it and its end with the time after it,
- * the second not included, and between two meetings; a pass that reads its own registration and never a
+ * by; the window's edges, the class's start less the time before it and its end with the time after it,
+ * the second not included; a pass that reads its own registration and never a
  * membership; a badge of a member whose membership refuses, let in by a registration at the same place
  * and time, asked for the address at an area as a pass is, the address's reason before the instructor's;
  * a place that waits for an instructor, opened once one of the class's instructors was present there
- * inside the window of the meeting that holds the moment, as the presence answers it, and a tool once one
- * checked the registration in at that meeting, with the presence asked only where the place waits; a
- * registration refunded whole, which lets in neither; and a class whose meetings name their areas, each
- * for a part (EVT-25): each place's window is around the parts of the rows whose area is in its chain, the
- * meeting's where none is, and an instructor's check-in counts by the meeting's window, never the part's.
+ * inside the window that holds the moment, as the presence answers it, and a tool once one checked the
+ * registration in inside the class's window, with the presence asked only where the place waits; a
+ * registration refunded whole, which lets in neither; and a class that names its areas, each for a part
+ * (EVT-25): each place's window is around the parts of the rows whose area is in its chain, the class's
+ * where none is, and an instructor's check-in counts by the class's window, never the part's.
  */
 final class ClassPassDecisionTest extends TestCase
 {
     /** The pass's row key in every question. */
     private const int PASS = 7;
 
-    /** The start of the class's one meeting. */
+    /** The start of the class. */
     private \DateTimeImmutable $start;
 
     private ScriptedStatuses $statuses;
@@ -74,7 +74,7 @@ final class ClassPassDecisionTest extends TestCase
     /** An area inside the shop, area 3, which is inside the building, area 1. */
     private Area $booth;
 
-    /** An area in the building that no meeting names. */
+    /** An area in the building that the class does not book. */
     private Area $lounge;
 
     /** A tool in the shop. */
@@ -163,22 +163,16 @@ final class ClassPassDecisionTest extends TestCase
         }
     }
 
-    public function test_the_window_opens_at_its_start_and_closes_before_its_end_and_says_when_the_next_opens(): void
+    public function test_the_window_opens_at_its_start_and_closes_before_its_end_and_says_when_it_opens(): void
     {
-        $second = $this->start->modify('+7 days');
-        $this->registrations->passes[self::PASS] = $this->registration(before: 600, after: 1200, meetings: [
-            new MeetingSpan($this->start, $this->start->modify('+2 hours')),
-            new MeetingSpan($second, $second->modify('+2 hours')),
-        ]);
+        $this->registrations->passes[self::PASS] = $this->registration(before: 600, after: 1200);
         $opens = $this->start->modify('-600 seconds');
         $closes = $this->start->modify('+2 hours 1200 seconds');
 
-        $this->assertEquals(AccessResult::passNotValidNow($opens), $this->pass($this->inner, $opens->modify('-1 second')));
+        $this->assertEquals(AccessResult::passNotValidNow($opens), $this->pass($this->inner, $opens->modify('-1 second')), 'Before it, the opening is said.');
         $this->assertTrue($this->pass($this->inner, $opens)->allowed, 'The window opens at its first moment.');
         $this->assertTrue($this->pass($this->inner, $closes->modify('-1 second'))->allowed);
-        $this->assertEquals(AccessResult::passNotValidNow($second->modify('-600 seconds')), $this->pass($this->inner, $closes), 'It closes at its last moment, and the next meeting\'s window is said.');
-        $this->assertTrue($this->pass($this->inner, $second)->allowed);
-        $this->assertEquals(AccessResult::passNotValidNow(null), $this->pass($this->inner, $second->modify('+2 hours 1200 seconds')), 'After the last window none is left.');
+        $this->assertEquals(AccessResult::passNotValidNow(null), $this->pass($this->inner, $closes), 'It closes at its last moment, and none is left.');
     }
 
     public function test_a_moved_class_moves_its_window(): void
@@ -187,7 +181,7 @@ final class ClassPassDecisionTest extends TestCase
         $this->registrations->passes[self::PASS] = $this->registration();
         $this->assertTrue($this->pass($this->inner, $this->start)->allowed);
 
-        $this->registrations->passes[self::PASS] = $this->registration(meetings: [new MeetingSpan($moved, $moved->modify('+2 hours'))]);
+        $this->registrations->passes[self::PASS] = $this->registration(span: new TimeSpan($moved, $moved->modify('+2 hours')));
 
         $this->assertEquals(AccessResult::passNotValidNow($moved->modify('-900 seconds')), $this->pass($this->inner, $this->start));
         $this->assertTrue($this->pass($this->inner, $moved)->allowed);
@@ -270,53 +264,28 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->lathe, $at)->reasons, 'Someone present who does not teach the class does not count.');
     }
 
-    public function test_the_window_that_counts_is_the_meeting_that_holds_the_moment_and_the_one_that_opened_first(): void
-    {
-        $second = $this->start->modify('+1 hour');
-        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], before: 1800, meetings: [
-            new MeetingSpan($this->start, $this->start->modify('+2 hours')),
-            new MeetingSpan($second, $second->modify('+2 hours')),
-        ], instructors: [$this->teacher]);
-        $at = $this->start->modify('+90 minutes');
-
-        $this->pass($this->lathe, $at);
-
-        $this->assertSame([7200], array_column($this->presence->questions, 'seconds'), 'Both windows hold the moment, and the first opened, half an hour before the first meeting.');
-    }
-
     public function test_a_tool_that_waits_opens_once_an_instructor_checked_the_registration_in_inside_a_window_that_holds_the_moment(): void
     {
-        $second = $this->start->modify('+7 days');
-        $meetings = [new MeetingSpan($this->start, $this->start->modify('+2 hours')), new MeetingSpan($second, $second->modify('+2 hours'))];
-        $this->registrations->passes[self::PASS] = $this->registration(areas: [1], tools: [11 => true], meetings: $meetings, instructors: [$this->teacher], instructorCheckIns: [1 => $second->modify('+5 minutes')]);
+        $this->registrations->passes[self::PASS] = $this->registration(areas: [1], tools: [11 => true], instructors: [$this->teacher], instructorCheckIn: $this->start->modify('+5 minutes'));
 
-        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->lathe, $this->start)->reasons, 'A check-in at another meeting does not count.');
-        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->lathe, $second)->reasons, 'Nor one not made yet at the moment asked about.');
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->lathe, $this->start)->reasons, 'A check-in not made yet at the moment asked about does not count.');
         $this->presence->questions = [];
-        $this->assertTrue($this->pass($this->lathe, $second->modify('+5 minutes'))->allowed, 'Checked in at the meeting whose window it is.');
+        $this->assertTrue($this->pass($this->lathe, $this->start->modify('+5 minutes'))->allowed, 'Checked in inside the class\'s window.');
         $this->assertSame([], $this->presence->questions, 'Nobody need be present then.');
-        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->outside, $second->modify('+10 minutes'), true)->reasons, 'A check-in opens no outside door.');
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->outside, $this->start->modify('+10 minutes'), true)->reasons, 'A check-in opens no outside door.');
+        $this->assertSame([AccessReason::PassNotValidNow], $this->pass($this->lathe, $this->start->modify('+2 hours 900 seconds'))->reasons, 'Nor anything once the window has closed.');
     }
 
     public function test_a_check_in_made_before_its_window_opened_does_not_count(): void
     {
         $opens = $this->start->modify('-900 seconds');
-        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], instructors: [$this->teacher], instructorCheckIns: [0 => $this->start->modify('-3 days')]);
+        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], instructors: [$this->teacher], instructorCheckIn: $this->start->modify('-3 days'));
         $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->lathe, $this->start)->reasons, 'An early check-in, days ahead.');
 
-        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], instructors: [$this->teacher], instructorCheckIns: [0 => $opens->modify('-1 second')]);
+        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], instructors: [$this->teacher], instructorCheckIn: $opens->modify('-1 second'));
         $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->lathe, $this->start)->reasons, 'A second before the opening.');
-        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], instructors: [$this->teacher], instructorCheckIns: [0 => $opens]);
+        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], instructors: [$this->teacher], instructorCheckIn: $opens);
         $this->assertTrue($this->pass($this->lathe, $this->start)->allowed, 'At the opening.');
-    }
-
-    public function test_a_check_in_at_a_later_meeting_counts_while_an_earlier_window_still_holds_the_moment(): void
-    {
-        $second = $this->start->modify('+2 hours');
-        $meetings = [new MeetingSpan($this->start, $this->start->modify('+2 hours')), new MeetingSpan($second, $second->modify('+2 hours'))];
-        $this->registrations->passes[self::PASS] = $this->registration(tools: [11 => true], meetings: $meetings, instructors: [$this->teacher], instructorCheckIns: [1 => $second->modify('-10 minutes')]);
-
-        $this->assertTrue($this->pass($this->lathe, $second->modify('-5 minutes'))->allowed, 'Both windows hold the moment, and the check-in was made inside the second.');
     }
 
     public function test_one_presence_read_answers_every_registration_that_waits_at_the_place_each_by_its_own_window(): void
@@ -448,8 +417,8 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertTrue($this->pass($this->inner, $sixPm->modify('-15 minutes'))->allowed, 'Its part\'s window opens a quarter of an hour before 6.');
         $this->assertTrue($this->pass($this->inner, $sixPm->modify('+74 minutes'))->allowed, 'And closes a quarter of an hour after 7.');
         $after = $this->pass($this->inner, $sixPm->modify('+75 minutes'));
-        $this->assertSame([AccessReason::PassNotValidNow], $after->reasons, 'Refused after its part, while the meeting goes on.');
-        $this->assertEquals($sixPm->modify('+7 days -15 minutes'), $after->opensAt, 'The next opening is the next meeting\'s classroom part.');
+        $this->assertSame([AccessReason::PassNotValidNow], $after->reasons, 'Refused after its part, while the class goes on.');
+        $this->assertNull($after->opensAt, 'No later part of the classroom opens.');
     }
 
     public function test_a_tool_in_the_shop_and_an_area_inside_it_open_for_the_shop_s_part_alone(): void
@@ -466,7 +435,7 @@ final class ClassPassDecisionTest extends TestCase
         }
     }
 
-    public function test_a_door_above_every_area_named_and_a_listed_area_on_no_row_keep_the_whole_meeting(): void
+    public function test_a_door_above_every_area_named_and_a_listed_area_on_no_row_keep_the_whole_class(): void
     {
         $this->registrations->passes[self::PASS] = $this->partsRegistration();
         $sixPm = $this->start;
@@ -482,11 +451,10 @@ final class ClassPassDecisionTest extends TestCase
     public function test_an_area_named_for_two_parts_opens_for_both_and_between_them_names_the_second(): void
     {
         $sixPm = $this->start;
-        $meeting = new MeetingSpan($sixPm, $sixPm->modify('+3 hours'));
-        $this->registrations->passes[self::PASS] = $this->registration(areas: [1, 2], meetings: [$meeting], heldParts: [0 => [
-            ['areaKey' => 2, 'span' => new MeetingSpan($sixPm, $sixPm->modify('+1 hour'))],
-            ['areaKey' => 2, 'span' => new MeetingSpan($sixPm->modify('+2 hours'), $sixPm->modify('+3 hours'))],
-        ]]);
+        $this->registrations->passes[self::PASS] = $this->registration(areas: [1, 2], span: new TimeSpan($sixPm, $sixPm->modify('+3 hours')), heldParts: [
+            ['areaKey' => 2, 'span' => new TimeSpan($sixPm, $sixPm->modify('+1 hour'))],
+            ['areaKey' => 2, 'span' => new TimeSpan($sixPm->modify('+2 hours'), $sixPm->modify('+3 hours'))],
+        ]);
 
         $this->assertTrue($this->pass($this->inner, $sixPm->modify('+30 minutes'))->allowed, '6 to 7.');
         $between = $this->pass($this->inner, $sixPm->modify('+90 minutes'));
@@ -495,16 +463,16 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertTrue($this->pass($this->inner, $sixPm->modify('+150 minutes'))->allowed, '8 to 9.');
     }
 
-    public function test_a_check_in_in_the_classroom_counts_at_the_laser_in_the_shop_s_part_by_the_meeting_s_window(): void
+    public function test_a_check_in_in_the_classroom_counts_at_the_laser_in_the_shop_s_part_by_the_class_s_window(): void
     {
         $sixPm = $this->start;
-        $this->registrations->passes[self::PASS] = $this->partsRegistration(tools: [13 => true], instructorCheckIns: [0 => $sixPm->modify('+5 minutes')]);
+        $this->registrations->passes[self::PASS] = $this->partsRegistration(tools: [13 => true], instructorCheckIn: $sixPm->modify('+5 minutes'));
 
         $this->assertTrue($this->pass($this->laser, $sixPm->modify('+70 minutes'))->allowed, 'Checked in at 6:05, let in at the laser at 7:10, though the shop\'s part opened at 6:45.');
         $this->assertSame([], $this->presence->questions, 'Nobody need be present then.');
 
-        $this->registrations->passes[self::PASS] = $this->partsRegistration(tools: [13 => true], instructors: [$this->teacher], instructorCheckIns: [0 => $sixPm->modify('-16 minutes')]);
-        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->laser, $sixPm->modify('+70 minutes'))->reasons, 'One made before the meeting\'s window opened does not count.');
+        $this->registrations->passes[self::PASS] = $this->partsRegistration(tools: [13 => true], instructors: [$this->teacher], instructorCheckIn: $sixPm->modify('-16 minutes'));
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->laser, $sixPm->modify('+70 minutes'))->reasons, 'One made before the class\'s window opened does not count.');
     }
 
     public function test_an_outside_door_held_for_a_part_waits_for_an_instructor_present_inside_that_part_s_window(): void
@@ -515,34 +483,29 @@ final class ClassPassDecisionTest extends TestCase
 
         $this->assertSame([AccessReason::InstructorNotPresent], $this->pass($this->elsewhere, $at, true)->reasons);
         $this->assertSame([[$this->elsewhere, 1500, $at]], array_map(static fn (array $question): array => [$question['place'], $question['seconds'], $question['at']], $this->presence->questions), 'Asked over the part\'s window, from a quarter of an hour before 7.');
-        $this->assertSame([AccessReason::PassNotValidNow], $this->pass($this->elsewhere, $sixPm->modify('-15 minutes'), true)->reasons, 'Shut before its part: the way in is named for the whole meeting.');
+        $this->assertSame([AccessReason::PassNotValidNow], $this->pass($this->elsewhere, $sixPm->modify('-15 minutes'), true)->reasons, 'Shut before its part: the way in is named for its part alone.');
         $this->presence->present = [$this->teacher];
         $this->assertTrue($this->pass($this->elsewhere, $at, true)->allowed);
     }
 
     /**
-     * A registration of a class held 6 to 9 in two weeks running, each meeting naming the classroom, area 2,
-     * from 6 to 7 and the shop, area 3, from 7 to 9; its access lists the building, both areas, the booth
-     * inside the shop, the lounge, which no meeting names, and the laser in the shop.
+     * A registration of a class held 6 to 9, booking the classroom, area 2, from 6 to 7 and the shop, area 3,
+     * from 7 to 9; its access lists the building, both areas, the booth inside the shop, the lounge, which the
+     * class does not book, and the laser in the shop.
      *
      * @param  array<int, bool>  $tools  The tools named and whether each waits.
      * @param  list<Person>  $instructors  Who teaches the class.
-     * @param  array<int, \DateTimeImmutable>  $instructorCheckIns  When an instructor checked it in, by the meeting's index.
+     * @param  ?\DateTimeImmutable  $instructorCheckIn  When an instructor checked it in; null for none.
      */
-    private function partsRegistration(array $tools = [13 => false], array $instructors = [], array $instructorCheckIns = []): RegistrationAccess
+    private function partsRegistration(array $tools = [13 => false], array $instructors = [], ?\DateTimeImmutable $instructorCheckIn = null): RegistrationAccess
     {
-        $meetings = [];
-        $parts = [];
-        foreach ([0, 7] as $index => $days) {
-            $start = $this->start->modify("+{$days} days");
-            $meetings[] = new MeetingSpan($start, $start->modify('+3 hours'));
-            $parts[$index] = [
-                ['areaKey' => 2, 'span' => new MeetingSpan($start, $start->modify('+1 hour'))],
-                ['areaKey' => 3, 'span' => new MeetingSpan($start->modify('+1 hour'), $start->modify('+3 hours'))],
-            ];
-        }
+        $start = $this->start;
+        $parts = [
+            ['areaKey' => 2, 'span' => new TimeSpan($start, $start->modify('+1 hour'))],
+            ['areaKey' => 3, 'span' => new TimeSpan($start->modify('+1 hour'), $start->modify('+3 hours'))],
+        ];
 
-        return $this->registration(areas: [1, 2, 3, 4, 5], tools: $tools, meetings: $meetings, instructors: $instructors, instructorCheckIns: $instructorCheckIns, heldParts: $parts);
+        return $this->registration(areas: [1, 2, 3, 4, 5], tools: $tools, span: new TimeSpan($start, $start->modify('+3 hours')), instructors: $instructors, instructorCheckIn: $instructorCheckIn, heldParts: $parts);
     }
 
     /**
@@ -572,25 +535,25 @@ final class ClassPassDecisionTest extends TestCase
 
     /**
      * A registration as access reads it, of a class that by default names the inner area and the lathe on
-     * the pass alone, with one meeting of two hours at the start and a quarter of an hour either side.
+     * the pass alone, two hours long from the start, with a quarter of an hour either side.
      *
      * @param  list<int>  $areas  The areas named, by row key.
      * @param  array<int, bool>  $tools  The tools named and whether each waits, by row key.
-     * @param  int  $before  The seconds before a meeting.
-     * @param  int  $after  The seconds after a meeting.
+     * @param  int  $before  The seconds before the class.
+     * @param  int  $after  The seconds after the class.
      * @param  bool  $outsideWaits  Whether an outside door waits for an instructor.
-     * @param  ?list<MeetingSpan>  $meetings  The meetings; null for the one at the start.
+     * @param  ?TimeSpan  $span  The class's start and end; null for two hours from the start.
      * @param  RegistrationState  $state  Where it stands.
      * @param  bool  $eventCanceled  Whether the class is canceled.
      * @param  bool  $addressProven  Whether its address is proven.
      * @param  bool  $refunded  Whether everything paid for it has gone back.
      * @param  list<Person>  $instructors  Who teaches the class.
-     * @param  array<int, \DateTimeImmutable>  $instructorCheckIns  When an instructor checked it in, by the meeting's index.
-     * @param  array<int, list<array{areaKey: int, span: MeetingSpan}>>  $heldParts  Each meeting's areas and their spans, by the meeting's index; none for a class whose meetings name none.
+     * @param  ?\DateTimeImmutable  $instructorCheckIn  When an instructor checked it in; null for none.
+     * @param  list<array{areaKey: int, span: TimeSpan}>  $heldParts  The class's areas and their spans; none for a class that names none.
      */
-    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?array $meetings = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true, bool $refunded = false, array $instructors = [], array $instructorCheckIns = [], array $heldParts = []): RegistrationAccess
+    private function registration(array $areas = [2], array $tools = [11 => false], int $before = 900, int $after = 900, bool $outsideWaits = true, ?TimeSpan $span = null, RegistrationState $state = RegistrationState::Confirmed, bool $eventCanceled = false, bool $addressProven = true, bool $refunded = false, array $instructors = [], ?\DateTimeImmutable $instructorCheckIn = null, array $heldParts = []): RegistrationAccess
     {
-        return new RegistrationAccess(1, $state, $eventCanceled, $refunded, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $meetings ?? [new MeetingSpan($this->start, $this->start->modify('+2 hours'))], $instructors, $instructorCheckIns, $heldParts);
+        return new RegistrationAccess(1, $state, $eventCanceled, $refunded, $addressProven, new EventAccess($areas, $tools, $before, $after, $outsideWaits), $span ?? new TimeSpan($this->start, $this->start->modify('+2 hours')), $instructors, $instructorCheckIn, $heldParts);
     }
 
     /**

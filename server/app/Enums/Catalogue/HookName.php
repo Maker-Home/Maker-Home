@@ -230,7 +230,7 @@ enum HookName: string
     case EventPublished = 'event.published';
 
     /**
-     * A published event changed: its meetings, its place, its words, its prices or its picture. It carries the event's
+     * A published event changed: its start, its end, its areas, its place, its words, its prices or its picture. It carries the event's
      * id and the names of the fields that changed (EVT-8).
      */
     case EventChanged = 'event.changed';
@@ -243,7 +243,7 @@ enum HookName: string
 
     /**
      * An event's attendance came due and was not submitted: the organization's number of days passed since
-     * its last meeting ended, and it had a confirmed registration. Announced once for an event. It carries
+     * it ended, and it had a confirmed registration. Announced once for an event. It carries
      * the event's id (EVT-24).
      */
     case EventAttendanceDue = 'event.attendanceDue';
@@ -270,9 +270,9 @@ enum HookName: string
     case RegistrationCanceled = 'registration.canceled';
 
     /**
-     * A person registered for an event was checked in at one of its meetings: at once, or, for a person
-     * what the event asked them to sign waited for, the moment they signed it. It carries the registration's, the
-     * event's, the person's and the meeting's ids (EVT-9, AGR-6).
+     * A person registered for an event was checked in at it: at once, or, for a person what the event asked
+     * them to sign waited for, the moment they signed it. It carries the registration's, the event's and the
+     * person's ids (EVT-9, AGR-6).
      */
     case RegistrationCheckedIn = 'registration.checkedIn';
 

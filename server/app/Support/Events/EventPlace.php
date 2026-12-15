@@ -8,8 +8,8 @@ use App\Enums\Events\EventPlaceType;
 
 /**
  * Where an event is (docs/design.md EVT-25, EVT-29, D305; decision 26 of the plan): in areas, online at a
- * link, or elsewhere in one line of words. Only an area is held, and the areas are its meetings'
- * ({@see MeetingArea}), so a place in areas carries no fact of its own.
+ * link, or elsewhere in one line of words. Only an area is held, and the areas are those it books
+ * ({@see BookedArea}), so a place in areas carries no fact of its own.
  */
 final readonly class EventPlace
 {

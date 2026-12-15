@@ -227,7 +227,7 @@ Route::delete('/eventCheckIns/{eventCheckInId}', [RemoveEventCheckIn::class, '__
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted),
     RequireIfMatch::of('eventCheckInId'),
 ]);
-Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
+Route::put('/eventRegistrations/{eventRegistrationId}/noShow', [MarkRegistrationNoShow::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'eventAttendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -235,7 +235,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [Mar
     DeclareRefusals::using(RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AlreadyCheckedIn),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
-Route::delete('/eventRegistrations/{eventRegistrationId}/noShows/{meetingId}', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
+Route::delete('/eventRegistrations/{eventRegistrationId}/noShow', [ClearRegistrationNoShow::class, '__invoke'])->middleware([
     CheckPermission::partOf('eventAttendance', alsoFor: [Relationship::Instructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -267,7 +267,7 @@ Route::post('/events/{eventId}/submitAttendance', [SubmitEventAttendance::class,
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::RequirementsNotMet, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::EventNotStarted, RefusalCode::RequirementsNotMet, RefusalCode::Unavailable),
     KeepIdempotency::class,
     RequireIfMatch::of('eventId'),
 ]);

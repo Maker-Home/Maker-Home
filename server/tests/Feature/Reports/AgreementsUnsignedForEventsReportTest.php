@@ -32,7 +32,7 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
  * Who is registered for a coming event and has not signed what it asks (docs/design.md AGR-9, AGR-4, AGR-5,
  * AGR-8, REP-7): an unsigned registrant of an event that asks its area's agreement within the days chosen
  * is listed, and a signed one, a canceled registration, a canceled event's registrant, a registration not
- * confirmed, an event that asks nothing and a meeting past the window are not; a class that asks its area's
+ * confirmed, an event that asks nothing and an event past the window are not; a class that asks its area's
  * agreement and its course's document gives a row for each still to sign, in that order; a person under 18
  * with the guardian's part left is listed; an online class whose course asks nothing gives none. A row is
  * about a registration, so the report is refused to an instructor who reads the roster of their own event
@@ -70,7 +70,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $rows = $this->rowsOf($this->runReport([], $viewer), $people);
         $this->assertSame([[$unsigned->public_id, 'Sample class for ages', $this->titleOf($this->placeAgreement), 'person']], array_map(static fn (array $row): array => [$row['personId'], $row['event'], $row['agreement'], $row['stillToSign']], $rows));
         $this->assertSame($this->at(3)->format('Y-m-d\TH:i:s.u\Z'), $rows[0]['startsAt']);
-        $this->assertSame([$unsigned->public_id, $later->public_id], array_column($this->rowsOf($this->runReport(['parameters' => ['withinDays' => '30']], $viewer), $people), 'personId'), 'By the meeting\'s start.');
+        $this->assertSame([$unsigned->public_id, $later->public_id], array_column($this->rowsOf($this->runReport(['parameters' => ['withinDays' => '30']], $viewer), $people), 'personId'), 'By the event\'s start.');
     }
 
     public function test_a_registrant_the_agreement_is_not_asked_of_gives_no_row(): void
@@ -207,7 +207,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
             agreementsAsked: true,
         );
         $start = $this->at(3);
-        $event = $book->create($input, null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        $event = $book->create($input, null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

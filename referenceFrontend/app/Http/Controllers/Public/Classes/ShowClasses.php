@@ -18,16 +18,12 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\SignIn\SignedInSession;
-use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
-use App\Support\Calendar\CalendarQuery;
-use App\Support\Calendar\CalendarSpan;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -89,7 +85,6 @@ final readonly class ShowClasses
      * @param  SignedInSession  $session  Whether a person is signed in here.
      * @param  UrlGenerator  $urls  The frontend's addresses.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
-     * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  LoggerInterface  $log  Where an answer that cannot be read is told.
      */
@@ -99,7 +94,6 @@ final readonly class ShowClasses
         private SignedInSession $session,
         private UrlGenerator $urls,
         private OrganizationTime $organization,
-        private ClockInterface $clock,
         private RefusalsForPeople $refusals,
         private LoggerInterface $log,
     ) {}
@@ -216,8 +210,6 @@ final readonly class ShowClasses
     private function cards(array $courses, array $classes): array
     {
         $zone = $this->organization->zone();
-        $today = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($zone);
-        $span = CalendarSpan::of(CalendarQuery::fromQuery([]), $today);
         $byId = [];
         foreach ($classes as $class) {
             $byId[$class->id] = $class;
@@ -225,8 +217,8 @@ final readonly class ShowClasses
         $cards = [];
         foreach ($courses as $course) {
             $next = $course->nextClass === null ? null : ($byId[$course->nextClass->id] ?? null);
-            $line = $next === null ? null : CalendarLines::line($next, $this->urls->to('/events/'.rawurlencode($next->id)), $zone, $span);
-            $cards[] = PublicCourseCard::of($course, $this->urls->route('public.classes.course', ['courseId' => $course->id]), $line instanceof CalendarEvent ? $line : null);
+            $line = $next === null ? null : CalendarLines::line($next, $this->urls->to('/events/'.rawurlencode($next->id)), $zone);
+            $cards[] = PublicCourseCard::of($course, $this->urls->route('public.classes.course', ['courseId' => $course->id]), $line);
         }
 
         return $cards;

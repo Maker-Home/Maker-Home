@@ -75,7 +75,7 @@ final class SampleSetWholeTest extends TestCase
      */
     private function assertRegistrations(): void
     {
-        $past = DB::table('event_registrations')->whereExists(static fn (Builder $meetings): Builder => $meetings->from('event_meetings')->whereColumn('event_meetings.event_id', 'event_registrations.event_id')->where('event_meetings.ends_at', '<', now()))->count();
+        $past = DB::table('event_registrations')->whereExists(static fn (Builder $events): Builder => $events->from('events')->whereColumn('events.id', 'event_registrations.event_id')->where('events.ends_at', '<', now()))->count();
         $this->assertGreaterThan(30, $past);
         $this->assertGreaterThan(0, DB::table('event_registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledEarly'])->count());
         $this->assertSame(1, DB::table('event_registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledLate'])->count());

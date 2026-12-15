@@ -208,23 +208,20 @@ abstract class TestCase extends LaravelTestCase
     }
 
     /**
-     * Meetings as a body sends them, each that names no area given the event's own, its calendar place's,
-     * for the whole meeting (EVT-25).
+     * Times as a body sends them, given the event's own area, its calendar place's, for the whole event
+     * where they name none (EVT-25).
      *
      * @param  Event  $event  The event, in an area.
-     * @param  array<mixed>  $meetings  The meetings as sent, each an array of its fields.
-     * @return array<mixed>
+     * @param  array<string, mixed>  $times  The times as sent: `startsAt`, `endsAt` and `areas`, each where sent.
+     * @return array<string, mixed>
      */
-    protected function inEventArea(Event $event, array $meetings): array
+    protected function inEventArea(Event $event, array $times): array
     {
-        $areaId = $this->firstAreaId($event);
-
-        return array_map(static fn (mixed $meeting): mixed => ! is_array($meeting) || array_key_exists('areas', $meeting) ? $meeting : [...$meeting, 'areas' => [['areaId' => $areaId]]], $meetings);
+        return array_key_exists('areas', $times) ? $times : [...$times, 'areas' => [['areaId' => $this->firstAreaId($event)]]];
     }
 
     /**
-     * The public id of the area an event's calendar place names, as stored: the first area of its first
-     * meeting (EVT-25).
+     * The public id of the area an event's calendar place names, as stored: the first area it books (EVT-25).
      *
      * @param  Event  $event  The event, in an area.
      *
@@ -238,8 +235,8 @@ abstract class TestCase extends LaravelTestCase
     }
 
     /**
-     * The row key of the area an event's calendar place names, as stored: the first area of its first
-     * meeting (EVT-25); null for an event in no area, or none named yet.
+     * The row key of the area an event's calendar place names, as stored: the first area it books (EVT-25);
+     * null for an event in no area, or none named yet.
      *
      * @param  Event  $event  The event.
      */

@@ -17,7 +17,6 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
@@ -179,7 +178,6 @@ final readonly class SignatureRequestResources
         $checkIns = EventCheckIn::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->event_check_in_id, $requests))))->get()->keyBy('id')->all();
         $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
-        $meetings = EventMeeting::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_meeting_id, $checkIns))))->get()->keyBy('id')->all();
         $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->keys->referencesOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
@@ -226,7 +224,7 @@ final readonly class SignatureRequestResources
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
-                new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at, $toSign[$event->id][$person->id] ?? []),
+                new SignatureRequestEvent($event->publicId(), $titles[$event->id], $event->starts_at, $toSign[$event->id][$person->id] ?? []),
                 null,
                 $secret,
                 $checkIn->publicId(),

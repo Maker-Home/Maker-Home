@@ -14,7 +14,7 @@ use Illuminate\Contracts\Cache\Repository;
  * process shares, under the person, until the day ends where the organization is or until Start over. It is
  * working state, and no record: nothing reads it but the practice class, it is in no audit trail, and a day's
  * end forgets it. A change is made under the cache's lock on the person, so two presses at once are made one
- * after the other. The day's first read of it starts it, at that moment, which the class's one meeting is
+ * after the other. The day's first read of it starts it, at that moment, which the class is
  * timed from.
  *
  * The state is an array of plain values: when the class was first read (`opened`), Start class (`started`), End

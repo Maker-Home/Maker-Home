@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * What each instructor taught and earned over a period (docs/design.md INS-8, INS-2 to INS-6, REP-1,
  * REP-2): a row for each instructor and class whose attendance was submitted on the period's days, with the
- * arrangement the class kept, its meetings and hours, the people registered, who showed up and who
+ * arrangement the class kept, its hours, the people registered, who showed up and who
  * passed, the fees collected, what the instructor's lines of pay came to by their status at the period's
  * end, and what their `reimbursement` lines came to, apart, since a reimbursement is not earnings (PAY-79). The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
  * taught as the class times answer them ({@see ClassTimes}), and each line's status by the part's reader
@@ -45,7 +45,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     private const array TOTALED = ['earned', 'approved', 'paid', 'owed', 'reimbursed'];
 
     /**
-     * @param  InstructorPayReportClasses  $classes  The classes, their meetings and lines.
+     * @param  InstructorPayReportClasses  $classes  The classes and their lines.
      * @param  PayArrangementReader  $arrangements  What each class kept, and who it kept.
      * @param  EarningFigures  $figures  The head count and the fees, as the part works them out.
      * @param  ClassTimes  $times  The hours each instructor taught.
@@ -83,7 +83,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'For each instructor and each class whose attendance was submitted in a period: the arrangement, the meetings and hours, the people registered, who showed up and who passed, the fees collected, what the instructor earned, had approved, was paid and is still owed, and what was reimbursed to them.';
+        return 'For each instructor and each class whose attendance was submitted in a period: the arrangement, the hours, the people registered, who showed up and who passed, the fees collected, what the instructor earned, had approved, was paid and is still owed, and what was reimbursed to them.';
     }
 
     /**
@@ -97,11 +97,10 @@ final readonly class InstructorActivityReport implements ReportDefinition
         return [
             ...InstructorPayReportWords::numbers(),
             new ReportNumber('Arrangement', 'How the class pays its instructors, as it kept it when its attendance was submitted: none, flat, hourly, perAttendee or feePercent, or notSet where nothing was set. A class set once afterwards shows what was set.'),
-            new ReportNumber('Meetings', 'How many meetings the class has.'),
-            new ReportNumber('Hours scheduled', 'The meetings\' scheduled lengths added up, in hours.'),
+            new ReportNumber('Hours scheduled', 'The class\'s scheduled length, its end less its start, in hours.'),
             new ReportNumber('Hours taught', 'For a class paid by the hours really taught: the instructor\'s hours, from each start and stop recorded, or the scheduled time where one was not, as the times stand now. Empty for any other class.'),
             new ReportNumber('Registered', 'The people with a seat confirmed and not canceled by the end of the period, each once, with the guests their seat brings.'),
-            new ReportNumber('Showed up', 'The people checked in at one meeting or more by the end of the period, each once, with the most guests who came with them at any one meeting.'),
+            new ReportNumber('Showed up', 'The people checked in by the end of the period, each once, with the most guests who came with them.'),
             new ReportNumber('Passed', 'The people whose registration was marked completed by the end of the period, each once.'),
             new ReportNumber('Fees collected', 'What the class\'s seats were paid less what was given back by the end of the period, before tax, with the materials fees where the class is paid a share of the fees that counts them.'),
             new ReportNumber('Earned', 'Every line of pay of the instructor\'s for the class on file at the end of the period, corrections included; reimbursements are not counted.'),
@@ -135,7 +134,6 @@ final readonly class InstructorActivityReport implements ReportDefinition
             new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
             new ReportColumn('arrangement', 'Arrangement', ReportColumnType::Text),
-            new ReportColumn('meetings', 'Meetings', ReportColumnType::Integer),
             new ReportColumn('hoursScheduled', 'Hours scheduled', ReportColumnType::Text),
             new ReportColumn('hoursTaught', 'Hours taught', ReportColumnType::Text),
             new ReportColumn('registered', 'Registered', ReportColumnType::Integer),
@@ -290,7 +288,6 @@ final readonly class InstructorActivityReport implements ReportDefinition
         }
         $people = $this->classes->people(array_merge([], ...array_map(static fn (array $byPerson): array => array_keys($byPerson), array_values($teachers))));
         $names = $this->classes->names($events);
-        $meetings = $this->classes->meetings($keys);
         $timed = [];
         foreach ($events as $event) {
             $terms = $inForce[$event->id][0];
@@ -317,10 +314,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
         $found = [];
         foreach ($events as $event) {
             $terms = $inForce[$event->id][0];
-            $scheduled = 0;
-            foreach ($meetings[$event->id] ?? [] as $meeting) {
-                $scheduled += max(0, $meeting->ends_at->getTimestamp() - $meeting->starts_at->getTimestamp());
-            }
+            $scheduled = max(0, $event->ends_at->getTimestamp() - $event->starts_at->getTimestamp());
             foreach (array_keys($teachers[$event->id] ?? []) as $personKey) {
                 $person = $people[$personKey] ?? null;
                 if ($person === null) {
@@ -332,7 +326,6 @@ final readonly class InstructorActivityReport implements ReportDefinition
                         'instructor' => $person->display_name,
                         'class' => $names[$event->id][0],
                         'arrangement' => InstructorPayReportWords::arrangement($terms),
-                        'meetings' => count($meetings[$event->id] ?? []),
                         'hoursScheduled' => InstructorPayReportWords::hours($scheduled),
                         'hoursTaught' => isset($taught[$event->id][$personKey]) ? InstructorPayReportWords::hours($taught[$event->id][$personKey]) : null,
                         'registered' => $registered[$event->id] ?? 0,

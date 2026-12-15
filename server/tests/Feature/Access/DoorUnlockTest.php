@@ -12,7 +12,6 @@ use App\Enums\Events\EventRegistration;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Tools\Tool;
@@ -21,11 +20,10 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventRepository;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventCategoryFixture;
@@ -180,8 +178,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertMoment($opens->addMinutes(30), $this->untilAt($reader), 'A private event unlocks.');
 
         $moved = $opens->addDays(2);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $private->id)->firstOrFail();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($private, new EventSchedule([new MeetingInput($meeting->public_id, $moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable())], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($private, new EventSchedule($moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved')));
         $this->assertNull($this->untilAt($reader), 'The old time no longer holds.');
         $this->travelTo($moved);
         $this->assertMoment($moved->addMinutes(30), $this->untilAt($reader), 'The new time does.');
@@ -367,7 +364,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
     }
 
-    public function test_a_door_and_a_tool_inside_a_named_area_unlock_at_its_part_s_window_and_a_door_above_every_area_at_the_meeting_s(): void
+    public function test_a_door_and_a_tool_inside_a_named_area_unlock_at_its_part_s_window_and_a_door_above_every_area_at_the_event_s(): void
     {
         $as = $this->manager()['headers'];
         [$building, $room] = $this->chain($as, 2);
@@ -380,15 +377,14 @@ final class DoorUnlockTest extends AreasTestCase
         [$buildingKey, $roomKey] = [$this->areaKey($building), $this->areaKey($room)];
         $tool = $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->id;
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$buildingKey, $roomKey], [$tool => false], 900, 900, false, [$buildingKey => 1800, $roomKey => 1800], [$tool => 1800])));
-        // Its two-hour meeting names the room for its second hour alone (EVT-25).
+        // The two-hour event books the room for its second hour alone (EVT-25).
         $start = $opens->addMinutes(15);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule([
-            new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), [new MeetingAreaInput($room, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable())]),
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule(null, null, [
+            new BookedAreaInput($room, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
         ], new EventPlaceInput(EventPlaceType::Area), 'Held in the room for its second hour.')));
 
         $this->travelTo($opens);
-        $this->assertMoment($opens->addMinutes(30), $this->untilAt($atBuilding), 'The building, above every area named, unlocks at the meeting\'s window.');
+        $this->assertMoment($opens->addMinutes(30), $this->untilAt($atBuilding), 'The building, above every area named, unlocks at the event\'s window.');
         $this->assertNull($this->untilAt($atRoom), 'The room waits for its part.');
         $this->assertNull($this->untilAt($atTool), 'So does a tool in it.');
         $this->travelTo($opens->addHour());
@@ -528,7 +524,7 @@ final class DoorUnlockTest extends AreasTestCase
 
     /**
      * A general event at nowhere in particular whose access opens a door and keeps it unlocked from its
-     * window's opening, a quarter of an hour before its one meeting.
+     * window's opening, a quarter of an hour before it starts.
      *
      * @param  string  $doorId  The door's id.
      * @param  CarbonImmutable  $opens  When the window opens.

@@ -812,7 +812,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     }
 
     /**
-     * Script readEvent's answer to a visitor: a class for everyone, one meeting in a week's time, with
+     * Script readEvent's answer to a visitor: a class for everyone, in a week's time, with
      * these fields in place of its own.
      *
      * @param  array<string, mixed>  $fields  Fields of the answer in place of the defaults.

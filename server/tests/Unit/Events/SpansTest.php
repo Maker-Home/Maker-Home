@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Events;
 
-use App\Support\Events\MeetingSpan;
 use App\Support\Events\Spans;
+use App\Support\Events\TimeSpan;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -61,10 +61,10 @@ final class SpansTest extends TestCase
      * @param  int  $until  The hour it ends.
      * @param  int  $holder  What holds it.
      */
-    private static function span(int $from, int $until, int $holder = 0): MeetingSpan
+    private static function span(int $from, int $until, int $holder = 0): TimeSpan
     {
         $day = new \DateTimeImmutable('@0');
 
-        return new MeetingSpan($day->modify("+{$from} hours"), $day->modify("+{$until} hours"), $holder);
+        return new TimeSpan($day->modify("+{$from} hours"), $day->modify("+{$until} hours"), $holder);
     }
 }

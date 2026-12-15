@@ -45,9 +45,8 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         $person = $this->member();
         $came = $this->aClass(4);
         $attended = $this->registered($came, $person);
-        $meeting = $this->meetings($came)[0];
-        $this->travelTo($meeting->starts_at);
-        $this->checkIn($came, $attended, $meeting, $this->admin())->assertStatus(201);
+        $this->travelTo($came->starts_at);
+        $this->checkIn($came, $attended, $this->admin())->assertStatus(201);
         $this->submit($came);
         [, $missed] = $this->missedOne();
         [, $own] = $this->signedIn(person: $person);
@@ -66,19 +65,18 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         $one = $this->member();
         $all = $this->member();
         $attending = [];
-        $everyMeeting = [];
+        $everyClass = [];
         foreach ($classes as $class) {
-            $everyMeeting[$class->id] = $this->registered($class, $none);
+            $everyClass[$class->id] = $this->registered($class, $none);
             $attending[$class->id] = $this->registered($class, $one);
             $this->registered($class, $all);
         }
         unset($attending[$classes[0]->id]);
         foreach ($classes as $class) {
-            $meeting = $this->meetings($class)[0];
-            $this->travelTo($meeting->starts_at);
-            $this->checkIn($class, $everyMeeting[$class->id], $meeting, $this->admin())->assertStatus(201);
+            $this->travelTo($class->starts_at);
+            $this->checkIn($class, $everyClass[$class->id], $this->admin())->assertStatus(201);
             if (isset($attending[$class->id])) {
-                $this->checkIn($class, $attending[$class->id], $meeting, $this->admin())->assertStatus(201);
+                $this->checkIn($class, $attending[$class->id], $this->admin())->assertStatus(201);
             }
             $this->submit($class);
         }

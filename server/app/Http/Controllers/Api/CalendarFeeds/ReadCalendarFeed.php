@@ -13,8 +13,8 @@ use App\Services\CalendarFeeds\CalendarFeedFiles;
  * file that any calendar program subscribes to and fetches again every hour, of every category or of one.
  * A calendar program reads it at the address a page of the frontend gives.
  *
- * It holds every published event with a meeting from 30 days back to 366 days ahead, at most 1000 events,
- * the soonest first, as a visitor's calendar gives them, whoever calls: one entry a meeting, with its
+ * It holds every published event that starts from 30 days back to 366 days ahead, at most 1000 events,
+ * the soonest first, as a visitor's calendar gives them, whoever calls: one entry an event, with its
  * title, its times in UTC, the place, the address of the event's page where the frontend's address is set,
  * and its status, cancelled until the event is over. An event for members is given by its title, times
  * and status alone. A draft and a private event are in no feed. Anyone may read it.

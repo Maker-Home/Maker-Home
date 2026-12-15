@@ -30,18 +30,15 @@ type Refusal struct {
 	Location string
 }
 
-// Meeting is one meeting of an event.
-type Meeting struct {
-	StartsAt time.Time
-	Day      string
-}
-
 // Event is an event on the calendar.
 type Event struct {
 	Title    string
 	Members  bool
 	Canceled bool
-	Meetings []Meeting
+	// StartsAt is its start; it ends an hour later.
+	StartsAt time.Time
+	// Day is the day it starts on, Y-m-d.
+	Day string
 }
 
 // Request is a request the stand-in was sent.
@@ -395,11 +392,7 @@ func (a *API) events(w http.ResponseWriter, query url.Values) {
 		if event.Members {
 			audience = "members"
 		}
-		meetings := []map[string]any{}
-		for j, meeting := range event.Meetings {
-			meetings = append(meetings, map[string]any{"id": "mt" + strconv.Itoa(i) + "x" + strconv.Itoa(j), "startsAt": meeting.StartsAt.UTC().Format(time.RFC3339), "endsAt": meeting.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "day": meeting.Day})
-		}
-		item := map[string]any{"id": "ev" + strconv.Itoa(from+i), "title": event.Title, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "meetings": meetings, "whole": !event.Members}
+		item := map[string]any{"id": "ev" + strconv.Itoa(from+i), "title": event.Title, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "startsAt": event.StartsAt.UTC().Format(time.RFC3339), "endsAt": event.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "startsOn": event.Day, "whole": !event.Members}
 		if event.Canceled {
 			item["cancellation"] = map[string]string{"canceledAt": stamp(), "reason": "Canceled"}
 		}

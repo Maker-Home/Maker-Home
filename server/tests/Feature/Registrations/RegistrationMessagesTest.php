@@ -38,7 +38,7 @@ use Tests\Support\TableText;
  * every instructor named, and an instructor's answer the person and their guardian, through the transports on
  * the channels each chose, with neither side given the other's address; a reply to a notice through a
  * transport that receives replies is placed in the thread as its recipient's own, and nothing else is. The
- * person's side writes until a set time after the class's last meeting, and an instructor too, whatever the
+ * person's side writes until a set time after the class ends, and an instructor too, whatever the
  * roster's reach; a writer and a class each have a number an hour. Who each message went to is given to an
  * admin alone.
  */
@@ -172,7 +172,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
     public function test_an_instructor_past_the_roster_s_reach_writes_until_the_window_closes_and_a_general_event_has_none(): void
     {
         [$registration, $event, $teacher, $asPerson] = $this->taughtClass();
-        $last = $this->meetings($event)[0]->ends_at;
+        $last = $event->ends_at;
         $this->travelTo($last->addDays(10));
         [, $asTeacher] = $this->signedIn(person: $teacher);
 

@@ -8,8 +8,8 @@ use App\Support\Events\StatedTerms;
 
 /**
  * An event's terms for registering and canceling (docs/design.md EVT-3, EVT-7), as an event sends them for
- * itself and a course for the classes it starts: the hours before the first meeting until which a cancel
- * gives back everything, the cancellation fee after that, and the hours before the first meeting at which
+ * itself and a course for the classes it starts: the hours before the event starts until which a cancel
+ * gives back everything, the cancellation fee after that, and the hours before the event starts at which
  * registration closes. Each is a whole number, or null for the organization's setting. Their words, said
  * once here, are the words of every operation that takes them.
  */
@@ -31,13 +31,13 @@ final class EventTermsFields
     public const int MOST_HOURS = 8760;
 
     /** What the hours of the full refund are. */
-    public const string CANCEL_WORDS = 'The hours before the first meeting until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore.';
+    public const string CANCEL_WORDS = 'The hours before the event starts until which a person who cancels is given back everything they paid, from 0 to 8760; null for the setting eventCancelHoursBefore.';
 
     /** What the cancellation fee after them is. */
     public const string CANCELLATION_FEE_WORDS = 'The cancellation fee: the share of what was paid that is kept from a person who cancels after that and before it starts, in whole percent from 0 to 100; null for the setting eventCancellationFeePercent.';
 
     /** What the hours registration closes before the start are. */
-    public const string CLOSES_WORDS = 'How many hours before the first meeting starts registration closes, from 0, at the start, to 8760; null for the setting eventRegistrationClosesHoursBefore. A meeting moved moves the close with it.';
+    public const string CLOSES_WORDS = 'How many hours before the event starts registration closes, from 0, at the start, to 8760; null for the setting eventRegistrationClosesHoursBefore. An event moved moves the close with it.';
 
     /**
      * The rules of the fields.

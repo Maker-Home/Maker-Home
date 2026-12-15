@@ -137,7 +137,7 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->assertSame([[$missed->id, 'pending']], $this->blocksOf($person));
         $admin = $this->admin();
 
-        $checkIn = $this->checkIn($second, $missed, $this->meetings($second)[0], $admin)->assertStatus(201)->json('id');
+        $checkIn = $this->checkIn($second, $missed, $admin)->assertStatus(201)->json('id');
         $this->workNoShows();
         $this->assertSame([[$missed->id, 'withdrawn']], $this->blocksOf($person));
         $this->assertNotNull($this->stored(RegistrationBlock::class)->where('person_id', $person->id)->sole()->decided_at);

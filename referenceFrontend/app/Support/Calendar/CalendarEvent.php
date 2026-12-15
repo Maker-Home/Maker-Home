@@ -24,18 +24,13 @@ final readonly class CalendarEvent
     /** @var list<CalendarMark> The marks after the first: two more categories at most, then a move or a canceling. */
     public array $marks;
 
-    /** @var list<string> Every day it meets on, each as `Y-m-d` in the organization's time zone. */
-    public array $days;
-
     /**
      * @param  string  $href  The event's own page.
-     * @param  string  $type  The first mark: "Drop-in", "Class · 4 Wednesdays", the organization's own
-     *                        category, or "Class".
+     * @param  string  $type  The first mark: "Drop-in", the organization's own category, or "Class".
      * @param  CalendarTone  $typeTone  The colour of the first mark.
      * @param  string  $title  Its title.
-     * @param  \DateTimeImmutable  $starts  When the meeting the line stands for starts, in the organization's
-     *                                      time zone.
-     * @param  \DateTimeImmutable  $ends  When that meeting ends, in the organization's time zone.
+     * @param  \DateTimeImmutable  $starts  When it starts, in the organization's time zone.
+     * @param  \DateTimeImmutable  $ends  When it ends, in the organization's time zone.
      * @param  string  $place  Where it is: an area's name, "Online", or the words of a place elsewhere;
      *                         empty where the server names none.
      * @param  ?string  $seatsWords  How its seats stand in words: "5 seats left", "Full", "No sign-up
@@ -52,7 +47,6 @@ final readonly class CalendarEvent
      * @param  list<string>  $asks  What it asks of a person who comes.
      * @param  list<string>  $lacks  What it asks that the person lacks.
      * @param  list<CalendarMark>  $marks  The marks after the first.
-     * @param  list<string>  $days  Every day it meets on, as `Y-m-d`; none for the day it starts alone.
      * @param  ?EventPicture  $picture  Its picture, as the API gives it, which the list draws small beside the line; null for none.
      * @param  bool  $publicPicture  Whether the picture is drawn at its public address, for a visitor; false for a person signed in.
      */
@@ -74,14 +68,12 @@ final readonly class CalendarEvent
         array $asks = [],
         array $lacks = [],
         array $marks = [],
-        array $days = [],
         public ?EventPicture $picture = null,
         public bool $publicPicture = false,
     ) {
         $this->asks = $asks;
         $this->lacks = $lacks;
         $this->marks = $marks;
-        $this->days = $days === [] ? [$starts->format('Y-m-d')] : $days;
     }
 
     /**

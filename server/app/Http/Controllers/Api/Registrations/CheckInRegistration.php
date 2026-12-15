@@ -25,17 +25,16 @@ use App\Support\Registrations\ScannedRegistration;
 use Psr\Log\LoggerInterface;
 
 /**
- * Check a person in at a meeting of a class (docs/design.md EVT-9, AGR-6, POR-12, HW-11), called by the
+ * Check a person in at a class (docs/design.md EVT-9, AGR-6, POR-12, HW-11), called by the
  * teacher card and the roster's page when an instructor of the class, or an admin who checks people in to
  * every class, taps a name or scans the code a person shows, and by a check-in tablet pointed at the class
  * for a scan or a name found as it is typed: a member's badge, or the pass of a nonmember's confirmation. The
- * registration must be the class's and confirmed, and the meeting the class's. A check-in is taken without
- * a word from the organization's minutes before the meeting starts; one earlier is answered `tooEarly`,
- * with the meeting's time, and taken once it is sent again with `allowEarly`, or, where the organization
+ * registration must be the class's and confirmed. A check-in is taken without a word from the organization's
+ * minutes before the class starts; one earlier is answered `tooEarly`, with the class's time, and taken once it is sent again with `allowEarly`, or, where the organization
  * refuses an early one outright, `registrationNotValid` saying when it can be taken (EVT-9). A
  * person not current in everything the class asks to be signed is marked as arrived, and is checked in the
  * moment they sign; a second check-in of a person waiting checks them in once what is asked no longer holds
- * them, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show at that meeting is checked in all the same, and the mark is cleared.
+ * them, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show is checked in all the same, and the mark is cleared.
  * Once attendance is submitted only an admin who manages events checks anyone in. The check-in records who
  * made it: the person a token names, or a check-in tablet's key, or any key that calls alone, as the key.
  *
@@ -77,10 +76,10 @@ final readonly class CheckInRegistration
     /**
      * Check them in.
      *
-     * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, the meeting, whether they came late and whether an early one is taken.
+     * @param  CheckInRegistrationRequest  $request  The registration or the code scanned, whether they came late and whether an early one is taken.
      * @param  Event  $eventId  The class the path names.
-     * @return CheckInResource|Refusal A refusal: `unknownReference` naming the field of a registration or a
-     *                                 meeting not on record; `eventCanceled`; `attendanceSubmitted`;
+     * @return CheckInResource|Refusal A refusal: `unknownReference` naming the field of a registration not
+     *                                 on record; `eventCanceled`; `attendanceSubmitted`;
      *                                 `tooEarly`; `registrationNotValid` saying which; `alreadyCheckedIn`
      *                                 carrying the check-in; for a scan, `notRegistered` and
      *                                 `credentialNotAccepted`.
@@ -97,11 +96,6 @@ final readonly class CheckInRegistration
         if ($found instanceof Refusal) {
             return $found;
         }
-        $meeting = $this->checkIns->meeting($request->meetingId());
-        if ($meeting === null) {
-            return EventRepository::unknown('meetingId', 'It names no meeting on record.');
-        }
-        // A code is scanned only once the meeting is known.
         $found ??= $this->scans->registrationOf($caller, $eventId, (string) $credential);
         if ($found instanceof Refusal) {
             $this->refusedScan($eventId, $found);
@@ -109,14 +103,14 @@ final readonly class CheckInRegistration
             return $found;
         }
         [$registration, $scanned] = $found instanceof ScannedRegistration ? [$found->registration, $found->type] : [$found, null];
-        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->authorization->manages($caller, $eventId), $by, $scanned, $request->allowEarly());
+        $checkIn = $this->checkIns->checkIn($eventId, $registration, $request->late(), $this->authorization->manages($caller, $eventId), $by, $scanned, $request->allowEarly());
         if ($checkIn instanceof EventCheckIn) {
             return $this->resources->checkIns($eventId, [$checkIn])[0];
         }
         if ($scanned !== null) {
             $this->refusedScan($eventId, $checkIn);
         }
-        $standing = $checkIn->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($registration, $meeting) : null;
+        $standing = $checkIn->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($registration) : null;
 
         return $standing === null ? $checkIn : new Refusal($checkIn->code, $checkIn->message, $checkIn->devMessage, checkIn: $this->writer->fields($this->resources->checkIns($eventId, [$standing])[0], $caller));
     }

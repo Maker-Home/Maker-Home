@@ -9,9 +9,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{eventId}/meetings/{meetingId}/walkInCodes`: Add a walk-in, New code and Add
+ * `POST /portal/teaching/{eventId}/walkInCodes`: Add a walk-in, New code and Add
  * another walk-in on a class's card (docs/design.md EVT-40, POR-12): makes an event walk-in code, keeps
- * its secret for the card's panel, and goes back to the card at the meeting ({@see TeachingWalkIns::make()}).
+ * its secret for the card's panel, and goes back to the card ({@see TeachingWalkIns::make()}).
  */
 final readonly class AddWalkIn
 {
@@ -27,10 +27,9 @@ final readonly class AddWalkIn
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the card shows.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId): RedirectResponse
+    public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        return $this->walkIns->make($request, $eventId, $meetingId);
+        return $this->walkIns->make($request, $eventId);
     }
 }

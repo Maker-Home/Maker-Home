@@ -8,9 +8,9 @@ use App\Services\Portal\TeachingWalkIns;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `DELETE /portal/teaching/{eventId}/meetings/{meetingId}/walkInCode`: Close on a class's card
+ * `DELETE /portal/teaching/{eventId}/walkInCode`: Close on a class's card
  * (docs/design.md EVT-40, POR-12): forgets the event walk-in code kept for the card's panel, and goes
- * back to the card at the meeting ({@see TeachingWalkIns::close()}). It calls nothing: the code runs out
+ * back to the card ({@see TeachingWalkIns::close()}). It calls nothing: the code runs out
  * by itself.
  */
 final readonly class CloseWalkInCode
@@ -26,10 +26,9 @@ final readonly class CloseWalkInCode
      * The press.
      *
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the card shows.
      */
-    public function __invoke(string $eventId, string $meetingId): RedirectResponse
+    public function __invoke(string $eventId): RedirectResponse
     {
-        return $this->walkIns->close($eventId, $meetingId);
+        return $this->walkIns->close($eventId);
     }
 }

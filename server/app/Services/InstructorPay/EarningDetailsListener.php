@@ -8,7 +8,6 @@ use App\Contracts\ChangedRecordsListener;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Jobs\InstructorPay\WorkOutPersonEarnings;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\Ledger\Credit;
@@ -31,9 +30,8 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * change did, and the registrations part, the class times and the ledger are not changed for it. The facts
  * are: a payment, a refund or a credit given back of a class's seat or materials fee; a time recorded or
  * corrected; a check-in made, changed or removed, which is how an admin changes a mark or a guest count;
- * a meeting of the class added, moved or removed; and the arrangement set the one time after the
- * submission. A check-in removed is found by the registration it was made for, and a meeting removed by
- * the class it was of, as the trail keeps them. Nothing is asked while a migration runs, or while
+ * the class itself changed, as when its start or its end moves; and the arrangement set the one time after
+ * the submission. A check-in removed is found by the registration it was made for, as the trail keeps it. Nothing is asked while a migration runs, or while
  * the tables of what instructors earned are not there.
  */
 final readonly class EarningDetailsListener implements ChangedRecordsListener
@@ -69,9 +67,9 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
         $eventKeys = [
             ...$this->byColumn(SubmittedPayArrangement::class, $ids[(new SubmittedPayArrangement)->getAuditRecordType()] ?? []),
             ...$this->byColumn(SubmittedPayShare::class, $ids[(new SubmittedPayShare)->getAuditRecordType()] ?? []),
-            ...$this->ofTimeEntries($ids[(new EventTimeEntry)->getAuditRecordType()] ?? []),
+            ...$this->byColumn(EventTimeEntry::class, $ids[(new EventTimeEntry)->getAuditRecordType()] ?? []),
             ...$this->ofCheckIns($ids[(new EventCheckIn)->getAuditRecordType()] ?? []),
-            ...$this->ofMeetings($ids[(new EventMeeting)->getAuditRecordType()] ?? []),
+            ...$this->byColumn(Event::class, $ids[(new Event)->getAuditRecordType()] ?? [], 'id'),
             ...$this->ofLines([
                 ...$this->lineKeys(PaymentAllocation::class, 'invoice_line_id', $ids[(new PaymentAllocation)->getAuditRecordType()] ?? []),
                 ...$this->lineKeys(RefundLine::class, 'invoice_line_id', $ids[(new RefundLine)->getAuditRecordType()] ?? []),
@@ -89,30 +87,16 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
     }
 
     /**
-     * The classes of some records of what a class kept.
+     * The classes of some records of what a class kept, of some time entries, or some classes themselves.
      *
-     * @param  class-string<SubmittedPayArrangement|SubmittedPayShare>  $model  The type of record.
+     * @param  class-string<SubmittedPayArrangement|SubmittedPayShare|EventTimeEntry|Event>  $model  The type of record.
      * @param  list<string>  $publicIds  Their public ids.
+     * @param  string  $column  The column that names the class: `event_id`, or `id` for a class itself.
      * @return list<int> The classes' row keys.
      */
-    private function byColumn(string $model, array $publicIds): array
+    private function byColumn(string $model, array $publicIds, string $column = 'event_id'): array
     {
-        return $publicIds === [] ? [] : array_values(array_map(intval(...), $model::query()->whereIn('public_id', $publicIds)->pluck('event_id')->all()));
-    }
-
-    /**
-     * The classes of some time entries.
-     *
-     * @param  list<string>  $publicIds  Their public ids.
-     * @return list<int> The classes' row keys.
-     */
-    private function ofTimeEntries(array $publicIds): array
-    {
-        if ($publicIds === []) {
-            return [];
-        }
-
-        return array_values(array_map(intval(...), EventMeeting::query()->whereIn('id', EventTimeEntry::query()->whereIn('public_id', $publicIds)->select('meeting_id'))->pluck('event_id')->all()));
+        return $publicIds === [] ? [] : array_values(array_map(intval(...), $model::query()->whereIn('public_id', $publicIds)->pluck($column)->all()));
     }
 
     /**
@@ -136,28 +120,6 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
         }
 
         return array_values(array_map(intval(...), $query->pluck('event_id')->all()));
-    }
-
-    /**
-     * The classes of some meetings, those removed by the class the trail says each was of.
-     *
-     * @param  list<string>  $publicIds  Their public ids.
-     * @return list<int> The classes' row keys.
-     */
-    private function ofMeetings(array $publicIds): array
-    {
-        if ($publicIds === []) {
-            return [];
-        }
-        $found = EventMeeting::query()->whereIn('public_id', $publicIds)->get(['public_id', 'event_id'])->all();
-        $keys = array_map(static fn (EventMeeting $meeting): int => $meeting->event_id, $found);
-        $gone = array_values(array_diff($publicIds, array_map(static fn (EventMeeting $meeting): string => $meeting->public_id, $found)));
-        $goneEvents = array_values($this->trail->referredWhenMade((new EventMeeting)->getAuditRecordType(), 'eventId', $gone));
-        if ($goneEvents !== []) {
-            array_push($keys, ...array_values(array_map(intval(...), Event::query()->whereIn('public_id', $goneEvents)->pluck('id')->all())));
-        }
-
-        return array_values($keys);
     }
 
     /**

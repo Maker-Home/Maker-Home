@@ -6,7 +6,6 @@ namespace App\Services\TeachingOffers;
 
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\ClassDemand\ClassDemand;
 use App\Services\ClassRequests\ClassRequestReader;
 use Illuminate\Database\Eloquent\Builder;
@@ -90,14 +89,12 @@ final readonly class TeacherNeeds
     }
 
     /**
-     * When the first meeting of a class starts; null for one with no meeting.
+     * When a class starts.
      *
      * @param  Event  $event  The class.
      */
-    public function firstStart(Event $event): ?\DateTimeImmutable
+    public function firstStart(Event $event): \DateTimeImmutable
     {
-        $first = EventMeeting::query()->where('event_id', $event->id)->min('starts_at');
-
-        return is_string($first) ? new \DateTimeImmutable($first) : null;
+        return $event->starts_at->toDateTimeImmutable();
     }
 }

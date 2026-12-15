@@ -43,7 +43,7 @@ final class CourseFields
     /** The most characters a description has. */
     public const int DESCRIPTION_MAX = 20000;
 
-    /** The longest length of a meeting, in seconds: a day. */
+    /** The longest length of a class, in seconds: a day. */
     public const int MOST_LENGTH_SECONDS = 86_400;
 
     /** The most seats. */

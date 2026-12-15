@@ -12,7 +12,6 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
@@ -332,20 +331,14 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
      */
     private function restingOn(SampleContext $context, Person $person, Event $earlier, array $later): int
     {
-        $meetings = $this->events->meetingsOf([$earlier, ...$later]);
-        $earlierMeetings = $meetings[$earlier->id] ?? [];
-        $ends = $earlierMeetings === [] ? null : max(array_map(static fn (EventMeeting $meeting): \DateTimeImmutable => $meeting->ends_at->toDateTimeImmutable(), $earlierMeetings));
-        if ($ends === null) {
-            return 0;
-        }
+        $ends = $earlier->ends_at->toDateTimeImmutable();
         foreach ($later as $event) {
             if (in_array($person->id, array_map(static fn (Registration $registration): int => $registration->person_id, $this->registrations->liveOf($event)), true)) {
                 return 0;
             }
         }
         foreach ($later as $event) {
-            $first = ($meetings[$event->id] ?? [])[0] ?? null;
-            if ($first !== null && $first->starts_at->toDateTimeImmutable() > $ends) {
+            if ($event->starts_at->toDateTimeImmutable() > $ends) {
                 return count($this->fill($context, $event, count($this->registrations->liveOf($event)) + 1, [[$person, []]], true));
             }
         }

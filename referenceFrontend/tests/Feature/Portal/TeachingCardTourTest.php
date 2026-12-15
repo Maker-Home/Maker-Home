@@ -78,7 +78,7 @@ final class TeachingCardTourTest extends PortalTestCase
             ['signingCode', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'],
             ['rowMore', 'Late, Left early, No-show, the guests who came, and Undo for each.'],
             ['hereGroup', 'Everyone who is checked in.'],
-            ['markCompleted', 'Once the last meeting has started, mark each person who passed. They get the certification when you submit attendance.'],
+            ['markCompleted', 'Once the class has started, mark each person who passed. They get the certification when you submit attendance.'],
             ['submitAttendance', "Press this when the class is over. You can't submit while a walk-in is still paying."],
             ['askForChange', 'Once somebody is signed up, an admin approves a move or a cancel. Before that, you do it yourself.'],
         ], array_map(static fn (TourStep $step): array => [$step->target, $step->text], $tour->steps));
@@ -99,7 +99,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
         $this->assertSame([['forTour' => true]], array_column($this->api->callsTo('POST', self::PRACTICE_API.'/reset'), 'body'));
         $this->assertCount(1, $this->api->callsTo('POST', self::PRACTICE_API.'/walkInCodes'), 'The tour adds a walk-in, whose code the card draws.');
-        $this->assertSame([['meetingId' => C::PRACTICE_MEETING, 'credential' => 'practice']], array_map(static fn (array $call): mixed => is_array($call['body']) ? array_intersect_key($call['body'], ['meetingId' => true, 'credential' => true]) : null, $this->api->callsTo('POST', self::PRACTICE_API.'/checkIns')));
+        $this->assertSame([['credential' => 'practice']], array_map(static fn (array $call): mixed => is_array($call['body']) ? array_intersect_key($call['body'], ['credential' => true]) : null, $this->api->callsTo('POST', self::PRACTICE_API.'/checkIns')));
         $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="teachingCard" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-prepare="'.self::TOUR.'" data-mh-tour-now data-mh-tour-taken="unknown" data-testid="tour">', $html);
         $this->assertSame(14, substr_count($html, '<li data-mh-tour-step'));
         $page->assertSeeTextInOrder(['This person is not registered for this class.', 'Add a walk-in']);
@@ -276,7 +276,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->scriptLists($id, [[
             'id' => A::id('amy'),
             'etag' => '"r0e41a869fb43266cfd3bfd6f2c5d81de"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r1066f47485bd66c0a574a4e5c1c5156e"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]);
         $this->api->fallback('GET', '/api/v1/events', 200, A::list($practiceListed ? [$this->practiceEvent()] : []));
     }
@@ -292,7 +292,7 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->scriptLists(C::PRACTICE, [[
             'id' => 'practiceRegistration06',
             'etag' => '"r84c629241bf8a0bc6de6dde2916df22c"', 'person' => ['id' => 'practicePerson00000006', 'etag' => '"r43e9b43ef63def560862da4d839ce0ad"', 'name' => 'Sample Person'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
-            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShowMeetingIds' => [],
+            'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
     }
@@ -347,10 +347,10 @@ final class TeachingCardTourTest extends PortalTestCase
     }
 
     /**
-     * The real class's card at its meeting.
+     * The real class's card.
      */
     private function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 }

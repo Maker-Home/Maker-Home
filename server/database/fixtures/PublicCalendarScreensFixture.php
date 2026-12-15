@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
  * Today's mix ({@see EventFixture::todaysMix()}): an open night every week that nobody registers for, a
  * class for members with four seats, a class with two prices and a materials fee, a free public meetup
  * every other week, a members' social, two work days, an online class and a private booking. With it: a
- * second class for members with six seats and a price, a class of four meetings a week apart, a night
+ * second class for members with six seats and a price, a long class of two and a half hours, a night
  * that was canceled, and a fair at a place elsewhere that a person just comes to. Areas, categories and courses are
  * new for each call, with a random tail on every name, so what one spec makes never meets another's, and
  * nothing clashes with what another made. A category no event names gives a calendar that matches
@@ -65,7 +65,7 @@ final readonly class PublicCalendarScreensFixture
      * The calendar, from tomorrow on: the two categories, each by its id and its name, and every event
      * made, by what it is.
      *
-     * @return array{category: array{id: string, name: string}, otherCategory: array{id: string, name: string}, openNights: list<Event>, membersClass: Event, twoPriceClass: Event, meetups: list<Event>, membersSocial: Event, workDays: list<Event>, onlineClass: Event, privateBooking: Event, pricedMembersClass: Event, fourMeetings: Event, canceledNight: Event, fairElsewhere: Event}
+     * @return array{category: array{id: string, name: string}, otherCategory: array{id: string, name: string}, openNights: list<Event>, membersClass: Event, twoPriceClass: Event, meetups: list<Event>, membersSocial: Event, workDays: list<Event>, onlineClass: Event, privateBooking: Event, pricedMembersClass: Event, longClass: Event, canceledNight: Event, fairElsewhere: Event}
      *
      * @throws \LogicException When the part refuses one.
      */
@@ -89,7 +89,7 @@ final readonly class PublicCalendarScreensFixture
             'otherCategory' => ['id' => $other->id, 'name' => $other->name],
             ...$mix,
             'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::area($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->getDetails($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
-            'fourMeetings' => $this->events->event('Class of four meetings', [$category, $other], EventFixture::area($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150, 4),
+            'longClass' => $this->events->event('Long class', [$category, $other], EventFixture::area($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150),
             'canceledNight' => $canceled,
             'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceType::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::None]),
         ];

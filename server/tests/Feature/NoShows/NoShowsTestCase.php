@@ -22,8 +22,8 @@ use Tests\Support\FakeActorContext;
 /**
  * The base of the no-shows' tests (docs/design.md EVT-21): classes of ten seats for members, a person
  * registered and confirmed who does not come, the class's attendance submitted through the API by an admin
- * who takes attendance and manages events, at the start of its last meeting, and the jobs worked as the
- * worker works them. Check-in opens 60 minutes before a meeting, so the clock is set to each meeting's start.
+ * who takes attendance and manages events, at its start, and the jobs worked as the
+ * worker works them. Check-in opens 60 minutes before a class, so the clock is set to each class's start.
  */
 abstract class NoShowsTestCase extends AttendanceTestCase
 {
@@ -62,15 +62,14 @@ abstract class NoShowsTestCase extends AttendanceTestCase
     }
 
     /**
-     * Submit a class's attendance through the API, at the start of its last meeting, as an admin who
+     * Submit a class's attendance through the API, at its start, as an admin who
      * takes attendance and manages events, and work the jobs it pushed.
      *
      * @param  Event  $class  The class.
      */
     protected function submit(Event $class): void
     {
-        $meetings = $this->meetings($class);
-        $this->travelTo($meetings[count($meetings) - 1]->starts_at);
+        $this->travelTo($class->starts_at);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
         $this->workNoShows();
     }

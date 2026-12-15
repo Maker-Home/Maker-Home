@@ -12,8 +12,8 @@ use Tests\Support\PricingLevelAnswers;
  * The event forms where a class follows its course (docs/design.md EVT-1, EVT-15, EVT-29, R570): a
  * class's form draws its course's prices, materials fee, seats and duration read only, from readCourse,
  * with a link to the course, and sends none of them; a class's form asks none of what is its course's,
- * and New event hides a general event's own facts, prices and seats while a course is chosen; and the
- * first meeting is asked as "Date and time".
+ * and New event hides a general event's own facts, prices and seats while a course is chosen; and its
+ * start and end are asked as "Date and time".
  */
 final class ClassFormsTest extends EventsScreenTestCase
 {
@@ -146,12 +146,12 @@ final class ClassFormsTest extends EventsScreenTestCase
             'pricingLevels' => [['memberPrice' => '5', 'nonmemberPrice' => '10', 'materialsFee' => '2']], 'seats' => '8', 'guestLimit' => '1', 'note' => 'Bring a pencil.',
         ];
 
-        $this->post('/admin/events', $typed)->assertRedirect();
-        $this->post('/admin/events', [...$typed, 'type' => 'class', 'fromEventId' => self::EVENT])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), ...$typed])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), ...$typed, 'type' => 'class', 'fromEventId' => self::EVENT])->assertRedirect();
 
         $bodies = array_column($this->api->callsTo('POST', '/api/v1/events'), 'body');
-        $this->assertSame(['courseId' => self::COURSE, 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1], $bodies[0]);
-        $this->assertSame(['courseId' => self::COURSE, 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1, 'fromEventId' => self::EVENT], $bodies[1]);
+        $this->assertSame(['startsAt' => self::newStart(), 'courseId' => self::COURSE, 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1], $bodies[0]);
+        $this->assertSame(['startsAt' => self::newStart(), 'courseId' => self::COURSE, 'note' => 'Bring a pencil.', 'registration' => 'here', 'guestLimit' => 1, 'fromEventId' => self::EVENT], $bodies[1]);
     }
 
     public function test_a_new_class_starts_from_its_courses_terms_in_hours_or_days_and_sends_the_three_typed(): void
@@ -162,7 +162,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $page = $this->get('/admin/events/new?course='.self::COURSE);
-        $this->post('/admin/events', [
+        $this->post('/admin/events', [...self::startTyped(),
             'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here',
             'registrationClosesHoursBefore' => ['amount' => '5', 'unit' => 'hours'], 'cancelHoursBefore' => ['amount' => '3', 'unit' => 'days'], 'cancellationFeePercent' => '75',
             'followsOrganizationSettings' => '0',
@@ -188,7 +188,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $html = (string) $this->get('/admin/events/new?course='.self::COURSE)->getContent();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'followsOrganizationSettings' => '1'])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'followsOrganizationSettings' => '1'])->assertRedirect();
 
         $this->assertMatchesRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $html);
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="1"#', $html, 'The setting, a day, is shown in its row.');
@@ -225,7 +225,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $html = (string) $this->get('/admin/events/new?course='.self::COURSE)->getContent();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'waitlistFollowsOrganizationSettings' => '0', 'waitlistMode' => 'inTurn'])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'waitlistFollowsOrganizationSettings' => '0', 'waitlistMode' => 'inTurn'])->assertRedirect();
 
         $this->assertMatchesRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $html);
         $this->assertStringContainsString('Set on the Event settings page; switch it off to set this class\'s own. Guests are always this class\'s own.', $html);
@@ -237,7 +237,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
-        $this->post('/admin/events', [
+        $this->post('/admin/events', [...self::startTyped(),
             'idempotencyKey' => self::KEY, 'courseId' => 'none', 'registration' => 'here', 'title' => 'Open night', 'description' => 'Come and make.',
             'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'members'], 'agreementsAsked' => '0', 'pricingLevels' => [['memberPrice' => '5', 'materialsFee' => '2']], 'seats' => '8',
         ])->assertRedirect();
@@ -255,13 +255,13 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
         $typed = ['idempotencyKey' => self::KEY, 'registration' => 'here', 'pricingLevels' => [['memberPrice' => '5', 'nonmemberPrice' => '10', 'materialsFee' => '2']], 'seats' => '8', 'guestLimit' => '1'];
 
-        $this->post('/admin/events', [...$typed, 'courseId' => self::COURSE])->assertRedirect();
-        $this->post('/admin/events', [...$typed, 'courseId' => '', 'type' => 'class', 'fromEventId' => self::EVENT])->assertRedirect();
-        $this->post('/admin/events', [...$typed, 'courseId' => 'none', 'title' => 'Open night'])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), ...$typed, 'courseId' => self::COURSE])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), ...$typed, 'courseId' => '', 'type' => 'class', 'fromEventId' => self::EVENT])->assertRedirect();
+        $this->post('/admin/events', [...self::startTyped(), ...$typed, 'courseId' => 'none', 'title' => 'Open night'])->assertRedirect();
 
         $bodies = array_column($this->api->callsTo('POST', '/api/v1/events'), 'body');
-        $this->assertSame(['courseId' => self::COURSE, 'registration' => 'here', 'guestLimit' => 1], $bodies[0]);
-        $this->assertSame(['registration' => 'here', 'guestLimit' => 1, 'fromEventId' => self::EVENT], $bodies[1]);
+        $this->assertSame(['startsAt' => self::newStart(), 'courseId' => self::COURSE, 'registration' => 'here', 'guestLimit' => 1], $bodies[0]);
+        $this->assertSame(['startsAt' => self::newStart(), 'registration' => 'here', 'guestLimit' => 1, 'fromEventId' => self::EVENT], $bodies[1]);
         $this->assertIsArray($bodies[2]);
         $this->assertSame(8, $bodies[2]['seats'] ?? null);
         $this->assertSame([['memberPrice' => ['amount' => 500, 'currency' => 'USD'], 'nonmemberPrice' => ['amount' => 1000, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']]], $bodies[2]['pricingLevels'] ?? null);
@@ -289,7 +289,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $words = 'A class takes its prices and seats from its course. Set them on the course.';
         $this->api->respond('POST', '/api/v1/events', 422, self::refused('setOnTheCourse', $words, ['seats' => $words]));
 
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE])->assertRedirect('http://localhost/admin/events/new');
+        $this->post('/admin/events', [...self::startTyped(), 'idempotencyKey' => self::KEY, 'courseId' => self::COURSE])->assertRedirect('http://localhost/admin/events/new');
 
         $this->get('/admin/events/new')->assertOk()->assertSee($words);
     }
@@ -309,7 +309,7 @@ final class ClassFormsTest extends EventsScreenTestCase
             '</fieldset>',
         ], false);
         $page->assertDontSee('More dates, and repeats');
-        $page->assertDontSee('The first meeting')->assertDontSee('Typed where');
+        $page->assertDontSee('Typed where');
     }
 
     public function test_no_view_says_where_the_organization_is(): void

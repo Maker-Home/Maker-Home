@@ -29,7 +29,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The notice to the events role of a class an instructor scheduled (docs/design.md EVT-11, NTF-5): the
- * instructor by name, the class by its title, its first day and time, when its last meeting ends, its area, and the address of the
+ * instructor by name, the class by its title, its day and time, when it ends, its area, and the address of the
  * class's admin page. It goes to the holders of the events role as a notice to a role goes
  * ({@see NotificationRoles}, R211): to every holder but the instructor, then to the other system admins
  * where none of them can be reached. It is no notice to the instructor. It is sent by a job pushed in the
@@ -49,7 +49,7 @@ final readonly class ClassScheduledNotice
      * @param  NotificationRoles  $roles  Who holds the events role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  Notifier  $notifier  Sends it.
-     * @param  EventRepository  $events  The class's meetings.
+     * @param  EventRepository  $events  The class's area.
      * @param  EventRules  $rules  The class's title, its course's name.
      * @param  AreaRepository  $areas  The area's name.
      * @param  EventDays  $days  The organization's time of a moment.
@@ -112,20 +112,14 @@ final readonly class ClassScheduledNotice
         }
         $entry = $this->catalogue->find(self::KEY) ?? throw new \LogicException('The notice of a class scheduled by an instructor is declared.');
         $instructor = Person::query()->where('public_id', $instructorId)->first();
-        $meetings = $this->events->meetingsOf([$event])[$event->id] ?? [];
-        $first = $meetings[0] ?? null;
-        $lastEnd = null;
-        foreach ($meetings as $meeting) {
-            $lastEnd = $lastEnd === null || $meeting->ends_at > $lastEnd ? $meeting->ends_at : $lastEnd;
-        }
         $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
         $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
         $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($event)->title,
-            'when' => $first === null ? 'a time still to be set' : $this->days->local($first->starts_at)->format('l j F \a\t g:i a'),
-            'until' => $lastEnd === null ? 'a time still to be set' : $this->days->local($lastEnd)->format('l j F \a\t g:i a'),
+            'when' => $this->days->local($event->starts_at)->format('l j F \a\t g:i a'),
+            'until' => $this->days->local($event->ends_at)->format('l j F \a\t g:i a'),
             'area' => $area->name ?? 'no area',
             'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$event->public_id,
         ];

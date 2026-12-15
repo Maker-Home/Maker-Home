@@ -17,15 +17,15 @@ use Illuminate\Validation\Validator;
  * standard's rule that the organization offers, ending after a count, on a day or never, and whether a
  * double booking is saved.
  */
-#[Describes('How it recurs, in the calendar standard\'s terms (RFC 5545), from the event\'s first meeting, each event at the same time of day where the organization is. It is kept on the run\'s first event, in place of any rule the run had. Sent with neither count nor until, it never ends: the events within the setting eventRecurrenceDaysAhead\'s days of today are made, at most 366, and a daily job makes each next one; such a run is not repeated again.', field: 'recurrence', checkedBeyondRules: true)]
-#[Describes('How often: daily, weekly, monthly or yearly. A yearly one repeats on the month and day of the first meeting.', field: 'recurrence.frequency')]
+#[Describes('How it recurs, in the calendar standard\'s terms (RFC 5545), from the event\'s start, each event at the same time of day where the organization is. It is kept on the run\'s first event, in place of any rule the run had. Sent with neither count nor until, it never ends: the events within the setting eventRecurrenceDaysAhead\'s days of today are made, at most 366, and a daily job makes each next one; such a run is not repeated again.', field: 'recurrence', checkedBeyondRules: true)]
+#[Describes('How often: daily, weekly, monthly or yearly. A yearly one repeats on the month and day of the event\'s start.', field: 'recurrence.frequency')]
 #[Describes('Every so many of them, 1 to 99. Left out, it is 1.', field: 'recurrence.interval')]
-#[Describes('For weekly, one to seven weekdays, MO to SU, each once, that include the first meeting\'s; left out, it is that weekday. For monthly, one numbered weekday instead of byMonthDay: the first meeting\'s weekday with its place in the month, 1 to 4, or -1 where it is the last such weekday of its month, such as 2SA or -1FR; a fifth weekday is sent only as -1. Never for daily or yearly.', field: 'recurrence.byDay', checkedBeyondRules: true)]
+#[Describes('For weekly, one to seven weekdays, MO to SU, each once, that include the event\'s; left out, it is that weekday. For monthly, one numbered weekday instead of byMonthDay: the event\'s weekday with its place in the month, 1 to 4, or -1 where it is the last such weekday of its month, such as 2SA or -1FR; a fifth weekday is sent only as -1. Never for daily or yearly.', field: 'recurrence.byDay', checkedBeyondRules: true)]
 #[Describes('A weekday code.', field: 'recurrence.byDay.*')]
-#[Describes('For monthly, one day of the month instead of byDay: the first meeting\'s. A month that lacks it is skipped. Never for any other frequency.', field: 'recurrence.byMonthDay', checkedBeyondRules: true)]
+#[Describes('For monthly, one day of the month instead of byDay: the event\'s. A month that lacks it is skipped. Never for any other frequency.', field: 'recurrence.byMonthDay', checkedBeyondRules: true)]
 #[Describes('A day of the month.', field: 'recurrence.byMonthDay.*')]
 #[Describes('How many events it holds, 2 to 367, counting the event repeated. Sent instead of until, or neither for a recurrence that never ends.', field: 'recurrence.count')]
-#[Describes('The day it ends, where the organization is, after the day of the first meeting; the events on that day are made. Sent instead of count, or neither for a recurrence that never ends.', field: 'recurrence.until', checkedBeyondRules: true)]
+#[Describes('The day it ends, where the organization is, after the day the event starts; the events on that day are made. Sent instead of count, or neither for a recurrence that never ends.', field: 'recurrence.until', checkedBeyondRules: true)]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['recurrence' => ['frequency' => 'weekly', 'interval' => 2, 'byDay' => ['TU', 'TH'], 'count' => 10]])]
 final class RepeatEventRequest extends ApiRequest

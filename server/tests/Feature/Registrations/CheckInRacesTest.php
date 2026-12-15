@@ -21,12 +21,11 @@ use Tests\Support\Registrations\ConcurrentScan;
 use Tests\Support\TestClock;
 
 /**
- * Two check-ins of one registration at one meeting sent together (docs/design.md EVT-9), as two taps on
+ * Two check-ins of one registration sent together (docs/design.md EVT-9), as two taps on
  * one name at once: each runs in a process of its own, released together from a gate, and the lock on the
  * registration's row makes one row, the other answered that the person is checked in already. A mark of
  * completion made while a submission of the class's attendance holds the event's row waits for it and
- * reads it (EVT-10), so no mark is left that the submission never gave effect to. A check-in that waited
- * for a change of the event's meetings reads its meeting again, and is refused where it is gone. One
+ * reads it (EVT-10), so no mark is left that the submission never gave effect to. One
  * badge's code scanned twice at once checks in once: the second scan waits on the first's claim of the
  * code and finds it taken (POR-12, ACC-5).
  *
@@ -35,17 +34,16 @@ use Tests\Support\TestClock;
 #[Group('races')]
 final class CheckInRacesTest extends AttendanceTestCase
 {
-    public function test_two_check_ins_of_one_registration_at_one_meeting_at_once_make_one_row(): void
+    public function test_two_check_ins_of_one_registration_at_once_make_one_row(): void
     {
         $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
         $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
         $registration = $this->registered($event);
-        $meeting = $this->meetings($event)[0];
         $gate = 'test.gate:checkIn-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
-            ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $gate),
-            ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $gate),
+            ConcurrentCheckIn::command($registration->public_id, $gate),
+            ConcurrentCheckIn::command($registration->public_id, $gate),
         ]);
 
         $sorted = $responses;
@@ -60,7 +58,6 @@ final class CheckInRacesTest extends AttendanceTestCase
         $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        $meeting = $this->meetings($event)[0];
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         [, $as] = $this->signedIn(person: $teacher);
@@ -69,7 +66,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
         $code = $key->code($person->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1);
         $gate = 'test.gate:scan-'.bin2hex(random_bytes(4));
-        $call = ['eventId' => $event->public_id, 'meetingId' => $meeting->public_id, 'code' => $code, 'headers' => $as, 'gate' => $gate];
+        $call = ['eventId' => $event->public_id, 'code' => $code, 'headers' => $as, 'gate' => $gate];
 
         $responses = $this->runTogether($gate, [ConcurrentScan::command($call), ConcurrentScan::command($call)]);
 
@@ -83,8 +80,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
         $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
         $registration = $this->registered($event);
-        $meeting = $this->meetings($event)[0];
-        $this->assertInstanceOf(EventCheckIn::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, $meeting, false, true, ActedBy::system()));
+        $this->assertInstanceOf(EventCheckIn::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, false, true, ActedBy::system()));
         $teacher = $this->people->person();
         $gate = 'test.gate:completion-'.bin2hex(random_bytes(4));
         $submission = $this->connection();
@@ -117,44 +113,6 @@ final class CheckInRacesTest extends AttendanceTestCase
 
         $this->assertSame('attendanceSubmitted', $answer, 'The mark waited for the submission and read it.');
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->completed_at, 'No mark is left that the submission never saw.');
-    }
-
-    public function test_a_check_in_that_waited_for_a_change_of_the_meetings_is_refused_where_its_meeting_is_gone(): void
-    {
-        $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
-        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
-        $registration = $this->registered($event);
-        $meeting = $this->meetings($event)[0];
-        $gate = 'test.gate:meetingGone-'.bin2hex(random_bytes(4));
-        $change = $this->connection();
-        $gatekeeper = $this->connection();
-        $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
-        $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto(ConcurrentCheckIn::command($registration->public_id, $meeting->public_id, $gate))], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
-        $this->assertIsResource($process);
-        $this->assertSame("ready\n", fgets($pipes[1]), 'The process did not get ready.');
-
-        // Where a change of the event's meetings stands once it holds the event's row and has removed the meeting, before it commits.
-        $change->beginTransaction();
-        $change->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([$event->id]);
-        $change->prepare('DELETE FROM event_meeting_areas WHERE event_meeting_id = ?')->execute([$meeting->id]);
-        $change->prepare('DELETE FROM event_meetings WHERE id = ?')->execute([$meeting->id]);
-        $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
-        $waiting = $gatekeeper->prepare("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event <> 'advisory'");
-        $deadline = microtime(true) + 30.0;
-        do {
-            $waiting->execute();
-            $blocked = (int) $waiting->fetchColumn() > 0;
-            $running = proc_get_status($process)['running'];
-        } while (! $blocked && $running && microtime(true) < $deadline);
-        $change->commit();
-        $answer = (string) stream_get_contents($pipes[1]);
-        $errors = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $this->assertSame(0, proc_close($process), "The process failed: {$answer} {$errors}");
-
-        $this->assertSame('registrationNotValid', $answer, 'The check-in read its meeting again once it held the event.');
-        $this->assertSame(0, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
     }
 
     /**

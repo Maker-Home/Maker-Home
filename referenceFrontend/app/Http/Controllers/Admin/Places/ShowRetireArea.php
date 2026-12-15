@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area (docs/design.md ACC-29). It reads
  * what deleting would move from the API (previewAreaRetirement) and names each: the areas, tools and
- * hardware inside, the coming events held in it with their next meeting's day, the events and courses
+ * hardware inside, the coming events held in it with the day each starts, the events and courses
  * whose access opens it, the certifications that belong to it and, where an area takes them, the age rules
  * that area takes, each part with how many more there are that the person can't see. It names the events
  * and courses whose door kept unlocked is turned off by the move, says how many people registered for the
@@ -35,14 +35,14 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowRetireArea
 {
-    /** How a meeting's day is shown: the weekday, the month and the day. */
+    /** How an event's day is shown: the weekday, the month and the day. */
     private const string DAY = 'l, F j';
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Places  $places  The area, what deleting it moves and the areas to choose from.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  OrganizationTime  $time  The organization's time zone, for a meeting's day.
+     * @param  OrganizationTime  $time  The organization's time zone, for an event's day.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -150,7 +150,7 @@ final readonly class ShowRetireArea
         }
         $events = [];
         foreach ($preview->comingEvents->items as $event) {
-            $events[] = 'Event: '.$event->name.', '.$event->nextMeetingStart->setTimezone($zone)->format(self::DAY);
+            $events[] = 'Event: '.$event->name.', '.$event->startsAt->setTimezone($zone)->format(self::DAY);
         }
         $ages = [];
         // Without an area to take them, the age rules stay on the area deleted.

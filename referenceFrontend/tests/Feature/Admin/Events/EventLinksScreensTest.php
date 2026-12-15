@@ -357,7 +357,7 @@ final class EventLinksScreensTest extends EventsScreenTestCase
      */
     private static function pay(): array
     {
-        return ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null,
+        return ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null,
             'fromCourse' => false, 'shares' => [['personId' => A::id('ann'), 'name' => 'Ann Teacher', 'percent' => 100]], 'sharesEqual' => true];
     }
 

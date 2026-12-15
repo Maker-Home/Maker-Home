@@ -13,7 +13,6 @@ use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
@@ -134,8 +133,8 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
         $this->assertNobodySignedInIsRefused($document, $file);
 
         $this->assertReads($document, $file, $courses, $reads, 'Before the class');
-        $this->travelTo(CarbonImmutable::instance($this->firstMeeting($firstClass)->starts_at)->addMinutes(30));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($firstClass, $cameSeat, $this->firstMeeting($firstClass), false, true, ActedBy::system()));
+        $this->travelTo(CarbonImmutable::instance($firstClass->starts_at)->addMinutes(30));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($firstClass, $cameSeat, false, true, ActedBy::system()));
         $this->assertReads($document, $file, $courses, $reads, 'On its day');
         $this->travelTo($this->today->addDays(40)->setTime(12, 0));
         $this->assertReads($document, $file, $courses, $reads, 'After it');
@@ -299,18 +298,5 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
         $course = $this->app->make(Courses::class)->record($details->id);
         $this->assertInstanceOf(Course::class, $course);
         $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, $documents)));
-    }
-
-    /**
-     * A class's one meeting.
-     *
-     * @param  Event  $class  The class.
-     */
-    private function firstMeeting(Event $class): EventMeeting
-    {
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $class->id)->orderBy('starts_at')->first();
-        $this->assertInstanceOf(EventMeeting::class, $meeting);
-
-        return $meeting;
     }
 }

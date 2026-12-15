@@ -77,7 +77,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
         return [
             ...InstructorPayReportWords::numbers(),
             new ReportNumber('Type', 'pay for the instructor\'s lines of pay, corrections included, or reimbursement for supplies paid back against a receipt, which is not pay.'),
-            new ReportNumber('Last meeting', 'The day the class\'s last meeting starts.'),
+            new ReportNumber('Class date', 'The day the class is on.'),
             new ReportNumber('Amount', 'What the instructor\'s lines for the class that were owed at the end of the day come to. A line below nothing, a correction after a payment, is taken off. A class whose lines come to nothing is not listed.'),
         ];
     }
@@ -105,7 +105,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
             new ReportColumn('instructor', 'Instructor', ReportColumnType::Text),
             new ReportColumn('class', 'Class', ReportColumnType::Text),
             new ReportColumn('type', 'Type', ReportColumnType::Text),
-            new ReportColumn('lastMeeting', 'Last meeting', ReportColumnType::Date),
+            new ReportColumn('classDate', 'Class date', ReportColumnType::Date),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, true),
         ];
     }
@@ -201,7 +201,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
         $people = $this->classes->people(array_map(static fn (array $one): int => $one['personKey'], $owed));
         $events = $this->classes->classes(array_map(static fn (array $one): int => $one['eventKey'], $owed));
         $names = $this->classes->names(array_values($events));
-        $lastDays = $this->classes->lastDays($this->classes->meetings(array_keys($events)));
+        $days = $this->classes->startDays($events);
         $found = [];
         foreach ($owed as $one) {
             $person = $people[$one['personKey']] ?? null;
@@ -213,7 +213,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
                 'instructor' => $person->display_name,
                 'class' => $class,
                 'type' => $one['type'],
-                'lastMeeting' => $lastDays[$one['eventKey']] ?? null,
+                'classDate' => $days[$one['eventKey']] ?? null,
                 'amount' => new Money($one['amount'], $one['currency']),
             ])];
         }

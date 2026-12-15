@@ -26,11 +26,10 @@ final class RemovedFieldsTest extends SignatureRequestsTestCase
         $this->teach($event, [$teacher]);
         $this->newAgreement();
         $registration = $this->registered($event, $this->member(null));
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $checkIn = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $checkIn = $this->checkIn($event, $registration, $as)->assertStatus(201);
         $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
         $roster = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200);
 

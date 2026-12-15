@@ -9,7 +9,6 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventRegistration;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
@@ -161,9 +160,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
 
         $started = $this->openClass(seats: 9, nonmember: 0, member: 0);
         $this->teach($started, [$teacher]);
-        $first = $this->stored(EventMeeting::class)->where('event_id', $started->id)->firstOrFail();
-        $this->assertInstanceOf(EventMeeting::class, $first);
-        $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
+        $this->travelTo(CarbonImmutable::instance($started->starts_at)->addMinutes(5));
         $submitted = $this->code($started, $teacher);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$started->public_id.'/submitAttendance', headers: $this->signedIn(person: $teacher)[1])->assertStatus(200);
         $this->assertRefusedCode($this->registerWith($this->member(), $started, $submitted), 'a class whose attendance is submitted');

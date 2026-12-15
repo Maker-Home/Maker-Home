@@ -21,7 +21,7 @@
     that nothing is on. With neither an event nor a block on, it says "Nothing is on the calendar yet."; with a filter on and
     nothing matching, "No results." and "Show everything".
 
-    The month marks each day on which a line has a meeting. The line under the list, `more`, leads on
+    The month marks each day on which a line starts. The line under the list, `more`, leads on
     to the month after the last one listed.
 
     The cards that stand beside the calendar are slots: `first` stands above the calendar on a phone and
@@ -66,16 +66,9 @@
     $view = $views ? $query->view : \App\Enums\CalendarView::List;
     $daysOn = [];
     foreach ($events as $event) {
-        foreach ($event->days as $day) {
-            $daysOn[$day] = $day;
-        }
+        $daysOn[$event->day()] = $event->day();
     }
-    $linkedDays = [];
-    foreach ($events as $event) {
-        foreach ($event->days as $day) {
-            $linkedDays[$day] ??= $event->day();
-        }
-    }
+    $linkedDays = $daysOn;
     $month = \App\Support\Calendar\CalendarMonth::fromAddress($query->month, $today, array_values($daysOn));
     $wordChip = static fn (\App\Enums\CalendarShow $word): array => ['label' => $word->label(), 'href' => $query->toggled($word)->link($page), 'current' => $query->shows($word)];
     $words = array_values(array_filter(\App\Enums\CalendarShow::cases(), static fn (\App\Enums\CalendarShow $word): bool => $signedIn || $word !== \App\Enums\CalendarShow::Mine));

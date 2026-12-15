@@ -8,7 +8,6 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Support\ActedBy;
@@ -20,7 +19,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own that checks a registration in at a meeting at the same moment as another, as two
+ * A process of its own that checks a registration in at the same moment as another, as two
  * taps on one name at once do, for the tests of things sent together. Started as `php -r` with the run's
  * environment; once booted it says `ready` and waits at the gate, a session lock the test holds, then
  * checks the registration in and prints `checkedIn`, or the refusal's code.
@@ -31,25 +30,23 @@ final class ConcurrentCheckIn
      * The `php -r` code that starts one.
      *
      * @param  string  $registrationId  The public id of the registration.
-     * @param  string  $meetingId  The public id of the meeting.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $registrationId, string $meetingId, string $gate): string
+    public static function command(string $registrationId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $meetingId, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $gate])).');';
     }
 
     /**
      * Boot the application, wait at the gate and check in.
      *
      * @param  string  $registrationId  The registration's public id.
-     * @param  string  $meetingId  The meeting's public id.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $registrationId, string $meetingId, string $gate): void
+    public static function run(string $registrationId, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -61,8 +58,7 @@ final class ConcurrentCheckIn
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $registration = (new Registration)->newQuery()->where('public_id', $registrationId)->first() ?? throw new \RuntimeException('No such registration.');
-        $meeting = (new EventMeeting)->newQuery()->where('public_id', $meetingId)->first() ?? throw new \RuntimeException('No such meeting.');
-        $event = (new Event)->newQuery()->whereKey($meeting->event_id)->first() ?? throw new \RuntimeException('No such event.');
+        $event = (new Event)->newQuery()->whereKey($registration->event_id)->first() ?? throw new \RuntimeException('No such event.');
         $checkIns = $app->make(CheckIns::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -71,7 +67,7 @@ final class ConcurrentCheckIn
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $result = $checkIns->checkIn($event, $registration, $meeting, false, false, ActedBy::system());
+        $result = $checkIns->checkIn($event, $registration, false, false, ActedBy::system());
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'checkedIn');
     }
 }

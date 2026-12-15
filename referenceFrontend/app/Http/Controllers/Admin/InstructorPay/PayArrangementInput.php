@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\EventPayArrangement;
-use App\ApiClient\FlatPayPer;
 use App\ApiClient\Omitted;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangement;
@@ -60,13 +59,12 @@ final readonly class PayArrangementInput
     public const string SHARES_FAULT = 'Enter a whole percent for each instructor.';
 
     /** The fields each type sends beside its amount. */
-    private const array TYPE_FIELDS = ['flat' => ['per'], 'hourly' => ['hours'], 'perAttendee' => [], 'feePercent' => ['percent', 'materialsFeeCounts'], 'none' => []];
+    private const array TYPE_FIELDS = ['flat' => [], 'hourly' => ['hours'], 'perAttendee' => [], 'feePercent' => ['percent', 'materialsFeeCounts'], 'none' => []];
 
     /**
      * @param  array<array-key, mixed>  $group  The group as it was sent.
      * @param  ?PayArrangementType  $type  The type chosen; null where none could be read.
      * @param  ?int  $amount  The amount in minor units, for a type that takes one.
-     * @param  ?FlatPayPer  $per  What a flat fee is for.
      * @param  ?PaidHours  $hours  Which hours are paid.
      * @param  ?int  $percent  The percent of the fees.
      * @param  ?bool  $materialsFeeCounts  Whether the materials fee is counted, for a percent of the fees.
@@ -79,7 +77,6 @@ final readonly class PayArrangementInput
         private array $group,
         public ?PayArrangementType $type,
         public ?int $amount,
-        public ?FlatPayPer $per,
         public ?PaidHours $hours,
         public ?int $percent,
         public ?bool $materialsFeeCounts,
@@ -128,13 +125,11 @@ final readonly class PayArrangementInput
                 $faults[self::GROUP.'.amount'] = $decimals === 0 ? 'Enter a whole amount.' : 'Enter an amount, such as 25.00, with at most '.$decimals.' decimal places.';
             }
         }
-        $per = $type === PayArrangementType::Flat ? FlatPayPer::tryFrom($text('per')) : null;
         $hours = $type === PayArrangementType::Hourly ? PaidHours::tryFrom($text('hours')) : null;
         $percent = $type === PayArrangementType::FeePercent ? FormInput::wholeNumberOf(trim($text('percent'))) : null;
         $shares = self::sharesOf($group);
         $faults += array_filter([
             self::GROUP.'.type' => $type === null ? 'Choose a type.' : null,
-            self::GROUP.'.per' => $type === PayArrangementType::Flat && $per === null ? 'Choose what it is paid for.' : null,
             self::GROUP.'.hours' => $type === PayArrangementType::Hourly && $hours === null ? 'Choose which hours are paid.' : null,
             self::GROUP.'.percent' => $type === PayArrangementType::FeePercent && $percent === null ? 'Enter a whole percent from 1 to 100.' : null,
             self::GROUP.'.'.self::SHARES => $shares === null ? self::SHARES_FAULT : null,
@@ -144,7 +139,6 @@ final readonly class PayArrangementInput
             $group,
             $type,
             $amount,
-            $per,
             $hours,
             $percent,
             $type === PayArrangementType::FeePercent ? $text('materialsFeeCounts') === '1' : null,
@@ -188,7 +182,6 @@ final readonly class PayArrangementInput
         return new SetCoursePayArrangementRequest(
             $this->type ?? PayArrangementType::None,
             $this->amount === null ? Omitted::Field : new SetCoursePayArrangementRequestAmount($this->amount, $this->currency),
-            $this->per ?? Omitted::Field,
             $this->hours ?? Omitted::Field,
             $this->percent ?? Omitted::Field,
             $this->materialsFeeCounts ?? Omitted::Field,
@@ -204,7 +197,6 @@ final readonly class PayArrangementInput
         return new SetEventPayArrangementRequest(
             $this->type ?? PayArrangementType::None,
             $this->amount === null ? Omitted::Field : new SetEventPayArrangementRequestAmount($this->amount, $this->currency),
-            $this->per ?? Omitted::Field,
             $this->hours ?? Omitted::Field,
             $this->percent ?? Omitted::Field,
             $this->materialsFeeCounts ?? Omitted::Field,
@@ -217,7 +209,7 @@ final readonly class PayArrangementInput
      * where nothing is set.
      *
      * @param  PayArrangement|EventPayArrangement|null  $arrangement  The arrangement, as the API answered it; null where it was not given.
-     * @return array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}
+     * @return array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}
      */
     public static function drawn(PayArrangement|EventPayArrangement|null $arrangement): array
     {
@@ -228,7 +220,6 @@ final readonly class PayArrangementInput
             'flatAmount' => '',
             'hourlyAmount' => '',
             'perAttendeeAmount' => '',
-            'per' => $arrangement?->per instanceof FlatPayPer ? $arrangement->per->value : FlatPayPer::ClassValue->value,
             'hours' => $arrangement?->hours instanceof PaidHours ? $arrangement->hours->value : PaidHours::Scheduled->value,
             'percent' => $arrangement?->percent === null ? '' : (string) $arrangement->percent,
             'materialsFeeCounts' => $arrangement?->materialsFeeCounts === true,
@@ -244,7 +235,7 @@ final readonly class PayArrangementInput
     /**
      * The signature of what the group drew, which it carries ({@see DRAWN}).
      *
-     * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields ({@see drawn()}).
+     * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields ({@see drawn()}).
      * @param  list<array{personId: string, name: string, percent: string}>  $shares  Each instructor's percent drawn; empty where none is.
      * @param  bool  $fromCourse  Whether From the course is drawn ticked.
      */
@@ -285,7 +276,7 @@ final readonly class PayArrangementInput
     private function values(): array
     {
         $values = [];
-        foreach ([self::FROM_COURSE, 'type', 'per', 'hours', 'percent', 'materialsFeeCounts', ...array_values(self::AMOUNTS)] as $field) {
+        foreach ([self::FROM_COURSE, 'type', 'hours', 'percent', 'materialsFeeCounts', ...array_values(self::AMOUNTS)] as $field) {
             $values[$field] = is_string($this->group[$field] ?? null) ? $this->group[$field] : '';
         }
         $percents = [];

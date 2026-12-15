@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * The fields of what a registration lets its holder into (docs/design.md EVT-34), as the one partial draws
  * them (resources/views/admin/shared/eventAccessFields.blade.php) for an event's page and for the
  * course form, all under the group {@see GROUP}: the areas ticked, each tool ticked with whether it waits
- * for an instructor, the window before and after each meeting typed in whole minutes and sent as
+ * for an instructor, the window before its start and after its end typed in whole minutes and sent as
  * seconds, whether outside doors wait for an instructor, and each ticked door kept unlocked by itself
  * (docs/design.md EVT-39), its time typed in hours and minutes and sent as seconds. It is read whole and sent whole
  * (`access` of changeEvent, createCourse and changeCourse). A list drawn disabled for an admin who
@@ -42,10 +42,10 @@ final readonly class EventAccessFields
     /** The tools, each by its id, with `on` where ticked, `instructorFirst` where it waits, and `unlock` as a door's is, where it is kept switched on for anyone (EVT-39). */
     public const string TOOLS = 'tools';
 
-    /** The minutes before each meeting the window opens. */
+    /** The minutes before the start the window opens. */
     public const string BEFORE = 'startsBeforeMinutes';
 
-    /** The minutes after each meeting the window closes. */
+    /** The minutes after the end the window closes. */
     public const string AFTER = 'endsAfterMinutes';
 
     /** Whether outside doors wait for an instructor, `1` where ticked. */
@@ -195,18 +195,18 @@ final readonly class EventAccessFields
     }
 
     /**
-     * The time a door is kept unlocked when the form draws it not set yet: the window around one meeting
-     * (the time before, the meeting's length and the time after), cut at the limit; the limit where the
-     * meeting's length is not known. Never less than the server's least.
+     * The time a door is kept unlocked when the form draws it not set yet: the window around the event
+     * (the time before, the event's length and the time after), cut at the limit; the limit where the
+     * length is not known. Never less than the server's least.
      *
-     * @param  int  $beforeSeconds  The window before each meeting, as set.
-     * @param  int  $afterSeconds  The window after each meeting, as set.
-     * @param  ?int  $meetingSeconds  The first meeting's length, or the course's; null where none is known.
+     * @param  int  $beforeSeconds  The window before the start, as set.
+     * @param  int  $afterSeconds  The window after the end, as set.
+     * @param  ?int  $lengthSeconds  The event's length, or the course's; null where none is known.
      * @param  ?int  $limitSeconds  The limit readOrganization answers; null where it could not be read.
      */
-    public static function startingUnlock(int $beforeSeconds, int $afterSeconds, ?int $meetingSeconds, ?int $limitSeconds): int
+    public static function startingUnlock(int $beforeSeconds, int $afterSeconds, ?int $lengthSeconds, ?int $limitSeconds): int
     {
-        $seconds = $meetingSeconds === null ? ($limitSeconds ?? $beforeSeconds + $afterSeconds) : $beforeSeconds + $meetingSeconds + $afterSeconds;
+        $seconds = $lengthSeconds === null ? ($limitSeconds ?? $beforeSeconds + $afterSeconds) : $beforeSeconds + $lengthSeconds + $afterSeconds;
         if ($limitSeconds !== null) {
             $seconds = min($seconds, $limitSeconds);
         }

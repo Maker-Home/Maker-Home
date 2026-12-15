@@ -59,7 +59,7 @@ use Psr\Log\LoggerInterface;
  * and until when, what a change costs or gives back, and the change itself.
  *
  * A person changes their own registration, their child's, or one they registered and paid for, until the
- * number of hours before the event's first meeting that the event sets, and never where it sets none. An
+ * number of hours before the event starts that the event sets, and never where it sets none. An
  * admin who manages events, and an instructor of the class for a person on their roster, change it until
  * the event's attendance is submitted. Either way the registration stands, its event is not canceled, the
  * event offers several levels, the new level is offered and is not sold out, and no payment for the

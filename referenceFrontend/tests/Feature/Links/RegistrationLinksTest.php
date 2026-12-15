@@ -430,7 +430,7 @@ final class RegistrationLinksTest extends PortalTestCase
     }
 
     /**
-     * Script readEvent's answer for the registration's event: one meeting, two hours long.
+     * Script readEvent's answer for the registration's event: two hours long.
      *
      * @param  ?CarbonImmutable  $starts  When it starts; a week from now where null.
      */
@@ -444,11 +444,13 @@ final class RegistrationLinksTest extends PortalTestCase
      * The registration as the link's read answers it: who registered it left out.
      *
      * @param  string  $state  Its state.
-     * @param  ?string  $mayCancelUntil  When its first meeting starts, as the server gives it; null for none.
+     * @param  ?string  $mayCancelUntil  When it starts, as the server gives it; null for a week from now.
      * @return array<string, mixed>
      */
     private function registration(string $state, ?string $mayCancelUntil = null): array
     {
+        $mayCancelUntil ??= (new \DateTimeImmutable('+7 days'))->format('Y-m-d\TH:i:s\Z');
+
         return [
             'id' => $this->registrationId,
             'etag' => '"re76e320c83437fd074607c89ea4fd5c2"', 'event' => ['id' => $this->eventId, 'etag' => '"rdae3e5d2d48a4dde0e1b57edde691858"', 'name' => 'Sample class'],
@@ -457,7 +459,7 @@ final class RegistrationLinksTest extends PortalTestCase
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
             'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
-            'mayCancel' => $state !== 'canceled' && ($mayCancelUntil === null || new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable),
+            'mayCancel' => $state !== 'canceled' && new \DateTimeImmutable($mayCancelUntil) > new \DateTimeImmutable,
             'eventStartsAt' => $mayCancelUntil, 'mayCancelUntil' => $mayCancelUntil, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }

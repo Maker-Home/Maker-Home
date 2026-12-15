@@ -95,7 +95,7 @@ final class SignatureRequestRacesTest extends SignatureRequestsTestCase
         $second = $this->member(null);
         $at = $this->arrivedWaiting(others: [$second]);
         $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
-        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['meeting'], $at['as'])->assertStatus(201)->json('id');
+        $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['as'])->assertStatus(201)->json('id');
         $before = $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($secondCheckIn)->id])->count();
         $gate = 'test.gate:signatureRequestEmail-'.bin2hex(random_bytes(4));
         $now = CarbonImmutable::now()->format('U.u');

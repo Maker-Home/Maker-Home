@@ -6,7 +6,6 @@ namespace App\Support\Calendar;
 
 use App\ApiClient\CalendarAsk;
 use App\ApiClient\CalendarEvent as Answer;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarNamed;
 use App\ApiClient\EventAskType;
 use App\ApiClient\EventPicture;
@@ -27,9 +26,7 @@ use App\Support\Admin\MoneyAmount;
  * left, which price the caller pays (`priceFor`), what it asks, a move and a canceling. This chooses only
  * the words a screen puts on them, and works out nothing: no count, no price, no standing.
  *
- * - **The first mark:** "Drop-in" for an event nobody registers for; for one of several meetings its type
- *   and the count, "Class · 4 Wednesdays" where every meeting is on one weekday and "Class · 4 meetings"
- *   otherwise, the count alone for a general event; else its first category, or "Class".
+ * - **The first mark:** "Drop-in" for an event nobody registers for; else its first category, or "Class".
  * - **More marks:** two more of its categories at most, then "Registration required" where a person must register, "Moved" and "Canceled".
  * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the agreements,
  *   which nearly every event asks, and being for members are said on the event's page.
@@ -64,28 +61,21 @@ final class CalendarLines
     public const int MORE_CATEGORIES = 2;
 
     /**
-     * The line for one event, on the day of its first meeting in the span.
+     * The line for one event, on the day it starts.
      *
      * @param  Answer  $event  The event, as listEvents answers it.
      * @param  string  $href  The event's own page.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @param  CalendarSpan  $span  The days listed.
      * @param  ?EventPicture  $picture  Its picture as the API gives it; null for none.
      * @param  bool  $publicPicture  Whether the picture is drawn at its public address, for a visitor.
-     * @return ?CalendarEvent Null for an event with no meeting, which the server never lists.
      */
-    public static function line(Answer $event, string $href, \DateTimeZone $zone, CalendarSpan $span, ?EventPicture $picture = null, bool $publicPicture = false): ?CalendarEvent
+    public static function line(Answer $event, string $href, \DateTimeZone $zone, ?EventPicture $picture = null, bool $publicPicture = false): CalendarEvent
     {
-        $meeting = self::shownMeeting($event->meetings, $span);
-        if ($meeting === null) {
-            return null;
-        }
-        $days = array_values(array_unique(array_map(static fn (CalendarMeeting $each): string => $each->day, $event->meetings)));
         if (! $event->whole) {
-            return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $meeting->startsAt->setTimezone($zone), $meeting->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
-                marks: $event->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)], days: $days);
+            return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $event->startsAt->setTimezone($zone), $event->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
+                marks: $event->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)]);
         }
-        [$type, $tone, $usedCategory] = self::firstMark($event, $zone);
+        [$type, $tone, $usedCategory] = self::firstMark($event);
         $member = $event->priceFor === EventPriceFor::Member;
         [$seatsWords, $seats] = self::seats($event);
         $mayRegister = $event->yours !== null && $event->yours->mayRegister;
@@ -95,8 +85,8 @@ final class CalendarLines
             $type,
             $tone,
             $event->title,
-            $meeting->startsAt->setTimezone($zone),
-            $meeting->endsAt->setTimezone($zone),
+            $event->startsAt->setTimezone($zone),
+            $event->endsAt->setTimezone($zone),
             self::place($event),
             $seatsWords,
             $seats,
@@ -107,50 +97,22 @@ final class CalendarLines
             $event->yours?->registration !== null,
             asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->type === EventAskType::Age))),
             marks: self::marks($event, $usedCategory),
-            days: $days,
             picture: $picture,
             publicPicture: $publicPicture,
         );
     }
 
     /**
-     * The meeting a line stands for: the first that starts on a day of the span, or the first of all.
-     *
-     * @param  list<CalendarMeeting>  $meetings  The event's meetings.
-     * @param  CalendarSpan  $span  The days listed.
-     */
-    private static function shownMeeting(array $meetings, CalendarSpan $span): ?CalendarMeeting
-    {
-        $sorted = $meetings;
-        usort($sorted, static fn (CalendarMeeting $one, CalendarMeeting $other): int => $one->startsAt <=> $other->startsAt);
-        foreach ($sorted as $meeting) {
-            if ($meeting->day >= $span->fromDay() && $meeting->day <= $span->untilDay()) {
-                return $meeting;
-            }
-        }
-
-        return $sorted[0] ?? null;
-    }
-
-    /**
      * The first mark, its colour, and the category it names, if it names one.
      *
      * @param  Answer  $event  The event.
-     * @param  \DateTimeZone  $zone  The organization's time zone, in which a meeting's weekday is read.
      * @return array{0: string, 1: CalendarTone, 2: ?CalendarNamed}
      */
-    private static function firstMark(Answer $event, \DateTimeZone $zone): array
+    private static function firstMark(Answer $event): array
     {
         $class = $event->type === EventType::ClassValue;
         if ($event->registration === EventRegistration::None) {
             return ['Drop-in', CalendarTone::Open, null];
-        }
-        $count = count($event->meetings);
-        if ($count > 1) {
-            $weekdays = array_unique(array_map(static fn (CalendarMeeting $meeting): string => $meeting->startsAt->setTimezone($zone)->format('l'), $event->meetings));
-            $words = $count.' '.(count($weekdays) === 1 ? reset($weekdays).'s' : 'meetings');
-
-            return $class ? ['Class · '.$words, CalendarTone::Teaching, null] : [$words, CalendarTone::Plain, null];
         }
         $category = $event->categories[0] ?? null;
         if ($category !== null) {

@@ -78,10 +78,10 @@ final class HouseholdTest extends PortalTestCase
      * @param  string  $word  Its id's word.
      * @param  string  $title  Its event's title.
      * @param  string  $state  Its state.
-     * @param  ?string  $starts  When its first meeting starts, from now; null for an event with no meeting yet.
+     * @param  string  $starts  When it starts, from now.
      * @return array<string, mixed>
      */
-    private static function registration(string $word, string $title, string $state, ?string $starts): array
+    private static function registration(string $word, string $title, string $state, string $starts): array
     {
         return [
             'id' => A::id($word),
@@ -90,8 +90,8 @@ final class HouseholdTest extends PortalTestCase
             'state' => $state, 'priceFor' => 'member', 'price' => S::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
-            'mayCancel' => $state !== 'canceled' && $starts !== null && ! str_starts_with($starts, '-'),
-            'eventStartsAt' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts === null ? null : CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'mayCancel' => $state !== 'canceled' && ! str_starts_with($starts, '-'),
+            'eventStartsAt' => CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 
@@ -187,7 +187,6 @@ final class HouseholdTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('later', 'Sample later class', 'confirmed', '+9 days'),
             self::registration('soon', 'Sample soon class', 'awaitingPayment', '+2 days'),
-            self::registration('unscheduled', 'Sample open class', 'confirmed', null),
         ]));
 
         $page = $this->get('/portal/household/people/'.$child);
@@ -195,7 +194,7 @@ final class HouseholdTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeText('Sample Child')->assertSeeText('Good standing')->assertSeeText('Sample family')->assertSeeText(self::words('+12 days'))
             ->assertSeeText('Storage bin')->assertDontSeeText('Old locker')
-            ->assertSeeInOrder(['Sample soon class', 'Payment going through', 'Sample later class', 'Registered', 'Sample open class'])
+            ->assertSeeInOrder(['Sample soon class', 'Payment going through', 'Sample later class', 'Registered'])
             ->assertDontSeeText('Sample past class')->assertDontSeeText('Sample dropped class')
             ->assertSee('href="http://localhost/portal/household"', false);
         $pages = $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations');

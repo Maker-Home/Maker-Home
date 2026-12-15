@@ -48,8 +48,8 @@ final readonly class NoShowAppealNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  NoShowAppeals  $appeals  Where the appeal stands when it is sent.
-     * @param  EventRepository  $events  The class's title and its meetings.
-     * @param  EventDays  $days  The organization's day of a meeting.
+     * @param  EventRepository  $events  The class's title.
+     * @param  EventDays  $days  The organization's day of a class.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
      */
@@ -101,10 +101,9 @@ final readonly class NoShowAppealNotices
             return false;
         }
         $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
-        $first = ($this->events->meetingsOf([$event])[$event->id] ?? [])[0] ?? null;
         $parameters = [
             'class' => $this->events->rulesOf($event)->title,
-            'day' => $first === null ? 'a day still to be set' : $this->days->local($first->starts_at)->format(self::DAY_FORMAT),
+            'day' => $this->days->local($event->starts_at)->format(self::DAY_FORMAT),
         ];
         foreach ([$person, ...$this->guardianships->getGuardians($person)] as $each) {
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $parameters), $key.'.'.$appeal->public_id);

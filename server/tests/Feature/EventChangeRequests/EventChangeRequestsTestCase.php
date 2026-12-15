@@ -103,9 +103,9 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * The body of a request to move a class's one meeting some days on, keeping its length: its end is left
-     * out, as an instructor leaves it out where the course states how long a meeting is. The meeting is
-     * held in the area given, or in the class's own where none is, for the whole meeting (EVT-25).
+     * The body of a request to move a class some days on, keeping its length: its end is left out, as an
+     * instructor leaves it out where the course states how long a class is. The class is held in the area
+     * given, or in its own where none is, for the whole class (EVT-25).
      *
      * @param  Event  $event  The class.
      * @param  int  $days  How many days on.
@@ -114,15 +114,26 @@ abstract class EventChangeRequestsTestCase extends AttendanceTestCase
      */
     protected function moveBody(Event $event, int $days = 7, ?string $areaId = null): array
     {
-        $meeting = $this->meetings($event)[0];
+        $stored = (new Event)->newQuery()->whereKey($event->id)->firstOrFail();
         $own = $this->firstAreaKey($event);
         $areaId ??= $own === null ? null : (string) (new Area)->newQuery()->whereKey($own)->value('public_id');
 
-        return ['type' => 'move', 'reason' => 'I am away that week.', 'meetings' => [[
-            'id' => $meeting->public_id,
-            'startsAt' => self::iso($meeting->starts_at->addDays($days)),
+        return [
+            'type' => 'move',
+            'reason' => 'I am away that week.',
+            'startsAt' => self::iso($stored->starts_at->addDays($days)),
             ...($areaId === null ? [] : ['areas' => [['areaId' => $areaId]]]),
-        ]]];
+        ];
+    }
+
+    /**
+     * An event as it is stored now.
+     *
+     * @param  Event  $event  The event.
+     */
+    protected function storedEvent(Event $event): Event
+    {
+        return (new Event)->newQuery()->whereKey($event->id)->firstOrFail();
     }
 
     /**

@@ -59,7 +59,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->later(5);
         $firstDay = $this->today();
         $this->assertSame($this->sorted([$this->nameOf($first) => 5000, $this->nameOf($second) => 3000]), $this->owedTo($teacher, $firstDay), 'A line waiting for approval is not owed.');
-        $this->assertSame($this->day($this->meetings($first)[0]->starts_at), $this->cellsOf('instructorPayOwed', $firstDay, $firstDay, [$teacher])[0]['lastMeeting']);
+        $this->assertSame($this->day($first->starts_at), $this->cellsOf('instructorPayOwed', $firstDay, $firstDay, [$teacher])[0]['classDate']);
 
         $this->later(1);
         [, $as] = $this->treasurer();
@@ -82,7 +82,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->teach($event, [$teacher]);
         $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
         $seat = $this->paidSeat($event);
-        $this->checkedIn($event, $seat, $this->meetings($event)[0]);
+        $this->checkedIn($event, $seat);
         $this->submitLast($event, $teacher);
         [$timed, [$timer]] = $this->taughtClass();
         $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
@@ -93,9 +93,9 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
 
         $row = $this->cellsOf('instructorActivity', $from, $this->today(), [$teacher])[0];
         $this->assertSame([
-            'instructor' => $teacher->display_name, 'class' => $this->nameOf($event), 'arrangement' => 'feePercent', 'meetings' => 1,
+            'instructor' => $teacher->display_name, 'class' => $this->nameOf($event), 'arrangement' => 'feePercent',
             'hoursScheduled' => '2.00', 'hoursTaught' => null, 'registered' => 1, 'showedUp' => 1, 'passed' => $this->completed($event),
-        ], ApiTestCase::withoutTags(array_slice($row, 0, 9)));
+        ], ApiTestCase::withoutTags(array_slice($row, 0, 8)));
         $this->assertSame([2500, 2500, 0, 0, 0], $this->amounts($row, ['feesCollected', 'earned', 'approved', 'paid', 'owed']));
         $this->assertSame(['hourly', '2.00'], [$this->cellsOf('instructorActivity', $from, $this->today(), [$timer])[0]['arrangement'], $this->cellsOf('instructorActivity', $from, $this->today(), [$timer])[0]['hoursTaught']], 'A class paid by the hours taught gives them; none was pressed, so the scheduled hours stand.');
 
@@ -143,7 +143,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     }
 
     #[Group('slow')]
-    public function test_to_look_at_gives_classes_with_no_arrangement_meetings_without_times_and_lines_waiting_too_long(): void
+    public function test_to_look_at_gives_classes_with_no_arrangement_classes_without_times_and_lines_waiting_too_long(): void
     {
         [$unset, [$unsetTeacher]] = $this->taughtClass();
         $this->submitLast($unset, $unsetTeacher);
@@ -161,7 +161,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->assertSame([
             ['noArrangement', $this->nameOf($upcoming), null, null, $publishedOn],
             ['noArrangement', $this->nameOf($unset), null, null, $this->submittedOn($unset)],
-            ['timeNotRecorded', $this->nameOf($timed), $this->day($this->meetings($timed)[0]->starts_at), $timer->display_name, $this->day($this->meetings($timed)[0]->ends_at)],
+            ['timeNotRecorded', $this->nameOf($timed), $this->day($timed->starts_at), $timer->display_name, $this->day($timed->ends_at)],
         ], $rows, 'A line that has waited thirteen days is not listed.');
 
         $this->later(2);
@@ -569,7 +569,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         foreach ($this->rowsOf('instructorPayToCheck', $this->today(), $this->today(), $parameters) as $row) {
             $person = $row->personId?->value;
             if (($person === null && in_array($row->cells['class'], $names, true)) || in_array($person, $ids, true)) {
-                $rows[] = [$row->cells['type'], $row->cells['class'], $row->cells['meeting'], $row->cells['instructor'], $row->cells['since']];
+                $rows[] = [$row->cells['type'], $row->cells['class'], $row->cells['classDate'], $row->cells['instructor'], $row->cells['since']];
             }
         }
 
@@ -677,7 +677,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->teach($event, [$teacher]);
         $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
         $seat = $this->paidSeat($event);
-        $this->checkedIn($event, $seat, $this->meetings($event)[0]);
+        $this->checkedIn($event, $seat);
         $this->submitLast($event, $teacher);
         [$timed, [$timer]] = $this->taughtClass();
         $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);

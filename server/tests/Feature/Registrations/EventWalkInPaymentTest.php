@@ -8,7 +8,6 @@ use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Checkouts\Checkout;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventInstructors;
@@ -154,16 +153,14 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $this->registrations->registered($event, $this->member());
-        $first = $this->stored(EventMeeting::class)->where('event_id', $event->id)->firstOrFail();
-        $this->assertInstanceOf(EventMeeting::class, $first);
-        $this->travelTo(CarbonImmutable::instance($first->starts_at)->addMinutes(5));
+        $this->travelTo(CarbonImmutable::instance($event->starts_at)->addMinutes(5));
         $made = $this->registerWith($this->member('pending'), $event, $this->code($event, $teacher));
         $this->answered($made, 201, 'a member whose payment is going through');
         $this->work();
 
         $registration = $this->stored(Registration::class)->where('public_id', (string) $made->json('registrations.0.id'))->sole();
         $this->assertNull($registration->confirmed_at, 'Not confirmed while unpaid.');
-        $checkIn = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, 'meetingId' => $first->public_id], $this->signedIn(person: $teacher)[1]);
+        $checkIn = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id], $this->signedIn(person: $teacher)[1]);
         $this->assertSame('registrationNotValid', $checkIn->json('error.code'), 'A seat not paid is not checked in.');
         $this->travelBack();
     }

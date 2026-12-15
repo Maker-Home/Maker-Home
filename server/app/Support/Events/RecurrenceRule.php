@@ -31,7 +31,7 @@ use RRule\RRule;
  * The library is handed the start in the organization's zone, by the `TZID` of the text, and works out
  * each occurrence there, so an occurrence keeps the start's time of day where the organization is across
  * a change of the clocks. Only the local day of each occurrence is taken from it: the caller moves each
- * meeting by whole days on the organization's calendar ({@see EventDays::movedByDays()}).
+ * event by whole days on the organization's calendar ({@see EventDays::movedByDays()}).
  */
 final class RecurrenceRule
 {
@@ -118,7 +118,7 @@ final class RecurrenceRule
      * never ends, through a day, at most {@see MOST_EVENTS}, the nearest first, and none where its next day
      * is later.
      *
-     * @param  Recurrence  $recurrence  The recurrence, from the first meeting of the event repeated.
+     * @param  Recurrence  $recurrence  The recurrence, from the start of the event repeated.
      * @param  ?string  $through  The last day made of a recurrence that never ends, `Y-m-d` where the organization is; null for one that ends.
      * @return list<string>|Refusal Each day, `Y-m-d` where the organization is; a refusal with code
      *                              `invalidArgument` naming the field of `recurrence` at fault: a shape the
@@ -378,7 +378,7 @@ final class RecurrenceRule
     }
 
     /**
-     * A kept recurrence started again from the new first meeting of one of its events, moved with those after
+     * A kept recurrence started again from the new start of one of its events, moved with those after
      * it, as the usual calendars make the events of a series from a moved one on a series of their own: the
      * start is the new one, the caller's to put on the pattern moved; a weekly one's weekdays each move on by
      * the days moved, modulo seven; a monthly one by date takes the new day of the month, and by weekday
@@ -388,8 +388,8 @@ final class RecurrenceRule
      * start's own day as the end.
      *
      * @param  Recurrence  $recurrence  The recurrence as it is kept.
-     * @param  \DateTimeImmutable  $start  The new first meeting, as the organization's clock shows it, in the organization's time zone.
-     * @param  int  $days  How many days the first meeting moved, on the organization's calendar; negative for earlier.
+     * @param  \DateTimeImmutable  $start  The new start, as the organization's clock shows it, in the organization's time zone.
+     * @param  int  $days  How many days the start moved, on the organization's calendar; negative for earlier.
      * @param  int  $events  How many events the run holds from the moved one on, that one among them; at least one.
      * @return Recurrence|Refusal A refusal with code `invalidArgument` naming the field of `recurrence` at fault, where
      *                            the new day cannot be said in the patterns the organization offers.

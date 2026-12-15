@@ -10,9 +10,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/noShow`: No-show, on a
- * class's roster (docs/design.md POR-12, EVT-9): marks the person a no-show at the meeting, and goes back to
- * the roster at that meeting. A refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
+ * `PUT /portal/teaching/{eventId}/registrations/{eventRegistrationId}/noShow`: No-show, on a
+ * class's roster (docs/design.md POR-12, EVT-9): marks the person a no-show, and goes back to
+ * the roster. A refusal of a press on the person's sheet goes back to the sheet ({@see ShowRosterPerson}).
  */
 final readonly class MarkNoShow
 {
@@ -30,22 +30,20 @@ final readonly class MarkNoShow
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
     {
-        return $this->actions->markNoShow($request, $eventRegistrationId, $meetingId, $this->card($eventId, $meetingId), $this->urls->route('portal.teaching.person', ['eventId' => $eventId, 'meetingId' => $meetingId, 'eventRegistrationId' => $eventRegistrationId]));
+        return $this->actions->markNoShow($request, $eventRegistrationId, $this->card($eventId), $this->urls->route('portal.teaching.person', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]));
     }
 
     /**
-     * The roster at the meeting.
+     * The roster.
      *
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting.
      */
-    private function card(string $eventId, string $meetingId): string
+    private function card(string $eventId): string
     {
-        return $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]);
+        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
     }
 }

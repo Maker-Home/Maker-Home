@@ -72,7 +72,6 @@ final readonly class PayArrangementReader
             $answers[$key] = new EventPayArrangement(
                 $terms?->type,
                 $terms?->amount === null ? null : Money::of($terms->amount),
-                $terms?->per,
                 $terms?->hours,
                 $terms?->percent,
                 $terms?->materialsFeeCounts,

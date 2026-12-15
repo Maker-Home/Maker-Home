@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\EventPayArrangement;
-use App\ApiClient\FlatPayPer;
 use App\ApiClient\Money;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangement;
@@ -49,7 +48,7 @@ final class PayArrangementWords
         return match ($type) {
             null => 'Not set',
             PayArrangementType::None => 'None',
-            PayArrangementType::Flat => 'Flat fee: '.self::amount($arrangement->amount).($arrangement->per === FlatPayPer::Meeting ? ' for each meeting' : ' for the class'),
+            PayArrangementType::Flat => 'Flat fee: '.self::amount($arrangement->amount).' for the class',
             PayArrangementType::Hourly => 'Hourly: '.self::amount($arrangement->amount).' an hour, '.($arrangement->hours === PaidHours::Taught ? 'for the hours taught' : 'for the hours scheduled'),
             PayArrangementType::PerAttendee => 'Per attendee: '.self::amount($arrangement->amount).' for each person who attends',
             PayArrangementType::FeePercent => 'Percent of fees: '.($arrangement->percent ?? 0).'%'.($arrangement->materialsFeeCounts === true ? ', materials fee included' : ''),

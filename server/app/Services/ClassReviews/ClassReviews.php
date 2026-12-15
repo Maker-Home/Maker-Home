@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  * Asking for class reviews, answering them and withdrawing a permission to quote (docs/design.md EVT-47).
  *
  * When a class's attendance is handed in and its course asks for reviews, one review is made for each of its
- * registrations confirmed and checked in at a meeting, a person marked Did not complete among them (EVT-10),
+ * registrations confirmed and checked in, a person marked Did not complete among them (EVT-10),
  * each with the organization's questions as they stand then, and the sequence of the notice that asks for it
  * is started in the same transaction (NTF-4). A review is keyed on its registration, so a second delivery of
  * the hook makes none. A review is answered once, while it is open, and never changed; every question is
@@ -53,7 +53,7 @@ final readonly class ClassReviews
 
     /**
      * Ask the people checked in at a class for a review, where its course asks for reviews (its own yes or
-     * no, or the organization's setting where it states none) and its attendance was handed in: one review for each registration confirmed and checked in at a meeting that
+     * no, or the organization's setting where it states none) and its attendance was handed in: one review for each registration confirmed and checked in that
      * has none yet, each asked by the start of the notice's sequence.
      *
      * @param  Event  $event  The class.

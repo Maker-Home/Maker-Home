@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Admin\Closures;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\EventState;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
@@ -14,13 +12,13 @@ use App\Support\Admin\Closures\PeriodEvent;
 use App\Support\Admin\Events\EventStates;
 
 /**
- * The events with a meeting in a closure's period (docs/design.md EVT-27), read with the operation that
- * lists events, `listEvents`, in every state, as it lists them to an admin who reads every event, over a
- * span of days, page after page. A meeting is in the period where it starts before the period ends and ends
- * after it starts, as the server reads it. The span asked starts the day before the period's first day,
- * where the organization is, so a meeting that began the evening before is found too. The whole span is
- * one list, however long the period: the list holds an admin who reads every event to its page alone. The
- * events are in the order of their first meeting in the period.
+ * The events in a closure's period (docs/design.md EVT-27), read with the operation that lists events,
+ * `listEvents`, in every state, as it lists them to an admin who reads every event, over a span of days,
+ * page after page. An event is in the period where it starts before the period ends and ends after it
+ * starts, as the server reads it. The span asked starts the day before the period's first day, where the
+ * organization is, so an event that began the evening before is found too. The whole span is one list,
+ * however long the period: the list holds an admin who reads every event to its page alone. The events
+ * are in the order of their start.
  */
 final readonly class PeriodEvents
 {
@@ -65,9 +63,8 @@ final readonly class PeriodEvents
                 return $events;
             }
             foreach ($events->items as $event) {
-                $meeting = self::firstMeetingIn($event, $startsAt, $endsAt);
-                if ($meeting !== null && in_array($event->state, $states, true)) {
-                    $found[] = new PeriodEvent($event, $meeting);
+                if ($event->startsAt < $endsAt && $event->endsAt > $startsAt && in_array($event->state, $states, true)) {
+                    $found[] = new PeriodEvent($event);
                 }
             }
             $cursor = $events->nextCursor;
@@ -75,27 +72,8 @@ final readonly class PeriodEvents
                 break;
             }
         }
-        usort($found, static fn (PeriodEvent $one, PeriodEvent $other): int => $one->meeting->startsAt <=> $other->meeting->startsAt);
+        usort($found, static fn (PeriodEvent $one, PeriodEvent $other): int => $one->event->startsAt <=> $other->event->startsAt);
 
         return $found;
-    }
-
-    /**
-     * An event's first meeting in the period, or null where it has none there.
-     *
-     * @param  CalendarEvent  $event  The event.
-     * @param  \DateTimeImmutable  $startsAt  When the period starts.
-     * @param  \DateTimeImmutable  $endsAt  When it ends.
-     */
-    private static function firstMeetingIn(CalendarEvent $event, \DateTimeImmutable $startsAt, \DateTimeImmutable $endsAt): ?CalendarMeeting
-    {
-        $first = null;
-        foreach ($event->meetings as $meeting) {
-            if ($meeting->startsAt < $endsAt && $meeting->endsAt > $startsAt && ($first === null || $meeting->startsAt < $first->startsAt)) {
-                $first = $meeting;
-            }
-        }
-
-        return $first;
     }
 }

@@ -13,8 +13,8 @@ final readonly class AcceptTeachingOfferRequestAreas
      * The fields, as the contract names them.
      *
      * @param  string  $areaId  The area, not retired.
-     * @param  \DateTimeImmutable|Omitted  $startsAt  The start of the part of the meeting the area is held for, inside the meeting, sent with endsAt. Both left out, it is held for the whole meeting.
-     * @param  \DateTimeImmutable|Omitted  $endsAt  The end of the part, after its start and inside the meeting, sent with startsAt.
+     * @param  \DateTimeImmutable|Omitted  $startsAt  The start of the part of the event the area is held for, inside the event, sent with endsAt. Both left out, it is held for the whole event.
+     * @param  \DateTimeImmutable|Omitted  $endsAt  The end of the part, after its start and inside the event, sent with startsAt.
      */
     public function __construct(
         public string $areaId,

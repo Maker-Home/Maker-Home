@@ -14,7 +14,7 @@
     money is not refunded yet, "$25.00 not refunded yet", leading to the payment it is owed on for an admin who may
     read payments ($registrants['paymentOf'], EventRegistrants::refundOwed()). Where the server says
     the admin may take the event's attendance, "Take attendance" leads to its roster, a page of its own
-    (data-mh-page) as the roster of each meeting is ($attendance['take'],
+    (data-mh-page) ($attendance['take'],
     App\Http\Controllers\Admin\Events\EventAttendance), drawn disabled where the server says they may not
     ($attendance['offered'] and no address), and left out where the server does not say; once it is submitted the card says so with the
     moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an

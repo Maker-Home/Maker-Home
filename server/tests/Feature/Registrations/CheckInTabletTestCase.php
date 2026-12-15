@@ -65,10 +65,10 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
 
     /**
      * A class that asks the agreement, a person who teaches it, a member and a nonmember registered for it who
-     * are not current in a newer agreement, the clock at its meeting's start.
+     * are not current in a newer agreement, the clock at its start.
      *
      * @param  list<Person>  $others  More people registered for it, after those two.
-     * @return array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>, meetingId: string}
+     * @return array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>}
      */
     protected function classAtItsStart(array $others = []): array
     {
@@ -81,7 +81,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      *
      * @param  int  $count  How many.
      * @param  list<Person>  $others  More people registered for the first, after its two.
-     * @return list<array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>, meetingId: string}>
+     * @return list<array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>}>
      */
     protected function classesAtTheirStart(int $count, array $others = []): array
     {
@@ -100,7 +100,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
         $classes = [];
         foreach ($made as $class) {
             [, $as] = $this->signedIn(person: $class['teacherPerson']);
-            $classes[] = [...$class, 'teacher' => $as, 'meetingId' => $this->meetings($class['event'])[0]->public_id];
+            $classes[] = [...$class, 'teacher' => $as];
         }
 
         return $classes;

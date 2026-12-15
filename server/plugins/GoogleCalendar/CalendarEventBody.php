@@ -4,19 +4,20 @@ declare(strict_types=1);
 
 namespace Plugins\GoogleCalendar;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Enums\Events\EventRegistration;
 
 /**
- * What one Google Calendar event says for one meeting of a listing, as the Event resource of Google's
+ * What one Google Calendar event says for one date of a listing, as the Event resource of Google's
  * reference documents it. A Google event has one start and one end, so a listing is one event for each of
- * its meetings, each under an id made from the listing's id and the meeting's place in time order.
+ * its dates, one an event of the member system, each under an id made from the listing's id and the date's
+ * place in time order.
  *
- * The event carries the title as written, the place's words where there are any, the meeting's start and
+ * The event carries the title as written, the place's words where there are any, the date's start and
  * end in UTC, the text as HTML with every character shown as written (Google's description can contain
  * HTML) and a last line that says how a person comes with the link to the event's page, and private
- * properties that name the listing and the meeting, by which the plugin finds the listing's events again.
+ * properties that name the listing and the date, by which the plugin finds the listing's events again.
  * No attendee, reminder, attachment or visibility is sent: the picture is not carried, since an
  * attachment of Google's is a file in Google Drive.
  */
@@ -25,11 +26,11 @@ final readonly class CalendarEventBody
     /** The private property that names the listing an event is of. */
     public const string LISTING_PROPERTY = 'memberSystemListing';
 
-    /** The private property that names which meeting of the listing an event is, by its place in time order. */
-    public const string MEETING_PROPERTY = 'memberSystemMeeting';
+    /** The private property that names which date of the listing an event is, by its place in time order. */
+    public const string DATE_PROPERTY = 'memberSystemDate';
 
-    /** The most meetings a listing posted to the calendar has. */
-    public const int MOST_MEETINGS = 100;
+    /** The most dates a listing posted to the calendar has. */
+    public const int MOST_DATES = 100;
 
     /** What the plugin's id for a listing looks like: 32 hexadecimal characters, within Google's base32hex. */
     public const string LISTING_ID = '/^[0-9a-f]{32}$/';
@@ -46,11 +47,11 @@ final readonly class CalendarEventBody
     }
 
     /**
-     * The id of the event of one meeting of a listing: the listing's id and the meeting's index in three
+     * The id of the event of one date of a listing: the listing's id and the date's index in three
      * digits.
      *
      * @param  string  $listingId  The plugin's id for the listing.
-     * @param  int  $index  The meeting's index in time order, from nought.
+     * @param  int  $index  The date's index in time order, from nought.
      */
     public static function eventId(string $listingId, int $index): string
     {
@@ -58,7 +59,7 @@ final readonly class CalendarEventBody
     }
 
     /**
-     * The index of the meeting an event of a listing is, from the event's id; null for an id that is not of
+     * The index of the date an event of a listing is, from the event's id; null for an id that is not of
      * that listing's form.
      *
      * @param  string  $listingId  The plugin's id for the listing.
@@ -70,16 +71,16 @@ final readonly class CalendarEventBody
     }
 
     /**
-     * The event of one meeting.
+     * The event of one date.
      *
      * @param  string  $listingId  The plugin's id for the listing.
-     * @param  int  $index  The meeting's index in time order, from nought.
+     * @param  int  $index  The date's index in time order, from nought.
      * @param  EventListingRequest  $listing  What the listing says.
      * @return array<string, mixed>
      */
     public static function of(string $listingId, int $index, EventListingRequest $listing): array
     {
-        $meeting = $listing->meetings[$index];
+        $date = $listing->dates[$index];
 
         $event = [
             'id' => self::eventId($listingId, $index),
@@ -92,10 +93,10 @@ final readonly class CalendarEventBody
         return [
             ...$event,
             'description' => self::description($listing),
-            'start' => ['dateTime' => self::time($meeting, true)],
-            'end' => ['dateTime' => self::time($meeting, false)],
+            'start' => ['dateTime' => self::time($date, true)],
+            'end' => ['dateTime' => self::time($date, false)],
             'status' => 'confirmed',
-            'extendedProperties' => ['private' => [self::LISTING_PROPERTY => $listingId, self::MEETING_PROPERTY => (string) $index]],
+            'extendedProperties' => ['private' => [self::LISTING_PROPERTY => $listingId, self::DATE_PROPERTY => (string) $index]],
         ];
     }
 
@@ -118,14 +119,14 @@ final readonly class CalendarEventBody
     }
 
     /**
-     * A time of a meeting in RFC 3339, in UTC.
+     * A time of a date in RFC 3339, in UTC.
      *
-     * @param  EventListingMeeting  $meeting  The meeting.
+     * @param  EventListingDate  $date  The date.
      * @param  bool  $start  Its start, or else its end.
      */
-    private static function time(EventListingMeeting $meeting, bool $start): string
+    private static function time(EventListingDate $date, bool $start): string
     {
-        return ($start ? $meeting->startsAt : $meeting->endsAt)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        return ($start ? $date->startsAt : $date->endsAt)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
     }
 
     /**

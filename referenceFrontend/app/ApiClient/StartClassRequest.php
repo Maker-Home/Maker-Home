@@ -12,7 +12,7 @@ final readonly class StartClassRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool|Omitted  $allowEarly  True to take it although the meeting starts later than the organization's minutes from now. Left out or false, that is answered with tooEarly, which gives the meeting's time, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.
+     * @param  bool|Omitted  $allowEarly  True to take it although the event starts later than the organization's minutes from now. Left out or false, that is answered with tooEarly, which gives the event's start, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.
      */
     public function __construct(
         public bool|Omitted $allowEarly = Omitted::Field,

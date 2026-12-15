@@ -37,7 +37,7 @@
 // words that say why (<x-fits.words>), is shown only while it is disabled. The server draws it enabled or
 // disabled, and its words, as <x-fits> decides; with script off it stands as drawn.
 // One more shows a field only once others of its form are changed, as an event's Reason for a move is asked
-// only where a time or the place changed. An element marked data-mh-shown-on-change="meetings place" is
+// only where a time or the place changed. An element marked data-mh-shown-on-change="startsAt place" is
 // hidden while every field of its form whose name is one of those, or starts with one of them and a
 // bracket, holds what it held when the element was first seen, and shown once one does not: a row added
 // with nothing typed in it is no change, and a row removed is one. With script off it stands as drawn.

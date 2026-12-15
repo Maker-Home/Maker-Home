@@ -6,7 +6,6 @@ namespace Tests\Feature\TimeEntries;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
 use Tests\Support\IntegrationKeys\KeyActs;
@@ -14,7 +13,7 @@ use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key corrects an instructor's times at a meeting (docs/design.md INS-2, API-22, AUD-1): a key
+ * An integration key corrects an instructor's times at a class (docs/design.md INS-2, API-22, AUD-1): a key
  * given the permission corrects an entry, and the entry names the key and no person, with the key as its
  * audit entry's actor. The same correction sent again leaves one entry, still the key's. The key is given
  * only to a reader who may see integration keys.
@@ -29,53 +28,31 @@ final class KeyTimeEntryCorrectionTest extends TimeEntriesTestCase
     public function test_a_key_corrects_an_entry_in_its_own_name_and_the_same_correction_again_leaves_one(): void
     {
         $this->freezeTime();
-        [$meeting, $teacher] = $this->timedMeeting();
+        [$event, $teacher] = $this->taughtClass();
         $made = KeysAlone::make($this->app, $this->people, [...self::CORRECTING, Permission::SystemIntegrationKeyView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->correct($meeting, $teacher, $this->body($meeting), $headers)->assertStatus(200)->assertJsonPath('correction.correctedByIntegrationKey.id', $made->key->public_id);
-        $second = $this->correct($meeting, $teacher, $this->body($meeting), $headers)->assertStatus(200);
+        $first = $this->correct($event, $teacher, $this->body($event), $headers)->assertStatus(200)->assertJsonPath('correction.correctedByIntegrationKey.id', $made->key->public_id);
+        $second = $this->correct($event, $teacher, $this->body($event), $headers)->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The same correction answers the same.');
-        $entry = $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->where('person_id', $teacher->id)->sole();
+        $entry = $this->stored(EventTimeEntry::class)->where('event_id', $event->id)->where('person_id', $teacher->id)->sole();
         $this->assertSame([null, $made->key->id], [$entry->corrected_by_person_id, $entry->corrected_by_integration_key_id]);
         $this->assertActorIsTheKey($entry->public_id, $made);
         KeyColumnChecks::assertHeld($this, $this->app, 'event_time_entries', $entry->id, 'corrected', $teacher->id);
         [, $unseeing] = $this->treasurer();
-        $listed = (array) $this->listed($this->eventOf($meeting), $unseeing)->assertStatus(200)->json('items');
+        $listed = (array) $this->listed($event, $unseeing)->assertStatus(200)->json('items');
         $this->assertSame($made->key->public_id, $listed[0]['correction']['correctedByIntegrationKey']['id'] ?? null, 'Given to a reader who may not read keys.');
     }
 
     /**
-     * The meeting of a timed class and its instructor.
+     * A correction of a class's times to its scheduled ones.
      *
-     * @return array{0: EventMeeting, 1: Person}
-     */
-    private function timedMeeting(): array
-    {
-        [$event, $teacher] = $this->taughtClass();
-
-        return [$this->meetings($event)[0], $teacher];
-    }
-
-    /**
-     * A correction of a meeting's times to its scheduled ones.
-     *
-     * @param  EventMeeting  $meeting  The meeting.
+     * @param  Event  $event  The class.
      * @return array<string, string>
      */
-    private function body(EventMeeting $meeting): array
+    private function body(Event $event): array
     {
-        return ['startedAt' => self::iso($meeting->starts_at), 'stoppedAt' => self::iso($meeting->ends_at), 'reason' => 'From the sign-in sheet.'];
-    }
-
-    /**
-     * The class of a meeting.
-     *
-     * @param  EventMeeting  $meeting  The meeting.
-     */
-    private function eventOf(EventMeeting $meeting): Event
-    {
-        return $this->stored(Event::class)->whereKey($meeting->event_id)->sole();
+        return ['startedAt' => self::iso($event->starts_at), 'stoppedAt' => self::iso($event->ends_at), 'reason' => 'From the sign-in sheet.'];
     }
 }

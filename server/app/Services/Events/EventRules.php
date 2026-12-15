@@ -22,7 +22,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * The one place an event's title, text, categories, who can come, whether agreements are asked, its pricing
- * levels with their prices and tax classes, the length of a meeting and its seats are read (docs/design.md
+ * levels with their prices and tax classes and its seats are read (docs/design.md
  * EVT-1, EVT-2, EVT-6, EVT-43, PAY-67, R570, P6): a general event's from its own record, its categories, its
  * age lines and its levels, and a class's from its course at this moment, so that a change to the course
  * holds for every class of it at once. A class that is over or canceled is answered from what it ran at,
@@ -88,20 +88,20 @@ final readonly class EventRules
             if ($course === null || self::statesItsOwn($event)) {
                 $whoCanCome = new WhoCanCome($event->audience ?? EventAudience::Everyone, $lines[$event->id] ?? new AgeLines([]));
                 $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, $course === null ? (bool) $event->agreements_asked : true, $course,
-                    EventDetails::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $event->length_seconds, $course === null ? $this->changeHours($event->pricing_level_change_allowed, $event->pricing_level_change_hours_before) : $this->changeHoursOf($course),
+                    EventDetails::seatsFor($event->registration, $event->seat_limit, self::offeredOf($stated)), self::priced($stated, $event, $whoCanCome->audience, $currency), $course === null ? $this->changeHours($event->pricing_level_change_allowed, $event->pricing_level_change_hours_before) : $this->changeHoursOf($course),
                     $course === null ? $event->keeps_materials_fee : $course->keepsMaterialsFee);
 
                 continue;
             }
             $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, true, $course,
-                EventDetails::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $course->lengthSeconds, $this->changeHoursOf($course), $course->keepsMaterialsFee);
+                EventDetails::seatsFor($event->registration, $course->seats, self::offeredOf($stated)), self::priced($stated, $event, $course->whoCanCome->audience, $currency), $this->changeHoursOf($course), $course->keepsMaterialsFee);
         }
 
         return $rules;
     }
 
     /**
-     * Until how many hours before a class's first meeting a person changes their pricing level, as its course
+     * Until how many hours before a class starts a person changes their pricing level, as its course
      * leaves it ({@see changeHours()}).
      *
      * @param  CourseDetails  $course  The course.
@@ -113,7 +113,7 @@ final readonly class EventRules
     }
 
     /**
-     * Until how many hours before the first meeting a person changes their pricing level, derived and never
+     * Until how many hours before the event starts a person changes their pricing level, derived and never
      * stored (EVT-44, P6): none where the record allows no change, its own hours where it states them, and
      * otherwise the organization's setting, which may allow none.
      *

@@ -19,10 +19,10 @@ use Illuminate\Validation\Validator;
  */
 #[Describes('For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as invalidArgument.', field: 'startsAt')]
 #[Describes('When it ends, after it starts. Left out, the start and the course\'s length.', field: 'endsAt', checkedBeyondRules: true)]
-#[Describes('The areas the class\'s meeting is held in, in order, one or more; the first is the class\'s place on the calendar. Each is held for its part, or for the whole meeting, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Left out, the class has no place yet.', field: 'areas')]
+#[Describes('The areas the class books, in order, one or more; the first is the class\'s place on the calendar. Each is held for its part, or for the whole class, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Left out, the class has no place yet.', field: 'areas')]
 #[Describes('The area, not retired.', field: 'areas.*.areaId')]
-#[Describes(EventFields::MEETING_AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
-#[Describes(EventFields::MEETING_AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
+#[Describes(EventFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
+#[Describes(EventFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']]])]
 final class AcceptTeachingOfferRequest extends ApiRequest
@@ -41,7 +41,7 @@ final class AcceptTeachingOfferRequest extends ApiRequest
         return [
             'startsAt' => ['sometimes', 'string', EventFields::MOMENT_FORMATS],
             'endsAt' => ['sometimes', 'string', EventFields::MOMENT_FORMATS],
-            ...EventFields::meetingAreaRules('areas'),
+            ...EventFields::areaRules('areas'),
             ...EventFields::doubleBookingRules(),
         ];
     }
@@ -80,7 +80,7 @@ final class AcceptTeachingOfferRequest extends ApiRequest
             array_values(array_filter(self::FIELDS, fn (string $field): bool => $this->has($field))),
             $moment('startsAt'),
             $moment('endsAt'),
-            is_array($this->validated('areas')) ? EventFields::meetingAreas($this->validated('areas')) : null,
+            is_array($this->validated('areas')) ? EventFields::areas($this->validated('areas')) : null,
             EventFields::allowDoubleBooking($this),
         );
     }

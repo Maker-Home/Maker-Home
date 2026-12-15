@@ -26,8 +26,8 @@ final class CheckInRecordsWhoTest extends CheckInTabletTestCase
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $key = $this->keyOf($tablet);
 
-        $byTeacher = $this->stored(EventCheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][0], $this->meetings($at['event'])[0], $at['teacher'])->assertStatus(201)->json('id'))->sole();
-        $byTablet = $this->stored(EventCheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][1], $this->meetings($at['event'])[0], $this->asHardware($tablet))->assertStatus(201)->json('id'))->sole();
+        $byTeacher = $this->stored(EventCheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][0], $at['teacher'])->assertStatus(201)->json('id'))->sole();
+        $byTablet = $this->stored(EventCheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][1], $this->asHardware($tablet))->assertStatus(201)->json('id'))->sole();
 
         $this->assertSame([$at['teacherPerson']->id, null], [$byTeacher->checked_in_by_person_id, $byTeacher->checked_in_by_integration_key_id]);
         $this->assertSame([null, $key->id], [$byTablet->checked_in_by_person_id, $byTablet->checked_in_by_integration_key_id]);
@@ -44,7 +44,7 @@ final class CheckInRecordsWhoTest extends CheckInTabletTestCase
         $this->point($released['event'], $tablet['hardware']->public_id, $released['as'])->assertStatus(200);
         $this->app->make(SignedAgreementFixture::class)->sign($this->placeAgreement, $released['person']);
 
-        $this->checkIn($released['event'], $released['registration'], $released['meeting'], $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('id', $released['checkInId']);
+        $this->checkIn($released['event'], $released['registration'], $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('id', $released['checkInId']);
 
         $row = $this->checkInNow($released['checkInId']);
         $this->assertNotNull($row->checked_in_at);

@@ -48,7 +48,7 @@ final readonly class TeachingCardTour
             new TourStep('signingCode', 'Show code to sign', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'),
             new TourStep('rowMore', 'More', 'Late, Left early, No-show, the guests who came, and Undo for each.'),
             new TourStep('hereGroup', 'Here', 'Everyone who is checked in.'),
-            new TourStep('markCompleted', 'Mark completed', 'Once the last meeting has started, mark each person who passed. They get the certification when you submit attendance.'),
+            new TourStep('markCompleted', 'Mark completed', 'Once the class has started, mark each person who passed. They get the certification when you submit attendance.'),
             new TourStep('submitAttendance', 'Submit attendance and end class', "Press this when the class is over. You can't submit while a walk-in is still paying."),
             new TourStep('askForChange', 'Ask to move, Ask to cancel', 'Once somebody is signed up, an admin approves a move or a cancel. Before that, you do it yourself.'),
         ]);

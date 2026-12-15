@@ -56,7 +56,7 @@ final readonly class DeclareClosure
      *                         announcement asks; `invalidArgument` for a period that does not end after it
      *                         starts or is longer than 366 days, an event named twice, or an event with no
      *                         instructor on record to ask; `unknownReference` naming `events.N.eventId`
-     *                         for an event that is not published, is canceled already or has no meeting
+     *                         for an event that is not published, is canceled already or does not fall
      *                         in the period; `eventEnded` for one that cannot be canceled; the
      *                         announcement's refusals, each of its fields under `announcement.`:
      *                         `unknownReference` for a place not listed, `unavailable` when a plugin

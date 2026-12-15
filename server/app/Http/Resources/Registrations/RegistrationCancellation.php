@@ -31,7 +31,7 @@ final readonly class RegistrationCancellation implements BilledRecordResource
      * @param  Registration  $registration  The registration, canceled.
      * @param  ?Money  $givenBack  What is given back, tax included; null for nothing.
      * @param  ?PublicId  $refundOrderId  The refund ordered, which the client may read; null for none.
-     * @param  list<CanceledRegistration>  $canceled  Each registration this cancel canceled, the one asked for first, then those canceled with it, each class's first meeting first, with what was given back for each.
+     * @param  list<CanceledRegistration>  $canceled  Each registration this cancel canceled, the one asked for first, then those canceled with it, the earliest class first, with what was given back for each.
      * @param  ?Money  $heldAsCredit  What of the registration's lines is held as credit the payer can spend, given back where it could not go back to the method that paid; null for nothing.
      * @param  ?PublicId  $payerId  The one payer every refund and credit of the cancel goes to; null where nothing is given back, or where it goes to more than one. Not a field of the answer.
      */

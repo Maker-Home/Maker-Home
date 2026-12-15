@@ -36,7 +36,7 @@
        for changing one, the materials fee kept, the tax classes of its lines ($taxChoices) and its
        duration.
     3. Access overrides: one card, the areas and tools its classes' registrations also unlock, as one line
-       of pills, with the minutes around each meeting once one is added ($accessChoices).
+       of pills, with the minutes around each class once one is added ($accessChoices).
     4. Roster and documents: Roster (its type, $rosterTypes, its scope and the fields its instructors can
        edit, $editableFields), then Documents and store items (admin.documents.carriedFields from
        $documentRows and $documentsCarried, admin.store.listedFields from $itemRows, $itemsListed and
@@ -244,7 +244,7 @@
                     @else
                         <ul class="mb-0" data-testid="classList">
                             @foreach ($classes as $class)
-                                <li><a href="{{ route('admin.events.show', ['eventId' => $class->id]) }}">{{ $class->meetings === [] ? 'No meeting yet' : EventWords::day($class->meetings[0]->day) }}</a> · {{ EventWords::state($class->state) }}</li>
+                                <li><a href="{{ route('admin.events.show', ['eventId' => $class->id]) }}">{{ EventWords::day($class->startsOn) }}</a> · {{ EventWords::state($class->state) }}</li>
                             @endforeach
                         </ul>
                     @endif

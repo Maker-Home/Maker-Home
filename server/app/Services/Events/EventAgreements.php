@@ -21,7 +21,7 @@ use App\Support\Events\EventRuleSet;
  * document once, in this order: for a class, and a general event whose `agreementsAsked` is on, first the
  * agreements required for classes and events, in the order they were made, then the agreements its place
  * requires, read by the function the door reads ({@see AreaRequirements::agreementsOfEach()}): an event held in
- * areas asks the chain of every area its meetings name, retired or not; one held elsewhere, or with no place
+ * areas asks the chain of every area it books, retired or not; one held elsewhere, or with no place
  * yet, what the areas at the top list. An event held online asks none of either. Then, for a class, each
  * document its course carries that must be signed and is not retired, in the course's order. Only agreements are asked,
  * never the ID check. Nothing is stored or cached: each read asks the lists as they stand (P6), in a fixed
@@ -34,7 +34,7 @@ final readonly class EventAgreements
      * @param  AreaRequirements  $requirements  What each place's areas list.
      * @param  AttachedDocuments  $attached  Each course's documents.
      * @param  AgreementDocuments  $documents  The agreements required for classes and events, and the current version of each document asked.
-     * @param  EventRepository  $repository  The areas each event's meetings name.
+     * @param  EventRepository  $repository  The areas each event books.
      */
     public function __construct(
         private EventRules $rules,
@@ -101,7 +101,7 @@ final readonly class EventAgreements
 
     /**
      * The chains of each event's place that ask what its place requires: for an event in areas, the chain of
-     * each area its meetings name, each area once, in the order first named, read with every area above in
+     * each area it books, each area once, in the order first named, read with every area above in
      * two statements however many, retired areas included (EVT-25); the empty chain, which reads what the
      * areas at the top list, for an event held elsewhere, with no place yet, or in areas with none named yet.
      * An event held online has none, and is left out.
@@ -111,8 +111,7 @@ final readonly class EventAgreements
      */
     private function chainsOf(array $events): array
     {
-        $meetings = $this->repository->meetingsOf($events);
-        $meetingAreas = $this->repository->meetingAreasOf($events);
+        $booked = $this->repository->areasOf($events);
         $named = [];
         $areaKeys = [];
         foreach ($events as $event) {
@@ -120,11 +119,9 @@ final readonly class EventAgreements
             if ($event->place_type !== EventPlaceType::Area) {
                 continue;
             }
-            foreach ($meetings[$event->id] ?? [] as $meeting) {
-                foreach ($meetingAreas[$meeting->id] ?? [] as $area) {
-                    $named[$event->id][$area->areaKey] = $area->areaKey;
-                    $areaKeys[$area->areaKey] = $area->areaKey;
-                }
+            foreach ($booked[$event->id] ?? [] as $area) {
+                $named[$event->id][$area->areaKey] = $area->areaKey;
+                $areaKeys[$area->areaKey] = $area->areaKey;
             }
         }
         $areas = [];

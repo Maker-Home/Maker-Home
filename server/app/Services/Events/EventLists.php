@@ -25,22 +25,20 @@ use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Database\Query\JoinClause;
 
 /**
  * The lists of events (docs/design.md EVT-2, ADM-1, API-5): the calendar, and every event for the admins.
  *
- * The calendar holds the published events with a meeting that starts on a day of the span, a day where
- * the organization is ({@see EventDays}), so a meeting late in the evening there is on that evening's day
- * whatever the day is in UTC. Each event is listed once, in the order of the first meeting it has in the
- * span, so a series is one line and two pages neither repeat nor skip one. A class is listed under its
+ * The calendar holds the published events that start on a day of the span, a day where the organization is
+ * ({@see EventDays}), so an event late in the evening there is on that evening's day whatever the day is
+ * in UTC. Each event is listed once, in the order of its start, so two pages neither repeat nor skip one. A class is listed under its
  * course's categories and for its course's audience (R570). A canceled event is listed,
  * marked, until it is over. An event for members is listed to a member, and to anyone else only where
  * the list is filtered on nothing but what its short form gives, the span of days, whether it is still to
  * come and a class's course, which anyone reads (API-5, R402, EVT-17): a filter by category, type, free or
  * how a person comes, or of the caller's own, leaves it out for them. A draft and a private event are on no calendar. Asked for states,
  * the list keeps the events in them, and lists drafts and private events to a caller who reads every event
- * alone. Without a span, an event is placed by its first meeting, those with none last.
+ * alone. Without a span, an event is placed by its start.
  *
  * It also counts the coming events that name each category, as every caller sees them whole
  * ({@see ComingEventCounts}).
@@ -96,12 +94,12 @@ final readonly class EventLists implements ComingEventCounts
             return ListPage::empty($request);
         }
 
-        return $this->paged($this->firstStarts($inner), $request);
+        return $this->paged($this->starts($inner), $request);
     }
 
     /**
      * How many coming events name each of some categories: published, not private, not canceled, for
-     * everyone by their own audience or their course's, with a meeting not yet over by the server's clock,
+     * everyone by their own audience or their course's, not yet over by the server's clock,
      * each named by its own categories or, for a class that follows its course, its course's (R570).
      *
      * @param  list<int>  $categoryKeys  The categories' row keys.
@@ -120,9 +118,7 @@ final readonly class EventLists implements ComingEventCounts
                 ->where(static function (QueryBuilder $forThem): void {
                     self::forAudiences($forThem, [EventAudience::Everyone->value]);
                 })
-                ->whereExists(static function (QueryBuilder $later) use ($now): void {
-                    $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
-                });
+                ->where('events.ends_at', '>', $now);
         };
         $own = $connection->table('events')
             ->join('event_category_links', 'event_category_links.event_id', '=', 'events.id')
@@ -152,8 +148,7 @@ final readonly class EventLists implements ComingEventCounts
     /**
      * Where an event stands in the list of events a filter keeps (docs/design.md ADM-1, R526), as
      * {@see calendar()} lists them to the same caller: the events on either side, its place and the total.
-     * It is placed by its first meeting in the span, or its first at all where it has none there, whether
-     * or not the filter keeps it now.
+     * It is placed by its start, whether or not the filter keeps it now.
      *
      * @param  CalendarFilter  $filter  The span, the states and the filters.
      * @param  Event  $event  The event.
@@ -168,26 +163,14 @@ final readonly class EventLists implements ComingEventCounts
         if ($inner === null) {
             return Neighbors::none();
         }
-        $from = $filter->from === null ? null : $this->days->startOf($filter->from)->format(self::MOMENT);
-        $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $row = $this->connections->connection()->table('events')
-            ->leftJoin('event_meetings', static function (JoinClause $join) use ($from, $until): void {
-                $join->on('event_meetings.event_id', '=', 'events.id');
-                if ($from !== null) {
-                    $join->where('event_meetings.starts_at', '>=', $from);
-                }
-                if ($until !== null) {
-                    $join->where('event_meetings.starts_at', '<', $until);
-                }
-            })
             ->where('events.id', $event->id)
-            ->groupBy('events.id')
-            ->select(['events.id as event_id', $this->connections->connection()->raw("coalesce(min(event_meetings.starts_at), (select min(own_meetings.starts_at) from event_meetings as own_meetings where own_meetings.event_id = events.id), 'infinity'::timestamptz) as first_start")])
+            ->select(['events.id as event_id', 'events.starts_at as starts'])
             ->first();
         if (! $row instanceof \stdClass) {
             return Neighbors::none();
         }
-        $placed = $this->pager->neighbors($this->ordered($this->firstStarts($inner)), $row);
+        $placed = $this->pager->neighbors($this->ordered($this->starts($inner)), $row);
         $keys = [];
         foreach ([$placed->previous, $placed->next] as $beside) {
             if ($beside instanceof \stdClass && is_numeric($beside->event_id ?? null)) {
@@ -203,8 +186,8 @@ final readonly class EventLists implements ComingEventCounts
     }
 
     /**
-     * The query of the events a filter of the list keeps for a caller, joined to their meetings in the
-     * span; null where nothing is kept: a filter of the caller's own for one who holds no registration, or
+     * The query of the events a filter of the list keeps for a caller, those that start in the span; null
+     * where nothing is kept: a filter of the caller's own for one who holds no registration, or
      * a category, a course, an area, a person who teaches or a run's first event that is not on file.
      *
      * @param  CalendarFilter  $filter  The span, the states and the filters.
@@ -221,23 +204,15 @@ final readonly class EventLists implements ComingEventCounts
         $until = $filter->until === null ? null : $this->days->startOf(EventDays::daysAfter($filter->until, 1))->format(self::MOMENT);
         $now = CarbonImmutable::instance($this->days->now())->format(self::MOMENT);
         $audiences = $members || $everyEvent || ! self::filtersUnseen($filter) ? [EventAudience::Everyone->value, EventAudience::Members->value] : [EventAudience::Everyone->value];
-        // Only the meetings in the span are joined, so an event is placed by the first of them, and one with
-        // none is placed last where no span is asked and kept out where one is.
         $inner = $this->connections->connection()->table('events')
-            ->leftJoin('event_meetings', static function (JoinClause $join) use ($from, $until): void {
-                $join->on('event_meetings.event_id', '=', 'events.id');
-                if ($from !== null) {
-                    $join->where('event_meetings.starts_at', '>=', $from);
-                }
-                if ($until !== null) {
-                    $join->where('event_meetings.starts_at', '<', $until);
-                }
-            })
             ->where(static function (QueryBuilder $forThem) use ($audiences): void {
                 self::forAudiences($forThem, $audiences);
             });
-        if ($from !== null || $until !== null) {
-            $inner->whereNotNull('event_meetings.event_id');
+        if ($from !== null) {
+            $inner->where('events.starts_at', '>=', $from);
+        }
+        if ($until !== null) {
+            $inner->where('events.starts_at', '<', $until);
         }
         self::inStates($inner, $filter->states, $everyEvent, $now);
         if ($filter->audience !== null) {
@@ -265,12 +240,11 @@ final readonly class EventLists implements ComingEventCounts
             if ($area === null) {
                 return null;
             }
-            // An event held in the area on any of its meetings (EVT-25).
+            // An event that books the area (EVT-25).
             $inner->where('events.place_type', EventPlaceType::Area->value)->whereExists(static fn (QueryBuilder $named): QueryBuilder => $named->selectRaw('1')
-                ->from('event_meeting_areas')
-                ->join('event_meetings', 'event_meetings.id', '=', 'event_meeting_areas.event_meeting_id')
-                ->whereColumn('event_meetings.event_id', 'events.id')
-                ->where('event_meeting_areas.area_id', $area->key));
+                ->from('event_areas')
+                ->whereColumn('event_areas.event_id', 'events.id')
+                ->where('event_areas.area_id', $area->key));
         }
         if ($filter->instructorId !== null) {
             $instructor = $this->people->find($filter->instructorId);
@@ -301,9 +275,7 @@ final readonly class EventLists implements ComingEventCounts
         }
         self::named($inner, $filter->words);
         if ($filter->comingOnly) {
-            $inner->whereExists(static function (QueryBuilder $later) use ($now): void {
-                $later->from('event_meetings as unended_meetings')->whereColumn('unended_meetings.event_id', 'events.id')->where('unended_meetings.ends_at', '>', $now);
-            });
+            $inner->where('events.ends_at', '>', $now);
         }
 
         return $inner;
@@ -327,9 +299,7 @@ final readonly class EventLists implements ComingEventCounts
         }
         if ($states === []) {
             $events->where(static function (QueryBuilder $shown) use ($now): void {
-                $shown->whereNull('events.canceled_at')->orWhereExists(static function (QueryBuilder $later) use ($now): void {
-                    $later->from('event_meetings as later_meetings')->whereColumn('later_meetings.event_id', 'events.id')->where('later_meetings.ends_at', '>', $now);
-                });
+                $shown->whereNull('events.canceled_at')->orWhere('events.ends_at', '>', $now);
             });
 
             return;
@@ -383,18 +353,17 @@ final readonly class EventLists implements ComingEventCounts
     }
 
     /**
-     * A query of events joined to their meetings, grouped to one row of each: `event_id`, and
-     * `first_start`, its first meeting's start, infinity where it has none, so that it sorts last.
+     * A query of events as one row of each: `event_id`, and `starts`, its start.
      *
      * @param  QueryBuilder  $inner  The query; changed in place.
      */
-    private function firstStarts(QueryBuilder $inner): QueryBuilder
+    private function starts(QueryBuilder $inner): QueryBuilder
     {
-        return $inner->groupBy('events.id')->select(['events.id as event_id', $this->connections->connection()->raw("coalesce(min(event_meetings.starts_at), 'infinity'::timestamptz) as first_start")]);
+        return $inner->select(['events.id as event_id', 'events.starts_at as starts']);
     }
 
     /**
-     * One page of the events a query of `event_id` and `first_start` names, by its first start and then by
+     * One page of the events a query of `event_id` and `starts` names, by its start and then by
      * its key.
      *
      * @param  QueryBuilder  $inner  The query.
@@ -417,13 +386,13 @@ final readonly class EventLists implements ComingEventCounts
     }
 
     /**
-     * A query of `event_id` and `first_start` as a list, by its first start and then by its key.
+     * A query of `event_id` and `starts` as a list, by its start and then by its key.
      *
      * @param  QueryBuilder  $inner  The query.
      */
     private function ordered(QueryBuilder $inner): QueryBuilder
     {
-        return $inner->newQuery()->fromSub($inner, 'listed')->orderBy('first_start')->orderBy('event_id');
+        return $inner->newQuery()->fromSub($inner, 'listed')->orderBy('starts')->orderBy('event_id');
     }
 
     /**

@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * Read one event's page (docs/design.md EVT-2, EVT-12, EVT-16, R402, ADM-1, API-25): the event as the
  * calendar answers it. A draft and a private event are refused, naming the permission to read every event, to
  * every caller but one who reads every event; an id that names no event is not found. An event for members is answered to a caller outside its audience in the short form, its id,
- * title, audience and meetings, with the words that say who it is for, since its being there is no secret;
+ * title, audience, start and end, with the words that say who it is for, since its being there is no secret;
  * nothing else of it is given. A whole answer names the people who teach it, to everyone, and no other
  * person. A whole answer gives the event's terms, and to a signed-in caller what the event is to them:
  * registered, free to register, or what is missing, in the words registering would refuse with, and

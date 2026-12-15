@@ -5,7 +5,7 @@
     $demand, the course's demand, is given (ClassDemandWords); Start,
     one of the starts offered or another, typed, its field standing only while it is chosen (<x-fits>); End, needed where the course states no length ($length,
     null for none) and otherwise left empty for its length; Areas, the class's areas with the part each is
-    held for (admin.events.meetingAreas, EVT-25), chosen among $areas (what listEventAreas gave, or a
+    held for (admin.events.areas, EVT-25), chosen among $areas (what listEventAreas gave, or a
     ShownRefusal), none for no place yet; and Accept. A double booking is the warning the
     admin's event form shows (admin.events.doubleBooking), with Accept anyway beside Accept, which sends
     the same with the double booking allowed; it is a submit button with a name and a value, so it works
@@ -61,7 +61,7 @@
             <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" width="medium" />
         </x-fits>
         <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" width="medium" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
-        @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($typedAreas), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas instanceof ShownRefusal ? [] : $areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
+        @include('admin.events.areas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => \App\Support\Admin\Events\AreaRows::typed($typedAreas), 'areaChoices' => \App\Support\Admin\Events\AreaRows::choices($areas instanceof ShownRefusal ? [] : $areas)])
         <p class="form-hint mt-n2 mb-3">Left with no area, the class has no place yet.</p>
         @if ($areas instanceof ShownRefusal)
             <x-refusal :refusal="$areas" />

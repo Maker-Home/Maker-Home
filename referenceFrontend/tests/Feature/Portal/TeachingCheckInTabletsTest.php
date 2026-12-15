@@ -77,7 +77,7 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->assertStringNotContainsString('There is no such event.', $card);
     }
 
-    public function test_point_here_and_release_redraw_the_card_in_place_back_at_the_meeting_they_were_pressed_on(): void
+    public function test_point_here_and_release_redraw_the_card_in_place(): void
     {
         $tablet = A::id('free');
         $this->api->respond('POST', self::tablets(), 200, ['etag' => '"r22044da8c3841f0f4e02c13c172dded1"', 'hardwareId' => $tablet, 'name' => 'Front door tablet', 'pointedHere' => true, 'available' => false]);
@@ -96,11 +96,11 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
     }
 
     /**
-     * The roster at the class's meeting.
+     * The roster.
      */
     private static function card(): string
     {
-        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'/meetings/'.A::id(self::CLASS_WORD.'m0');
+        return 'http://localhost/portal/teaching/'.A::id(self::CLASS_WORD);
     }
 
     /**

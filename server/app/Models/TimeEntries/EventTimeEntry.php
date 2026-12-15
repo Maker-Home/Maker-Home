@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Events\EventMeeting;
+use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -20,17 +20,17 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * When one instructor really started and stopped one meeting of a class (docs/design.md INS-2, POR-12): the
+ * When one instructor really started and stopped a class (docs/design.md INS-2, POR-12): the
  * moment they pressed Start class, the moment they pressed End class or the class's attendance was
  * submitted, each null where it was not recorded, and the last correction of them, with its reason, when
  * and by whom. Written through {@see TimeEntries}; the sample set writes its past presses as they would
  * have been made.
  *
- * Its public id is for the audit trail alone: the API names an entry by its meeting and its person.
+ * Its public id is for the audit trail alone: the API names an entry by its class and its person.
  *
  * @property int $id
  * @property string $public_id
- * @property int $meeting_id
+ * @property int $event_id The class.
  * @property int $person_id The instructor.
  * @property ?CarbonImmutable $started_at When they started; null for not recorded.
  * @property ?CarbonImmutable $stopped_at When they stopped; null for not recorded.
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_time_entries')]
-#[Fillable(['meeting_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'corrected_by_integration_key_id'])]
+#[Fillable(['event_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'corrected_by_integration_key_id'])]
 final class EventTimeEntry extends Model implements AuditedRecord
 {
     use Audited;
@@ -61,7 +61,7 @@ final class EventTimeEntry extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'meeting_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'corrected_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'person_id', 'started_at', 'stopped_at', 'correction_reason', 'corrected_at', 'corrected_by_person_id', 'corrected_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -77,7 +77,7 @@ final class EventTimeEntry extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'meeting_id' => AuditReference::toRecord(EventMeeting::class),
+            'event_id' => AuditReference::toRecord(Event::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'corrected_by_person_id' => AuditReference::toRecord(Person::class),
             'corrected_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
@@ -93,7 +93,7 @@ final class EventTimeEntry extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'meeting_id' => 'integer',
+            'event_id' => 'integer',
             'person_id' => 'integer',
             'started_at' => 'immutable_datetime',
             'stopped_at' => 'immutable_datetime',

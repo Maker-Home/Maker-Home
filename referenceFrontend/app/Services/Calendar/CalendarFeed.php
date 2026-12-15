@@ -22,7 +22,6 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Calendar\CalendarBusyTime;
-use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMonth;
 use App\Support\Calendar\CalendarQuery;
@@ -189,10 +188,7 @@ final class CalendarFeed
         }
         $lines = [];
         foreach ($answers as $result) {
-            $line = CalendarLines::line($result, $this->urls->to('/events/'.rawurlencode($result->id)), $zone, $span, $result->picture, ! $signedIn);
-            if ($line instanceof CalendarEvent) {
-                $lines[] = $line;
-            }
+            $lines[] = CalendarLines::line($result, $this->urls->to('/events/'.rawurlencode($result->id)), $zone, $result->picture, ! $signedIn);
         }
 
         $busyTimes = $this->busyCall !== null ? $this->busyTimes($this->busyCall, $span, $zone) : [];

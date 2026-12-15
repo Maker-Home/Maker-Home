@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PublishedEventListing;
@@ -154,13 +154,13 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
     }
 
     /**
-     * A listing of one meeting a week from now, with a key of its own.
+     * A listing of one date a week from now, with a key of its own.
      */
     private function listing(): EventListingRequest
     {
         $startsAt = $this->app->make(ClockInterface::class)->now()->modify('+7 days');
 
-        return new EventListingRequest('listing-'.$this->ids->next()->value, 'Intro to the laser cutter', 'Learn to cut and engrave safely.', 'https://members.example.org/events/intro', [new EventListingMeeting($startsAt, $startsAt->modify('+2 hours'))], 'The workshop', EventRegistration::Here);
+        return new EventListingRequest('listing-'.$this->ids->next()->value, 'Intro to the laser cutter', 'Learn to cut and engrave safely.', 'https://members.example.org/events/intro', [new EventListingDate($startsAt, $startsAt->modify('+2 hours'))], 'The workshop', EventRegistration::Here);
     }
 
     /**

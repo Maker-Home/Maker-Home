@@ -276,7 +276,7 @@ final readonly class TeachingSignatureRequests
      *
      * @param  Request  $request  The request, for the key each press carries.
      * @param  CalendarEvent  $event  The class.
-     * @param  list<RosterLine>  $lines  The roster at the meeting.
+     * @param  list<RosterLine>  $lines  The roster.
      * @param  \Closure(string, string): string  $requestAt  The address a request for a registration and its check-in is made at.
      * @param  string  $close  The address Close sends to.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
@@ -350,7 +350,7 @@ final readonly class TeachingSignatureRequests
     /**
      * The person on the roster a check-in is theirs.
      *
-     * @param  list<RosterLine>  $lines  The roster at the meeting.
+     * @param  list<RosterLine>  $lines  The roster.
      * @param  string  $checkInId  The check-in.
      */
     private static function lineOf(array $lines, string $checkInId): ?RosterLine

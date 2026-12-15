@@ -82,7 +82,7 @@ final class EventPicturePageTest extends PortalTestCase
             'id' => A::id('members'),
             'etag' => '"rc37b0703050106ea07c80b55affac81e"', 'title' => 'Members night',
             'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'meetings' => [['id' => A::id('meeting'), 'etag' => '"r7f80c1291bb206a6b2958258800607a2"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
+            'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'), 'startsOn' => $starts->format('Y-m-d'),
             'whole' => false, 'forWhom' => 'This is for members.',
         ]);
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([]));

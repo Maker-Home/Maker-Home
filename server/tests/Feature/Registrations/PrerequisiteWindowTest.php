@@ -65,7 +65,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $deadline = $days->local($submittedAt->modify('+24 hours'))->format('l j F \a\t g:i a');
         $this->assertSame($deadline, $told[0]->parameters['deadline']);
         $this->assertSame($this->courseName($earlierCourse), $told[0]->parameters['course']);
-        $this->assertStringStartsWith($book->rulesOf($other)->title.', '.$days->local($book->meetingsOf([$other])[$other->id][0]->starts_at)->format('l j F \a\t g:i a'), $told[0]->parameters['classes']);
+        $this->assertStringStartsWith($book->rulesOf($other)->title.', '.$days->local($other->starts_at)->format('l j F \a\t g:i a'), $told[0]->parameters['classes']);
         $this->assertStringContainsString('/events/'.$other->public_id, $told[0]->parameters['classes']);
         $wording = $this->wordingOf(RegistrationNotices::NOT_EARNED);
         $this->assertStringContainsString('You have until {deadline} to register for another class of {course} that ends before it starts:', $wording);

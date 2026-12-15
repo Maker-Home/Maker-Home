@@ -27,7 +27,7 @@ use App\Support\Access\RegistrationAccess;
 use App\Support\Access\RuleVerdict;
 use App\Support\Areas\AreaChain;
 use App\Support\Events\EventAccess;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\TimeSpan;
 use App\Support\People\AgeBand;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
@@ -352,14 +352,14 @@ final class RuleDecisionTest extends TestCase
     }
 
     /**
-     * A confirmed registration whose class names some areas, with one meeting of two hours at the test's
+     * A confirmed registration whose class names some areas, two hours long from the test's
      * moment and a quarter of an hour either side.
      *
      * @param  list<int>  $areas  The areas it names, by row key.
      */
     private function registration(array $areas): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess($areas, [], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], []);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess($areas, [], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null);
     }
 
     /**

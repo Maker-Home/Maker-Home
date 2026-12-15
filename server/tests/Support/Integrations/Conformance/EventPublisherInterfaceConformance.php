@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PublishedEventListing;
@@ -54,7 +54,7 @@ abstract class EventPublisherInterfaceConformance extends TestCase
     }
 
     /**
-     * The time now, which the listings' meetings are set from. A publisher's test whose outside place
+     * The time now, which the listings' dates are set from. A publisher's test whose outside place
      * keeps its own clock gives that clock's time.
      */
     protected function now(): \DateTimeImmutable
@@ -129,12 +129,12 @@ abstract class EventPublisherInterfaceConformance extends TestCase
     public function test_a_run_of_repeats_is_published_with_each_of_its_dates(): void
     {
         $start = $this->now()->modify('+7 days');
-        $meetings = [];
+        $dates = [];
         foreach ([0, 7, 14] as $days) {
             $startsAt = $start->modify("+{$days} days");
-            $meetings[] = new EventListingMeeting($startsAt, $startsAt->modify('+2 hours'));
+            $dates[] = new EventListingDate($startsAt, $startsAt->modify('+2 hours'));
         }
-        $listing = new EventListingRequest('conformance-run', 'A conformance run', 'A run of three evenings.', 'https://members.example.org/events/conformance-run', $meetings, 'The workshop', EventRegistration::None);
+        $listing = new EventListingRequest('conformance-run', 'A conformance run', 'A run of three evenings.', 'https://members.example.org/events/conformance-run', $dates, 'The workshop', EventRegistration::None);
         $result = $this->publisher()->publish($listing);
 
         $this->postedByHand() ? $this->assertWaitsForAPerson($result) : $this->assertInstanceOf(PublishedEventListing::class, $result);
@@ -154,7 +154,7 @@ abstract class EventPublisherInterfaceConformance extends TestCase
     }
 
     /**
-     * A listing for the suite, of one meeting a week from now.
+     * A listing for the suite, of one date a week from now.
      *
      * @param  string  $key  Its idempotency key.
      * @param  string  $title  Its title.
@@ -164,6 +164,6 @@ abstract class EventPublisherInterfaceConformance extends TestCase
     {
         $startsAt = $this->now()->modify('+7 days');
 
-        return new EventListingRequest($key, $title, $text, 'https://members.example.org/events/'.$key, [new EventListingMeeting($startsAt, $startsAt->modify('+2 hours'))], 'The workshop', EventRegistration::Here);
+        return new EventListingRequest($key, $title, $text, 'https://members.example.org/events/'.$key, [new EventListingDate($startsAt, $startsAt->modify('+2 hours'))], 'The workshop', EventRegistration::Here);
     }
 }

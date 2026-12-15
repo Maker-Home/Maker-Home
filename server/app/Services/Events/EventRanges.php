@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\Events\AreaRepository;
-use App\Contracts\Events\MeetingAttendance;
+use App\Contracts\Events\EventAttendance;
 use App\Contracts\Events\RegisteredPeople;
 use App\Enums\Events\EventRange;
 use App\Http\Resources\Events\EventRangeCount;
 use App\Http\Resources\Events\EventRangeCounts;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -21,9 +19,7 @@ use App\Support\Events\EventLinkInput;
 use App\Support\Events\EventRangeRefused;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventsSettings;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
-use App\Support\Events\MeetingSpan;
+use App\Support\Events\EventTimes;
 use App\Support\Events\RecurrenceRule;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -36,11 +32,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * its first event, and that event. An event that keeps a recurrence is a run though no other event is made
  * yet, as one that never ends may be, so a cancel of this and following events can end its rule.
  *
- * This and following events are the event named and every event of its run whose first meeting starts after
- * the named event's first meeting starts; all events are every event of the run. From either, an event that
+ * This and following events are the event named and every event of its run that starts after the named
+ * event starts; all events are every event of the run. From either, an event that
  * has started, is canceled or holds attendance is left as it is, the event named included. A range of more
  * than {@see MOST_EVENTS} events is refused. Each event of the range is canceled or moved by the rules of one
- * event ({@see EventRepository::cancel()}, {@see EventRepository::schedule()}), so each announces its own hook, and what
+ * event ({@see EventRepository::cancel()}, {@see EventRepository::change()}, {@see EventRepository::schedule()}), so each announces its own hook, and what
  * follows from that hook, every registration canceled and refunded or each person told and keeping the seat,
  * is that hook's, carried out after the commit by the worker. Nothing here moves money or sends a notice.
  *
@@ -73,8 +69,7 @@ final readonly class EventRanges
      * @param  ConnectionResolverInterface  $connections  The transaction the range is changed in. Its default connection is asked at each call.
      * @param  EventRepository  $repository  Each event's own cancel and move, and the check of the area.
      * @param  EventDays  $days  The time now, and a moment's day where the organization is.
-     * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so their events are left as they are.
-     * @param  AreaRepository  $areas  The areas a move names.
+     * @param  EventAttendance  $attendance  Which events hold attendance, so they are left as they are.
      * @param  RegisteredPeople  $people  How many people hold a registration on the events of each range.
      * @param  EventInstructors  $instructors  Who teaches each event of a range.
      * @param  EventLinks  $links  The links each event of a range lists.
@@ -83,8 +78,7 @@ final readonly class EventRanges
         private ConnectionResolverInterface $connections,
         private EventRepository $repository,
         private EventDays $days,
-        private MeetingAttendance $attendance,
-        private AreaRepository $areas,
+        private EventAttendance $attendance,
         private RegisteredPeople $people,
         private EventInstructors $instructors,
         private EventLinks $links,
@@ -124,25 +118,89 @@ final readonly class EventRanges
     }
 
     /**
-     * Give an event, or a range of its run, the meetings and place sent for the event named. Each other event
-     * of the range gets the same meetings moved by its own distance in days from the event named, on the
-     * organization's calendar, each meeting's areas with their parts moved alike, the same place and the
-     * reason, its meeting rows kept in order, extra ones removed and missing ones added. Every new meeting of
-     * the range is checked against the areas it names at once, the range's own events not counted, so a clash
-     * among them is found too.
+     * Change the facts, the times or the place of an event, or of a range of its run, with what was sent: each
+     * event of the range is changed by the rules of one event ({@see EventRepository::change()}), so a
+     * published one announces its own `event.changed` with the fields that changed on it, and a class is
+     * refused what is set on its course. What its registrations open, where sent, is then given to each event
+     * of the range whole ({@see EventRepository::setAccess()}), written apart from its other facts; sent with
+     * no fact, it is set alone, and the facts as they stand are not judged again. Its times and place, where
+     * sent, are given last ({@see move()}). An event named that is canceled is refused as its own change is.
+     * One refusal changes no event, neither its facts, its access nor its times.
      *
      * @param  Event  $event  The event named; it is given the stored values after the change.
      * @param  EventRange  $range  Which events.
-     * @param  EventSchedule  $schedule  The event named's meetings, place and reason.
-     * @param  bool  $allowDoubleBooking  Whether a meeting at a time its area is held is saved all the same.
+     * @param  EventInput  $input  What changes.
+     * @param  ?\Closure(Person): bool  $reaches  Whether the caller reaches a person, for the words of a
+     *                                            refusal; null to name nobody.
+     * @param  ?EventAccess  $access  What the registrations of each event of the range open from now, each
+     *                                place one the caller may see; null to leave it as it is.
+     * @param  ?\Closure(EventAccess, EventAccess): (EventAccess|Refusal)  $keep  What each event is given of
+     *                                                                            `$access`, from its own arrangement
+     *                                                                            read under its lock and `$access`, or
+     *                                                                            its refusal; null to give each
+     *                                                                            `$access` as it is.
+     * @param  ?EventSchedule  $schedule  The event named's times, place and reason, each as sent; null, or one that sends none of them, to leave them as they are.
+     * @param  bool  $allowDoubleBooking  Whether an event at a time an area it books is held is saved all the same.
+     * @return Event|Refusal A refusal as {@see EventRepository::change()}, {@see EventRepository::setAccess()} or
+     *                       {@see move()} gives one for any event of the range; `invalidArgument` naming `range` for
+     *                       an event of no run, or a range of more than {@see MOST_EVENTS} events.
+     */
+    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $reaches = null, ?EventAccess $access = null, ?\Closure $keep = null, ?EventSchedule $schedule = null, bool $allowDoubleBooking = false): Event|Refusal
+    {
+        $moves = $schedule !== null && ! $schedule->isEmpty();
+        $change = function (Event $one) use ($input, $reaches, $access, $keep): Event|Refusal {
+            if ($access !== null && $input->hasNoDetail()) {
+                // The access alone: the facts, as they stand, are not judged again.
+                return $this->repository->setAccess($one, $access, $keep);
+            }
+            $changed = $this->repository->change($one, $input, $reaches);
+
+            return $changed instanceof Refusal || $access === null ? $changed : $this->repository->setAccess($one, $access, $keep);
+        };
+        $changesFacts = ! $moves || ! $input->hasNoDetail() || $access !== null;
+
+        try {
+            // The facts are written before the access and the times, so a later refusal undoes them.
+            return $this->connections->connection()->transaction(function () use ($event, $range, $change, $changesFacts, $moves, $schedule, $allowDoubleBooking): Event {
+                if ($changesFacts) {
+                    $changed = $range === EventRange::ThisEvent ? $change($event) : $this->eachOf($event, $range, $change);
+                    if ($changed instanceof Refusal) {
+                        throw new EventRangeRefused($changed);
+                    }
+                }
+                if ($moves) {
+                    $moved = $this->move($event, $range, $schedule, $allowDoubleBooking);
+                    if ($moved instanceof Refusal) {
+                        throw new EventRangeRefused($moved);
+                    }
+                }
+
+                return $this->asStored($event);
+            });
+        } catch (EventRangeRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Give an event, or a range of its run, the times and place sent for the event named. Each other event
+     * of the range gets the same change moved by its own distance in days from the event named, on the
+     * organization's calendar: a start, an end and each area's part sent are moved alike, and what is not sent
+     * stays as each event has it. Every event of the range is checked against the areas it would book at once,
+     * the range's own events not counted, so a clash among them is found too.
+     *
+     * @param  Event  $event  The event named.
+     * @param  EventRange  $range  Which events.
+     * @param  EventSchedule  $schedule  The event named's times, place and reason, each as sent.
+     * @param  bool  $allowDoubleBooking  Whether an event at a time an area it books is held is saved all the same.
      * @return Event|Refusal A refusal as {@see EventRepository::schedule()} gives one for any event of the range;
      *                       for an event named that the range leaves as it is, the refusal its own move
-     *                       gives (`eventCanceled`, `eventEnded`, `meetingHasAttendance`), or else
+     *                       gives (`eventCanceled`, `eventEnded`, `attendanceTaken`), or else
      *                       `invalidArgument` naming `range`; `invalidArgument` naming `range` for an event of no run,
-     *                       or a range of more than {@see MOST_EVENTS} events; `invalidArgument` naming `meetings`
+     *                       or a range of more than {@see MOST_EVENTS} events; `invalidArgument` naming `startsAt`
      *                       for a move the run's repeat cannot be said on.
      */
-    public function schedule(Event $event, EventRange $range, EventSchedule $schedule, bool $allowDoubleBooking = false): Event|Refusal
+    private function move(Event $event, EventRange $range, EventSchedule $schedule, bool $allowDoubleBooking): Event|Refusal
     {
         if ($range === EventRange::ThisEvent) {
             return $this->repository->schedule($event, $schedule, $allowDoubleBooking);
@@ -156,42 +214,23 @@ final readonly class EventRanges
                     $alone = $this->repository->wouldSchedule($event, $schedule);
                     throw new EventRangeRefused($alone instanceof Refusal ? $alone : self::namedLeft());
                 }
-                $meetings = $this->repository->meetingsOf([$event, ...$reached]);
-                $oldFirst = ($meetings[$event->id] ?? [])[0] ?? null;
-                $lengthSeconds = $this->repository->rulesOf($event)->lengthSeconds;
-                $sent = $schedule->meetings;
-                usort($sent, static fn (MeetingInput $one, MeetingInput $other): int => $one->startsAt <=> $other->startsAt);
-                $rule = $oldFirst === null || $sent === [] ? null : $this->movedRule($event, $run, $oldFirst, $sent[0]->startsAt, $reached);
+                $oldStart = $event->starts_at;
+                $rule = $schedule->startsAt === null ? null : $this->movedRule($event, $run, $oldStart->toDateTimeImmutable(), $schedule->startsAt, $reached);
                 $plans = [];
                 $wanted = [];
                 foreach ($reached as $one) {
-                    if ($one->id === $event->id) {
-                        $plans[] = [$one, $schedule];
-                        $wanted = $this->withSpans($wanted, $sent, $lengthSeconds, $one->id);
-
-                        continue;
+                    $distance = $this->daysBetween($oldStart, $one->starts_at);
+                    $own = $one->id === $event->id ? $schedule : $schedule->moved(fn (\DateTimeImmutable $moment): \DateTimeImmutable => $this->days->movedByDays($moment, $distance));
+                    $would = $this->repository->wouldSchedule($one, $own);
+                    if ($would instanceof Refusal) {
+                        throw new EventRangeRefused($would);
                     }
-                    $own = $meetings[$one->id] ?? [];
-                    if ($oldFirst === null || $own === []) {
-                        // Without a first meeting on either side there is no distance to move it by.
-                        continue;
-                    }
-                    $distance = $this->daysBetween($oldFirst->starts_at, $own[0]->starts_at);
-                    $inputs = [];
-                    foreach ($sent as $index => $input) {
-                        $end = $input->endsAt ?? self::endOf($input->startsAt, $lengthSeconds);
-                        $move = fn (\DateTimeImmutable $moment): \DateTimeImmutable => $this->days->movedByDays($moment, $distance);
-                        $areas = array_map(static fn (MeetingAreaInput $area): MeetingAreaInput => new MeetingAreaInput($area->areaId, $area->startsAt === null ? null : $move($area->startsAt), $area->endsAt === null ? null : $move($area->endsAt)), $input->areas);
-                        $inputs[] = new MeetingInput(($own[$index] ?? null)?->public_id, $move($input->startsAt), $end === null ? null : $move($end), $areas);
-                    }
-                    $plans[] = [$one, new EventSchedule($inputs, $schedule->place, $schedule->reason)];
-                    $wanted = $this->withSpans($wanted, $inputs, $lengthSeconds, $one->id);
+                    $plans[] = [$one, $own];
+                    $wanted[] = $would[1];
                 }
-                if ($plans !== []) {
-                    $clash = $this->repository->areaClashes($wanted, array_map(static fn (array $plan): int => $plan[0]->id, $plans), 'meetings');
-                    if ($clash !== null && ! $allowDoubleBooking) {
-                        throw new EventRangeRefused($clash);
-                    }
+                $clash = $this->repository->areaClashes(EventTimes::wantedByArea($wanted), array_map(static fn (array $plan): int => $plan[0]->id, $plans), 'areas');
+                if ($clash !== null && ! $allowDoubleBooking) {
+                    throw new EventRangeRefused($clash);
                 }
                 foreach ($plans as [$one, $own]) {
                     // The range's one check of the area answered above: each event's own is the caller's to allow.
@@ -207,61 +246,6 @@ final readonly class EventRanges
                 }
 
                 return $this->asStored($event);
-            });
-        } catch (EventRangeRefused $refused) {
-            return $refused->refusal;
-        }
-    }
-
-    /**
-     * Change the facts of an event, or of a range of its run, with the facts sent: each event of the range is
-     * changed by the rules of one event ({@see EventRepository::change()}), so a published one announces its own
-     * `event.changed` with the fields that changed on it, and a class is refused what is set on its course.
-     * What its registrations open, where sent, is then given to each event of the range whole
-     * ({@see EventRepository::setAccess()}), written apart from its other facts; sent with no fact, it is set
-     * alone, and the facts as they stand are not judged again. An event named that is canceled is
-     * refused as its own change is. One refusal changes no event, neither its facts nor its access.
-     *
-     * @param  Event  $event  The event named; it is given the stored values after the change.
-     * @param  EventRange  $range  Which events.
-     * @param  EventInput  $input  What changes.
-     * @param  ?\Closure(Person): bool  $reaches  Whether the caller reaches a person, for the words of a
-     *                                            refusal; null to name nobody.
-     * @param  ?EventAccess  $access  What the registrations of each event of the range open from now, each
-     *                                place one the caller may see; null to leave it as it is.
-     * @param  ?\Closure(EventAccess, EventAccess): (EventAccess|Refusal)  $keep  What each event is given of
-     *                                                                            `$access`, from its own arrangement
-     *                                                                            read under its lock and `$access`, or
-     *                                                                            its refusal; null to give each
-     *                                                                            `$access` as it is.
-     * @return Event|Refusal A refusal as {@see EventRepository::change()} or {@see EventRepository::setAccess()} gives one
-     *                       for any event of the range; `invalidArgument` naming `range` for an event of no run, or
-     *                       a range of more than {@see MOST_EVENTS} events.
-     */
-    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $reaches = null, ?EventAccess $access = null, ?\Closure $keep = null): Event|Refusal
-    {
-        $change = function (Event $one) use ($input, $reaches, $access, $keep): Event|Refusal {
-            if ($access !== null && $input->hasNoDetail()) {
-                // The access alone: the facts, as they stand, are not judged again.
-                return $this->repository->setAccess($one, $access, $keep);
-            }
-            $changed = $this->repository->change($one, $input, $reaches);
-
-            return $changed instanceof Refusal || $access === null ? $changed : $this->repository->setAccess($one, $access, $keep);
-        };
-        if ($range !== EventRange::ThisEvent) {
-            return $this->eachOf($event, $range, $change);
-        }
-
-        try {
-            // The facts are written before the access, so a refusal of the access undoes them.
-            return $this->connections->connection()->transaction(static function () use ($event, $change): Event {
-                $changed = $change($event);
-                if ($changed instanceof Refusal) {
-                    throw new EventRangeRefused($changed);
-                }
-
-                return $changed;
             });
         } catch (EventRangeRefused $refused) {
             return $refused->refusal;
@@ -370,11 +354,10 @@ final readonly class EventRanges
                 }
             }
         }
-        $held = $this->holdingAttendance(array_values(array_unique(array_merge([], ...array_values($ranges)))));
-        $meetings = $this->repository->meetingsOf($events);
+        $held = $this->attendance->listWithAttendance(array_values(array_unique(array_merge([], ...array_values($ranges)))));
         $sets = [];
         foreach ($events as $event) {
-            $alone = $event->canceled_at === null && ! $this->repository->isOver($meetings[$event->id] ?? []);
+            $alone = $event->canceled_at === null && ! $this->repository->isOver($event);
             $sets["{$event->id}.".EventRange::ThisEvent->value] = $alone ? [$event->id] : [];
         }
         foreach ($ranges as $name => $keys) {
@@ -403,7 +386,7 @@ final readonly class EventRanges
      *
      * @param  Event  $event  The event named, locked by the version check of the call.
      * @param  EventRange  $range  This and following events, or all events.
-     * @return array{0: array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>, 1: list<Event>} The run by its events' row keys, and the events of the range to change, lower key first.
+     * @return array{0: array<int, array{canceled: bool, start: \DateTimeImmutable}>, 1: list<Event>} The run by its events' row keys, and the events of the range to change, lower key first.
      *
      * @throws EventRangeRefused With code `invalidArgument` naming `range` for an event of no run, or a range of
      *                           more than {@see MOST_EVENTS} events.
@@ -426,7 +409,7 @@ final readonly class EventRanges
         $added = array_values(array_diff($reach, array_keys($locked), [$event->id]));
         $locked += $this->lockAll($added);
         $locked[$event->id] = $event;
-        $held = $this->holdingAttendance($reach);
+        $held = $this->attendance->listWithAttendance($reach);
         $keys = array_values(array_diff($reach, $held));
         sort($keys);
 
@@ -438,7 +421,7 @@ final readonly class EventRanges
      * that never ends may keep before any other event is made.
      *
      * @param  Event  $event  The event.
-     * @param  array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>  $run  Its run, by its events' row keys.
+     * @param  array<int, array{canceled: bool, start: \DateTimeImmutable}>  $run  Its run, by its events' row keys.
      */
     private static function isRun(Event $event, array $run): bool
     {
@@ -478,29 +461,25 @@ final readonly class EventRanges
     }
 
     /**
-     * The events of some runs, each with whether it is canceled and when its first meeting starts, in one
-     * statement.
+     * The events of some runs, each with whether it is canceled and when it starts, in one statement.
      *
      * @param  list<int>  $firsts  The row keys of the runs' first events.
-     * @return array<int, array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>> By the first events' keys, then by each event's.
+     * @return array<int, array<int, array{canceled: bool, start: \DateTimeImmutable}>> By the first events' keys, then by each event's.
      */
     private function runsOf(array $firsts): array
     {
         $rows = $this->connections->connection()->table('events')
-            ->leftJoin('event_meetings', 'event_meetings.event_id', '=', 'events.id')
             ->where(static function (QueryBuilder $run) use ($firsts): void {
                 $run->whereIn('events.id', $firsts)->orWhereIn('events.first_of_run_event_id', $firsts);
             })
-            ->groupBy('events.id', 'events.first_of_run_event_id', 'events.canceled_at')
-            ->selectRaw('events.id, events.first_of_run_event_id, events.canceled_at, min(event_meetings.starts_at) as first_start')
-            ->get()->all();
+            ->get(['events.id', 'events.first_of_run_event_id', 'events.canceled_at', 'events.starts_at'])->all();
         $runs = [];
         foreach ($rows as $row) {
             $key = (int) $row->id;
             $first = $row->first_of_run_event_id === null ? $key : (int) $row->first_of_run_event_id;
             $runs[$first][$key] = [
                 'canceled' => $row->canceled_at !== null,
-                'firstStart' => $row->first_start === null ? null : new \DateTimeImmutable((string) $row->first_start),
+                'start' => new \DateTimeImmutable((string) $row->starts_at),
             ];
         }
 
@@ -513,18 +492,17 @@ final readonly class EventRanges
      *
      * @param  int  $named  The row key of the event named.
      * @param  EventRange  $range  This and following events, or all events.
-     * @param  array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>  $run  The run, by its events' row keys.
+     * @param  array<int, array{canceled: bool, start: \DateTimeImmutable}>  $run  The run, by its events' row keys.
      * @return list<int> The events' row keys.
      */
     private function reach(int $named, EventRange $range, array $run): array
     {
         $now = $this->days->now();
-        $from = $run[$named]['firstStart'] ?? null;
+        $from = $run[$named]['start'] ?? null;
         $reach = [];
         foreach ($run as $key => $one) {
-            $inRange = $range === EventRange::AllEvents || $key === $named || ($from !== null && $one['firstStart'] !== null && $one['firstStart'] > $from);
-            $started = $one['firstStart'] !== null && $one['firstStart'] <= $now;
-            if ($inRange && ! $started && ! $one['canceled']) {
+            $inRange = $range === EventRange::AllEvents || $key === $named || ($from !== null && $one['start'] > $from);
+            if ($inRange && $one['start'] > $now && ! $one['canceled']) {
                 $reach[] = $key;
             }
         }
@@ -533,36 +511,12 @@ final readonly class EventRanges
     }
 
     /**
-     * Of some events, those with a meeting that holds attendance, in a number of statements that does not grow
-     * with them.
-     *
-     * @param  list<int>  $keys  The events' row keys.
-     * @return list<int>
-     */
-    private function holdingAttendance(array $keys): array
-    {
-        if ($keys === []) {
-            return [];
-        }
-        $events = [];
-        foreach (EventMeeting::query()->whereIn('event_id', $keys)->toBase()->get(['id', 'event_id'])->all() as $meeting) {
-            $events[(int) $meeting->id] = (int) $meeting->event_id;
-        }
-        $held = [];
-        foreach ($this->attendance->listWithAttendance(array_keys($events)) as $meeting) {
-            $held[$events[$meeting]] = true;
-        }
-
-        return array_keys($held);
-    }
-
-    /**
      * End the run's recurrence where a cancel past the event named ends it, only where that is earlier than
      * the end it has.
      *
      * @param  Event  $event  The event named.
      * @param  EventRange  $range  This and following events, or all events.
-     * @param  array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>  $run  The run as it stood under the locks.
+     * @param  array<int, array{canceled: bool, start: \DateTimeImmutable}>  $run  The run as it stood under the locks.
      */
     private function endRule(Event $event, EventRange $range, array $run): void
     {
@@ -571,9 +525,9 @@ final readonly class EventRanges
             return;
         }
         $now = $this->days->now();
-        $starts = array_values(array_filter(array_map(static fn (array $one): ?\DateTimeImmutable => $one['firstStart'], $run)));
+        $starts = array_values(array_map(static fn (array $one): \DateTimeImmutable => $one['start'], $run));
         if ($range === EventRange::ThisAndFollowing) {
-            $from = $run[$event->id]['firstStart'] ?? null;
+            $from = $run[$event->id]['start'] ?? null;
             if ($from === null) {
                 return;
             }
@@ -614,17 +568,17 @@ final readonly class EventRanges
      * stays off the rule, as it was.
      *
      * @param  Event  $event  The event named.
-     * @param  array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>  $run  The run as it stood under the locks, before the move.
-     * @param  EventMeeting  $oldFirst  The event named's first meeting before the move.
-     * @param  \DateTimeImmutable  $newStart  Its first meeting's start as sent.
+     * @param  array<int, array{canceled: bool, start: \DateTimeImmutable}>  $run  The run as it stood under the locks, before the move.
+     * @param  \DateTimeImmutable  $oldStart  The event named's start before the move.
+     * @param  \DateTimeImmutable  $newStart  Its start as sent.
      * @param  list<Event>  $reached  The events the range moves, the event named among them.
      * @return ?string The rule's text; null where the run keeps no rule or no event moves to another day.
      *
-     * @throws EventRangeRefused With code `invalidArgument` naming `meetings` where the run as moved cannot be said.
+     * @throws EventRangeRefused With code `invalidArgument` naming `startsAt` where the run as moved cannot be said.
      */
-    private function movedRule(Event $event, array $run, EventMeeting $oldFirst, \DateTimeImmutable $newStart, array $reached): ?string
+    private function movedRule(Event $event, array $run, \DateTimeImmutable $oldStart, \DateTimeImmutable $newStart, array $reached): ?string
     {
-        $days = $this->daysBetween($oldFirst->starts_at, $newStart);
+        $days = $this->daysBetween($oldStart, $newStart);
         if ($days === 0) {
             return null;
         }
@@ -632,16 +586,16 @@ final readonly class EventRanges
         if (! is_string($kept)) {
             return null;
         }
-        $from = $oldFirst->starts_at->toDateTimeImmutable();
+        $from = $oldStart;
         foreach ($reached as $one) {
-            $start = $run[$one->id]['firstStart'] ?? null;
+            $start = $run[$one->id]['start'] ?? null;
             if ($start !== null && $start < $from) {
                 $from = $start;
             }
         }
         $old = RecurrenceRule::fromText($kept);
         // Read through the run's last event, however long a run with no end has stood.
-        $starts = array_values(array_filter(array_map(static fn (array $one): ?\DateTimeImmutable => $one['firstStart'], $run)));
+        $starts = array_values(array_map(static fn (array $one): \DateTimeImmutable => $one['start'], $run));
         $lastDay = max($old->start->format('Y-m-d'), $this->days->dayOf($starts === [] ? $from : max($starts)));
         $oldDays = RecurrenceRule::occurrences($old, $lastDay);
         // Where the rule already starts after that event, as after a move of this and following events, it
@@ -649,8 +603,8 @@ final readonly class EventRanges
         $ruleStart = $this->days->dayOf($from) < $oldDays[0] ? $oldDays[0] : null;
         $following = 0;
         foreach ($run as $one) {
-            $at = $one['firstStart'];
-            if ($one['canceled'] || $at === null) {
+            $at = $one['start'];
+            if ($one['canceled']) {
                 continue;
             }
             if ($ruleStart === null ? $at >= $from : $this->days->dayOf($at) >= $ruleStart) {
@@ -667,7 +621,7 @@ final readonly class EventRanges
         $onOld = array_flip($oldDays);
         $newDays = array_flip(RecurrenceRule::occurrences($moved, self::daysOn($lastDay, max($days, 0))));
         foreach ($reached as $one) {
-            $first = $run[$one->id]['firstStart'] ?? null;
+            $first = $run[$one->id]['start'] ?? null;
             $day = $first === null ? null : $this->days->dayOf($first);
             if ($day !== null && isset($onOld[$day]) && ! isset($newDays[self::daysOn($day, $days)])) {
                 throw new EventRangeRefused(self::ruleCannotFollow());
@@ -713,52 +667,7 @@ final readonly class EventRanges
      */
     private static function ruleCannotFollow(): Refusal
     {
-        return StandardRefusals::invalidArgument(['meetings' => 'You can\'t move these events together to that day: their repeat can\'t be kept on it. Choose another day, or move this event alone.']);
-    }
-
-    /**
-     * The spans wanted in each area with some meetings' added: each area a meeting names held for its part,
-     * else for the meeting, with its end, or the start and the event's length where none is sent. A meeting
-     * with neither, an area not on record and a part at fault are left out, since the event's own act
-     * refuses them.
-     *
-     * @param  array<int, list<MeetingSpan>>  $wanted  The spans wanted so far, by the area's row key.
-     * @param  list<MeetingInput>  $meetings  The meetings.
-     * @param  ?int  $lengthSeconds  The event's length.
-     * @param  int  $holder  The row key of the event that holds them.
-     * @return array<int, list<MeetingSpan>>
-     */
-    private function withSpans(array $wanted, array $meetings, ?int $lengthSeconds, int $holder): array
-    {
-        foreach ($meetings as $meeting) {
-            $end = $meeting->endsAt ?? self::endOf($meeting->startsAt, $lengthSeconds);
-            if ($end === null || $end <= $meeting->startsAt) {
-                continue;
-            }
-            foreach ($meeting->areas as $area) {
-                $found = $this->areas->find($area->areaId);
-                $start = $area->startsAt ?? $meeting->startsAt;
-                $until = $area->endsAt ?? $end;
-                if ($found === null || ($area->startsAt === null) !== ($area->endsAt === null) || $until <= $start) {
-                    continue;
-                }
-                $wanted[$found->key][] = new MeetingSpan($start, $until, $holder);
-            }
-        }
-
-        return $wanted;
-    }
-
-    /**
-     * Where a meeting sent with no end ends: its start and the event's length.
-     *
-     * @param  \DateTimeImmutable  $start  Its start.
-     * @param  ?int  $lengthSeconds  The event's length; null for none.
-     * @return ?\DateTimeImmutable Null where the event has no length.
-     */
-    private static function endOf(\DateTimeImmutable $start, ?int $lengthSeconds): ?\DateTimeImmutable
-    {
-        return $lengthSeconds === null ? null : $start->add(new \DateInterval("PT{$lengthSeconds}S"));
+        return StandardRefusals::invalidArgument(['startsAt' => 'You can\'t move these events together to that day: their repeat can\'t be kept on it. Choose another day, or move this event alone.']);
     }
 
     /**

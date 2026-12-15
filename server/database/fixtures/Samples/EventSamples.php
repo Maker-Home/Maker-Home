@@ -11,7 +11,6 @@ use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\CoursePictures;
 use App\Services\Courses\Courses;
@@ -19,11 +18,11 @@ use App\Services\Events\EventInstructors;
 use App\Services\Events\EventPictures;
 use App\Services\Events\EventRepeats;
 use App\Services\Events\EventRepository;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Events\PricingLevelInput;
 use App\Support\Events\RecurrenceRule;
 use App\Support\Memberships\Money;
@@ -211,7 +210,7 @@ final readonly class EventSamples implements SampleChapter
                 if ($passed || $anew) {
                     // The weeks since the last load have passed, or its area is gone: the run starts again at the first event to come.
                     $previousStart = array_shift($starts);
-                    $previous = $this->make($context, $details, $anew ? null : $previous, self::spans($previousStart, $details), true);
+                    $previous = $this->make($context, $details, $anew ? null : $previous, self::span($previousStart, $details), true);
                     $made++;
                     if ($starts === []) {
                         continue;
@@ -223,7 +222,7 @@ final readonly class EventSamples implements SampleChapter
                 continue;
             }
             foreach ($starts as $next) {
-                $previous = $this->make($context, $details, $anew ? null : $previous, self::spans($next, $details), true);
+                $previous = $this->make($context, $details, $anew ? null : $previous, self::span($next, $details), true);
                 $anew = false;
                 $made++;
             }
@@ -242,13 +241,13 @@ final readonly class EventSamples implements SampleChapter
     private function run(SampleContext $context, string $row, array $events): int
     {
         $details = SampleSetWords::EVENTS[$row];
-        $first = $this->make($context, $details, null, $events[0]->meetings, true);
+        $first = $this->make($context, $details, null, $events[0]->span, true);
         $context->events[$row.':'.$events[0]->step] = $first;
         if (count($events) === 1) {
             return 1;
         }
         $every = $details['every'] ?? 1;
-        $repeated = self::made($this->repeatEvery($first, $events[0]->meetings[0][0]->setTimezone($context->zone), $every === 'lastOfMonth' ? $every : (int) $every, count($events) - 1), (string) $details['title']);
+        $repeated = self::made($this->repeatEvery($first, $events[0]->span[0]->setTimezone($context->zone), $every === 'lastOfMonth' ? $every : (int) $every, count($events) - 1), (string) $details['title']);
         foreach ($repeated as $place => $event) {
             $context->events[$row.':'.$events[$place + 1]->step] = $event;
         }
@@ -260,7 +259,7 @@ final readonly class EventSamples implements SampleChapter
      * Repeat an event as a row says: every so many weeks on its weekday, or each month on the last such weekday.
      *
      * @param  Event  $event  The event, its run's last.
-     * @param  \DateTimeImmutable  $start  Its first meeting, where the organization is.
+     * @param  \DateTimeImmutable  $start  Its start, where the organization is.
      * @param  int|string  $every  The weeks between, or `lastOfMonth`.
      * @param  int  $times  How many repeats, the event not counted.
      * @return list<Event>|Refusal
@@ -289,7 +288,7 @@ final readonly class EventSamples implements SampleChapter
         $details = SampleSetWords::EVENTS[$row];
         $state = EventPlan::stateOf($details, $event->step);
         $previous = $before === null ? null : ($context->events[$row.':'.$before->step] ?? null);
-        $context->events[$row.':'.$event->step] = $this->make($context, $details, $previous, $event->meetings, $state === null || $state[0] !== 'draft', $previous === null ? (self::PICTURES[$row] ?? null) : null);
+        $context->events[$row.':'.$event->step] = $this->make($context, $details, $previous, $event->span, $state === null || $state[0] !== 'draft', $previous === null ? (self::PICTURES[$row] ?? null) : null);
 
         return 1;
     }
@@ -323,7 +322,7 @@ final readonly class EventSamples implements SampleChapter
     }
 
     /**
-     * Move an event to its meetings once moved, in the same place, with a reason.
+     * Move an event to its start and end once moved, in the same place, with a reason.
      *
      * @param  SampleContext  $context  The load.
      * @param  Event  $event  The event.
@@ -333,12 +332,10 @@ final readonly class EventSamples implements SampleChapter
      */
     private function moved(SampleContext $context, Event $event, string $row, PlannedEvent $planned, string $reason): Event|Refusal
     {
-        $meetings = $this->repository->meetingsOf([$event])[$event->id] ?? [];
-        $moved = $planned->movedMeetings ?? $planned->meetings;
+        $moved = $planned->movedSpan ?? $planned->span;
         $details = SampleSetWords::EVENTS[$row];
-        $inputs = array_map(static fn (EventMeeting $meeting, array $span): MeetingInput => new MeetingInput($meeting->public_id, $span[0], $span[1], self::areasOf($context, $details, $span[0])), $meetings, array_slice($moved, 0, count($meetings)));
 
-        return $this->repository->schedule($event, new EventSchedule($inputs, $this->place($context, $details), $reason));
+        return $this->repository->schedule($event, EventSchedule::whole(new EventTimesInput($moved[0], $moved[1], self::areasOf($context, $details, $moved[0])), $this->place($context, $details), $reason));
     }
 
     /**
@@ -348,16 +345,16 @@ final readonly class EventSamples implements SampleChapter
      * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  Its row.
      * @param  ?Event  $previous  The event it is started from; null to make it from its row.
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings.
+     * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $span  Its start and end.
      * @param  bool  $publish  Whether it is published, where it is not private.
      * @param  ?list<int>  $colour  The colour of the picture it, or a class's course, is given before it is published, as red, green and blue; null for none.
      *
      * @throws \LogicException When the events part refuses it.
      */
-    private function make(SampleContext $context, array $details, ?Event $previous, array $meetings, bool $publish, ?array $colour = null): Event
+    private function make(SampleContext $context, array $details, ?Event $previous, array $span, bool $publish, ?array $colour = null): Event
     {
         $title = (string) $details['title'];
-        $times = array_map(static fn (array $span): MeetingInput => new MeetingInput(null, $span[0], $span[1], self::areasOf($context, $details, $span[0])), $meetings);
+        $times = new EventTimesInput($span[0], $span[1], self::areasOf($context, $details, $span[0]));
         $event = self::made($previous === null
             ? $this->repository->create($this->input($context, $details), null, $this->place($context, $details), $times)
             : $this->repository->create(new EventInput([]), $previous, null, $times), $title);
@@ -502,14 +499,14 @@ final readonly class EventSamples implements SampleChapter
     }
 
     /**
-     * The areas a row's meeting is held in (EVT-25): its parts, each an area held from so many minutes after
-     * the meeting starts until so many, where the row names them, else its one area for the whole meeting;
+     * The areas an event of a row books (EVT-25): its parts, each an area held from so many minutes after
+     * the event starts until so many, where the row names them, else its one area for the whole event;
      * none for a row online or elsewhere.
      *
      * @param  SampleContext  $context  The load.
      * @param  array<string, mixed>  $details  The row.
-     * @param  \DateTimeImmutable  $start  The meeting's start.
-     * @return list<MeetingAreaInput>
+     * @param  \DateTimeImmutable  $start  The event's start.
+     * @return list<BookedAreaInput>
      */
     private static function areasOf(SampleContext $context, array $details, \DateTimeImmutable $start): array
     {
@@ -518,10 +515,10 @@ final readonly class EventSamples implements SampleChapter
         }
         $parts = $details['parts'] ?? null;
         if (! is_array($parts)) {
-            return [new MeetingAreaInput($context->areas[(string) $details['area']]->id)];
+            return [new BookedAreaInput($context->areas[(string) $details['area']]->id)];
         }
 
-        return array_values(array_map(static fn (array $part): MeetingAreaInput => new MeetingAreaInput(
+        return array_values(array_map(static fn (array $part): BookedAreaInput => new BookedAreaInput(
             $context->areas[(string) $part[0]]->id,
             $start->modify('+'.(int) $part[1].' minutes'),
             $start->modify('+'.(int) $part[2].' minutes'),
@@ -553,22 +550,17 @@ final readonly class EventSamples implements SampleChapter
     }
 
     /**
-     * The meetings of an event of a row that starts at a moment.
+     * The start and end of an event of a row that starts at a moment.
      *
-     * @param  \DateTimeImmutable  $start  The first meeting's start, where the organization is.
+     * @param  \DateTimeImmutable  $start  Its start, where the organization is.
      * @param  array<string, mixed>  $details  The row.
-     * @return list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>
+     * @return array{0: \DateTimeImmutable, 1: \DateTimeImmutable}
      */
-    private static function spans(\DateTimeImmutable $start, array $details): array
+    private static function span(\DateTimeImmutable $start, array $details): array
     {
         $minutes = is_int($details['minutes'] ?? null) ? $details['minutes'] : 120;
-        $spans = [];
-        for ($meeting = 0; $meeting < (is_int($details['meetings'] ?? null) ? $details['meetings'] : 1); $meeting++) {
-            $begins = $start->modify("+{$meeting} weeks");
-            $spans[] = [$begins, $begins->modify("+{$minutes} minutes")];
-        }
 
-        return $spans;
+        return [$start, $start->modify("+{$minutes} minutes")];
     }
 
     /**

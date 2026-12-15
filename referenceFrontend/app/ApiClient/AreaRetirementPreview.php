@@ -19,8 +19,8 @@ final readonly class AreaRetirementPreview
      * @param  RetirementPart  $areas  The areas directly inside it that are not retired, which move with everything inside them.
      * @param  RetirementPart  $tools  Its tools that are not retired.
      * @param  RetirementPart  $hardware  The hardware located at it that is not retired, which keeps its key.
-     * @param  ComingEventsPart  $comingEvents  The events held in it that are not canceled and have a meeting not yet ended, which are held in the area that takes it from then on, their meetings kept. Derived.
-     * @param  RetirementPart  $eventAccess  The events that are not canceled and have a meeting not yet ended whose access opens it, which open the area that takes it in its place. Derived.
+     * @param  ComingEventsPart  $comingEvents  The events held in it that are not canceled and have not ended, which are held in the area that takes it from then on, their times kept. Derived.
+     * @param  RetirementPart  $eventAccess  The events that are not canceled and have not ended whose access opens it, which open the area that takes it in its place. Derived.
      * @param  RetirementPart  $courseAccess  The courses that are not retired whose access opens it, which open the area that takes it in its place.
      * @param  RetirementPart  $certifications  The certifications not retired that belong to it, which belong to the area that takes it.
      * @param  list<RetirementAgeLine>  $ageLines  Its own lines stricter than alone, each of which the area that takes it is given where its own line for the band is less strict; empty where none is.

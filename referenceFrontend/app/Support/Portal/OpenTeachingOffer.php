@@ -40,7 +40,7 @@ final readonly class OpenTeachingOffer
     public static function of(TeachingOffer $offer, string $withdraw, \DateTimeZone $zone): self
     {
         if ($offer->event !== null) {
-            $what = $offer->event->title.($offer->event->startsAt !== null ? ', '.$offer->event->startsAt->setTimezone($zone)->format(CourseCard::DAY) : '');
+            $what = $offer->event->title.', '.$offer->event->startsAt->setTimezone($zone)->format(CourseCard::DAY);
         } else {
             $what = implode('; ', array_map(static fn (\DateTimeImmutable $start): string => $start->setTimezone($zone)->format('D j F, g:i a'), $offer->starts));
         }

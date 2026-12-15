@@ -14,13 +14,13 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/events/{eventId}/attendance/meetings/{meetingId}/timeEntries/{personId}`: the form that
- * corrects when an instructor started and stopped one meeting of a class (docs/design.md INS-2,
- * `correctTimeEntry`). The meeting, the instructor and the scheduled times are facts, with the last
+ * `GET /admin/events/{eventId}/attendance/timeEntries/{personId}`: the form that
+ * corrects when an instructor started and stopped a class (docs/design.md INS-2, `correctTimeEntry`).
+ * The instructor and the scheduled day and times are facts, with the last
  * correction's reason, who made it and when, where there was one; Started and Ended are each a date and
  * a time in the organization's time zone, filled with what is recorded and empty for not recorded; and the
  * reason. It is a form's own page, which the Class time card opens in a modal. The entry is the one the
- * class's list answers for that meeting and person; one it does not answer is not found here either.
+ * class's list answers for that person; one it does not answer is not found here either.
  */
 final readonly class ShowCorrectTimeEntry
 {
@@ -46,21 +46,20 @@ final readonly class ShowCorrectTimeEntry
      * The form.
      *
      * @param  string  $eventId  The class, from the path.
-     * @param  string  $meetingId  The meeting, from the path.
      * @param  string  $personId  The instructor, from the path.
      *
-     * @throws NotFoundHttpException For an instructor the meeting's list does not answer.
+     * @throws NotFoundHttpException For an instructor the class's list does not answer.
      */
-    public function __invoke(string $eventId, string $meetingId, string $personId): Response
+    public function __invoke(string $eventId, string $personId): Response
     {
         $this->access->token();
-        $entries = $this->card->entries($eventId, $meetingId);
+        $entries = $this->card->entries($eventId);
         if ($entries instanceof Refusal) {
             return $this->responses->refusedPage($entries, 'listEventTimeEntries', self::TITLE);
         }
-        $found = array_values(array_filter($entries, static fn (TimeEntry $entry): bool => $entry->meetingId === $meetingId && $entry->instructor->id === $personId));
+        $found = array_values(array_filter($entries, static fn (TimeEntry $entry): bool => $entry->instructor->id === $personId));
         if ($found === []) {
-            throw new NotFoundHttpException('The meeting has no such instructor.');
+            throw new NotFoundHttpException('The class has no such instructor.');
         }
         $entry = $found[0];
 

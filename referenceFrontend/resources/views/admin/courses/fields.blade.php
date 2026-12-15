@@ -161,7 +161,7 @@
     'classLine' => 'Each new class of it starts with these as its own.', 'recordWord' => 'course'])
 @include('admin.courses.taxClassFields')
 <x-field :form="$form" :faults="$faults" :field="CourseInput::LENGTH" :name="CourseInput::LENGTH" label="Length of course" type="number" width="short" :value="$drawn[CourseInput::LENGTH] ?? ''"
-         hint="Empty is not set. Where a class has several meetings, it is each meeting's length." :api-field="CourseInput::LENGTH_SENT">
+         hint="Empty is not set. A new class of it lasts this long where its end is left empty." :api-field="CourseInput::LENGTH_SENT">
     <x-slot:suffix><span class="input-group-text">minutes</span></x-slot:suffix>
 </x-field>
 @endif

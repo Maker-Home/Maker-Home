@@ -30,7 +30,7 @@ use App\Support\PublicId;
 /**
  * A course, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
  * description and its categories, who can come, whether the agreements of its place are asked, its pricing
- * levels, the length of a meeting and its seats hold for every class of it, read from here, so a change holds for
+ * levels, the length of a class and its seats hold for every class of it, read from here, so a change holds for
  * those on the calendar at once. A price of a level is null where the course gives none, and zero where it is
  * free; the length and the seats are left out where it gives none. What a class's registrations open is taken
  * when the class is made. Its certifications are three lists, each not deleted, by name: what completing a class of
@@ -82,8 +82,8 @@ final readonly class Course implements ShownForRecord
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages courses, since they set the list (CNT-7, CNT-2). None where it carries none, as a course starts.
      * @param  list<string>  $itemIds  The ids of the Store items every class of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a course starts (EVT-45). listItems kept to it answers them.
      * @param  list<CourseClassReviewPicture>  $classReviewPictures  The approved pictures of its classes' reviews, the newest first, at most 24, each at the URL of `readCourseClassReviewPicture` with the class it was taken at (EVT-47, POR-8); empty where it has none.
-     * @param  ?int  $lengthSeconds  The length of a meeting, in seconds, which a meeting of a class sent
-     *                               with no end takes; left out for not set.
+     * @param  ?int  $lengthSeconds  The length of a new class of it, in seconds, which a class sent with
+     *                               no end takes; left out for not set.
      * @param  ?int  $seats  The seats of every class of it, counting the people who attend and never an
      *                       instructor; left out for no limit.
      * @param  ?EventAccess  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
@@ -93,8 +93,8 @@ final readonly class Course implements ShownForRecord
      * @param  ?list<EditableField>  $instructorEditableFields  The fields of a person its classes' instructors may set for their students, in the order they are shown; none where it lists none, as a course starts. Given with rosterType.
      * @param  ?Reference  $instructorCertification  The certification its instructors hold, made with its first instructor; null until then (CERT-11); given only to a caller who holds the permission to read or to manage every course.
      * @param  ?int  $instructorCount  How many people are on its list of instructors whom the caller may be shown by name, as listCourseInstructors gives them, active or not; given only to a caller who holds the permission to read the instructors of every course (CERT-11).
-     * @param  ?ClassSummary  $lastClass  Its last class: a published class of it, not canceled and not private, whose first meeting has started, the one that started last; left out where none has.
-     * @param  ?ClassSummary  $nextClass  Its next class: a published class of it, not canceled and not private, whose first meeting has not started, the one that starts first; left out where none is.
+     * @param  ?ClassSummary  $lastClass  Its last class: a published class of it, not canceled and not private, that has started, the one that started last; left out where none has.
+     * @param  ?ClassSummary  $nextClass  Its next class: a published class of it, not canceled and not private, that has not started, the one that starts first; left out where none is.
      * @param  ?CourseYours  $yours  What it is to the caller's own person; left out for a caller with no person.
      * @param  ?CourseDemand  $demand  The demand for it, in numbers; given only to a caller who holds the permission to read the demand for every course, or who teaches it.
      * @param  ?PayArrangement  $payArrangement  How the instructors of every class of it that states none of its own are paid; given only to a caller who holds the permission to read the pay of instructors or to set it.
@@ -103,13 +103,13 @@ final readonly class Course implements ShownForRecord
      * @param  ?CoursePicture  $picture  Its picture, which every class of it shows as its own: the URL of its read, with its id, width and height; left out where it has none.
      * @param  ?CourseRecord  $record  The course the permission of a field shown with one is asked of; null where the caller is to be given none of them.
      * @param  list<LineTypeTaxClass>  $taxClasses  The lines of every class of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class's first meeting a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the course states it (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a class starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the course states it (EVT-44); left out where it states none, for the setting eventPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
      * @param  ?bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a class of it at all; false allows no change, whatever the setting says (EVT-44).
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee (EVT-7).
      * @param  ?bool  $classReviewsAsked  Whether its classes ask the people checked in for a review once attendance is handed in (EVT-47), as the course states it; left out where it states none, for the setting classReviewsAsked. Given to a caller signed in, and to no visitor.
-     * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore.
+     * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new class of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new class takes the setting eventCancelHoursBefore.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new class of it starts with; left out where it states none, for the setting eventCancellationFeePercent.
-     * @param  ?int  $registrationClosesHoursBefore  How many hours before its first meeting registration closes, which a new class of it starts with; left out where it states none, for the setting eventRegistrationClosesHoursBefore.
+     * @param  ?int  $registrationClosesHoursBefore  How many hours before it starts registration closes, which a new class of it starts with; left out where it states none, for the setting eventRegistrationClosesHoursBefore.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<CourseInclude>  $includable  Every include this caller may be given for this course, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<CourseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.

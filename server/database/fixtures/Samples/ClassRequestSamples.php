@@ -25,7 +25,7 @@ use App\Support\Refusal;
 /**
  * The chapter of class requests (docs/design.md EVT-17), made at the real now through the class requests
  * part, as each person would ask on the portal: for each course for everyone that is offered and has no
- * published class meeting on the day of loading or later, a few of the set's people ask for it, each with
+ * published class on the day of loading or later, a few of the set's people ask for it, each with
  * days and times of their own, the first sample member who signs in asks for the first three of them, and
  * two of the people suggest a class that does not exist yet. Every request
  * passes the checks of asking, so none is for a course with a class coming. A load adds only what is
@@ -160,7 +160,7 @@ final readonly class ClassRequestSamples implements SampleChapter
     }
 
     /**
-     * Whether a course has a published class with a meeting on the day of loading or later, where the
+     * Whether a course has a published class on the day of loading or later, where the
      * organization is: judged by the day and not the minute, so a class that starts between two loads of
      * one day keeps its course from being asked for at both.
      *

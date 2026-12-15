@@ -89,7 +89,7 @@ abstract class EventWalkInCodesTestCase extends AttendanceTestCase
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 5,
-        ), null, EventFixture::inAreas(), [EventFixture::meetingIn($this->ground->area(), null, $start, $start->modify('+2 hours'))]);
+        ), null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
         $this->assertInstanceOf(Event::class, $event);
         $published = $book->publish($event);
         $this->assertInstanceOf(Event::class, $published);

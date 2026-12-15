@@ -15,12 +15,12 @@ final readonly class NotCompletedBefore
 {
     /**
      * @param  Reference  $event  The earlier class.
-     * @param  ?\DateTimeInterface  $endsAt  When its last meeting ended; null for a class with no meeting.
+     * @param  \DateTimeInterface  $endsAt  When it ended.
      * @param  string  $note  Why they did not complete it, and what was left to do, in the instructor's words.
      */
     public function __construct(
         #[References('event')] public Reference $event,
-        public ?\DateTimeInterface $endsAt,
+        public \DateTimeInterface $endsAt,
         public string $note,
     ) {}
 }

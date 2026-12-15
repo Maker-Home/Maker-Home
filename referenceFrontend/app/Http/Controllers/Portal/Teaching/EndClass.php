@@ -9,14 +9,14 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/teaching/{eventId}/meetings/{meetingId}/end`: End class, on a class's card (docs/design.md
- * POR-12, INS-2): records when the signed-in person stopped the meeting (`endClass`), and goes back to the
- * card at that meeting ({@see TeachingTime}).
+ * `PUT /portal/teaching/{eventId}/end`: End class, on a class's card (docs/design.md
+ * POR-12, INS-2): records when the signed-in person stopped the class (`endClass`), and goes back to the
+ * card ({@see TeachingTime}).
  */
 final readonly class EndClass
 {
     /**
-     * @param  TeachingTime  $time  The person's own time at the meeting.
+     * @param  TeachingTime  $time  The person's own time at the class.
      */
     public function __construct(
         private TeachingTime $time,
@@ -27,10 +27,9 @@ final readonly class EndClass
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The class.
-     * @param  string  $meetingId  The meeting the card shows.
      */
-    public function __invoke(Request $request, string $eventId, string $meetingId): RedirectResponse
+    public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        return $this->time->end($request, $eventId, $meetingId);
+        return $this->time->end($request, $eventId);
     }
 }

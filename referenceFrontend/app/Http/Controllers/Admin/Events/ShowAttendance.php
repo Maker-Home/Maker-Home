@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Course;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
@@ -27,7 +26,6 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\Relationships;
 use App\Support\Events\GuestWords;
-use App\Support\Events\MeetingChoice;
 use App\Support\Events\RosterLine;
 use App\Support\Events\RosterTypeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -36,20 +34,18 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/events/{eventId}/attendance`, and `/meetings/{meetingId}` under it: an event's roster on
+ * `GET /admin/events/{eventId}/attendance`: an event's roster on
  * the admin's side, where an admin takes its attendance (docs/design.md EVT-9, EVT-10, POR-12). The event
  * as its read answers an admin who reads every event (`readEvent`), so a draft or a private event has the page
  * too: its title, with the way back to its page, and under it, for a class whose instructors use another
  * roster type than the standard roster, the line that says which ({@see self::rosterLine()}); then
- * When, Where, Registered and Checked in. For an event of several meetings, the meetings as a choice by
- * date, chosen as the instructor's roster chooses ({@see MeetingChoice}). Then the roster
+ * When, Where, Registered and Checked in. Then the roster
  * ({@see RosterReader}), each person a row of the kit with its one button, Check in, or Mark completed once
  * they are here, and More, the person's sheet ({@see ShowAttendancePerson}) with No-show, Late, Left
  * early, the guests and each Undo; each a form that
- * posts to a route of this page ({@see AttendanceMarks}) and comes back to the same meeting. Each acts in
+ * posts to a route of this page ({@see AttendanceMarks}) and comes back to it. Each acts in
  * place (public/assets/parts.js), by the parts the teaching card names and this page draws too
  * ({@see ShowTeachingCard::ROSTER}), so the row and the sheet are one. A refusal of one is shown beside
  * it, in the server's words ({@see ShowTeachingCard::refusals()}); a check-in answered as too early opens the kit's confirm box
@@ -71,7 +67,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * for, and where the admin may not take the attendance, or may not change it once submitted, the button is
  * drawn disabled with the kit's sentence and the sheet More opens draws its acts so (docs/design.md D312).
  * Under it, where the admin may read them and the class is timed, the Class time card ({@see ClassTimeCard});
- * Submit is drawn only where attendance can be submitted now, once the last meeting has started, and is
+ * Submit is drawn only where attendance can be submitted now, once the event has started, and is
  * drawn disabled where the server says the admin may not submit it (`maySubmitAttendance`); for a timed class it reads
  * Submit attendance and end class, since submitting ends it.
  */
@@ -85,7 +81,7 @@ final readonly class ShowAttendance
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  RosterReader  $roster  The roster at the meeting.
+     * @param  RosterReader  $roster  The roster.
      * @param  ClassTimeCard  $classTime  The Class time card.
      * @param  AdminResponses  $responses  The page when the event cannot be read.
      * @param  CurrentPerson  $person  Whether the admin may manage events.
@@ -121,11 +117,8 @@ final readonly class ShowAttendance
      *
      * @param  Request  $request  The request, with what the last form left.
      * @param  string  $eventId  The event.
-     * @param  ?string  $meetingId  The meeting chosen; null for the one on today, or else the next, or else the last.
-     *
-     * @throws NotFoundHttpException For a meeting the event does not have.
      */
-    public function __invoke(Request $request, string $eventId, ?string $meetingId = null): Response
+    public function __invoke(Request $request, string $eventId): Response
     {
         $unopened = $this->responses->unlessRoleGrants('readEventNeighbors', self::TITLE);
         if ($unopened !== null) {
@@ -139,40 +132,38 @@ final readonly class ShowAttendance
         $event = $managed;
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $meeting = MeetingChoice::chosen($event->meetings, $meetingId, $now, $zone);
-        if ($meeting === null && $meetingId !== null) {
-            throw new NotFoundHttpException('The event has no such meeting.');
-        }
         // What the roster's line reads is asked with the page's next reads.
         $rosterAsked = $this->askRosterLine($event);
-        $lines = $meeting === null ? [] : $this->roster->lines($eventId, $meeting->id);
+        $relationships = Relationships::toEvent($event, $this->person->id());
+        $linesAsked = $this->roster->ask($eventId);
+        $timesAsked = $this->classTime->ask($event->id, $relationships);
+        $lines = $this->roster->lines($eventId, $linesAsked);
         $submitted = $event->attendanceSubmittedAt;
         $permitted = $managed->mayTakeAttendance === true && ($submitted === null || $this->person->mayCall('changeEvent'));
-        $classTime = $this->classTime->of($event->id, Relationships::toEvent($event, $this->person->id()));
+        $classTime = $this->classTime->of($event->id, $relationships, $timesAsked);
         $this->signing->dropRunOut();
-        $signing = is_array($lines) && $meeting !== null && $submitted === null && $event->cancellation === null ? $this->signing->of(
+        $signing = is_array($lines) && $submitted === null && $event->cancellation === null ? $this->signing->of(
             $request, $event, $lines,
-            fn (string $registrationId, string $checkInId): string => $this->urls->route('admin.events.attendance.signatureRequests', ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),
-            $this->urls->route('admin.events.attendance.signingCode.close', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
+            fn (string $registrationId, string $checkInId): string => $this->urls->route('admin.events.attendance.signatureRequests', ['eventId' => $event->id, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),
+            $this->urls->route('admin.events.attendance.signingCode.close', ['eventId' => $event->id]),
             $managed->mayTakeAttendance === true,
         ) : null;
 
         $faults = FormFaults::fromSession($this->session);
-        $early = $meeting === null ? null : EarlyCheckIns::box($faults, fn (string $form): ?array => str_starts_with($form, RosterActions::form('checkIn', '')) ? [
-            'action' => $this->urls->route('admin.events.attendance.checkIn', ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
+        $early = EarlyCheckIns::box($faults, fn (string $form): ?array => str_starts_with($form, RosterActions::form('checkIn', '')) ? [
+            'action' => $this->urls->route('admin.events.attendance.checkIn', ['eventId' => $event->id, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
             'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
         ] : null);
 
         return new Response($this->views->make('admin.events.attendance', [
             'event' => $event,
-            'facts' => self::getDetails($event, $meeting, $zone),
-            'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'rows' => is_array($lines) && $meeting !== null ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $meeting, $line, $signing['rows'][$line->checkInId ?? ''] ?? null), $lines) : [],
+            'facts' => self::getDetails($event, $zone),
+            'rows' => is_array($lines) ? array_map(fn (RosterLine $line): array => $this->row($request, $event, $line, $signing['rows'][$line->checkInId ?? ''] ?? null), $lines) : [],
             'signing' => $signing,
             'rosterRefused' => is_array($lines) ? null : $lines,
             'permitted' => $permitted,
             'submitted' => $submitted,
-            'submit' => is_array($lines) && RosterActions::submittable($event, $now) && $meeting !== null ? $this->submit($request, $event, $meeting, $lines, $classTime !== null && $classTime['refused'] === null, $managed->mayTakeAttendance === true) : null,
+            'submit' => is_array($lines) && RosterActions::submittable($event, $now) ? $this->submit($request, $event, $lines, $classTime !== null && $classTime['refused'] === null, $managed->mayTakeAttendance === true) : null,
             'back' => $this->urls->route('admin.events.show', ['eventId' => $event->id]),
             'classTime' => $classTime,
             'early' => $early,
@@ -228,22 +219,18 @@ final readonly class ShowAttendance
     }
 
     /**
-     * The event's facts: when the meeting chosen is, where, how many are registered, and how many are
-     * checked in at that meeting, each where the server says, with the guests apart for an event that
+     * The event's facts: when it is, where, how many are registered, and how many are checked in, each
+     * where the server says, with the guests apart for an event that
      * brings any ({@see GuestWords}).
      *
      * @param  CalendarEvent  $event  The event.
-     * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return list<array{label: string, value: string|list<string>}>
      */
-    private static function getDetails(CalendarEvent $event, ?CalendarMeeting $meeting, \DateTimeZone $zone): array
+    private static function getDetails(CalendarEvent $event, \DateTimeZone $zone): array
     {
-        $details = [];
-        if ($meeting !== null) {
-            $starts = $meeting->startsAt->setTimezone($zone);
-            $details[] = ['label' => 'When', 'value' => [$starts->format('D j F'), $starts->format('g:i a').' to '.$meeting->endsAt->setTimezone($zone)->format('g:i a')]];
-        }
+        $starts = $event->startsAt->setTimezone($zone);
+        $details = [['label' => 'When', 'value' => [$starts->format('D j F'), $starts->format('g:i a').' to '.$event->endsAt->setTimezone($zone)->format('g:i a')]]];
         $where = TeachingClasses::where($event);
         if ($where !== null && $where !== '') {
             $details[] = ['label' => 'Where', 'value' => $where];
@@ -252,32 +239,11 @@ final readonly class ShowAttendance
         if ($event->registeredCount !== null) {
             $details[] = ['label' => 'Registered', 'value' => GuestWords::formatDetail($event->registeredCount, GuestWords::apart($guests, $guests))];
         }
-        if ($meeting?->checkedInCount !== null) {
-            $details[] = ['label' => 'Checked in', 'value' => GuestWords::formatDetail($meeting->checkedInCount, GuestWords::apart($guests, $meeting->guestsCheckedInCount))];
+        if ($event->checkedInCount !== null) {
+            $details[] = ['label' => 'Checked in', 'value' => GuestWords::formatDetail($event->checkedInCount, GuestWords::apart($guests, $event->guestsCheckedInCount))];
         }
 
         return $details;
-    }
-
-    /**
-     * The meetings as a choice by date, for an event of more than one.
-     *
-     * @param  CalendarEvent  $event  The event.
-     * @param  CalendarMeeting  $chosen  The meeting chosen.
-     * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return list<array{label: string, href: string, current: bool}>
-     */
-    private function meetingChoices(CalendarEvent $event, CalendarMeeting $chosen, \DateTimeZone $zone): array
-    {
-        if (count($event->meetings) < 2) {
-            return [];
-        }
-
-        return array_map(fn (CalendarMeeting $meeting): array => [
-            'label' => $meeting->startsAt->setTimezone($zone)->format('D j M'),
-            'href' => $this->urls->route('admin.events.attendance.meeting', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
-            'current' => $meeting->id === $chosen->id,
-        ], MeetingChoice::ordered($event->meetings));
     }
 
     /**
@@ -288,14 +254,13 @@ final readonly class ShowAttendance
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  CalendarEvent  $event  The event.
-     * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
      * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
      * @return array<string, mixed>
      */
-    private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, ?array $signing): array
+    private function row(Request $request, CalendarEvent $event, RosterLine $line, ?array $signing): array
     {
-        $at = ['eventId' => $event->id, 'meetingId' => $meeting->id, 'eventRegistrationId' => $line->registrationId];
+        $at = ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId];
         $granted = $event->grantedCertifications ?? [];
 
         return [
@@ -320,17 +285,16 @@ final readonly class ShowAttendance
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  CalendarEvent  $event  The event.
-     * @param  CalendarMeeting  $meeting  The meeting chosen, which the browser comes back to.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, as the Class time card's entries show, so submitting also ends it.
      * @param  bool  $permitted  Whether the server says the admin may take the attendance.
      * @return array{action: string, key: string, etag: string, label: string, words: string, paying: ?string} Submit, with the event's version tag as this page read it.
      */
-    private function submit(Request $request, CalendarEvent $event, CalendarMeeting $meeting, array $lines, bool $timed, bool $permitted): array
+    private function submit(Request $request, CalendarEvent $event, array $lines, bool $timed, bool $permitted): array
     {
         return [
             'label' => RosterActions::submitLabel($timed),
-            'action' => $this->urls->route('admin.events.attendance.submit', ['eventId' => $event->id, 'meetingId' => $meeting->id]),
+            'action' => $this->urls->route('admin.events.attendance.submit', ['eventId' => $event->id]),
             'key' => $permitted ? $this->keys->forForm($request, RosterActions::SUBMIT_FORM) : '',
             'etag' => RecordTags::forForm($request, RosterActions::SUBMIT_FORM, $event->etag),
             'words' => RosterActions::counts($lines),

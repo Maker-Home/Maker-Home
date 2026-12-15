@@ -14,7 +14,7 @@ use App\Support\Contract\Example;
  * sent.
  */
 #[Describes('Whether they came late; left as it is where not sent.', field: 'late')]
-#[Describes('Whether they left before the meeting ended; left as it is where not sent.', field: 'leftEarly')]
+#[Describes('Whether they left before the class ended; left as it is where not sent.', field: 'leftEarly')]
 #[Describes('How many of the guests the registration brings came with them, 0 to its guestCount; left as it is where not sent.', field: 'guestsPresent')]
 #[Example(['leftEarly' => true])]
 final class ChangeEventCheckInRequest extends ApiRequest

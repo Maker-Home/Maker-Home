@@ -10,7 +10,6 @@ use App\Enums\Events\EventRegistration;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -257,8 +256,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $person = $this->people->person();
         $this->privatePhoto($person);
         $registration = $this->registrations->byAdmin($event, $person, $admin);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
-        $this->travelTo($meeting->ends_at->addMinute());
+        $this->travelTo($event->ends_at->addMinute());
         $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
 
         $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($event, ActedBy::person($teacher))));
@@ -280,7 +278,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->teach($submitted, [$named]);
         $this->teach($canceled, [$named]);
         $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
-        $this->travelTo($this->stored(EventMeeting::class)->where('event_id', $submitted->id)->sole()->ends_at->addMinute());
+        $this->travelTo($submitted->ends_at->addMinute());
         $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, ActedBy::person($named))));
 
         foreach (['an event nobody registers for here' => $meetup, 'a canceled class' => $canceled, 'a class over and submitted' => $submitted] as $which => $event) {

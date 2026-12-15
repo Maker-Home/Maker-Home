@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\GoogleCalendar\Tests;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
@@ -119,17 +119,17 @@ final class GoogleCalendarSandboxTest extends TestCase
     }
 
     /**
-     * A listing that says it is a test, of meetings of two hours.
+     * A listing that says it is a test, of dates of two hours.
      *
      * @param  string  $key  Its idempotency key.
      * @param  string  $title  Its title.
-     * @param  list<\DateTimeImmutable>  $starts  When each meeting starts.
+     * @param  list<\DateTimeImmutable>  $starts  When each date starts.
      */
     private function listing(string $key, string $title, array $starts): EventListingRequest
     {
-        $meetings = array_map(static fn (\DateTimeImmutable $startsAt): EventListingMeeting => new EventListingMeeting($startsAt, $startsAt->modify('+2 hours')), $starts);
+        $dates = array_map(static fn (\DateTimeImmutable $startsAt): EventListingDate => new EventListingDate($startsAt, $startsAt->modify('+2 hours')), $starts);
 
-        return new EventListingRequest($key, $title, "This listing is a test of the member system.\nIt is <b>not</b> an event & is deleted at once.", 'https://members.example.org/events/'.$key, $meetings, 'The workshop', EventRegistration::Here);
+        return new EventListingRequest($key, $title, "This listing is a test of the member system.\nIt is <b>not</b> an event & is deleted at once.", 'https://members.example.org/events/'.$key, $dates, 'The workshop', EventRegistration::Here);
     }
 
     /**

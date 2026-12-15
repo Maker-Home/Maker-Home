@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\InstructorPay;
 
-use App\Enums\InstructorPay\FlatPayPer;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Http\Resources\Memberships\Money;
@@ -20,8 +19,7 @@ final readonly class PayArrangement
 {
     /**
      * @param  ?PayArrangementType  $type  How the instructors are paid; null for none set.
-     * @param  ?Money  $amount  The amount of `flat`, `hourly` and `perAttendee`; null for any other type.
-     * @param  ?FlatPayPer  $per  What a `flat` amount is for; null for any other type.
+     * @param  ?Money  $amount  The amount of `flat`, which is for the class, `hourly` and `perAttendee`; null for any other type.
      * @param  ?PaidHours  $hours  Which hours `hourly` counts; null for any other type.
      * @param  ?int  $percent  The whole percent of the fees of `feePercent`; null for any other type.
      * @param  ?bool  $materialsFeeCounts  Whether `feePercent` counts the materials fee in the fees; null for any other type.
@@ -29,7 +27,6 @@ final readonly class PayArrangement
     public function __construct(
         public ?PayArrangementType $type,
         public ?Money $amount,
-        public ?FlatPayPer $per,
         public ?PaidHours $hours,
         public ?int $percent,
         public ?bool $materialsFeeCounts,
@@ -45,7 +42,6 @@ final readonly class PayArrangement
         return new self(
             $terms?->type,
             $terms?->amount === null ? null : Money::of($terms->amount),
-            $terms?->per,
             $terms?->hours,
             $terms?->percent,
             $terms?->materialsFeeCounts,

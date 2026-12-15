@@ -224,7 +224,7 @@ final readonly class ShowEvent
             'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),
             'idempotencyKey' => $this->keys->forForm($request, ChangeEvent::FORM),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
-            'timesOpen' => $actions->meetings,
+            'timesOpen' => $actions->times,
             'timesSaved' => $timesSaved !== null,
             'notices' => is_string($timesSaved['words'] ?? null) ? [$timesSaved['words']] : [],
             'links' => $event->links === null ? null : EventLinksInput::drawn($request, $event),

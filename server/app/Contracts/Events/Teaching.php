@@ -16,7 +16,7 @@ interface Teaching
 {
     /**
      * Whether the person is an instructor of an event that counts now: published or private, not
-     * canceled, taking registrations here, and with a meeting yet to end or its attendance not submitted.
+     * canceled, taking registrations here, and not yet ended or with its attendance not submitted.
      *
      * @param  Person  $person  The person.
      */
@@ -56,7 +56,7 @@ interface Teaching
     /**
      * Whether a person may write, and read, the messages about the registrations of one class now
      * (EVT-46): they are named on it, it is a class not canceled, and its time for messages has not passed,
-     * the organization's number of days after its last meeting ends. Its attendance plays no part, so the
+     * the organization's number of days after it ends. Its attendance plays no part, so the
      * reach outlasts the roster's.
      *
      * @param  int  $personKey  The person's row key.

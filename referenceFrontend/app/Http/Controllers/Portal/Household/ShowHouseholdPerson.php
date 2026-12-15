@@ -39,9 +39,7 @@ use Psr\Clock\ClockInterface;
  * person not reached, and the API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
  * the account is refused to anyone but themselves, and the page is that refusal.
  *
- * A registration is coming while it is not canceled and its event's first meeting has not started, or the
- * event has none yet: a registration names no later meeting, so a class of several meetings that is under
- * way is not shown. Every page of the registrations is read, newest first, up to {@see self::MOST_PAGES}: the
+ * A registration is coming while it is not canceled and its event has not started. Every page of the registrations is read, newest first, up to {@see self::MOST_PAGES}: the
  * first from the record's include, and the others from the list, from the include's cursor.
  *
  * A registration the signed-in person made for this person (`registeredBy`) offers Cancel while the server
@@ -169,7 +167,7 @@ final readonly class ShowHouseholdPerson
     }
 
     /**
-     * The person's registrations that are coming, the soonest first and those with no meeting yet last.
+     * The person's registrations that are coming, the soonest first.
      *
      * @param  string  $personId  The person.
      * @param  ?RegistrationList  $first  The first page, as the person's read gave it; null where it was not given.
@@ -186,7 +184,7 @@ final readonly class ShowHouseholdPerson
                 return $this->refusals->forPerson($list, 'listPersonEventRegistrations');
             }
             foreach ($list->items as $registration) {
-                if ($registration->state !== RegistrationState::Canceled && ($registration->mayCancelUntil === null || $registration->mayCancelUntil > $now)) {
+                if ($registration->state !== RegistrationState::Canceled && $registration->mayCancelUntil > $now) {
                     $coming[] = $registration;
                 }
             }
@@ -195,7 +193,7 @@ final readonly class ShowHouseholdPerson
                 break;
             }
         }
-        usort($coming, static fn (Registration $one, Registration $other): int => [$one->mayCancelUntil === null, $one->mayCancelUntil] <=> [$other->mayCancelUntil === null, $other->mayCancelUntil]);
+        usort($coming, static fn (Registration $one, Registration $other): int => $one->mayCancelUntil <=> $other->mayCancelUntil);
 
         return $coming;
     }

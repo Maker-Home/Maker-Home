@@ -63,7 +63,7 @@ final class ApiPool
      * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. For an instructor, their students alone. A course not on record is refused with unknownReference.
      * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
+     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has not ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
@@ -182,7 +182,7 @@ final class ApiPool
      * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. A course not on record is refused with unknownReference.
      * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
+     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has not ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
      * @return PendingCall<ListNeighbors>
      */
     public function readPersonNeighbors(string $personId, ?string $search = null, ?MembershipStatus $status = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): PendingCall
@@ -3572,8 +3572,8 @@ final class ApiPool
      *
      * `GET /api/v1/events`, public.
      *
-     * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
+     * @param  string|null  $from  The span's first day, where the organization is: only events that start on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only events that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
@@ -3585,7 +3585,7 @@ final class ApiPool
      * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
-     * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $coming  True for only the events still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
@@ -3688,8 +3688,8 @@ final class ApiPool
      * `GET /api/v1/events/{eventId}/neighbors`, permission events.event.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $from  The span's first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events with a meeting that starts on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
+     * @param  string|null  $from  The span's first day, where the organization is: only events that start on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only events that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
      * @param  EventAudience|null  $audience  Only events for this audience.
@@ -3701,7 +3701,7 @@ final class ApiPool
      * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
-     * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $coming  True for only the events still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
@@ -4008,23 +4008,19 @@ final class ApiPool
     }
 
     /**
-     * List a class's check-ins, newest first, for the teacher card and the roster's page.
+     * List a class's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
      *
      * `GET /api/v1/events/{eventId}/checkIns`, permission events.eventRoster.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $meetingId  Only the check-ins at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<EventCheckInList>
      */
-    public function listEventCheckIns(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listEventCheckIns(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($meetingId !== null) {
-            $query['meetingId'] = $meetingId;
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }
@@ -4147,7 +4143,7 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.eventRegistration.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in at a meeting. Every registration where left out.
+     * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in. Every registration where left out.
      * @param  RegistrationSort|null  $sort  The field to sort on. A leading minus sorts from last to first. By when each was made, the newest first, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -4971,23 +4967,19 @@ final class ApiPool
     }
 
     /**
-     * List when each instructor of a class was to start and end each meeting and when they really started and stopped it.
+     * List when each instructor of a class was to start and end it and when they really started and stopped it.
      *
      * `GET /api/v1/events/{eventId}/timeEntries`, permission events.timeEntry.view.
      *
      * @param  string  $eventId  The event's id.
-     * @param  string|null  $meetingId  Only the entries at this meeting of the class.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TimeEntryList>
      */
-    public function listEventTimeEntries(string $eventId, ?string $meetingId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listEventTimeEntries(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($meetingId !== null) {
-            $query['meetingId'] = $meetingId;
-        }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
         }

@@ -12,7 +12,6 @@ use App\Enums\Tasks\TaskRecordType;
 use App\Jobs\Registrations\AnnounceAttendanceDue;
 use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepository;
@@ -38,7 +37,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Attendance that is not submitted is chased (docs/design.md EVT-24, QUE-2, QUE-3): the organization's
- * number of days after a class's last meeting ends, the job announces `event.attendanceDue` once for it,
+ * number of days after a class ends, the job announces `event.attendanceDue` once for it,
  * however often it runs and however late, and each instructor is told by that hook, with the class's
  * title, its day and its roster's address; an event nobody teaches tells nobody. One submitted in time,
  * one canceled, a draft, one that takes no registrations here and one with no confirmed registration are
@@ -49,9 +48,6 @@ use Illuminate\Support\Facades\DB;
  */
 final class AttendanceDueTest extends AttendanceTestCase
 {
-    /** The migration that makes the table of claims and passes over what had ended, by its file name. */
-    private const string MIGRATION = '2026_11_18_431101_add_attendance_due_announcements.php';
-
     public function test_an_event_that_comes_due_tells_each_instructor_once_and_announces_the_hook_once_also_where_the_job_runs_twice_or_late(): void
     {
         $class = $this->aClass();
@@ -83,13 +79,11 @@ final class AttendanceDueTest extends AttendanceTestCase
         $expected = array_map(static fn (Person $person): string => $person->display_name, $teachers);
         sort($expected);
         $this->assertSame($expected, $names, 'Each instructor is told.');
-        $first = $this->meetings($class)[0];
         $this->assertSame($this->app->make(EventRepository::class)->rulesOf($class)->title, $targets[0]->parameters['class']);
-        $this->assertSame($this->app->make(EventDays::class)->local($first->starts_at)->format('l, F j, Y'), $targets[0]->parameters['day']);
+        $this->assertSame($this->app->make(EventDays::class)->local($class->starts_at)->format('l, F j, Y'), $targets[0]->parameters['day']);
         $this->assertSame('https://members.example.org/portal/teaching/'.$class->public_id, $targets[0]->parameters['link']);
         $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($late)), 'An event nobody teaches tells nobody.');
-        $meetings = $this->meetings($class);
-        $this->travelTo(CarbonImmutable::instance($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meetings[count($meetings) - 1]->ends_at)));
+        $this->travelTo(CarbonImmutable::instance($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($class->ends_at)));
         $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($class)), 'Its instructors, who reach the class no more, are told no more.');
     }
 
@@ -130,10 +124,10 @@ final class AttendanceDueTest extends AttendanceTestCase
 
     public function test_the_task_list_holds_an_event_from_its_due_day_and_lets_it_go_when_its_attendance_is_submitted(): void
     {
-        $class = $this->aClass(meetings: 2);
+        $class = $this->aClass();
         $this->registered($class);
         $due = $this->dueAt($class);
-        $this->assertEquals($this->app->make(EventDays::class)->movedByDays($this->meetings($class)[1]->ends_at, 2), $due, 'Two days after the last meeting ends.');
+        $this->assertEquals($this->app->make(EventDays::class)->movedByDays($class->ends_at->toDateTimeImmutable(), 2), $due, 'Two days after the class ends.');
 
         $this->travelTo($due->modify('-1 minute'));
         $this->assertNull($this->item($class));
@@ -155,7 +149,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $class = $this->aClass();
         $this->registered($class);
         $this->settings->set(RegistrationSettings::ATTENDANCE_DUE_DAYS, 4);
-        $due = $this->app->make(EventDays::class)->movedByDays($this->meetings($class)[0]->ends_at, 4);
+        $due = $this->app->make(EventDays::class)->movedByDays($class->ends_at, 4);
 
         $this->runAt($due->modify('-1 day'));
         $this->assertSame(0, $this->announcedAbout($class));
@@ -164,47 +158,6 @@ final class AttendanceDueTest extends AttendanceTestCase
 
         $this->assertSame(1, $this->announcedAbout($class));
         $this->assertNotNull($this->item($class));
-    }
-
-    public function test_the_migration_passes_over_an_event_already_ended_and_one_ended_after_it_is_told_once(): void
-    {
-        $ended = $this->aClass(1);
-        $this->teach($ended, [$this->people->person()]);
-        $this->registered($ended);
-        $coming = $this->aClass(10);
-        $this->teach($coming, [$this->people->person()]);
-        $this->registered($coming);
-        $this->travelTo(CarbonImmutable::instance($this->meetings($ended)[0]->ends_at)->addHour());
-        DB::beginTransaction();
-        try {
-            $this->migrateAgain();
-            $this->afterTheMigration($ended, $coming);
-        } finally {
-            DB::rollBack();
-        }
-    }
-
-    /**
-     * What holds once the migration ran with one event ended and one still to come.
-     *
-     * @param  Event  $ended  The event that had ended.
-     * @param  Event  $coming  The event still to come.
-     */
-    private function afterTheMigration(Event $ended, Event $coming): void
-    {
-
-        $this->assertSame([$ended->id => true], DB::table('attendance_due_announcements')->whereIn('event_id', [$ended->id, $coming->id])->pluck('passed_over', 'event_id')->all());
-        $this->runAt($this->dueAt($ended)->modify('+1 minute'));
-        $this->assertSame(0, $this->announcedAbout($ended), 'An event passed over is not told of.');
-        $this->assertNull($this->item($ended), 'Nor is it in the list.');
-        $this->runAt($this->dueAt($coming)->modify('+1 minute'));
-        $this->runAt($this->dueAt($coming)->modify('+1 day'));
-
-        $this->assertSame(0, $this->announcedAbout($ended));
-        $this->assertNull($this->item($ended));
-        $this->assertSame(1, $this->announcedAbout($coming), 'An event that ends after the migration is told once.');
-        $this->assertNotNull($this->item($coming));
-        $this->assertSame([$ended->id => true, $coming->id => false], DB::table('attendance_due_announcements')->whereIn('event_id', [$ended->id, $coming->id])->orderBy('event_id')->pluck('passed_over', 'event_id')->all());
     }
 
     public function test_the_job_is_scheduled_and_may_be_scheduled_by_a_person(): void
@@ -220,28 +173,14 @@ final class AttendanceDueTest extends AttendanceTestCase
     }
 
     /**
-     * The moment a class's attendance comes due by the starting setting: two days after its last meeting ends.
+     * The moment a class's attendance comes due by the starting setting: two days after it ends.
      *
      * @param  Event  $class  The class.
      */
     private function dueAt(Event $class): \DateTimeImmutable
     {
-        $meetings = $this->meetings($class);
 
-        return $this->app->make(EventDays::class)->movedByDays($meetings[count($meetings) - 1]->ends_at, RegistrationSettings::DEFAULT_ATTENDANCE_DUE_DAYS);
-    }
-
-    /**
-     * Run the migration that makes the table of claims again, as an upgrade of a database in use runs it,
-     * inside the transaction the test rolls back.
-     */
-    private function migrateAgain(): void
-    {
-        $this->app->make(MigrationWindow::class)->during(static function (): void {
-            DB::statement('DROP INDEX events_attendance_may_come_due');
-            DB::statement('DROP TABLE attendance_due_announcements');
-            (require database_path('migrations/'.self::MIGRATION))->up();
-        });
+        return $this->app->make(EventDays::class)->movedByDays($class->ends_at, RegistrationSettings::DEFAULT_ATTENDANCE_DUE_DAYS);
     }
 
     /**

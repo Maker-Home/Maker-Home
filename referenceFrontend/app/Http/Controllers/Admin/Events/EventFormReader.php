@@ -168,7 +168,7 @@ final class EventFormReader implements PooledReader
             $this->accessAreas = $this->accessChoices->askAreas($this->pool);
             $this->accessTools = $this->accessChoices->askTools($this->pool);
         }
-        if ((new EventActions($event))->meetings && $this->person->mayCall('changeEvent')) {
+        if ((new EventActions($event))->times && $this->person->mayCall('changeEvent')) {
             $this->areas = $this->pool->listEventAreas(limit: EventChoices::MOST);
         }
         $this->listings = $this->listingChoices->askForChange($this->pool, $event);
@@ -196,7 +196,7 @@ final class EventFormReader implements PooledReader
      * What the event's fields draw from these reads, by the names its views take: each read's answer, or
      * its refusal fit to show.
      *
-     * @return array{classCourse: Course|ShownRefusal|null, classTaxClasses: ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal}, categories: list<EventCategoryHeading>|ShownRefusal, courses: list<Course>|ShownRefusal, accessChoices: ?array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int}, areas: list<Reference>|ShownRefusal, pay: ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}, listingChoices: ListingFieldset, taxChoices: ?array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}, itemRows: list<array{id: string, name: string, type: null}>|ShownRefusal|null}
+     * @return array{classCourse: Course|ShownRefusal|null, classTaxClasses: ?array{lines: list<array{0: string, 1: string, 2: string}>, refusal: ?ShownRefusal}, categories: list<EventCategoryHeading>|ShownRefusal, courses: list<Course>|ShownRefusal, accessChoices: ?array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int}, areas: list<Reference>|ShownRefusal, pay: ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}, listingChoices: ListingFieldset, taxChoices: ?array{classes: ?list<TaxClass>, refusal: ?ShownRefusal, mayTax: bool}, itemRows: list<array{id: string, name: string, type: null}>|ShownRefusal|null}
      *
      * @throws \LogicException When the page has not said which event it draws.
      */
@@ -214,7 +214,7 @@ final class EventFormReader implements PooledReader
             'classTaxClasses' => $this->courseTaxClasses->forClassAnswered($classCourse, $this->classTaxTable?->answer()),
             'categories' => $this->choices->categoriesOf(($this->categories ?? throw new \LogicException('The categories were not asked for.'))->answer()),
             'courses' => $this->choices->coursesOf(($this->courses ?? throw new \LogicException('The courses were not asked for.'))->answer()),
-            'accessChoices' => $this->accessShown ? $this->accessChoices->aroundAnswered($event->access, self::firstMeetingSeconds($event), $this->accessAreas?->answer(), $this->accessTools?->answer()) : null,
+            'accessChoices' => $this->accessShown ? $this->accessChoices->aroundAnswered($event->access, self::lengthSeconds($event), $this->accessAreas?->answer(), $this->accessTools?->answer()) : null,
             'areas' => $this->areas === null ? [] : $this->choices->areasOf($this->areas->answer()),
             'pay' => $this->pay->ofEvent($event),
             'listingChoices' => $this->listingChoices->forChangeAnswered($event, $this->listings?->answer()),
@@ -240,15 +240,12 @@ final class EventFormReader implements PooledReader
     }
 
     /**
-     * The length of the event's first meeting, from which a door not kept unlocked yet starts.
+     * The event's length in seconds, from which a door not kept unlocked yet starts.
      *
      * @param  CalendarEvent  $event  The event as readEvent answered it.
-     * @return ?int Null for an event with no meeting yet.
      */
-    private static function firstMeetingSeconds(CalendarEvent $event): ?int
+    private static function lengthSeconds(CalendarEvent $event): int
     {
-        $first = $event->meetings[0] ?? null;
-
-        return $first === null ? null : max(0, $first->endsAt->getTimestamp() - $first->startsAt->getTimestamp());
+        return max(0, $event->endsAt->getTimestamp() - $event->startsAt->getTimestamp());
     }
 }

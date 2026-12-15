@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\EventListingMeeting;
+use App\Contracts\Capabilities\EventListingDate;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PublishedEventListing;
@@ -59,7 +59,7 @@ final class FakeEventPublisherPluginTest extends EventPublisherInterfaceConforma
     }
 
     /**
-     * A listing of one meeting.
+     * A listing of one date.
      *
      * @param  string  $key  Its idempotency key.
      * @param  string  $title  Its title.
@@ -68,6 +68,6 @@ final class FakeEventPublisherPluginTest extends EventPublisherInterfaceConforma
     {
         $startsAt = $this->now()->modify('+1 day');
 
-        return new EventListingRequest($key, $title, 'Text.', 'https://members.example.org/events/'.$key, [new EventListingMeeting($startsAt, $startsAt->modify('+1 hour'))], 'Online', EventRegistration::Here);
+        return new EventListingRequest($key, $title, 'Text.', 'https://members.example.org/events/'.$key, [new EventListingDate($startsAt, $startsAt->modify('+1 hour'))], 'Online', EventRegistration::Here);
     }
 }

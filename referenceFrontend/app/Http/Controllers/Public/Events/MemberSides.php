@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarMissing;
 use App\ApiClient\CalendarOther;
 use App\ApiClient\CurrentToken;
@@ -202,7 +201,7 @@ final readonly class MemberSides
             $terms = TermsWords::forRegistration($terms, $registration->fullRefundUntil);
         }
         $paid = $code === null ? self::paid($event) : $amount === null || $amount->amount > 0;
-        $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event), $paid);
+        $closing = $terms === null ? '' : TermsWords::closingLine($terms, $event->startsAt, $paid);
         $done = $faults->done;
         // A press of the discount code is said by the page's notice alone: the side's own done is a registration's.
         $done = DiscountCodeWords::doneOf($done) === null ? $done : null;
@@ -630,18 +629,6 @@ final readonly class MemberSides
         }
 
         return $people;
-    }
-
-    /**
-     * When its first meeting starts; null where it has none.
-     *
-     * @param  CalendarEvent  $event  The event.
-     */
-    private static function firstStart(CalendarEvent $event): ?\DateTimeImmutable
-    {
-        $starts = array_map(static fn (CalendarMeeting $meeting): \DateTimeImmutable => $meeting->startsAt, $event->meetings);
-
-        return $starts === [] ? null : min($starts);
     }
 
     /**

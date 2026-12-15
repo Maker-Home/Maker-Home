@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventInstructors;
 use Carbon\CarbonImmutable;
@@ -21,8 +20,7 @@ final class EventWalkInAuthorizationEndsTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->orderBy('starts_at')->firstOrFail();
-        $closes = $this->app->make(EventInstructors::class)->getAuthorizationEndsAt($meeting->ends_at);
+        $closes = $this->app->make(EventInstructors::class)->getAuthorizationEndsAt($event->ends_at);
         $this->travelTo(CarbonImmutable::instance($closes)->subMinute());
         $code = $this->code($event, $teacher);
         $this->assertSame('open', $this->statusOf($code), 'Made while the instructor still reaches the class.');

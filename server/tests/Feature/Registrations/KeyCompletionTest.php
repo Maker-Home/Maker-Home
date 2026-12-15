@@ -81,7 +81,7 @@ final class KeyCompletionTest extends AttendanceTestCase
     }
 
     /**
-     * A class whose course grants a certification, at the start of its one meeting, with a person
+     * A class whose course grants a certification, at its start, with a person
      * registered and checked in by an admin who takes attendance.
      *
      * @param  ?Person  $person  Who is registered; a new member when null.
@@ -95,11 +95,10 @@ final class KeyCompletionTest extends AttendanceTestCase
         $person ??= $this->member(null);
         $registration = $this->registered($event, $person);
         $second = $withSecond ? $this->registered($event) : null;
-        [$meeting] = $this->meetings($event);
-        $this->travelTo($meeting->starts_at);
+        $this->travelTo($event->starts_at);
         [$admin, $as] = $this->signedIn(self::TAKING);
         foreach (array_filter([$registration, $second]) as $each) {
-            $this->checkIn($event, $each, $meeting, $as)->assertStatus(201);
+            $this->checkIn($event, $each, $as)->assertStatus(201);
         }
 
         return [$event, $certification, $registration, $person, $as, $admin, $second];

@@ -7,7 +7,6 @@ namespace App\Services\Registrations;
 use App\Enums\Registrations\RegistrationLink;
 use App\Models\Certifications\Certification;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EarnedCertification;
 use App\Models\Registrations\EventPurchase;
@@ -26,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
  * A certification on its way (docs/design.md CERT-5, EVT-7, EVT-12): a certification a class's course
  * requires counts as held by a person who does not hold it where the person holds a registration, not
  * canceled and whether or not it is paid, in an earlier class that can still give it to them: a class of
- * the course that grants it, not canceled, whose last meeting ends no later than the later class's first
+ * the course that grants it, not canceled, which ends no later than the later class
  * starts, not passed over for attendance, and whose attendance is not submitted: once it is submitted the
  * certification itself answers. A place on a waitlist is no registration, and a child is judged by their
  * own. What a registration rests on, and which registrations are linked to it, is worked out when asked
@@ -146,16 +145,15 @@ final readonly class CertificationsOnTheWay
             $query->sharedLock();
         }
         $seats = $this->seatsOf(array_values($query->get()->all()));
-        $firsts = $this->firstStartsOf(array_values(array_unique(array_merge([], ...array_map(array_keys(...), array_values($lacking))))));
         foreach ($lacking as $personKey => $lacks) {
             // A person is judged by their own seats alone.
             $own = array_filter($seats, static fn (ClassSeat $seat): bool => $seat->registration->person_id === $personKey);
             foreach ($lacks as $eventKey => $event) {
-                $later = new ClassSeat(new Registration, $event, $firsts[$eventKey] ?? null, null, [], false);
+                $later = new ClassSeat(new Registration, $event, [], false);
                 $missing[$personKey][$eventKey] = array_values(array_filter($missing[$personKey][$eventKey], fn (Certification $certification): bool => $this->giversOf($certification, $later, $own) === []));
                 foreach ($missing[$personKey][$eventKey] as $certification) {
-                    $tooLate = array_values(array_filter($own, static fn (ClassSeat $seat): bool => $seat->meetsTooLate($certification, $event, $later->firstStart)));
-                    usort($tooLate, static fn (ClassSeat $one, ClassSeat $other): int => [$one->firstStart, $one->registration->id] <=> [$other->firstStart, $other->registration->id]);
+                    $tooLate = array_values(array_filter($own, static fn (ClassSeat $seat): bool => $seat->endsTooLate($certification, $event, $later->start)));
+                    usort($tooLate, static fn (ClassSeat $one, ClassSeat $other): int => [$one->start, $one->registration->id] <=> [$other->start, $other->registration->id]);
                     if ($tooLate !== []) {
                         $late[$personKey][$eventKey][$certification->id] = $tooLate[0];
                     }
@@ -280,7 +278,7 @@ final readonly class CertificationsOnTheWay
 
     /**
      * The registrations linked to each of some registrations (CERT-5, EVT-7): those of the same person, not
-     * canceled, that a cancel of it cancels with it, each class's first meeting first. Down, every one that
+     * canceled, that a cancel of it cancels with it, the earliest class first. Down, every one that
      * would no longer have what it needs without it, and whatever rests on those in turn. Up, each earlier
      * one it, or one of those, rests on whose class has not started that nothing else of the person's would
      * still rest on once they are gone, and in turn what that rests on by the same test, so a prerequisite
@@ -371,7 +369,7 @@ final readonly class CertificationsOnTheWay
 
     /**
      * Of some registrations, those whose prerequisite class was not passed (CERT-5): not canceled, in a class
-     * not canceled whose first meeting has not started, that need a certification an earlier registration of
+     * not canceled that has not started, that need a certification an earlier registration of
      * their person's would have given but for its class's attendance submitted without its person marked as
      * having earned it, and that their person neither holds nor has on its way otherwise. A seat in another
      * class of the granting course that gives it in time, registered for since, makes it no longer one. Where
@@ -389,7 +387,7 @@ final readonly class CertificationsOnTheWay
         foreach ($this->getStatusesByRegistration($registrations) as $personKey => $standing) {
             foreach ($registrations as $registration) {
                 $later = $registration->person_id === $personKey ? ($standing['seats'][$registration->id] ?? null) : null;
-                if ($later === null || ! $later->live() || $later->firstStart === null || $later->firstStart <= $now) {
+                if ($later === null || ! $later->live() || $later->start <= $now) {
                     continue;
                 }
                 $missed = [];
@@ -434,7 +432,7 @@ final readonly class CertificationsOnTheWay
             if (in_array($seat->event->course_id, $courses, true) && $seat->event->id !== $later->event->id
                 && $seat->registration->created_at->toDateTimeImmutable() > $submittedAt
                 && ! $seat->live()
-                && $seat->lastEnd !== null && $later->firstStart !== null && $seat->lastEnd <= $later->firstStart) {
+                && $seat->end <= $later->start) {
                 return true;
             }
         }
@@ -445,9 +443,9 @@ final readonly class CertificationsOnTheWay
     /**
      * Of some confirmed registrations taken without a certification their class's course requires, those
      * whose person neither holds it nor has it on its way, or no longer has it on its way because the
-     * class's first meeting has started: each with since when, the first of the moment what gave it
-     * stopped giving it and the class's first meeting starting, and never before it was confirmed. A class
-     * whose first meeting has started is judged by the certification as it stood then: one held then,
+     * class has started: each with since when, the first of the moment what gave it
+     * stopped giving it and the class starting, and never before it was confirmed. A class
+     * that has started is judged by the certification as it stood then: one held then,
      * current or due for renewal, or granted since, makes no item, whatever became of it afterwards. Read
      * in a fixed number of statements, however many registrations are asked about.
      *
@@ -464,9 +462,9 @@ final readonly class CertificationsOnTheWay
                 if ($seat === null || ! $seat->live() || $registration->confirmed_at === null) {
                     continue;
                 }
-                $started = $seat->firstStart !== null && $seat->firstStart <= $now;
-                $held = $started && $seat->firstStart !== null
-                    ? array_merge($this->holdings->countingAt($standing['records'], $seat->firstStart), $this->holdings->grantedSince($standing['records'], $seat->firstStart))
+                $started = $seat->start <= $now;
+                $held = $started
+                    ? array_merge($this->holdings->countingAt($standing['records'], $seat->start), $this->holdings->grantedSince($standing['records'], $seat->start))
                     : $standing['held'];
                 $since = null;
                 foreach ($this->missingOf($seat, $standing, $held) as $certification) {
@@ -474,8 +472,8 @@ final readonly class CertificationsOnTheWay
                     if ($given && ! $started) {
                         continue;
                     }
-                    $moments = array_values(array_filter(array_map(static fn (ClassSeat $earlier): ?\DateTimeImmutable => $earlier->lostAt($certification, $seat->event, $seat->firstStart), $standing['seats'])));
-                    $candidates = array_values(array_filter([$started ? $seat->firstStart : null, $given || $moments === [] ? null : max($moments)]));
+                    $moments = array_values(array_filter(array_map(static fn (ClassSeat $earlier): ?\DateTimeImmutable => $earlier->lostAt($certification, $seat->event, $seat->start), $standing['seats'])));
+                    $candidates = array_values(array_filter([$started ? $seat->start : null, $given || $moments === [] ? null : max($moments)]));
                     $confirmed = $registration->confirmed_at->toDateTimeImmutable();
                     $at = $candidates === [] ? $confirmed : max($confirmed, min($candidates));
                     $since = $since === null || $at < $since ? $at : $since;
@@ -505,11 +503,11 @@ final readonly class CertificationsOnTheWay
             return [];
         }
 
-        return array_values(array_filter($this->missingOf($later, $standing), fn (Certification $certification): bool => $seat->missed($certification, $later->event, $later->firstStart) && $this->giversOf($certification, $later, $standing['seats']) === []));
+        return array_values(array_filter($this->missingOf($later, $standing), fn (Certification $certification): bool => $seat->missed($certification, $later->event, $later->start) && $this->giversOf($certification, $later, $standing['seats']) === []));
     }
 
     /**
-     * The registrations linked to one, each class's first meeting first: down the chain first, then up.
+     * The registrations linked to one, the earliest class first: down the chain first, then up.
      *
      * @param  int  $registrationKey  The registration's row key.
      * @param  Standing  $standing  Its person's.
@@ -552,7 +550,7 @@ final readonly class CertificationsOnTheWay
                 $seat = $standing['seats'][$goneKey];
                 foreach ($this->missingOf($seat, $standing) as $certification) {
                     $earlier = $this->giversOf($certification, $seat, $standing['seats'])[0] ?? null;
-                    if ($earlier === null || isset($gone[$earlier->registration->id]) || ! $reaches($earlier) || $earlier->firstStart === null || $earlier->firstStart <= $now || $this->stillRestedOn($earlier, $gone, $standing)) {
+                    if ($earlier === null || isset($gone[$earlier->registration->id]) || ! $reaches($earlier) || $earlier->start <= $now || $this->stillRestedOn($earlier, $gone, $standing)) {
                         continue;
                     }
                     $gone[$earlier->registration->id] = true;
@@ -562,7 +560,7 @@ final readonly class CertificationsOnTheWay
             }
         } while ($added);
         $linked = array_map(static fn (int $key): LinkedSeat => new LinkedSeat($standing['seats'][$key], $links[$key]), array_keys($links));
-        usort($linked, static fn (LinkedSeat $one, LinkedSeat $other): int => [$one->seat->firstStart, $one->seat->registration->id] <=> [$other->seat->firstStart, $other->seat->registration->id]);
+        usort($linked, static fn (LinkedSeat $one, LinkedSeat $other): int => [$one->seat->start, $one->seat->registration->id] <=> [$other->seat->start, $other->seat->registration->id]);
 
         return $linked;
     }
@@ -621,32 +619,10 @@ final readonly class CertificationsOnTheWay
      */
     private function giversOf(Certification $certification, ClassSeat $later, array $seats): array
     {
-        $givers = array_values(array_filter($seats, static fn (ClassSeat $seat): bool => $seat->gives($certification, $later->event, $later->firstStart)));
-        usort($givers, static fn (ClassSeat $one, ClassSeat $other): int => [$one->lastEnd, $one->registration->id] <=> [$other->lastEnd, $other->registration->id]);
+        $givers = array_values(array_filter($seats, static fn (ClassSeat $seat): bool => $seat->gives($certification, $later->event, $later->start)));
+        usort($givers, static fn (ClassSeat $one, ClassSeat $other): int => [$one->end, $one->registration->id] <=> [$other->end, $other->registration->id]);
 
         return $givers;
-    }
-
-    /**
-     * When each of some classes first meets, the start of the seat a person asks for there, not yet made.
-     *
-     * @param  list<int>  $eventKeys  The classes' row keys.
-     * @return array<int, \DateTimeImmutable> By the class's row key; one with no meeting is left out.
-     */
-    private function firstStartsOf(array $eventKeys): array
-    {
-        $firsts = [];
-        if ($eventKeys === []) {
-            return $firsts;
-        }
-        foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->groupBy('event_id')->selectRaw('event_id, min(starts_at) as first_start')->toBase()->get()->all() as $row) {
-            $row = (array) $row;
-            if (is_string($row['first_start'])) {
-                $firsts[(int) $row['event_id']] = new \DateTimeImmutable($row['first_start']);
-            }
-        }
-
-        return $firsts;
     }
 
     /**
@@ -716,7 +692,7 @@ final readonly class CertificationsOnTheWay
     }
 
     /**
-     * The seats of some registrations, with their events, their meetings, what was earned there and
+     * The seats of some registrations, with their events, what was earned there and
      * whether their events were passed over for attendance.
      *
      * @param  list<Registration>  $registrations  The registrations.
@@ -729,14 +705,6 @@ final readonly class CertificationsOnTheWay
         }
         $eventKeys = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations)));
         $events = Event::query()->whereKey($eventKeys)->get()->keyBy('id')->all();
-        $first = [];
-        $last = [];
-        foreach (EventMeeting::query()->whereIn('event_id', $eventKeys)->get(['event_id', 'starts_at', 'ends_at'])->all() as $meeting) {
-            $start = $meeting->starts_at->toDateTimeImmutable();
-            $end = $meeting->ends_at->toDateTimeImmutable();
-            $first[$meeting->event_id] = isset($first[$meeting->event_id]) && $first[$meeting->event_id] < $start ? $first[$meeting->event_id] : $start;
-            $last[$meeting->event_id] = isset($last[$meeting->event_id]) && $last[$meeting->event_id] > $end ? $last[$meeting->event_id] : $end;
-        }
         $passedOver = AttendanceDueAnnouncements::passedOverOf($eventKeys);
         $earned = [];
         foreach (EarnedCertification::query()->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))->get(['event_registration_id', 'certification_id'])->all() as $row) {
@@ -746,7 +714,7 @@ final readonly class CertificationsOnTheWay
         foreach ($registrations as $registration) {
             $event = $events[$registration->event_id] ?? null;
             if ($event instanceof Event) {
-                $seats[$registration->id] = new ClassSeat($registration, $event, $first[$event->id] ?? null, $last[$event->id] ?? null, $earned[$registration->id] ?? [], isset($passedOver[$event->id]));
+                $seats[$registration->id] = new ClassSeat($registration, $event, $earned[$registration->id] ?? [], isset($passedOver[$event->id]));
             }
         }
 

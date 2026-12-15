@@ -9,7 +9,6 @@ use App\Http\Requests\InstructorPay\CorrectPersonEarningRequest;
 use App\Http\Requests\InstructorPay\ListAllPersonEarningsRequest;
 use App\Jobs\InstructorPay\WorkOutPersonEarnings;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
@@ -25,8 +24,8 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The base of the tests of what instructors earned (docs/design.md INS-4, INS-5): a treasurer, setting a
- * class's arrangement, checking people in as an admin who runs events, submitting attendance once the last
- * meeting has started, paying and refunding a seat, working the queued jobs of the part, and reading,
+ * class's arrangement, checking people in as an admin who runs events, submitting attendance once the class
+ * has started, paying and refunding a seat, working the queued jobs of the part, and reading,
  * approving and correcting lines through the API.
  */
 abstract class EarningsTestCase extends InstructorPayTestCase
@@ -78,17 +77,16 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     }
 
     /**
-     * Check a registration in at a meeting as an admin who runs events, at the meeting's start; the clock is put back.
+     * Check a registration in at a class as an admin who runs events, at the class's start; the clock is put back.
      *
      * @param  Event  $event  The class.
      * @param  Registration  $registration  The registration.
-     * @param  EventMeeting  $meeting  The meeting.
      * @return string The check-in's id.
      */
-    protected function checkedIn(Event $event, Registration $registration, EventMeeting $meeting): string
+    protected function checkedIn(Event $event, Registration $registration): string
     {
-        $this->travelTo($meeting->starts_at->addMinutes(5));
-        $made = $this->checkIn($event, $registration, $meeting, $this->eventsAdmin())->assertStatus(201);
+        $this->travelTo($event->starts_at->addMinutes(5));
+        $made = $this->checkIn($event, $registration, $this->eventsAdmin())->assertStatus(201);
         $this->travelBack();
 
         return (string) $made->json('id');
@@ -105,15 +103,14 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     }
 
     /**
-     * Submit a class's attendance as its instructor does, half an hour into its last meeting; the clock is put back.
+     * Submit a class's attendance as its instructor does, half an hour into it; the clock is put back.
      *
      * @param  Event  $event  The class.
      * @param  Person  $teacher  Its instructor.
      */
     protected function submitLast(Event $event, Person $teacher): void
     {
-        $meetings = $this->meetings($event);
-        $this->travelTo($meetings[count($meetings) - 1]->starts_at->addMinutes(30));
+        $this->travelTo($event->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $this->travelBack();

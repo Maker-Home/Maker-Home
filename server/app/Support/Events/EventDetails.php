@@ -32,13 +32,12 @@ final readonly class EventDetails
      * @param  EventRegistration  $registration  How a person comes.
      * @param  ?int  $seats  How many people may attend a general event; null for no limit, and for a class.
      * @param  list<PricingLevelInput>  $pricingLevels  A general event's pricing levels offered, in order, one or more (EVT-43); none for a class.
-     * @param  ?int  $lengthSeconds  How long a general event's meeting lasts where its end is not given; null for a class.
-     * @param  ?int  $cancelHoursBefore  The hours before its first meeting until which a cancel gives back everything; null for the settings'.
+     * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything; null for the settings'.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid; null for the settings'.
-     * @param  ?int  $registrationClosesHoursBefore  The hours before its first meeting at which registration closes; null for the settings'.
+     * @param  ?int  $registrationClosesHoursBefore  The hours before it starts at which registration closes; null for the settings'.
      * @param  int  $guestLimit  How many guests one registration may bring, as set, 0 to 8: taken only while the event qualifies.
      * @param  ?WaitlistMode  $waitlistMode  How its waiting list works, as it states it; null for the organization's default.
-     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a general event's first meeting a person changes the pricing level of their own registration; null for the setting where it allows a change, and for a class (EVT-44).
+     * @param  ?int  $pricingLevelChangeHoursBefore  Until how many hours before a general event starts a person changes the pricing level of their own registration; null for the setting where it allows a change, and for a class (EVT-44).
      * @param  bool  $keepsMaterialsFee  Whether a general event keeps the materials fee when a person cancels after the full-refund deadline; false for a class (EVT-7).
      * @param  bool  $pricingLevelChangeAllowed  Whether a general event lets a person change the pricing level of their own registration at all; true for a class, which follows its course (EVT-44).
      */
@@ -54,7 +53,6 @@ final readonly class EventDetails
         public EventRegistration $registration,
         public ?int $seats,
         public array $pricingLevels,
-        public ?int $lengthSeconds,
         public ?int $cancelHoursBefore = null,
         public ?int $cancellationFeePercent = null,
         public ?int $registrationClosesHoursBefore = null,
@@ -68,7 +66,7 @@ final readonly class EventDetails
     /**
      * The facts made consistent (decision 15 of the plan): the prices of each level and the seats as
      * {@see pricesOf()} and {@see seatsOf()} leave them, and a class states none of its course's facts, its
-     * pricing levels, length and seats among them.
+     * pricing levels and seats among them.
      *
      * @param  string  $currency  The organization's currency, for a price of zero.
      * @param  EventAudience  $audience  Who it is for: a general event's own, or a class's course's.
@@ -94,7 +92,6 @@ final readonly class EventDetails
             $this->registration,
             $class ? null : self::seatsOf($this->registration, $this->seats),
             $levels,
-            $class ? null : $this->lengthSeconds,
             $this->cancelHoursBefore,
             $this->cancellationFeePercent,
             $this->registrationClosesHoursBefore,
@@ -199,6 +196,6 @@ final readonly class EventDetails
         $levels = array_map(static fn (PricingLevelInput $level): PricingLevelInput => new PricingLevelInput(null, $level->name, $level->description, $level->memberPrice, $level->nonmemberPrice, $level->materialsFee, $level->limit,
             $keepTaxClasses ? $level->seatTaxClassKey : null, $keepTaxClasses ? $level->seatTaxClassAdvisedBy : null, $keepTaxClasses ? $level->materialsFeeTaxClassKey : null, $keepTaxClasses ? $level->materialsFeeTaxClassAdvisedBy : null), $this->pricingLevels);
 
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->lengthSeconds, $this->cancelHoursBefore, $this->cancellationFeePercent, $this->registrationClosesHoursBefore, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee, $this->pricingLevelChangeAllowed);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $levels, $this->cancelHoursBefore, $this->cancellationFeePercent, $this->registrationClosesHoursBefore, $this->guestLimit, $this->waitlistMode, $this->pricingLevelChangeHoursBefore, $this->keepsMaterialsFee, $this->pricingLevelChangeAllowed);
     }
 }

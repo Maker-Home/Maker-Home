@@ -144,7 +144,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('[hours]" value="2"', $shop);
         $this->assertStringContainsString('[minutes]" value="30"', $shop);
         $building = self::unlockOf($html, A::id('building'));
-        $this->assertStringContainsString('[minutes]" value="31"', $building, 'A door not set starts at the first meeting\'s window: 30 minutes, 2 hours and 1 minute.');
+        $this->assertStringContainsString('[minutes]" value="31"', $building, 'A door not set starts at the event\'s window: 30 minutes, 2 hours and 1 minute.');
     }
 
     public function test_save_sends_only_what_changed_in_order_each_with_the_tag_the_call_before_answered(): void

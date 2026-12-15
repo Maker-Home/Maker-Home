@@ -12,9 +12,8 @@ final readonly class SetEventPayArrangementRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  PayArrangementType  $type  How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount and per; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.
-     * @param  SetEventPayArrangementRequestAmount|Omitted  $amount  The amount, for flat, hourly and perAttendee alone: for the class or each meeting, for each hour, or for each person who showed up.
-     * @param  FlatPayPer|Omitted  $per  For flat alone: whether the amount is for the class as a whole or for each meeting of it.
+     * @param  PayArrangementType  $type  How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.
+     * @param  SetEventPayArrangementRequestAmount|Omitted  $amount  The amount, for flat, hourly and perAttendee alone: for the class, for each hour, or for each person who showed up.
      * @param  PaidHours|Omitted  $hours  For hourly alone: whether the hours counted are those scheduled or those really taught.
      * @param  int|Omitted  $percent  For feePercent alone: the whole percent of the class fees really collected, after refunds.
      * @param  bool|Omitted  $materialsFeeCounts  For feePercent alone: whether the materials fee is counted in the fees.
@@ -23,7 +22,6 @@ final readonly class SetEventPayArrangementRequest
     public function __construct(
         public PayArrangementType $type,
         public SetEventPayArrangementRequestAmount|Omitted $amount = Omitted::Field,
-        public FlatPayPer|Omitted $per = Omitted::Field,
         public PaidHours|Omitted $hours = Omitted::Field,
         public int|Omitted $percent = Omitted::Field,
         public bool|Omitted $materialsFeeCounts = Omitted::Field,
@@ -42,7 +40,6 @@ final readonly class SetEventPayArrangementRequest
         return new self(
             type: Decode::case(PayArrangementType::class, Decode::asString(Decode::field($data, 'type'))),
             amount: array_key_exists('amount', $data) ? (SetEventPayArrangementRequestAmount::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
-            per: array_key_exists('per', $data) ? (Decode::case(FlatPayPer::class, Decode::asString($data['per']))) : Omitted::Field,
             hours: array_key_exists('hours', $data) ? (Decode::case(PaidHours::class, Decode::asString($data['hours']))) : Omitted::Field,
             percent: array_key_exists('percent', $data) ? (Decode::asInt($data['percent'])) : Omitted::Field,
             materialsFeeCounts: array_key_exists('materialsFeeCounts', $data) ? (Decode::asBool($data['materialsFeeCounts'])) : Omitted::Field,
@@ -61,9 +58,6 @@ final readonly class SetEventPayArrangementRequest
         $fields['type'] = $this->type->value;
         if ($this->amount !== Omitted::Field) {
             $fields['amount'] = $this->amount->toArray();
-        }
-        if ($this->per !== Omitted::Field) {
-            $fields['per'] = $this->per->value;
         }
         if ($this->hours !== Omitted::Field) {
             $fields['hours'] = $this->hours->value;

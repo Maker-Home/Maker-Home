@@ -9,15 +9,14 @@ use App\Enums\Events\EventPlaceType;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationNotices;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
+use App\Support\Events\EventTimesInput;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 use Carbon\CarbonImmutable;
@@ -82,12 +81,11 @@ final class EventMovesAndCancelsTest extends RegistrationsTestCase
         // The clock stands still in a test: the move comes a minute after the seats were taken, as it would.
         $this->travelTo(CarbonImmutable::now()->addMinute());
         $newStart = CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable();
-        $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $book = $this->app->make(EventRepository::class);
         $area = $this->ground->area();
-        $moved = $book->schedule($event, new EventSchedule([new MeetingInput($meeting->public_id, $newStart, $newStart->modify('+2 hours'), [new MeetingAreaInput($area->id)])], new EventPlaceInput(EventPlaceType::Area), 'The room is being painted'));
+        $moved = $book->schedule($event, EventSchedule::whole(new EventTimesInput($newStart, $newStart->modify('+2 hours'), [new BookedAreaInput($area->id)]), new EventPlaceInput(EventPlaceType::Area), 'The room is being painted'));
         $this->assertInstanceOf(Event::class, $moved);
-        $hook = $this->hook(HookName::EventChanged, $event, ['meetings', 'place'], null);
+        $hook = $this->hook(HookName::EventChanged, $event, ['startsAt', 'endsAt'], null);
         $listener = $this->app->make(TellRegistrationsOfMovedEvent::class);
 
         $listener->handle($hook);

@@ -5,35 +5,29 @@ declare(strict_types=1);
 namespace App\Services\Areas;
 
 use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRange;
 use App\Models\Areas\Area;
-use App\Models\Events\EventMeeting;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRanges;
 use App\Services\Events\EventRepository;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaRetirement;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Courses\CourseChange;
+use App\Support\Events\BookedArea;
+use App\Support\Events\BookedAreaInput;
 use App\Support\Events\EventAccess;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
-use App\Support\Events\MeetingArea;
-use App\Support\Events\MeetingAreaInput;
-use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
 
 /**
  * The moves of retiring an area that are other parts' records (docs/design.md ACC-29, EVT-25, EVT-34,
  * EVT-39, CERT-1, AGE-4), each through the code that moves one by hand, so each is audited, announced and
  * told as that move is: every coming event held in the area retired is held in the area that takes it, its
- * meetings kept whole, each row of a meeting not yet ended that names the area retired naming the area that
- * takes it, parts kept, and a meeting ended keeping the area it was held in, as giving an event its meetings
- * and place moves it, one move for each event, a published one with the reason that
- * says why; every coming event and every course whose access opens it opens that area in its place, once,
+ * times kept, each of its rows that names the area retired naming the area that takes it, parts kept, as
+ * changing an event's areas moves it, one move for each event, a published one with the reason that says
+ * why; every coming event and every course whose access opens it opens that area in its place, once,
  * the retired area's door kept unlocked turned off, nothing else of the access changed;
  * every certification that belongs to it belongs to that area; and that area is given its stricter age
  * lines whole. {@see Areas::retire()} calls it inside its transaction, after the areas, tools and hardware
@@ -43,20 +37,16 @@ use App\Support\Refusal;
 final readonly class RetireUseMoves
 {
     /**
-     * @param  EventRanges  $ranges  Moves a coming event, as a move of its place by hand moves it.
-     * @param  EventRepository  $events  The meetings of an event moved, and the access of an event.
+     * @param  EventRepository  $events  Moves a coming event, as a change of its areas by hand moves it, and the access of an event.
      * @param  Courses  $courses  The access of a course.
      * @param  Certifications  $certifications  Moves a certification.
      * @param  PlaceAgeLines  $ageLines  Sets the lines of the area that takes it.
-     * @param  EventDays  $days  The moment now, which tells a meeting ended from one to come.
      */
     public function __construct(
-        private EventRanges $ranges,
         private EventRepository $events,
         private Courses $courses,
         private Certifications $certifications,
         private PlaceAgeLines $ageLines,
-        private EventDays $days,
     ) {}
 
     /**
@@ -84,31 +74,24 @@ final readonly class RetireUseMoves
      */
     private function move(Area $retired, Area $moveTo, AreaRetirement $contents, bool $allowDoubleBooking, ?ActedBy $by): ?Refusal
     {
-        $meetings = $this->events->meetingsOf($contents->comingEvents);
-        $meetingAreas = $this->events->meetingAreasOf($contents->comingEvents);
+        $booked = $this->events->areasOf($contents->comingEvents);
         $keys = [];
-        foreach ($meetingAreas as $named) {
+        foreach ($booked as $named) {
             foreach ($named as $area) {
                 $keys[$area->areaKey] = $area->areaKey;
             }
         }
         /** @var array<int, string> $ids */
         $ids = $keys === [] ? [] : Area::query()->whereKey(array_values($keys))->pluck('public_id', 'id')->all();
-        $now = $this->days->now();
         $place = new EventPlaceInput(EventPlaceType::Area);
         $reason = "Held in {$moveTo->name} now: {$retired->name} was retired.";
         foreach ($contents->comingEvents as $event) {
-            $kept = array_map(static function (EventMeeting $meeting) use ($meetingAreas, $ids, $retired, $moveTo, $now): MeetingInput {
-                $ended = $meeting->ends_at <= $now;
-                $areas = array_map(static fn (MeetingArea $area): MeetingAreaInput => new MeetingAreaInput(
-                    $area->areaKey === $retired->id && ! $ended ? $moveTo->public_id : $ids[$area->areaKey],
-                    $area->startsAt,
-                    $area->endsAt,
-                ), $meetingAreas[$meeting->id] ?? []);
-
-                return new MeetingInput($meeting->public_id, $meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable(), $areas);
-            }, $meetings[$event->id] ?? []);
-            $moved = $this->ranges->schedule($event, EventRange::ThisEvent, new EventSchedule($kept, $place, $reason), $allowDoubleBooking);
+            $areas = array_map(static fn (BookedArea $area): BookedAreaInput => new BookedAreaInput(
+                $area->areaKey === $retired->id ? $moveTo->public_id : $ids[$area->areaKey],
+                $area->startsAt,
+                $area->endsAt,
+            ), $booked[$event->id] ?? []);
+            $moved = $this->events->schedule($event, new EventSchedule(null, null, $areas, $place, $reason), $allowDoubleBooking);
             if ($moved instanceof Refusal) {
                 return $moved;
             }

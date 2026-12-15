@@ -11,7 +11,6 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\RegistrationState;
 use App\Jobs\NoShows\SettleNoShows;
 use App\Models\Events\Event;
-use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
@@ -33,9 +32,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The check-ins and the no-shows of a class, meeting by meeting (docs/design.md EVT-9, AGR-6): the one
- * writer of {@see EventCheckIn} and {@see EventNoShow} rows. A registration confirmed for the event is
- * checked in at a meeting once, from the organization's minutes before it starts, or earlier where the
+ * The check-ins and the no-shows of a class (docs/design.md EVT-9, AGR-6): the one writer of
+ * {@see EventCheckIn} and {@see EventNoShow} rows. A registration confirmed for the event is checked in once, from the organization's minutes before it starts, or earlier where the
  * caller confirms it ({@see EarlyStarts}); a person not current in everything the event asks to be signed,
  * the agreements its place requires and each its course asks ({@see RegistrationChecks::askedOf()}), is
  * marked as arrived, and is checked in the moment the last of them is current, or at a second check-in
@@ -43,8 +41,7 @@ use Illuminate\Database\Eloquent\Model;
  * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
  * alone, and a check-in starts with every guest the registration brings. A check-in records who made it, a
  * person or an integration key that called alone, written by the call that makes the row and by a second
- * check-in that checks in a person who waited; a check-in their signing completes keeps who made the row. A person not come is marked a no-show at a meeting, and a check-in at that meeting
- * clears the mark, so the two are never both there. Removing a registration's last check-in clears its
+ * check-in that checks in a person who waited; a check-in their signing completes keeps who made the row. A person not come is marked a no-show, and a check-in clears the mark, so the two are never both there. Removing a registration's last check-in clears its
  * mark of completion, which needs one for as long as it stands. Every change takes its rows in one order:
  * the event's row for share, then the registration's for update, then the check-in's, so two at once take
  * turns, a change and the submission of attendance, which takes the event's row for update, never pass
@@ -86,43 +83,37 @@ final readonly class CheckIns
     ) {}
 
     /**
-     * Check a registration in at a meeting.
+     * Check a registration in.
      *
-     * A registration that arrived at that meeting already and waits to sign is judged again: where the person
+     * A registration that arrived already and waits to sign is judged again: where the person
      * is now current in everything the event asks, because what it asks shrank or they signed, its row is
      * checked in now and announced, its arrival, lateness and guests as recorded, and answered as a first
      * check-in is, and records this call's actor as who checked them in.
      *
      * @param  Event  $event  The event the path names.
      * @param  Registration  $registration  The registration.
-     * @param  EventMeeting  $meeting  The meeting.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $asManager  Whether the caller manages events, and so changes marks after submission.
      * @param  ActedBy  $by  Who checks them in: a person, or an integration key that called alone.
      * @param  ?AccessCredentialType  $scanned  The type of code scanned to check them in; null for a tap on their name.
-     * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the meeting is taken.
+     * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the event starts is taken.
      * @return EventCheckIn|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `tooEarly`;
      *                              `registrationNotValid` saying which; `alreadyCheckedIn`, the check-in
      *                              found by {@see at()}, for one checked in already or still waiting to sign.
      */
-    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ActedBy $by, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
+    public function checkIn(Event $event, Registration $registration, bool $late, bool $asManager, ActedBy $by, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $by, $scanned, $allowEarly): EventCheckIn|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $registration, $late, $asManager, $by, $scanned, $allowEarly): EventCheckIn|Refusal {
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
-            $meeting = self::meetingNow($meeting);
-            if ($meeting instanceof Refusal) {
-                return $meeting;
-            }
-            $refusal = $this->refusal($event, $locked, $meeting, $asManager, $allowEarly);
+            $refusal = $this->refusal($event, $locked, $asManager, $allowEarly);
             if ($refusal !== null) {
-                return $refusal->code === RefusalCode::AlreadyCheckedIn ? ($this->released($event, $locked, $meeting, $by) ?? $refusal) : $refusal;
+                return $refusal->code === RefusalCode::AlreadyCheckedIn ? ($this->released($event, $locked, $by) ?? $refusal) : $refusal;
             }
             $now = $this->days->now();
             $person = Person::query()->whereKey($locked->person_id)->firstOrFail();
             $checkIn = new EventCheckIn([
                 'event_registration_id' => $locked->id,
-                'event_meeting_id' => $meeting->id,
                 'arrived_at' => $now,
                 'checked_in_at' => $this->checks->signedAll($event, $person) ? $now : null,
                 'late' => $late,
@@ -134,11 +125,11 @@ final readonly class CheckIns
                 ...$this->keyColumns->columns($by, 'event_check_ins', 'checked_in'),
             ]);
             $checkIn->save();
-            foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->get()->all() as $noShow) {
+            foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->get()->all() as $noShow) {
                 $noShow->delete();
             }
             if ($checkIn->checked_in_at !== null) {
-                $this->announce($checkIn, $locked, $event, $meeting);
+                $this->announce($checkIn, $locked, $event);
             }
             if ($event->attendance_submitted_at !== null) {
                 $this->jobs->dispatch(new SettleNoShows($event->public_id, $locked->public_id));
@@ -149,27 +140,26 @@ final readonly class CheckIns
     }
 
     /**
-     * Check in a registration's row at a meeting that waits to sign, where its person is now current in
+     * Check in a registration's row that waits to sign, where its person is now current in
      * everything the event asks, inside the check-in's transaction: the row is taken for update after the
      * event's row and the registration's, the order every change keeps, and is announced as a signature's
      * check-in is ({@see followSignature()}). The second caller is recorded as who checked them in.
      *
      * @param  Event  $event  The event, its row held.
      * @param  Registration  $registration  The registration, locked.
-     * @param  EventMeeting  $meeting  The meeting.
      * @param  ActedBy  $by  Who checks them in now.
      * @return ?EventCheckIn The row checked in; null where none waits or the person is still not current.
      */
-    private function released(Event $event, Registration $registration, EventMeeting $meeting, ActedBy $by): ?EventCheckIn
+    private function released(Event $event, Registration $registration, ActedBy $by): ?EventCheckIn
     {
-        $waiting = EventCheckIn::query()->where('event_registration_id', $registration->id)->where('event_meeting_id', $meeting->id)->whereNull('checked_in_at')->lockForUpdate()->first();
+        $waiting = EventCheckIn::query()->where('event_registration_id', $registration->id)->whereNull('checked_in_at')->lockForUpdate()->first();
         if ($waiting === null || ! $this->checks->signedAll($event, Person::query()->whereKey($registration->person_id)->firstOrFail())) {
             return null;
         }
         $waiting->checked_in_at = CarbonImmutable::instance($this->days->now());
         $waiting->fill($this->keyColumns->columns($by, 'event_check_ins', 'checked_in'));
         $waiting->save();
-        $this->announce($waiting, $registration, $event, $meeting);
+        $this->announce($waiting, $registration, $event);
         if ($event->attendance_submitted_at !== null) {
             $this->jobs->dispatch(new SettleNoShows($event->public_id, $registration->public_id));
         }
@@ -268,25 +258,23 @@ final readonly class CheckIns
     }
 
     /**
-     * Mark a registration a no-show at a meeting; a repeat leaves it as it stands.
+     * Mark a registration a no-show; a repeat leaves it as it stands.
      *
      * @param  Registration  $registration  The registration the path names.
-     * @param  EventMeeting  $meeting  The meeting the path names.
      * @param  bool  $asManager  Whether the caller manages events.
      * @return true|Refusal A refusal: `attendanceSubmitted`; `registrationNotValid`; `alreadyCheckedIn`.
      */
-    public function markNoShow(Registration $registration, EventMeeting $meeting, bool $asManager): true|Refusal
+    public function markNoShow(Registration $registration, bool $asManager): true|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $asManager): true|Refusal {
             $event = self::lockedEvent($registration->event_id);
             $locked = $this->locked($registration);
-            $meeting = self::meetingNow($meeting);
-            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, null);
+            $refusal = $this->refusal($event, $locked, $asManager, null);
             if ($refusal !== null) {
                 return $refusal;
             }
-            if (! EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->exists()) {
-                (new EventNoShow(['event_registration_id' => $locked->id, 'event_meeting_id' => $meeting->id]))->save();
+            if (! EventNoShow::query()->where('event_registration_id', $locked->id)->exists()) {
+                (new EventNoShow(['event_registration_id' => $locked->id]))->save();
             }
 
             return true;
@@ -294,26 +282,22 @@ final readonly class CheckIns
     }
 
     /**
-     * Clear a registration's no-show mark at a meeting; one not marked is left as it stands.
+     * Clear a registration's no-show mark; one not marked is left as it stands.
      *
      * @param  Registration  $registration  The registration the path names.
-     * @param  EventMeeting  $meeting  The meeting the path names.
      * @param  bool  $asManager  Whether the caller manages events.
-     * @return true|Refusal A refusal: `attendanceSubmitted`; `registrationNotValid` for a meeting of another event.
+     * @return true|Refusal A refusal: `attendanceSubmitted`.
      */
-    public function clearNoShow(Registration $registration, EventMeeting $meeting, bool $asManager): true|Refusal
+    public function clearNoShow(Registration $registration, bool $asManager): true|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($registration, $meeting, $asManager): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($registration, $asManager): true|Refusal {
             $event = self::lockedEvent($registration->event_id);
             $locked = $this->locked($registration);
             $submitted = self::submittedRefusal($event, $asManager);
             if ($submitted !== null) {
                 return $submitted;
             }
-            if ($meeting->event_id !== $event->id) {
-                return self::notValid('That meeting is not one of this class.');
-            }
-            foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->get()->all() as $noShow) {
+            foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->get()->all() as $noShow) {
                 $noShow->delete();
             }
 
@@ -347,7 +331,7 @@ final readonly class CheckIns
                 }
                 $checkIn->checked_in_at = CarbonImmutable::instance($this->days->now());
                 $checkIn->save();
-                $this->announce($checkIn, $registration, $event, EventMeeting::query()->whereKey($checkIn->event_meeting_id)->firstOrFail());
+                $this->announce($checkIn, $registration, $event);
                 $done++;
             }
 
@@ -361,17 +345,13 @@ final readonly class CheckIns
      * page tells of them.
      *
      * @param  Event  $event  The event.
-     * @param  ?EventMeeting  $meeting  Only those at this meeting; null for every meeting.
      * @param  PageRequest  $page  The page asked for.
      * @param  \Closure(list<Registration>): list<Registration>  $shown  Of the registrations checked in at the event, those the page may show.
      * @return Page<EventCheckIn>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(Event $event, ?EventMeeting $meeting, PageRequest $page, \Closure $shown): Page|Refusal
+    public function page(Event $event, PageRequest $page, \Closure $shown): Page|Refusal
     {
-        $query = EventCheckIn::query()->whereIn('event_meeting_id', EventMeeting::query()->where('event_id', $event->id)->select('id'))->orderByDesc('id');
-        if ($meeting !== null) {
-            $query->where('event_meeting_id', $meeting->id);
-        }
+        $query = EventCheckIn::query()->whereIn('event_registration_id', Registration::query()->where('event_id', $event->id)->select('id'))->orderByDesc('id');
         $checkedIn = array_values(Registration::query()->whereIn('id', (clone $query)->reorder()->select('event_registration_id'))->orderBy('id')->get()->all());
         $query->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $shown($checkedIn)));
 
@@ -380,22 +360,6 @@ final readonly class CheckIns
 
         /** @var Page<EventCheckIn>|Refusal */
         return $this->pager->page($paged, $page);
-    }
-
-    /**
-     * A meeting by its id, of one event where one is given.
-     *
-     * @param  string  $publicId  The meeting's id.
-     * @param  ?Event  $of  The event it must be of; null for any.
-     */
-    public function meeting(string $publicId, ?Event $of = null): ?EventMeeting
-    {
-        $query = EventMeeting::query()->where('public_id', $publicId);
-        if ($of !== null) {
-            $query->where('event_id', $of->id);
-        }
-
-        return $query->first();
     }
 
     /**
@@ -419,14 +383,13 @@ final readonly class CheckIns
     }
 
     /**
-     * The check-in of a registration at a meeting, waiting to sign or not.
+     * The check-in of a registration, waiting to sign or not.
      *
      * @param  Registration  $registration  The registration.
-     * @param  EventMeeting  $meeting  The meeting.
      */
-    public function at(Registration $registration, EventMeeting $meeting): ?EventCheckIn
+    public function at(Registration $registration): ?EventCheckIn
     {
-        return EventCheckIn::query()->where('event_registration_id', $registration->id)->where('event_meeting_id', $meeting->id)->first();
+        return EventCheckIn::query()->where('event_registration_id', $registration->id)->first();
     }
 
     /**
@@ -475,17 +438,16 @@ final readonly class CheckIns
     }
 
     /**
-     * The first refusal of a check-in, or of a no-show mark, of a registration at a meeting. A check-in is
-     * taken by how early it is ({@see EarlyStarts}); a no-show mark from the start of the meeting's day.
+     * The first refusal of a check-in, or of a no-show mark, of a registration. A check-in is taken by how
+     * early it is ({@see EarlyStarts}); a no-show mark from the start of the event's day.
      *
      * @param  Event  $event  The event.
      * @param  Registration  $registration  The registration, locked.
-     * @param  EventMeeting  $meeting  The meeting.
      * @param  bool  $asManager  Whether the caller manages events.
      * @param  ?bool  $allowEarly  For a check-in, which a canceled event refuses, whether an early one is
      *                             taken; null for a no-show mark.
      */
-    private function refusal(Event $event, Registration $registration, EventMeeting $meeting, bool $asManager, ?bool $allowEarly): ?Refusal
+    private function refusal(Event $event, Registration $registration, bool $asManager, ?bool $allowEarly): ?Refusal
     {
         $checkingIn = $allowEarly !== null;
         if ($checkingIn && $event->canceled_at !== null) {
@@ -497,22 +459,21 @@ final readonly class CheckIns
         }
         $refusal = match (true) {
             $registration->event_id !== $event->id => self::notValid('That registration is for another event.'),
-            $meeting->event_id !== $event->id => self::notValid('That meeting is not one of this class.'),
             $registration->state() !== RegistrationState::Confirmed => self::unconfirmed($registration),
-            $allowEarly !== null => $this->early->checkInRefusal($meeting, $allowEarly),
-            $this->days->dayOf($this->days->now()) < $this->days->dayOf($meeting->starts_at) => self::notValid('You can\'t check people in before the day of the class. This class is on '.$this->days->local($meeting->starts_at)->format('l, F j').'.'),
+            $allowEarly !== null => $this->early->checkInRefusal($event, $allowEarly),
+            $this->days->dayOf($this->days->now()) < $this->days->dayOf($event->starts_at) => self::notValid('You can\'t check people in before the day of the class. This class is on '.$this->days->local($event->starts_at)->format('l, F j').'.'),
             default => null,
         };
         if ($refusal !== null) {
             return $refusal;
         }
-        $found = $this->at($registration, $meeting);
+        $found = $this->at($registration);
 
         return $found === null ? null : self::already($found->checked_in_at === null ? null : $this->days->local($found->checked_in_at));
     }
 
     /**
-     * The refusal of a second check-in of a person at a meeting, by the time they were checked in, where the
+     * The refusal of a second check-in of a person, by the time they were checked in, where the
      * organization is, or as arrived and waiting to sign: the one sentence, which the practice class answers too
      * (docs/design.md EVT-48). The answer carries the check-in beside it.
      *
@@ -523,7 +484,7 @@ final readonly class CheckIns
         return new Refusal(
             RefusalCode::AlreadyCheckedIn,
             $checkedInAt === null ? 'This person has arrived already, and is checked in once they sign.' : 'This person is checked in already, at '.$checkedInAt->format('g:i a').'.',
-            'The registration is checked in at that meeting already.',
+            'The registration is checked in already.',
         );
     }
 
@@ -536,19 +497,6 @@ final readonly class CheckIns
     public static function lockedEvent(int $eventKey): Event
     {
         return Event::query()->whereKey($eventKey)->sharedLock()->firstOrFail();
-    }
-
-    /**
-     * A meeting as it stands now that the event's row is held, read again so that a mark that waited for
-     * a change of the event's meetings judges and writes the meeting as it was left: a meeting removed
-     * meanwhile is refused, and one moved is judged by its new day.
-     *
-     * @param  EventMeeting  $meeting  The meeting as it was read before.
-     * @return EventMeeting|Refusal A refusal with code `registrationNotValid` for a meeting gone.
-     */
-    private static function meetingNow(EventMeeting $meeting): EventMeeting|Refusal
-    {
-        return EventMeeting::query()->whereKey($meeting->id)->first() ?? self::notValid('That meeting is no longer one of this class.');
     }
 
     /**
@@ -587,15 +535,13 @@ final readonly class CheckIns
      * @param  EventCheckIn  $checkIn  The check-in.
      * @param  Registration  $registration  Its registration.
      * @param  Event  $event  Its event.
-     * @param  EventMeeting  $meeting  Its meeting.
      */
-    private function announce(EventCheckIn $checkIn, Registration $registration, Event $event, EventMeeting $meeting): void
+    private function announce(EventCheckIn $checkIn, Registration $registration, Event $event): void
     {
         $this->hooks->announce(HookName::RegistrationCheckedIn, [
             'eventRegistrationId' => $registration->public_id,
             'eventId' => $event->public_id,
             'personId' => (string) Person::query()->whereKey($registration->person_id)->value('public_id'),
-            'meetingId' => $meeting->public_id,
             'eventCheckInId' => $checkIn->public_id,
         ]);
     }

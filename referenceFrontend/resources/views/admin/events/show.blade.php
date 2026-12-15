@@ -17,7 +17,7 @@
 
     Under the head, in a part of its own that holds no field (#eventNotices): Canceled, with its reason and
     its moment; Moved after it was published; the line that leads to an instructor's request that waits;
-    "Its last meeting has ended."; and the notices that a new event's picture or tax classes were not saved.
+    "It has ended."; and the notices that a new event's picture or tax classes were not saved.
 
     The part #eventDetails holds the form (#eventForm, PATCH to admin.events.change, sent as a file for the
     picture, acting in place and redrawing ShowEvent::SAVED), with the token, $etag, the idempotency key the
@@ -54,7 +54,7 @@
     their presses, and each form a press opens, keeps the list's address the page was opened from, so a head
     it draws again still steps.
 
-    Beside the sections, the At a glance column (admin.events.glance): the status with the first meeting's
+    Beside the sections, the At a glance column (admin.events.glance): the status with its
     day and times, the Summary, and what it opens where it opens doors or tools.
 
     With $event null it is the page that makes an event (App\Http\Controllers\Admin\Events\ShowNewEvent):
@@ -64,7 +64,7 @@
     event, and neither More nor Discard. A line under the head says what the page makes. Its form
     (#eventForm, POST to admin.events.create, sent as a page and as a file for the picture) carries its
     idempotency key and the repeat's ($repeatKey), and the same sections from the same field views: Details
-    with the picture, Date and place (the first meeting with Repeat under it, and the place with a double
+    with the picture, Date and place (its start and end with Repeat under them, and the place with a double
     booking's words and Book anyway), Who can attend, Registration and prices with a general event's Store
     items ($itemRows, $itemsListed, $itemsWhyOff), Access from what it starts with ($newAccess), Links and
     posting, the links typed ($links, $linksWhyOff) and Post to, which Book an area does not draw, and People
@@ -119,12 +119,12 @@
             'place.type' => $hold ? \App\ApiClient\EventPlaceType::Area->value : '',
             'waitlistMode' => $organization->organization()?->waitlistMode->value ?? '',
         ];
-        // A duplicate of an event in areas is in areas, its first meeting naming the areas the first meeting it
-        // starts from names, each for the whole meeting (EVT-25), since a meeting's areas are sent with it.
+        // A duplicate of an event in areas is in areas, booking the areas the event it starts from books, each
+        // for the whole event (EVT-25), since an event's areas are sent with its times.
         $firstAreas = [];
         if ($from !== null && $from->place?->type === \App\ApiClient\EventPlaceType::Area) {
             $values['place.type'] = \App\ApiClient\EventPlaceType::Area->value;
-            foreach (($from->meetings[0] ?? null)?->areas ?? [] as $fromArea) {
+            foreach ($from->areas ?? [] as $fromArea) {
                 $firstAreas[] = ['areaId' => $fromArea->area->id, 'startsAt' => '', 'endsAt' => '', 'shownStartsAt' => '', 'shownEndsAt' => ''];
             }
         }
@@ -133,7 +133,7 @@
         $type = $fromClass !== null ? EventInput::CLASS_TYPE : '';
         $typedKept = true;
         $pictureOnly = EventPictureInput::isOfThePicture($refusal);
-        $typedStart = $faults->form === $form && is_string(old('meetings.0.startsAt')) ? \App\Support\Admin\Events\RepeatStart::typed(old('meetings.0.startsAt'), $organization->zone()) : null;
+        $typedStart = $faults->form === $form && is_string(old('startsAt')) ? \App\Support\Admin\Events\RepeatStart::typed(old('startsAt'), $organization->zone()) : null;
         $ownWhyOff = $saveWhyOff;
         $pictureWhen = null;
         $classCourses = [];
@@ -364,7 +364,7 @@
         @if ($new)
             <p class="text-secondary mh-record__line" data-testid="newEventLine">
                 @if ($from !== null)
-                    Starting from {{ $from->title }}: what you leave empty is taken from it, all but its meetings.
+                    Starting from {{ $from->title }}: what you leave empty is taken from it, all but its date and time.
                 @elseif ($hold)
                     A private use of an area. It books the area, and only admins see it.
                 @else
@@ -403,7 +403,7 @@
                 </x-alert>
             @endif
             @if ($event->over && $event->cancellation === null)
-                <x-alert tone="info" data-testid="over">Its last meeting has ended.</x-alert>
+                <x-alert tone="info" data-testid="over">It has ended.</x-alert>
             @endif
         </div>
         @endif

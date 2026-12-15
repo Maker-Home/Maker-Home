@@ -312,12 +312,12 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     {
         $this->scriptPage();
         $this->api->respond('POST', self::PERSON.'/certificationHoldings', 200, $this->holding());
-        $from = '?course='.A::id('orientation').'&class='.A::id('tourClass').'&meeting='.A::id('tourClassm0');
+        $from = '?course='.A::id('orientation').'&class='.A::id('tourClass');
 
         $this->get('/portal/onboarding/'.self::NEW_MEMBER.'/grant'.$from)->assertOk()
             ->assertSee('This grants Orientation.')->assertSee('name="certificationIds[]" value="'.A::id('orientationCert').'"', false);
         $this->call('POST', '/portal/onboarding/'.self::NEW_MEMBER.'/grant'.$from, ['certificationIds' => [A::id('orientationCert'), A::id('other')], 'note' => 'Onboarded after the tour.', 'idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('tourClass').'/meetings/'.A::id('tourClassm0'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('tourClass'));
 
         $calls = $this->api->callsTo('POST', self::PERSON.'/certificationHoldings');
         $this->assertCount(1, $calls, 'Only what the course grants is granted.');

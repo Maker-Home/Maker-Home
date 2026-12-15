@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Events;
 
+use App\ApiClient\CalendarArea;
 use App\ApiClient\CalendarAsk;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarInstructor;
-use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CalendarNamed;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventPriceFor;
@@ -19,6 +19,7 @@ use App\ApiClient\PricingLevel;
 use App\ApiClient\WaitlistMode;
 use App\Enums\CalendarTone;
 use App\Http\Controllers\Admin\Courses\CourseWords;
+use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Events\PricingLevelChoices;
 use App\Support\Portal\ClassRequestWords;
@@ -27,13 +28,12 @@ use App\Support\Portal\VersionBody;
 /**
  * What one event's page shows (docs/design.md EVT-2, EVT-12, EVT-28), put in words from what readEvent
  * answers, for public/events/panel.blade.php to draw. It works nothing out that the answer does not
- * hold but the length of a meeting, from its start and its end: the seats are the server's limit and
+ * hold but its length, from its start and its end: the seats are the server's limit and
  * seats left, the prices are the server's, and which price the caller pays is the server's `priceFor`. It
  * holds the words and decides nothing else.
  *
- * The first mark says how the event stands: "Drop-in" for one nobody registers for; for an event of
- * several meetings its type and the count ("Class · 4 Wednesdays", or "Class · 3 meetings" where they
- * fall on different weekdays); otherwise its first category, or its type where it names none. Its other
+ * The first mark says how the event stands: "Drop-in" for one nobody registers for; otherwise its first
+ * category, or its type where it names none. Its other
  * categories follow as plain marks, two at most, then who can come, as the course's page says it. A course
  * is the definition of a class, so the mark says Class and never Course.
  *
@@ -80,7 +80,6 @@ final readonly class EventPanel
      *                             event is open to everyone of every age.
      * @param  VersionBody  $text  The description, drawn as a document's text is.
      * @param  list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>  $details  The facts under the picture ({@see self::getDetails()}).
-     * @param  ?string  $meetingDays  For an event of several meetings, the line that names each one's day.
      * @param  ?string  $asks  What the event asks, in the server's words; null for nothing.
      * @param  ?string  $notice  A move or a canceling, as one sentence; that it is over; null for none.
      * @param  bool  $sides  Whether the sides are drawn: people register here, and it is neither canceled nor over.
@@ -101,7 +100,6 @@ final readonly class EventPanel
         public array $who,
         public VersionBody $text,
         public array $details,
-        public ?string $meetingDays,
         public ?string $asks,
         public ?string $notice,
         public bool $sides,
@@ -123,11 +121,8 @@ final readonly class EventPanel
      */
     public static function of(CalendarEvent $event, \DateTimeZone $zone): self
     {
-        $meetings = array_map(static fn (CalendarMeeting $meeting): array => [
-            $meeting->startsAt->setTimezone($zone),
-            $meeting->endsAt->setTimezone($zone),
-        ], $event->meetings);
-        [$mark, $tone, $marks] = self::marks($event, $meetings);
+        $times = [$event->startsAt->setTimezone($zone), $event->endsAt->setTimezone($zone)];
+        [$mark, $tone, $marks] = self::marks($event);
         $level = PricingLevelChoices::first($event);
         $several = PricingLevelChoices::several($event);
         $yours = $event->priceFor === EventPriceFor::Member ? $level?->memberPrice : $level?->nonmemberPrice;
@@ -140,8 +135,7 @@ final readonly class EventPanel
             marks: $marks,
             who: ClassRequestWords::whoCanCome($event->whoCanCome),
             text: VersionBody::description($event->description),
-            details: self::getDetails($event, $meetings),
-            meetingDays: self::meetingDays($meetings),
+            details: self::getDetails($event, $times),
             asks: ($event->asks ?? []) === [] ? null : implode(' ', array_map(static fn (CalendarAsk $ask): string => self::sentence($ask->words), $event->asks ?? [])),
             notice: self::notice($event),
             sides: $open && $registration === EventRegistration::Here,
@@ -181,7 +175,7 @@ final readonly class EventPanel
 
         return new self(
             mark: $this->mark, tone: $this->tone, marks: $this->marks, who: $this->who, text: $this->text, details: $this->details,
-            meetingDays: $this->meetingDays, asks: $this->asks,
+            asks: $this->asks,
             notice: $event->cancellation === null && $event->over === true ? null : $this->notice,
             sides: $sides, line: $sides ? null : $this->line,
             nonmemberPrice: $unknown ? null : ($seat === null ? $this->nonmemberPrice : $drawn), memberPrice: $this->memberPrice, memberFree: $this->memberFree,
@@ -230,11 +224,7 @@ final readonly class EventPanel
      */
     public static function forMembers(CalendarEvent $event, \DateTimeZone $zone): self
     {
-        $meetings = array_map(static fn (CalendarMeeting $meeting): array => [
-            $meeting->startsAt->setTimezone($zone),
-            $meeting->endsAt->setTimezone($zone),
-        ], $event->meetings);
-        $when = self::when($meetings);
+        $when = self::when([$event->startsAt->setTimezone($zone), $event->endsAt->setTimezone($zone)]);
 
         return new self(
             mark: self::FOR_MEMBERS,
@@ -242,8 +232,7 @@ final readonly class EventPanel
             marks: [],
             who: array_values(array_diff(ClassRequestWords::whoCanCome($event->whoCanCome), [self::FOR_MEMBERS])),
             text: VersionBody::description(null),
-            details: $when === null ? [] : [$when],
-            meetingDays: self::meetingDays($meetings),
+            details: [$when],
             asks: null,
             notice: null,
             sides: false,
@@ -306,10 +295,9 @@ final readonly class EventPanel
      * The first mark, its colour, and the categories that follow it.
      *
      * @param  CalendarEvent  $event  The answer.
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
      * @return array{0: string, 1: CalendarTone, 2: list<string>}
      */
-    private static function marks(CalendarEvent $event, array $meetings): array
+    private static function marks(CalendarEvent $event): array
     {
         $isClass = $event->type === EventType::ClassValue;
         $type = $isClass ? 'Class' : 'Event';
@@ -317,12 +305,6 @@ final readonly class EventPanel
         $categories = array_map(static fn (CalendarNamed $category): string => $category->name, $event->categories ?? []);
         if ($event->registration === EventRegistration::None) {
             return ['Drop-in', CalendarTone::Open, array_slice($categories, 0, self::MORE_MARKS)];
-        }
-        if (count($meetings) > 1) {
-            $weekdays = array_unique(array_map(static fn (array $meeting): string => $meeting[0]->format('l'), $meetings));
-            $count = count($weekdays) === 1 ? count($meetings).' '.reset($weekdays).'s' : count($meetings).' meetings';
-
-            return [$type.' · '.$count, $tone, array_slice($categories, 0, self::MORE_MARKS)];
         }
         if ($categories === []) {
             return [$type, $tone, []];
@@ -332,26 +314,22 @@ final readonly class EventPanel
     }
 
     /**
-     * The facts under the picture: when, where, how long a meeting lasts, the price and the member's price
+     * The facts under the picture: when, where, how long it lasts, the price and the member's price
      * of an event people register for, who can come, who teaches it, by name in the order answered, with each instructor as answered so the
      * page can draw the photo they gave, the seats and the materials fee, each where the answer holds it.
      *
      * @param  CalendarEvent  $event  The answer.
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
+     * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $times  Its start and its end, in the organization's zone.
      * @return list<array{label: string, value: string|list<string>, attention: bool, instructors?: list<CalendarInstructor>}>
      */
-    private static function getDetails(CalendarEvent $event, array $meetings): array
+    private static function getDetails(CalendarEvent $event, array $times): array
     {
-        $details = [];
-        $when = self::when($meetings);
-        if ($when !== null) {
-            $details[] = $when;
-        }
+        $details = [self::when($times)];
         $where = self::where($event);
         if ($where !== null) {
             $details[] = ['label' => 'Location', 'value' => $where, 'attention' => false];
         }
-        $length = self::length($meetings);
+        $length = self::length($times);
         if ($length !== null) {
             $details[] = ['label' => 'Length', 'value' => $length, 'attention' => false];
         }
@@ -401,50 +379,46 @@ final readonly class EventPanel
     }
 
     /**
-     * The fact that says when it is: the first meeting's day, from that day for a series, and its times.
+     * The fact that says when it is: its day and its times.
      *
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
-     * @return ?array{label: string, value: list<string>, attention: bool} Null for an event with no meeting.
+     * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $times  Its start and its end, in the organization's zone.
+     * @return array{label: string, value: list<string>, attention: bool}
      */
-    private static function when(array $meetings): ?array
+    private static function when(array $times): array
     {
-        if ($meetings === []) {
-            return null;
-        }
-        [$starts, $ends] = $meetings[0];
+        [$starts, $ends] = $times;
 
         return ['label' => 'When', 'value' => [
-            (count($meetings) > 1 ? 'From ' : '').$starts->format(self::DAY),
+            $starts->format(self::DAY),
             $starts->format(self::TIME).' to '.$ends->format(self::TIME),
         ], 'attention' => false];
     }
 
     /**
-     * How long a meeting lasts, from its start and its end, "each" where there are several; null where
-     * there is none, or where its meetings last differently.
+     * How long it lasts, from its start and its end; null where it has no length.
      *
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
+     * @param  array{0: \DateTimeImmutable, 1: \DateTimeImmutable}  $times  Its start and its end, in the organization's zone.
      */
-    private static function length(array $meetings): ?string
+    private static function length(array $times): ?string
     {
-        $lengths = array_unique(array_map(static fn (array $meeting): int => $meeting[1]->getTimestamp() - $meeting[0]->getTimestamp(), $meetings));
-        if (count($lengths) !== 1 || reset($lengths) <= 0) {
-            return null;
-        }
+        $seconds = $times[1]->getTimestamp() - $times[0]->getTimestamp();
 
-        return CourseWords::length(reset($lengths)).(count($meetings) > 1 ? ' each' : '');
+        return $seconds <= 0 ? null : CourseWords::length($seconds);
     }
 
     /**
-     * For an event of several meetings, the line that names each one's day.
+     * The line that says which areas it books and for which times (EVT-25), where it books more than one or
+     * one for a part of it; null otherwise, where the place says it all.
      *
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable}>  $meetings  Its meetings, in the organization's zone.
+     * @param  CalendarEvent  $event  The answer.
+     * @param  \DateTimeZone  $zone  The organization's time zone, in which every time is shown.
      */
-    private static function meetingDays(array $meetings): ?string
+    public static function areas(CalendarEvent $event, \DateTimeZone $zone): ?string
     {
-        return count($meetings) > 1
-            ? 'Meets on '.self::joined(array_map(static fn (array $meeting): string => $meeting[0]->format(self::DAY), $meetings)).'.'
-            : null;
+        $areas = $event->areas ?? [];
+        $parted = array_filter($areas, static fn (CalendarArea $area): bool => $area->startsAt !== null || $area->endsAt !== null);
+
+        return count($areas) > 1 || $parted !== [] ? EventWords::areas($areas, $zone) : null;
     }
 
     /**
@@ -487,17 +461,5 @@ final readonly class EventPanel
             $event->move !== null => $event->move->reason === null ? 'This event has moved.' : 'Moved: '.$event->move->reason,
             default => null,
         };
-    }
-
-    /**
-     * Words joined as a sentence joins them: "a, b and c".
-     *
-     * @param  list<string>  $words  The words, at least two.
-     */
-    private static function joined(array $words): string
-    {
-        $last = array_pop($words);
-
-        return implode(', ', $words).' and '.$last;
     }
 }
