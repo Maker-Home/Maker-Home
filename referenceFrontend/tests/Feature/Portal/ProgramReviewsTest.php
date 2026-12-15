@@ -46,7 +46,7 @@ final class ProgramReviewsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
-        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, [...R::summary(), 'answered' => 0, 'figures' => [], 'sessions' => []]);
+        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, ['etag' => '"r1e35f04dc46809b5543513522f7f3b5e"', ...R::summary(), 'answered' => 0, 'figures' => [], 'sessions' => []]);
 
         $this->get('/portal/classes/'.A::id('laserProgram'))->assertOk()->assertSee('data-testid="noProgramReviews"', false)->assertSeeText('No reviews yet.');
     }

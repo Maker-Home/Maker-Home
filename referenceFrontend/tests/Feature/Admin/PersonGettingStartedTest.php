@@ -167,7 +167,7 @@ final class PersonGettingStartedTest extends AdminTestCase
         return [
             'id' => A::id('orientationHeld'), 'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'person' => ['id' => self::OTHER, 'etag' => '"r3e612094ce338f1d7a59f3db8b6a7924"', 'name' => 'Sample Person'], 'certification' => R::summary(),
             'state' => 'current', 'validFrom' => self::on('-1 year'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'documents' => [], 'lastGrant' => ['id' => A::id('orientationGrant'), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceSession' => null, 'unmetRequirements' => null],
+            'documents' => [], 'area' => null, 'lastGrant' => ['id' => A::id('orientationGrant'), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
         ];
     }

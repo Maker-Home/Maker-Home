@@ -6,61 +6,53 @@ namespace App\Http\Controllers\Portal\Documents;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\Document;
 use App\ApiClient\Refusal;
+use App\ApiClient\Registration;
+use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationSort;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\PortalRefusals;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/documents`: the documents for the person (docs/design.md POR-15, CNT-7, EVT-11), in parts,
- * each drawn only where it has rows, from two calls whatever their rows:
+ * `GET /portal/documents`: the documents and links for the person (docs/design.md POR-15, CNT-2, CNT-7, EVT-11),
+ * one list under a heading for each area, as {@see DocumentsByArea} groups them, from three answers: the documents
+ * in the menu (`listDocuments`), the person's holdings (`listPersonCertificationHoldings`) and their registrations
+ * (`listPersonRegistrations`, the newest made first), each a page of the list's most.
  *
- * - **Documents for you:** the documents listed in the menu that the person may read (`listDocuments`), by
- *   title, a page of them at a time with a link to the next.
- * - **A card for each program** the person took, and then the links of the sessions they took, from
- *   one page of their registrations (`listPersonRegistrations`, the newest made first), as
- *   {@see DocumentsForYou} sorts them. Each card is a `<details>`, the first {@see self::OPEN} open, and
- *   every one while a search narrows them; where the answer has a next cursor, "Show older classes" draws
- *   the next page in place.
- *
- * Once the page holds more than {@see self::SEARCH_FROM} documents and links together, it offers a search by
- * title: a form that reloads the page with the term, in place where script runs, and narrows every part
- * to what has the term. With nothing it says so; a refusal is drawn in the API's words.
+ * Where the registrations go on, Show older reloads the page with one page more of them, in place, and the groups
+ * grow: the page reads its first page and follows the cursor as many pages on as {@see self::OLDER_FIELD} asks.
+ * Once the groups hold more than {@see self::SEARCH_FROM} items, it offers a search by title: a form that reloads
+ * the page with the term, in place where script runs, and narrows every group. With nothing it says so; a refusal
+ * is drawn in the API's words.
  */
 final readonly class ShowDocuments
 {
-    /** The page's title. */
-    public const string TITLE = 'Documents';
+    /** The page's title, and its entry's words in the menu. */
+    public const string TITLE = 'Documents and links';
 
-    /** The query's field that carries the cursor of the next page of the list. */
-    public const string CURSOR_FIELD = 'cursor';
-
-    /** The query's field that carries the cursor of the person's older registrations. */
-    public const string CLASSES_FIELD = 'classesCursor';
+    /** The query's field that carries how many pages of the registrations past the first are drawn. */
+    public const string OLDER_FIELD = 'older';
 
     /** The query's field that carries the search term. */
     public const string SEARCH_FIELD = 'search';
 
-    /** How many documents one page of the list shows. */
-    public const int PAGE_SIZE = 50;
+    /** How many rows one page of each list reads: the lists' most. */
+    public const int PAGE_SIZE = 200;
 
-    /** How many registrations one page reads: the list's most. */
-    public const int CLASSES_PAGE = 200;
+    /** The most pages of the registrations past the first that one draw reads. */
+    public const int OLDER_MOST = 10;
 
-    /** How many program cards are drawn open. */
-    public const int OPEN = 5;
-
-    /** How many documents and links the page holds before it offers its search. */
+    /** How many items the page holds before it offers its search. */
     public const int SEARCH_FROM = 10;
 
-    /** The part every press of the page redraws: the search and every part of the list. */
+    /** The part every press of the page redraws: the search and the groups. */
     public const string LIST = 'documentsList';
 
     /**
@@ -69,7 +61,8 @@ final readonly class ShowDocuments
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      * @param  PortalPerson  $person  Who is signed in.
-     * @param  DocumentsForYou  $forYou  The program cards and the sessions, from the registrations.
+     * @param  DocumentsByArea  $byArea  The groups, from the three answers.
+     * @param  UrlGenerator  $urls  The address of Show older.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -77,41 +70,76 @@ final readonly class ShowDocuments
         private RefusalsForPeople $refusals,
         private Factory $views,
         private PortalPerson $person,
-        private DocumentsForYou $forYou,
+        private DocumentsByArea $byArea,
+        private UrlGenerator $urls,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request, whose query may carry the cursors and the search term.
+     * @param  Request  $request  The request, whose query may carry the pages of older registrations and the search term.
      */
     public function __invoke(Request $request): Response
     {
         $this->access->token();
         $term = trim(FormInput::query($request, self::SEARCH_FIELD) ?? '');
-        $cursor = FormInput::query($request, self::CURSOR_FIELD);
-        $classesCursor = FormInput::query($request, self::CLASSES_FIELD);
-        $documents = $this->pool->listDocuments(inMenu: true, cursor: $cursor, limit: self::PAGE_SIZE, returnTotalSize: true)->answer();
+        $older = min(self::OLDER_MOST, max(0, (int) (FormInput::query($request, self::OLDER_FIELD) ?? '0')));
+        $documents = $this->pool->listDocuments(inMenu: true, limit: self::PAGE_SIZE);
         $token = $this->person->token();
-        $registrations = $token instanceof CurrentToken
-            ? $this->pool->listPersonRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)->answer()
-            : $token ?? PortalRefusals::unreadable();
-        $general = $documents instanceof Refusal ? [] : $documents->items;
-        $taken = $registrations instanceof Refusal ? [] : $registrations->items;
-        $parts = $this->forYou->of($taken, $term);
+        if ($token instanceof CurrentToken) {
+            // The three are sent together.
+            $holdings = $this->pool->listPersonCertificationHoldings($token->person->id, limit: self::PAGE_SIZE);
+            $first = $this->pool->listPersonRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, limit: self::PAGE_SIZE);
+            $holdings = $holdings->answer();
+            $first = $first->answer();
+        } else {
+            $holdings = $first = $token ?? PortalRefusals::unreadable();
+        }
+        $documents = $documents->answer();
+        [$registrations, $next, $registrationsRefused] = $this->registrations($first, $token instanceof CurrentToken ? $token->person->id : '', $older);
+        $menu = $documents instanceof Refusal ? [] : $documents->items;
+        $held = $holdings instanceof Refusal ? [] : $holdings->items;
 
         return new Response($this->views->make('portal.documents.index', [
-            'documents' => array_values(array_filter($general, static fn (Document $document): bool => DocumentsForYou::has($document->title, $term))),
-            'nextCursor' => $documents instanceof Refusal ? null : $documents->nextCursor,
-            'refused' => $documents instanceof Refusal ? $this->refusals->forPerson($documents, 'listDocuments') : null,
-            'programs' => $parts['programs'],
-            'sessions' => $parts['sessions'],
-            'cursor' => $cursor,
-            'classesCursor' => $classesCursor,
-            'olderCursor' => $registrations instanceof Refusal ? null : $registrations->nextCursor,
-            'classesRefused' => $registrations instanceof Refusal ? $this->refusals->forPerson($registrations, 'listPersonRegistrations') : null,
+            'groups' => $this->byArea->groups($menu, $held, $registrations, $term),
+            'toSign' => $this->byArea->toSign($registrations),
+            'refusals' => array_values(array_filter([
+                $documents instanceof Refusal ? $this->refusals->forPerson($documents, 'listDocuments') : null,
+                $holdings instanceof Refusal ? $this->refusals->forPerson($holdings, 'listPersonCertificationHoldings') : null,
+                $registrationsRefused instanceof Refusal ? $this->refusals->forPerson($registrationsRefused, 'listPersonRegistrations') : null,
+            ])),
+            'olderHref' => $next ? $this->urls->route('portal.documents', array_filter([self::SEARCH_FIELD => $term, self::OLDER_FIELD => (string) ($older + 1)]), false) : null,
             'term' => $term,
-            'searchable' => count($general) + $this->forYou->count($taken) > self::SEARCH_FROM,
+            'searchable' => $this->byArea->count($menu, $held, $registrations) > self::SEARCH_FROM,
         ])->render());
+    }
+
+    /**
+     * The person's registrations from the first page on, following the cursor as many pages on as asked, one call
+     * after another; whether they go on past the last page read; and the refusal of the first page, where it was
+     * refused. A later page refused ends the reading there.
+     *
+     * @param  RegistrationList|Refusal  $first  The first page, as answered.
+     * @param  string  $personId  The person's id.
+     * @param  int  $older  How many pages past the first to read.
+     * @return array{0: list<Registration>, 1: bool, 2: ?Refusal}
+     */
+    private function registrations(RegistrationList|Refusal $first, string $personId, int $older): array
+    {
+        if ($first instanceof Refusal) {
+            return [[], false, $first];
+        }
+        $items = $first->items;
+        $cursor = $first->nextCursor;
+        for ($read = 0; $read < $older && $cursor !== null; $read++) {
+            $page = $this->pool->listPersonRegistrations($personId, sort: RegistrationSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE_SIZE)->answer();
+            if ($page instanceof Refusal) {
+                return [$items, false, null];
+            }
+            $items = [...$items, ...$page->items];
+            $cursor = $page->nextCursor;
+        }
+
+        return [$items, $cursor !== null, null];
     }
 }

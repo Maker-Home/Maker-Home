@@ -140,6 +140,8 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $mayMessageUntil = null,
         /** @var int How many messages there are about it, between its person's side and its session's instructors (EVT-46); 0 for none. */
         #[AlwaysPresent] #[Derived] public int $messageCount = 0,
+        /** @var ?list<Reference> The areas its session is held in, each by its id and name, in the session's order (POR-15): given by the list of a person's registrations, as the portal reads it, wherever `documents` is given, and empty for a session held at no area or elsewhere; null in every other answer. */
+        #[References('area')] public ?array $areas = null,
         /** @var ?RegistrationSessionReview The review its person was asked for once its session's attendance was handed in, where its program asks for reviews (EVT-47): its id, where it stands, when it closes and whether its words may be quoted. Null where none was asked. Given to its person, the link that asks for it and an admin who views every review, and to nobody else, so its session's instructor is not told who answered. */
         #[ShownWith(Permission::EventsSessionReviewView, Permission::EventsSessionReviewMineView)] #[Derived] public ?RegistrationSessionReview $sessionReview = null,
         /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */

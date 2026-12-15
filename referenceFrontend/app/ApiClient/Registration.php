@@ -60,6 +60,7 @@ final readonly class Registration
      * @param  bool  $mayMessage  Whether its person's side may write to its session's instructors now (EVT-46): it is confirmed, its session names an instructor, and the session's time for messages, a set number of days after it ends, has not passed. False for a session that names no instructor.
      * @param  \DateTimeImmutable|null  $mayMessageUntil  When its session's time for messages ends, after which nobody writes about it; null for a session that names no instructor.
      * @param  int  $messageCount  How many messages there are about it, between its person's side and its session's instructors (EVT-46); 0 for none.
+     * @param  list<Reference>|null  $areas  The areas its session is held in, each by its id and name, in the session's order (POR-15): given by the list of a person's registrations, as the portal reads it, wherever `documents` is given, and empty for a session held at no area or elsewhere; null in every other answer.
      * @param  RegistrationSessionReview|null  $sessionReview  The review its person was asked for once its session's attendance was handed in, where its program asks for reviews (EVT-47): its id, where it stands, when it closes and whether its words may be quoted. Null where none was asked. Given to its person, the link that asks for it and an admin who views every review, and to nobody else, so its session's instructor is not told who answered.
      * @param  RegistrationIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<RegistrationInclude|string>|null  $includable  Every include this caller may be given for this registration, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
@@ -112,6 +113,7 @@ final readonly class Registration
         public bool $mayMessage,
         public ?\DateTimeImmutable $mayMessageUntil,
         public int $messageCount,
+        public ?array $areas,
         public ?RegistrationSessionReview $sessionReview,
         public ?RegistrationIncluded $included,
         public ?array $includable,
@@ -174,6 +176,7 @@ final readonly class Registration
             mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
             mayMessageUntil: (Decode::field($data, 'mayMessageUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'mayMessageUntil')),
             messageCount: Decode::asInt(Decode::field($data, 'messageCount')),
+            areas: ($data['areas'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['areas'] ?? null)),
             sessionReview: ($data['sessionReview'] ?? null) === null ? null : RegistrationSessionReview::fromArray(Decode::asObject($data['sessionReview'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : RegistrationIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationInclude|string => Decode::caseOrValue(RegistrationInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
@@ -235,6 +238,7 @@ final readonly class Registration
         $fields['mayMessage'] = $this->mayMessage;
         $fields['mayMessageUntil'] = $this->mayMessageUntil === null ? null : Decode::moment($this->mayMessageUntil);
         $fields['messageCount'] = $this->messageCount;
+        $fields['areas'] = $this->areas === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->areas);
         $fields['sessionReview'] = $this->sessionReview === null ? null : $this->sessionReview->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (RegistrationInclude|string $item): string => ($item instanceof RegistrationInclude ? $item->value : $item), $this->includable);

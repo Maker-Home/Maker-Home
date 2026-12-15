@@ -78,7 +78,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::BODY, 'bodyFormat' => 'markdown',
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], 'programs' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], 'programs' => [], 'certifications' => [], ...$fields];
     }
 
     /**
@@ -220,7 +220,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_person_who_manages_agreements_and_not_documents_has_signing_open_and_the_rest_disabled_and_a_save_sends_signing_alone(): void
     {
         $this->signInHolding(self::AGREEMENTS);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]));
         $this->api->respond('PUT', '/api/v1/documents/'.A::id('page').'/signing', 200, self::agreement(['etag' => self::SIGNED]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
@@ -284,7 +284,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_person_who_may_change_nothing_is_drawn_the_same_page_with_every_field_and_save_disabled(): void
     {
         $this->signInHolding(['messages.document.view']);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 
@@ -394,7 +394,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::BOTH);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]));
 
         $this->get(self::page())->assertOk()->assertSee('Sample steward');
         $chosen = count($this->api->callsTo('GET', '/api/v1/roles'));
@@ -507,7 +507,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     public function test_a_text_not_open_to_the_person_or_deleted_is_drawn_as_members_read_it(): void
     {
         $this->signInHolding(self::AGREEMENTS);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['retiredAt' => A::MOMENT]));
 
         $reader = InPlace::part((string) $this->get(self::page())->assertOk()->getContent(), ShowDocument::FORM_PART);

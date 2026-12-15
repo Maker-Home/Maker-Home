@@ -33,6 +33,7 @@ final readonly class CertificationHolding
      * @param  list<string>|null  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.
      * @param  list<CarriedPermission>|null  $carriedPermissions  The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.
      * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
+     * @param  Reference|null  $area  The area its certification belongs to, by its id and name; null for one that belongs to none, which makes it the organization's as a whole (CERT-1).
      */
     public function __construct(
         public string $id,
@@ -54,6 +55,7 @@ final readonly class CertificationHolding
         public ?array $carries,
         public ?array $carriedPermissions,
         public array $documents,
+        public ?Reference $area,
     ) {}
 
     /**
@@ -85,6 +87,7 @@ final readonly class CertificationHolding
             carries: ($data['carries'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['carries'] ?? null)),
             carriedPermissions: ($data['carriedPermissions'] ?? null) === null ? null : array_map(static fn (mixed $item): CarriedPermission => CarriedPermission::fromArray(Decode::asObject($item)), Decode::asList($data['carriedPermissions'] ?? null)),
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
+            area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
         );
     }
 
@@ -115,6 +118,7 @@ final readonly class CertificationHolding
         $fields['carries'] = $this->carries;
         $fields['carriedPermissions'] = $this->carriedPermissions === null ? null : array_map(static fn (CarriedPermission $item): array => $item->toArray(), $this->carriedPermissions);
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
+        $fields['area'] = $this->area === null ? null : $this->area->toArray();
 
         return $fields;
     }

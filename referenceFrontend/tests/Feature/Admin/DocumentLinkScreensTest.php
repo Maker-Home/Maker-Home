@@ -51,7 +51,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('laserVideo'), 'etag' => self::TAG, 'title' => 'Laser basics video', 'body' => '', 'bodyFormat' => 'link', 'pdf' => null,
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => self::URL, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'linkUrl' => self::URL, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /** The link's page. */
@@ -139,7 +139,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_change_the_link_is_shown_edit_disabled(): void
     {
         $this->signInHolding(['messages.document.view']);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]));
 
         $page = $this->get(self::page());
 

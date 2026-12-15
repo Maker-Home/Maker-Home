@@ -46,6 +46,7 @@ final readonly class CertificationHolding implements ShownForRecord
      * @param  \DateTimeInterface  $updatedAt  When it last changed: its last grant, or its revocation.
      * @param  list<CarriedPermission>  $carriedPermissions  The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.
      * @param  list<DocumentSummary>  $documents  The documents its certification carries that the caller may read, in the certification's order, the holder's to keep while the holding is current, due for renewal, or expired and still renewable; none once it has lapsed or been revoked (CNT-7, CERT-6).
+     * @param  ?Reference  $area  The area its certification belongs to, by its id and name; null for one that belongs to none, which makes it the organization's as a whole (CERT-1).
      * @param  Person  $holder  The holder, whose roles a caller must see to be given the permissions it carries, its last use and the roles that need it; not a field of the answer.
      */
     public function __construct(
@@ -67,6 +68,7 @@ final readonly class CertificationHolding implements ShownForRecord
         #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] public array $carries,
         #[Derived] #[ShownWith(Permission::SystemRoleView, Permission::SystemRoleMineView)] public array $carriedPermissions,
         #[Derived] public array $documents,
+        #[References('area')] public ?Reference $area,
         private Person $holder,
     ) {}
 

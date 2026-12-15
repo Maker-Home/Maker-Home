@@ -9,10 +9,12 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Programs\ProgramStudents;
+use App\Contracts\Sessions\AreaRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Sessions\RegistrationState;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Http\Resources\Calendar\SessionToSign;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -99,6 +101,7 @@ final readonly class RegistrationResources
      * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its session's instructors now, and how many messages each has.
      * @param  PictureUrls  $addresses  The address of each roster photo.
      * @param  RegistrationSessionReviews  $reviews  The session review each registration was asked for.
+     * @param  AreaRepository  $areas  The names of the areas each session is held in.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -131,6 +134,7 @@ final readonly class RegistrationResources
         private RegistrationMessages $messages,
         private PictureUrls $addresses,
         private RegistrationSessionReviews $reviews,
+        private AreaRepository $areas,
     ) {}
 
     /**
@@ -263,6 +267,8 @@ final readonly class RegistrationResources
         $documents = $presentedTo === null || $programKeys === [] ? [] : $this->documents->ofPrograms($programKeys, $presentedTo);
         // Each class's program, named where its documents are given, from what was read of it already (CNT-7).
         $programs = $presentedTo === null ? [] : self::programsOf($sets);
+        // The areas each class is held in, given where its documents are, read for the page at once (POR-15).
+        $areas = $presentedTo === null ? [] : $this->areasHeld(array_values($sessions->all()));
         // The links each session lists of its own, by the one rule of who is given them (EVT-11), read for the page at once.
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($sessions->all()));
         $links = $this->links->of($linked);
@@ -285,7 +291,7 @@ final readonly class RegistrationResources
         $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $reviews = $this->reviews->of(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($sessions, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $programLinks, $programs, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationResource {
+        return array_map(static function (Registration $registration) use ($sessions, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $programLinks, $programs, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews, $areas): RegistrationResource {
             $session = $sessions->get($registration->session_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $session instanceof Session || $person === null) {
@@ -344,8 +350,42 @@ final readonly class RegistrationResources
                 mayMessageUntil: $windows[$registration->id]->until,
                 messageCount: $messageCounts[$registration->id]['count'] ?? 0,
                 sessionReview: $reviews[$registration->id] ?? null,
+                areas: $presentedTo === null ? null : $areas[$session->id] ?? [],
             );
         }, $registrations);
+    }
+
+    /**
+     * The areas each of some sessions held at an area is held in, each once, by its id and name, in the order the
+     * session names them, in two statements however many sessions there are.
+     *
+     * @param  list<Session>  $sessions  The sessions.
+     * @return array<int, list<Reference>> By the sessions' row keys; a session held at no area, or elsewhere, is left out.
+     */
+    private function areasHeld(array $sessions): array
+    {
+        $booked = $this->sessions->areasOf(array_values(array_filter($sessions, static fn (Session $session): bool => $session->place_type === SessionPlaceType::Area)));
+        $keys = [];
+        foreach ($booked as $rows) {
+            foreach ($rows as $row) {
+                $keys[$row->areaKey] = $row->areaKey;
+            }
+        }
+        $details = $this->areas->getByKeys(array_values($keys));
+        $held = [];
+        foreach ($booked as $sessionKey => $rows) {
+            $named = [];
+            foreach ($rows as $row) {
+                $area = $details[$row->areaKey] ?? null;
+                $id = $area === null ? null : PublicId::fromText($area->id);
+                if ($area !== null && $id instanceof PublicId && ! isset($named[$area->key])) {
+                    $named[$area->key] = Reference::byId($id, $area->name);
+                }
+            }
+            $held[$sessionKey] = array_values($named);
+        }
+
+        return $held;
     }
 
     /**

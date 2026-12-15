@@ -28,6 +28,9 @@
     (App\ApiClient\ProgramLink, EVT-11), given to whoever is given the class's links: each drawn after the
     program's documents and before the class's own links, the same way, each named `{$testid}ProgramLink`.
     Null or empty where the server gave none.
+
+    The Documents and links page (portal.documents.index) draws each area's items through it, its documents with
+    $links holding the program's and the sessions' links of that area together, by title.
 --}}
 @use('App\Support\Portal\VersionPdf')
 @php

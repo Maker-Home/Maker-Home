@@ -40,6 +40,7 @@ final readonly class DocumentResources
      * @param  AttachedDocuments  $attached  The programs and certifications it goes with, and whose stewards write each.
      * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
      * @param  PeopleSets  $sets  The names of the records the audiences name.
+     * @param  ReadableDocuments  $readable  Whether the caller is in each document's audience.
      */
     public function __construct(
         private DocumentRepository $repository,
@@ -49,6 +50,7 @@ final readonly class DocumentResources
         private AttachedDocuments $attached,
         private DocumentVersionPdfs $pdfs,
         private PeopleSets $sets,
+        private ReadableDocuments $readable,
     ) {}
 
     /**
@@ -70,8 +72,9 @@ final readonly class DocumentResources
         $audience = $this->versions->audienceOf($document, $current);
         $inUse = $this->repository->readsEvery($caller) ? $this->repository->audienceInUse($audience) : null;
         $carriers = $this->attached->carriersOf($document);
+        $inAudience = $this->readable->inAudience($caller, [$document], [$document->id => $current])[$document->id];
 
-        return $this->getResource($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, [
+        return $this->getResource($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document, $inAudience), $current->body, $files, [
             array_values(array_filter(array_map(Reference::ofAny(...), $carriers['programs']))),
             array_map(Reference::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
@@ -108,13 +111,16 @@ final readonly class DocumentResources
         }
         // The records the audiences name are named for the whole page at once.
         $names = $this->sets->recordNames(array_values(array_filter($audiences)));
+        // Whether the caller is in each audience is read for the whole page at once.
+        $inAudience = $this->readable->inAudience($caller, $documents, $current);
 
-        return array_map(function (Document $document) use ($caller, $current, $audiences, $names, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentResource {
+        return array_map(function (Document $document) use ($caller, $current, $audiences, $names, $inAudience, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentResource {
             $audience = $audiences[$document->id];
             $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->repository->audienceInUse($audience)) : null;
-            $acts = $document->retired_at !== null ? new DocumentYours(false, false, false, false) : ($oneByOne && ! $document->mustBeSigned()
+            $acts = $document->retired_at !== null ? new DocumentYours(false, false, false, false, false) : ($oneByOne && ! $document->mustBeSigned()
                 ? $this->yours($caller, $document)
                 : ($yours[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->yours($caller, $document)));
+            $acts = new DocumentYours($acts->mayChange, $acts->mayPublish, $acts->mayRetire, $acts->mayDeleteVersions, $inAudience[$document->id]);
 
             return $this->getResource($document, $current[$document->id], $audience, $names, $audienceInUse, $acts, null, null);
         }, $documents);
@@ -126,14 +132,16 @@ final readonly class DocumentResources
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
+     * @param  bool  $inAudience  Whether the caller is in its audience; a row's is set after, from the page's one reading.
      */
-    private function yours(Caller $caller, Document $document): DocumentYours
+    private function yours(Caller $caller, Document $document, bool $inAudience = false): DocumentYours
     {
         return new DocumentYours(
             $this->repository->mayChange($caller, $document, ...DocumentRepository::CHANGE),
             $this->repository->mayChange($caller, $document, ...DocumentRepository::PUBLISH),
             $this->repository->mayChange($caller, $document, ...DocumentRepository::RETIRE),
             $this->repository->mayChange($caller, $document, ...DocumentRepository::DELETE_VERSION),
+            $inAudience,
         );
     }
 

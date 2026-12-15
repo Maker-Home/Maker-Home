@@ -265,7 +265,7 @@ final readonly class CertificationResources
         if ($holdings === []) {
             return [];
         }
-        (new CertificationHolding)->newCollection($holdings)->load(['person', 'certification']);
+        (new CertificationHolding)->newCollection($holdings)->load(['person', 'certification.area']);
         $last = $this->holdings->lastGrants($holdings);
         $people = $this->people([
             ...array_map(static fn (CertificationHolding $holding): ?int => $holding->revoked_by_person_id, $holdings),
@@ -319,6 +319,7 @@ final readonly class CertificationResources
                 $carries[$holding->certification_id] ?? [],
                 array_map(CarriedPermission::of(...), $carries[$holding->certification_id] ?? []),
                 $status->state->renewable() ? $documents[$holding->certification_id] ?? [] : [],
+                Reference::ofAny($holding->certification->area_id === null ? null : $holding->certification->area),
                 $holding->person,
             );
         }

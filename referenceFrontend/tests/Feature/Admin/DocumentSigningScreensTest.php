@@ -54,7 +54,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('releasexxxxxxxxxxxxxxx'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n- not a list\n", 'bodyFormat' => 'plain', 'pdf' => null,
             'audience' => null, 'inMenu' => false, 'signing' => ['requiredFor' => ['membership'], 'holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => true], 'version' => 3, 'changedAt' => A::MOMENT,
-            'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**
@@ -68,7 +68,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     private static function heading(string $word, string $title, ?array $signing): array
     {
         return ['id' => A::id($word), 'etag' => '"rdf045e42079d4d5d7987a94c99e66107"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => false, 'signing' => $signing, 'version' => 1, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true]];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true]];
     }
 
     /**
@@ -240,7 +240,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     public function test_a_person_who_may_not_manage_agreements_is_shown_the_signing_group_disabled_and_publish_version_disabled(): void
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('releasexxxxxxxxxxxxxxx'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false, 'inAudience' => true]]));
 
         $html = (string) $this->get(self::page())->assertOk()->getContent();
 

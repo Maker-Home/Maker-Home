@@ -87,7 +87,7 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
     {
         return ['id' => A::id('pelican'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Pelican release', ...VersionPdfs::fields(),
             'audience' => null, 'inMenu' => false, 'signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'version' => 3, 'changedAt' => A::MOMENT,
-            'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true, 'inAudience' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**

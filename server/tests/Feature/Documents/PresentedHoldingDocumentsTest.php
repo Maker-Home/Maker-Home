@@ -21,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  * What a holding presents of its certification's documents (docs/design.md CNT-7, CERT-6): the documents the
  * certification carries that the caller may read, the holder's to keep while the holding is current, due for
  * renewal, or expired and still renewable, and none once it has lapsed or been revoked; given to the holder and to
- * whoever reads the holding, each of them what they may read. A page of holdings costs the same statements
+ * whoever reads the holding, each of them what they may read. A holding names the area its certification belongs to,
+ * or none for the organization's as a whole (CERT-1). A page of holdings costs the same statements
  * however many holdings and documents it holds.
  *
  * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
@@ -68,6 +69,21 @@ final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
             $byViewer = $this->callOperation('GET', '/api/v1/certificationHoldings/'.$own->json('items.0.id'), headers: $viewer)->assertStatus(200);
             $this->assertSame($presents ? [$forEveryone->public_id] : [], array_column((array) $byViewer->json('documents'), 'id'), "{$state}, read by another");
         }
+    }
+
+    public function test_a_holding_names_the_area_its_certification_belongs_to_and_none_for_the_organization_s(): void
+    {
+        $shop = $this->newArea();
+        $person = $this->withFactor();
+        $this->grantNow($person, $inShop = $this->certificationIn($shop));
+        $this->grantNow($person, $whole = $this->certificationIn(null));
+
+        $areas = [];
+        foreach ((array) $this->holdingsOf($person, $this->callers->signedIn($person)['headers'])->assertStatus(200)->json('items') as $item) {
+            $this->assertIsArray($item);
+            $areas[(string) $item['certification']['id']] = $item['area'] === null ? null : self::withoutTags($item['area']);
+        }
+        $this->assertSame([$inShop->public_id => ['id' => $shop->public_id, 'name' => $shop->name], $whole->public_id => null], [$inShop->public_id => $areas[$inShop->public_id], $whole->public_id => $areas[$whole->public_id]]);
     }
 
     #[Group('slow')]

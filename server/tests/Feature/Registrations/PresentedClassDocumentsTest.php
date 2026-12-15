@@ -6,6 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\SessionRegistration;
 use App\Models\Documents\Document;
 use App\Models\Sessions\Session;
@@ -30,7 +31,8 @@ use PHPUnit\Framework\Attributes\Group;
  * What a class presents of its program's documents (docs/design.md CNT-7, EVT-1): a session's page answers the
  * documents its program carries that the caller may read, beside its program's picture, and a person's registration
  * for it, as the portal lists them, answers the same with its program by its id and name, a session of an event as a class, whose program carries none here; nor does the short answer of
- * a class for members to a caller outside it, and every other answer of a registration answers null, its program as its documents. A list costs the same statements however many classes and documents it holds.
+ * a class for members to a caller outside it, and every other answer of a registration answers null, its program as its documents. The
+ * registration, as the portal lists it, names the areas its session is held in, in the session's order (POR-15). A list costs the same statements however many classes and documents it holds.
  *
  * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
  * landing runs: `mh test phpunit integration --group slow`.
@@ -69,6 +71,26 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
         $this->assertSame(['id' => $program->public_id, 'name' => $program->name], self::withoutTags($rows[$session->public_id]['program']));
         $this->assertSame(['id' => $this->programOf($freeEvening)->public_id, 'name' => $this->programOf($freeEvening)->name], self::withoutTags($rows[$freeEvening->public_id]['program']), 'A session of an event names its program too.');
         $this->assertSame([], $rows[$freeEvening->public_id]['documents'], 'Its program carries none.');
+    }
+
+    public function test_a_registration_as_the_portal_lists_it_names_the_areas_its_session_is_held_in_in_order(): void
+    {
+        [$shop, $classroom] = [$this->ground->area('Shop'), $this->ground->area('Classroom')];
+        $inTwo = $this->sessions->withoutInstructors($this->sessions->event('Safety class two', [$this->category], SessionFixture::area($shop, $classroom), $this->at(5), ['programId' => $this->ground->membersProgram($this->money(0), 10)->id, 'audience' => ProgramAudience::Members]));
+        $online = $this->sessions->onlineClass($this->category, $this->ground->membersProgram($this->money(0), 10), $this->at(6));
+        $person = $this->member(null);
+        $registration = $this->registered($inTwo, $person);
+        $this->registered($online, $person);
+        $asMember = $this->callers->signedIn($person)['headers'];
+
+        $rows = [];
+        foreach ((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $asMember)->assertStatus(200)->json('items') as $item) {
+            $this->assertIsArray($item);
+            $rows[(string) $item['session']['id']] = $item;
+        }
+        $this->assertSame([['id' => $shop->id, 'name' => $shop->name], ['id' => $classroom->id, 'name' => $classroom->name]], array_map(self::withoutTags(...), (array) $rows[$inTwo->public_id]['areas']));
+        $this->assertSame([], $rows[$online->public_id]['areas'], 'A session held online is held at no area.');
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('areas', null);
     }
 
     #[Group('slow')]

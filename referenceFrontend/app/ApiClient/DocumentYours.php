@@ -18,12 +18,14 @@ final readonly class DocumentYours
      * @param  bool  $mayPublish  Whether the caller may publish a new version of it (`publishDocumentVersion`).
      * @param  bool  $mayRetire  Whether the caller may retire it (`retireDocument`).
      * @param  bool  $mayDeleteVersions  Whether the caller may delete a version of it nobody signed that is not current (`deleteDocumentVersion`).
+     * @param  bool  $inAudience  Whether the caller is in the document's audience, by the audience alone: true for a document for everyone, false for a caller with no person and for a retired document.
      */
     public function __construct(
         public bool $mayChange,
         public bool $mayPublish,
         public bool $mayRetire,
         public bool $mayDeleteVersions,
+        public bool $inAudience,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class DocumentYours
             mayPublish: Decode::asBool(Decode::field($data, 'mayPublish')),
             mayRetire: Decode::asBool(Decode::field($data, 'mayRetire')),
             mayDeleteVersions: Decode::asBool(Decode::field($data, 'mayDeleteVersions')),
+            inAudience: Decode::asBool(Decode::field($data, 'inAudience')),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class DocumentYours
         $fields['mayPublish'] = $this->mayPublish;
         $fields['mayRetire'] = $this->mayRetire;
         $fields['mayDeleteVersions'] = $this->mayDeleteVersions;
+        $fields['inAudience'] = $this->inAudience;
 
         return $fields;
     }

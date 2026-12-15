@@ -129,7 +129,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         return ['id' => A::id('holding'), 'etag' => '"r18594a2453ebcf6c640a9d7ecf64e2dd"', 'person' => ['id' => self::NEW_MEMBER, 'etag' => '"ra58df5f375f992e4183e78b009807856"', 'name' => 'Sam'], 'certification' => ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation'],
             'state' => 'current', 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'documents' => [], 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"r77ab5ad916ab8d9763ebb47b4416ad10"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceSession' => null, 'unmetRequirements' => null],
+            'documents' => [], 'area' => null, 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"r77ab5ad916ab8d9763ebb47b4416ad10"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => $at, 'updatedAt' => $at];
     }
 

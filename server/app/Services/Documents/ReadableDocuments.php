@@ -84,6 +84,40 @@ final readonly class ReadableDocuments
     }
 
     /**
+     * Whether the caller is in the audience of each of some documents (CNT-2), by the audience alone, whatever
+     * else they may read: true for a document for everyone; for one for a set, whether the caller's person is in
+     * it, read as the permission function reads a plain member's place in it ({@see PeopleSets::documentsHolding()},
+     * at a cost that does not grow with the documents); false for a caller with no person, and false for a retired
+     * document.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  list<Document>  $documents  The documents.
+     * @param  array<int, DocumentVersion>  $current  The version each stands at, by its row key.
+     * @return array<int, bool> By the document's row key.
+     */
+    public function inAudience(Caller $caller, array $documents, array $current): array
+    {
+        $answers = [];
+        $forSets = [];
+        foreach ($documents as $document) {
+            $audience = $document->retired_at === null ? $this->versions->audienceOf($document, $current[$document->id]) : null;
+            $answers[$document->id] = $document->retired_at === null && $audience === null;
+            if ($audience !== null) {
+                $forSets[] = [$document, $audience];
+            }
+        }
+        // The caller's person is read only where a document is for a set.
+        $person = $forSets === [] || $caller->personId === null ? null : $this->people->find($caller->personId->value);
+        if ($person !== null) {
+            foreach ($this->sets->documentsHolding($person, $forSets, \DateTimeImmutable::createFromInterface($this->clock->now())) as $key) {
+                $answers[$key] = true;
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
      * The key under which the permission function is asked once for all the documents of a page that share it
      * ({@see PeopleSets::documentAskKeys()}): each document for a set, worked out for the whole page at once, so
      * the cost of a page does not grow with the documents for a set read with its document. A document for
