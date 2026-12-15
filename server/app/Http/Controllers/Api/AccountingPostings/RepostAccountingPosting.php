@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\AccountingPostings;
 
 use App\Http\Resources\AccountingPostings\AccountingPosting;
 use App\Services\Accounting\AccountingExport;
-use App\Services\Accounting\AccountingPostings;
+use App\Services\Accounting\AccountingPostingAnswers;
 use App\Support\Accounting\AccountingPostingRow;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -19,11 +19,11 @@ final readonly class RepostAccountingPosting
 {
     /**
      * @param  AccountingExport  $export  Posts.
-     * @param  AccountingPostings  $postings  The people of the answer.
+     * @param  AccountingPostingAnswers  $answers  The answer.
      */
     public function __construct(
         private AccountingExport $export,
-        private AccountingPostings $postings,
+        private AccountingPostingAnswers $answers,
     ) {}
 
     /**
@@ -40,6 +40,6 @@ final readonly class RepostAccountingPosting
             return $done;
         }
 
-        return AccountingPosting::of($done, $this->postings->peopleOf([$done])[$done->personKey ?? 0] ?? null);
+        return $this->answers->one($done);
     }
 }

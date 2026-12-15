@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\AccountingPostings;
 
+use App\Enums\Accounting\AccountingPayeeType;
 use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
 use App\Enums\Contract\StringFormat;
@@ -18,7 +19,8 @@ use App\Support\PublicId;
 
 /**
  * One record of money's posting to the books (docs/design.md PAY-15, QBO-5, QBO-6): what the record is,
- * where it stands, its tries and last refusal in the books' words, and what the books made of it.
+ * where it stands, its tries and last refusal in the books' words, what the books made of it, and the
+ * customer or vendor it posts to.
  */
 #[NotARecord('externalId', 'The id is the books\' own for the object the posting made, and names no record here.')]
 #[NotARecord('recordId', 'The id of a record of any of several types, which recordType names; a move of credit has an id of the posting\'s own.')]
@@ -31,6 +33,8 @@ final readonly class AccountingPosting
      * @param  string  $day  The record's day, `Y-m-d`, where the organization is.
      * @param  Money  $amount  What it moved.
      * @param  ?Reference  $person  The person it is of; null for none.
+     * @param  ?AccountingPayeeType  $payeeType  What its person is in the books for this record: a customer, or a vendor for a person payment; null for a posting no person is of.
+     * @param  ?AccountingPayeeLine  $payee  The customer or vendor it posts to, at its accounting plugin; null where it has no person, or the person has none there yet.
      * @param  ?string  $paymentPlugin  The payment plugin the money went through, by its name; null for money taken by hand.
      * @param  AccountingPostingState  $state  Where it stands.
      * @param  int  $tries  How many times it was tried.
@@ -51,6 +55,8 @@ final readonly class AccountingPosting
         public string $day,
         public Money $amount,
         #[References('person')] public ?Reference $person,
+        public ?AccountingPayeeType $payeeType,
+        public ?AccountingPayeeLine $payee,
         public ?string $paymentPlugin,
         public AccountingPostingState $state,
         public int $tries,
@@ -70,14 +76,15 @@ final readonly class AccountingPosting
      *
      * @param  AccountingPostingRow  $row  The posting.
      * @param  ?Person  $person  The person it is of.
+     * @param  ?AccountingPayeeLine  $payee  The customer or vendor it posts to; null for none.
      */
-    public static function of(AccountingPostingRow $row, ?Person $person): self
+    public static function of(AccountingPostingRow $row, ?Person $person, ?AccountingPayeeLine $payee): self
     {
         $id = PublicId::fromText($row->publicId);
         if (! $id instanceof PublicId) {
             throw new \LogicException('A posting holds the id its store made.');
         }
 
-        return new self($id, $row->recordType, $row->recordId, $row->day, new Money($row->amount, $row->currency), Reference::ofAny($person), $row->paymentPlugin, $row->state, $row->tries, $row->nextTryAt, $row->lastFaultCode, $row->lastFaultWords, $row->externalType, $row->externalId, $row->externalLink, $row->docNumber, $row->postedAt, $row->createdAt);
+        return new self($id, $row->recordType, $row->recordId, $row->day, new Money($row->amount, $row->currency), Reference::ofAny($person), $row->personKey === null ? null : $row->recordType->payeeType(), $payee, $row->paymentPlugin, $row->state, $row->tries, $row->nextTryAt, $row->lastFaultCode, $row->lastFaultWords, $row->externalType, $row->externalId, $row->externalLink, $row->docNumber, $row->postedAt, $row->createdAt);
     }
 }

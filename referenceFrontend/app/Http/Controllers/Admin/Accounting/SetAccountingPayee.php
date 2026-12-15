@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Lists\OpenedFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,9 @@ use Illuminate\Http\Request;
  * keeps it at the accounting plugin in place of any kept before, and every later posting refers to it; the
  * treasurer then presses Retry on the posting that waited. Nothing picked is marked and nothing is sent. The
  * API asks a recent reauthentication, so the dialog may be drawn over the form's page; a refusal goes back to
- * the form in the API's words. Saved, the card Books of the person's page is drawn again.
+ * the form in the API's words. Saved, it goes back to the list it was opened from, as its address carries it
+ * ({@see OpenedFrom}), the page Accounting postings where none is given, whose list is drawn again
+ * (`postingsList`, {@see ListAccountingPostings::LIST}).
  */
 final readonly class SetAccountingPayee
 {
@@ -43,7 +46,7 @@ final readonly class SetAccountingPayee
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  MoneyForms  $forms  A field that cannot be sent.
-     * @param  UrlGenerator  $urls  The form and the person's page.
+     * @param  UrlGenerator  $urls  The form and the list.
      */
     public function __construct(
         private ApiClient $api,
@@ -61,7 +64,7 @@ final readonly class SetAccountingPayee
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $type = AccountingPayeeType::tryFrom(FormInput::text($request, self::TYPE)) ?? AccountingPayeeType::Vendor;
-        $backTo = $this->urls->route('admin.people.accountingPayees.new', ['personId' => $personId, 'type' => $type->value]);
+        $backTo = $this->urls->route('admin.people.accountingPayees.new', ['personId' => $personId, 'type' => $type->value, ...OpenedFrom::kept($request)]);
         $reference = FormInput::text($request, self::REFERENCE);
         if ($reference === '') {
             return $this->forms->notSent($request, self::FORM, $backTo, [self::REFERENCE => 'Pick one from the list.']);
@@ -72,6 +75,6 @@ final readonly class SetAccountingPayee
             return $this->outcome->refused($request, $set, 'createAccountingPayee', self::FORM, $backTo, ['personId' => $personId]);
         }
 
-        return $this->outcome->shown($request, $this->urls->route('admin.people.show', ['personId' => $personId]), 'personPayees');
+        return $this->outcome->shown($request, OpenedFrom::afterGone($request, $this->urls->route('admin.accountingPostings.index')), 'postingsList');
     }
 }

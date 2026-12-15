@@ -47,7 +47,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh', 'listPersonRequirements'];
 
     /** Billing's reads that need only the person: the account with its includes, the cases, and the credit paid out. */
-    private const array BILLING = ['readAccount', 'listPersonRecoveryCases', 'listPersonCreditPayoutOrders', 'listAccountingPayees', 'listAccountingPostings', 'listPlugins'];
+    private const array BILLING = ['readAccount', 'listPersonRecoveryCases', 'listPersonCreditPayoutOrders'];
 
     /** What waits on the account: the membership billed that the person's read does not carry. */
     private const array BILLING_LISTS = ['readMembership'];
@@ -95,9 +95,6 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET '.self::PERSON.'/account include',
             'GET '.self::PERSON.'/recoveryCases returnTotalSize',
             'GET '.self::PERSON.'/creditPayoutOrders returnTotalSize',
-            'GET '.self::PERSON.'/accountingPayees',
-            'GET /api/v1/accountingPostings limit,personId,state',
-            'GET /api/v1/plugins capability,state',
             'GET /api/v1/registrationBlocks personId',
             'GET '.self::PERSON.'/violations limit,returnTotalSize',
             'GET /api/v1/settings/violationSuspendAtPoints',
@@ -119,7 +116,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->assertSame('paymentMethods,invoices,payments', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
     }
 
-    public function test_opened_alone_the_page_makes_seventeen_calls(): void
+    public function test_opened_alone_the_page_makes_fourteen_calls(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->answerOtherSections(self::OTHER);
@@ -138,15 +135,12 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET '.self::PERSON.'/account include',
             'GET '.self::PERSON.'/recoveryCases returnTotalSize',
             'GET '.self::PERSON.'/creditPayoutOrders returnTotalSize',
-            'GET '.self::PERSON.'/accountingPayees',
-            'GET /api/v1/accountingPostings limit,personId,state',
-            'GET /api/v1/plugins capability,state',
             'GET /api/v1/registrationBlocks personId',
             'GET '.self::PERSON.'/violations limit,returnTotalSize',
             'GET /api/v1/settings/violationSuspendAtPoints',
             'GET /api/v1/settings/violationEndAtPoints',
             'GET '.self::PERSON.'/activity limit,returnTotalSize',
-        ], $this->made(), 'Who is calling, the organization, the person, the fields, the note, what entering requires, the account, the cases, the credit paid out, the person\'s customer and vendor in the books, whether a posting of theirs waits, the accounting plugin, the blocks, the violations with the two thresholds and the activity.');
+        ], $this->made(), 'Who is calling, the organization, the person, the fields, the note, what entering requires, the account, the cases, the credit paid out, the blocks, the violations with the two thresholds and the activity.');
     }
 
     /**

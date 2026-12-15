@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\AccountingPostings;
 
 use App\Http\Resources\AccountingPostings\AccountingPosting;
-use App\Services\Accounting\AccountingPostings;
+use App\Services\Accounting\AccountingPostingAnswers;
 use App\Support\Accounting\AccountingPostingRow;
 
 /**
@@ -14,9 +14,9 @@ use App\Support\Accounting\AccountingPostingRow;
 final readonly class ReadAccountingPosting
 {
     /**
-     * @param  AccountingPostings  $postings  The postings.
+     * @param  AccountingPostingAnswers  $answers  The answer.
      */
-    public function __construct(private AccountingPostings $postings) {}
+    public function __construct(private AccountingPostingAnswers $answers) {}
 
     /**
      * Read it.
@@ -25,6 +25,6 @@ final readonly class ReadAccountingPosting
      */
     public function __invoke(AccountingPostingRow $postingId): AccountingPosting
     {
-        return AccountingPosting::of($postingId, $this->postings->peopleOf([$postingId])[$postingId->personKey ?? 0] ?? null);
+        return $this->answers->one($postingId);
     }
 }

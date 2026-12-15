@@ -4,15 +4,17 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
+use App\ApiClient\AccountingPayeeLine;
+use App\ApiClient\AccountingPayeeType;
 use App\ApiClient\AccountingPosting;
 use App\ApiClient\AccountingPostingState;
 use App\ApiClient\AccountingRecordType;
 use App\Enums\Tone;
 
 /**
- * The words of the books (docs/design.md PAY-15, QBO-5, QBO-6): where a record's posting stands, the type
- * of record it posts, the one line a record's page says of it, and the page of the record it posts where
- * the admin screens have one. A value a newer server sends that this frontend does not know is read as its
+ * The words of the books (docs/design.md PAY-15, QBO-3, QBO-4, QBO-5, QBO-6): where a record's posting stands,
+ * the type of record it posts, the one line a record's page says of it, the customer or vendor it posts to,
+ * and the page of the record it posts where the admin screens have one. A value a newer server sends that this frontend does not know is read as its
  * key in words ({@see Words::of()}).
  */
 final class AccountingWords
@@ -138,6 +140,42 @@ final class AccountingWords
     public static function retryable(AccountingPosting $posting): bool
     {
         return in_array($posting->state, [AccountingPostingState::Failed, AccountingPostingState::NeedsPerson], true);
+    }
+
+    /**
+     * The customer or vendor a posting posts to, as its row says it: the plugin's own name, the type and the
+     * books' id, "QuickBooks customer 58".
+     *
+     * @param  AccountingPayeeLine  $payee  The customer or vendor.
+     */
+    public static function payee(AccountingPayeeLine $payee): string
+    {
+        return trim($payee->plugin.' '.self::payeeType($payee->type).' '.$payee->reference);
+    }
+
+    /**
+     * A type of payee in words, in lower case, to stand inside a line: "customer", "vendor".
+     *
+     * @param  AccountingPayeeType|string  $type  The type.
+     */
+    public static function payeeType(AccountingPayeeType|string $type): string
+    {
+        return match ($type) {
+            AccountingPayeeType::Customer => 'customer',
+            AccountingPayeeType::Vendor => 'vendor',
+            default => strtolower(Words::of($type)),
+        };
+    }
+
+    /**
+     * Whether a posting offers the pick of its person's customer or vendor (QBO-4, W-150): one that waits for a
+     * person, of a person who has none of the type it posts to.
+     *
+     * @param  AccountingPosting  $posting  The posting.
+     */
+    public static function payeePickable(AccountingPosting $posting): bool
+    {
+        return $posting->state === AccountingPostingState::NeedsPerson && $posting->person !== null && $posting->payee === null && $posting->payeeType instanceof AccountingPayeeType;
     }
 
     /**

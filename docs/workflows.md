@@ -1267,9 +1267,9 @@ Built. A request on a session is voided from Instructor pay's Approved tab as we
 
 ### W-150 A posting fails, and is retried
 1. The job retries a failure; one a person must mend waits.
-2. The treasurer opens the task on Accounting postings, reads QuickBooks' words, maps again, picks the vendor or connects again, and presses Retry.
+2. The treasurer opens the task on Accounting postings, reads QuickBooks' words, and maps again, picks the vendor on the posting with Set vendor, or connects again, then presses Retry.
 
-**Needs:** PAY-15, QBO-5, QBO-6, QUE-3.
+**Needs:** PAY-15, QBO-4, QBO-5, QBO-6, QUE-3.
 
 ### W-151 Year end
 1. Nothing of the year waits or failed, and each person paid answered the W-9 invite.

@@ -6,9 +6,9 @@ namespace App\Http\Controllers\Api\AccountingPostings;
 
 use App\Http\Requests\AccountingPostings\ListAccountingPostingsRequest;
 use App\Http\Resources\AccountingPostings\AccountingPosting;
+use App\Services\Accounting\AccountingPostingAnswers;
 use App\Services\Accounting\AccountingPostings;
 use App\Services\People\PersonRecordService;
-use App\Support\Accounting\AccountingPostingRow;
 use App\Support\Api\Page;
 use App\Support\Refusal;
 
@@ -23,10 +23,12 @@ final readonly class ListAccountingPostings
     /**
      * @param  AccountingPostings  $postings  The postings.
      * @param  PersonRecordService  $people  Finds the person a filter names.
+     * @param  AccountingPostingAnswers  $answers  The answers, with each posting's person and the customer or vendor it posts to.
      */
     public function __construct(
         private AccountingPostings $postings,
         private PersonRecordService $people,
+        private AccountingPostingAnswers $answers,
     ) {}
 
     /**
@@ -46,8 +48,7 @@ final readonly class ListAccountingPostings
         if ($page instanceof Refusal) {
             return $page;
         }
-        $people = $this->postings->peopleOf($page->items);
 
-        return $page->withItems(array_map(static fn (AccountingPostingRow $row): AccountingPosting => AccountingPosting::of($row, $row->personKey === null ? null : ($people[$row->personKey] ?? null)), $page->items));
+        return $page->withItems($this->answers->of($page->items));
     }
 }

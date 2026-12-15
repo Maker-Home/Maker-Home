@@ -16,8 +16,7 @@ use App\Support\Refusal;
 
 /**
  * List the books' ids for a person (docs/design.md QBO-3, QBO-4): their customer and their vendor at each
- * accounting plugin, which the person's page shows. A handful at most, held whole and paged by the shared
- * pager, the oldest first.
+ * accounting plugin. A handful at most, held whole and paged by the shared pager, the oldest first.
  */
 final readonly class ListAccountingPayees
 {

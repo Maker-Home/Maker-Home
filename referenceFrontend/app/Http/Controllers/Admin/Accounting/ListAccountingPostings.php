@@ -27,11 +27,15 @@ use Illuminate\Http\Response;
  * the API's list at a time, drawn from what the list declares ({@see AccountingPostingList}), under the
  * list's bar: Views, with Failed and Waits for a person, the Status and Type filters and Clear all. An
  * address the reader had to mend is answered with a redirect to the address as mended. Each row says the
- * record, linking to its page where the admin screens have one, its day and amount, the person, where it
- * stands with the books' own words of its last fault, its tries and next try, and "Open in" the books where
- * it was posted. Retry stands on a posting that failed or waits for a person ({@see RetryAccountingPosting}),
- * Post again on one deleted in the books ({@see RepostAccountingPosting}), each acting in place on the list,
- * drawn disabled with the kit's words for a person who may not retry. Under the list, Clearing balances,
+ * record, linking to its page where the admin screens have one, its day and amount, the person with the
+ * customer or vendor it posts to in the books (QBO-3), where it stands with the books' own words of its last
+ * fault, its tries and next try, and "Open in" the books where it was posted. Retry stands on a posting that
+ * failed or waits for a person ({@see RetryAccountingPosting}), Post again on one deleted in the books
+ * ({@see RepostAccountingPosting}), each acting in place on the list, drawn disabled with the kit's words for
+ * a person who may not retry. Beside Retry, on a posting that waits for a person whose customer or vendor is
+ * not in the books yet, Set vendor or Set customer, named by the accounting plugin, opens the pick in a modal
+ * ({@see ShowSetAccountingPayee}, QBO-4), carrying the list's address so its save redraws the list, drawn
+ * disabled with the kit's words for a person who may not set it. Under the list, Clearing balances,
  * by listAccountingBalances, read in the same round, for the month-end check. The books are named by the
  * accounting plugin's own name where the person may list plugins ({@see AccountingPlugin}). A refusal of
  * the list is the refused page.
@@ -104,6 +108,8 @@ final readonly class ListAccountingPostings
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $filters,
             'booksName' => $this->books->name(),
+            'booksPlugin' => $this->books->plugin(),
+            'listUrl' => $request->getRequestUri(),
             'balances' => $balances instanceof AccountingBalanceLineList ? $balances->items : null,
             'balancesRefusal' => $balances instanceof Refusal ? $this->refusals->forPerson($balances, 'listAccountingBalances') : null,
         ])->render());

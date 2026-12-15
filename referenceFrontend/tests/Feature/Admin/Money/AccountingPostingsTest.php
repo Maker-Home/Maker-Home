@@ -12,9 +12,11 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * The page Accounting postings (docs/design.md PAY-15, QBO-6, W-150), with the client faked: the list under
- * its bar, each posting with the books' words, Open in the books named by the plugin, Retry and Post again
- * in place and disabled without the permission, and the clearing balances under it. The admin menu does not
+ * The page Accounting postings (docs/design.md PAY-15, QBO-3, QBO-4, QBO-6, W-150), with the client faked: the
+ * list under its bar, each posting with the books' words and the customer or vendor it posts to, Open in the
+ * books named by the plugin, Retry and Post again in place and disabled without the permission, Set vendor on
+ * a posting that waits for a person with none, whose form saves back to the list, and the clearing balances
+ * under it. The admin menu does not
  * offer it: a task of the list Accounting postings leads to it, as the accounting plugin's page does.
  */
 final class AccountingPostingsTest extends AdminScreenTestCase
@@ -71,6 +73,76 @@ final class AccountingPostingsTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="posting-retry"#', $html);
         $this->assertStringContainsString('Open in the books', $html, 'A person who may not list plugins reads "the books".');
+    }
+
+    public function test_a_row_says_the_customer_or_vendor_it_posts_to(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPage();
+
+        $html = (string) $this->get('/admin/accountingPostings')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-testid="postingPayee"'), 'Only a posting whose person has one in the books says it.');
+        $this->assertStringContainsString('data-testid="postingPayee">QuickBooks customer 58</div>', $html);
+    }
+
+    public function test_set_vendor_stands_only_on_a_waiting_posting_with_none(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPage();
+        $html = (string) $this->get('/admin/accountingPostings?state=needsPerson')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-testid="setPayee"'), 'Neither a posted posting nor one deleted in the books offers it.');
+        $from = rawurlencode('/admin/accountingPostings?state=needsPerson');
+        $this->assertMatchesRegularExpression('#href="'.preg_quote(e('http://localhost/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor&from='.$from), '#').'"[^>]*data-mh-target="'.ListAccountingPostings::LIST.'"#', $html, 'It opens the pick in a modal with the list\'s address, and the save redraws the list.');
+        $this->assertStringContainsString('Set QuickBooks vendor', $html);
+    }
+
+    public function test_without_the_permission_to_set_it_set_vendor_is_drawn_disabled(): void
+    {
+        $this->signInHolding(['money.accountingPosting.view', 'system.plugin.view']);
+        $this->scriptPage();
+
+        $html = (string) $this->get('/admin/accountingPostings')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'"[^>]*data-testid="setPayee"#', $html);
+    }
+
+    public function test_set_vendor_picks_from_the_plugins_vendors_and_its_save_goes_back_to_the_list(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPlugin();
+        $this->api->respond('GET', '/api/v1/people/'.A::id('teacher'), 200, A::person('teacher', 'Sample Teacher'));
+        $this->api->respond('POST', '/api/v1/people/'.A::id('teacher').'/accountingPayees', 201, ['etag' => '"r5"', 'plugin' => 'QuickBooks', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher']);
+        $list = '/admin/accountingPostings?state=needsPerson';
+        $from = '?from='.rawurlencode($list);
+
+        $form = (string) $this->get('/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor&from='.rawurlencode($list))->assertOk()->getContent();
+        $this->post('/admin/people/'.A::id('teacher').'/accountingPayees'.$from, ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'])->assertRedirect($list);
+
+        $this->assertStringContainsString('data-mh-combobox-source="'.e(url('/admin/plugins/'.A::id('plugin').'/choices').'?list=vendors').'"', $form);
+        $this->assertStringContainsString('Set the QuickBooks vendor of Sample Teacher', $form);
+        $this->assertStringContainsString('action="'.e(url('/admin/people/'.A::id('teacher').'/accountingPayees').$from).'"', $form, 'The form keeps the list\'s address.');
+        $this->assertStringContainsString('href="'.e($list).'"', $form, 'Cancel goes back to the list.');
+        $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('teacher').'/accountingPayees');
+        $this->assertCount(1, $sent);
+        $this->assertSame(['type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'], $sent[0]['body']);
+        $this->assertSame('formKey', $sent[0]['headers']['Idempotency-Key'] ?? null);
+    }
+
+    public function test_a_vendor_taken_by_another_person_is_refused_in_the_form_and_the_picker_is_disabled_without_the_permission(): void
+    {
+        $this->signInHolding(['money.accountingPosting.view', 'money.accountingPosting.retry', 'system.plugin.view', 'people.person.view']);
+        $this->scriptPlugin();
+        $this->api->respond('GET', '/api/v1/people/'.A::id('teacher'), 200, A::person('teacher', 'Sample Teacher'));
+        $this->api->respond('POST', '/api/v1/people/'.A::id('teacher').'/accountingPayees', 409, A::refusal('takenByAnother', 'That vendor is already another person\'s.'));
+        $backTo = 'http://localhost/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor';
+
+        $this->from($backTo)->post('/admin/people/'.A::id('teacher').'/accountingPayees', ['idempotencyKey' => 'formKey', 'type' => 'vendor', 'reference' => '77', 'name' => 'Sample Teacher'])->assertRedirect($backTo);
+        $form = (string) $this->get('/admin/people/'.A::id('teacher').'/accountingPayees/new?type=vendor')->assertOk()->getContent();
+
+        $this->assertStringContainsString('That vendor is already another person&#039;s.', $form);
+        $this->assertMatchesRegularExpression('#id="setAccountingPayeePick-field"[^>]*disabled#', $form, 'Without the permission to read the plugin\'s lists the picker is drawn disabled.');
     }
 
     public function test_a_payments_page_says_where_its_posting_stands_and_offers_retry_in_place(): void
@@ -130,17 +202,25 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     private function scriptPage(bool $plugins = true): void
     {
         $this->api->respond('GET', '/api/v1/accountingPostings', 200, A::list([
-            self::posting('posting1', 'payment', 'posted', ['docNumber' => 'QB-1001', 'externalLink' => 'https://app.qbo.example/app/salesreceipt?txnId=12', 'externalId' => '12', 'externalType' => 'SalesReceipt', 'recordId' => A::id('payment')]),
-            self::posting('posting2', 'personPayment', 'needsPerson', ['lastFaultCode' => 'needsPerson', 'lastFaultWords' => 'Pick the vendor for Sample Teacher.']),
-            self::posting('posting3', 'refund', 'deletedThere', ['lastFaultWords' => 'The object was deleted in QuickBooks.']),
+            self::posting('posting1', 'payment', 'posted', ['payeeType' => 'customer', 'payee' => ['etag' => '"r6"', 'plugin' => 'QuickBooks', 'type' => 'customer', 'reference' => '58', 'name' => 'Sample Teacher'], 'docNumber' => 'QB-1001', 'externalLink' => 'https://app.qbo.example/app/salesreceipt?txnId=12', 'externalId' => '12', 'externalType' => 'SalesReceipt', 'recordId' => A::id('payment')]),
+            self::posting('posting2', 'personPayment', 'needsPerson', ['payeeType' => 'vendor', 'lastFaultCode' => 'needsPerson', 'lastFaultWords' => 'Pick the vendor for Sample Teacher.']),
+            self::posting('posting3', 'refund', 'deletedThere', ['payeeType' => 'customer', 'lastFaultWords' => 'The object was deleted in QuickBooks.']),
             self::posting('posting6', 'payout', 'switchOff'),
         ]));
         $this->api->respond('GET', '/api/v1/accountingBalances', 200, A::list([
             ['etag' => '"r2"', 'paymentPlugin' => 'Square', 'expected' => ['amount' => 12000, 'currency' => 'USD'], 'books' => null],
         ]));
         if ($plugins) {
-            $this->api->respond('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('plugin'), 'etag' => '"r3"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+            $this->scriptPlugin();
         }
+    }
+
+    /**
+     * Script the accounting plugin that is on.
+     */
+    private function scriptPlugin(): void
+    {
+        $this->api->respond('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('plugin'), 'etag' => '"r3"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
     }
 
     /**
@@ -158,7 +238,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
             'id' => A::id($word), 'etag' => '"r'.substr(hash('sha256', $word), 0, 32).'"', 'recordType' => $recordType, 'recordId' => A::id($word.'Record'),
             'day' => '2030-01-15', 'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'person' => ['id' => A::id('teacher'), 'etag' => '"r4"', 'name' => 'Sample Teacher', 'photoUrl' => null],
-            'paymentPlugin' => null, 'state' => $state, 'tries' => 1, 'nextTryAt' => null, 'lastFaultCode' => null, 'lastFaultWords' => null,
+            'payeeType' => null, 'payee' => null, 'paymentPlugin' => null, 'state' => $state, 'tries' => 1, 'nextTryAt' => null, 'lastFaultCode' => null, 'lastFaultWords' => null,
             'externalType' => null, 'externalId' => null, 'externalLink' => null, 'docNumber' => null, 'postedAt' => null, 'createdAt' => A::MOMENT,
             ...$fields,
         ];

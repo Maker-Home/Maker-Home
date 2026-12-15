@@ -6,12 +6,17 @@
     filters and Clear all; the bar and the list redraw in place and the address follows. Each row: the
     record's type, a link to its page where the admin screens have one, its reference in the books and,
     where it was posted, Open in the books; the
-    day and the amount; the person, a link to their page; the status, with the books' own words of the last
-    fault under it; the tries and the next try; and, last, Retry or Post again where it offers one (<x-feature::accounting.posting-act>), which redraws the list. $booksName names
-    the books. Under the list, Clearing balances (admin.money.accounting.balances), where the person may
+    day and the amount; the person, a link to their page, with the customer or vendor it posts to in the
+    books under it ("QuickBooks customer 58"); the status, with the books' own words of the last fault under
+    it; the tries and the next try; and, last, Retry or Post again where it offers one
+    (<x-feature::accounting.posting-act>), which redraws the list, and, beside Retry on a posting that waits
+    for a person whose customer or vendor is not in the books yet, Set vendor or Set customer, named by the
+    accounting plugin ($booksPlugin, where known), which opens the pick in a modal with the list's address
+    ($listUrl) so its save redraws the list. $booksName names the books. Under the list, Clearing balances (admin.money.accounting.balances), where the person may
     read them (where they were read, $balances or their refusal). On a phone the table is a stack of blocks.
 --}}
 @use('App\Support\Admin\AccountingWords')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 <x-layouts.admin title="Accounting postings">
@@ -60,6 +65,9 @@
                             <td>
                                 @if ($posting->person !== null)
                                     <x-person-link :person="$posting->person" plain />
+                                    @if ($posting->payee !== null)
+                                        <div class="text-secondary small" data-testid="postingPayee">{{ AccountingWords::payee($posting->payee) }}</div>
+                                    @endif
                                 @else
                                     None
                                 @endif
@@ -78,6 +86,10 @@
                             </td>
                             <td>
                                 <x-feature::accounting.posting-act :posting="$posting" target="postingsList" small />
+                                @if ($booksPlugin !== null && $posting->person !== null && $posting->payeeType !== null && AccountingWords::payeePickable($posting))
+                                    @php($payeeType = AccountingWords::payeeType($posting->payeeType))
+                                    <x-button small class="ms-1" :href="route('admin.people.accountingPayees.new', ['personId' => $posting->person->id, 'type' => $payeeType, ListUrl::FIELD => $listUrl])" :of="'for '.$posting->person->name" modal target="postingsList" operation="createAccountingPayee" testid="setPayee">Set {{ $booksPlugin->name }} {{ $payeeType }}</x-button>
+                                @endif
                             </td>
                         </tr>
                     @endforeach

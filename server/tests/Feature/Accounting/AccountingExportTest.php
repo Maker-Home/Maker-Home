@@ -55,7 +55,7 @@ use Tests\Support\Integrations\FakeBooks;
  * books is posted again only by Post again once it is gone; a payment company's sales are posted only where
  * the plugin says so; the plugin is not switched off while a posting waits. A posting that needs a person, one
  * deleted in the books, and one failed until its wait reached its longest are tasks of the treasurer's list
- * Postings, which Retry or Post again removes.
+ * Postings, which Retry or Post again removes. A posting answers the customer or vendor it posts to.
  */
 final class AccountingExportTest extends IntegrationsTestCase
 {
@@ -216,6 +216,34 @@ final class AccountingExportTest extends IntegrationsTestCase
             ->assertStatus(200)->assertJsonPath('recordType', 'payment')->assertJsonPath('amount', ['amount' => 700, 'currency' => $this->app->make(LedgerFixture::class)->money(700)->currency])
             ->assertJsonPath('externalLink', 'https://books.example/'.$posting->externalId);
         $this->assertSame(AccountingLine::PAY, 'Instructor pay');
+    }
+
+    public function test_a_posting_answers_the_customer_it_posts_to(): void
+    {
+        $payment = $this->paidByCheck(650);
+        $this->runJob();
+        $posting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
+        $kept = $this->app->make(AccountingPostings::class)->payeesOf($this->plugin->recordId ?? 0, '', $payment->payer_person_id)['customer'] ?? null;
+        $this->assertNotNull($kept);
+        [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView]);
+        $this->permissions->authorize($adminId, $this->idOf($posting));
+
+        $this->callOperation('GET', '/api/v1/accountingPostings?recordId='.$payment->public_id, null, $as)
+            ->assertStatus(200)->assertJsonPath('items.0.payeeType', 'customer')
+            ->assertJsonPath('items.0.payee', ['plugin' => $this->plugin->name(), 'type' => 'customer', 'reference' => $kept['reference'], 'name' => $kept['name']]);
+    }
+
+    public function test_a_posting_whose_person_has_no_vendor_yet_answers_no_payee(): void
+    {
+        $payment = $this->paidByCheck(450);
+        $this->books->refusals['payment:'.$payment->public_id] = new Refusal(RefusalCode::NeedsPerson, 'A vendor of this name exists.', 'Fault.');
+        $this->runJob();
+        $waiting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
+        [$adminId, $as] = $this->person([Permission::MoneyAccountingPostingView]);
+        $this->permissions->authorize($adminId, $this->idOf($waiting));
+
+        $this->callOperation('GET', '/api/v1/accountingPostings/'.$waiting->publicId, null, $as)
+            ->assertStatus(200)->assertJsonPath('state', 'needsPerson')->assertJsonPath('payeeType', 'customer')->assertJsonPath('payee', null);
     }
 
     public function test_the_scope_the_plugin_answers_reaches_the_core(): void

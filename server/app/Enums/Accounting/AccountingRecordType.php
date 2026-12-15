@@ -40,6 +40,20 @@ enum AccountingRecordType: string
     /** A payout of a payment company whose sales are posted (QBO-8): its fees and disputes, and its net to the bank. */
     case Payout = 'payout';
 
+    /**
+     * What the person of a record of this type is in the books (QBO-3, QBO-4): a vendor for a person payment and
+     * its void, a customer for a payment, a refund, a sale, a move of credit and a reimbursement given as credit;
+     * null for a payout, which is no person's.
+     */
+    public function payeeType(): ?AccountingPayeeType
+    {
+        return match ($this) {
+            self::PersonPayment, self::PersonPaymentVoid => AccountingPayeeType::Vendor,
+            self::Payout => null,
+            default => AccountingPayeeType::Customer,
+        };
+    }
+
     /** The type a void takes back; null for a type that is no void. */
     public function voided(): ?self
     {

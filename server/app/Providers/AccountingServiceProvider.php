@@ -13,6 +13,7 @@ use App\Jobs\Accounting\PostAccountingRecords;
 use App\Services\Accounting\AccountingBalances;
 use App\Services\Accounting\AccountingExport;
 use App\Services\Accounting\AccountingFeedDifferences;
+use App\Services\Accounting\AccountingPostingAnswers;
 use App\Services\Accounting\AccountingPostingPathResolver;
 use App\Services\Accounting\AccountingPostings;
 use App\Services\Accounting\AccountingPostingsTaskList;
@@ -45,6 +46,7 @@ final class AccountingServiceProvider extends ServiceProvider
     {
         $this->app->singleton(AccountingBalances::class);
         $this->app->singleton(AccountingFeedDifferences::class);
+        $this->app->singleton(AccountingPostingAnswers::class);
         $this->app->singleton(AccountingExport::class);
         $this->app->singleton(AccountingPostingPathResolver::class);
         $this->app->singleton(AccountingPostings::class);

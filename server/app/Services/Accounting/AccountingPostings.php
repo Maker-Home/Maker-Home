@@ -277,6 +277,37 @@ final readonly class AccountingPostings implements PersonReferenceHolder
     }
 
     /**
+     * The books' id each posting posts to (QBO-3, QBO-4): its person's customer or vendor, as its record's type
+     * names ({@see AccountingRecordType::payeeType()}), at the posting's plugin, the one kept last where the
+     * plugin kept one at more than one company. By posting key; none for a posting with no person, or whose
+     * person has no such id yet.
+     *
+     * @param  list<AccountingPostingRow>  $postings  The postings.
+     * @return array<int, array{pluginKey: int, type: AccountingPayeeType, reference: string, name: string}>
+     */
+    public function payeesOfPostings(array $postings): array
+    {
+        $people = array_values(array_unique(array_filter(array_map(static fn (AccountingPostingRow $posting): ?int => $posting->personKey, $postings))));
+        if ($people === []) {
+            return [];
+        }
+        $kept = [];
+        foreach ($this->working->table(WorkingTable::AccountingPayees)->whereIn('person_id', $people)->orderBy('updated_at')->orderBy('id')->get() as $row) {
+            $kept[(int) $row->plugin_id.':'.(int) $row->person_id.':'.(string) $row->type] = ['reference' => (string) $row->reference, 'name' => (string) $row->name];
+        }
+        $payees = [];
+        foreach ($postings as $posting) {
+            $type = $posting->recordType->payeeType();
+            $payee = $type === null || $posting->personKey === null ? null : ($kept[$posting->pluginKey.':'.$posting->personKey.':'.$type->value] ?? null);
+            if ($type !== null && $payee !== null) {
+                $payees[$posting->key] = ['pluginKey' => $posting->pluginKey, 'type' => $type, 'reference' => $payee['reference'], 'name' => $payee['name']];
+            }
+        }
+
+        return $payees;
+    }
+
+    /**
      * The books' ids of a person at every plugin, the oldest first.
      *
      * @param  int  $personKey  The person's row key.
