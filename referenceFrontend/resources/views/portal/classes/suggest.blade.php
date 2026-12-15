@@ -17,7 +17,7 @@
         <x-field :form="$form" :faults="$faults" :field="SuggestProgram::FIELD.'.description'" :name="SuggestProgram::FIELD.'[description]'" label="Description" type="textarea" required />
         <x-field :form="$form" :faults="$faults" :field="SuggestProgram::FIELD.'.areaId'" :name="SuggestProgram::FIELD.'[areaId]'" label="Area" type="select" width="long" testid="suggestionArea"
                  :options="['' => 'No area', ...($areas instanceof \App\Support\Api\ShownRefusal ? [] : collect($areas)->mapWithKeys(static fn ($area): array => [$area->id => $area->name])->all())]"
-                 :no-permission="$areas instanceof \App\Support\Api\ShownRefusal" hint="Its stewards are told of it, and you can message them." />
+                 :no-permission="$areas instanceof \App\Support\Api\ShownRefusal" hint="Its stewards are told of it." />
         @include('portal.classes.times', ['prefix' => 'suggestClass'])
     </x-modal-page>
 </x-layouts.portal>
