@@ -14,7 +14,8 @@
     default, for a short form of a few fields, held to one column; `full` for a form with rows, columns or
     more than one group, which on a desktop takes most of the screen and lays its groups side by side. A
     full form's slot gives each group as one element, and those stand side by side where there is room
-    for them and one under another where there is not. The box carries the word's classes, and a full one
+    for them and one under another where there is not; a group that needs the whole row, a table of rows,
+    carries the class mh-modal__wide. The box carries the word's classes, and a full one
     carries data-mh-modal-width, which public/assets/modal.js gives the dialog. On a phone every modal
     takes the whole width. The stylesheet holds the measurements.
 

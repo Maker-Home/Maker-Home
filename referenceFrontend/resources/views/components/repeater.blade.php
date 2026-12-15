@@ -28,13 +28,14 @@
 
     `columns`, given, draws the list as a table where each row is a line of cells under one head row (a
     program's pricing levels): the headings in order, each mapped to its column's width, `text` (the room
-    left), `money` (a price) or `count` (a small number). The component adds the last column, for Remove,
-    whose heading a screen reader alone reads. Each row is a <tbody>; the row's view draws its <tr> elements,
-    each cell a <td> holding its fields, writes `remove`, Remove's own cell, as the last cell of its first
-    <tr>, and gives a cell of a further <tr> under it, as a spanning cell, the colspan `span`. A field's label
-    stays in the markup for a screen reader, the column's heading saying it on screen. Below 36rem, a phone,
-    each row stands as a small bordered card, every field on its own line with its label. Not given, each
-    row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
+    left), `money` (a price) or `count` (a small number). The component adds
+    the last column, for Remove, whose heading a screen reader alone reads. Each row is a <tbody>; the
+    row's view draws its <tr> elements, each cell a <td> holding its fields, writes `remove`, Remove's own
+    cell, as the last cell of its first <tr>, and gives a cell of a further <tr> under it, as a spanning
+    cell, the colspan `span`. A field's label stays in the markup for a screen reader, the column's
+    heading saying it on screen. A table wider than its list, in a narrow card, scrolls sideways. Below
+    36rem, a phone, each row stands as a small bordered card, every field on its own line with its label.
+    Not given, each row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
     A `foot` slot, given with `columns`, is drawn as the table's <tfoot>, under every row, its cells the
     view's own (a program's total seats); public/assets/repeater.js adds a row above it.
 --}}
@@ -52,7 +53,7 @@
     $rowGiven = ['repeaterName' => $repeater['name'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered'], 'repeaterSpan' => $tabular ? count($repeater['columns']) + 1 : null];
     unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered, $mark, $columns);
 @endphp
-<div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-mark="{{ $repeater['mark'] }}" data-mh-repeater-next="{{ $next }}"@if ($repeater['most'] !== null) data-mh-repeater-most="{{ $repeater['most'] }}"@endif @if ($repeater['ordered']) data-mh-order @endif>
+<div @class(['mh-repeater', 'mh-repeater--table' => $tabular]) data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-mark="{{ $repeater['mark'] }}" data-mh-repeater-next="{{ $next }}"@if ($repeater['most'] !== null) data-mh-repeater-most="{{ $repeater['most'] }}"@endif @if ($repeater['ordered']) data-mh-order @endif>
     @if ($tabular)
         <table class="table table-vcenter mh-repeater-table" data-mh-repeater-rows>
             <thead>

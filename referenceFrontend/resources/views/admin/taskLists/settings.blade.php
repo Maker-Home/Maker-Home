@@ -11,8 +11,9 @@
     the kit's sentence, and the task list's roles are sent as hidden fields beside it; where they may not
     list plugins, each chat service and "+ Add channel" are drawn disabled so: each sends what the task
     list holds, so a save keeps it. The channels are
-    the task list's rows, none where it has none, with Remove on each and "+ Add channel" under
-    them (<x-repeater>, admin.taskLists.destinationRow). The form also carries the values it was drawn with. It is
+    a table of the task list's rows, none where it has none, under the headings Chat service and Channel,
+    with Remove on each and "+ Add channel" under them (<x-repeater>, admin.taskLists.destinationRow).
+    The form also carries the values it was drawn with. It is
     a full-width form: on a desktop who handles it stands beside what it sends.
 --}}
 @use('App\ApiClient\PostingMode')
@@ -109,6 +110,7 @@
                     <p class="form-hint" id="transportsNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
                 @endif
                 <x-repeater name="destinations" thing="channel" :rows="$rows" :blank="['pluginId' => '', 'destination' => '']" row="admin.taskLists.destinationRow"
+                            :columns="['Chat service' => 'text', 'Channel' => 'text']"
                             :with="['form' => $form, 'faults' => $faults, 'transportNames' => $transportNames, 'transports' => $transports]" :disabled="$transports === null ? 'transportsNoPermission' : null" />
                 <div class="form-hint">The channel's name or id in the chat service.</div>
             </fieldset>

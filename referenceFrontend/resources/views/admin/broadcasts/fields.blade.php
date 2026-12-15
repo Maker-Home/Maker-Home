@@ -13,8 +13,9 @@
     own lists are drawn with no remove marks and the add control disabled with the kit's sentence, and no
     list is sent, so a save leaves them as they are. Then, for a chat
     channel, the rows of chat service and channel ($transports: the message transports by name, or null where
-    they are typed by id), shown only while Chat channel is ticked (<x-fits>): the broadcast's channels,
-    none where it has none, with Remove on each and "+ Add channel" under them (<x-repeater>,
+    they are typed by id), shown only while Chat channel is ticked (<x-fits>): a table of the broadcast's
+    channels, none where it has none, under the headings Chat service and Channel, with Remove on each and
+    "+ Add channel" under them (<x-repeater>,
     admin.broadcasts.destinationRow); not once its send has started ($started), since Results lists each chat channel
     with its state. After a refusal what was typed is put back and each field the API names is
     marked, a chat channel's on its row.
@@ -96,6 +97,7 @@
                 <div class="invalid-feedback d-block">{{ $placesFault }}</div>
             @endif
             <x-repeater name="destinations" thing="channel" :rows="$destinationRows" :blank="['pluginId' => '', 'destination' => '']" row="admin.broadcasts.destinationRow"
+                        :columns="['Chat service' => 'text', 'Channel' => 'text']"
                         :with="['form' => $form, 'faults' => $faults, 'transports' => $transports]" />
         </x-fits>
     @endunless

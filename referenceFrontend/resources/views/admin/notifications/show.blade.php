@@ -16,8 +16,9 @@
     place), with $etag, its refusal and the place it was opened from as a hidden field, so it survives the dialog
     that confirms it is you. Its first section, Text, holds the long and the short version, each where the
     notification has it, with the channels that carry it; its second, Chat channels, where the notification is
-    told to a channel or has some, the destinations saved, none where there are none, with Remove on each
-    and "+ Add channel" under them (<x-repeater>, admin.notifications.destinationRow). Each field carries the value the
+    told to a channel or has some, a table of the destinations saved, none where there are none, under the
+    headings Chat service and Channel, with Remove on each and "+ Add channel" under them (<x-repeater>,
+    admin.notifications.destinationRow). Each field carries the value the
     page drew it with (`drawn[...]`), so only what the person changes is sent. Where the person may neither change
     nor preview the text ($textOpen) the fields are drawn inside a disabled fieldset, with the kit's words.
     After the form stands the section What it is, as text: what triggers it, who is told, by what, when, whether
@@ -164,6 +165,7 @@
                                 }
                             @endphp
                             <x-repeater name="destinations" thing="channel" :rows="$destinationRows" :blank="['pluginId' => '', 'destination' => '']" row="admin.notifications.destinationRow"
+                                        :columns="['Chat service' => 'text', 'Channel' => 'text']"
                                         :with="['transports' => $transports, 'refusal' => $refusal]" />
                         </x-record-section>
                     @endif

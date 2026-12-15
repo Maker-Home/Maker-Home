@@ -3494,7 +3494,8 @@ a.mh-month__day:hover {
  * and the actions, one Save and Cancel. It is as wide as its form says (App\Enums\PageWidth): a reading
  * form holds the reading width, 40rem in the dialog; a full one (`.mh-modal-page--full`, and the dialog
  * marked data-mh-modal-width="full") takes most of the screen, up to 90rem, and lays the groups its
- * fields give side by side, each at least 24rem wide, one under another where two do not fit. assets/modal.js moves
+ * fields give side by side, each at least 24rem wide, one under another where two do not fit; a group
+ * marked `.mh-modal__wide` (a table of rows) takes the whole row. assets/modal.js moves
  * the same nodes into the shell's one <dialog class="mh-modal">, whose frame is the same box: the title at
  * the top, the fields scrolling, the actions held at the bottom. Below 36rem, a phone, the modal fills the
  * screen. <x-confirm-action> is a <details> whose summary is the button: with script off its body opens
@@ -3533,6 +3534,11 @@ dialog.mh-modal[data-mh-modal-width="full"] .mh-modal__fields {
 .mh-modal-page--full .mh-modal__fields > *,
 dialog.mh-modal[data-mh-modal-width="full"] .mh-modal__fields > * {
     min-width: 0;
+}
+
+.mh-modal-page--full .mh-modal__fields > .mh-modal__wide,
+dialog.mh-modal[data-mh-modal-width="full"] .mh-modal__fields > .mh-modal__wide {
+    grid-column: 1 / -1;
 }
 
 .mh-modal__header {
@@ -5881,10 +5887,16 @@ dialog.mh-badge-dialog::backdrop {
  * A list drawn as a table (<x-repeater> with `columns`, `.mh-repeater-table`): one head row, then each row a
  * <tbody> of its <tr> elements, each cell holding its fields, their labels kept for a screen reader while the
  * column's heading says them; a further row under a row's own (a level's tax classes) shows its labels. The
- * money columns are 6.5rem, a count's 6rem (room for No limit), the text column takes the room left, and Remove stands right in
- * the last. Below 36rem, a phone, each row stands as a small bordered card, every field on its own line with
- * its label, Remove at its foot on the right.
+ * money columns are 6.5rem, a count's 6rem (room for No limit), the text column takes the room left, and Remove stands right in the last. A table wider than its list, in a narrow
+ * card, scrolls sideways, with room around it for the focus ring. Below 36rem, a phone, each row stands as a
+ * small bordered card, every field on its own line with its label, Remove at its foot on the right.
  */
+.mh-repeater--table {
+    overflow-x: auto;
+    padding: 0.25rem;
+    margin: -0.25rem;
+}
+
 .mh-repeater-table {
     margin-bottom: 0.75rem;
 }
