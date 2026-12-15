@@ -15,6 +15,7 @@ use App\Jobs\Imports\AskImportedMembers;
 use App\Jobs\Imports\MirrorImport;
 use App\Jobs\Imports\PurgeImportRuns;
 use App\Jobs\Imports\StartDueImportRuns;
+use App\Services\Areas\Areas;
 use App\Services\Categories\Categories;
 use App\Services\Certifications\Certifications;
 use App\Services\Imports\HandLinks;
@@ -47,6 +48,7 @@ use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportRuns;
 use App\Services\Imports\ImportSourcePage;
 use App\Services\Imports\ImportsReferenceHolder;
+use App\Services\Imports\InstructorCertificationAreas;
 use App\Services\Imports\MembershipImport;
 use App\Services\Imports\MoneyImport;
 use App\Services\Imports\PeopleImport;
@@ -141,6 +143,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->singleton(MoneyImport::class);
         $this->app->singleton(ReadPause::class);
         $this->app->singleton(SessionImport::class);
+        $this->app->singleton(InstructorCertificationAreas::class);
         $this->app->singleton(ImportEngine::class);
     }
 
@@ -168,6 +171,11 @@ final class ImportsServiceProvider extends ServiceProvider
         $checks->add(ImportSettings::EVENT_TAGS, static fn (string|int|bool|array $value): ?string => ImportSettings::eventTagsProblem($value));
         $checks->add(ImportSettings::EVENT_TITLES, static fn (string|int|bool|array $value): ?string => ImportSettings::eventTitlesProblem($value));
         $checks->add(ImportSettings::PROGRAM_CERTIFICATION_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::programCertificationMapProblem($value, fn (string $certificationId): bool => $this->app->make(Certifications::class)->record($certificationId) !== null));
+        $checks->add(ImportSettings::CATEGORY_AREA_MAP, fn (string|int|bool|array $value): ?string => ImportSettings::categoryAreaMapProblem($value, function (string $areaId): bool {
+            $area = $this->app->make(Areas::class)->record($areaId);
+
+            return $area !== null && $area->retired_at === null;
+        }));
         $checks->add(ImportSettings::UNTAGGED_EVENT_CATEGORY, fn (string|int|bool|array $value): ?string => ImportSettings::untaggedCategoryProblem($value, function (string $categoryId): bool {
             $category = $this->app->make(Categories::class)->record($categoryId);
 

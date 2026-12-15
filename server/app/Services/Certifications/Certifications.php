@@ -54,11 +54,6 @@ use Illuminate\Database\Eloquent\Builder;
  * `certification.permissionsChanged`. Every change and deletion forgets what callers' holdings gave. Its
  * requirements, where sent, are written by {@see CertificationRequirements} under its row's lock; a deleted one
  * keeps them.
- *
- * The certification a class names for its teachers belongs to the area the rule of {@see sharedArea()} gives
- * over the certifications the class grants (CERT-11), and to no other: it is worked out and written by
- * {@see placeForTeachers()}, in the transaction of each change that can move it, and a change never writes the
- * area it names on one.
  */
 final readonly class Certifications
 {
@@ -124,9 +119,6 @@ final readonly class Certifications
             if ($details->requirements !== []) {
                 $this->requirements->set($certification, $details->requirements);
             }
-            if ($certification->program_id !== null) {
-                $this->placeForTeachers($certification->program_id);
-            }
 
             return $certification;
         });
@@ -134,9 +126,7 @@ final readonly class Certifications
 
     /**
      * Change a certification. A validity period sent that differs from the one it has takes effect today.
-     * An area sent for one a program names for its teachers is not written: it is placed where the rule puts
-     * it, and where a change moves which certifications a program grants, or the area of one it grants, that
-     * program's is placed again (CERT-11). The caller has its actor set.
+     * The caller has its actor set.
      *
      * @param  Certification  $certification  The certification the path named.
      * @param  CertificationChange  $change  What changes.
@@ -182,15 +172,13 @@ final readonly class Certifications
                     $locked->setAttribute($column, $value);
                 }
             }
-            $teachers = $this->teachersProgramOf($locked->id);
             if ($change->changesArea) {
-                // The area of one a program names for its teachers follows what that program grants (CERT-11),
-                // so an area's retirement, which moves everything it held, leaves it where the rule puts it.
-                $locked->area_id = $teachers === null ? $change->area?->id : $this->areaForTeachersOf($teachers, $locked->id);
+                $locked->area_id = $change->area?->id;
             }
             if ($change->changesProgram && $change->program !== null && ProgramRequiredCertification::query()->where('program_id', $change->program->id)->where('certification_id', $locked->id)->exists()) {
                 return StandardRefusals::invalidArgument(['programId' => 'That program requires this certification, so it cannot also grant it.'], 'programId names a program that requires this certification before registering.');
             }
+            $teachers = $this->teachersProgramOf($locked->id);
             foreach (['programId' => $change->changesProgram ? $change->program : null, 'refresherProgramId' => $change->changesRefresherProgram ? $change->refresherProgram : null] as $field => $named) {
                 if ($teachers !== null && $named !== null) {
                     return self::forTeachers($field);
@@ -214,12 +202,8 @@ final readonly class Certifications
                 $locked->validity_days = $change->validityDays;
                 $locked->validity_applies_from = $today;
             }
-            $placing = $locked->isDirty('area_id') || $locked->isDirty('program_id') ? array_values(array_unique(array_filter([$locked->getOriginal('program_id'), $locked->program_id], static fn (mixed $key): bool => is_int($key)))) : [];
             if ($locked->isDirty()) {
                 $locked->save();
-            }
-            foreach ($placing as $programKey) {
-                $this->placeForTeachers($programKey);
             }
             $carried = $change->documents === null ? null : $this->documents->setOnCertification($locked, $change->documents);
             if ($carried !== null) {
@@ -294,9 +278,6 @@ final readonly class Certifications
             if ($locked->retired_at === null) {
                 $locked->retired_at = CarbonImmutable::instance($this->days->now())->utc();
                 $locked->save();
-                if ($locked->program_id !== null) {
-                    $this->placeForTeachers($locked->program_id);
-                }
                 $this->cache->forget();
             }
 
@@ -309,9 +290,8 @@ final readonly class Certifications
      * named becomes the program's, leaving the program that granted it before, and each the caller chose to
      * clear grants by no program, where it is still this program's. One the program granted already is not
      * passed, so it is not written again. Nothing else is read again or cleared. Each is
-     * taken for update, in the order of its row key, and only one that changes is written. Where any is, the
-     * certification of this program's teachers, and of each program one left, is placed again (CERT-11). The
-     * caller has its actor set, and runs it in its transaction.
+     * taken for update, in the order of its row key, and only one that changes is written. The caller has
+     * its actor set, and runs it in its transaction.
      *
      * @param  int  $programKey  The program's row key.
      * @param  list<int>  $namedKeys  The row keys of the certifications it grants from now that it did not grant
@@ -322,25 +302,15 @@ final readonly class Certifications
     {
         $touched = array_values(array_unique([...$namedKeys, ...$clearedKeys]));
         sort($touched);
-        $placing = [];
         foreach ($touched as $key) {
             $locked = $this->locked($key);
             if ($locked === null) {
                 continue;
             }
-            $before = $locked->program_id;
             $locked->program_id = in_array($key, $namedKeys, true) ? $programKey : ($locked->program_id === $programKey ? null : $locked->program_id);
             if ($locked->isDirty()) {
                 $locked->save();
-                $placing[$programKey] = $programKey;
-                if ($before !== null) {
-                    $placing[$before] = $before;
-                }
             }
-        }
-        ksort($placing);
-        foreach ($placing as $placed) {
-            $this->placeForTeachers($placed);
         }
     }
 
@@ -533,109 +503,6 @@ final readonly class Certifications
         $program = Program::query()->where('instructor_certification_id', $key)->value('id');
 
         return $program === null ? null : (int) $program;
-    }
-
-    /**
-     * Place the certification a program names for its teachers in the area the rule gives (CERT-11,
-     * {@see sharedArea()}), and write it only where it differs. It is taken for update; a program that names
-     * none, or one deleted, is left as it is. It runs in the caller's transaction where there is one, and
-     * forgets what callers' holdings gave where it moves it. The caller has its actor set.
-     *
-     * @param  int  $programKey  The program's row key.
-     * @return bool Whether it moved.
-     */
-    public function placeForTeachers(int $programKey): bool
-    {
-        return $this->connections->connection()->transaction(function () use ($programKey): bool {
-            $key = Program::query()->whereKey($programKey)->value('instructor_certification_id');
-            $locked = $key === null ? null : $this->locked((int) $key);
-            if ($locked === null || $locked->retired_at !== null) {
-                return false;
-            }
-            $area = $this->areaForTeachersOf($programKey, $locked->id);
-            if ($locked->area_id === $area) {
-                return false;
-            }
-            $locked->area_id = $area;
-            $locked->save();
-            $this->cache->forget();
-
-            return true;
-        });
-    }
-
-    /**
-     * Each program that names a certification for its teachers, that certification not deleted, by the
-     * program's row key, with the area the rule gives it (CERT-11): what the one-off script that places them
-     * shows and moves. Nothing is locked or written.
-     *
-     * @return list<array{program: int, certification: Certification, area: ?Area}> The certification with its own area loaded, and the area it is to belong to; null for none.
-     */
-    public function teachersPlacements(): array
-    {
-        $placements = [];
-        foreach (Program::query()->whereNotNull('instructor_certification_id')->orderBy('id')->get(['id', 'instructor_certification_id']) as $program) {
-            $certification = Certification::query()->with('area')->whereKey($program->instructor_certification_id)->whereNull('retired_at')->first();
-            if ($certification !== null) {
-                $area = $this->areaForTeachersOf($program->id, $certification->id);
-                $placements[] = ['program' => $program->id, 'certification' => $certification, 'area' => $area === null ? null : Area::query()->find($area)];
-            }
-        }
-
-        return $placements;
-    }
-
-    /**
-     * The area the rule gives the certification a program names for its teachers (CERT-11): of the
-     * certifications not deleted that the program grants, the area they share ({@see sharedArea()}).
-     *
-     * @param  int  $programKey  The program's row key.
-     * @param  int  $teachersKey  The row key of the certification it names for its teachers, which never counts itself.
-     * @return ?int The area's row key; null for none, the whole organization's.
-     */
-    public function areaForTeachersOf(int $programKey, int $teachersKey): ?int
-    {
-        /** @var list<?int> $areas */
-        $areas = array_values(Certification::query()->where('program_id', $programKey)->whereNull('retired_at')->whereKeyNot($teachersKey)->pluck('area_id')->all());
-
-        return self::sharedArea($areas);
-    }
-
-    /**
-     * The area of the certification of a class's teachers, given the areas of the certifications the class
-     * grants (CERT-11): where every one that has an area is in one area, that area; where they are in
-     * several, where none has one, or where the class grants none, no area, the whole organization's.
-     *
-     * @param  list<?int>  $areaKeys  The row key of the area of each certification the class grants; null for one with none.
-     * @return ?int The area's row key, or null for none.
-     */
-    public static function sharedArea(array $areaKeys): ?int
-    {
-        $areas = array_values(array_unique(array_filter($areaKeys, static fn (?int $key): bool => $key !== null)));
-
-        return count($areas) === 1 ? $areas[0] : null;
-    }
-
-    /**
-     * The refusal of a change that names an area for a certification a program names for its teachers,
-     * other than the one it belongs to: its area follows the certifications its class grants (CERT-11). The
-     * operation asks it before the change, so an area's retirement, which moves what it held, still moves it.
-     *
-     * @param  Certification  $certification  The certification the path named.
-     * @param  bool  $changesArea  Whether the change sends an area.
-     * @param  ?Area  $area  The area it sends; null for none.
-     * @return ?Refusal A refusal with code `invalidArgument` naming `areaId`, or null.
-     */
-    public function refusalOfAreaForTeachers(Certification $certification, bool $changesArea, ?Area $area): ?Refusal
-    {
-        if (! $changesArea || $area?->id === $certification->area_id || $this->teachersProgramOf($certification->id) === null) {
-            return null;
-        }
-
-        return StandardRefusals::invalidArgument(
-            ['areaId' => "You can't set this certification's area. It follows the areas of the certifications its class grants."],
-            'areaId names an area for a certification a program names for its teachers, whose area follows what the program grants.',
-        );
     }
 
     /**

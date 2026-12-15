@@ -25,7 +25,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the properties sent are changed.')]
 #[Describes(CertificationFields::NAME_WORDS.' A certification always has a name.', field: 'name', checkedBeyondRules: true)]
 #[Describes(CertificationFields::DESCRIPTION_WORDS.' Empty for none.', field: 'description')]
-#[Describes(CertificationFields::AREA_WORDS.' The caller must reach the new area too. On a certification a program names for its teachers, an area other than its own is refused: its area follows the certifications the program grants.', field: 'areaId')]
+#[Describes(CertificationFields::AREA_WORDS.' The caller must reach the new area too.', field: 'areaId')]
 #[Describes(CertificationFields::VALIDITY_WORDS.' A new figure takes effect today: no holder\'s period counts its days from before today, so nobody\'s runs out at once.', field: 'validityDays')]
 #[Describes(CertificationFields::RENEWAL_OPENS_WORDS, field: 'renewalOpensDays')]
 #[Describes(CertificationFields::RENEWABLE_AFTER_WORDS, field: 'renewableDaysAfterExpiry')]

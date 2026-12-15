@@ -8,7 +8,6 @@ use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
-use App\Services\Certifications\Certifications;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -24,8 +23,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * of the caller what granting and revoking ask.
  *
  * The certification is made with the first instructor added, named "Instructor: " and the program's name,
- * in the area the certifications the program grants share (CERT-11, {@see Certifications::placeForTeachers()}),
- * and is an ordinary certification from then on, but for its area, which follows what the program grants. The program's row is taken for update before it is read,
+ * and is an ordinary certification from then on. The program's row is taken for update before it is read,
  * so two additions at once take turns and the certification is made once. A person taken off the list
  * stays on the classes they are named on. A retired program takes nobody new, and a person is still taken
  * off it. Who is on the list is answered to the events part by {@see ProgramInstructorCheck}.
@@ -49,13 +47,11 @@ final readonly class ProgramInstructors
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
      * @param  CertificationRepository  $grants  Defines, grants and revokes the certification, and says who holds it.
      * @param  ProgramActiveInstructors  $active  Who on the list is active for the program.
-     * @param  Certifications  $certifications  Places the certification, once made, in its area.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CertificationRepository $grants,
         private ProgramActiveInstructors $active,
-        private Certifications $certifications,
     ) {}
 
     /**
@@ -151,9 +147,6 @@ final readonly class ProgramInstructors
                 $certification = $this->grants->create(mb_substr(self::NAME_START.$locked->name, 0, self::NAME_MAX));
                 $locked->instructor_certification_id = $certification->id;
                 $locked->save();
-                if ($this->certifications->placeForTeachers($locked->id)) {
-                    $certification->refresh();
-                }
             }
             $program->instructor_certification_id = $certification->id;
             if ($this->grants->listHolders($certification->id, [$person->id]) !== []) {

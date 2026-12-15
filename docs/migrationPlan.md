@@ -585,6 +585,19 @@ The setting `importEventTitles`, keyed by the source's name, lists the titles of
 
 The setting `importProgramCertificationMap`, keyed by the source's name, each class's title as it is compared to the certifications it grants, is drawn for the titles whose words do not find their certification, after the dry run lists them. The setting `importUntaggedEventCategory`, keyed by the source's name, names the category the account's untagged events are given.
 
+The setting `importCategoryAreaMap`, keyed by the source's name, each category's name to an area. A class's instructor certification starts in the area the map gives for the first of the class's categories it names, and an admin moves it afterwards as any certification. The account's entries:
+
+| Category | Area |
+|---|---|
+| 3d modeling, 3d printing | 3d Printing |
+| laser cutter, fiber laser | Laser |
+| welding | Welding shop |
+| machine shop, metal shop | Machine shop |
+| sewing and textiles | Sewing |
+| woodshop | Wood shop |
+| electronics | Electronics |
+| ceramics, clay, hand building, sign-off, entrepreneur | none |
+
 ### 9.5 The rest
 
 - `importChatTransport`: the Slack plugin, keyed by the source's name, so the account's `slackid` field links each person to their chat account.

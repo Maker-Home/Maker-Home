@@ -18,6 +18,7 @@ use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\Sessions\SessionState;
+use App\Models\Areas\Area;
 use App\Models\Categories\Category;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -58,6 +59,7 @@ use App\Support\Sessions\ProgramDetails;
 use App\Support\Settings\SettingChecks;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
@@ -76,7 +78,8 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * nothing, listed; a dry run makes nothing and lists what a real run would; completing a session of it grants
  * its certification, and one held already is refused and the completion stands; a made program is for 18 and over; a class none of whose hosts
  * can teach it is brought as a draft and published by the run that first finds one; and the Membership role
- * is told how many programs a run made.
+ * is told how many programs a run made; and the certification of a made class's teachers starts in the area the
+ * category area map names for the first of its categories it names one for.
  */
 final class ImportProgramsTest extends ImportsTestCase
 {
@@ -156,7 +159,7 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame(0, DB::table('certification_permissions')->where('certification_id', $teachers)->count(), 'It carries no permissions.');
         $lines = array_column($this->differencesOf($run), 2);
         $this->assertContains('Its host pe-nobody is not a person here yet, so they are not named an instructor.', $lines);
-        $this->assertNotEmpty(array_filter($lines, static fn (string $line): bool => str_contains($line, ', 1 instructor, and it grants')));
+        $this->assertNotEmpty(array_filter($lines, static fn (string $line): bool => str_contains($line, ', 1 instructor, their certification in no area, and it grants')));
     }
 
     public function test_later_events_of_the_title_are_classes_of_the_made_program_nothing_is_made_twice_and_no_host_is_added_to_its_list(): void
@@ -393,6 +396,31 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame(['0', '0', '1'], [$values[ImportRecordsMadeNotices::MADE_PLANS], $values[ImportRecordsMadeNotices::MADE_CERTIFICATIONS], $values[ImportRecordsMadeNotices::MADE_PROGRAMS]]);
     }
 
+    public function test_the_certification_of_a_made_classs_teachers_starts_in_the_area_the_map_names_for_its_first_mapped_category(): void
+    {
+        $source = $this->classSource();
+        $tail = $this->tail();
+        $title = "Tube Bending {$tail}";
+        $areas = $this->app->make(AreaFixture::class);
+        $shop = $areas->area('Shop');
+        $other = $areas->area('Other');
+        [, $reference] = $this->host($source);
+        $this->settings->set(ImportSettings::CATEGORY_AREA_MAP, [$source->name() => ["  welding {$tail}" => $shop->id, "Metal {$tail}" => $other->id, "Clay {$tail}" => null]]);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [
+            ImportFields::TITLE => $title,
+            ImportFields::tagField(0) => "Clay {$tail}",
+            ImportFields::tagField(1) => "Welding {$tail}",
+            ImportFields::tagField(2) => "Metal {$tail}",
+            ImportFields::instructorField(0) => $reference,
+        ]));
+
+        $run = $this->importFrom($source);
+
+        $teachers = $this->stored(Program::class)->whereKey($this->madeProgram($source, $title)->key)->value('instructor_certification_id');
+        $this->assertSame($this->stored(Area::class)->where('public_id', $shop->id)->value('id'), $this->stored(Certification::class)->whereKey($teachers)->value('area_id'));
+        $this->assertNotEmpty(array_filter(array_column($this->differencesOf($run), 2), static fn (string $line): bool => str_contains($line, ", 1 instructor, their certification in the area {$shop->name}, and it grants")));
+    }
+
     public function test_the_settings_are_checked_when_they_are_set(): void
     {
         $tail = $this->tail();
@@ -406,6 +434,9 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame('The entry for Source names the title repair-night! twice.', $checks->problem(ImportSettings::EVENT_TITLES, ['Source' => ['Repair Night', 'repair-night!']]));
         $this->assertNull($checks->problem(ImportSettings::PROGRAM_CERTIFICATION_MAP, ['Source' => ['Laser Class' => [$certification->public_id], 'Social' => []]]));
         $this->assertSame("The program certification map's entry for Source's title Laser names no certification here.", $checks->problem(ImportSettings::PROGRAM_CERTIFICATION_MAP, ['Source' => ['Laser' => ['AAAAAAAAAAAAAAAAAAAAAA']]]));
+        $area = $this->app->make(AreaFixture::class)->area();
+        $this->assertNull($checks->problem(ImportSettings::CATEGORY_AREA_MAP, ['Source' => ['Welding' => $area->id, 'Clay' => null]]));
+        $this->assertSame("The category area map's entry for Source's category Welding names no area in use here.", $checks->problem(ImportSettings::CATEGORY_AREA_MAP, ['Source' => ['Welding' => 'AAAAAAAAAAAAAAAAAAAAAA']]));
         $this->assertNull($checks->problem(ImportSettings::UNTAGGED_EVENT_CATEGORY, ['Source' => $category->public_id]));
         $this->assertSame('The entry for Source names no category in use here.', $checks->problem(ImportSettings::UNTAGGED_EVENT_CATEGORY, ['Source' => 'AAAAAAAAAAAAAAAAAAAAAA']));
     }

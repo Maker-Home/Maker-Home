@@ -44,6 +44,13 @@ use App\Support\SettingDeclaration;
  * certification where there is exactly one. An entry that names something that is no certification here,
  * or a title named twice, is refused when the map is set.
  *
+ * Which area the certification of a class's teachers starts in (MIG-2, CERT-11), by this map kept by source
+ * and by each category's name as the import gives it, `{"<source's name>": {"<category's name>": "<area's
+ * public id>" | null}}`, each name compared trimmed and without regard to case ({@see tagCompared()}). The import
+ * places the certification of a class it makes in the area the map names for the first of the class's
+ * categories it names one for; null names none, as a category the map leaves out does. A name that is empty,
+ * one named twice, or an entry that names no area in use here, is refused when the map is set.
+ *
  * Which category a session of a source that carries no tag is given (MIG-2), `{"<source's name>":
  * "<category's public id>"}`: such a session is an event of type Event in that category, and where the setting
  * names none for the source it is listed as not placed. An entry that names no category in use is refused
@@ -89,6 +96,9 @@ final readonly class ImportSettings
 
     /** The map of each source's class titles to the certifications the program made from each grants. */
     public const string PROGRAM_CERTIFICATION_MAP = 'importProgramCertificationMap';
+
+    /** The map of each source's categories to the area the certification of a class's teachers starts in. */
+    public const string CATEGORY_AREA_MAP = 'importCategoryAreaMap';
 
     /** The category each source's events with no tag are given. */
     public const string UNTAGGED_EVENT_CATEGORY = 'importUntaggedEventCategory';
@@ -185,6 +195,7 @@ final readonly class ImportSettings
             new SettingDeclaration(self::EVENT_TAGS, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::EVENT_TITLES, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::PROGRAM_CERTIFICATION_MAP, SettingType::Structured, [], keyed: true),
+            new SettingDeclaration(self::CATEGORY_AREA_MAP, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::UNTAGGED_EVENT_CATEGORY, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::CHAT_TRANSPORT, SettingType::Structured, [], keyed: true),
             new SettingDeclaration(self::RUN_SECONDS, SettingType::Integer, self::DEFAULT_RUN_SECONDS),
@@ -369,6 +380,43 @@ final readonly class ImportSettings
                     if (! is_string($certificationId) || ! $isCertification($certificationId)) {
                         return "The program certification map's entry for {$source}'s title {$title} names no certification here.";
                     }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What is wrong with a value of the category area map, or null when it is one: an object of sources, each
+     * an object of category names, each the public id of an area in use here, or null for none. A name that is
+     * empty as it is compared, or named twice as it is compared, is refused, and so is an entry that names no
+     * area in use here.
+     *
+     * @param  string|int|bool|array<array-key, mixed>  $value  The value given.
+     * @param  \Closure(string): bool  $isAreaInUse  Whether a public id names an area in use here.
+     */
+    public static function categoryAreaMapProblem(string|int|bool|array $value, \Closure $isAreaInUse): ?string
+    {
+        if (! is_array($value) || (array_is_list($value) && $value !== [])) {
+            return 'The category area map is an object of import sources by name.';
+        }
+        foreach ($value as $source => $categories) {
+            if (! is_array($categories) || (array_is_list($categories) && $categories !== [])) {
+                return "The category area map's entry for {$source} is an object of category names.";
+            }
+            $seen = [];
+            foreach ($categories as $category => $areaId) {
+                $compared = self::tagCompared((string) $category);
+                if ($compared === '') {
+                    return "The category area map's entry for {$source} has a category that is empty.";
+                }
+                if (isset($seen[$compared])) {
+                    return "The category area map's entry for {$source} names the category {$category} twice.";
+                }
+                $seen[$compared] = true;
+                if ($areaId !== null && (! is_string($areaId) || ! $isAreaInUse($areaId))) {
+                    return "The category area map's entry for {$source}'s category {$category} names no area in use here.";
                 }
             }
         }

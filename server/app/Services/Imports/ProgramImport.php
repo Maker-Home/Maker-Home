@@ -74,7 +74,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * the same words never take one a program names for its teachers or one another program grants already. The session's hosts who are people
  * here are added to the program's instructors through the ordinary addition ({@see ProgramInstructors::add()}),
  * which makes the program's certification for its teachers, carrying no permissions (CERT-12), and grants it;
- * this is the only moment the import adds to a program's list. Each program made is a line of the run, is
+ * this is the only moment the import adds to a program's list. That certification is then placed, once, in
+ * the area {@see InstructorCertificationAreas} gives it from the category area map and what the program grants,
+ * and is an ordinary certification from then on; the line of the program says where. Each program made is a line of the run, is
  * counted made, and is counted for the notice to the Membership role. A dry run makes it inside the run's
  * own transaction, which is rolled back, so its lines say what a real run would make.
  */
@@ -96,6 +98,7 @@ final readonly class ProgramImport
      * @param  Programs  $programs  Makes the program.
      * @param  ProgramInstructors  $instructors  Adds its first instructors.
      * @param  Certifications  $certifications  Sets the certification its classes grant.
+     * @param  InstructorCertificationAreas  $teachersAreas  Places the certification of its teachers in its area.
      * @param  ImportLinks  $links  The link from a title to the program made for it.
      * @param  ImportedCategories  $categories  The categories the session's tags bring.
      * @param  SettingsReader  $settings  The program certification map.
@@ -110,6 +113,7 @@ final readonly class ProgramImport
         private Programs $programs,
         private ProgramInstructors $instructors,
         private Certifications $certifications,
+        private InstructorCertificationAreas $teachersAreas,
         private ImportLinks $links,
         private ImportedCategories $categories,
         private SettingsReader $settings,
@@ -297,6 +301,10 @@ final readonly class ProgramImport
                     $added++;
                 }
             }
+            [$teachersArea, $areaNote] = $added > 0 ? $this->placeTeachers($sourceName, $program, $categories) : [null, null];
+            if ($areaNote !== null) {
+                $notes[] = $areaNote;
+            }
             $programLink = $this->links->link($pluginId, ImportLinkType::Program, ProgramNameMatch::normalized($title), $program->id);
             if ($type === ProgramType::EventProgram) {
                 $this->keepDigest($programLink, $program->id);
@@ -321,7 +329,7 @@ final readonly class ProgramImport
             0 => 'no instructors',
             1 => '1 instructor',
             default => "{$added} instructors",
-        };
+        }.($added > 0 ? ', their certification in '.($teachersArea === null ? 'no area' : "the area {$teachersArea}") : '');
         $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, "A program named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}. Check its prices and seats, the ages it takes, what it grants, and who teaches it.");
         foreach ([...$grantNotes, ...$categoryNotes, ...$notes] as $note) {
             $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, $note);
@@ -493,6 +501,35 @@ final readonly class ProgramImport
         }
 
         return [array_map(static fn (Certification $certification): string => $certification->name, $chosen), $notes];
+    }
+
+    /**
+     * Place the certification of a program's teachers, made with its first instructor, in the area it starts
+     * in ({@see InstructorCertificationAreas::areaFor()}), in the open transaction: once, as the program is
+     * made, and never again by the import.
+     *
+     * @param  string  $sourceName  The source's name, whose category area map is read.
+     * @param  Program  $program  The program made.
+     * @param  list<Category>  $categories  Its categories, in its order of them.
+     * @return array{0: ?string, 1: ?string} The name of the area it is placed in, null for none; a note to list where the change was refused.
+     */
+    private function placeTeachers(string $sourceName, Program $program, array $categories): array
+    {
+        $key = Program::query()->whereKey($program->id)->value('instructor_certification_id');
+        $certification = $key === null ? null : Certification::query()->find((int) $key);
+        if ($certification === null) {
+            return [null, null];
+        }
+        $area = $this->teachersAreas->areaFor($sourceName, $program->id, array_map(static fn (Category $category): string => $category->name, $categories));
+        if ($area === null) {
+            return [null, null];
+        }
+        $placed = $this->teachersAreas->place($certification, $area);
+        if ($placed instanceof Refusal) {
+            return [null, "The certification of its instructors is in no area: {$placed->message}"];
+        }
+
+        return [$area->name, null];
     }
 
     /**
