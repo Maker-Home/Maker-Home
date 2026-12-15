@@ -6,6 +6,7 @@ namespace Tests\Feature\FrontendSignIn;
 
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\HookName;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Models\People\Person;
 use App\Models\SecondFactor\Passkey;
 use App\Models\SignIn\SignInSession;
@@ -71,6 +72,7 @@ final class SignInWithPasskeyTest extends FrontendSignInTestCase
         $code = $this->askCode($this->handleOf($answer));
         $code['response']->assertStatus(200)->assertJsonStructure(['code']);
         $this->assertNotSame([], $this->announced(HookName::SignInNewDevice), 'A sign-in from a new browser is announced, as a password\'s is.');
+        $this->assertSame(0, $this->wrongPasswordEvents(), 'A right passkey is not counted as a refusal.');
     }
 
     public function test_a_passkey_registered_before_its_registration_was_recorded_is_refused_as_a_wrong_password_is(): void
@@ -112,6 +114,7 @@ final class SignInWithPasskeyTest extends FrontendSignInTestCase
         $made['device']->answersAs = '';
 
         $this->assertRefused($this->signInWith($made['device']), $made['person'], 'the answer\'s user handle is not the passkey\'s person');
+        $this->assertSame(1, $this->wrongPasswordEvents(), 'A refused passkey is counted against the caller\'s address as a wrong password is.');
     }
 
     public function test_an_answer_whose_user_handle_names_another_person_is_refused(): void
@@ -184,6 +187,14 @@ final class SignInWithPasskeyTest extends FrontendSignInTestCase
         $this->browserAddress = $guesser;
         $this->travel(2)->seconds();
         $this->signInWith($made['device'])->assertStatus(200)->assertJsonPath('state', 'signedIn');
+    }
+
+    /**
+     * How many wrong passwords are counted as security events against the browser's address.
+     */
+    private function wrongPasswordEvents(): int
+    {
+        return (int) DB::table('security_events')->where('type', SecurityEventType::WrongPassword->value)->where('subject', $this->browserAddress)->sum('count');
     }
 
     /**

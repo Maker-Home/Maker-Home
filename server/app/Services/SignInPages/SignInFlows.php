@@ -8,11 +8,13 @@ use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
+use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
+use App\Services\RateLimits\SecurityEvents;
 use App\Services\SecondFactor\PasskeySignIns;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Api\AddressDetails;
@@ -122,6 +124,7 @@ final readonly class SignInFlows
      * @param  SignInAddressUndos  $undos  Undoes a change of it.
      * @param  MessageAddressConfirmations  $messageAddresses  Confirms an address for messages.
      * @param  PasskeySignIns  $passkeys  The challenge of a sign-in by a passkey alone, and the check of its answer.
+     * @param  SecurityEvents  $events  Counts a refused passkey against the caller's address, as a wrong password is.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -147,6 +150,7 @@ final readonly class SignInFlows
         private SignInAddressUndos $undos,
         private MessageAddressConfirmations $messageAddresses,
         private PasskeySignIns $passkeys,
+        private SecurityEvents $events,
     ) {}
 
     /**
@@ -263,7 +267,7 @@ final readonly class SignInFlows
         $passkey = $this->passkeys->check($kept, $answer);
         $person = $passkey === null ? null : $this->accounts->byKey($passkey->person_id);
         if ($passkey === null || $person === null) {
-            return self::passkeyRefused();
+            return $this->passkeyRefused($request);
         }
         SignInInProgress::forget($request->session());
         $started = $this->connections->connection()->transaction(function () use ($request, $person, $passkey): bool {
@@ -276,7 +280,7 @@ final readonly class SignInFlows
             return true;
         });
         if (! $started) {
-            return self::passkeyRefused();
+            return $this->passkeyRefused($request);
         }
         $this->wrongPasswords->wasRightFromSource($request, self::PASSKEY_WAY);
 
@@ -284,10 +288,15 @@ final readonly class SignInFlows
     }
 
     /**
-     * The refusal of a passkey that signs nobody in, the same for each reason.
+     * The refusal of a passkey that signs nobody in, the same for each reason, counted as a wrong password
+     * is against the caller's address (SEC-28), which the report of security events reads.
+     *
+     * @param  Request  $request  The request, for the caller's address.
      */
-    private static function passkeyRefused(): Refusal
+    private function passkeyRefused(Request $request): Refusal
     {
+        $this->events->countRefusal(SecurityEventType::WrongPassword, AddressDetails::of($request)->callerAddress());
+
         return new Refusal(RefusalCode::SignInRefused, self::PASSKEY_REFUSED, 'The passkey did not sign anyone in.', ['passkey' => self::PASSKEY_REFUSED]);
     }
 

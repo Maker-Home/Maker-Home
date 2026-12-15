@@ -2152,7 +2152,7 @@ Registration, joining, checkout and mailing list sign-up are on the public side,
   - The person types nothing. The browser offers the passkeys it holds for the site when the button is pressed, and in the address field's autofill as the page loads, where the browser can (WebAuthn's conditional mediation).
   - The passkey stands for both factors, so no second factor is asked after it: the browser verified the person before it answered (to confirm against the WebAuthn specification on user verification).
   - The challenge names nobody, allows every passkey of the address it is made at, and requires user verification. The answer's user handle must name the passkey's own person.
-  - A passkey that signs a person in is a discoverable credential, answered with user verification, and the server requires both.
+  - The server requires user verification, and refuses a passkey the browser said was not discoverable. One the browser said nothing of is allowed, since a challenge that allows every passkey can be answered only by a discoverable credential.
   - Any other answer is refused as a wrong password is, `signInRefused`, never saying which part was wrong. It is counted by its source and slowed as wrong passwords are (SEC-20).
   - A right answer starts the sign-in session with the passkey as its way, and is recorded as any sign-in is (AUD-3).
   - The server's own sign-in pages and the reference frontend's page offer it alike. The frontend asks for the challenge and passes the answer on by two operations of its marked key (API-13).
