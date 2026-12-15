@@ -26,7 +26,7 @@ final class PortalClassesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
-            $menu->add(new PortalMenuEntry('Events/Classes', 'portal.classes', self::PORTAL_POSITION, alsoMarks: ['portal.teaching']));
+            $menu->add(new PortalMenuEntry('Classes', 'portal.classes', self::PORTAL_POSITION, alsoMarks: ['portal.teaching']));
         });
     }
 }
