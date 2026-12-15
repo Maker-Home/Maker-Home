@@ -13,7 +13,7 @@ final readonly class RetryCheckoutRequest
      * The fields, as the contract names them.
      *
      * @param  string  $secret  The secret the checkout was started with, which is its credential: its id alone is none.
-     * @param  string|Omitted  $challengeAnswer  The answer to the checkout guard's challenge: the challenge's id, a full stop, and the response. Sent only where checkoutState asks one.
+     * @param  string|Omitted  $challengeAnswer  The answer to the challenge checkoutState gave: the challenge's id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization's challengeRequired says.
      */
     public function __construct(
         public string $secret,

@@ -1,6 +1,7 @@
 {{--
     The page a set-up link or a reset link opens (docs/design.md SEC-20, OPS-31): a password of at least
-    the length the account asks, with no rule about types of character.
+    the length the account asks, with no rule about types of character. While a step of signing in asks a
+    check of the caller (SEC-15), the form draws it and the button is switched off until it answers.
 --}}
 @extends('signIn.layout')
 
@@ -18,6 +19,8 @@
             <label for="new-password-again">Confirm password</label>
             <input id="new-password-again" name="passwordAgain" type="password" autocomplete="new-password" required>
         </p>
-        <p><button type="submit">Save the password and sign in</button></p>
+        @include('signIn.challengeField')
+        @include('signIn.challenge')
+        <p><button type="submit" @if (($challenge ?? null) !== null) disabled data-mh-challenge-send @endif>Save the password and sign in</button></p>
     </form>
 @endsection

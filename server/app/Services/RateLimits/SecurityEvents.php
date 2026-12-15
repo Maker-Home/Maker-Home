@@ -7,6 +7,7 @@ namespace App\Services\RateLimits;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Integrations\ChallengeForm;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -82,13 +83,13 @@ final readonly class SecurityEvents implements RefusedPermissions
     }
 
     /**
-     * Write that a public checkout was refused because its challenge could not be checked: at most once a
-     * minute, in the row of the minute it falls in, against the challenge's form; a second refusal in the
-     * same minute writes nothing.
+     * Write that a public checkout or sign-in step was refused because its challenge could not be checked:
+     * at most once a minute, in the row of the minute it falls in, against the type of form; a second
+     * refusal in the same minute writes nothing.
      *
-     * @param  string  $form  The form the challenge was asked on.
+     * @param  ChallengeForm  $form  The type of form the challenge was asked on.
      */
-    public function challengeNotChecked(string $form): void
+    public function challengeNotChecked(ChallengeForm $form): void
     {
         $now = $this->now();
         $endsAt = $now->startOfMinute()->addMinute();
@@ -98,7 +99,7 @@ final readonly class SecurityEvents implements RefusedPermissions
                 'INSERT INTO security_events (public_id, type, rate_limit_class, counted_by, subject, count, first_at, last_at, window_ends_at) '
                 .'VALUES (?, ?, NULL, NULL, ?, 1, ?, ?, ?) '
                 .'ON CONFLICT (type, rate_limit_class, counted_by, subject, window_ends_at) DO NOTHING',
-                [$this->ids->next()->value, SecurityEventType::ChallengeNotChecked->value, $form, self::stamp($now), self::stamp($now), self::stamp($endsAt)],
+                [$this->ids->next()->value, SecurityEventType::ChallengeNotChecked->value, $form->value, self::stamp($now), self::stamp($now), self::stamp($endsAt)],
             );
         } catch (QueryException $exception) {
             if (! in_array($exception->getCode(), self::PENDING, true)) {

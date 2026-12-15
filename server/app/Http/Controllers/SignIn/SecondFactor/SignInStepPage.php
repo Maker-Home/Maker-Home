@@ -11,6 +11,7 @@ use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SecondFactorPages\SignInPresses;
 use App\Services\SecondFactorPages\StepFlows;
+use App\Services\SignInPages\SignInPageChallenges;
 use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\StepOutcome;
 use App\Support\SignInPages\SignInInProgress;
@@ -50,12 +51,14 @@ final readonly class SignInStepPage extends StepPageController
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SecondFactorChecks  $checks  The ways a person can prove, and a passkey's challenge.
      * @param  StepFlows  $flows  The step's rules: what it offers, and where an answer leaves the browser.
+     * @param  SignInPageChallenges  $challenges  The check the page draws while the step asks one.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         SecondFactorChecks $checks,
         private StepFlows $flows,
+        private SignInPageChallenges $challenges,
     ) {
         parent::__construct($views, $redirect, $checks);
     }
@@ -72,7 +75,7 @@ final readonly class SignInStepPage extends StepPageController
             return $this->goOn($request, $begun);
         }
 
-        return $this->offeredPage($begun, 'Verify it\'s you', 'Finish signing in with your second factor.', SecondFactorPagesUrls::SIGN_IN_STEP, startAgain: true);
+        return $this->offeredPage($begun, 'Verify it\'s you', 'Finish signing in with your second factor.', SecondFactorPagesUrls::SIGN_IN_STEP, startAgain: true, challenge: $this->challenges->for($request));
     }
 
     /**
@@ -101,7 +104,7 @@ final readonly class SignInStepPage extends StepPageController
     #[\Override]
     protected function answered(PageRequest $form, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): RedirectResponse
     {
-        return $this->goOn($form, $this->flows->answer($form, SecondFactorStepType::SignIn, $way, $answer, $ceremony));
+        return $this->goOn($form, $this->flows->answer($form, SecondFactorStepType::SignIn, $way, $answer, $ceremony, $form->challengeAnswer()));
     }
 
     /**

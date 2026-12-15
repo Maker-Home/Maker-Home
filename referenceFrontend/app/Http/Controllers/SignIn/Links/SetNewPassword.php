@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPasswordFromLinkRequest;
 use App\Enums\PageReason;
+use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\LinkPages;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RespondsWith;
@@ -56,7 +57,7 @@ final readonly class SetNewPassword
             return $this->pages->sentForAnotherOpening();
         }
         $password = $request->request->get('password');
-        $set = $this->api->setPasswordFromLink(new SetPasswordFromLinkRequest(is_string($password) ? $password : '', $posted));
+        $set = $this->api->setPasswordFromLink(new SetPasswordFromLinkRequest(is_string($password) ? $password : '', $posted, ChallengePages::answer($request)));
         if ($set instanceof Refusal) {
             return $this->pages->refused($set, 'setPasswordFromLink', LinkPaths::NEW_PASSWORD);
         }

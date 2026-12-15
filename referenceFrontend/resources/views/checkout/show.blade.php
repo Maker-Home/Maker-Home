@@ -122,7 +122,7 @@
                     @if ($challenge !== null)
                         <x-feature::signIn.challenge :challenge="$challenge" />
                     @endif
-                    <x-button variant="primary" testid="checkoutRetry" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Try again</x-button>
+                    <x-button variant="primary" testid="checkoutRetry" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">Try again</x-button>
                 </form>
             @elseif ($state === CheckoutsState::Expired)
                 <x-alert tone="danger" data-testid="checkoutExpired">{{ $savesOnly ? 'This expired before your card was saved, and nothing was saved. Go back and start it again.' : 'This payment expired before it was finished, and nothing was charged. Go back and start it again.' }}</x-alert>

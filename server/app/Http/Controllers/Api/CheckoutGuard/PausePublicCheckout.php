@@ -34,6 +34,6 @@ final readonly class PausePublicCheckout
     {
         $this->pauses->pauseByHand($request->reason());
 
-        return CheckoutState::asSomebodyReads($this->conditions->now());
+        return CheckoutState::of($this->conditions->now());
     }
 }

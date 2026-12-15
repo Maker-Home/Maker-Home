@@ -7,6 +7,7 @@ namespace App\Http\Requests\FrontendSignInLinks;
 use App\Enums\FrontendSignIn\FrontendLinkType;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\ApiRequest;
+use App\Support\Challenges\SentChallengeAnswer;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The address typed. A link goes to it only where somebody may sign in with it; the answer is the same either way.', field: 'address')]
 #[Describes('What the link is to do: sign the browser in, or set a new password.', field: 'type')]
 #[Example(['address' => 'person@example.org', 'type' => 'signIn'])]
+#[Describes('The answer to the challenge readSignInChallenge gave: the challenge\'s id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization\'s challengeRequired says.', field: 'challengeAnswer')]
 final class RequestSignInLinkRequest extends ApiRequest
 {
     /**
@@ -32,6 +34,7 @@ final class RequestSignInLinkRequest extends ApiRequest
         return [
             'address' => ['required', 'string', 'email', 'max:320'],
             'type' => ['required', Rule::enum(FrontendLinkType::class)->only(FrontendLinkType::asked())],
+            'challengeAnswer' => ['sometimes', 'string', 'max:'.SentChallengeAnswer::MAX_LENGTH],
         ];
     }
 
@@ -55,5 +58,15 @@ final class RequestSignInLinkRequest extends ApiRequest
             FrontendLinkType::PasswordReset => LinkType::Reset,
             default => throw new \LogicException('A frontend asks for a sign-in link or a reset link, as the rules hold it.'),
         };
+    }
+
+    /**
+     * The answer to the challenge of signing in; null where none is sent.
+     */
+    public function challengeAnswer(): ?string
+    {
+        $value = $this->validated('challengeAnswer');
+
+        return is_string($value) ? $value : null;
     }
 }

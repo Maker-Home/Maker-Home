@@ -39,6 +39,10 @@ use App\Support\SignInPages\OpenedLink;
  * answered as for a browser not signed in, the person signs in again, and the sign-in session nobody holds
  * ends by its idle time. No token is answered here. On a developer's machine the sample
  * admin signs in with its short name and the sample password, as on the page.
+ *
+ * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
+ * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where
+ * the answer cannot be judged it is refused `unavailable` (SEC-15).
  */
 final readonly class SignInWithPassword
 {
@@ -56,12 +60,13 @@ final readonly class SignInWithPassword
      *                                                account now asks, which a reset link replaces; `overLimit` while a wait after wrong passwords
      *                                                runs, with `Retry-After`, past the day's ceiling for the address, or past the key's number of
      *                                                password checks. Each is the same for an address on file and one that is not.
+     *                                                `challengeNeeded` or `unavailable` for the challenge, with the password not checked.
      *
      * @throws \LogicException When the link a temporary password opened is not open in the browser just after.
      */
     public function __invoke(SignInWithPasswordRequest $request): FrontendSignIn|Refusal|RefusalResponse
     {
-        $outcome = $this->flows->byPassword($request, $request->address(), $request->password());
+        $outcome = $this->flows->byPassword($request, $request->address(), $request->password(), $request->challengeAnswer());
         if ($outcome instanceof Refusal || $outcome instanceof RefusalResponse) {
             return $outcome;
         }

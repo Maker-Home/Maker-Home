@@ -11,11 +11,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\TestCase;
 
 /**
- * Every press that sends an operation taking the checkout guard's answer draws the check (docs/design.md
- * SEC-12, SEC-15). The operations are those whose request, as the contract declares it, has the field
- * `challengeAnswer`. Each place in the frontend that sends one either draws `<x-feature::signIn.challenge>` on the page
- * whose form makes the press, and passes the answer on, or is a signed-in person paying, or saving a card,
- * for themselves, whom the guard never asks a check of, which the table below says of each. An operation
+ * Every press that sends an operation taking the answer to the check draws the check (docs/design.md
+ * SEC-12, SEC-15): every public checkout form and every public step of signing in. The operations are
+ * those whose request, as the contract declares it, has the field `challengeAnswer`. Each place in the
+ * frontend that sends one either draws `<x-feature::signIn.challenge>`, or a sign-in form's
+ * `<x-feature::signIn.check>`, on the page whose form makes the press, and passes the answer on, or is a
+ * signed-in person paying, or saving a card, for themselves, whom the guard never asks a check of, which
+ * the table below says of each. An operation
  * that takes the answer and is in neither table fails here, so a new one is drawn before it ships, and so
  * does a press that starts a purchase's checkout through the shared start and is open to a visitor.
  *
@@ -45,6 +47,23 @@ final class ChallengeCoverageTest extends TestCase
         'RetryCheckoutRequest' => ['checkout.retries' => 'checkout/show.blade.php'],
         'SavePaymentMethodRequest' => [],
         'ReplacePaymentMethodRequest' => [],
+        'SignInWithPasswordRequest' => ['signIn.password' => 'features/signIn/sign-in-form.blade.php'],
+        'RequestSignInLinkRequest' => [
+            'signIn.linkRequest' => 'signIn/links/linkRequest.blade.php',
+            'signIn.reset.send' => 'signIn/links/reset.blade.php',
+        ],
+        'SetPasswordFromLinkRequest' => ['signIn.newPassword.set' => 'signIn/links/newPassword.blade.php'],
+        'AnswerSecondFactorStepRequest' => ['signIn.secondFactor.answer' => 'signIn/secondFactor/step.blade.php'],
+    ];
+
+    /**
+     * The places that send such a request with an answer they are handed, by the controller that hands it
+     * on from the press.
+     *
+     * @var array<string, string>
+     */
+    private const array HANDED_ON = [
+        'app/Services/SignIn/SignInFlow.php' => 'app/Http/Controllers/SignIn/SignInWithPassword.php',
     ];
 
     /**
@@ -94,6 +113,12 @@ final class ChallengeCoverageTest extends TestCase
 
                 continue;
             }
+            if (isset(self::HANDED_ON[$path])) {
+                $this->assertStringContainsString('$challengeAnswer', $source, $path.' sends the answer it is handed.');
+                $this->assertStringContainsString('ChallengePages::answer($request)', (string) file_get_contents(base_path(self::HANDED_ON[$path])), self::HANDED_ON[$path].' hands the answer on.');
+
+                continue;
+            }
             $this->assertStringContainsString('ChallengePages::answer($request)', $source, $path.' passes the answer on.');
         }
         foreach (array_keys(self::OWN_PAYER) as $path) {
@@ -117,7 +142,7 @@ final class ChallengeCoverageTest extends TestCase
 
                 $this->assertMatchesRegularExpression('/ChallengePages::answer\(\$request\)|PurchaseCheckouts \$checkouts|PayForSessionPurchase \$pay/', $controller, $name.' passes the answer on.');
                 $this->assertStringContainsString("route('".$name."'", $drawn, $view.' draws the press of '.$name.'.');
-                $this->assertStringContainsString('<x-feature::signIn.challenge', $drawn, $view.' draws the check for '.$request.'.');
+                $this->assertMatchesRegularExpression('/<x-feature::signIn\.(challenge|check) /', $drawn, $view.' draws the check for '.$request.'.');
             }
         }
     }

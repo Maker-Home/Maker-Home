@@ -154,6 +154,7 @@ final class OperationPermissions
         'changeAppData' => ['permission' => null, 'public' => false, 'for' => [Relationship::Own], 'forEach' => [], 'alsoAsks' => []],
         'exchangeSinglePurposeLink' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'endLinkSession' => ['permission' => null, 'public' => false, 'for' => [Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
+        'readSignInChallenge' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
         'issueSignInCode' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
         'beginPasskeySignIn' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
         'signInWithPasskey' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],

@@ -15,11 +15,13 @@ final readonly class AnswerSecondFactorStepRequest
      * @param  SecondFactorStepType  $step  Which step is answered: the one a sign-in waits at, or the one a set-up or reset link waits at.
      * @param  AuthenticationWay  $way  The way the person answers with, one of those the step offered: a way of the second factor, never a password or an emailed link.
      * @param  string  $answer  The code as the person typed it, or the browser's answer to the passkey challenge the step began with, as JSON.
+     * @param  string|Omitted  $challengeAnswer  The answer to the challenge readSignInChallenge gave: the challenge's id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization's challengeRequired says.
      */
     public function __construct(
         public SecondFactorStepType $step,
         public AuthenticationWay $way,
         #[\SensitiveParameter] public string $answer,
+        public string|Omitted $challengeAnswer = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class AnswerSecondFactorStepRequest
             step: Decode::case(SecondFactorStepType::class, Decode::asString(Decode::field($data, 'step'))),
             way: Decode::case(AuthenticationWay::class, Decode::asString(Decode::field($data, 'way'))),
             answer: Decode::asString(Decode::field($data, 'answer')),
+            challengeAnswer: array_key_exists('challengeAnswer', $data) ? (Decode::asString($data['challengeAnswer'])) : Omitted::Field,
         );
     }
 
@@ -49,6 +52,9 @@ final readonly class AnswerSecondFactorStepRequest
         $fields['step'] = $this->step->value;
         $fields['way'] = $this->way->value;
         $fields['answer'] = $this->answer;
+        if ($this->challengeAnswer !== Omitted::Field) {
+            $fields['challengeAnswer'] = $this->challengeAnswer;
+        }
 
         return $fields;
     }

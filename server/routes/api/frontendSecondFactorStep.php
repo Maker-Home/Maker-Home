@@ -37,7 +37,7 @@ Route::post('/frontendSignIns/secondFactorAnswers', [AnswerSecondFactorStep::cla
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::SignInRanOut),
+    DeclareRefusals::using(RefusalCode::SignInRanOut, RefusalCode::ChallengeNeeded, RefusalCode::Unavailable),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

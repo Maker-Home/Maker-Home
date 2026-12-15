@@ -29,7 +29,7 @@ final readonly class Organization
      * @param  WaitlistMode|string  $waitlistMode  How a session's waiting list gives out a seat that frees where the session states none (EVT-31). A form that makes a session offers it chosen.
      * @param  string  $calendarFeedUrl  The address of the public calendar feed, which any calendar program subscribes to: every published session, or one category's with `categoryId` in its query.
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. It says nothing of which hardware or where.
-     * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
+     * @param  bool  $challengeRequired  Whether every public sign-in step and checkout form asks this caller a challenge, worked out at each read (SEC-15): true for a caller who is nobody while a challenge plugin is on; false while none is on, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page draws the check, and reads the challenge for it, only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
      * @param  int  $doorUnlockMaxSeconds  The longest a session keeps a door unlocked by itself, in seconds, as its setting says, read at each read (EVT-39). A form that keeps a door unlocked offers up to this.
      * @param  bool  $gravatarEnabled  Whether pictures are looked up from Gravatar for people who gave no photo, as its setting says, read at each read (MEM-13): while it is false, no Gravatar is given and a page offers no switch of one.
@@ -57,7 +57,7 @@ final readonly class Organization
         public WaitlistMode|string $waitlistMode,
         public string $calendarFeedUrl,
         public bool $readsAccessCards,
-        public bool $checkoutChallengeRequired,
+        public bool $challengeRequired,
         public bool $referralsOn,
         public int $doorUnlockMaxSeconds,
         public bool $gravatarEnabled,
@@ -95,7 +95,7 @@ final readonly class Organization
             waitlistMode: Decode::caseOrValue(WaitlistMode::class, Decode::asString(Decode::field($data, 'waitlistMode'))),
             calendarFeedUrl: Decode::asString(Decode::field($data, 'calendarFeedUrl')),
             readsAccessCards: Decode::asBool(Decode::field($data, 'readsAccessCards')),
-            checkoutChallengeRequired: Decode::asBool(Decode::field($data, 'checkoutChallengeRequired')),
+            challengeRequired: Decode::asBool(Decode::field($data, 'challengeRequired')),
             referralsOn: Decode::asBool(Decode::field($data, 'referralsOn')),
             doorUnlockMaxSeconds: Decode::asInt(Decode::field($data, 'doorUnlockMaxSeconds')),
             gravatarEnabled: Decode::asBool(Decode::field($data, 'gravatarEnabled')),
@@ -132,7 +132,7 @@ final readonly class Organization
         $fields['waitlistMode'] = ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
         $fields['calendarFeedUrl'] = $this->calendarFeedUrl;
         $fields['readsAccessCards'] = $this->readsAccessCards;
-        $fields['checkoutChallengeRequired'] = $this->checkoutChallengeRequired;
+        $fields['challengeRequired'] = $this->challengeRequired;
         $fields['referralsOn'] = $this->referralsOn;
         $fields['doorUnlockMaxSeconds'] = $this->doorUnlockMaxSeconds;
         $fields['gravatarEnabled'] = $this->gravatarEnabled;

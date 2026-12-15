@@ -1,9 +1,11 @@
 {{--
     The request for a sign-in link (App\Http\Controllers\SignIn\Links\ShowLinkRequest): the address, put back
     after a refusal, and Send me a sign-in link. The form asks for no shape of an address: what signs in is
-    the server's to say. A refusal is drawn above the form in the server's words, each sentence once.
+    the server's to say. A refusal is drawn above the form in the server's words, each sentence once. While
+    a challenge plugin is on, the form draws the check (<x-feature::signIn.check>) and the button waits for it.
 --}}
 @php
+    $check = app(\App\Services\SignIn\SignInChallenges::class)->forPage(request());
     $fieldWords = $refusal === null ? [] : array_values(array_unique(array_filter($refusal->fields, static fn (string $words): bool => $words !== $refusal->message)));
 @endphp
 <x-layouts.public title="Email me a sign-in link" width="reading">
@@ -23,11 +25,12 @@
     <div class="card">
         <div class="card-body">
             <p>Give the address you sign in with. A link that signs you in is sent to it.</p>
-            <form method="post" action="{{ \App\Support\SignIn\LinkPaths::LINK_REQUEST }}" data-testid="linkRequestForm" data-mh-page>
+            <form method="post" action="{{ route('signIn.linkRequest', [], false) }}" data-testid="linkRequestForm" data-mh-page>
                 @csrf
                 <input type="hidden" name="type" value="signIn">
                 <x-field id="linkUrl" field="address" label="Email address" width="long" :value="$address" required autocomplete="username" autocapitalize="none" spellcheck="false" />
-                <x-button variant="primary" class="w-100">Send me a sign-in link</x-button>
+                <x-feature::signIn.check :check="$check" press="Send me a sign-in link" />
+                <x-button variant="primary" class="w-100" :disabled="$check->asked" :data-mh-challenge-send="$check->challenge?->challengeId">Send me a sign-in link</x-button>
             </form>
             <p class="mt-3 mb-0"><a href="{{ \App\Support\SignIn\LinkPaths::SIGN_IN }}">Back to sign in</a></p>
         </div>

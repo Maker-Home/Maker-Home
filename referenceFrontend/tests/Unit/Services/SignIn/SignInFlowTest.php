@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Services\SignIn;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Omitted;
 use App\Enums\SignInRefusal;
 use App\Services\Api\BrowserHandle;
 use App\Services\Api\RefusalsForPeople;
@@ -53,7 +54,7 @@ final class SignInFlowTest extends TestCase
         $server = new FakeAuthorizationServer([$grant]);
         $transport = new FakeApiTransport([[200, '{"state":"signedIn"}', ['MH-Browser-Session' => self::NEW_HANDLE]], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $next = $this->flow($server, $transport)->withPassword('someone@example.org', 'thePassword');
+        $next = $this->flow($server, $transport)->withPassword('someone@example.org', 'thePassword', Omitted::Field);
 
         $this->assertSame('/portal/badge', $next);
         $this->assertSame([['method' => 'POST', 'path' => self::PASSWORDS], ['method' => 'POST', 'path' => self::CODES]], $transport->calls);
@@ -76,7 +77,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"state":"secondFactorNeeded"}']]);
 
-        $this->assertSame('/signIn/secondFactor?step=signIn', $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
+        $this->assertSame('/signIn/secondFactor?step=signIn', $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
 
         $this->assertCount(1, $transport->calls, 'No code is asked for before the second factor.');
         $this->assertSame(0, $this->store->signIns);
@@ -86,7 +87,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[422, $this->refusal('signInRefused', 'That address and password do not go together.')]]);
 
-        $next = $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'wrong');
+        $next = $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'wrong', Omitted::Field);
 
         $this->assertInstanceOf(ShownRefusal::class, $next);
         $this->assertSame(['signInRefused', 'That address and password do not go together.'], [$next->code, $next->message]);
@@ -98,7 +99,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[403, $this->refusal('permissionMissing', 'You may not do that.', 'system.signIn.pass')]]);
 
-        $this->assertSame(SignInRefusal::KeyMayNotSignIn, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
+        $this->assertSame(SignInRefusal::KeyMayNotSignIn, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
 
         $this->assertTrue($this->log->has('error', 'The frontend\'s key may not pass sign-ins on, so nobody can sign in here until it is replaced by a key that holds system.signIn.pass'));
         $this->assertSame('frontendKeyId', $this->log->entries()[0]['context']['keyId'] ?? null);
@@ -109,7 +110,7 @@ final class SignInFlowTest extends TestCase
         $server = new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]);
         $transport = new FakeApiTransport([[504, $this->refusal('unexpected', 'It may have gone through.')], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $this->assertSame(SignInRefusal::AnswerLost, $this->flow($server, $transport)->withPassword('a@example.org', 'p'));
+        $this->assertSame(SignInRefusal::AnswerLost, $this->flow($server, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
 
         $this->assertCount(1, $transport->calls, 'A sign-in the lost answer made gave a handle this browser never got, so no code is asked for under the old one.');
         $this->assertSame([], $server->calls);
@@ -121,7 +122,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"notAState":true}']]);
 
-        $this->assertSame(SignInRefusal::AnswerLost, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
+        $this->assertSame(SignInRefusal::AnswerLost, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
 
         $this->assertCount(1, $transport->calls);
     }
@@ -131,7 +132,7 @@ final class SignInFlowTest extends TestCase
         $grant = new TokenGrant('access', 'refresh', time() + 600);
         $transport = new FakeApiTransport([[200, '{"notAState":true}', ['MH-Browser-Session' => self::NEW_HANDLE]], [200, '{"code":"theCode","secondFactorSetUpDue":false}']]);
 
-        $this->assertSame('/portal', $this->flow(new FakeAuthorizationServer([$grant]), $transport)->withPassword('a@example.org', 'p'), 'With no page kept, the member\'s home.');
+        $this->assertSame('/portal', $this->flow(new FakeAuthorizationServer([$grant]), $transport)->withPassword('a@example.org', 'p', Omitted::Field), 'With no page kept, the member\'s home.');
 
         $this->assertSame(self::NEW_HANDLE, $transport->headers[1]['MH-Browser-Session'], 'The code is asked for under the handle the answer gave.');
         $this->assertSame($grant, $this->store->grant());
@@ -141,7 +142,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"notAState":true}', ['MH-Browser-Session' => self::NEW_HANDLE]], [401, $this->refusal('signInNeeded', 'Sign in.')]]);
 
-        $this->assertSame(SignInRefusal::AnswerLost, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
+        $this->assertSame(SignInRefusal::AnswerLost, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
 
         $this->assertCount(2, $transport->calls, 'Finished once, and no more.');
     }
@@ -150,7 +151,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[200, '{"state":"somethingNew"}']]);
 
-        $this->assertSame(SignInRefusal::Unavailable, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p'));
+        $this->assertSame(SignInRefusal::Unavailable, $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'p', Omitted::Field));
         $this->assertTrue($this->log->has('warning', 'The server answered a sign-in state this frontend does not know'));
     }
 
@@ -158,7 +159,7 @@ final class SignInFlowTest extends TestCase
     {
         $transport = new FakeApiTransport([[422, $this->refusal('signInRefused', 'No.')]]);
 
-        $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'theTypedPassword');
+        $this->flow(new FakeAuthorizationServer, $transport)->withPassword('a@example.org', 'theTypedPassword', Omitted::Field);
 
         $this->assertStringNotContainsString('theTypedPassword', (string) json_encode($this->log->entries()));
     }

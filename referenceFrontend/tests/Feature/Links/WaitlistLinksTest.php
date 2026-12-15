@@ -213,8 +213,8 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->holdToken();
         $this->scriptEntry('offered', 1, false);
         $this->scriptEvent();
-        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rce3da5aa90fc8ebabd012ba93e8d010e"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'challengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rce3da5aa90fc8ebabd012ba93e8d010e"', 'state' => 'open', 'challenge' => ['etag' => '"rfe7bf7fb2d5c2edcbc389b0b3c94af91"', 'challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
         $page = $this->get('/waitlist/'.$this->entryId)->assertOk();
@@ -226,7 +226,7 @@ final class WaitlistLinksTest extends PortalTestCase
 
         $take = self::element((string) $page->getContent(), 'waitlistTake');
         $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $take);
-        $this->assertStringContainsString('disabled="" data-mh-challenge-pay=""', $take);
+        $this->assertStringContainsString('disabled="" data-mh-challenge-send="aChallengeId"', $take);
         $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }

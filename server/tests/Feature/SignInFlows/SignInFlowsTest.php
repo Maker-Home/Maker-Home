@@ -43,7 +43,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->givePassword($person);
 
         $request = $this->flowRequest();
-        $outcome = $this->flows()->byPassword($request, $this->addressOf($person), self::PASSWORD);
+        $outcome = $this->flows()->byPassword($request, $this->addressOf($person), self::PASSWORD, null);
         $this->finish($request);
 
         $this->assertInstanceOf(SignInOutcome::class, $outcome);
@@ -56,7 +56,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
     {
         $made = $this->withAuthenticator();
 
-        $outcome = $this->flows()->byPassword($this->flowRequest(), $this->addressOf($made['person']), self::PASSWORD);
+        $outcome = $this->flows()->byPassword($this->flowRequest(), $this->addressOf($made['person']), self::PASSWORD, null);
 
         $this->assertInstanceOf(SignInOutcome::class, $outcome);
         $this->assertSame(FrontendSignInState::SecondFactorNeeded, $outcome->state);
@@ -69,8 +69,8 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
 
-        $wrong = $this->flows()->byPassword($this->flowRequest(), $this->addressOf($person), 'not the password at all');
-        $nobody = $this->flows()->byPassword($this->flowRequest(), 'nobody-'.bin2hex(random_bytes(4)).'@example.org', self::PASSWORD);
+        $wrong = $this->flows()->byPassword($this->flowRequest(), $this->addressOf($person), 'not the password at all', null);
+        $nobody = $this->flows()->byPassword($this->flowRequest(), 'nobody-'.bin2hex(random_bytes(4)).'@example.org', self::PASSWORD, null);
 
         foreach ([$wrong, $nobody] as $refusal) {
             $this->assertInstanceOf(Refusal::class, $refusal);
@@ -89,7 +89,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->givePassword($person);
         $this->settings->set(SignInPagesSettings::PASSWORD_LEAST_LENGTH, strlen(self::PASSWORD) + 5);
 
-        $refused = $this->flows()->byPassword($this->flowRequest(), $this->addressOf($person), self::PASSWORD);
+        $refused = $this->flows()->byPassword($this->flowRequest(), $this->addressOf($person), self::PASSWORD, null);
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::PasswordTooShort, $refused->code);
@@ -102,10 +102,10 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->givePassword($person);
         $this->settings->set(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING, 1);
         $address = $this->addressOf($person);
-        $this->flows()->byPassword($this->flowRequest(), $address, 'a first wrong password');
-        $this->flows()->byPassword($this->flowRequest(), $address, 'a second wrong password');
+        $this->flows()->byPassword($this->flowRequest(), $address, 'a first wrong password', null);
+        $this->flows()->byPassword($this->flowRequest(), $address, 'a second wrong password', null);
 
-        $held = $this->flows()->byPassword($this->flowRequest(), $address, self::PASSWORD);
+        $held = $this->flows()->byPassword($this->flowRequest(), $address, self::PASSWORD, null);
 
         $this->assertInstanceOf(RefusalResponse::class, $held);
         $this->assertSame(RefusalCode::OverLimit, $held->refusal->code);
@@ -120,12 +120,12 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $address = $this->addressOf($person);
         $origin = $this->app->make(MarkedFrontends::class)->make()->origin;
 
-        $this->assertTrue($this->flows()->askLink($this->flowRequest(self::newKey()), $address, LinkType::SignIn, $origin));
+        $this->assertTrue($this->flows()->askLink($this->flowRequest(self::newKey()), $address, LinkType::SignIn, $origin, null));
         $this->workQueue();
         $onFrontend = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);
         $this->cookie = null;
         $onServer = $this->app->make(OnlyFrontends::class)->among(static function (): void {}, function () use ($address): array {
-            $this->assertTrue($this->flows()->askLink($this->flowRequest(), $address, LinkType::Reset));
+            $this->assertTrue($this->flows()->askLink($this->flowRequest(), $address, LinkType::Reset, null, null));
             $this->workQueue();
 
             return $this->notifier->to(SignInPagesNotices::RESET_LINK, $address);
@@ -150,9 +150,9 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->browse('POST', '/signIn/link', ['address' => $address]);
 
         $this->cookie = null;
-        $lastWay = $this->flows()->askLink($this->flowRequest($key), $address, LinkType::SignIn);
+        $lastWay = $this->flows()->askLink($this->flowRequest($key), $address, LinkType::SignIn, null, null);
         $this->cookie = null;
-        $past = $this->flows()->askLink($this->flowRequest($key), $address, LinkType::SignIn);
+        $past = $this->flows()->askLink($this->flowRequest($key), $address, LinkType::SignIn, null, null);
 
         $this->assertTrue($lastWay, 'Past the number the interval\'s one link still goes.');
         $this->assertInstanceOf(RefusalResponse::class, $past);
@@ -197,7 +197,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $signedIn = $this->people->withSignIn();
         $this->givePassword($signedIn);
         $request = $this->flowRequest();
-        $this->flows()->byPassword($request, $this->addressOf($signedIn), self::PASSWORD);
+        $this->flows()->byPassword($request, $this->addressOf($signedIn), self::PASSWORD, null);
         $this->finish($request);
         $person = $this->people->withSignIn();
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
@@ -242,8 +242,8 @@ final class SignInFlowsTest extends SignInFlowsTestCase
     {
         $plain = $this->people->withSignIn();
         $this->openIn($this->app->make(SignInLinks::class)->issue($plain, LinkType::Reset)->link, $plain);
-        $short = $this->flows()->setPassword($this->flowRequest(), 'short');
-        $outcome = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password');
+        $short = $this->flows()->setPassword($this->flowRequest(), 'short', null, null);
+        $outcome = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password', null, null);
 
         $this->assertInstanceOf(Refusal::class, $short);
         $this->assertSame(RefusalCode::InvalidArgument, $short->code);
@@ -256,7 +256,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->cookie = null;
         $link = $this->app->make(SignInLinks::class)->issue($made['person'], LinkType::Reset)->link;
         $this->openIn($link, $made['person']);
-        $waits = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password');
+        $waits = $this->flows()->setPassword($this->flowRequest(), 'a long enough new password', null, null);
 
         $this->assertInstanceOf(SignInOutcome::class, $waits);
         $this->assertSame(FrontendSignInState::SecondFactorNeeded, $waits->state);
@@ -281,7 +281,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->givePassword($person);
 
         $request = $this->flowRequest(self::newKey(), [SignIns::CALLER_DEVICE => 'A phone the frontend named']);
-        $this->flows()->byPassword($request, $this->addressOf($person), self::PASSWORD);
+        $this->flows()->byPassword($request, $this->addressOf($person), self::PASSWORD, null);
 
         $sessions = $this->openSessionsOf($person);
         $this->assertCount(1, $sessions);

@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ChallengeAnswer;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
+use App\Enums\Integrations\ChallengeForm;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 
@@ -52,9 +53,9 @@ abstract class ChallengeInterfaceConformance extends TestCase
     public function test_the_right_answer_passes_once(): void
     {
         $plugin = $this->challenges();
-        $challenge = $plugin->issue(new ChallengeRequest('conformanceForm', '192.0.2.10'));
+        $challenge = $plugin->issue(new ChallengeRequest(ChallengeForm::SignIn, '192.0.2.10'));
         $this->assertInstanceOf(Challenge::class, $challenge);
-        $answer = new ChallengeAnswer($challenge->challengeId, $this->passingResponse($challenge), '192.0.2.10');
+        $answer = new ChallengeAnswer($challenge->challengeId, $this->passingResponse($challenge), '192.0.2.10', ChallengeForm::SignIn);
 
         $first = $plugin->verify($answer);
         $again = $plugin->verify($answer);
@@ -68,12 +69,24 @@ abstract class ChallengeInterfaceConformance extends TestCase
     public function test_a_wrong_answer_is_a_verdict_that_did_not_pass(): void
     {
         $plugin = $this->challenges();
-        $challenge = $plugin->issue(new ChallengeRequest('conformanceForm', '192.0.2.11'));
+        $challenge = $plugin->issue(new ChallengeRequest(ChallengeForm::Checkout, '192.0.2.11'));
         $this->assertInstanceOf(Challenge::class, $challenge);
 
-        $verdict = $plugin->verify(new ChallengeAnswer($challenge->challengeId, 'wrong', '192.0.2.11'));
+        $verdict = $plugin->verify(new ChallengeAnswer($challenge->challengeId, 'wrong', '192.0.2.11', ChallengeForm::Checkout));
 
         $this->assertInstanceOf(ChallengeVerdict::class, $verdict);
         $this->assertFalse($verdict->passed);
+    }
+
+    public function test_an_answer_passes_only_for_the_type_of_form_it_was_drawn_on(): void
+    {
+        $plugin = $this->challenges();
+        $challenge = $plugin->issue(new ChallengeRequest(ChallengeForm::SignIn, '192.0.2.12'));
+        $this->assertInstanceOf(Challenge::class, $challenge);
+
+        $verdict = $plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->passingResponse($challenge), '192.0.2.12', ChallengeForm::Checkout));
+
+        $this->assertInstanceOf(ChallengeVerdict::class, $verdict);
+        $this->assertFalse($verdict->passed, 'An answer drawn on a sign-in form does not pass for a checkout.');
     }
 }

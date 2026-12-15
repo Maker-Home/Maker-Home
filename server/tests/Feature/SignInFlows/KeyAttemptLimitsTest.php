@@ -31,14 +31,14 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
         $address = $this->addressOf($person);
         $key = self::newKey();
         $request = $this->flowRequest($key);
-        $this->flows()->byPassword($request, $address, self::PASSWORD);
+        $this->flows()->byPassword($request, $address, self::PASSWORD, null);
         $this->finish($request);
         $known = $this->cookie;
 
         $this->cookie = null;
-        $stranger = $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD);
+        $stranger = $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD, null);
         $this->cookie = $known;
-        $again = $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD);
+        $again = $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD, null);
 
         $this->assertInstanceOf(RefusalResponse::class, $stranger);
         $this->assertSame(RefusalCode::OverLimit, $stranger->refusal->code);
@@ -56,11 +56,11 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
         $first = 'someone-'.bin2hex(random_bytes(4)).'@example.org';
         $second = 'someone-else-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $this->assertTrue($this->flows()->askLink($this->flowRequest($key), $first, LinkType::SignIn));
+        $this->assertTrue($this->flows()->askLink($this->flowRequest($key), $first, LinkType::SignIn, null, null));
         $this->cookie = null;
-        $lastWay = $this->flows()->askLink($this->flowRequest($key), $second, LinkType::Reset);
-        $refused = $this->flows()->askLink($this->flowRequest($key), $second, LinkType::Reset);
-        $other = $this->flows()->askLink($this->flowRequest(self::newKey()), $first, LinkType::Reset);
+        $lastWay = $this->flows()->askLink($this->flowRequest($key), $second, LinkType::Reset, null, null);
+        $refused = $this->flows()->askLink($this->flowRequest($key), $second, LinkType::Reset, null, null);
+        $other = $this->flows()->askLink($this->flowRequest(self::newKey()), $first, LinkType::Reset, null, null);
 
         $this->assertTrue($lastWay, 'The address\'s one link an interval goes past the key\'s number.');
         $this->assertInstanceOf(RefusalResponse::class, $refused);
@@ -78,12 +78,12 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
 
         foreach (range(1, 4) as $try) {
             $this->cookie = null;
-            $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD);
+            $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD, null);
         }
         $this->travel(61)->seconds();
         foreach (range(1, 2) as $try) {
             $this->cookie = null;
-            $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD);
+            $this->flows()->byPassword($this->flowRequest($key), $address, self::PASSWORD, null);
         }
 
         $words = 'A frontend\'s key is past its number of password checks for browsers not known to the address';
@@ -104,7 +104,7 @@ final class KeyAttemptLimitsTest extends SignInFlowsTestCase
             $this->assertNull($limits->keyOf($request));
             $this->assertNull($limits->passwordCheck($request), "Try {$try}");
             $this->assertNull($limits->linkRequest($request), "Try {$try}");
-            $refused = $this->flows()->byPassword($request, 'nobody-'.bin2hex(random_bytes(4)).'@example.org', self::PASSWORD);
+            $refused = $this->flows()->byPassword($request, 'nobody-'.bin2hex(random_bytes(4)).'@example.org', self::PASSWORD, null);
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(RefusalCode::SignInRefused, $refused->code);
         }

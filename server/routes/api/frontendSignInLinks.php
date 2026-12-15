@@ -39,7 +39,7 @@ Route::post('/frontendSignIns/linkRequests', [RequestSignInLink::class, '__invok
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::ChallengeNeeded, RefusalCode::Unavailable),
     SetResponseStatus::using(202),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -66,7 +66,7 @@ Route::post('/frontendSignIns/newPasswords', [SetPasswordFromLink::class, '__inv
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened),
+    DeclareRefusals::using(RefusalCode::PermissionMissing, RefusalCode::LinkNotWorking, RefusalCode::AnotherLinkOpened, RefusalCode::ChallengeNeeded, RefusalCode::Unavailable),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);

@@ -82,7 +82,7 @@ final readonly class CheckoutPauses
     }
 
     /**
-     * The pause that was resumed last, so a count toward a new pause or closing starts from its resume.
+     * The pause that was resumed last, so a count toward a new pause starts from its resume.
      */
     public function lastResumed(): ?CheckoutPause
     {
@@ -126,7 +126,7 @@ final readonly class CheckoutPauses
     /**
      * Pause public checkout by the guard itself, as the system, in a transaction of its own.
      *
-     * @param  CheckoutGuardPauseCause  $cause  Why the guard paused it: its declines, or no challenge to be had.
+     * @param  CheckoutGuardPauseCause  $cause  Why the guard paused it: its declines.
      * @param  string  $reason  Why, in the guard's words, which name no value.
      * @return ?CheckoutPause The pause made; null when one already held, which then stands.
      *

@@ -2,15 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Resources\CheckoutGuard;
+namespace App\Http\Resources\Challenges;
 
 /**
- * A challenge to show before a checkout starts (docs/design.md SEC-15).
+ * A challenge to draw on a public form before it is sent (docs/design.md SEC-15): a checkout's, or a step
+ * of signing in.
  */
-final readonly class CheckoutChallenge
+final readonly class Challenge
 {
     /**
-     * @param  string  $challengeId  The challenge's id. A checkout is started with the answer
+     * @param  string  $challengeId  The challenge's id. The form is sent with the answer
      *                               `<challengeId>.<response>`: this id, a full stop, and the response
      *                               the challenge gave on the page. The id holds no full stop.
      * @param  array<string, string>  $parameters  What the page needs to show the challenge, by the

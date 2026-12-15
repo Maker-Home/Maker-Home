@@ -9,6 +9,7 @@ use App\Enums\FrontendSignIn\SecondFactorStepType;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
+use App\Support\Challenges\SentChallengeAnswer;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\SecretInput;
@@ -26,6 +27,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The code as the person typed it, or the browser\'s answer to the passkey challenge the step began with, as JSON.', field: 'answer')]
 #[SecretInput('answer')]
 #[Example(['step' => 'signIn', 'way' => 'authenticatorCode', 'answer' => '123456'])]
+#[Describes('The answer to the challenge readSignInChallenge gave: the challenge\'s id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization\'s challengeRequired says.', field: 'challengeAnswer')]
 final class AnswerSecondFactorStepRequest extends ApiRequest
 {
     /**
@@ -40,6 +42,7 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
             'step' => ['required', Rule::enum(SecondFactorStepType::class)],
             'way' => ['required', Rule::enum(AuthenticationWay::class)],
             'answer' => ['required', 'string', 'max:'.PasskeyAnswerRequest::GREATEST_LENGTH],
+            'challengeAnswer' => ['sometimes', 'string', 'max:'.SentChallengeAnswer::MAX_LENGTH],
         ];
     }
 
@@ -93,5 +96,15 @@ final class AnswerSecondFactorStepRequest extends ApiRequest
     private static function secondFactorWay(string $way): ?SecondFactorType
     {
         return SecondFactorType::tryFrom(AuthenticationWay::tryFrom($way)->value ?? '');
+    }
+
+    /**
+     * The answer to the challenge of signing in; null where none is sent.
+     */
+    public function challengeAnswer(): ?string
+    {
+        $value = $this->validated('challengeAnswer');
+
+        return is_string($value) ? $value : null;
     }
 }

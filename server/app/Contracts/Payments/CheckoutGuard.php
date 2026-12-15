@@ -25,8 +25,8 @@ interface CheckoutGuard
      * @return true|Refusal True to start. Refused with `overLimit` where one of the attempt's own sources
      *                      (its address, the email typed, its link, or the signed-in payer) has reached
      *                      the number for one source in the window, which refuses that source alone and
-     *                      a signed-in payer too; `challengeNeeded` where a challenge must be answered
-     *                      first; `checkoutPaused` where public checkout is paused for now. A signed-in
+     *                      a signed-in payer too; `challengeNeeded` where a caller who is nobody must
+     *                      answer the challenge first, as while a challenge plugin is on; `checkoutPaused` where public checkout is paused for now. A signed-in
      *                      payer is never asked a challenge or paused, and is refused `unavailable` only
      *                      where the guard cannot read its counts.
      */

@@ -15,32 +15,27 @@ use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one reader of how public checkout stands for everybody (docs/design.md SEC-12, SEC-15), derived
- * each time from the pause that holds and the count of every public form together; nothing about it is
- * stored. Paused while a pause holds. Otherwise open while the declines of every public form together in
- * the window are under the challenge's number. At or past it, asking a challenge where a challenge can be
- * had; where none can, the count is taken from the last resume instead, so an admin's resume opens
- * checkout, and at the number again checkout is closed, which the guard records as a pause. While the
- * guard's tables cannot be read it is paused, since a guard that cannot tell refuses.
+ * The one reader of how public checkout stands for everybody (docs/design.md SEC-12), derived each time
+ * from the pause that holds; nothing about it is stored. Paused while a pause holds, and open otherwise.
+ * While the guard's tables cannot be read it is paused, since a guard that cannot tell refuses. Whether a
+ * caller is asked a challenge is no state of checkout's: it is asked of every caller who is nobody while a
+ * challenge plugin is on (SEC-15).
  *
  * One source's own count never acts here: it holds that source alone, in the guard. This also gives the
  * numbers and the window as the guard applies them, so the guard, its alerts and its list read them in
- * one place: the challenge's number counts only above one source's, and the pause's only above the
- * challenge's.
+ * one place: the pause's number counts only above one source's.
  */
 final readonly class CheckoutConditions
 {
     /**
      * @param  CheckoutPauses  $pauses  The pause that holds, and the last resume.
      * @param  CheckoutAttemptCounts  $counts  The declines.
-     * @param  CheckoutChallenges  $challenges  Whether a challenge can be had.
      * @param  SettingsReader  $settings  The numbers and the window.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private CheckoutPauses $pauses,
         private CheckoutAttemptCounts $counts,
-        private CheckoutChallenges $challenges,
         private SettingsReader $settings,
         private ClockInterface $clock,
     ) {}
@@ -54,25 +49,11 @@ final readonly class CheckoutConditions
         if ($pause !== null) {
             return new CheckoutCondition(CheckoutGuardState::Paused, $pause instanceof CheckoutPause ? $pause : null);
         }
-        $at = $this->moment();
-        $inWindow = $this->allDeclines($this->windowStart($at));
-        if ($inWindow === null) {
-            return new CheckoutCondition(CheckoutGuardState::Paused);
-        }
-        if ($inWindow < $this->challengeDeclines()) {
-            return new CheckoutCondition(CheckoutGuardState::Open);
-        }
-        if ($this->challenges->canAsk()) {
-            return new CheckoutCondition(CheckoutGuardState::Challenged);
-        }
-        $sinceResumed = $this->allDeclines($this->countFrom($at));
-        if ($sinceResumed === null) {
+        if ($this->allDeclines($this->windowStart($this->moment())) === null) {
             return new CheckoutCondition(CheckoutGuardState::Paused);
         }
 
-        return $sinceResumed < $this->challengeDeclines()
-            ? new CheckoutCondition(CheckoutGuardState::Open)
-            : new CheckoutCondition(CheckoutGuardState::Paused, null, $sinceResumed);
+        return new CheckoutCondition(CheckoutGuardState::Open);
     }
 
     /**
@@ -89,7 +70,7 @@ final readonly class CheckoutConditions
     }
 
     /**
-     * The first minute counted toward a new pause or closing at a moment: the window's first, or, where
+     * The first minute counted toward a new pause at a moment: the window's first, or, where
      * checkout was resumed within the window, the minute of the resume. A decline in that minute counts,
      * since no public checkout started in it while paused; only a pause that began and ended in one minute
      * counts from the minute after.
@@ -126,21 +107,12 @@ final readonly class CheckoutConditions
     }
 
     /**
-     * The challenge's number as it is applied: the declines of every public form together in the window
-     * that put a challenge on every public checkout; never at or below the number for one source.
-     */
-    public function challengeDeclines(): int
-    {
-        return max($this->sourceDeclines() + 1, $this->settings->integer(CheckoutGuardSettings::CHALLENGE_DECLINES));
-    }
-
-    /**
      * The pause's number as it is applied: the declines of every public form together in the window since
-     * checkout was last resumed that pause public checkout; never at or below the challenge's.
+     * checkout was last resumed that pause public checkout; never at or below the number for one source.
      */
     public function pauseDeclines(): int
     {
-        return max($this->challengeDeclines() + 1, $this->settings->integer(CheckoutGuardSettings::PAUSE_DECLINES));
+        return max($this->sourceDeclines() + 1, $this->settings->integer(CheckoutGuardSettings::PAUSE_DECLINES));
     }
 
     /**

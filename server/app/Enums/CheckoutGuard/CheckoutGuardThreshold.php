@@ -15,12 +15,6 @@ enum CheckoutGuardThreshold: string
      */
     case OwnNumber = 'ownNumber';
 
-    /**
-     * The declines of every public form together reached the challenge's number: every public checkout
-     * asks a challenge first, or, with no challenge to be had, public checkout closed.
-     */
-    case ChallengeNumber = 'challengeNumber';
-
     /** The declines of every public form together reached the pause's number. */
     case PauseNumber = 'pauseNumber';
 }

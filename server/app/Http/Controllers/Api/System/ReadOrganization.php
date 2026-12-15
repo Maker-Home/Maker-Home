@@ -6,15 +6,13 @@ namespace App\Http\Controllers\Api\System;
 
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
-use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Enums\Notifications\AdminMessageSentAs;
 use App\Enums\Notifications\Channel;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Resources\System\Organization;
 use App\Http\Resources\System\OrganizationLogo;
 use App\Http\Resources\System\OrganizationSessionTerms;
-use App\Services\CheckoutGuard\CheckoutChallenges;
-use App\Services\CheckoutGuard\CheckoutConditions;
+use App\Services\Challenges\Challenges;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Notifications\MessageTransports;
 use App\Services\People\PersonGravatars;
@@ -45,8 +43,8 @@ use Illuminate\Http\Request;
  * offers (AGE-2, MEM-2); and the way a session's waiting list follows where it states none, which a form
  * that makes a session offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
  * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14); and whether any of its hardware reads access cards, which onboarding's card step
- * waits for (MEM-22, ACC-18); and whether public checkout asks this caller a challenge now, so a public page
- * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15); and whether referrals
+ * waits for (MEM-22, ACC-18); and whether a public sign-in or checkout form asks this caller a challenge, so a
+ * public page draws the check only then and makes no call for it otherwise (SEC-15); and whether referrals
  * are offered, so a page leaves the referral code and the page of referrals out while they are not (REF-1); and the
  * longest a session keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
  * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and whether the Feedback button is drawn, so a page
@@ -65,8 +63,7 @@ final readonly class ReadOrganization
      * @param  WaitlistModes  $waitlistModes  The way a session's waiting list follows where it states none.
      * @param  CalendarFeedUrls  $feedUrls  The address of the public calendar feed.
      * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
-     * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.
-     * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
+     * @param  Challenges  $challenges  Whether a challenge plugin is on.
      * @param  OrganizationLogos  $logos  The organization's logo.
      * @param  MessageTransports  $transports  The name of the chat service a direct message goes by.
      * @param  SessionTermsReader  $terms  The organization's own terms for registering and canceling.
@@ -78,15 +75,14 @@ final readonly class ReadOrganization
         private WaitlistModes $waitlistModes,
         private CalendarFeedUrls $feedUrls,
         private AccessCardReaders $accessCardReaders,
-        private CheckoutChallenges $challenges,
-        private CheckoutConditions $conditions,
+        private Challenges $challenges,
         private OrganizationLogos $logos,
         private MessageTransports $transports,
         private SessionTermsReader $terms,
     ) {}
 
     /**
-     * The organization, as its settings say, whether public checkout asks this caller a challenge,
+     * The organization, as its settings say, whether the public forms ask this caller a challenge,
      * whether referrals are offered, the longest a door is kept unlocked, whether Gravatars are looked up, whether the Feedback button is drawn, and its own terms.
      *
      * @param  Request  $request  The request, which carries who calls.
@@ -115,7 +111,7 @@ final readonly class ReadOrganization
             $this->waitlistModes->default(),
             $this->feedUrls->publicFeed(),
             $this->accessCardReaders->any(),
-            ! Caller::of($request)->isSomebody(AddressDetails::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
+            ! Caller::of($request)->isSomebody(AddressDetails::of($request)) && $this->challenges->canAsk(),
             $this->settings->boolean(ReferralSettings::ON),
             $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS),
             $this->settings->boolean(PersonGravatars::ENABLED_SETTING),

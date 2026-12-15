@@ -20,6 +20,10 @@
     browser's answer in the form and sends it; with scripts off it says that a passkey needs them. No field
     is ever drawn with a value: after a refusal the page is drawn again empty, with the server's words
     above the card.
+
+    While a challenge plugin is on, the card draws the check once above its ways (<x-feature::signIn.check>),
+    each way's form sends its answer (<x-feature::signIn.challenge-field>), and each way's button waits for
+    it.
 --}}
 @php
     $wayValues = array_map(static fn (\App\ApiClient\AuthenticationWay $way): string => $way->value, $ways);
@@ -27,6 +31,7 @@
     $code = in_array('authenticatorCode', $wayValues, true);
     $recovery = in_array('recoveryCode', $wayValues, true);
     $parts = 'secondFactorCard secondFactorLost';
+    $check = app(\App\Services\SignIn\SignInChallenges::class)->forPage(request());
     $lostQuery = $recoveryOpen ? ['way' => 'recoveryCode', 'lost' => '1'] : ['lost' => '1'];
 @endphp
 <x-layouts.public title="Verify it's you" width="reading">
@@ -50,6 +55,7 @@
         @endif
         <div class="card" id="secondFactorCard" data-mh-part data-testid="secondFactorCard">
             <div class="card-body">
+                <x-feature::signIn.check :check="$check" press="Continue" />
                 @if ($recoveryOpen)
                     @if ($elsewhere && ! $passkey && ! $code)
                         <p data-testid="passkeyElsewhere">Your passkey or security key was created on the sign-in pages at another address, and works only there. Use a recovery code here, or sign in where you created it.</p>
@@ -60,7 +66,8 @@
                         <input type="hidden" name="step" value="{{ $step }}">
                         <input type="hidden" name="way" value="recoveryCode">
                         <x-field id="recoveryCode" field="answer" label="Recovery code" width="long" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64" />
-                        <x-button class="w-100">Continue</x-button>
+                        <x-feature::signIn.challenge-field :check="$check" />
+                        <x-button class="w-100" :disabled="$check->asked" :data-mh-challenge-send="$check->challenge?->challengeId">Continue</x-button>
                     </form>
                     <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
                         @if ($passkey || $code)
@@ -79,9 +86,10 @@
                                 <input type="hidden" name="step" value="{{ $step }}">
                                 <input type="hidden" name="way" value="passkeyOrSecurityKey">
                                 <input type="hidden" name="answer" value="">
+                                <x-feature::signIn.challenge-field :check="$check" />
                                 <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>
                                 <noscript><p>A passkey or security key needs JavaScript enabled in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
-                                <x-button variant="primary" icon="key" class="w-100">Use your passkey</x-button>
+                                <x-button variant="primary" icon="key" class="w-100" :disabled="$check->asked" :data-mh-challenge-send="$check->challenge?->challengeId">Use your passkey</x-button>
                             </form>
                         @endif
                     @elseif ($elsewhere)
@@ -96,7 +104,8 @@
                             <input type="hidden" name="step" value="{{ $step }}">
                             <input type="hidden" name="way" value="authenticatorCode">
                             <x-field id="secondFactorCode" field="answer" label="Code from your authenticator app" width="long" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="64" />
-                            <x-button class="w-100">Continue</x-button>
+                            <x-feature::signIn.challenge-field :check="$check" />
+                            <x-button class="w-100" :disabled="$check->asked" :data-mh-challenge-send="$check->challenge?->challengeId">Continue</x-button>
                         </form>
                     @endif
                     <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">

@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * List the checkout guard's alerts (docs/design.md SEC-12, W-69): the count of every public form together
- * once it reaches the challenge's number, and each source at its own number of declines or starts, the
+ * once it reaches the pause's number, and each source at its own number of declines or starts, the
  * one counted last first, so an admin can block a range, suspend an account and review what got through.
  *
  * It reads the guard's window, and while a pause the guard made by itself holds, from the start of the
@@ -55,21 +55,18 @@ final readonly class ListCheckoutAlerts
         $page = $this->counts->reached(
             $this->conditions->sourceDeclines(),
             $this->conditions->sourceStarts(),
-            $this->conditions->challengeDeclines(),
+            $this->conditions->pauseDeclines(),
             $this->conditions->listedFrom($now),
             $request->page(),
         );
         if ($page instanceof Refusal) {
             return $page;
         }
-        $pauseAt = $this->conditions->pauseDeclines();
         $items = [];
         foreach ($page->items as $row) {
             $source = CheckoutGuardSource::from((string) $row->source_type);
             $declines = (int) $row->declines;
-            $reached = $source !== CheckoutGuardSource::AllTogether
-                ? CheckoutGuardThreshold::OwnNumber
-                : ($declines >= $pauseAt ? CheckoutGuardThreshold::PauseNumber : CheckoutGuardThreshold::ChallengeNumber);
+            $reached = $source === CheckoutGuardSource::AllTogether ? CheckoutGuardThreshold::PauseNumber : CheckoutGuardThreshold::OwnNumber;
             $items[] = new CheckoutAlert(
                 $source,
                 $source->shown() ? (string) $row->source_key : null,

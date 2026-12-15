@@ -23,7 +23,7 @@ final class PasskeyAnswerRequest extends PageRequest
     #[\Override]
     public function rules(): array
     {
-        return ['answer' => ['required', 'string', 'max:'.self::GREATEST_LENGTH]];
+        return ['answer' => ['required', 'string', 'max:'.self::GREATEST_LENGTH], ...self::challengeRules()];
     }
 
     /**

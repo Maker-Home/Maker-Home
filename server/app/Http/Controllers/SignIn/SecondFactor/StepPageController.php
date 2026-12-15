@@ -17,6 +17,7 @@ use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SecondFactorPages\StepOutcome;
+use App\Support\SignInPages\PageChallenge;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -131,10 +132,11 @@ abstract readonly class StepPageController extends SignInPageController
      * @param  ?string  $action  What is about to be done, for a reauthentication or a change.
      * @param  list<string>  $records  The records it is for.
      * @param  bool  $startAgain  Whether the page offers to drop the sign-in in progress and start again.
+     * @param  ?PageChallenge  $challenge  The check the page draws, at a step of signing in that asks one; null for none.
      *
      * @throws \JsonException When the passkey options cannot be written as JSON.
      */
-    protected function offeredPage(StepOffer $offer, string $title, string $intro, string $base, ?string $action = null, array $records = [], bool $startAgain = false): Response
+    protected function offeredPage(StepOffer $offer, string $title, string $intro, string $base, ?string $action = null, array $records = [], bool $startAgain = false, ?PageChallenge $challenge = null): Response
     {
         return $this->page('signIn.secondFactor.step', [
             'title' => $title,
@@ -148,6 +150,7 @@ abstract readonly class StepPageController extends SignInPageController
             'records' => $records,
             'startAgain' => $startAgain,
             'startAgainAddress' => SecondFactorPagesUrls::START_AGAIN,
+            'challenge' => $challenge,
         ]);
     }
 

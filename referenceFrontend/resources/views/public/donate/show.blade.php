@@ -90,7 +90,7 @@
                             @if (StoreWords::setPrices($entry) !== [])
                                 <div class="d-flex flex-wrap gap-2">
                                     @foreach (StoreWords::setPrices($entry) as $price)
-                                        <x-button :name="GiveDonation::PRICE" :value="$entry->id.':'.$price->id" testid="donateGive" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">{{ StoreWords::button($entry, $price) }}</x-button>
+                                        <x-button :name="GiveDonation::PRICE" :value="$entry->id.':'.$price->id" testid="donateGive" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">{{ StoreWords::button($entry, $price) }}</x-button>
                                     @endforeach
                                 </div>
                             @endif
@@ -103,7 +103,7 @@
                                     @else
                                         <input type="hidden" name="{{ GiveDonation::CHOSEN_PRICE }}[{{ $entry->id }}]" value="{{ array_key_first($chosenPrices) }}">
                                     @endif
-                                    <x-button variant="primary" :name="GiveDonation::CHOSEN" :value="$entry->id" testid="donateGiveChosen" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Give</x-button>
+                                    <x-button variant="primary" :name="GiveDonation::CHOSEN" :value="$entry->id" testid="donateGiveChosen" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">Give</x-button>
                                 </div>
                             @endif
                             @if (ShowDonate::offersMonthly($entry))

@@ -48,7 +48,7 @@
                     @if ($challenge !== null)
                         <x-feature::signIn.challenge :challenge="$challenge" />
                     @endif
-                    <x-button variant="primary" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">{{ WaitlistWords::TAKE }}</x-button>
+                    <x-button variant="primary" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">{{ WaitlistWords::TAKE }}</x-button>
                 </form>
             @endif
             @if ($leave !== null)

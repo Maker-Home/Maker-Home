@@ -3545,6 +3545,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a challenge for a step of signing in on a first-party frontend.
+     *
+     * `GET /api/v1/frontendSignIns/challenge`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readSignInChallenge(): Challenge|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('GET', '/api/v1/frontendSignIns/challenge', [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Challenge::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Give a signed-in browser its one-time code.
      *
      * `POST /api/v1/frontendSignIns/codes`, first-party only, with the frontend's marked key alone and no person's token.

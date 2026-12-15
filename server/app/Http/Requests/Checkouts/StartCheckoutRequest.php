@@ -25,7 +25,7 @@ use App\Support\Contract\NamedInput;
 #[Describes('Where the payer comes back after going through with it: exactly an address a registered client holds.', field: 'redirect.returnUrl')]
 #[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelUrl')]
 #[Describes('The value that names the checkout on the way back from the payment company\'s page, 16 to 200 letters, digits, dashes and underscores.', field: 'redirect.state')]
-#[Describes('The answer to the checkout guard\'s challenge: the challenge\'s id, a full stop, and the response. Sent only where checkoutState asks one.', field: 'challengeAnswer')]
+#[Describes('The answer to the challenge checkoutState gave: the challenge\'s id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization\'s challengeRequired says.', field: 'challengeAnswer')]
 #[InputDefault('saveMethod', false)]
 final class StartCheckoutRequest extends ApiRequest
 {

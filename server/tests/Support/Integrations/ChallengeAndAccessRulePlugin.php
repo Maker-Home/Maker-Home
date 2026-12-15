@@ -48,7 +48,7 @@ final readonly class ChallengeAndAccessRulePlugin implements AccessRule, Challen
     #[\Override]
     public function issue(ChallengeRequest $request): Challenge
     {
-        return new Challenge('challenge-'.$request->formName, []);
+        return new Challenge('challenge-'.$request->form->value, []);
     }
 
     /**

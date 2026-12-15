@@ -23,7 +23,7 @@ final class CodeRequest extends PageRequest
     #[\Override]
     public function rules(): array
     {
-        return ['code' => ['required', 'string', 'max:'.self::GREATEST_LENGTH]];
+        return ['code' => ['required', 'string', 'max:'.self::GREATEST_LENGTH], ...self::challengeRules()];
     }
 
     /**

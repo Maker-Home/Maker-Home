@@ -262,7 +262,7 @@ final class CheckoutPageTest extends CheckoutTestCase
     {
         $this->keepCheckout(self::fields());
         $this->api->respond('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'open', 'challenge' => ['etag' => '"ra5cdfae687d32fb6c96a0bbc8d9d2daa"', 'challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
         $this->api->respond('POST', $this->api().'/retry', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
@@ -272,7 +272,7 @@ final class CheckoutPageTest extends CheckoutTestCase
 
         $html = (string) $page->getContent();
         $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $html);
-        $this->assertMatchesRegularExpression('#disabled data-mh-challenge-pay\s+data-testid="checkoutRetry"#', $html);
+        $this->assertMatchesRegularExpression('#disabled data-mh-challenge-send="aChallengeId"\s+data-testid="checkoutRetry"#', $html);
         $this->assertStringContainsString("frame-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', $this->api().'/retry')[0]['body']['challengeAnswer'] ?? null);
     }
@@ -281,7 +281,7 @@ final class CheckoutPageTest extends CheckoutTestCase
     {
         $this->keepCheckout(self::fields());
         $this->api->respond('GET', $this->api(), 200, $this->checkout('failed', 'tryAgainLater'));
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'challenged', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"r30bb3f0fd53ce15e518bc2f5ae563c8f"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
 
         $page = $this->get($this->path())->assertOk()->assertSee('Try again')->assertDontSee('data-mh-challenge', false)->assertDontSee(CheckoutWords::CHALLENGED);
 

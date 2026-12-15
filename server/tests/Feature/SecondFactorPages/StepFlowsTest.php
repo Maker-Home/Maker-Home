@@ -58,7 +58,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
                 $flows = $this->app->make(StepFlows::class);
                 $type = SecondFactorStepType::from($step);
 
-                return self::described($flows->answer($request, $type, SecondFactorType::from($way), (string) $request->input('answer'), $flows->takeCeremony($request, $type)));
+                return self::described($flows->answer($request, $type, SecondFactorType::from($way), (string) $request->input('answer'), $flows->takeCeremony($request, $type), null));
             });
         });
         $routes = $this->app->make('router')->getRoutes();

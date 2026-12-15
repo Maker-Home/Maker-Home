@@ -474,8 +474,8 @@ Built: 24 of 34.
 | An admin who holds the permission lists any person's personal tokens and sign-in sessions, never a secret, and revokes or ends each, each act in the audit trail. The system revokes no token by itself, and nothing about what a token can do changes | Launch | Asked | API-18, SEC-61, MEM-21 | ✓ |
 | Limits by source and by target | Launch | Asked | SEC-7 | ✓ |
 | Members reach only their own records, and another person's only through a relationship on record, tested per operation. Every person signed in sees the name of anyone named on what they reach | Launch | Asked | SEC-10, MEM-13 | ✓ |
-| Card-testing defenses: a challenge on checkout first, and an automatic pause of public checkout past a higher threshold | Launch | Safe | SEC-12 | ✓ |
-| Challenge on public forms when needed | Launch | Safe | SEC-15 | ✓ |
+| Card-testing defenses: an automatic pause of public checkout past a threshold of declines | Launch | Safe | SEC-12 | ✓ |
+| Challenge on every public sign-in and checkout form | Launch | Safe | SEC-15 | ✓ |
 | A second factor for everyone who holds a permission through a role or a certification, and for a member who turns one on: a code from an authenticator app, or a passkey or security key. A system admin resets a lost one | Launch | Safe | SEC-2, SEC-61 | ✓ |
 | Sensitive actions ask a person to prove again who they are, which is a reauthentication, in one dialog: changing a saved card, a refund, a change of role, an export and the like. A reauthentication given lasts a little while, so a person who does several such things in a row is asked once. An action that changes how the person signs in, such as a new password or sign-in address, asks each time. Each action is then done at once and recorded, and the board is told afterwards of the five with the most at stake. The asking is switched off for now, by one setting of the install | Launch | Asked | SEC-59 | ✓ |
 | Single-purpose links in messages | Launch | Safe | SEC-32 | ✓ |

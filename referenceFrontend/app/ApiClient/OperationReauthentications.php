@@ -149,6 +149,7 @@ final class OperationReauthentications
         'changeAppData' => Reauthentication::None,
         'exchangeSinglePurposeLink' => Reauthentication::None,
         'endLinkSession' => Reauthentication::None,
+        'readSignInChallenge' => Reauthentication::None,
         'issueSignInCode' => Reauthentication::None,
         'beginPasskeySignIn' => Reauthentication::None,
         'signInWithPasskey' => Reauthentication::None,

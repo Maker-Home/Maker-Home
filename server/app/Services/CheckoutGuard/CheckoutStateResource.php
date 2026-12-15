@@ -12,7 +12,7 @@ use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
 
 /**
- * How public checkout stands, as its read gives it to a caller who is asked no challenge, built again under
+ * How public checkout stands, as its read gives it with no challenge, built again under
  * the lock an admin's pause and resume take ({@see CheckoutPauses::holdingLocked()}), for the check of a
  * write's `If-Match` (docs/design.md API-26, SEC-12, SEC-29): the record is named by nothing of its own, so
  * it is answered under its type, `checkoutState`. The challenge a read may issue is worked out at each read
@@ -49,6 +49,6 @@ final readonly class CheckoutStateResource implements PathRecordResource
         }
         $this->pauses->holdingLocked();
 
-        return CheckoutState::asSomebodyReads($this->conditions->now());
+        return CheckoutState::of($this->conditions->now());
     }
 }

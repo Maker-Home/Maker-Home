@@ -14,10 +14,8 @@ use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\CheckoutGuard\CheckoutPauses;
 use App\Services\CheckoutGuard\CheckoutStateResource;
 use App\Services\CheckoutGuard\CountingCheckoutGuard;
-use App\Services\Integrations\PluginDependents;
 use App\Support\Api\PathRecords;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
-use App\Support\Integrations\InstalledPlugin;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Schedule;
@@ -30,9 +28,8 @@ use Psr\Clock\ClockInterface;
 /**
  * The checkout guard part (docs/design.md SEC-12, SEC-15, SEC-29, SEC-63): it fulfils the contract
  * {@see CheckoutGuard} with {@see CountingCheckoutGuard}, which replaces the default that pauses every
- * checkout, and declares the guard's settings, among them the challenge plugin checkouts are asked
- * through, which is not switched off while it names one ({@see PluginDependents::namedBySetting()}) and is
- * checked as it is saved. It schedules the purge of the counts the guard has done with.
+ * checkout, and declares the guard's settings. It schedules the purge of the counts the guard has done
+ * with. The challenge a public checkout asks is the challenges part's ({@see ChallengesServiceProvider}).
  */
 final class CheckoutGuardServiceProvider extends ServiceProvider
 {
@@ -58,7 +55,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the challenge plugin's dependent and the purge, and answer how checkout stands
+     * Declare the settings and the purge, and answer how checkout stands
      * for the check of a pause's and a resume's `If-Match`.
      */
     public function boot(): void
@@ -72,17 +69,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
         $checks->add(CheckoutGuardSettings::WINDOW_MINUTES, SettingChecks::between(1, 1440));
         $checks->add(CheckoutGuardSettings::SOURCE_DECLINES, SettingChecks::atLeast(1));
         $checks->add(CheckoutGuardSettings::SOURCE_STARTS, SettingChecks::atLeast(1));
-        $checks->add(CheckoutGuardSettings::CHALLENGE_DECLINES, SettingChecks::atLeast(2));
-        $checks->add(CheckoutGuardSettings::PAUSE_DECLINES, SettingChecks::atLeast(3));
-
-        $dependents = $this->app->make(PluginDependents::class);
-        // A checkout's challenge is asked through the plugin the setting names, or the one in use (INT-15, R213).
-        $dependents->namedBySetting(
-            CheckoutGuardSettings::CHALLENGE_PLUGIN,
-            static fn (InstalledPlugin $plugin): bool => CheckoutChallenges::serves($plugin),
-            'that a checkout\'s challenge is asked through',
-        );
-        $dependents->choosingSetting(CheckoutGuardSettings::CHALLENGE_PLUGIN, PluginDependents::ofText(fn (string $value): ?string => $this->app->make(CheckoutChallenges::class)->settingProblem($value)));
+        $checks->add(CheckoutGuardSettings::PAUSE_DECLINES, SettingChecks::atLeast(2));
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeCheckoutAttemptCounts::class)->hourly();

@@ -33,7 +33,7 @@ final class DonateTest extends CheckoutTestCase
     {
         parent::setUp();
         $this->purchaseId = A::id('donationPurchase');
-        $this->api->fallback('GET', '/api/v1/organization', 200, ['etag' => '"r9f067e64ff6e2313b3faa0f01f280a15"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true], 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->fallback('GET', '/api/v1/organization', 200, ['etag' => '"r9f067e64ff6e2313b3faa0f01f280a15"', 'name' => 'Sample Organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'challengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true], 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
     }
 
     /**
@@ -275,9 +275,9 @@ final class DonateTest extends CheckoutTestCase
 
     public function test_while_a_check_is_asked_donate_draws_it_once_with_every_give_disabled_and_the_press_sends_its_answer(): void
     {
-        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rd54925ce55869cd2125fc8c6b9d6e87b"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rd54925ce55869cd2125fc8c6b9d6e87b"', ...A::organization('UTC'), 'challengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
         $this->listing([self::donation('fund', 'Space fund', [self::price('fundOnce', 'once', 500), self::price('fundMonthly', 'monthly', 500)])]);
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'open', 'challenge' => ['etag' => '"r4c8de972298361b5bdb53afada8f6546"', 'challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
         $this->api->respond('POST', '/api/v1/items/'.A::id('fund').'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
@@ -289,7 +289,7 @@ final class DonateTest extends CheckoutTestCase
 
         $html = (string) $page->getContent();
         $this->assertSame(1, substr_count($html, 'data-mh-challenge="aChallengeId"'));
-        $this->assertSame(2, substr_count($html, 'disabled data-mh-challenge-pay'), 'Each Give waits for the check.');
+        $this->assertSame(2, substr_count($html, 'disabled data-mh-challenge-send="aChallengeId"'), 'Each Give waits for the check.');
         $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }
@@ -463,7 +463,7 @@ final class DonateTest extends CheckoutTestCase
     {
         $this->keepPurchase();
         $this->api->respond('GET', '/api/v1/purchases/'.$this->purchaseId, 200, $this->purchase());
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"raa1b696ce9a629835a50633010c1199c"', 'state' => 'open', 'challenge' => ['etag' => '"r4c8de972298361b5bdb53afada8f6546"', 'challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
         $this->api->respond('GET', '/api/v1/paymentPlugins', 200, $this->plugins());
@@ -475,7 +475,7 @@ final class DonateTest extends CheckoutTestCase
         $html = (string) $page->getContent();
         $this->assertStringContainsString('data-mh-challenge="aChallengeId"', $html);
         $this->assertStringContainsString('&quot;siteKey&quot;:&quot;aSiteKey&quot;', $html);
-        $this->assertMatchesRegularExpression('#disabled data-mh-challenge-pay\s+data-testid="donationPay"#', $html);
+        $this->assertMatchesRegularExpression('#disabled data-mh-challenge-send="aChallengeId"\s+data-testid="donationPay"#', $html);
         $this->assertStringContainsString("script-src 'self' https://checks.example.net;", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }

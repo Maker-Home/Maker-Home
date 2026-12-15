@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\FrontendSignInState;
 use App\ApiClient\IssueSignInCodeRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\OpenedSignInLink;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -20,6 +21,7 @@ use App\Contracts\SignInStore;
 use App\Enums\SignInRefusal;
 use App\Services\Api\BrowserHandle;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Support\Api\ShownRefusal;
 use App\Support\FrontendWiring;
 use App\Support\LocalPath;
@@ -151,6 +153,7 @@ final readonly class SignInFlow
      *
      * @param  string  $address  The address typed, as typed.
      * @param  string  $password  The password typed.
+     * @param  string|Omitted  $challengeAnswer  The answer to the check the form drew, as {@see ChallengePages::answer()} reads it; omitted for none.
      * @return string|OpenedSignInLink|ShownRefusal|SignInRefusal The path to go to next: the page asked for once signed
      *                                                            in, or the second factor's step. The link a temporary password
      *                                                            an admin set opened in the browser (SEC-69), whose new password
@@ -160,10 +163,10 @@ final readonly class SignInFlow
      *                                                            could not be finished: AnswerLost where the server's
      *                                                            answer to the password was lost.
      */
-    public function withPassword(string $address, #[\SensitiveParameter] string $password): string|OpenedSignInLink|ShownRefusal|SignInRefusal
+    public function withPassword(string $address, #[\SensitiveParameter] string $password, string|Omitted $challengeAnswer): string|OpenedSignInLink|ShownRefusal|SignInRefusal
     {
         try {
-            $result = $this->api->signInWithPassword(new SignInWithPasswordRequest($address, $password));
+            $result = $this->api->signInWithPassword(new SignInWithPasswordRequest($address, $password, $challengeAnswer));
         } catch (UnexpectedAnswer $failure) {
             return $this->handle->toWrite() !== null ? $this->finishUnderTheNewHandle($failure->getMessage()) : $this->answerLost($failure->getMessage());
         }

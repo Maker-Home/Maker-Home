@@ -70,7 +70,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a program below.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
             'calendarFeedUrl' => $answer['calendarFeedUrl'],
             'readsAccessCards' => $answer['readsAccessCards'],
-            'checkoutChallengeRequired' => false,
+            'challengeRequired' => false,
             'referralsOn' => false,
             'doorUnlockMaxSeconds' => 27000,
             'gravatarEnabled' => true,

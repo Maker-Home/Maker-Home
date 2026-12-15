@@ -4,28 +4,36 @@ declare(strict_types=1);
 
 namespace App\Services\Checkout;
 
+use App\ApiClient\Challenge;
 use App\ApiClient\CheckoutGuardState;
 use App\ApiClient\CheckoutState;
 use App\ApiClient\Omitted;
 use App\ApiClient\Organization;
 use App\ApiClient\Refusal;
+use App\Services\SignIn\SignInChallenges;
 use App\Support\Payments\ShownChallenge;
 use Illuminate\Http\Request;
 
 /**
- * The check a public paying page draws while public checkout asks one of its caller (docs/design.md
- * SEC-12, SEC-15, SEC-18): every page whose form sends an operation that takes the guard's answer, under
- * {@see PATHS}: the pay link's page, Donate and a donation's page, a joining's page, a session's page, the
- * page a waiting list's link opens, the page a dearer option's code opens and the checkout page, where a payment is tried again. The server gives a challenge only to a caller it will
- * ask; for a caller who is somebody, signed in, it answers that a challenge is asked with none for them,
+ * The check a public page draws while a challenge plugin is on and the organization's answer says it is
+ * asked of its caller (docs/design.md SEC-12, SEC-15, SEC-18), on every page whose form sends an
+ * operation that takes the answer, under {@see PATHS}: the paying pages, the pay link's page, Donate and a
+ * donation's page, a joining's page, a session's page, the page a waiting list's link opens, the page a
+ * dearer option's code opens and the checkout page, where a payment is tried again, each with the challenge
+ * `readCheckoutState` gives; and the sign-in pages, the sign-in form, the page that asks for a link, the
+ * reset page, the page that sets a new password and the second factor's step, each with the challenge
+ * `readSignInChallenge` gives ({@see SignInChallenges}). The server gives a
+ * checkout's challenge only to a caller it will ask; for a caller who is somebody, signed in, it gives none,
  * and the page then draws nothing and says nothing of it. The challenge carries what the page draws its
  * widget with, by the challenge plugin's own names, and this frontend names no service: the script's
  * address, the class of the element the widget is drawn into, the script's function that draws a widget
  * into an element and, where it has one, the one that removes it; every other parameter is one of the
  * widget's options, under its own name. The kit's widget mechanism (`public/assets/widgets.js`) loads the
  * script once a page and draws the widget into its element, on a page of its own or in the dialog, and
- * `public/assets/challenge.js` writes what it answers. The press sends the challenge's id, a full stop
- * and the token the widget gave, in the field {@see FIELD}.
+ * `public/assets/challenge.js` writes what it answers into the fields and switches on the buttons marked
+ * with the challenge's id, so two checks on one page, a session's checkout and the sign-in of its panel,
+ * each answer their own form. The press sends the challenge's id, a full stop and the token the widget
+ * gave, in the field {@see FIELD}.
  *
  * The page's content security policy allows the script's host, over HTTPS, for scripts and frames, on
  * those pages alone and only on an answer for a caller who is asked one ({@see policyFor()}). A script address that is not an https address of a host's name, with no port, user
@@ -43,8 +51,9 @@ final class ChallengePages
     /** The request attribute the allowed host is kept under for the one answer. */
     public const string ATTRIBUTE = 'mh.challengeHost';
 
-    /** The paths of the paying pages whose answers may allow a check's host. */
-    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'sessions/*', 'waitlist/*', 'optionPayment/*', 'checkout/*'];
+    /** The paths of the pages whose answers may allow a check's host: the paying pages, and the sign-in pages and the presses that draw them again. */
+    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'sessions/*', 'waitlist/*', 'optionPayment/*', 'checkout/*',
+        'signIn', 'signIn/password', 'signIn/passkey', 'signIn/linkRequest', 'signIn/reset', 'signIn/newPassword', 'signIn/secondFactor'];
 
     /** The parameter that names the widget's script. */
     public const string SCRIPT_PARAMETER = 'scriptUrl';
@@ -77,25 +86,31 @@ final class ChallengePages
     private const int VALUE_MAX_LENGTH = 1000;
 
     /**
-     * The check to draw on a paying page, where public checkout asks one of this caller and the server gave
-     * one this page can draw; the answer to this request then allows the widget's host. Null otherwise.
+     * The check to draw on a page, where the server gave one this page can draw: a checkout's, while public
+     * checkout is open and asks one of this caller, or a sign-in's; the answer to this request then allows
+     * the widget's host. Null otherwise.
      *
      * @param  Request  $request  The page's request.
-     * @param  CheckoutState|Refusal|null  $guard  How public checkout stands, as `readCheckoutState` answered; null where it was not read.
+     * @param  CheckoutState|Challenge|Refusal|null  $read  How public checkout stands, as `readCheckoutState` answered, or the challenge `readSignInChallenge` gave; null where neither was read.
      */
-    public static function shown(Request $request, CheckoutState|Refusal|null $guard): ?ShownChallenge
+    public static function shown(Request $request, CheckoutState|Challenge|Refusal|null $read): ?ShownChallenge
     {
-        if (! $guard instanceof CheckoutState || $guard->state !== CheckoutGuardState::Challenged || $guard->challenge === null || ! $request->is(...self::PATHS)) {
+        $challenge = match (true) {
+            $read instanceof Challenge => $read,
+            $read instanceof CheckoutState && $read->state === CheckoutGuardState::Open => $read->challenge,
+            default => null,
+        };
+        if ($challenge === null || ! $request->is(...self::PATHS)) {
             return null;
         }
-        $parameters = $guard->challenge->parameters;
+        $parameters = $challenge->parameters;
         $script = $parameters[self::SCRIPT_PARAMETER] ?? '';
         $host = self::hostOf($script);
         $class = $parameters[self::CLASS_PARAMETER] ?? '';
         $render = $parameters[self::RENDER_PARAMETER] ?? '';
         $remove = $parameters[self::REMOVE_PARAMETER] ?? null;
         if ($host === null || preg_match(self::WIDGET_CLASS, $class) !== 1 || preg_match(self::FUNCTION, $render) !== 1 || ($remove !== null && preg_match(self::FUNCTION, $remove) !== 1)
-            || str_contains($guard->challenge->challengeId, '.') || trim($guard->challenge->challengeId) === '') {
+            || str_contains($challenge->challengeId, '.') || trim($challenge->challengeId) === '') {
             return null;
         }
         $options = [];
@@ -110,25 +125,25 @@ final class ChallengePages
         }
         $request->attributes->set(self::ATTRIBUTE, $host);
 
-        return new ShownChallenge($guard->challenge->challengeId, $script, $class, $render, $remove, $options);
+        return new ShownChallenge($challenge->challengeId, $script, $class, $render, $remove, $options);
     }
 
     /**
-     * Whether public checkout asks this caller a check now, as the organization's answer says it, which
-     * every page reads already: a page reads the challenge only then, so while no challenge is asked, as
-     * on every site with no challenge plugin in use, it makes no call for one.
+     * Whether the public forms ask this caller a check, as the organization's answer says it, which every
+     * page reads already: a page reads the challenge only then, so while no challenge plugin is on it makes
+     * no call for one.
      *
      * @param  ?Organization  $organization  The organization as readOrganization answered this request; null where it could not be read.
      */
     public static function asked(?Organization $organization): bool
     {
-        return $organization?->checkoutChallengeRequired === true;
+        return $organization?->challengeRequired === true;
     }
 
     /**
      * The words a paying page says for how public checkout stands, where it draws no check: paused, or
-     * asking this caller a check this page cannot draw. Null where it says nothing, as for a caller who is
-     * asked none.
+     * open with a check for this caller this page cannot draw. Null where it says nothing, as for a caller
+     * who is asked none.
      *
      * @param  CheckoutState|Refusal|null  $guard  How public checkout stands; null where it was not read.
      * @param  ?ShownChallenge  $challenge  The check the page draws, where it draws one.
@@ -138,7 +153,7 @@ final class ChallengePages
         return match (true) {
             ! $guard instanceof CheckoutState, $challenge !== null => null,
             $guard->state === CheckoutGuardState::Paused => CheckoutWords::PAUSED,
-            $guard->state === CheckoutGuardState::Challenged && $guard->challenge !== null => CheckoutWords::CHALLENGED,
+            $guard->challenge !== null => CheckoutWords::CHALLENGED,
             default => null,
         };
     }

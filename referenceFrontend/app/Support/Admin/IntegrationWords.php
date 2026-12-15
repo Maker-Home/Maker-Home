@@ -195,7 +195,7 @@ final readonly class IntegrationWords
             Capability::PaymentInterface => self::PAYMENT_ABILITIES[$ability] ?? null,
             Capability::MessageTransportInterface => self::MESSAGE_ABILITIES[$ability] ?? null,
             Capability::ImportSourceInterface => self::IMPORT_ABILITIES[$ability] ?? null,
-            Capability::ChallengeInterface => $ability === 'passesWithoutAsking' ? 'Lets most people through without asking them anything' : null,
+            Capability::ChallengeInterface => $ability === 'passesWithoutAsking' ? 'Asked on every public sign-in and checkout, and lets most people through without asking them anything' : null,
             Capability::BackupDestinationInterface => self::BACKUP_ABILITIES[$ability] ?? null,
             Capability::StorageInterface => $ability === 'lists' ? 'Lists the files it keeps' : null,
             Capability::AccountingExporterInterface => self::ACCOUNTING_ABILITIES[$ability] ?? null,

@@ -58,6 +58,9 @@ final readonly class SignInPagesUrls
     /** The page every request for a link is answered with. */
     public const string LINK_SENT = '/signIn/linkSent';
 
+    /** The page that asks for a sign-in link. */
+    public const string LINK_REQUEST = '/signIn/link';
+
     /** The page a security reauthentication's link opens. */
     public const string SECURITY_LINK = '/signIn/securityLink';
 

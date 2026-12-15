@@ -8,6 +8,7 @@ use App\Http\Requests\FrontendSignInLinks\RequestSignInLinkRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyLanding;
+use App\Support\Refusal;
 
 /**
  * Ask for a sign-in link or a link that sets a new password, for an address a person typed on a
@@ -25,6 +26,10 @@ use App\Support\FirstParty\FirstPartyLanding;
  * transactions, so each count is made, and read back, before the call is judged and outside any
  * transaction: calls sent together are each counted before any goes on. The asking is the flow's
  * ({@see SignInFlows::askLink()}), which the server's pages run too.
+ *
+ * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
+ * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing asked; where the
+ * answer cannot be judged it is refused `unavailable` (SEC-15).
  */
 final readonly class RequestSignInLink
 {
@@ -41,12 +46,12 @@ final readonly class RequestSignInLink
      * Ask for it.
      *
      * @param  RequestSignInLinkRequest  $request  The address and the type of link.
-     * @return null|RefusalResponse No body; a refusal with code `overLimit` and `Retry-After`, past one of
-     *                              the numbers.
+     * @return null|Refusal|RefusalResponse No body; a refusal with code `overLimit` and `Retry-After`, past one of
+     *                                      the numbers; `challengeNeeded` or `unavailable` for the challenge.
      */
-    public function __invoke(RequestSignInLinkRequest $request): ?RefusalResponse
+    public function __invoke(RequestSignInLinkRequest $request): Refusal|RefusalResponse|null
     {
-        $asked = $this->flows->askLink($request, $request->address(), $request->linkType(), $this->landing->of($request));
+        $asked = $this->flows->askLink($request, $request->address(), $request->linkType(), $this->landing->of($request), $request->challengeAnswer());
 
         return $asked === true ? null : $asked;
     }

@@ -16,6 +16,10 @@
     A passkey's challenge is in its form's data-options attribute, for the pages' one script, which puts
     the browser's answer in the form and sends it; with scripts off, the form says that a passkey needs
     them and the other ways do not.
+
+    At a sign-in's step and a link's, while a step of signing in asks a check of the caller (SEC-15), the
+    page draws it once above the ways (signIn.challenge), every form of a way sends its answer, and each
+    way's button is switched off until the check answers.
 --}}
 @extends('signIn.layout')
 
@@ -37,6 +41,7 @@
                 <p>For: @foreach ($records as $record)<code>{{ $record }}</code>@if (! $loop->last), @endif @endforeach</p>
             @endif
         @endif
+        @include('signIn.challenge')
         <div class="mh-step-code" id="code" data-testid="code-way">
             @if ($action === null)
                 <p class="mh-sign-in-muted">{{ $intro }}</p>
@@ -45,9 +50,10 @@
                 <form method="post" action="{{ $base }}/passkey" data-passkey="get" data-options="{{ $passkeyOptions }}">
                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="answer" value="">
+                    @include('signIn.challengeField')
                     <p role="alert" data-passkey-problem hidden></p>
                     <noscript><p data-testid="passkey-needs-script">A passkey or security key needs JavaScript enabled in this browser. A code from an authenticator app or a recovery code works without them.</p></noscript>
-                    <p><button type="submit">Use your passkey</button></p>
+                    <p><button type="submit" @if (($challenge ?? null) !== null) disabled data-mh-challenge-send @endif>Use your passkey</button></p>
                 </form>
             @endif
             @if ($elsewhere && ! $recoveryFirst)
@@ -63,7 +69,8 @@
                         <label for="second-factor-code">Code from your authenticator app</label>
                         <input id="second-factor-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="64">
                     </p>
-                    <p><button type="submit" class="mh-sign-in-secondary">Continue</button></p>
+                    @include('signIn.challengeField')
+                    <p><button type="submit" class="mh-sign-in-secondary" @if (($challenge ?? null) !== null) disabled data-mh-challenge-send @endif>Continue</button></p>
                 </form>
             @endif
             <p class="mh-sign-in-links">
@@ -90,7 +97,8 @@
                         <label for="recovery-code">Recovery code</label>
                         <input id="recovery-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required maxlength="64">
                     </p>
-                    <p><button type="submit" class="mh-sign-in-secondary">Continue</button></p>
+                    @include('signIn.challengeField')
+                    <p><button type="submit" class="mh-sign-in-secondary" @if (($challenge ?? null) !== null) disabled data-mh-challenge-send @endif>Continue</button></p>
                 </form>
                 <p class="mh-sign-in-links">
                     @if (! $recoveryFirst)

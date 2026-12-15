@@ -19,13 +19,6 @@ enum CheckoutGuardPauseCause: string
     case Declines = 'declines';
 
     /**
-     * The declines of every public form together reached the number at which a challenge is asked, and no
-     * challenge plugin could be had to show one, so the guard closed public checkout by itself rather than
-     * leave it open unasked (SEC-12, SEC-15).
-     */
-    case NoChallenge = 'noChallenge';
-
-    /**
      * Whether the guard made the pause by itself, from its counts, rather than an admin.
      */
     public function byTheGuard(): bool

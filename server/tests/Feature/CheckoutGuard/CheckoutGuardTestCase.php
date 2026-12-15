@@ -7,6 +7,7 @@ namespace Tests\Feature\CheckoutGuard;
 use App\Contracts\ActorContext;
 use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
+use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\SettingsReader;
@@ -16,13 +17,14 @@ use App\Enums\CredentialType;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\CheckoutGuard\PausePublicCheckoutRequest;
 use App\Http\Requests\PagedListRequest;
+use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutPauses;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\Caller;
-use App\Support\CheckoutGuard\CheckoutChallengeAnswer;
-use App\Support\CheckoutGuard\CheckoutGuardSettings;
+use App\Support\Challenges\ChallengeSettings;
+use App\Support\Challenges\SentChallengeAnswer;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
@@ -47,7 +49,8 @@ use Tests\Support\System\RecordingAlerts;
  * test begins with no pause holding and in an hour of its own, hours later than any test before it in
  * the run, so no count or claim of another test is in its window, and ends by resuming whatever pause it
  * left, before its clock is put back, so nothing it did holds for what runs next. Each has a challenge plugin of its own,
- * installed and turned on as an admin would and named in the settings, every setting at its default as a
+ * installed and turned on as an admin would and named in the settings, so a caller who is nobody answers
+ * its challenge before every checkout ({@see start()}), every setting at its default as a
  * value it can change, alerts recorded, a log in memory, and callers named by bearer token with the
  * permissions the test gives them. Addresses, email addresses and events are its own.
  */
@@ -100,7 +103,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
 
         $this->pluginRoot = sys_get_temp_dir().'/checkoutGuardPlugins-'.$this->ids->next()->value;
         $this->challengePlugin = $this->placeChallengePlugin();
-        $this->settings->set(CheckoutGuardSettings::CHALLENGE_PLUGIN, $this->challengePlugin->id->value);
+        $this->settings->set(ChallengeSettings::PLUGIN, $this->challengePlugin->id->value);
         $this->asAdmin(fn (): null => $this->app->make(CheckoutPauses::class)->resume());
         $this->travel(2)->minutes();
     }
@@ -139,6 +142,28 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
     protected function guard(): CheckoutGuard
     {
         return $this->app->make(CheckoutGuard::class);
+    }
+
+    /**
+     * Ask the guard whether a checkout may start, sent as a page sends it: with a passing answer to a
+     * fresh challenge, which a caller who is nobody answers while the test's challenge plugin is on.
+     *
+     * @param  CheckoutAttempt  $attempt  Who starts it.
+     */
+    protected function start(CheckoutAttempt $attempt): true|Refusal
+    {
+        return $this->guard()->checkStart($attempt, $this->answer());
+    }
+
+    /**
+     * A passing answer to a fresh checkout's challenge from the test's plugin.
+     */
+    protected function answer(): string
+    {
+        $challenge = $this->app->make(CheckoutChallenges::class)->issue('192.0.2.1');
+        $this->assertNotInstanceOf(Refusal::class, $challenge);
+
+        return $this->passingAnswer($challenge->challengeId);
     }
 
     /**
@@ -222,7 +247,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
      */
     protected function passingAnswer(string $challengeId): string
     {
-        $read = CheckoutChallengeAnswer::read($challengeId.'.x');
+        $read = SentChallengeAnswer::read($challengeId.'.x');
         $this->assertNotNull($read);
 
         return $challengeId.'.'.TestChallengePlugin::passingResponse($read->challengeId);
@@ -270,7 +295,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
             'version' => '1.0.0',
             'description' => 'A challenge for the checkout guard\'s tests.',
             'capability' => 'challengeInterface',
-            'contractVersion' => '2',
+            'contractVersion' => ChallengeInterface::VERSION,
             'class' => TestChallengePlugin::class,
             'abilities' => [],
             'settings' => [],

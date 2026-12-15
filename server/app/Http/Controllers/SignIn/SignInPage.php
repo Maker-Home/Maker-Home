@@ -7,12 +7,15 @@ namespace App\Http\Controllers\SignIn;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\AddressRequest;
+use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
 use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\SignInFlows;
+use App\Services\SignInPages\SignInPageChallenges;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\RefusalResponse;
+use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesUrls;
@@ -27,7 +30,7 @@ use Illuminate\Routing\Redirector;
  * password, with the ways to a reset and to an emailed link, whose form is a page of its own.
  *
  * A passkey's challenge is made each time the page is drawn, kept in the browser's session for its one
- * answer and handed to the pages' one script in an attribute of its form; on a page reached by an IP
+ * answer and handed to the pages' passkey script in an attribute of its form; on a page reached by an IP
  * address, where a browser refuses passkeys, no button is drawn and no challenge made. The forms are
  * offered to every address alike, and each runs its flow ({@see SignInFlows}), which a
  * first-party frontend's operations run too: a password is checked with the same work whether or not the
@@ -36,7 +39,9 @@ use Illuminate\Routing\Redirector;
  * for a link answers at once, the same for every address; the link signs in the browser that opens it,
  * and lands on the first-party frontend that sent the browser here, where one did ({@see LinkLandings}).
  * Once signed in, the browser goes back to the authorization address that sent it here, which returns
- * the code to the client.
+ * the code to the client. While a step of signing in asks a check of the caller (SEC-15), the password
+ * form and the form that asks for a link draw it, and the flow refuses either without a passing answer
+ * ({@see SignInPageChallenges}).
  */
 final readonly class SignInPage extends SignInPageController
 {
@@ -49,6 +54,7 @@ final readonly class SignInPage extends SignInPageController
      * @param  SignIns  $signIns  The browser's sign-in, for a browser already signed in.
      * @param  SignInFlows  $flows  Signs in with a password, and asks for a link.
      * @param  LinkLandings  $landings  The frontend that sent the browser here.
+     * @param  SignInPageChallenges  $challenges  The check the forms draw.
      */
     public function __construct(
         Factory $views,
@@ -56,6 +62,7 @@ final readonly class SignInPage extends SignInPageController
         private SignIns $signIns,
         private SignInFlows $flows,
         private LinkLandings $landings,
+        private SignInPageChallenges $challenges,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -79,15 +86,18 @@ final readonly class SignInPage extends SignInPageController
         return $this->page('signIn.signIn', [
             'passkeyOptions' => $options,
             'passkeyScript' => SecondFactorPagesUrls::passkeyScript(),
+            'challenge' => $this->challenges->for($request),
         ]);
     }
 
     /**
      * The page that asks for a sign-in link, the sign-in page's other way: one field, the address.
+     *
+     * @param  Request  $request  The request.
      */
-    public function linkForm(): Response
+    public function linkForm(Request $request): Response
     {
-        return $this->page('signIn.link');
+        return $this->page('signIn.link', ['challenge' => $this->challenges->for($request)]);
     }
 
     /**
@@ -117,7 +127,7 @@ final readonly class SignInPage extends SignInPageController
      */
     public function password(PasswordSignInRequest $form): RedirectResponse
     {
-        $outcome = $this->flows->byPassword($form, $form->address(), $form->password());
+        $outcome = $this->flows->byPassword($form, $form->address(), $form->password(), $form->challengeAnswer());
         if ($outcome instanceof RefusalResponse) {
             $outcome = $outcome->refusal;
         }
@@ -139,7 +149,12 @@ final readonly class SignInPage extends SignInPageController
      */
     public function link(AddressRequest $form): RedirectResponse
     {
-        $this->flows->askLink($form, $form->address(), LinkType::SignIn, $this->landings->sentFrom($form));
+        $asked = $this->flows->askLink($form, $form->address(), LinkType::SignIn, $this->landings->sentFrom($form), $form->challengeAnswer());
+        if ($asked !== true) {
+            $refusal = $asked instanceof Refusal ? $asked : $asked->refusal;
+
+            return $this->backTo(SignInPagesUrls::LINK_REQUEST, [PageRequest::CHALLENGE_FIELD => $refusal->message], ['address' => $form->address()]);
+        }
 
         return $this->onTo(SignInPagesUrls::LINK_SENT);
     }

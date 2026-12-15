@@ -79,6 +79,11 @@ use Psr\Clock\ClockInterface;
  * refuses still gets the address's last way in, one link an interval (R296). A call of the server's pages
  * names no key: their middleware counted its link's targets, and nothing more is counted. A flow keeps no
  * state and is not a singleton.
+ *
+ * While a challenge plugin is on, a password, a request for a link and a new password from a caller who
+ * is nobody are sent with a passing answer to the challenge of signing in, judged here before anything
+ * else, once for a page and an operation alike ({@see SignInChallenges}); a press of a link answered as
+ * the first was is not asked again.
  */
 final readonly class SignInFlows
 {
@@ -125,6 +130,7 @@ final readonly class SignInFlows
      * @param  MessageAddressConfirmations  $messageAddresses  Confirms an address for messages.
      * @param  PasskeySignIns  $passkeys  The challenge of a sign-in by a passkey alone, and the check of its answer.
      * @param  SecurityEvents  $events  Counts a refused passkey against the caller's address, as a wrong password is.
+     * @param  SignInChallenges  $challenges  The challenge a caller who is nobody answers first.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -151,6 +157,7 @@ final readonly class SignInFlows
         private MessageAddressConfirmations $messageAddresses,
         private PasskeySignIns $passkeys,
         private SecurityEvents $events,
+        private SignInChallenges $challenges,
     ) {}
 
     /**
@@ -170,6 +177,7 @@ final readonly class SignInFlows
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $typed  The address typed, trimmed.
      * @param  string  $password  The password typed.
+     * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none.
      * @return SignInOutcome|Refusal|RefusalResponse Signed in, or the second factor next, or for a temporary password
      *                                               that stands, a new password next, from the link it opened; a refusal with code
      *                                               `signInRefused` for an address and a password that do not go together, the same for an
@@ -177,11 +185,17 @@ final readonly class SignInFlows
      *                                               the account now asks; `overLimit` while a wait after wrong passwords runs or past the day's
      *                                               ceiling for the address, with the words that say so and the seconds to wait where there are
      *                                               some, or past a frontend's key's number. Each names the field `password`.
+     *                                               Where the challenge is asked, `challengeNeeded` without a passing answer,
+     *                                               or `unavailable` where it cannot be judged, with the password not checked.
      *
      * @throws \LogicException When a transaction is open.
      */
-    public function byPassword(Request $request, string $typed, #[\SensitiveParameter] string $password): SignInOutcome|Refusal|RefusalResponse
+    public function byPassword(Request $request, string $typed, #[\SensitiveParameter] string $password, #[\SensitiveParameter] ?string $challengeAnswer): SignInOutcome|Refusal|RefusalResponse
     {
+        $unchallenged = $this->challenges->check($request, $challengeAnswer);
+        if ($unchallenged !== null) {
+            return $unchallenged;
+        }
         $address = $this->addressOf($typed);
         $person = $this->accounts->byAddress($address);
         if ($this->keyLimits->keyOf($request) !== null && ! $this->known->hasSignedInAs($request, $address)) {
@@ -310,14 +324,21 @@ final readonly class SignInFlows
      * @param  ?string  $askedFrom  The origin of the first-party frontend it was asked from, through its
      *                              call or by sending the browser to the server's pages, where the link
      *                              lands ({@see LinkLandings}); null for none.
-     * @return true|RefusalResponse True once asked; a refusal with code `overLimit` and the seconds to wait
-     *                              for a call through a key past one of its link's numbers by target, or past the key's own
-     *                              number from a connection address new to the key once the address's last way in has gone
-     *                              this interval, the same for an address on file and one that is not. A call of the server's
-     *                              pages is never refused here.
+     * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none.
+     * @return true|Refusal|RefusalResponse True once asked; where the challenge is asked, a refusal with code
+     *                                      `challengeNeeded` without a passing answer, or `unavailable` where it cannot be judged, with
+     *                                      nothing asked; a refusal with code `overLimit` and the seconds to wait
+     *                                      for a call through a key past one of its link's numbers by target, or past the key's own
+     *                                      number from a connection address new to the key once the address's last way in has gone
+     *                                      this interval, the same for an address on file and one that is not. A call of the server's
+     *                                      pages is never refused here.
      */
-    public function askLink(Request $request, string $address, LinkType $type, ?string $askedFrom = null): true|RefusalResponse
+    public function askLink(Request $request, string $address, LinkType $type, ?string $askedFrom, #[\SensitiveParameter] ?string $challengeAnswer): true|Refusal|RefusalResponse
     {
+        $unchallenged = $this->challenges->check($request, $challengeAnswer);
+        if ($unchallenged !== null) {
+            return $unchallenged;
+        }
         if ($this->keyLimits->keyOf($request) !== null) {
             $known = $this->known->hasSignedInAs($request, $address);
             $pastKey = $known ? null : $this->keyLimits->linkRequest($request);
@@ -520,17 +541,19 @@ final readonly class SignInFlows
      * @param  string  $password  The new password.
      * @param  ?string  $openingId  The opening the press is for, as opening the link answered it; null for a
      *                              press of the server's pages, which names none.
+     * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none.
      * @return SignInOutcome|Refusal Signed in, with the set-up of a second factor next for a role holder
      *                               signed in from a set-up link who has none; the second factor next, given for the link, with
      *                               nothing changed. A refusal with code `anotherLinkOpened`, with nothing changed, when the press
      *                               names an opening and another link was opened in this browser since; `invalidArgument` naming
      *                               `password` for one the account does not take; `linkNotWorking` when no such link works in this
      *                               browser and none was pressed in it moments ago, its person may no longer sign in, or the step
-     *                               refused to finish.
+     *                               refused to finish. Where the challenge is asked, a link that still works sets nothing
+     *                               without a passing answer: `challengeNeeded`, or `unavailable` where it cannot be judged.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
-    public function setPassword(Request $request, #[\SensitiveParameter] string $password, ?string $openingId = null): SignInOutcome|Refusal
+    public function setPassword(Request $request, #[\SensitiveParameter] string $password, ?string $openingId, #[\SensitiveParameter] ?string $challengeAnswer): SignInOutcome|Refusal
     {
         LinkPresses::takeStated($request);
         $session = $request->session();
@@ -542,6 +565,10 @@ final readonly class SignInFlows
         $person = $link === null ? null : $this->accounts->byKey($link->person_id);
         if ($link === null || $person === null) {
             return $this->pressedAgain($request, $password, ...LinkType::SETS_PASSWORD) ?? self::linkNotWorking();
+        }
+        $unchallenged = $this->challenges->check($request, $challengeAnswer);
+        if ($unchallenged !== null) {
+            return $unchallenged;
         }
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {

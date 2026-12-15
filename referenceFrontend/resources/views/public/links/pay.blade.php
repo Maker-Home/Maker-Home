@@ -43,7 +43,7 @@
                     @endif
                     <x-feature::billing.pay-with :choice="$payChoice" />
                     <p class="form-hint">You type the card on the next page. It is then saved, and your renewals are charged to it.</p>
-                    <x-button variant="primary" testid="payLinkPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($case->owed->amount, $case->owed->currency) }}</x-button>
+                    <x-button variant="primary" testid="payLinkPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">Pay {{ MoneyAmount::shown($case->owed->amount, $case->owed->currency) }}</x-button>
                 </form>
             @endif
         @endif

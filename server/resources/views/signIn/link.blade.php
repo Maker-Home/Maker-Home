@@ -1,7 +1,8 @@
 {{--
     The page that asks for a sign-in link (docs/design.md SEC-16, SEC-20), the sign-in page's other way:
     the address, and Send me a sign-in link. What it answers is the same whether or not the address is on
-    file.
+    file. While a step of signing in asks a check of the caller (SEC-15), the form draws it and the button
+    is switched off until it answers.
 --}}
 @extends('signIn.layout')
 
@@ -15,7 +16,9 @@
             <label for="link-address">Email address</label>
             <input id="link-address" name="address" type="email" autocomplete="username" required value="{{ old('address') }}">
         </p>
-        <p><button type="submit">Send me a sign-in link</button></p>
+        @include('signIn.challengeField')
+        @include('signIn.challenge')
+        <p><button type="submit" @if (($challenge ?? null) !== null) disabled data-mh-challenge-send @endif>Send me a sign-in link</button></p>
     </form>
     <p><a href="/signIn">Back to sign in</a></p>
 @endsection

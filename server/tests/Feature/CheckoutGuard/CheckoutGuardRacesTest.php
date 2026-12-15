@@ -7,6 +7,7 @@ namespace Tests\Feature\CheckoutGuard;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\CheckoutGuard\CheckoutGuardPauseCause;
 use App\Services\CheckoutGuard\CheckoutConditions;
+use App\Support\Challenges\ChallengeSettings;
 use App\Support\CheckoutGuard\CheckoutGuardSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -16,8 +17,8 @@ use Tests\Support\CheckoutGuard\ConcurrentCheckoutGuardWork;
 /**
  * The checkout guard under requests at once (docs/design.md SEC-12, SEC-29, R228): each piece of work
  * runs in a process of its own, released together from a gate, so their writes truly meet. Declines
- * released together past the pause's number are each counted once, and make one pause, one alert of the
- * pause and one alert of the challenge; two admins pausing at once, both past their read before either
+ * released together past the pause's number are each counted once, and make one pause and one alert of
+ * the pause; two admins pausing at once, both past their read before either
  * saves, are both answered the one pause, and neither meets a database error.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
@@ -38,13 +39,12 @@ final class CheckoutGuardRacesTest extends CheckoutGuardTestCase
         $this->gate = self::gateName();
     }
 
-    public function test_declines_released_together_past_the_pause_count_exactly_and_make_one_pause_one_pause_alert_and_one_challenge_alert(): void
+    public function test_declines_released_together_past_the_pause_count_exactly_and_make_one_pause_and_one_pause_alert(): void
     {
         $settings = [
             CheckoutGuardSettings::SOURCE_DECLINES => 1,
-            CheckoutGuardSettings::CHALLENGE_DECLINES => 2,
             CheckoutGuardSettings::PAUSE_DECLINES => 3,
-            CheckoutGuardSettings::CHALLENGE_PLUGIN => $this->challengePlugin->id->value,
+            ChallengeSettings::PLUGIN => $this->challengePlugin->id->value,
         ];
         foreach ($settings as $name => $value) {
             $this->settings->set($name, $value);
@@ -52,7 +52,7 @@ final class CheckoutGuardRacesTest extends CheckoutGuardTestCase
         $this->decline(1, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($this->ownEmail()));
         $conditions = $this->app->make(CheckoutConditions::class);
         $windowStart = $conditions->windowStart(CarbonImmutable::now());
-        $this->assertSame(1, $conditions->allDeclines($windowStart), 'One decline is under the challenge\'s number.');
+        $this->assertSame(1, $conditions->allDeclines($windowStart), 'One decline is under the pause\'s number.');
         $moment = CarbonImmutable::now()->utc()->format('Y-m-d\TH:i:s.uP');
 
         $outputs = $this->runTogether(array_map(
@@ -70,8 +70,7 @@ final class CheckoutGuardRacesTest extends CheckoutGuardTestCase
         $this->assertSame(1, DB::table('checkout_pauses')->whereNull('resumed_at')->count());
         $this->assertSame(CheckoutGuardPauseCause::Declines->value, DB::table('checkout_pauses')->whereNull('resumed_at')->value('cause'));
         $this->assertCount(1, array_filter($posted, static fn (mixed $text): bool => is_string($text) && str_contains($text, 'paused itself')), 'One alert of the pause.');
-        $this->assertCount(1, array_filter($posted, static fn (mixed $text): bool => is_string($text) && str_contains($text, 'asks a challenge')), 'One alert of the challenge.');
-        $this->assertCount(2, $posted);
+        $this->assertCount(1, $posted);
     }
 
     public function test_two_admins_pausing_at_once_both_past_their_read_are_both_answered_the_one_pause(): void

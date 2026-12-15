@@ -78,7 +78,7 @@
         <form method="post" action="{{ route('sessions.purchase', ['sessionId' => $session->id]) }}" id="{{ NonmemberSide::START_FORM }}" data-mh-page data-testid="eventPurchaseForm">
             @csrf
             @if ($side->childRows > 0)
-                <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" @if ($side->challenge !== null) disabled data-mh-challenge-pay @endif>{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
+                <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" @if ($side->challenge !== null) disabled data-mh-challenge-send="{{ $side->challenge->challengeId }}" @endif>{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</button>
             @endif
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
             @include('public.sessions.purchaseField', ['field' => 'name', 'name' => 'name', 'label' => 'Your name', 'width' => 'long', 'autocomplete' => 'name'])
@@ -110,7 +110,7 @@
             @if ($side->challenge !== null)
                 <x-feature::signIn.challenge :challenge="$side->challenge" />
             @endif
-            <x-button variant="primary" testid="eventPurchaseButton" class="w-100" :disabled="$side->challenge !== null" :data-mh-challenge-pay="$side->challenge !== null">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</x-button>
+            <x-button variant="primary" testid="eventPurchaseButton" class="w-100" :disabled="$side->challenge !== null" :data-mh-challenge-send="$side->challenge?->challengeId">{{ $side->paid ? NonmemberSide::CONTINUE_PAID : NonmemberSide::CONTINUE_FREE }}</x-button>
             <p class="mh-register__after" data-testid="eventPurchaseAfter">{{ $side->paid ? NonmemberSide::AFTER_PAID : NonmemberSide::AFTER_FREE }}</p>
             @if ($side->takesChildren && $side->childRows === 0)
                 <p class="mh-register__after" data-testid="eventChildLine">
@@ -191,7 +191,7 @@
                     @if ($side->challenge !== null)
                         <x-feature::signIn.challenge :challenge="$side->challenge" />
                     @endif
-                    <x-button variant="primary" testid="eventPurchasePayButton" class="w-100" :disabled="$side->challenge !== null" :data-mh-challenge-pay="$side->challenge !== null">Pay {{ $side->total }}</x-button>
+                    <x-button variant="primary" testid="eventPurchasePayButton" class="w-100" :disabled="$side->challenge !== null" :data-mh-challenge-send="$side->challenge?->challengeId">Pay {{ $side->total }}</x-button>
                 </form>
             @else
                 <form method="post" action="{{ route('sessions.purchaseCompletion', ['sessionId' => $session->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseFinish">

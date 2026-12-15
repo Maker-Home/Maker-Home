@@ -28,6 +28,10 @@ use App\Support\SignInPages\SignInOutcome;
  * no set-up or reset link works, or whose link names a person who may no longer sign in, is
  * answered `linkNotWorking`. The operation keeps its own transactions, as the flow opens the press's.
  * Setting it is the flow's ({@see SignInFlows::setPassword()}), which the server's pages run too.
+ *
+ * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
+ * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with nothing else done; where
+ * the answer cannot be judged it is refused `unavailable` (SEC-15).
  */
 final readonly class SetPasswordFromLink
 {
@@ -41,11 +45,11 @@ final readonly class SetPasswordFromLink
      *
      * @param  SetPasswordFromLinkRequest  $request  The password chosen, and the opening it is for.
      * @return FrontendSignIn|Refusal A refusal with code `invalidArgument` naming `password`, `anotherLinkOpened`, or
-     *                                `linkNotWorking`.
+     *                                `linkNotWorking`; `challengeNeeded` or `unavailable` for the challenge.
      */
     public function __invoke(SetPasswordFromLinkRequest $request): FrontendSignIn|Refusal
     {
-        $outcome = $this->flows->setPassword($request, $request->password(), $request->openingId());
+        $outcome = $this->flows->setPassword($request, $request->password(), $request->openingId(), $request->challengeAnswer());
 
         return $outcome instanceof SignInOutcome ? FrontendSignIn::of($outcome) : $outcome;
     }

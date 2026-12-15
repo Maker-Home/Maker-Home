@@ -10,7 +10,7 @@ use App\Support\Refusal;
 
 /**
  * The plugin's settings as saved, read once for each call (docs/design.md INT-6): the widget's site key,
- * which every visitor of a paying page is shown, and its secret key, which checks answers. Nothing here
+ * which every visitor of a public sign-in or paying page is shown, and its secret key, which checks answers. Nothing here
  * comes from Laravel's configuration or the environment.
  *
  * A setting that is not set, or is not of the form Cloudflare gives it, is a refusal that names the

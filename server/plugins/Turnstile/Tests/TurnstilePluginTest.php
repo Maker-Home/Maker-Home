@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ChallengeAbility;
+use App\Enums\Integrations\ChallengeForm;
 use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
@@ -26,7 +27,7 @@ use Tests\Support\Integrations\Conformance\ChallengeInterfaceConformance;
  * passes the `challengeInterface` conformance suite, and checks an answer as Cloudflare's page on
  * server-side validation documents it: one form posted to the siteverify address with the secret key, the
  * token, the caller's address and a fresh idempotency key. An answer passes only where Cloudflare says it
- * succeeded for the check it answers and the action of a checkout; anything else Cloudflare refuses is a
+ * succeeded for the check it answers and the action of the type of form it was sent from; anything else Cloudflare refuses is a
  * verdict that did not pass, and Cloudflare out of reach, failing or refusing the key is `unavailable`.
  * Neither the secret key nor a token reaches the log, a refusal or a verdict.
  */
@@ -94,8 +95,8 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
     {
         $plugin = $this->harness->plugin();
 
-        $first = $plugin->issue(new ChallengeRequest('checkout', self::CALLER));
-        $second = $plugin->issue(new ChallengeRequest('checkout', self::CALLER));
+        $first = $plugin->issue(new ChallengeRequest(ChallengeForm::Checkout, self::CALLER));
+        $second = $plugin->issue(new ChallengeRequest(ChallengeForm::Checkout, self::CALLER));
 
         $this->assertInstanceOf(Challenge::class, $first);
         $this->assertInstanceOf(Challenge::class, $second);
@@ -119,13 +120,13 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
     public function test_no_challenge_is_issued_while_a_key_is_not_set(): void
     {
         foreach (['siteKey' => null, 'secretKey' => null] as $key => $value) {
-            $issued = $this->harness->plugin([$key => $value])->issue(new ChallengeRequest('checkout', self::CALLER));
+            $issued = $this->harness->plugin([$key => $value])->issue(new ChallengeRequest(ChallengeForm::Checkout, self::CALLER));
 
             $this->assertInstanceOf(Refusal::class, $issued, $key);
             $this->assertSame(RefusalCode::Unavailable, $issued->code);
             $this->assertArrayHasKey($key, $issued->fields);
         }
-        $issued = $this->harness->plugin(['siteKey' => 'a key <with> markup'])->issue(new ChallengeRequest('checkout', self::CALLER));
+        $issued = $this->harness->plugin(['siteKey' => 'a key <with> markup'])->issue(new ChallengeRequest(ChallengeForm::Checkout, self::CALLER));
         $this->assertInstanceOf(Refusal::class, $issued, 'A site key not of its form is never written into a page.');
     }
 
@@ -138,8 +139,8 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $challenge = $this->issued($plugin);
         $token = $this->harness->cloudflare->solve($challenge);
 
-        $verdict = $plugin->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER));
-        $plugin->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER));
+        $verdict = $plugin->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER, ChallengeForm::Checkout));
+        $plugin->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER, ChallengeForm::Checkout));
 
         $this->assertInstanceOf(ChallengeVerdict::class, $verdict);
         $this->assertTrue($verdict->passed);
@@ -162,7 +163,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $plugin = $this->harness->plugin();
         $challenge = $this->issued($plugin);
 
-        $plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), 'not an address'));
+        $plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), 'not an address', ChallengeForm::Checkout));
 
         $this->assertArrayNotHasKey('remoteip', $this->harness->cloudflare->requests()[0]->data());
     }
@@ -174,7 +175,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $challenge = $this->issued($plugin);
-        $answer = new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER);
+        $answer = new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER, ChallengeForm::Checkout);
 
         $this->assertTrue($this->verdict($plugin->verify($answer))->passed);
         $again = $this->verdict($plugin->verify($answer));
@@ -192,8 +193,8 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $shown = $this->issued($plugin);
         $other = $this->issued($plugin);
 
-        $forOther = $this->verdict($plugin->verify(new ChallengeAnswer($shown->challengeId, $this->harness->cloudflare->solve($other), self::CALLER)));
-        $drawnOtherwise = $this->verdict($plugin->verify(new ChallengeAnswer($shown->challengeId, $this->harness->cloudflare->solve($shown, cData: 'someoneElsesCheck'), self::CALLER)));
+        $forOther = $this->verdict($plugin->verify(new ChallengeAnswer($shown->challengeId, $this->harness->cloudflare->solve($other), self::CALLER, ChallengeForm::Checkout)));
+        $drawnOtherwise = $this->verdict($plugin->verify(new ChallengeAnswer($shown->challengeId, $this->harness->cloudflare->solve($shown, cData: 'someoneElsesCheck'), self::CALLER, ChallengeForm::Checkout)));
 
         $this->assertFalse($forOther->passed, 'A token is bound to the check it was drawn for.');
         $this->assertFalse($drawnOtherwise->passed);
@@ -208,10 +209,29 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $plugin = $this->harness->plugin();
         $challenge = $this->issued($plugin);
 
-        $verdict = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge, action: 'login'), self::CALLER)));
+        $verdict = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge, action: 'login'), self::CALLER, ChallengeForm::Checkout)));
 
         $this->assertFalse($verdict->passed);
         $this->assertSame('The answer was given on another form.', $verdict->reason);
+    }
+
+    /**
+     * The action is the type of form the check is drawn on, and a token passes only for that type: one
+     * drawn on a sign-in form passes for a sign-in and not for a checkout.
+     */
+    public function test_a_token_passes_only_for_the_type_of_form_it_was_drawn_on(): void
+    {
+        $plugin = $this->harness->plugin();
+        $challenge = $plugin->issue(new ChallengeRequest(ChallengeForm::SignIn, self::CALLER));
+        $this->assertInstanceOf(Challenge::class, $challenge);
+        $this->assertSame('signIn', $challenge->parameters['action']);
+
+        $asCheckout = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER, ChallengeForm::Checkout)));
+        $asSignIn = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER, ChallengeForm::SignIn)));
+
+        $this->assertFalse($asCheckout->passed);
+        $this->assertSame('The answer was given on another form.', $asCheckout->reason);
+        $this->assertTrue($asSignIn->passed);
     }
 
     /**
@@ -223,9 +243,9 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $challenge = $this->issued($plugin);
         $late = $this->harness->cloudflare->solve($challenge);
 
-        $never = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, '0.notATokenCloudflareGave', self::CALLER)));
+        $never = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, '0.notATokenCloudflareGave', self::CALLER, ChallengeForm::Checkout)));
         $this->harness->cloudflare->now += 301;
-        $expired = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, $late, self::CALLER)));
+        $expired = $this->verdict($plugin->verify(new ChallengeAnswer($challenge->challengeId, $late, self::CALLER, ChallengeForm::Checkout)));
 
         $this->assertFalse($never->passed);
         $this->assertFalse($expired->passed);
@@ -239,7 +259,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $challenge = $this->issued($this->harness->plugin());
         $token = $this->harness->cloudflare->solve($challenge);
 
-        $verdict = $this->verdict($this->harness->plugin([], $this->harness->cloudflare->now + TurnstilePlugin::TOKEN_SECONDS + 1)->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER)));
+        $verdict = $this->verdict($this->harness->plugin([], $this->harness->cloudflare->now + TurnstilePlugin::TOKEN_SECONDS + 1)->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER, ChallengeForm::Checkout)));
 
         $this->assertFalse($verdict->passed);
     }
@@ -253,7 +273,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $token = $this->harness->cloudflare->solve($challenge);
         $this->harness->cloudflare->withoutSolvedTime = true;
 
-        $verdict = $this->verdict($this->harness->plugin()->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER)));
+        $verdict = $this->verdict($this->harness->plugin()->verify(new ChallengeAnswer($challenge->challengeId, $token, self::CALLER, ChallengeForm::Checkout)));
 
         $this->assertFalse($verdict->passed);
     }
@@ -268,10 +288,10 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $token = $this->harness->cloudflare->solve($challenge);
 
         foreach ([
-            new ChallengeAnswer('not-an-id-of-this-plugin', $token, self::CALLER),
-            new ChallengeAnswer($challenge->challengeId, '', self::CALLER),
-            new ChallengeAnswer($challenge->challengeId, str_repeat('a', TurnstilePlugin::TOKEN_MAX_LENGTH + 1), self::CALLER),
-            new ChallengeAnswer($challenge->challengeId, "a token\nwith a line", self::CALLER),
+            new ChallengeAnswer('not-an-id-of-this-plugin', $token, self::CALLER, ChallengeForm::Checkout),
+            new ChallengeAnswer($challenge->challengeId, '', self::CALLER, ChallengeForm::Checkout),
+            new ChallengeAnswer($challenge->challengeId, str_repeat('a', TurnstilePlugin::TOKEN_MAX_LENGTH + 1), self::CALLER, ChallengeForm::Checkout),
+            new ChallengeAnswer($challenge->challengeId, "a token\nwith a line", self::CALLER, ChallengeForm::Checkout),
         ] as $answer) {
             $this->assertFalse($this->verdict($plugin->verify($answer))->passed);
         }
@@ -285,7 +305,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $challenge = $this->issued($plugin);
-        $answer = new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER);
+        $answer = new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER, ChallengeForm::Checkout);
 
         $this->harness->cloudflare->unreachable = true;
         $unreachable = $plugin->verify($answer);
@@ -310,7 +330,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
     public function test_a_secret_key_cloudflare_refuses_or_none_is_unavailable_and_logged_with_cloudflare_s_code(): void
     {
         $challenge = $this->issued($this->harness->plugin());
-        $answer = new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER);
+        $answer = new ChallengeAnswer($challenge->challengeId, $this->harness->cloudflare->solve($challenge), self::CALLER, ChallengeForm::Checkout);
 
         $refused = $this->harness->plugin(['secretKey' => 'anotherSecretCloudflareNeverIssued'])->verify($answer);
         $unset = $this->harness->plugin(['secretKey' => null])->verify($answer);
@@ -333,7 +353,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
         $plugin = $this->harness->plugin();
         $challenge = $this->issued($plugin);
         $token = $this->harness->cloudflare->solve($challenge);
-        $answer = new ChallengeAnswer($challenge->challengeId, $token, self::CALLER);
+        $answer = new ChallengeAnswer($challenge->challengeId, $token, self::CALLER, ChallengeForm::Checkout);
         $wrongKey = 'anotherSecretCloudflareNeverIssued';
 
         $results = [$plugin->verify($answer), $plugin->verify($answer), $this->harness->plugin(['secretKey' => $wrongKey])->verify($answer)];
@@ -386,7 +406,7 @@ final class TurnstilePluginTest extends ChallengeInterfaceConformance
      */
     private function issued(ChallengeInterface $plugin): Challenge
     {
-        $challenge = $plugin->issue(new ChallengeRequest('checkout', self::CALLER));
+        $challenge = $plugin->issue(new ChallengeRequest(ChallengeForm::Checkout, self::CALLER));
         $this->assertInstanceOf(Challenge::class, $challenge);
 
         return $challenge;

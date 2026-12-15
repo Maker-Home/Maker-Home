@@ -14,10 +14,12 @@ final readonly class SignInWithPasswordRequest
      *
      * @param  string  $address  The sign-in address the person typed. Its shape is not checked: on a developer's machine the sample admin signs in with a short name.
      * @param  string  $password  The password the person typed.
+     * @param  string|Omitted  $challengeAnswer  The answer to the challenge readSignInChallenge gave: the challenge's id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization's challengeRequired says.
      */
     public function __construct(
         public string $address,
         #[\SensitiveParameter] public string $password,
+        public string|Omitted $challengeAnswer = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class SignInWithPasswordRequest
         return new self(
             address: Decode::asString(Decode::field($data, 'address')),
             password: Decode::asString(Decode::field($data, 'password')),
+            challengeAnswer: array_key_exists('challengeAnswer', $data) ? (Decode::asString($data['challengeAnswer'])) : Omitted::Field,
         );
     }
 
@@ -45,6 +48,9 @@ final readonly class SignInWithPasswordRequest
         $fields = [];
         $fields['address'] = $this->address;
         $fields['password'] = $this->password;
+        if ($this->challengeAnswer !== Omitted::Field) {
+            $fields['challengeAnswer'] = $this->challengeAnswer;
+        }
 
         return $fields;
     }

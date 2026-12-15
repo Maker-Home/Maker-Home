@@ -217,7 +217,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
     protected function passwordGiven(Person $person): string
     {
         $address = $this->addressOf($person);
-        [$handle, $outcome] = $this->inBrowser(null, fn (Request $request): SignInOutcome|Refusal|Response => $this->app->make(SignInFlows::class)->byPassword($request, $address, self::PASSWORD));
+        [$handle, $outcome] = $this->inBrowser(null, fn (Request $request): SignInOutcome|Refusal|Response => $this->app->make(SignInFlows::class)->byPassword($request, $address, self::PASSWORD, null));
         $this->assertInstanceOf(SignInOutcome::class, $outcome);
         $this->assertSame(FrontendSignInState::SecondFactorNeeded, $outcome->state);
 

@@ -95,6 +95,19 @@ final readonly class Caller
     }
 
     /**
+     * The caller the identifying step kept on a request; null on a request that step never ran for, as
+     * one of the server's own pages.
+     *
+     * @param  Request  $request  The request.
+     */
+    public static function find(Request $request): ?self
+    {
+        $caller = $request->attributes->get(self::ATTRIBUTE);
+
+        return $caller instanceof self ? $caller : null;
+    }
+
+    /**
      * Keep this caller on a request, for the steps after.
      *
      * @param  Request  $request  The request.

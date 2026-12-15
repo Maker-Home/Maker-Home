@@ -23,6 +23,7 @@ final class PasswordSignInRequest extends PageRequest
         return [
             'address' => ['required', 'string', 'max:320'],
             'password' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH],
+            ...self::challengeRules(),
         ];
     }
 

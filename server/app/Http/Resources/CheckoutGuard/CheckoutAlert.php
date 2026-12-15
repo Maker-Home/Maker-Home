@@ -11,8 +11,7 @@ use App\Support\Contract\References;
 
 /**
  * One count of the checkout guard at a number (docs/design.md SEC-12): every public form together at the
- * challenge's number or past it, which put a challenge on every public checkout, or paused or closed it;
- * or one source at its own number, which refuses that source alone.
+ * pause's number or past it, which paused public checkout; or one source at its own number, which refuses that source alone.
  */
 final readonly class CheckoutAlert
 {

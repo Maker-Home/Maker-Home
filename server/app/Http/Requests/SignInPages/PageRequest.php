@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\SignInPages;
 
 use App\Support\Api\FailedResponse;
+use App\Support\Challenges\SentChallengeAnswer;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -19,6 +20,9 @@ use Illuminate\Http\Exceptions\HttpResponseException;
  */
 abstract class PageRequest extends FormRequest
 {
+    /** The field the answer to the challenge of signing in is sent in, by a form that draws the check (SEC-15). */
+    public const string CHALLENGE_FIELD = 'challengeAnswer';
+
     /** The fields a form shows again after a refusal; none of them is a password. */
     private const array SHOWN_AGAIN = ['address'];
 
@@ -71,6 +75,27 @@ abstract class PageRequest extends FormRequest
         throw new HttpResponseException($this->redirector->to($this->getRedirectUrl())
             ->withInput($this->only(self::SHOWN_AGAIN))
             ->withErrors($validator->errors(), $this->errorBag));
+    }
+
+    /**
+     * The answer to the challenge of signing in, as a form that draws the check sends it; null where none
+     * is sent. The form's rules declare it with {@see challengeRules()}.
+     */
+    public function challengeAnswer(): ?string
+    {
+        $value = $this->validated(self::CHALLENGE_FIELD);
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    /**
+     * The rule of the answer to the challenge of signing in, for a form whose step asks it.
+     *
+     * @return array<string, list<string>>
+     */
+    protected static function challengeRules(): array
+    {
+        return [self::CHALLENGE_FIELD => ['sometimes', 'nullable', 'string', 'max:'.SentChallengeAnswer::MAX_LENGTH]];
     }
 
     /**

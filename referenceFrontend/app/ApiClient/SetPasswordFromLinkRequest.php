@@ -14,10 +14,12 @@ final readonly class SetPasswordFromLinkRequest
      *
      * @param  string  $password  The new password. Its least length is the person's, which opening the link answers.
      * @param  string  $openingId  The id of the opening the page that is pressed showed, as `openSignInLink` answered it. A password sent for an opening the browser no longer holds, another link having been opened in it since, is refused `anotherLinkOpened` and nothing is changed.
+     * @param  string|Omitted  $challengeAnswer  The answer to the challenge readSignInChallenge gave: the challenge's id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization's challengeRequired says.
      */
     public function __construct(
         #[\SensitiveParameter] public string $password,
         public string $openingId,
+        public string|Omitted $challengeAnswer = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class SetPasswordFromLinkRequest
         return new self(
             password: Decode::asString(Decode::field($data, 'password')),
             openingId: Decode::asString(Decode::field($data, 'openingId')),
+            challengeAnswer: array_key_exists('challengeAnswer', $data) ? (Decode::asString($data['challengeAnswer'])) : Omitted::Field,
         );
     }
 
@@ -45,6 +48,9 @@ final readonly class SetPasswordFromLinkRequest
         $fields = [];
         $fields['password'] = $this->password;
         $fields['openingId'] = $this->openingId;
+        if ($this->challengeAnswer !== Omitted::Field) {
+            $fields['challengeAnswer'] = $this->challengeAnswer;
+        }
 
         return $fields;
     }

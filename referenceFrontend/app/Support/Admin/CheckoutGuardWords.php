@@ -29,14 +29,13 @@ final readonly class CheckoutGuardWords
     {
         return match ($state) {
             CheckoutGuardState::Open => 'Open',
-            CheckoutGuardState::Challenged => 'Challenge',
             CheckoutGuardState::Paused => 'Paused',
             default => Words::of($state),
         };
     }
 
     /**
-     * The tone of a state's status: green for open, amber for a challenge, red for paused.
+     * The tone of a state's status: green for open, red for paused.
      *
      * @param  CheckoutGuardState|string  $state  The state, or a value the client does not know.
      */
@@ -44,7 +43,6 @@ final readonly class CheckoutGuardWords
     {
         return match ($state) {
             CheckoutGuardState::Open => Tone::Success,
-            CheckoutGuardState::Challenged => Tone::Warning,
             CheckoutGuardState::Paused => Tone::Danger,
             default => Tone::Neutral,
         };
@@ -62,15 +60,13 @@ final readonly class CheckoutGuardWords
             return match ($state->pauseCause) {
                 CheckoutGuardPauseCause::ByHand => 'An admin paused it.',
                 CheckoutGuardPauseCause::Declines => 'Too many payments were declined, so it paused by itself.',
-                CheckoutGuardPauseCause::NoChallenge => 'Too many payments were declined and no challenge could be shown, so it paused by itself.',
                 default => Words::of($state->pauseCause).'.',
             };
         }
 
         return match ($state->state) {
             CheckoutGuardState::Open => 'Payments on the public pages are taken as usual.',
-            CheckoutGuardState::Challenged => 'Too many payments were declined, so every payment on the public pages asks a challenge first.',
-            CheckoutGuardState::Paused => 'A challenge is needed and none can be shown just now.',
+            CheckoutGuardState::Paused => 'Its counts cannot be read just now, so no public payment is taken.',
             default => Words::of($state->state).'.',
         };
     }
@@ -103,7 +99,6 @@ final readonly class CheckoutGuardWords
     {
         return match ($threshold) {
             CheckoutGuardThreshold::OwnNumber => 'Its own limit',
-            CheckoutGuardThreshold::ChallengeNumber => 'Challenge limit',
             CheckoutGuardThreshold::PauseNumber => 'Pause limit',
             default => Words::of($threshold),
         };

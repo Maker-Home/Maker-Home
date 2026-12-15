@@ -191,11 +191,14 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_while_a_check_is_asked_the_paying_form_draws_it_with_its_button_disabled_in_the_panel_and_the_press_sends_its_answer(): void
     {
-        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"r9f7a33622f652ca94c6c670888c430a1"', ...A::organization('UTC'), 'challengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization']);
         $this->scriptEvent();
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc4a84557cacfa2b1d98dc2f8874f5228"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, ['etag' => '"rc4a84557cacfa2b1d98dc2f8874f5228"', 'state' => 'open', 'challenge' => ['etag' => '"rda79ad26031e1febe75bb1fffd177780"', 'challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);
+        $this->api->respond('GET', '/api/v1/frontendSignIns/challenge', 200, ['etag' => '"rd3bacb0f87c47cc46ba3169bf48a3e3a"', 'challengeId' => 'aSignInChallengeId', 'parameters' => [
+            'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey', 'action' => 'signIn',
+        ]]);
         $page = $this->get($this->path())->assertOk();
         $html = (string) $page->getContent();
         $this->api->respond('POST', '/api/v1/sessions/'.$this->sessionId.'/purchases', 201, $this->started());
@@ -205,8 +208,9 @@ final class NonmemberRegisterTest extends PortalTestCase
             ->assertRedirect('/checkout/'.$checkoutId);
 
         $side = self::part($html, 'eventRegisterNonmember');
-        $this->assertInOrder($side, ['data-mh-challenge="aChallengeId"', '&quot;siteKey&quot;:&quot;aSiteKey&quot;', 'disabled="" data-mh-challenge-pay="" data-testid="eventPurchaseButton"']);
+        $this->assertInOrder($side, ['data-mh-challenge="aChallengeId"', '&quot;siteKey&quot;:&quot;aSiteKey&quot;', 'disabled="" data-mh-challenge-send="aChallengeId" data-testid="eventPurchaseButton"']);
         $this->assertStringNotContainsString('data-mh-modal-body', $html, 'The session\'s page is a page of its own and draws the check itself.');
+        $this->assertStringContainsString('data-mh-challenge-answer="aSignInChallengeId"', $html, 'The panel\'s sign-in form draws a check of its own, answered apart from the payment\'s.');
         $this->assertStringContainsString("script-src 'self' https://checks.example.net", (string) $page->headers->get('Content-Security-Policy'));
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }

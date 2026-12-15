@@ -15,6 +15,7 @@ use App\Models\SignIn\SignInSession;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SignInPages\SignInAccounts;
+use App\Services\SignInPages\SignInChallenges;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\AddressDetails;
@@ -48,6 +49,10 @@ use Illuminate\Http\Request;
  * kept in the browser's session for that link, and the link stays unused until the new password is set;
  * an answer pressed again while it is kept goes on with nothing checked or counted.
  *
+ * While a challenge plugin is on, an answer from a caller who is nobody is sent with a passing answer to
+ * the challenge of signing in, judged before the answer is checked or counted, as every public step of
+ * signing in is ({@see SignInChallenges}); a press answered as the first was is not asked again.
+ *
  * The flow keeps no state and is made afresh for each request: it is not registered as a singleton.
  */
 final readonly class StepFlows
@@ -73,6 +78,7 @@ final readonly class StepFlows
      * @param  SignInAccounts  $accounts  The person a link names, while they may sign in.
      * @param  ConnectionResolverInterface  $connections  The one transaction a sign-in is finished in. Its default connection is asked at each call.
      * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
+     * @param  SignInChallenges  $challenges  The challenge a caller who is nobody answers first.
      */
     public function __construct(
         private SecondFactorChecks $checks,
@@ -83,6 +89,7 @@ final readonly class StepFlows
         private SignInAccounts $accounts,
         private ConnectionResolverInterface $connections,
         private WrongAnswers $wrongAnswers,
+        private SignInChallenges $challenges,
     ) {}
 
     /**
@@ -121,14 +128,17 @@ final readonly class StepFlows
      * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code as typed, or the browser's credential as JSON.
      * @param  ?string  $ceremony  What the server kept of the passkey's challenge, for a passkey ({@see takeCeremony()}).
+     * @param  ?string  $challengeAnswer  The answer to the challenge of signing in, as sent; null for none. Without
+     *                                    a passing one, where it is asked, the step is answered wrong with a
+     *                                    refusal with code `challengeNeeded`, or `unavailable` where it cannot be judged.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
-    public function answer(Request $request, SecondFactorStepType $step, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    public function answer(Request $request, SecondFactorStepType $step, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] ?string $challengeAnswer): StepOutcome
     {
         return match ($step) {
-            SecondFactorStepType::SignIn => $this->answerSignIn($request, $way, $answer, $ceremony),
-            SecondFactorStepType::Link => $this->answerLink($request, $way, $answer, $ceremony),
+            SecondFactorStepType::SignIn => $this->answerSignIn($request, $way, $answer, $ceremony, $challengeAnswer),
+            SecondFactorStepType::Link => $this->answerLink($request, $way, $answer, $ceremony, $challengeAnswer),
         };
     }
 
@@ -195,10 +205,11 @@ final readonly class StepFlows
      * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     * @param  ?string  $challengeAnswer  The answer to the challenge of signing in; null for none.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      */
-    private function answerSignIn(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    private function answerSignIn(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] ?string $challengeAnswer): StepOutcome
     {
         $pressedAs = self::pressedAs($request);
         $from = AddressDetails::of($request)->callerAddress();
@@ -213,6 +224,10 @@ final readonly class StepFlows
         $person = $this->step->personSigningIn($signIn);
         if ($person instanceof Refusal) {
             return $this->ranOut($request);
+        }
+        $unchallenged = $this->challenges->check($request, $challengeAnswer);
+        if ($unchallenged !== null) {
+            return StepOutcome::wrong($unchallenged, SecondFactorPagesUrls::SIGN_IN_STEP);
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
@@ -244,8 +259,9 @@ final readonly class StepFlows
      * @param  SecondFactorType  $way  What the person answered with.
      * @param  string  $answer  The code, or the browser's credential.
      * @param  ?string  $ceremony  The passkey's challenge, as kept.
+     * @param  ?string  $challengeAnswer  The answer to the challenge of signing in; null for none.
      */
-    private function answerLink(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony): StepOutcome
+    private function answerLink(Request $request, SecondFactorType $way, #[\SensitiveParameter] string $answer, ?string $ceremony, #[\SensitiveParameter] ?string $challengeAnswer): StepOutcome
     {
         [$link, $person] = $this->opened($request);
         if ($link === null || $person === null) {
@@ -254,6 +270,10 @@ final readonly class StepFlows
         $next = StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesUrls::NEW_PASSWORD);
         if ($this->step->linkReauthenticationKept($link)) {
             return $next;
+        }
+        $unchallenged = $this->challenges->check($request, $challengeAnswer);
+        if ($unchallenged !== null) {
+            return StepOutcome::wrong($unchallenged, SecondFactorPagesUrls::LINK_STEP);
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {

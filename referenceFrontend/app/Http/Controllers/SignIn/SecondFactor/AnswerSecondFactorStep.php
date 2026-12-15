@@ -13,6 +13,7 @@ use App\ApiClient\SecondFactorStepType;
 use App\ApiClient\UnexpectedAnswer;
 use App\Enums\PageReason;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\SecondFactorStepPage;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RespondsWith;
@@ -66,7 +67,7 @@ final readonly class AnswerSecondFactorStep
         if ($way === null) {
             return $this->page->draw($request, $step);
         }
-        $answered = $this->api->answerSecondFactorStep(new AnswerSecondFactorStepRequest($step, $way, FormInput::text($request, 'answer')));
+        $answered = $this->api->answerSecondFactorStep(new AnswerSecondFactorStepRequest($step, $way, FormInput::text($request, 'answer'), ChallengePages::answer($request)));
         if ($answered instanceof Refusal) {
             $refused = $this->refusals->forPerson($answered, 'answerSecondFactorStep');
 

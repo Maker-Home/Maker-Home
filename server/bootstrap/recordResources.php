@@ -46,6 +46,7 @@ return [
     'App\\Http\\Resources\\Certifications\\Certification' => null,
     'App\\Http\\Resources\\Certifications\\CertificationGrant' => null,
     'App\\Http\\Resources\\Certifications\\CertificationHolding' => null,
+    'App\\Http\\Resources\\Challenges\\Challenge' => null,
     'App\\Http\\Resources\\CheckoutGuard\\CheckoutAlert' => null,
     'App\\Http\\Resources\\CheckoutGuard\\CheckoutAlertList' => null,
     'App\\Http\\Resources\\CheckoutGuard\\CheckoutState' => null,

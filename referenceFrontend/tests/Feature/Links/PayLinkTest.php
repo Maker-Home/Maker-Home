@@ -71,12 +71,12 @@ final class PayLinkTest extends CheckoutTestCase
     /**
      * How public checkout stands.
      *
-     * @param  string  $state  Open, challenged or paused.
+     * @param  string  $state  Open, open with a check this page cannot draw (`undrawable`), or paused.
      * @return array<string, mixed>
      */
     private static function guard(string $state = 'open'): array
     {
-        return ['etag' => '"r4aacb0d7ced87733082095caed794c85"', 'state' => $state, 'challenge' => $state === 'challenged' ? ['challengeId' => 'challengeOne', 'parameters' => ['siteKey' => 'sample']] : null,
+        return ['etag' => '"r4aacb0d7ced87733082095caed794c85"', 'state' => $state === 'undrawable' ? 'open' : $state, 'challenge' => $state === 'undrawable' ? ['etag' => '"ra43edff1f522cde68577432f7f9088bd"', 'challengeId' => 'challengeOne', 'parameters' => ['siteKey' => 'sample']] : null,
             'pausedAt' => $state === 'paused' ? A::MOMENT : null, 'pauseCause' => $state === 'paused' ? 'byHand' : null];
     }
 
@@ -88,7 +88,7 @@ final class PayLinkTest extends CheckoutTestCase
      */
     private static function challenged(?array $parameters = null): array
     {
-        return ['etag' => '"re128298a66b0167500cc4c746356eb64"', 'state' => 'challenged', 'challenge' => ['challengeId' => self::CHALLENGE_ID, 'parameters' => $parameters ?? [
+        return ['etag' => '"re128298a66b0167500cc4c746356eb64"', 'state' => 'open', 'challenge' => ['etag' => '"rddd04016f5a306f4b53e89953c315a61"', 'challengeId' => self::CHALLENGE_ID, 'parameters' => $parameters ?? [
             'scriptUrl' => 'https://checks.example.net/widget/v0/api.js?render=explicit',
             'widgetClass' => 'service-check',
             'renderFunction' => 'checks.render',
@@ -159,7 +159,7 @@ final class PayLinkTest extends CheckoutTestCase
      */
     public static function stopped(): array
     {
-        return ['paused' => ['paused', 'Payments cannot be accepted here just now.'], 'asking a check' => ['challenged', 'this page cannot show that check yet']];
+        return ['paused' => ['paused', 'Payments cannot be accepted here just now.'], 'asking a check' => ['undrawable', 'this page cannot show that check yet']];
     }
 
     #[DataProvider('stopped')]
@@ -291,8 +291,8 @@ final class PayLinkTest extends CheckoutTestCase
         $this->assertStringContainsString('<div class="service-check" data-mh-challenge="'.self::CHALLENGE_ID.'" data-mh-widget data-mh-widget-script="https://checks.example.net/widget/v0/api.js?render=explicit" data-mh-widget-render="checks.render" data-mh-widget-remove="checks.remove" data-mh-widget-options="{&quot;siteKey&quot;:&quot;aSiteKey&quot;,&quot;action&quot;:&quot;checkout&quot;,&quot;cData&quot;:&quot;theChecksOwnId&quot;}"', $html);
         $this->assertStringNotContainsString('checks.example.net/widget/v0/api.js?render=explicit" defer', $html, 'The kit loads the service\'s script; the page names it only on the widget.');
         $this->assertMatchesRegularExpression('#<script src="/assets/widgets\.js\?v=\d+" defer></script>\s+<script src="/assets/challenge\.js\?v=\d+" defer></script>#', $html);
-        $this->assertStringContainsString('name="challengeAnswer" value="" data-mh-challenge-answer', $html);
-        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100"\s+disabled data-mh-challenge-pay\s+data-testid="payLinkPay">#', $html);
+        $this->assertStringContainsString('name="challengeAnswer" value="" data-mh-challenge-answer="'.self::CHALLENGE_ID.'"', $html);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100"\s+disabled data-mh-challenge-send="'.self::CHALLENGE_ID.'"\s+data-testid="payLinkPay">#', $html);
         $page->assertSee('This check needs JavaScript.')->assertDontSee('this page cannot show that check yet');
         $policy = (string) $page->headers->get('Content-Security-Policy');
         $this->assertStringContainsString("script-src 'self' https://checks.example.net;", $policy);

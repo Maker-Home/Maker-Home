@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendSecondFactorStep;
 
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\FrontendSecondFactorStep\AnswerSecondFactorStepRequest;
 use App\Http\Resources\FrontendSignIn\FrontendSignIn;
@@ -34,6 +35,10 @@ use App\Support\SecondFactorPages\StepOutcome;
  * The same right answer sent again within seconds, under the handle it was first sent with, is the first
  * answer: the browser is signed in to the sign-in session the first started, and nothing is checked,
  * counted or started again. Any other answer under that handle signs nobody in and is counted.
+ *
+ * While a challenge plugin is on, the call is sent with a passing answer to the challenge of signing in
+ * (`readSignInChallenge`), and is refused `challengeNeeded` without one, with the answer neither checked nor counted; where
+ * the answer cannot be judged it is refused `unavailable` (SEC-15).
  */
 final readonly class AnswerSecondFactorStep
 {
@@ -52,7 +57,7 @@ final readonly class AnswerSecondFactorStep
      * @return FrontendSignIn|RefusalResponse|Refusal A refusal with code `invalidArgument` naming `answer` for a
      *                                                wrong answer; `overLimit`, with `Retry-After`, while
      *                                                the person's wrong answers are held; `signInRanOut`
-     *                                                where the step can no longer be passed.
+     *                                                where the step can no longer be passed; `challengeNeeded` or `unavailable` for the challenge.
      *
      * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
      * @throws \LogicException When the flow answers a step passed with no state, which it never does.
@@ -62,7 +67,7 @@ final readonly class AnswerSecondFactorStep
         $step = $request->step();
         $way = $request->way();
         $ceremony = $way === SecondFactorType::PasskeyOrSecurityKey ? $this->flows->takeCeremony($request, $step) : null;
-        $outcome = $this->flows->answer($request, $step, $way, $request->answer(), $ceremony);
+        $outcome = $this->flows->answer($request, $step, $way, $request->answer(), $ceremony, $request->challengeAnswer());
         if ($outcome->refusal !== null) {
             $refusal = self::refusalOf($outcome);
 
@@ -87,7 +92,7 @@ final readonly class AnswerSecondFactorStep
     {
         $refusal = $outcome->refusal ?? throw new \LogicException('A step not passed says why.');
         $words = array_values($refusal->fields);
-        if ($words === []) {
+        if ($words === [] || $refusal->code === RefusalCode::ChallengeNeeded) {
             return $refusal;
         }
 

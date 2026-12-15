@@ -16,11 +16,15 @@
     panel. `secondary` draws it as the kit's secondary button, where a button above the form is the main
     one, as Sign in with a passkey is on the sign-in page. `webauthn` lets the browser offer passkeys in the
     address field's autofill (autocomplete "username webauthn"), where the page asks for one as it loads.
+
+    While a challenge plugin is on, the form draws the check (<x-feature::signIn.check>), read once for the
+    page however many sign-in forms it draws, and Sign in waits for it.
 --}}
 @props(['id', 'address' => '', 'returnTo' => null, 'refusal' => null, 'testid' => null, 'level' => 3, 'soft' => false, 'secondary' => false, 'webauthn' => false])
 @php
     $heading = 'h'.max(2, min(6, (int) $level));
     $fieldWords = $refusal === null ? [] : array_values(array_unique(array_filter($refusal->fields, static fn (string $words): bool => $words !== $refusal->message)));
+    $check = app(\App\Services\SignIn\SignInChallenges::class)->forPage(request());
 @endphp
 @if ($refusal !== null)
     <x-alert tone="danger" data-testid="signInError" data-code="{{ $refusal->code }}">
@@ -41,5 +45,6 @@
     @endif
     <x-field field="address" :id="$id.'Address'" label="Email address" width="long" :value="$address" required :autocomplete="$webauthn ? 'username webauthn' : 'username'" autocapitalize="none" spellcheck="false" />
     <x-field field="password" :id="$id.'Password'" label="Password" type="password" width="medium" required autocomplete="current-password" />
-    <x-button :variant="$soft ? 'soft' : ($secondary ? 'secondary' : 'primary')" class="w-100">Sign in</x-button>
+    <x-feature::signIn.check :check="$check" press="Sign in" />
+    <x-button :variant="$soft ? 'soft' : ($secondary ? 'secondary' : 'primary')" class="w-100" :disabled="$check->asked" :data-mh-challenge-send="$check->challenge?->challengeId">Sign in</x-button>
 </form>

@@ -1,6 +1,7 @@
 /*
- * The one script of the sign-in pages (docs/design.md SEC-2, SEC-18, D117): it talks to the browser's
- * passkeys through the WebAuthn API and nothing else.
+ * The script of the sign-in pages for passkeys (docs/design.md SEC-2, SEC-18, D117): it talks to the
+ * browser's passkeys through the WebAuthn API and nothing else. The pages' other script draws the check of
+ * a step of signing in (challenge.js).
  *
  * A form marked data-passkey="create" registers a passkey or security key, and one marked
  * data-passkey="get" answers a challenge with one. The form's data-options attribute holds the options

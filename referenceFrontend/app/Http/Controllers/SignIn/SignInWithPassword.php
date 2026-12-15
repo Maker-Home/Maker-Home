@@ -9,6 +9,7 @@ use App\ApiClient\RefusalCode;
 use App\Enums\PageReason;
 use App\Enums\SignInRefusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\LinkPages;
 use App\Services\SignIn\SignInFlow;
 use App\Services\SignIn\SignInFormPage;
@@ -38,6 +39,9 @@ use Illuminate\Http\Response;
  * goes back to it, 303, with the server's words kept for that page under {@see FORM}; the panel draws
  * them above its form, which is empty, since nothing typed is kept. A `returnTo` that is not a path on
  * the frontend is not used, and the form is answered as the sign-in page's own.
+ *
+ * The form sends the answer to the check it drew while a challenge plugin is on ({@see ChallengePages}),
+ * passed on as it came; a missing or failed one is the server's refusal, drawn as any other.
  */
 #[RespondsWith(PageReason::SignInSecret)]
 final readonly class SignInWithPassword
@@ -76,7 +80,7 @@ final readonly class SignInWithPassword
         if ($returnTo !== null) {
             $this->signIn->keepReturnTo($returnTo);
         }
-        $next = $this->signIn->withPassword($address, is_string($password) ? $password : '');
+        $next = $this->signIn->withPassword($address, is_string($password) ? $password : '', ChallengePages::answer($request));
         if (is_string($next)) {
             return new RedirectResponse($next, 303);
         }

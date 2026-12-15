@@ -18,7 +18,7 @@ use App\Support\Contract\MayBeLeftOut;
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender, its starting choice, the Feedback button and the terms are
  * settings read at each read, as whether referrals are offered is, so the organization's version tag does not move with them.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization', 'firstTermStartsWithinDays' => 60, 'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true]])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'challengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization', 'firstTermStartsWithinDays' => 60, 'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true]])]
 final readonly class Organization
 {
     /**
@@ -36,7 +36,7 @@ final readonly class Organization
      * @param  WaitlistMode  $waitlistMode  How a session's waiting list gives out a seat that frees where the session states none (EVT-31). A form that makes a session offers it chosen.
      * @param  string  $calendarFeedUrl  The address of the public calendar feed, which any calendar program subscribes to: every published session, or one category's with `categoryId` in its query.
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. It says nothing of which hardware or where.
-     * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
+     * @param  bool  $challengeRequired  Whether every public sign-in step and checkout form asks this caller a challenge, worked out at each read (SEC-15): true for a caller who is nobody while a challenge plugin is on; false while none is on, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page draws the check, and reads the challenge for it, only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
      * @param  int  $doorUnlockMaxSeconds  The longest a session keeps a door unlocked by itself, in seconds, as its setting says, read at each read (EVT-39). A form that keeps a door unlocked offers up to this.
      * @param  bool  $gravatarEnabled  Whether pictures are looked up from Gravatar for people who gave no photo, as its setting says, read at each read (MEM-13): while it is false, no Gravatar is given and a page offers no switch of one.
@@ -63,7 +63,7 @@ final readonly class Organization
         public WaitlistMode $waitlistMode,
         public string $calendarFeedUrl,
         public bool $readsAccessCards,
-        #[Derived] public bool $checkoutChallengeRequired,
+        #[Derived] public bool $challengeRequired,
         #[Derived] public bool $referralsOn,
         #[Derived] public int $doorUnlockMaxSeconds,
         #[Derived] public bool $gravatarEnabled,

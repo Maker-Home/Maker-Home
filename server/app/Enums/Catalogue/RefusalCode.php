@@ -232,7 +232,7 @@ enum RefusalCode: string
     /** Checkout is paused for now, while too many attempts are failing. Try again later (SEC-12). */
     case CheckoutPaused = 'checkoutPaused';
 
-    /** A challenge must be answered before this checkout can start (SEC-15). */
+    /** The check that the caller is a person must be answered before this checkout or step of signing in goes on (SEC-15). */
     case ChallengeNeeded = 'challengeNeeded';
 
     // The pricing part.

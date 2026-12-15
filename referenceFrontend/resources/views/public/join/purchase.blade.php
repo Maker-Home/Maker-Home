@@ -176,7 +176,7 @@
                     @endif
                     <x-feature::billing.pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.@if ($purchase->savesMethod) It is then saved, and your renewals are charged to it.@endif</p>
-                    <x-button variant="primary" testid="joinPayButton" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
+                    <x-button variant="primary" testid="joinPayButton" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">Pay {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
                 </form>
             @endif
         </x-card>

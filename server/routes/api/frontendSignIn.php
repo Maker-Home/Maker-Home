@@ -3,7 +3,7 @@
 /*
  * The operations of the frontendSignIn tag (docs/design.md API-13, API-14, SEC-21, SEC-70): a browser signed in
  * with a password, or with a passkey alone and its challenge, on a first-party frontend's own pages, the one-time code a signed-in browser is given,
- * and signing it out. Loaded under /api/v1 in the api group and, its name beginning `frontend`, behind the
+ * and signing it out, and the challenge a public step of signing in draws. Loaded under /api/v1 in the api group and, its name beginning `frontend`, behind the
  * first-party step. Each takes the frontend's key alone.
  */
 
@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\FrontendSignIn\BeginPasskeySignIn;
 use App\Http\Controllers\Api\FrontendSignIn\IssueSignInCode;
+use App\Http\Controllers\Api\FrontendSignIn\ReadSignInChallenge;
 use App\Http\Controllers\Api\FrontendSignIn\SignInWithPasskey;
 use App\Http\Controllers\Api\FrontendSignIn\SignInWithPassword;
 use App\Http\Controllers\Api\FrontendSignIn\SignOutFrontendBrowser;
@@ -33,9 +34,16 @@ Route::post('/frontendSignIns/passwords', [SignInWithPassword::class, '__invoke'
     RateLimit::using(RateLimitClass::SignIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::SignInRefused, RefusalCode::PasswordTooShort),
+    DeclareRefusals::using(RefusalCode::SignInRefused, RefusalCode::PasswordTooShort, RefusalCode::ChallengeNeeded, RefusalCode::Unavailable),
     KeepsOwnTransactions::class,
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+]);
+Route::get('/frontendSignIns/challenge', [ReadSignInChallenge::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),
+    RateLimit::using(RateLimitClass::SignInStep),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::Unavailable),
 ]);
 Route::post('/frontendSignIns/passkeyChallenges', [BeginPasskeySignIn::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('system.signIn.pass', 'system.callerAddress.state'),

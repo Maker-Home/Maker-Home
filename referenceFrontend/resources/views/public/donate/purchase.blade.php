@@ -87,7 +87,7 @@
                     @endif
                     <x-feature::billing.pay-with :choice="$payChoice" />
                     <p class="form-hint">You type your card on the next page.</p>
-                    <x-button variant="primary" testid="donationPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
+                    <x-button variant="primary" testid="donationPay" class="w-100" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">Give {{ MoneyAmount::shown($due->amount, $due->currency) }}</x-button>
                 </form>
             @endif
         </x-card>

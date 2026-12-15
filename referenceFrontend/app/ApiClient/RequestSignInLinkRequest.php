@@ -14,10 +14,12 @@ final readonly class RequestSignInLinkRequest
      *
      * @param  string  $address  The address typed. A link goes to it only where somebody may sign in with it; the answer is the same either way.
      * @param  RequestSignInLinkRequestType  $type  What the link is to do: sign the browser in, or set a new password.
+     * @param  string|Omitted  $challengeAnswer  The answer to the challenge readSignInChallenge gave: the challenge's id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization's challengeRequired says.
      */
     public function __construct(
         public string $address,
         public RequestSignInLinkRequestType $type,
+        public string|Omitted $challengeAnswer = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class RequestSignInLinkRequest
         return new self(
             address: Decode::asString(Decode::field($data, 'address')),
             type: Decode::case(RequestSignInLinkRequestType::class, Decode::asString(Decode::field($data, 'type'))),
+            challengeAnswer: array_key_exists('challengeAnswer', $data) ? (Decode::asString($data['challengeAnswer'])) : Omitted::Field,
         );
     }
 
@@ -45,6 +48,9 @@ final readonly class RequestSignInLinkRequest
         $fields = [];
         $fields['address'] = $this->address;
         $fields['type'] = $this->type->value;
+        if ($this->challengeAnswer !== Omitted::Field) {
+            $fields['challengeAnswer'] = $this->challengeAnswer;
+        }
 
         return $fields;
     }

@@ -18,7 +18,7 @@ final class AddressRequest extends PageRequest
     #[\Override]
     public function rules(): array
     {
-        return ['address' => ['required', 'string', 'email', 'max:320']];
+        return ['address' => ['required', 'string', 'email', 'max:320'], ...self::challengeRules()];
     }
 
     /**

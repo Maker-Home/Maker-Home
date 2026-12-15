@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RequestSignInLinkRequest;
 use App\ApiClient\RequestSignInLinkRequestType;
 use App\Enums\PageReason;
+use App\Services\Checkout\ChallengePages;
 use App\Services\SignIn\LinkPages;
 use App\Support\Admin\RespondsWith;
 use App\Support\SignIn\LinkPaths;
@@ -52,7 +53,7 @@ final readonly class AskForLink
         $backTo = (string) $request->route('backTo');
         $address = $request->request->get('address');
         $address = is_string($address) ? $address : '';
-        $asked = $this->api->requestSignInLink(new RequestSignInLinkRequest($address, $type));
+        $asked = $this->api->requestSignInLink(new RequestSignInLinkRequest($address, $type, ChallengePages::answer($request)));
         if ($asked instanceof Refusal) {
             return $this->pages->refused($asked, 'requestSignInLink', $backTo, $type === RequestSignInLinkRequestType::SignIn ? self::SIGN_IN_FORM : null, $request->only(['address']));
         }

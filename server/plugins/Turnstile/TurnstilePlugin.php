@@ -14,12 +14,14 @@ use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Integrations\ChallengeForm;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * The check in front of a public paying page, by Cloudflare Turnstile (docs/design.md SEC-12, SEC-15).
+ * The check in front of a public sign-in step and a public paying page, by Cloudflare Turnstile
+ * (docs/design.md SEC-12, SEC-15).
  * Every fact of Cloudflare's here is from its own pages on client-side rendering and server-side
  * validation; what is still to confirm is listed in the comment of its sandbox test.
  *
@@ -27,13 +29,14 @@ use Psr\Log\LoggerInterface;
  * draw the widget by Cloudflare's explicit rendering: the address of Cloudflare's script for it, the class
  * of the element the widget is drawn into, the function that draws a widget into an element and the one
  * that removes it, and the widget's options by Cloudflare's own names: the site key, the action, which is
- * always {@see ACTION}, and the id itself as the widget's custom data. The widget gives the page a token,
+ * the type of form the check is drawn on ({@see ChallengeForm}), and the id itself as the widget's custom
+ * data. The widget gives the page a token,
  * and Cloudflare's answer about it carries the action and the custom data back, so the token is bound to
  * the id with no store.
  *
  * An answer is checked with one call to Cloudflare, with the secret key, the caller's address and a fresh
  * idempotency key. It passes only where Cloudflare says it succeeded, its custom data is the id answered
- * and its action is {@see ACTION}, and it says when it was solved, not longer ago than a token
+ * and its action is the type of form the answer was sent from, and it says when it was solved, not longer ago than a token
  * lasts. Cloudflare takes a token once, so an answer passes once. A token Cloudflare refuses, expired or
  * used, or one for another check or another form, is a verdict that did not pass. Cloudflare out of
  * reach, failing, or refusing the secret key is `unavailable`, logged for an admin with Cloudflare's code
@@ -52,9 +55,6 @@ final readonly class TurnstilePlugin implements ChallengeInterface
 
     /** The function of Cloudflare's script that removes a widget by its id. */
     public const string REMOVE_FUNCTION = 'turnstile.remove';
-
-    /** The widget's action, which Cloudflare gives back with the token: the plugin shows the check in front of a checkout alone. */
-    public const string ACTION = 'checkout';
 
     /** What a challenge's id looks like, as {@see issue()} makes it. */
     public const string CHALLENGE_ID = '/^[A-Za-z0-9]{22}$/';
@@ -129,7 +129,7 @@ final readonly class TurnstilePlugin implements ChallengeInterface
     /**
      * Issue a challenge: a fresh id, and what the page needs to draw the widget. Nothing is kept.
      *
-     * @param  ChallengeRequest  $request  The form and the caller; the widget is the same for every form.
+     * @param  ChallengeRequest  $request  The type of form, which is the widget's action, and the caller.
      * @return Challenge|Refusal A refusal with code `unavailable` while a key is not set.
      */
     #[\Override]
@@ -151,7 +151,7 @@ final readonly class TurnstilePlugin implements ChallengeInterface
             'renderFunction' => self::RENDER_FUNCTION,
             'removeFunction' => self::REMOVE_FUNCTION,
             'sitekey' => (string) $settings->siteKey,
-            'action' => self::ACTION,
+            'action' => $request->form->value,
             'cData' => $id,
         ]);
     }
@@ -159,7 +159,7 @@ final readonly class TurnstilePlugin implements ChallengeInterface
     /**
      * Check an answer with Cloudflare.
      *
-     * @param  ChallengeAnswer  $answer  The challenge's id, the token the widget gave, and the caller's address.
+     * @param  ChallengeAnswer  $answer  The challenge's id, the token the widget gave, the caller's address and the type of form.
      * @return ChallengeVerdict|Refusal A refusal with code `unavailable` while the secret key is not set, and
      *                                  when Cloudflare cannot be reached, fails, or refuses the secret key.
      */
@@ -187,12 +187,12 @@ final readonly class TurnstilePlugin implements ChallengeInterface
         try {
             [$status, $body] = $this->api->verify($fields);
         } catch (PluginTimedOut|PluginFailure) {
-            $this->alert('unreachable', 'Cloudflare could not be reached to check an answer, so public payments that ask a check cannot start');
+            $this->alert('unreachable', 'Cloudflare could not be reached to check an answer, so no public sign-in or payment that asks a check can go on');
 
             return self::unavailable('Cloudflare could not be reached to check the answer.');
         }
 
-        return $this->verdictOf($status, $body, $answer->challengeId);
+        return $this->verdictOf($status, $body, $answer->challengeId, $answer->form);
     }
 
     /**
@@ -201,8 +201,9 @@ final readonly class TurnstilePlugin implements ChallengeInterface
      * @param  int  $status  The answer's status.
      * @param  ?array<array-key, mixed>  $body  Its body, where it is JSON.
      * @param  string  $challengeId  The id the answer was sent for.
+     * @param  ChallengeForm  $form  The type of form the answer was sent from, which must be the widget's action.
      */
-    private function verdictOf(int $status, ?array $body, string $challengeId): ChallengeVerdict|Refusal
+    private function verdictOf(int $status, ?array $body, string $challengeId, ChallengeForm $form): ChallengeVerdict|Refusal
     {
         $codes = self::codesOf($body);
         $secret = array_values(array_intersect($codes, self::SECRET_REFUSED));
@@ -226,7 +227,7 @@ final readonly class TurnstilePlugin implements ChallengeInterface
         if (($body['cdata'] ?? null) !== $challengeId) {
             return new ChallengeVerdict(false, 'The answer was given for another check.');
         }
-        if (($body['action'] ?? null) !== self::ACTION) {
+        if (($body['action'] ?? null) !== $form->value) {
             return new ChallengeVerdict(false, 'The answer was given on another form.');
         }
         $solved = is_string($body['challenge_ts'] ?? null) ? date_create_immutable($body['challenge_ts']) : false;

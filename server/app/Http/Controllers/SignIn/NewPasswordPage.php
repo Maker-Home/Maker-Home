@@ -7,7 +7,9 @@ namespace App\Http\Controllers\SignIn;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\NewPasswordRequest;
+use App\Http\Requests\SignInPages\PageRequest;
 use App\Services\SignInPages\SignInFlows;
+use App\Services\SignInPages\SignInPageChallenges;
 use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesUrls;
@@ -38,11 +40,13 @@ final readonly class NewPasswordPage extends SignInPageController
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignInFlows  $flows  What the link says, and the password it sets.
+     * @param  SignInPageChallenges  $challenges  The check the form draws.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         private SignInFlows $flows,
+        private SignInPageChallenges $challenges,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -67,6 +71,7 @@ final readonly class NewPasswordPage extends SignInPageController
             'setUp' => $details->type === LinkType::SetUp,
             'minPasswordLength' => $details->minPasswordLength,
             'suggestedPasswordLength' => $details->suggestedPasswordLength,
+            'challenge' => $this->challenges->for($request),
         ]);
     }
 
@@ -77,13 +82,15 @@ final readonly class NewPasswordPage extends SignInPageController
      */
     public function set(NewPasswordRequest $form): RedirectResponse
     {
-        $outcome = $this->flows->setPassword($form, $form->password());
+        $outcome = $this->flows->setPassword($form, $form->password(), null, $form->challengeAnswer());
         if ($outcome instanceof SignInOutcome) {
             return $this->onTo($outcome->next);
         }
 
-        return $outcome->code === RefusalCode::InvalidArgument
-            ? $this->backTo(SignInPagesUrls::NEW_PASSWORD, ['password' => $outcome->message])
-            : $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
+        return match ($outcome->code) {
+            RefusalCode::InvalidArgument => $this->backTo(SignInPagesUrls::NEW_PASSWORD, ['password' => $outcome->message]),
+            RefusalCode::ChallengeNeeded, RefusalCode::Unavailable => $this->backTo(SignInPagesUrls::NEW_PASSWORD, [PageRequest::CHALLENGE_FIELD => $outcome->message]),
+            default => $this->onTo(SignInPagesUrls::LINK_NOT_WORKING),
+        };
     }
 }

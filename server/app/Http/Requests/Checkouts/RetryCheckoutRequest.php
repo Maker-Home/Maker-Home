@@ -12,7 +12,7 @@ use App\Support\Contract\Describes;
  * to the checkout guard's challenge where one is asked.
  */
 #[Describes('The secret the checkout was started with, which is its credential: its id alone is none.', field: 'secret')]
-#[Describes('The answer to the checkout guard\'s challenge: the challenge\'s id, a full stop, and the response. Sent only where checkoutState asks one.', field: 'challengeAnswer')]
+#[Describes('The answer to the challenge checkoutState gave: the challenge\'s id, a full stop, and the response. Demanded of a caller who is nobody while a challenge plugin is on, as the organization\'s challengeRequired says.', field: 'challengeAnswer')]
 final class RetryCheckoutRequest extends ApiRequest
 {
     /**

@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
-namespace App\Support\CheckoutGuard;
+namespace App\Support\Challenges;
 
 /**
- * The answer to a checkout's challenge as a caller sends it (docs/design.md SEC-15): the challenge's id as
- * the guard gave it, a full stop, then the response the challenge's page gave. The id the guard gives is
+ * The answer to a challenge as a caller sends it (docs/design.md SEC-15): the challenge's id as the server
+ * gave it, a full stop, then the response the challenge's page gave. The id the server gives is
  * the plugin's own id for the challenge in URL-safe base64 with no padding, which holds no full stop, so
  * the answer splits at its first and any id a plugin makes comes back as it was.
  */
-final readonly class CheckoutChallengeAnswer
+final readonly class SentChallengeAnswer
 {
+    /** The most characters an answer as sent has. */
+    public const int MAX_LENGTH = 4000;
+
     /**
      * @param  string  $challengeId  The plugin's own id for the challenge.
      * @param  string  $response  The response, as the page gave it.
@@ -22,7 +25,7 @@ final readonly class CheckoutChallengeAnswer
     ) {}
 
     /**
-     * The id the guard gives a caller for one of the plugin's challenges.
+     * The id the server gives a caller for one of the plugin's challenges.
      *
      * @param  string  $pluginChallengeId  The plugin's own id.
      */
@@ -35,7 +38,7 @@ final readonly class CheckoutChallengeAnswer
      * An answer as it was sent.
      *
      * @param  string  $text  The answer.
-     * @return ?self Null for text that is not an id the guard could have given, a full stop and a response.
+     * @return ?self Null for text that is not an id the server could have given, a full stop and a response.
      */
     public static function read(string $text): ?self
     {

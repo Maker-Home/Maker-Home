@@ -36,7 +36,9 @@ use App\Services\SignInPages\SecurityReauthentications;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInAddressUndos;
+use App\Services\SignInPages\SignInChallenges;
 use App\Services\SignInPages\SignInLinks;
+use App\Services\SignInPages\SignInPageChallenges;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
 use App\Services\SignInPages\SignIns;
 use App\Services\SignInPages\StoredRecoveryStamps;
@@ -91,6 +93,8 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(SignInAddressConfirmations::class, SignInAddressRequests::class);
         $this->app->singleton(SignInPagesUrls::class, static fn (): SignInPagesUrls => new SignInPagesUrls((string) config('app.url')));
         $this->app->singleton(SignInPagesQueue::class);
+        $this->app->singleton(SignInChallenges::class);
+        $this->app->singleton(SignInPageChallenges::class);
         $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
         $this->app->singleton(GuessHolds::class, HeldGuessEvents::class);
         $this->app->singleton(RecoveryStamps::class, StoredRecoveryStamps::class);

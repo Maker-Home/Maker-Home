@@ -23,7 +23,6 @@ final class CheckoutPauseRequestTest extends CheckoutGuardTestCase
     public function test_a_pause_in_a_later_job_is_recorded_under_that_jobs_request_and_not_the_first_ones(): void
     {
         $this->settings->set(CheckoutGuardSettings::SOURCE_DECLINES, 1);
-        $this->settings->set(CheckoutGuardSettings::CHALLENGE_DECLINES, 2);
         $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 3);
         $spread = fn (int $i): CheckoutAttempt => $this->checkoutAttempt($this->ownEmail());
         $guard = $this->guard();

@@ -62,15 +62,15 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->assertSame('thisPage', $this->api->callsTo('GET', '/api/v1/checkoutAlerts')[0]['query']['cursor']);
     }
 
-    public function test_a_challenge_and_a_pause_by_an_admin_read_in_words(): void
+    public function test_open_checkout_and_a_pause_by_an_admin_read_in_words(): void
     {
         $this->signInHolding(['system.checkoutAlert.view', 'system.checkoutState.pause', 'system.checkoutState.resume']);
-        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('challenged'));
+        $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('open'));
         $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
         $this->api->respond('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
-        $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Challenge', 'every payment on the public pages asks a challenge first.'])->assertSee('data-testid="openPauseForm"', false);
+        $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Open', 'Payments on the public pages are taken as usual.'])->assertSee('data-testid="openPauseForm"', false);
         $this->get('/admin/limits/checkout')->assertOk()->assertSeeInOrder(['Paused', 'An admin paused it.'])->assertSee('data-testid="resumeForm"', false);
     }
 
@@ -217,7 +217,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     /**
      * How public checkout stands, as `readCheckoutState` answers it.
      *
-     * @param  string  $state  `open`, `challenged` or `paused`.
+     * @param  string  $state  `open` or `paused`.
      * @param  ?string  $pausedAt  When the pause that holds began; null for none.
      * @param  ?string  $pauseCause  What made it; null for none.
      * @return array<string, mixed>

@@ -23,6 +23,7 @@ final class NewPasswordRequest extends PageRequest
         return [
             'password' => ['required', 'string', 'max:'.Passwords::GREATEST_LENGTH],
             'passwordAgain' => ['required', 'string', 'same:password'],
+            ...self::challengeRules(),
         ];
     }
 

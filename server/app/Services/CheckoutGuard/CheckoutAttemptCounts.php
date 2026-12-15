@@ -183,12 +183,12 @@ final readonly class CheckoutAttemptCounts
 
     /**
      * One page of the counts at a number in the minutes from one on, the one counted last first: every
-     * public form together once its declines reach the challenge's number, and each other source once
+     * public form together once its declines reach the pause's number, and each other source once
      * its declines or its starts reach the number for one source.
      *
      * @param  int  $sourceDeclines  The declines for one source.
      * @param  int  $sourceStarts  The starts for one source.
-     * @param  int  $challengeDeclines  The declines of every public form together at which a challenge is asked.
+     * @param  int  $pauseDeclines  The declines of every public form together at which public checkout pauses.
      * @param  CarbonImmutable  $since  The first minute counted.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<\stdClass>|Refusal Each row with `source_type`, `source_key`, `starts`, `attempts`,
@@ -198,7 +198,7 @@ final readonly class CheckoutAttemptCounts
      *
      * @throws QueryException When the read fails for any reason but a pending migration.
      */
-    public function reached(int $sourceDeclines, int $sourceStarts, int $challengeDeclines, CarbonImmutable $since, PageRequest $page): Page|Refusal
+    public function reached(int $sourceDeclines, int $sourceStarts, int $pauseDeclines, CarbonImmutable $since, PageRequest $page): Page|Refusal
     {
         $all = CheckoutGuardSource::AllTogether->value;
         $grouped = $this->counted($since)->select(['source_type', 'source_key'])
@@ -206,7 +206,7 @@ final readonly class CheckoutAttemptCounts
             ->groupBy(['source_type', 'source_key'])
             ->havingRaw(
                 '(source_type = ? AND SUM(declines) >= ?) OR (source_type <> ? AND (SUM(declines) >= ? OR SUM(starts) >= ?))',
-                [$all, $challengeDeclines, $all, $sourceDeclines, $sourceStarts],
+                [$all, $pauseDeclines, $all, $sourceDeclines, $sourceStarts],
             );
         $query = $this->store->table(WorkingTable::CheckoutAttemptCounts)->newQuery()->fromSub($grouped, 'sources')
             ->orderByDesc('last_at')->orderByDesc('source_type')->orderByDesc('source_key');

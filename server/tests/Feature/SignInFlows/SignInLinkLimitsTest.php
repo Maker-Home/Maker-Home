@@ -56,7 +56,7 @@ final class SignInLinkLimitsTest extends SignInFlowsTestCase
         $person = $this->people->withSignIn();
         $this->givePassword($person);
         $request = $this->flowRequest();
-        $this->flows()->byPassword($request, $this->addressOf($person), self::PASSWORD);
+        $this->flows()->byPassword($request, $this->addressOf($person), self::PASSWORD, null);
         $this->finish($request);
         $session = $this->openSessionsOf($person)[0];
         $limits = $this->app->make(SignInLinkLimits::class);

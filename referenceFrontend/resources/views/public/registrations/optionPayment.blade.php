@@ -42,7 +42,7 @@
                     <x-feature::signIn.challenge :challenge="$challenge" />
                 @endif
                 <x-feature::billing.pay-with :choice="$payChoice" />
-                <x-button variant="primary" class="w-100" testid="optionPaymentPay" :disabled="$challenge !== null" :data-mh-challenge-pay="$challenge !== null">Pay {{ MoneyAmount::shown($purchase->amountDue->amount, $purchase->amountDue->currency) }}</x-button>
+                <x-button variant="primary" class="w-100" testid="optionPaymentPay" :disabled="$challenge !== null" :data-mh-challenge-send="$challenge?->challengeId">Pay {{ MoneyAmount::shown($purchase->amountDue->amount, $purchase->amountDue->currency) }}</x-button>
             </form>
             @endif
         @endif
