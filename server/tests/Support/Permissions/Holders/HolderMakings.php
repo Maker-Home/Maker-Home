@@ -251,7 +251,7 @@ final readonly class HolderMakings
      */
     private function waitlistEntry(\Closure $call): array
     {
-        $found = $this->db->selectOne("select e.public_id, (select count(*) from registrations r where r.session_id = e.id and r.canceled_at is null) as taken from sessions e where e.registration = 'here'"
+        $found = $this->db->selectOne("select e.public_id, (select count(*) from registrations r where r.session_id = e.id and r.canceled_at is null) as taken from sessions e where (select pr.registration from programs pr where pr.id = e.program_id) = 'here'"
             .' and e.canceled_at is null and e.published_at is not null and e.seat_limit is not null and e.starts_at > '.HolderWorld::now()
             .' and exists (select 1 from registrations r where r.session_id = e.id and r.canceled_at is null)'
             .' and not exists (select 1 from registrations r where r.session_id = e.id and r.person_id = ?) order by e.title, e.id limit 1', [$this->world->subject]);

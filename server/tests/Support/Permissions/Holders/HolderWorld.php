@@ -132,7 +132,7 @@ final class HolderWorld
             'guardian' => $q('select distinct g.guardian_person_id as k, p.display_name from guardianships g join people p on p.id = g.guardian_person_id where '.self::noRole().' order by p.display_name limit 8'),
             'child' => $q('select g.person_id as k from guardianships g join people p on p.id = g.person_id where '.self::noRole().' order by p.display_name limit 8'),
             'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from session_instructors i join people p on p.id = i.person_id join sessions e on e.id = i.session_id where '.self::noRole().' and (e.published_at is not null or e.private)'
-                ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by p.display_name limit 8'),
+                ." and e.canceled_at is null and (select pr.registration from programs pr where pr.id = e.program_id) = 'here' and e.ends_at > ".self::now().' order by p.display_name limit 8'),
             'programInstructor' => $q('select distinct i.person_id as k, p.display_name from program_active_instructors i join people p on p.id = i.person_id where '.self::noRole().' order by p.display_name limit 8'),
             'registrar' => $q('select distinct r.registered_by_person_id as k, p.display_name from registrations r join people p on p.id = r.registered_by_person_id where r.reason is null and r.registered_by_person_id <> r.person_id and '.self::noRole().' order by p.display_name limit 8'),
             default => $this->made[$relationship] ?? [],
@@ -166,7 +166,7 @@ final class HolderWorld
         // An instructor reaches only a class that counts: shown, not canceled, registered for here, not
         // over; one long over reaches nothing.
         $sessions = fn (): array => $q('select i.session_id as k from session_instructors i join sessions e on e.id = i.session_id where i.person_id = ? and (e.published_at is not null or e.private)'
-            ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by i.session_id');
+            ." and e.canceled_at is null and (select pr.registration from programs pr where pr.id = e.program_id) = 'here' and e.ends_at > ".self::now().' order by i.session_id');
 
         return match ($relationship) {
             // Whoever registered another person reaches that registration and the person registered, and nothing
