@@ -8,6 +8,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Program;
 use App\ApiClient\ProgramList;
+use App\ApiClient\ProgramType;
 use App\ApiClient\Refusal;
 use App\ApiClient\SessionRequest;
 use App\ApiClient\SessionRequestList;
@@ -15,7 +16,7 @@ use App\ApiClient\SessionRequestStatus;
 
 /**
  * What the member's page of classes lists (docs/design.md EVT-17), every page of each that the server
- * has: the programs the person can come to (`listPrograms`), in the server's order, and the person's open
+ * has: the class programs the person can come to (`listPrograms` with type class), in the server's order, and the person's open
  * requests (`listPersonSessionRequests`), newest first. A refusal of any page is the answer.
  */
 final readonly class ClassesReader
@@ -35,7 +36,7 @@ final readonly class ClassesReader
      */
     public function askPrograms(): PendingCall
     {
-        return $this->pool->listPrograms();
+        return $this->pool->listPrograms(type: ProgramType::ClassValue);
     }
 
     /**
@@ -61,7 +62,7 @@ final readonly class ClassesReader
         $cursor = null;
         $pages = 0;
         do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(cursor: $cursor)->answer();
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(type: ProgramType::ClassValue, cursor: $cursor)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

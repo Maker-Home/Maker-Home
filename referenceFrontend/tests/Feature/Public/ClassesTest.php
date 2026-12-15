@@ -93,7 +93,7 @@ final class ClassesTest extends PortalTestCase
         $this->assertStringContainsString('<details class="card mh-classes__fold" data-testid="classesFold">', $html, 'The fold opens with script off.');
         $this->assertStringContainsString('href="http://localhost/classes?group='.A::id('laser').'" data-mh-target="publicClasses"', $html);
 
-        $this->assertSame([['limit' => '200'], ['cursor' => 'nextPage', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/programs'), 'query'), 'Every page is read, with no filter.');
+        $this->assertSame([['type' => 'class', 'limit' => '200'], ['type' => 'class', 'cursor' => 'nextPage', 'limit' => '200']], array_column($this->api->callsTo('GET', '/api/v1/programs'), 'query'), 'Every page is read, of class programs alone.');
         $this->assertSame(['state' => 'published', 'audience' => 'everyone', 'type' => 'class', 'coming' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/sessions')[0]['query']);
     }
 

@@ -236,7 +236,7 @@ final class ClassesTest extends PortalTestCase
         $page->assertSee('<span class="mh-seats" data-testid="programLine">', false)
             ->assertSee('<span class="mh-seats mh-seats--few" data-testid="programLine">You&#039;re interested</span>', false)
             ->assertSee('<span class="mh-seats mh-seats--none" data-testid="programLine">Nothing scheduled</span>', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::PROGRAMS)[2]['query']);
+        $this->assertSame(['type' => 'class'], $this->api->callsTo('GET', self::PROGRAMS)[2]['query']);
         $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', $this->requestsPath())[0]['query']);
     }
 
@@ -266,7 +266,7 @@ final class ClassesTest extends PortalTestCase
 
         $this->get('/portal/classes')->assertOk()->assertSeeTextInOrder(['Laser basics', 'Lathe basics']);
 
-        $this->assertSame(['cursor' => 'nextPage'], $this->api->callsTo('GET', self::PROGRAMS)[3]['query']);
+        $this->assertSame(['type' => 'class', 'cursor' => 'nextPage'], $this->api->callsTo('GET', self::PROGRAMS)[3]['query']);
     }
 
     public function test_with_no_program_and_no_request_the_page_says_so(): void

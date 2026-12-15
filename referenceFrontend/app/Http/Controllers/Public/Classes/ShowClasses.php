@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
  * beside the calendar: every program the organization teaches, grouped by category.
  *
  * It reads, in one round, listPrograms with no token, every page by its cursor, as the server answers a
- * visitor: every program not retired, whole; and listSessions, the published
+ * visitor: every class program not retired, whole; and listSessions, the published
  * classes for everyone still to come, as the calendar's list reads it, for the seats of each program's next
  * class. A program is a card ({@see PublicProgramCard}) under every category it names, the groups A to Z by
  * name and "Other classes", the programs that name none, last; the page counts each program once. A program
@@ -114,7 +114,7 @@ final readonly class ShowClasses
         $sent = mb_strlen($search) >= self::FEWEST_LETTERS ? $search : null;
         $chosen = $request->query(self::GROUP);
         $group = is_string($chosen) && $chosen !== '' ? $chosen : null;
-        $firstPrograms = $this->pool->listPrograms(search: $sent, limit: CalendarFeed::PAGE);
+        $firstPrograms = $this->pool->listPrograms(search: $sent, type: ProgramType::ClassValue, limit: CalendarFeed::PAGE);
         $firstClasses = $this->pool->listSessions(state: 'published', audience: ProgramAudience::Everyone, type: ProgramType::ClassValue, coming: true, limit: CalendarFeed::PAGE);
         $this->pool->send();
         $programs = $this->programs($firstPrograms, $sent);
@@ -245,7 +245,7 @@ final readonly class ShowClasses
             if ($result->nextCursor === null) {
                 break;
             }
-            $call = $this->pool->listPrograms(search: $search, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
+            $call = $this->pool->listPrograms(search: $search, type: ProgramType::ClassValue, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
         }
 
         return $items;
