@@ -154,6 +154,8 @@ final readonly class HttpApiTransport implements ApiTransport
      *                          lets a request run.
      * @param  BrowserHandle  $handle  The browser's handle, sent on a first-party call and replaced by
      *                                 the one its answer gives.
+     * @param  ApiCallStarts  $starts  Where each call of a round notes when it went out, for the
+     *                                 development bar.
      * @param  int  $poolConcurrency  The most calls of a round in flight at once.
      * @param  ?string  $callerKey  The key the calls carry for the browser, sent in place of any
      *                              person's token; null for the calls of a person or of nobody.
@@ -169,6 +171,7 @@ final readonly class HttpApiTransport implements ApiTransport
         private RequestDeadline $deadline,
         private int $writeWait,
         private BrowserHandle $handle,
+        private ApiCallStarts $starts,
         private int $poolConcurrency,
         #[\SensitiveParameter] private ?string $callerKey = null,
     ) {}
@@ -182,7 +185,7 @@ final readonly class HttpApiTransport implements ApiTransport
      */
     public function withTokens(AccessTokens $tokens): self
     {
-        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->poolConcurrency, $this->callerKey);
+        return new self($this->http, $this->wiring, $tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->starts, $this->poolConcurrency, $this->callerKey);
     }
 
     /**
@@ -193,7 +196,7 @@ final readonly class HttpApiTransport implements ApiTransport
      */
     public function withCallerKey(#[\SensitiveParameter] string $key): self
     {
-        return new self($this->http, $this->wiring, $this->tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->poolConcurrency, $key);
+        return new self($this->http, $this->wiring, $this->tokens, $this->addresses, $this->request, $this->context, $this->log, $this->deadline, $this->writeWait, $this->handle, $this->starts, $this->poolConcurrency, $key);
     }
 
     /**
@@ -302,6 +305,7 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * Send several reads at once, and give back each one's answer under its key, whatever its status:
      * the token's rules of {@see send()}, in its order, over the whole round.
+     * The round's moments of going out begin again with it ({@see ApiCallStarts}).
      *
      * 1. A call that cannot be sent is answered `invalidArgument` and not made.
      * 2. A transport that carries a key for the browser sends no token and never asks for one.
@@ -321,6 +325,7 @@ final readonly class HttpApiTransport implements ApiTransport
     #[\Override]
     public function sendTogether(array $calls): array
     {
+        $this->starts->beginRound();
         $answers = [];
         $sending = [];
         foreach ($calls as $key => $call) {
@@ -456,7 +461,8 @@ final readonly class HttpApiTransport implements ApiTransport
     /**
      * A middleware that gives a call of a round its wait as it is sent, from the request's deadline then:
      * a call whose turn in the window comes late waits only for the time left. With too little left the
-     * call is not made, it is marked late, and it fails as a connection never made.
+     * call is not made, it is marked late, and it fails as a connection never made. A call that goes is
+     * noted as going now ({@see ApiCallStarts}), the one place that knows when its turn in the window came.
      *
      * @param  array-key  $key  The call's key in its round.
      * @param  array<array-key, true>  $late  The calls marked late, by key.
@@ -465,15 +471,17 @@ final readonly class HttpApiTransport implements ApiTransport
     private function waitAsSent(int|string $key, array &$late): \Closure
     {
         $deadline = $this->deadline;
+        $starts = $this->starts;
 
-        return static function (callable $handler) use ($deadline, $key, &$late): \Closure {
-            return static function (RequestInterface $request, array $options) use ($handler, $deadline, $key, &$late): PromiseInterface {
+        return static function (callable $handler) use ($deadline, $starts, $key, &$late): \Closure {
+            return static function (RequestInterface $request, array $options) use ($handler, $deadline, $starts, $key, &$late): PromiseInterface {
                 $wait = $deadline->waitFor(self::TIMEOUT);
                 if ($wait === null) {
                     $late[$key] = true;
 
                     return Create::rejectionFor(new ConnectException(self::NO_TIME_LEFT, $request));
                 }
+                $starts->sent($key);
                 $promise = $handler($request, ['timeout' => $wait] + $options);
                 \assert($promise instanceof PromiseInterface);
 

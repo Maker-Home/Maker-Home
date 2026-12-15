@@ -20,7 +20,9 @@ use Symfony\Component\HttpFoundation\Response;
  * (section 5.4, {@see DevBarChoice}). A request that answers with a redirect, as a form's post does, keeps
  * the calls it made in the session for the one page the browser lands on next, where the person has the
  * bar drawn: that page shows them before its own and takes them out, so they are shown once and kept no
- * longer.
+ * longer. Beside them it keeps how long the redirecting request took, so that page places them on that
+ * request's own timeline; and it gives the log when this request started, from which every call of it
+ * is placed.
  *
  * Where the person has the bar drawn, on any site, it also keeps what the bar opens of each call the
  * request made, for the browser's session alone ({@see KeptApiCalls}), so a line of the bar, carried or
@@ -31,6 +33,12 @@ final readonly class CarryApiCalls
 {
     /** The session key the calls of a redirecting request are kept under. */
     public const string SESSION_KEY = 'mhApiCallsCarried';
+
+    /** The key, in what is kept, of the calls. */
+    public const string CALLS = 'calls';
+
+    /** The key, in what is kept, of how long the request that made them took, in milliseconds. */
+    public const string MILLISECONDS = 'milliseconds';
 
     /**
      * @param  ApiCallLog  $log  The request's calls.
@@ -57,15 +65,17 @@ final readonly class CarryApiCalls
         }
         $session = $request->session();
         $kept = $session->pull(self::SESSION_KEY);
+        $calls = is_array($kept) ? ($kept[self::CALLS] ?? null) : null;
+        $length = is_array($kept) ? ($kept[self::MILLISECONDS] ?? null) : null;
         $carried = [];
-        foreach (is_array($kept) ? $kept : [] as $call) {
+        foreach (is_array($calls) ? $calls : [] as $call) {
             $record = is_array($call) ? ApiCallRecord::carried($call) : null;
             if ($record !== null) {
                 $carried[] = $record;
             }
         }
         $keptBefore = array_keys($this->kept->listed($session));
-        $this->log->begin($carried, true);
+        $this->log->begin($carried, true, self::startedAt($request), is_float($length) || is_int($length) ? (float) $length : null);
         $response = $next($request);
         $shown = $this->container->make(DevBarChoice::class)->shown();
         if ($keptBefore !== [] && ! $session->has(KeptApiCalls::SESSION_KEY)) {
@@ -75,9 +85,28 @@ final readonly class CarryApiCalls
             $this->kept->keep($session, $this->log->kept());
         }
         if ($response instanceof RedirectResponse && $shown && $this->log->made() !== []) {
-            $session->put(self::SESSION_KEY, array_map(static fn (ApiCallRecord $call): array => $call->toArray(), $this->log->made()));
+            $session->put(self::SESSION_KEY, [
+                self::CALLS => array_map(static fn (ApiCallRecord $call): array => $call->toArray(), $this->log->made()),
+                self::MILLISECONDS => $this->log->pageMilliseconds(),
+            ]);
         }
 
         return $response;
+    }
+
+    /**
+     * When the request started: as the front script noted it, or else as PHP did.
+     *
+     * @param  Request  $request  The request.
+     * @return ?float Seconds since the Unix epoch; null where neither said.
+     */
+    private static function startedAt(Request $request): ?float
+    {
+        if (defined('LARAVEL_START')) {
+            return LARAVEL_START;
+        }
+        $started = $request->server('REQUEST_TIME_FLOAT');
+
+        return is_float($started) ? $started : null;
     }
 }

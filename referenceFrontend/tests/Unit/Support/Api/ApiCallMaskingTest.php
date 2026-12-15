@@ -12,6 +12,7 @@ use App\ApiClient\RecordHandedOverMethodsRequest;
 use App\ApiClient\RecordHandedOverMethodsRequestPairsValue;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\RecordingApiTransport;
 use App\Support\Api\ApiCallBody;
 use App\Support\Api\ApiCallDetail;
@@ -83,7 +84,7 @@ final class ApiCallMaskingTest extends TestCase
         $answer = 'answerSecret'.bin2hex(random_bytes(6));
         $log = new ApiCallLog;
         $log->begin([], true);
-        $client = new ApiClient(new RecordingApiTransport((new GivenResponses)->give(204, [], '')->give(201, ['Content-Type' => 'application/json'], '{}'), $log));
+        $client = new ApiClient(new RecordingApiTransport((new GivenResponses)->give(204, [], '')->give(201, ['Content-Type' => 'application/json'], '{}'), $log, new ApiCallStarts));
 
         $client->answerReauthentication('ReauthenticationId0001', new AnswerReauthenticationRequest(AnswerReauthenticationRequestWay::Password, $answer, 'inUse'.$answer));
         try {

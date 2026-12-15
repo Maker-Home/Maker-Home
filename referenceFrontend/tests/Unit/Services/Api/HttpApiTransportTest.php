@@ -11,10 +11,14 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\Enums\SignInRefusal;
 use App\Http\Middleware\TraceRequest;
+use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\BrowserHandle;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
+use App\Services\Api\RecordingApiTransport;
 use App\Services\Api\RequestDeadline;
+use App\Support\Api\ApiCallRecord;
 use App\Support\FrontendWiring;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
@@ -50,6 +54,8 @@ final class HttpApiTransportTest extends TestCase
     private RequestDeadline $deadline;
 
     private BrowserHandle $handle;
+
+    private ApiCallStarts $starts;
 
     /** A handle as the server gives one. */
     private const string HANDLE = 'aBrowserHandleOfFortyLettersAndDigits123';
@@ -1001,6 +1007,42 @@ final class HttpApiTransportTest extends TestCase
         $this->assertTrue($this->log->has('warning', 'The request has no time left for a call to the API, so it is not made'));
     }
 
+    public function test_each_call_of_a_round_is_noted_as_going_out_when_the_pool_sends_it_and_one_not_sent_has_no_start(): void
+    {
+        $starts = $this->starts;
+        $seen = [];
+        $clock = $this->clock;
+        $this->http->fake(static function (SentRequest $sent) use (&$seen, $starts, $clock): PromiseInterface {
+            $number = (int) basename($sent->url());
+            $seen[$number] = [$starts->at($number - 1) !== null, $starts->at($number) !== null];
+            $clock->advance(10);
+
+            return Factory::response(self::health());
+        });
+        $log = new ApiCallLog;
+        $log->begin([], false, microtime(true));
+        $recorder = new RecordingApiTransport($this->transport(new FakeAccessTokens('token'), '198.51.100.7'), $log, $this->starts);
+        $this->starts->sent('aCallOfAnEarlierRound');
+        $this->deadline->start();
+        $calls = [];
+        foreach (range(1, 6) as $number) {
+            $calls[] = $this->call('/api/v1/sessions/'.$number);
+        }
+
+        $recorder->sendTogether($calls);
+
+        $this->assertSame([1 => [true, false], 2 => [true, false], 3 => [true, false], 4 => [true, false], 5 => [true, false]], $seen, 'Each call is noted as it goes, and the next not before its own turn.');
+        $this->assertNull($this->starts->at(5), 'The call whose turn came too late was not sent and has no start.');
+        $this->assertNull($this->starts->at('aCallOfAnEarlierRound'), 'A round begins its starts again.');
+        $started = array_map(static fn (ApiCallRecord $call): ?float => $call->startedMilliseconds, $log->made());
+        $this->assertNull($started[5], 'The recorder gives the call not sent no start.');
+        $sent = array_slice($started, 0, 5);
+        $this->assertNotContains(null, $sent, 'The recorder gives each call sent its start, from the request\'s.');
+        $inOrder = $sent;
+        sort($inOrder);
+        $this->assertSame($inOrder, $sent, 'Each call of the window starts when its turn came, in turn.');
+    }
+
     public function test_each_call_sent_together_gets_its_own_answer_when_the_first_settles_last(): void
     {
         // In place of the network: the first call's answer is made from the second's, so it comes after it.
@@ -1069,6 +1111,7 @@ final class HttpApiTransportTest extends TestCase
         $this->clock = new FixedClock(CarbonImmutable::now('UTC'));
         $this->deadline = new RequestDeadline($this->clock, new Repository(new Dispatcher), self::DEADLINE_SECONDS);
         $this->handle = new BrowserHandle;
+        $this->starts = new ApiCallStarts;
     }
 
     /**
@@ -1126,6 +1169,7 @@ final class HttpApiTransportTest extends TestCase
             $this->deadline,
             self::WRITE_WAIT_SECONDS,
             $this->handle,
+            $this->starts,
             self::POOL_CONCURRENCY,
         );
     }

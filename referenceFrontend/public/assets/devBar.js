@@ -1,10 +1,14 @@
 // The development bar with script (docs/design.md D236, R571; resources/views/features/shell/dev-bar.blade.php),
-// loaded on a page that draws the bar. It makes the plain list at the foot of the page a strip fixed to the foot of the window,
+// loaded on a page that draws the bar. It makes the plain table at the foot of the page a strip fixed to the foot of the window,
 // closed until it is opened: the strip's words become a button that opens and closes the list, and the
 // page is given room for the strip so it covers nothing. It does so as the page loads and again each time
 // the bar's part (#devBar) is drawn again (the event mh:parts), and takes the room back where the part
 // then holds no bar, as after the choice of Preferences took it away in place. Whether the list is open is kept in the browser, as one word and nothing else, for
 // the next page. It loads nothing and talks to nothing.
+//
+// It places each part of a bar on its timeline: the page draws a part's start and width as shares of its
+// timeline, in percent, in the part's data attributes (data-mh-start, data-mh-width), since the content
+// security policy allows no style attribute, and this script sets them on the element.
 //
 // A call of the list opens in the modal (assets/modal.js) or as a page of its own
 // (resources/views/devBar/call.blade.php; D275, R665). Each body there has a Copy button, which the page
@@ -89,6 +93,20 @@
     };
 
     /**
+     * Place each part of the bar's timelines at its start, with its width.
+     *
+     * @param {Element} bar
+     */
+    const place = (bar) => {
+        for (const part of bar.querySelectorAll('[data-mh-width]')) {
+            if (part instanceof HTMLElement) {
+                part.style.left = `${Number(part.dataset.mhStart) || 0}%`;
+                part.style.width = `${Number(part.dataset.mhWidth) || 0}%`;
+            }
+        }
+    };
+
+    /**
      * Make the bar the page holds live: the strip, its button, and the room the page gives it. Where the
      * page holds no bar, as after the choice in Preferences took it away in place, the room is taken back.
      */
@@ -135,6 +153,7 @@
             }
         });
 
+        place(bar);
         bar.classList.add('mh-devbar--live');
         document.body.classList.add('mh-devbar-on');
         measure();

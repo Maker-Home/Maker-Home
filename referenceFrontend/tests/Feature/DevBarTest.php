@@ -12,6 +12,7 @@ use App\ApiClient\Organization;
 use App\Enums\EnvironmentName;
 use App\Http\Middleware\CarryApiCalls;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\RecordingApiTransport;
 use App\Services\DevBar\DevBarChoice;
 use App\Services\SignIn\SessionSignInStore;
@@ -27,11 +28,13 @@ use Tests\TestCase;
 
 /**
  * The development bar (docs/design.md D236, R571, section 5.4): every page of a signed-in person who has
- * it on ends with the list of the calls it made to the API, from the one recorder, with the operation, the
- * call, the status and a refusal's code, the time and the server's id for the call; a form's post that
- * redirects shows its calls on the next page and on no page after. It shows no secret, no body, no
- * header's value and no query value. A call sent with others in one round says so, and the summary gives
- * the time the page waited beside the sum of the calls' times. It is on from the start on a development
+ * it on ends with a table of the calls it made to the API, from the one recorder, with the operation, the
+ * request, the status and a refusal's code, the time, the call's bar on one timeline and the server's id
+ * for the call; a form's post that redirects shows its calls on the next page, under a group of their own
+ * on their request's own timeline, and on no page after. It shows no secret, no body, no header's value
+ * and no query value. The strip gives the page's time and the time the page waited for its calls, a
+ * round once; each bar's hover gives the server's account of its time, the Page row adds them up, and a
+ * legend names the colours. It is on from the start on a development
  * site and off on a production one, and drawn on either for a person who turned it on, and on neither for
  * one who turned it off; on either, each line opens its call. A page for nobody signed in draws
  * none, and keeps nothing for the next page.
@@ -79,11 +82,11 @@ final class DevBarTest extends TestCase
         $bar = self::bar($html);
         $made = count($this->api->calls);
         $this->assertGreaterThanOrEqual(2, $made, 'The page read the organization and the sessions.');
-        $this->assertSame($made, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
-        $this->assertStringContainsString($made.' calls to the member system,', $bar);
-        $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
-        $this->assertStringContainsString('GET /api/v1/organization', $bar);
-        $this->assertStringContainsString('Response 200', $bar);
+        $this->assertSame($made, substr_count($bar, 'data-testid="devBarCall"'), 'One row for each call the page made.');
+        $this->assertSame($made, substr_count($bar, 'data-testid="devBarCallBar"'), 'One bar for each call.');
+        $this->assertMatchesRegularExpression('#<span class="mh-devbar__page">Page [\d,]+ ms</span> <span class="mh-devbar__sep" aria-hidden="true">·</span> <span>'.$made.' API calls, [\d,]+ ms</span>#', $bar);
+        $this->assertMatchesRegularExpression('#scope="col"></th>\s*<th[^>]*>Operation</th>\s*<th[^>]*>Request</th>\s*<th[^>]*>Status</th>\s*<th[^>]*>Time</th>\s*<th[^>]*><span class="visually-hidden">Timeline</span>.*?</th>\s*<th[^>]*>Request id</th>#s', $bar, 'The columns, in order.');
+        $this->assertMatchesRegularExpression('#<td class="mh-devbar__operation">(<a [^>]*>)?readOrganization(</a>)?</td>\s*<td class="mh-devbar__request mh-devbar__wide"><code>GET /api/v1/organization</code></td>\s*<td class="mh-devbar__status">200</td>\s*<td class="mh-devbar__time">[\d,]+ ms</td>#', $bar);
         $sessions = $this->api->callsTo('GET', '/api/v1/sessions')[0];
         $this->assertNotSame([], $sessions['query'], 'The calendar\'s call carries a query.');
         $this->assertStringContainsString('GET /api/v1/sessions?'.implode('&amp;', array_keys($sessions['query'])), $bar, 'A query is shown by its names.');
@@ -105,16 +108,18 @@ final class DevBarTest extends TestCase
         $this->api->respondOutsideTheContract('POST', '/api/v1/signIn/password', 401, ['error' => ['code' => 'noCredential', 'message' => $secrets['answer'], 'devMessage' => $secrets['answer'], 'fields' => new \stdClass]]);
         $log = $this->app->make(ApiCallLog::class);
         $log->begin([]);
-        $recorder = new RecordingApiTransport($this->api, $log);
+        $recorder = new RecordingApiTransport($this->api, $log, new ApiCallStarts);
 
         $recorder->send('POST', '/api/v1/signIn/password', ['code' => $secrets['query']], ['password' => $secrets['password']], ['Idempotency-Key' => $secrets['key'], 'Authorization' => 'Bearer '.$secrets['token']]);
         $bar = Blade::render('<x-feature::shell.dev-bar />');
 
         $this->assertSame($secrets['password'], $this->api->calls[0]['body']['password'] ?? null, 'The call carried each secret through the recorder.');
         $this->assertStringContainsString('POST /api/v1/signIn/password?code', $bar);
-        $this->assertStringContainsString('Response 401, refused: <code>noCredential</code>', $bar);
+        $this->assertStringContainsString('<td class="mh-devbar__status">401 <code>noCredential</code></td>', $bar);
+        $this->assertStringContainsString('<tr class="mh-devbar__call mh-devbar__call--failed" data-testid="devBarCall">', $bar, 'The row is marked refused.');
+        $this->assertStringContainsString('mh-devbar__seg--failed', $bar, 'Its bar is drawn as refused.');
         $this->assertStringContainsString('mh-devbar--failed', $bar, 'The strip is marked where a call was refused.');
-        $this->assertStringContainsString('1 refused or failed', $bar);
+        $this->assertStringContainsString('<span class="mh-devbar__refused" data-testid="devBarRefused">1 refused</span>', $bar);
         foreach ($secrets as $secret) {
             $this->assertStringNotContainsString($secret, $bar);
         }
@@ -127,31 +132,61 @@ final class DevBarTest extends TestCase
         $log = $this->app->make(ApiCallLog::class);
         $log->begin([]);
 
-        (new RecordingApiTransport($this->api, $log))->send('GET', '/api/v1/health', [], null, []);
+        (new RecordingApiTransport($this->api, $log, new ApiCallStarts))->send('GET', '/api/v1/health', [], null, []);
 
-        $this->assertStringContainsString('Request id <code>serverIdOfTheCall</code>', Blade::render('<x-feature::shell.dev-bar />'));
+        $this->assertStringContainsString('<td class="mh-devbar__id mh-devbar__wide"><code>serverIdOfTheCall</code></td>', Blade::render('<x-feature::shell.dev-bar />'));
     }
 
-    public function test_a_call_shows_the_server_s_time_and_statements_and_the_totals_add_them_up(): void
+    public function test_each_bar_s_hover_gives_the_server_s_account_and_the_page_row_adds_them_up(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
         $health = ['etag' => '"r54506b733c22f93dfc50c2b8804c61ef"', 'status' => 'ok'];
         $this->api->respondWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=10.2, app;dur=30.1, db;dur=2.5;desc="3 statements", mem;desc="8 MB"']);
         $this->api->respondWithHeaders('GET', '/api/v1/health', 200, $health, ['Server-Timing' => 'boot;dur=9.8, app;dur=19.9, db;dur=1.0;desc="2 statements", mem;desc="8 MB"']);
         $log = $this->app->make(ApiCallLog::class);
-        $log->begin([]);
-        $recorder = new RecordingApiTransport($this->api, $log);
+        $log->begin([], false, microtime(true));
+        $recorder = new RecordingApiTransport($this->api, $log, new ApiCallStarts);
 
         $recorder->send('GET', '/api/v1/health', [], null, []);
         $recorder->send('GET', '/api/v1/health', [], null, []);
         $bar = Blade::render('<x-feature::shell.dev-bar />');
 
-        $this->assertStringContainsString('server 40 ms (boot 10) · db 2.5 ms / 3 stmts', $bar);
-        $this->assertStringContainsString('server 30 ms (boot 10) · db 1.0 ms / 2 stmts', $bar);
-        $this->assertMatchesRegularExpression('/2 calls · server 70 ms · db 3\.5 ms \/ 5 stmts · page − server = [\d,]+ ms/', $bar);
+        $this->assertMatchesRegularExpression('#title="Operation not known [\d,]+ ms · Server boot 10 ms · Server work 30 ms · Database 2\.5 ms, 3 statements · Wire [\d,]+ ms" data-testid="devBarCallBar">#', $bar);
+        $this->assertMatchesRegularExpression('#title="Operation not known [\d,]+ ms · Server boot 10 ms · Server work 20 ms · Database 1\.0 ms, 2 statements · Wire [\d,]+ ms" data-testid="devBarCallBar">#', $bar);
+        $this->assertMatchesRegularExpression('#<tr class="mh-devbar__total" data-testid="devBarPage">.*<td class="mh-devbar__time">[\d,]+ ms</td>.*>Server 70 ms · Database 3\.5 ms, 5 statements · Frontend [\d,]+ ms</td>#s', $bar);
+        $table = substr($bar, (int) strpos($bar, '<tbody>'), (int) strpos($bar, '</tbody>') - (int) strpos($bar, '<tbody>'));
+        $this->assertSame([2, 2], [substr_count($table, 'mh-devbar__seg--boot'), substr_count($table, 'mh-devbar__seg--work')], 'Each call\'s bar has its boot and its work.');
+        $this->assertStringContainsString('mh-devbar__seg--page', $table, 'The Page row draws the calls\' span.');
+        foreach (['Server boot', 'Server work', 'Database', 'Wire', 'Frontend', 'Refused or failed'] as $name) {
+            $this->assertMatchesRegularExpression('#<span class="mh-devbar__key"><i class="mh-devbar__swatch mh-devbar__seg--\w+"></i>'.$name.'</span>#', $bar, 'The legend names '.$name.'.');
+        }
     }
 
-    public function test_calls_sent_together_say_so_and_the_summary_gives_the_time_waited_beside_the_sum(): void
+    public function test_a_call_s_bar_stands_where_it_went_out_on_the_page_s_axis(): void
+    {
+        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
+        $log = $this->app->make(ApiCallLog::class);
+        $log->begin([], false, microtime(true) - 4.0);
+        $log->record(new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 400, null, serverMilliseconds: 300.0, bootMilliseconds: 100.0, databaseMilliseconds: 50.0, statements: 2, startedMilliseconds: 1000.0));
+        $log->record(new ApiCallRecord('readOrganization', 'GET', '/api/v1/organization', [], 200, null, 200, null));
+
+        $bar = Blade::render('<x-feature::shell.dev-bar />');
+
+        preg_match_all('#<i class="mh-devbar__seg mh-devbar__seg--(\w+)" data-mh-start="([\d.]+)" data-mh-width="([\d.]+)"></i>#', substr($bar, (int) strpos($bar, '<tbody>')), $parts, PREG_SET_ORDER);
+        $timed = array_values(array_filter($parts, static fn (array $part): bool => in_array($part[1], ['boot', 'work', 'database', 'wire'], true)));
+        $this->assertSame(['boot', 'work', 'database', 'wire'], array_column($timed, 1));
+        $axis = 100 / (float) $timed[0][3] * 100;
+        $this->assertEqualsWithDelta(4000, $axis, 50, 'The axis is the page\'s time.');
+        foreach ([[1000, 100], [1100, 200], [1100, 50], [1300, 100]] as $index => [$start, $width]) {
+            $this->assertEqualsWithDelta($start / $axis * 100, (float) $timed[$index][2], 0.02);
+            $this->assertEqualsWithDelta($width / $axis * 100, (float) $timed[$index][3], 0.02);
+        }
+        $this->assertMatchesRegularExpression('#mh-devbar__seg--plain" data-mh-start="0" data-mh-width="[\d.]+"#', $bar, 'A call with no start or timing is one plain bar from the axis\'s start.');
+        $this->assertMatchesRegularExpression('#<span class="mh-devbar__tick mh-devbar__tick--0">0</span><span class="mh-devbar__tick mh-devbar__tick--1">[\d,]+</span>.*<span class="mh-devbar__tick mh-devbar__tick--4">[\d,]+ ms</span>#', $bar);
+        $this->assertStringNotContainsString(' style=', $bar);
+    }
+
+    public function test_the_strip_gives_the_time_the_page_waited_for_its_calls_a_round_once(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
         $this->app->make(ApiCallLog::class)->begin([]);
@@ -170,10 +205,8 @@ final class DevBarTest extends TestCase
         $calls = $this->app->make(ApiCallLog::class)->made();
         $this->assertSame(['readOrganization', 'listCategories', 'listMailingLists', 'listAnnouncements'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $calls));
         $bar = Blade::render('<x-feature::shell.dev-bar />');
-        $this->assertSame(2, substr_count($bar, 'Sent with 1 other'));
-        $this->assertSame(1, substr_count($bar, 'Sent alone'), 'A call sent from the pool by its answer, alone, is marked.');
-        $this->assertSame(3, substr_count($bar, 'data-testid="devBarCallRound"'), 'A call sent through the client says nothing of a round.');
-        $this->assertMatchesRegularExpression('/4 calls to the member system, [0-9,]+ ms waiting, [0-9,]+ ms in all/', $bar);
+        $this->assertSame([1, 1, 2, null], array_map(static fn (ApiCallRecord $call): ?int => $call->round, $calls), 'A call sent from the pool by its answer, alone, is a round of its own.');
+        $this->assertStringContainsString('<span>4 API calls, '.number_format($this->app->make(ApiCallLog::class)->waitedMilliseconds()).' ms</span>', $bar);
         $this->app->forgetScopedInstances();
         $this->assertNotSame($pool, $this->app->make(ApiPool::class), 'The next request has a pool of its own.');
     }
@@ -184,7 +217,9 @@ final class DevBarTest extends TestCase
         $this->signIn();
 
         $this->post('/aFormThatRedirects')->assertRedirect('/');
-        $this->assertCount(1, (array) session(CarryApiCalls::SESSION_KEY), 'The post keeps its one call for the next page.');
+        $kept = (array) session(CarryApiCalls::SESSION_KEY);
+        $this->assertCount(1, (array) ($kept[CarryApiCalls::CALLS] ?? null), 'The post keeps its one call for the next page.');
+        $this->assertIsFloat($kept[CarryApiCalls::MILLISECONDS] ?? null, 'And its own length beside it.');
         $before = count($this->api->calls);
         $next = self::bar((string) $this->get('/aSignedInPage')->assertOk()->getContent());
         $madeByNext = count($this->api->calls) - $before;
@@ -192,10 +227,10 @@ final class DevBarTest extends TestCase
         $madeByAfter = count($this->api->calls) - $before - $madeByNext;
 
         $this->assertSame(1 + $madeByNext, substr_count($next, 'data-testid="devBarCall"'), 'The post\'s call, then the page\'s own.');
-        $this->assertSame(1, substr_count($next, 'Made before the page that sent you here'));
+        $this->assertMatchesRegularExpression('#<td colspan="7">The form that sent you here \(its own [\d,]+ ms\)</td></tr>\s*<tr class="mh-devbar__call" data-testid="devBarCall">\s*<td class="mh-devbar__number">1</td>.*?readOrganization.*?<td colspan="7">This page</td></tr>\s*<tr class="mh-devbar__call" data-testid="devBarCall">\s*<td class="mh-devbar__number">2</td>#s', $next, 'The post\'s call under its group, then this page\'s, numbered through both.');
         $this->assertGreaterThan(0, $madeByAfter);
         $this->assertSame($madeByAfter, substr_count($after, 'data-testid="devBarCall"'), 'The page after shows its own calls alone.');
-        $this->assertStringNotContainsString('Made before the page that sent you here', $after);
+        $this->assertStringNotContainsString('data-testid="devBarGroup"', $after);
         $this->assertNull(session(CarryApiCalls::SESSION_KEY));
     }
 

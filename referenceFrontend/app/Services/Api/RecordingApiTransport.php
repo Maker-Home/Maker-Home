@@ -35,16 +35,22 @@ use Illuminate\Http\Client\Response;
  * again after a renewal is recorded once. Each call of it is recorded with its operation's id from the
  * pending call, its own time from its answer's record of the transfer (0 ms for a call not made), and its
  * round: the round's number in the request, how many calls it sent, and how long the page waited for it.
+ *
+ * Each call is recorded with when it went out, from the request's start: a call sent alone when it is
+ * handed to the transport, and a call of a round when the pool sent it, as the transport noted it
+ * ({@see ApiCallStarts}); a call of a round that was not sent has none.
  */
 final readonly class RecordingApiTransport implements ApiTransport
 {
     /**
      * @param  ApiTransport  $inner  The transport that makes the call.
      * @param  ApiCallLog  $log  Where the call is written.
+     * @param  ApiCallStarts  $starts  When each call of a round went out, as the transport noted it.
      */
     public function __construct(
         private ApiTransport $inner,
         private ApiCallLog $log,
+        private ApiCallStarts $starts,
     ) {}
 
     /**
@@ -59,6 +65,7 @@ final readonly class RecordingApiTransport implements ApiTransport
     #[\Override]
     public function send(string $method, string $path, array $query, #[\SensitiveParameter] array|string|null $body, array $headers): Response
     {
+        $startedAt = microtime(true);
         $started = hrtime(true);
         $response = $this->inner->send($method, $path, $query, $body, $headers);
         $milliseconds = intdiv(hrtime(true) - $started, 1_000_000);
@@ -73,6 +80,7 @@ final readonly class RecordingApiTransport implements ApiTransport
             self::refusalCode($response),
             $milliseconds,
             $requestId === '' ? null : $requestId,
+            startedMilliseconds: $this->log->since($startedAt),
         )->timedBy(ServerTiming::read($response->header(ServerTiming::HEADER))), $this->log->keeping()
             ? ApiCallMasking::detail($operation, $method, $path, $query, $body, $headers, $response, $milliseconds, $this->log->bodyMostBytes())
             : null);
@@ -112,6 +120,7 @@ final readonly class RecordingApiTransport implements ApiTransport
                 round: $round,
                 roundSize: count($calls),
                 roundMilliseconds: $waited,
+                startedMilliseconds: $this->log->since($this->starts->at($key)),
             )->timedBy(ServerTiming::read($response->header(ServerTiming::HEADER))), $this->log->keeping()
                 ? ApiCallMasking::detail($call->operationId, 'GET', $call->path, $call->query, null, $call->headers, $response, $milliseconds, $this->log->bodyMostBytes())
                 : null);

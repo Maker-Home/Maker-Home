@@ -9,6 +9,7 @@ use App\ApiClient\ApiTransport;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RecordingApiTransport;
 use Illuminate\Contracts\Container\Container;
@@ -74,6 +75,6 @@ final readonly class HardwareApi
      */
     private function recorded(ApiTransport $transport): ApiClient
     {
-        return new ApiClient(new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class)));
+        return new ApiClient(new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class), $this->container->make(ApiCallStarts::class)));
     }
 }

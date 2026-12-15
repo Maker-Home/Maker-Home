@@ -1,7 +1,7 @@
 // The development bar at the foot of every page of a signed-in person on a development site
 // (docs/design.md D236, R571, section 5.4), on a desktop: a call of the list opens in the modal with its
 // request and its response, the token shown only as hidden (D275, R665); with script off the bar is a
-// plain list at the foot of the page and a call opens as a page of its own, with no Copy button; and
+// plain table at the foot of the page and a call opens as a page of its own, with no Copy button; and
 // Preferences, opened from the account menu, turns it off and on again.
 
 import { openPage } from '../helpers/pages.js';
@@ -15,7 +15,7 @@ test.beforeEach(async ({ page, request }) => {
 test('a call of the list opens in the modal with its request and its response, and no credential', async ({ page }) => {
     await openPage(page, '/admin');
     const bar = page.getByTestId('devBar');
-    const toggle = bar.getByRole('button', { name: /calls? to the member system/ });
+    const toggle = bar.getByRole('button', { name: /Page [\d,]+ ms/ });
     if ((await toggle.getAttribute('aria-expanded')) !== 'true') {
         await toggle.click();
     }
@@ -42,15 +42,16 @@ test('a call of the list opens in the modal with its request and its response, a
 test.describe('with script off', () => {
     test.use({ javaScriptEnabled: false });
 
-    test('the bar is a plain list at the foot of the page', async ({ page }) => {
+    test('the bar is a plain table at the foot of the page', async ({ page }) => {
         await openPage(page, '/admin');
         const bar = page.getByTestId('devBar');
 
         await expect(bar.getByRole('button')).toHaveCount(0);
         await expect(bar.getByTestId('devBarCall').first()).toBeVisible();
         await expect(bar).toContainText('GET /api/v1/');
-        await expect(bar.getByTestId('devBarCallServer').first()).toContainText(/server [\d,]+ ms \(boot [\d,]+\) · db [\d.,]+ ms \/ \d+ stmts/);
-        await expect(bar.getByTestId('devBarTotals')).toContainText(/page − server = [\d,]+ ms/);
+        await expect(bar.getByTestId('devBarCallBar').first()).toHaveAttribute('title', /Server boot [\d,]+ ms · Server work [\d,]+ ms · Database [\d.,]+ ms, \d+ statements? · Wire [\d,]+ ms/);
+        await expect(bar.getByTestId('devBarPage')).toContainText(/Frontend [\d,]+ ms/);
+        await expect(bar.getByTestId('devBarLegend')).toContainText('Server boot');
     });
 
     test('a call of the list opens as a page of its own, with no Copy button', async ({ page }) => {

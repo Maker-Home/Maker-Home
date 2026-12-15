@@ -91,7 +91,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/profileFields');
 
         $page->assertSee('data-testid="noProfileFields"', false)->assertSee('No profile fields yet. Add the first one, and people can fill it in on their profile.');
-        $page->assertSee('data-testid="newProfileFieldEmpty">New field</a>', false)->assertDontSee('<table', false);
+        $page->assertSee('data-testid="newProfileFieldEmpty">New field</a>', false)->assertDontSee('<table class="table', false);
     }
 
     public function test_a_person_who_does_not_manage_fields_reads_the_list_with_new_disabled_and_new_profile_field_disabled_with_the_kits_words(): void

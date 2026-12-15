@@ -1,11 +1,22 @@
 /*
- * The development bar (docs/design.md D236, R571; resources/views/features/shell/dev-bar.blade.php), loaded
- * on a development site alone. With script off it is a plain section at the foot of the page. With
+ * The development bar (docs/design.md D236, R571, section 5.4; resources/views/features/shell/dev-bar.blade.php),
+ * loaded on a page that draws it. With script off it is a plain table at the foot of the page. With
  * script, assets/devBar.js marks it live: a thin strip fixed to the foot of the window, which the page
- * leaves room for so it covers nothing, and a list that slides up over the page when it is opened.
+ * leaves room for so it covers nothing, and a table that slides up over the page when it is opened.
+ *
+ * Each call's bar stands on one timeline. A part of a bar is placed absolutely within its track, at the
+ * share of the timeline assets/devBar.js sets from the part's data attributes; with script off a part has
+ * no width and draws nothing. The five phases have colours of the bar's own, with a dark set; a refused or
+ * failed call is the kit's danger colour. Under 700 px the Request and Request id columns are left out.
  */
 
 .mh-devbar {
+    --mh-devbar-boot: #9aa5b5;
+    --mh-devbar-work: #4c8ef5;
+    --mh-devbar-database: #2fb344;
+    --mh-devbar-wire: #d9dee6;
+    --mh-devbar-frontend: #f0b232;
+    --mh-devbar-page: #c7d2fe;
     border-top: 1px solid var(--tblr-border-color);
     background: var(--tblr-bg-surface);
     color: var(--tblr-body-color);
@@ -13,51 +24,319 @@
     padding: 0.5rem 1rem;
 }
 
+[data-bs-theme="dark"] .mh-devbar {
+    --mh-devbar-boot: #5b6675;
+    --mh-devbar-wire: #33415a;
+    --mh-devbar-page: #2d3f66;
+}
+
 .mh-devbar__strip {
     margin: 0 0 0.5rem;
+}
+
+.mh-devbar__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+}
+
+.mh-devbar__page {
     font-weight: 600;
 }
 
-.mh-devbar--failed .mh-devbar__strip,
-.mh-devbar__call--failed {
+.mh-devbar__sep {
+    color: var(--tblr-secondary-color);
+}
+
+.mh-devbar__refused {
+    color: var(--tblr-danger);
+    font-weight: 600;
+}
+
+.mh-devbar--failed .mh-devbar__strip {
     color: var(--tblr-danger);
 }
 
-.mh-devbar__calls {
-    margin: 0;
-    padding-left: 1.5rem;
+.mh-devbar__mini {
+    position: relative;
+    display: none;
+    width: 8.75rem;
+    height: 0.5rem;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--mh-devbar-wire);
 }
 
-.mh-devbar__call {
-    padding: 0.25rem 0;
-    border-bottom: 1px solid var(--tblr-border-color);
+.mh-devbar--live .mh-devbar__mini {
+    display: inline-block;
 }
 
-.mh-devbar__call > *,
-.mh-devbar__open > * {
-    margin-right: 0.75rem;
-}
-
-.mh-devbar__operation {
-    font-weight: 600;
-}
-
-.mh-devbar__path {
-    overflow-wrap: anywhere;
-}
-
-.mh-devbar__note {
-    display: block;
+.mh-devbar__chevron {
+    margin-left: auto;
     color: var(--tblr-secondary-color);
+}
+
+.mh-devbar__toggle .mh-devbar__chevron::after {
+    content: "\25B2";
+}
+
+.mh-devbar__toggle[aria-expanded="true"] .mh-devbar__chevron::after {
+    content: "\25BC";
 }
 
 .mh-devbar__empty {
     margin: 0;
 }
 
-.mh-devbar__totals {
-    margin: 0.5rem 0 0;
+/* The table. */
+
+.mh-devbar__table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.mh-devbar__table th {
+    padding: 0.5rem 0.5rem 0.375rem;
+    border-bottom: 1px solid var(--tblr-border-color);
+    color: var(--tblr-secondary-color);
+    font-size: 0.6875rem;
     font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.mh-devbar__table td {
+    padding: 0.4375rem 0.5rem;
+    border-bottom: 1px solid var(--tblr-border-color);
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mh-devbar__table .mh-devbar__number {
+    width: 1.75rem;
+    color: var(--tblr-secondary-color);
+    text-align: right;
+}
+
+.mh-devbar__operation-head {
+    width: 9.5rem;
+}
+
+.mh-devbar__operation {
+    font-weight: 600;
+}
+
+.mh-devbar__table .mh-devbar__request {
+    width: 15.5rem;
+}
+
+.mh-devbar__request code,
+.mh-devbar__id code {
+    padding: 0;
+    background: none;
+    color: var(--tblr-secondary-color);
+}
+
+.mh-devbar__request code {
+    font-size: 0.75rem;
+}
+
+.mh-devbar__table .mh-devbar__status {
+    width: 9.5rem;
+}
+
+.mh-devbar__table .mh-devbar__time {
+    width: 4.5rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.mh-devbar__table .mh-devbar__id {
+    width: 10.5rem;
+}
+
+.mh-devbar__id code {
+    font-size: 0.6875rem;
+}
+
+.mh-devbar__call--failed .mh-devbar__operation,
+.mh-devbar__call--failed .mh-devbar__status {
+    color: var(--tblr-danger);
+}
+
+.mh-devbar__group td {
+    background: var(--tblr-bg-surface-secondary);
+    color: var(--tblr-secondary-color);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.mh-devbar__total td {
+    border-bottom: 0;
+    background: var(--tblr-bg-surface-secondary);
+    font-weight: 600;
+}
+
+.mh-devbar__total .mh-devbar__account {
+    color: var(--tblr-secondary-color);
+    font-weight: 400;
+}
+
+/* The timeline. */
+
+.mh-devbar__table td.mh-devbar__timeline {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+    overflow: visible;
+}
+
+.mh-devbar__axis {
+    position: relative;
+    display: block;
+    height: 1.125rem;
+    font-size: 0.625rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.mh-devbar__tick {
+    position: absolute;
+    top: 0.125rem;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+
+.mh-devbar__tick--0 {
+    left: 0;
+    transform: none;
+}
+
+.mh-devbar__tick--1 {
+    left: 25%;
+}
+
+.mh-devbar__tick--2 {
+    left: 50%;
+}
+
+.mh-devbar__tick--3 {
+    left: 75%;
+}
+
+.mh-devbar__tick--4 {
+    right: 0;
+    transform: none;
+}
+
+.mh-devbar__track {
+    position: relative;
+    display: block;
+    height: 0.875rem;
+    border-right: 1px solid var(--tblr-border-color);
+}
+
+.mh-devbar__seg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 100%;
+    border-radius: 2px;
+}
+
+.mh-devbar__seg--boot {
+    background: var(--mh-devbar-boot);
+}
+
+.mh-devbar__seg--work,
+.mh-devbar__seg--plain {
+    background: var(--mh-devbar-work);
+}
+
+.mh-devbar__seg--plain {
+    opacity: 0.6;
+}
+
+.mh-devbar__track .mh-devbar__seg--database {
+    top: auto;
+    bottom: 0;
+    height: 0.3125rem;
+    border-radius: 0 0 2px 2px;
+}
+
+.mh-devbar__seg--database {
+    background: var(--mh-devbar-database);
+}
+
+.mh-devbar__seg--wire {
+    background: var(--mh-devbar-wire);
+}
+
+.mh-devbar__seg--frontend {
+    background: var(--mh-devbar-frontend);
+}
+
+.mh-devbar__track .mh-devbar__seg--page {
+    top: 0.25rem;
+    height: 0.375rem;
+}
+
+.mh-devbar__seg--page {
+    background: var(--mh-devbar-page);
+}
+
+.mh-devbar__seg--failed {
+    background: var(--tblr-danger);
+}
+
+.mh-devbar__mini .mh-devbar__seg {
+    border-radius: 0;
+}
+
+.mh-devbar__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.125rem;
+    margin: 0;
+    padding: 0.625rem 0.5rem 0;
+    color: var(--tblr-secondary-color);
+    font-size: 0.75rem;
+}
+
+.mh-devbar__swatch {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.625rem;
+    margin-right: 0.375rem;
+    border-radius: 2px;
+    vertical-align: -1px;
+}
+
+@media (max-width: 699.98px) {
+    .mh-devbar__table .mh-devbar__wide,
+    .mh-devbar--live .mh-devbar__mini {
+        display: none;
+    }
+
+    .mh-devbar__operation-head {
+        width: 34%;
+    }
+
+    .mh-devbar__table .mh-devbar__status {
+        width: 22%;
+    }
+
+    .mh-devbar__table .mh-devbar__operation,
+    .mh-devbar__table .mh-devbar__status {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
 }
 
 /* Live, with script. */
@@ -220,7 +499,7 @@ body.mh-devbar-on .mh-feedback-button {
     text-decoration: none;
 }
 
-.mh-devbar__open:hover .mh-devbar__path,
-.mh-devbar__open:focus-visible .mh-devbar__path {
+.mh-devbar__open:hover,
+.mh-devbar__open:focus-visible {
     text-decoration: underline;
 }

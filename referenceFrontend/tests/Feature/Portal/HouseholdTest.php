@@ -144,7 +144,7 @@ final class HouseholdTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSeeText('Sample family')->assertSeeText('Sample Payer')->assertSeeText('Sample Adult')->assertSeeText('Sample Child')
-            ->assertDontSeeText('Status')->assertDontSeeText('Paid through')->assertDontSeeText('Owed')->assertDontSeeText('Next charge')
+            ->assertDontSee('data-testid="householdStanding"', false)->assertDontSeeText('Paid through')->assertDontSeeText('Owed')->assertDontSeeText('Next charge')
             ->assertDontSee('/portal/household/people/', false)->assertDontSee('data-testid="householdAccountRefused"', false);
     }
 

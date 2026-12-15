@@ -11,7 +11,8 @@ use PHPUnit\Framework\Assert;
 /**
  * The cells of a page, each `<td>` and `<dd>` in order, as a person reads them: so that a test asserts
  * on what the cells show and not on the whole page, whose addresses, asset versions and tokens may hold
- * any short text or number by chance.
+ * any short text or number by chance. The development bar's table of the page's calls is not the page's
+ * own, and its cells are left out.
  */
 final class PageCells
 {
@@ -24,7 +25,8 @@ final class PageCells
      */
     public static function of(TestResponse $response, ?string $testid = null): array
     {
-        preg_match_all('#<(td|dd)\b([^>]*)>(.*?)</\1>#s', (string) $response->getContent(), $cells, PREG_SET_ORDER);
+        $page = (string) preg_replace('#<section class="mh-devbar.*?</section>#s', '', (string) $response->getContent());
+        preg_match_all('#<(td|dd)\b([^>]*)>(.*?)</\1>#s', $page, $cells, PREG_SET_ORDER);
         $texts = [];
         foreach ($cells as $cell) {
             if ($testid === null || str_contains($cell[2], 'data-testid="'.$testid.'"')) {

@@ -7,6 +7,7 @@ namespace App\Services\Links;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiTransport;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\RecordingApiTransport;
 use Illuminate\Contracts\Container\Container;
@@ -40,6 +41,6 @@ final readonly class LinkApi
             $transport = $transport->withTokens(new LinkToken($token));
         }
 
-        return new ApiClient(new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class)));
+        return new ApiClient(new RecordingApiTransport($transport, $this->container->make(ApiCallLog::class), $this->container->make(ApiCallStarts::class)));
     }
 }

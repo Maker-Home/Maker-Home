@@ -9,6 +9,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Health;
 use App\ApiClient\Refusal;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\RecordingApiTransport;
 use App\Support\Api\ApiCallRecord;
 use App\Support\Api\ServerTiming;
@@ -19,7 +20,8 @@ use Tests\Support\ScriptedApi;
  * What the development bar keeps of one call (docs/design.md D236, R571): kept in the session for the
  * next page as plain values and read back as made before the redirect, with anything of another shape
  * left out; the server's account of its time read from the answer's `Server-Timing` header and kept
- * with the rest; each request begins its log again with what was carried to it; and the recorder names the
+ * with the rest; when the call went out, from its request's start, kept with the rest and read as not
+ * known from what was kept without it; each request begins its log again with what was carried to it; and the recorder names the
  * operation by the generated client's method that made the call.
  */
 final class ApiCallRecordTest extends TestCase
@@ -60,10 +62,21 @@ final class ApiCallRecordTest extends TestCase
         $log->record(new ApiCallRecord('changePerson', 'PATCH', '/api/v1/people/abc', [], 200, null, 7, null));
 
         $this->assertSame(40 + 26 + 7, $log->waitedMilliseconds(), 'The round carried here, a round of this request with the same number, and a call sent alone.');
-        $this->assertSame('Sent with 1 other', $back->sentWith());
-        $this->assertSame('Sent alone', $log->made()[0]->sentWith());
-        $this->assertNull($log->made()[1]->sentWith());
-        $this->assertSame('Sent with 3 others', (new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 1, null, round: 2, roundSize: 4))->sentWith());
+        $this->assertSame(26 + 7, $log->waitedHereMilliseconds(), 'This request\'s own round and call alone.');
+    }
+
+    public function test_when_a_call_went_out_is_kept_for_the_next_page_and_one_kept_without_it_is_not_known(): void
+    {
+        $record = new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 40, 'serverId', startedMilliseconds: 12.5);
+
+        $kept = $record->toArray();
+        $back = ApiCallRecord::carried($kept);
+        unset($kept['startedMilliseconds']);
+
+        $this->assertSame(12.5, $back?->startedMilliseconds);
+        $this->assertSame(12.5, $back->timedBy(ServerTiming::read('boot;dur=1, app;dur=2'))->keptAs('anId')->startedMilliseconds, 'Timing and keeping a record keep its start.');
+        $this->assertNull(ApiCallRecord::carried($kept)?->startedMilliseconds, 'A call kept before its start was kept reads as not known.');
+        $this->assertNotNull(ApiCallRecord::carried($kept));
     }
 
     public function test_the_recorder_records_each_call_of_a_round_once_by_its_operation_with_its_round(): void
@@ -73,7 +86,7 @@ final class ApiCallRecordTest extends TestCase
             ->respond('GET', '/api/v1/categories', 403, ['error' => ['code' => 'addressBlocked', 'message' => 'No.', 'devMessage' => 'None.', 'fields' => new \stdClass]]);
         $log = new ApiCallLog;
         $log->begin([]);
-        $pool = new ApiPool(new RecordingApiTransport($api, $log));
+        $pool = new ApiPool(new RecordingApiTransport($api, $log, new ApiCallStarts));
 
         $health = $pool->readHealth();
         $categories = $pool->listCategories(null, 5);
@@ -118,8 +131,8 @@ final class ApiCallRecordTest extends TestCase
     {
         $api = (new ScriptedApi)->always('GET', '/api/v1/health', 200, ['etag' => '"r9ab175cb13a173166d69aa370b9b7681"', 'status' => 'ok']);
         $log = new ApiCallLog;
-        $log->begin([]);
-        $recorder = new RecordingApiTransport($api, $log);
+        $log->begin([], false, microtime(true));
+        $recorder = new RecordingApiTransport($api, $log, new ApiCallStarts);
 
         (new ApiClient($recorder))->readHealth();
         $recorder->send('GET', '/api/v1/health', ['limit' => '5'], null, []);
@@ -128,5 +141,8 @@ final class ApiCallRecordTest extends TestCase
         $this->assertSame(['readHealth', ''], array_map(static fn (ApiCallRecord $call): string => $call->operation, $log->made()));
         $this->assertSame([[], ['limit']], array_map(static fn (ApiCallRecord $call): array => $call->queryNames, $log->made()));
         $this->assertSame([200, 200], array_map(static fn (ApiCallRecord $call): int => $call->status, $log->made()));
+        $started = array_map(static fn (ApiCallRecord $call): ?float => $call->startedMilliseconds, $log->made());
+        $this->assertNotContains(null, $started, 'A call sent alone starts when the recorder hands it on, from the request\'s start.');
+        $this->assertLessThanOrEqual($started[1], $started[0]);
     }
 }

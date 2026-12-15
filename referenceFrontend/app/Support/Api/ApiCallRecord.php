@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
+use App\Services\Api\ApiCallStarts;
+
 /**
  * One call a page made to the API, as the development bar shows it (docs/design.md D236, R571): the
  * operation, the method and path, the status, a refusal's code, the time it took and the server's id for
@@ -18,6 +20,10 @@ namespace App\Support\Api;
  * Where the answer said how the server spent its time ({@see ServerTiming}), it holds the server's time
  * whole and before its API's steps began, the time of its statements and their count; each is null where
  * the answer said nothing of it, as one the frontend made itself.
+ *
+ * It holds when the call went out, measured from the start of the request that made it, so the bar can
+ * place it on the request's timeline: a call sent alone when the client sent it, and a call of a round
+ * when the pool sent it ({@see ApiCallStarts}).
  */
 final readonly class ApiCallRecord
 {
@@ -44,6 +50,9 @@ final readonly class ApiCallRecord
      * @param  ?float  $bootMilliseconds  The server's time before its API's steps began.
      * @param  ?float  $databaseMilliseconds  The time of the statements the server ran for the call.
      * @param  ?int  $statements  How many statements the server ran for the call.
+     * @param  ?float  $startedMilliseconds  When the call went out, in milliseconds from the start of the
+     *                                       request that made it; null where that is not known, as for a
+     *                                       call that was not made.
      */
     public function __construct(
         public string $operation,
@@ -63,6 +72,7 @@ final readonly class ApiCallRecord
         public ?float $bootMilliseconds = null,
         public ?float $databaseMilliseconds = null,
         public ?int $statements = null,
+        public ?float $startedMilliseconds = null,
     ) {}
 
     /**
@@ -78,7 +88,7 @@ final readonly class ApiCallRecord
 
         return new self($this->operation, $this->method, $this->path, $this->queryNames, $this->status, $this->refusalCode,
             $this->milliseconds, $this->requestId, $this->beforeRedirect, $this->keptId, $this->round, $this->roundSize, $this->roundMilliseconds,
-            $timing->bootMilliseconds + $timing->appMilliseconds, $timing->bootMilliseconds, $timing->databaseMilliseconds, $timing->statements);
+            $timing->bootMilliseconds + $timing->appMilliseconds, $timing->bootMilliseconds, $timing->databaseMilliseconds, $timing->statements, $this->startedMilliseconds);
     }
 
     /**
@@ -90,25 +100,18 @@ final readonly class ApiCallRecord
     {
         return new self($this->operation, $this->method, $this->path, $this->queryNames, $this->status, $this->refusalCode,
             $this->milliseconds, $this->requestId, $this->beforeRedirect, $keptId, $this->round, $this->roundSize, $this->roundMilliseconds,
-            $this->serverMilliseconds, $this->bootMilliseconds, $this->databaseMilliseconds, $this->statements);
+            $this->serverMilliseconds, $this->bootMilliseconds, $this->databaseMilliseconds, $this->statements, $this->startedMilliseconds);
     }
 
     /**
-     * How the call was sent, in the bar's words: with how many others, or alone from the pool; null for a
-     * call sent alone through the client, which says nothing.
+     * The time the call spent between the frontend and the server, outside the server's own: its time
+     * less the server's, never below nought.
+     *
+     * @return ?float Null where the server did not say its time.
      */
-    public function sentWith(): ?string
+    public function wireMilliseconds(): ?float
     {
-        if ($this->round === null) {
-            return null;
-        }
-        $others = $this->roundSize - 1;
-
-        return match (true) {
-            $others < 1 => 'Sent alone',
-            $others === 1 => 'Sent with 1 other',
-            default => 'Sent with '.$others.' others',
-        };
+        return $this->serverMilliseconds === null ? null : max(0.0, $this->milliseconds - $this->serverMilliseconds);
     }
 
     /**
@@ -122,7 +125,7 @@ final readonly class ApiCallRecord
     /**
      * The record as plain values, to keep in the session for the next page.
      *
-     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string, round: ?int, roundSize: int, roundMilliseconds: int, serverMilliseconds: ?float, bootMilliseconds: ?float, databaseMilliseconds: ?float, statements: ?int}
+     * @return array{operation: string, method: string, path: string, queryNames: list<string>, status: int, refusalCode: ?string, milliseconds: int, requestId: ?string, keptId: ?string, round: ?int, roundSize: int, roundMilliseconds: int, serverMilliseconds: ?float, bootMilliseconds: ?float, databaseMilliseconds: ?float, statements: ?int, startedMilliseconds: ?float}
      */
     public function toArray(): array
     {
@@ -143,6 +146,7 @@ final readonly class ApiCallRecord
             'bootMilliseconds' => $this->bootMilliseconds,
             'databaseMilliseconds' => $this->databaseMilliseconds,
             'statements' => $this->statements,
+            'startedMilliseconds' => $this->startedMilliseconds,
         ];
     }
 
@@ -169,6 +173,7 @@ final readonly class ApiCallRecord
         $boot = $kept['bootMilliseconds'] ?? null;
         $database = $kept['databaseMilliseconds'] ?? null;
         $statements = $kept['statements'] ?? null;
+        $started = $kept['startedMilliseconds'] ?? null;
 
         return new self(
             $kept['operation'],
@@ -188,6 +193,7 @@ final readonly class ApiCallRecord
             is_float($boot) || is_int($boot) ? (float) $boot : null,
             is_float($database) || is_int($database) ? (float) $database : null,
             is_int($statements) ? $statements : null,
+            is_float($started) || is_int($started) ? (float) $started : null,
         );
     }
 }

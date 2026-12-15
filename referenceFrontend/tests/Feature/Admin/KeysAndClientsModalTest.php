@@ -136,7 +136,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $clients = $this->get('/admin/clients');
 
         self::assertAdminPage($none);
-        $none->assertSeeInOrder(['data-testid="noKeys"', 'No key has been created yet.', 'href="http://localhost/admin/keys/new" data-testid="newKeyFromEmpty"'], false)->assertDontSee('<table', false);
+        $none->assertSeeInOrder(['data-testid="noKeys"', 'No key has been created yet.', 'href="http://localhost/admin/keys/new" data-testid="newKeyFromEmpty"'], false)->assertDontSee('<table class="table', false);
         self::assertAdminPage($filtered);
         $filtered->assertSeeInOrder(['data-testid="noKeys"', 'No results.', 'href="http://localhost/admin/keys"', 'Show all keys'], false);
         self::assertAdminPage($clients);

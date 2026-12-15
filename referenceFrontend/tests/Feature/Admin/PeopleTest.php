@@ -69,7 +69,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('<td data-minor="" data-label="Phone">+15555550100</td>', $full, 'The phone is left out of a row as a phone draws it.');
         $this->assertStringContainsString('data-label="Created"', $full);
         $this->assertStringContainsString('Name Only', $bare);
-        foreach (['Legal name</th>', 'Status</th>', 'Email</th>', 'Phone</th>', 'Created</th>'] as $absent) {
+        foreach (['>Legal name</th>', '<th scope="col">Status</th>', '>Email</th>', '>Phone</th>', '>Created</th>'] as $absent) {
             $this->assertStringNotContainsString($absent, $bare, 'No column is drawn for a field the API answered for nobody on the page.');
         }
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');

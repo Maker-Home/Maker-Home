@@ -19,6 +19,10 @@ use App\Support\Api\ApiCallRecord;
  * A request in a browser's session begins it keeping: each call it makes is then given an id
  * that cannot be guessed, and what the bar opens of it ({@see ApiCallDetail}) is held here until the
  * request ends, when {@see CarryApiCalls} keeps it for the session where the person has the bar drawn.
+ *
+ * It holds when the request started, so a call is placed on the request's timeline from the moment it went
+ * out, and the length of the request that redirected here, whose calls it carries, so they are placed on
+ * that request's own.
  */
 final class ApiCallLog
 {
@@ -43,6 +47,12 @@ final class ApiCallLog
     /** How many rounds of calls sent together this request has made. */
     private int $rounds = 0;
 
+    /** When the request started, in seconds since the Unix epoch; null where no request said. */
+    private ?float $startedAt = null;
+
+    /** How long the request that redirected here took, in milliseconds; null where it is not known. */
+    private ?float $carriedMilliseconds = null;
+
     /**
      * @param  int  $bodyMostBytes  The bound on a body that is kept, in bytes (config/frontend.php).
      */
@@ -54,10 +64,16 @@ final class ApiCallLog
      * @param  list<ApiCallRecord>  $carried  The calls of the request before.
      * @param  bool  $keeping  Whether the request keeps what the bar opens of each call: true where it
      *                         runs in a browser's session.
+     * @param  ?float  $startedAt  When the request started, in seconds since the Unix epoch; null where it
+     *                             is not known.
+     * @param  ?float  $carriedMilliseconds  How long the request that redirected here took, in
+     *                                       milliseconds; null where it is not known.
      */
-    public function begin(array $carried, bool $keeping = false): void
+    public function begin(array $carried, bool $keeping = false, ?float $startedAt = null, ?float $carriedMilliseconds = null): void
     {
         $this->begun = true;
+        $this->startedAt = $startedAt;
+        $this->carriedMilliseconds = $carriedMilliseconds;
         $this->carried = $carried;
         $this->made = [];
         $this->rounds = 0;
@@ -104,14 +120,61 @@ final class ApiCallLog
     }
 
     /**
+     * A moment of this request, in milliseconds from its start.
+     *
+     * @param  ?float  $at  The moment, in seconds since the Unix epoch.
+     * @return ?float Null where the moment, or the request's start, is not known.
+     */
+    public function since(?float $at): ?float
+    {
+        return $at === null || $this->startedAt === null ? null : max(0.0, ($at - $this->startedAt) * 1000);
+    }
+
+    /**
+     * How long this request has run until now, in milliseconds; null where its start is not known.
+     */
+    public function pageMilliseconds(): ?float
+    {
+        return $this->since(microtime(true));
+    }
+
+    /**
+     * How long the request that redirected here took, in milliseconds; null where it is not known.
+     */
+    public function carriedMilliseconds(): ?float
+    {
+        return $this->carriedMilliseconds;
+    }
+
+    /**
      * How long the page waited for the calls it shows, in whole milliseconds: each call sent alone through
      * the client for its own time, and each round of calls sent together once, for the round's time.
      */
     public function waitedMilliseconds(): int
     {
+        return self::waited($this->shown());
+    }
+
+    /**
+     * How long this request waited for its own calls, in whole milliseconds, reckoned as
+     * {@see waitedMilliseconds()} is.
+     */
+    public function waitedHereMilliseconds(): int
+    {
+        return self::waited($this->made);
+    }
+
+    /**
+     * How long a page waited for some calls, in whole milliseconds: each call sent alone for its own time,
+     * and each round once, for the round's time.
+     *
+     * @param  list<ApiCallRecord>  $calls  The calls.
+     */
+    private static function waited(array $calls): int
+    {
         $waited = 0;
         $rounds = [];
-        foreach ($this->shown() as $call) {
+        foreach ($calls as $call) {
             if ($call->round === null) {
                 $waited += $call->milliseconds;
             } else {

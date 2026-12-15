@@ -10,6 +10,7 @@ use App\Contracts\AuthorizationServer;
 use App\Enums\EnvironmentName;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\KeptApiCalls;
 use App\Services\Api\RecordingApiTransport;
 use App\Services\DevBar\DevBarChoice;
@@ -69,7 +70,7 @@ final class DevBarCallsTest extends TestCase
             'MH-Integration-Key' => $this->secrets['integrationKey'],
         ]);
         Route::middleware('web')->get('/aPageThatCalls', function (): string {
-            $recorder = new RecordingApiTransport($this->responses, $this->app->make(ApiCallLog::class));
+            $recorder = new RecordingApiTransport($this->responses, $this->app->make(ApiCallLog::class), $this->app->make(ApiCallStarts::class));
             foreach ($this->calls as [$method, $path, $query, $body, $headers]) {
                 $recorder->send($method, $path, $query, $body, $headers);
             }
@@ -216,9 +217,11 @@ final class DevBarCallsTest extends TestCase
 
         $this->post('/aFormThatRedirects')->assertRedirect('/aPageThatCalls');
         $page = (string) $this->get('/aPageThatCalls')->assertOk()->getContent();
-        $start = (int) strpos($page, '<li class="mh-devbar__call');
-        $line = substr($page, $start, (int) strpos($page, '</li>', $start) - $start);
-        $this->assertStringContainsString('Made before the page that sent you here', $line, 'The first line is the call made before the redirect.');
+        $group = (int) strpos($page, 'The form that sent you here');
+        $this->assertGreaterThan(0, $group, 'The calls made before the redirect stand under their own group.');
+        $start = (int) strpos($page, '<tr class="mh-devbar__call', $group);
+        $line = substr($page, $start, (int) strpos($page, '</tr>', $start) - $start);
+        $this->assertLessThan((int) strpos($page, 'This page'), $start, 'The first line is the call made before the redirect.');
 
         $opened = $this->get($this->opened($line)[0])->assertOk();
 
@@ -258,7 +261,7 @@ final class DevBarCallsTest extends TestCase
 
         Http::assertSentCount(1);
         $this->assertStringStartsWith('fetched', $page);
-        $this->assertStringContainsString('No calls to the member system', $page);
+        $this->assertStringContainsString('No API calls', $page);
         $this->assertSame([], $this->keptFiles());
         $this->assertNull(session(KeptApiCalls::SESSION_KEY));
     }

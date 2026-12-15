@@ -284,7 +284,7 @@ final class ClosureScreensTest extends SessionsScreenTestCase
         $page = $this->get('/admin/closures');
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="noClosures"', false)->assertSee('No closures')->assertDontSee('/admin/closures/new', false)->assertDontSee('<table', false);
+        $page->assertSee('data-testid="noClosures"', false)->assertSee('No closures')->assertDontSee('/admin/closures/new', false)->assertDontSee('<table class="table', false);
         self::assertControlDisabled($page, 'declareClosure');
     }
 

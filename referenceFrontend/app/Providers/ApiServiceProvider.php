@@ -9,6 +9,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\ApiTransport;
 use App\Services\Admin\KeptFields;
 use App\Services\Api\ApiCallLog;
+use App\Services\Api\ApiCallStarts;
 use App\Services\Api\CallerAddress;
 use App\Services\Api\HttpApiTransport;
 use App\Services\Api\KeptApiCalls;
@@ -28,7 +29,8 @@ use Psr\Clock\ClockInterface;
  * request's deadline and gives a write the whole wait config/frontend.php sets for it. The client reaches
  * the transport through {@see RecordingApiTransport}, which writes each call of a request that began the
  * log to the request's {@see ApiCallLog} for the development bar (D236, R571), which a signed-in person
- * may have drawn on any site (docs/design.md section 5.4). Where it is drawn, what the bar
+ * may have drawn on any site (docs/design.md section 5.4). The transport notes when each call of a round
+ * went out in the one {@see ApiCallStarts}, where the recorder reads it. Where the bar is drawn, what the bar
  * opens of a call is kept for the browser's session by {@see KeptApiCalls}, within the bounds
  * config/frontend.php sets.
  *
@@ -50,6 +52,7 @@ final class ApiServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ApiCallLog::class, static fn (): ApiCallLog => new ApiCallLog(self::number('frontend.dev_bar_body_most_bytes')));
+        $this->app->singleton(ApiCallStarts::class);
         $this->app->bind(KeptApiCalls::class, static fn (Application $app): KeptApiCalls => new KeptApiCalls(
             new KeptFields($app->make(Encrypter::class), $app->make(ClockInterface::class), self::text('session.kept_api_calls')),
             $app->make(ClockInterface::class),
@@ -81,7 +84,7 @@ final class ApiServiceProvider extends ServiceProvider
      */
     private static function recorded(Application $app, ApiTransport $transport): ApiTransport
     {
-        return new RecordingApiTransport($transport, $app->make(ApiCallLog::class));
+        return new RecordingApiTransport($transport, $app->make(ApiCallLog::class), $app->make(ApiCallStarts::class));
     }
 
     /**

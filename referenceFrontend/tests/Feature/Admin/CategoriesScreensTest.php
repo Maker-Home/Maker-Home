@@ -121,7 +121,7 @@ final class CategoriesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('data-testid="noCategories"', false)->assertSee('No category yet. Add the first one, and sessions can be put in it.');
         $page->assertSee('href="http://localhost/admin/categories/new" data-mh-modal data-mh-target="categoriesList" data-testid="newCategoryEmpty">New category</a>', false);
-        $page->assertDontSee('<table', false);
+        $page->assertDontSee('<table class="table', false);
     }
 
     public function test_an_empty_list_draws_new_category_disabled_for_a_person_who_does_not_manage_them(): void
