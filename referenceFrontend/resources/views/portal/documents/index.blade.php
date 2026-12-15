@@ -9,8 +9,8 @@
       given as a PDF its file, downloaded (<x-document-link>), with when it last changed; the pager (<x-pager>) under them.
     - A card for each program the person took ($programs, App\Http\Controllers\Portal\Documents\DocumentsForYou),
       each a <details> with the program's name, the first ShowDocuments::OPEN open, every one while a term is
-      set: the program's documents, with Sign it beside one still to sign (portal.documents.carried), then
-      each class's links under "From your class, {day}".
+      set: the program's documents, with Sign it beside one still to sign, then the program's own links
+      (portal.documents.carried), then each class's links under "From your class, {day}".
     - From your sessions: the links of the sessions the person took, each under its name and day.
     - The pager of the classes (<x-pager>), where the person's registrations have a next page.
 
@@ -65,7 +65,7 @@
                     <x-icon name="chevron-down" />
                 </summary>
                 <div class="card-body">
-                    @include('portal.documents.carried', ['documents' => $program['documents'], 'links' => [], 'heading' => null, 'toSign' => $program['toSign'], 'started' => true, 'testid' => 'programDocuments'])
+                    @include('portal.documents.carried', ['documents' => $program['documents'], 'programLinks' => $program['programLinks'], 'links' => [], 'heading' => null, 'toSign' => $program['toSign'], 'started' => true, 'testid' => 'programDocuments'])
                     @foreach ($program['classes'] as $class)
                         @include('portal.documents.carried', ['documents' => [], 'links' => $class['links'], 'heading' => $class['heading'], 'toSign' => [], 'testid' => 'classLinks'])
                     @endforeach

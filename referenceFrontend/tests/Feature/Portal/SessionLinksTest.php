@@ -149,7 +149,7 @@ final class SessionLinksTest extends PortalTestCase
 
         $head = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardHead');
 
-        $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.A::id('handout').'" data-testid="classDocumentsLink">Wood handout</a>, '
+        $this->assertStringContainsString('<span data-testid="classDocuments">Documents and links: <a href="http://localhost/portal/documents/'.A::id('handout').'" data-testid="classDocumentsLink">Wood handout</a>, '
             .'<a href="https://slides.example.org/wood" target="_blank" rel="noopener noreferrer" data-testid="classDocumentsClassLink">Slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides.example.org, opens in a new tab</span>, '
             .'<a href="https://video.example.org/saw" target="_blank" rel="noopener noreferrer" data-testid="classDocumentsClassLink">Safety video</a> <span class="text-secondary small" data-testid="externalLinkHost">video.example.org, opens in a new tab</span></span>', $head);
     }

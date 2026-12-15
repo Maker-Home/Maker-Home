@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Documents;
 
 use App\ApiClient\DocumentSummary;
+use App\ApiClient\ProgramLink;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\SessionLink;
@@ -44,7 +45,7 @@ final readonly class DocumentsForYou
      *
      * @param  list<Registration>  $registrations  The person's registrations, as the server listed them.
      * @param  string  $term  What to narrow to; empty for everything.
-     * @return array{programs: list<array{id: string, name: string, documents: list<DocumentSummary>, toSign: list<array{documentId: string, href: string}>, classes: list<array{heading: string, links: list<SessionLink>}>}>, sessions: list<array{heading: string, links: list<SessionLink>}>}
+     * @return array{programs: list<array{id: string, name: string, documents: list<DocumentSummary>, programLinks: list<ProgramLink>, toSign: list<array{documentId: string, href: string}>, classes: list<array{heading: string, links: list<SessionLink>}>}>, sessions: list<array{heading: string, links: list<SessionLink>}>}
      */
     public function of(array $registrations, string $term): array
     {
@@ -60,9 +61,13 @@ final readonly class DocumentsForYou
                 continue;
             }
             $id = $registration->program->id;
-            $programs[$id] ??= ['id' => $id, 'name' => $registration->program->name, 'documents' => [], 'toSign' => [], 'classes' => []];
+            $programs[$id] ??= ['id' => $id, 'name' => $registration->program->name, 'documents' => [], 'programLinks' => [], 'toSign' => [], 'classes' => []];
             foreach ($registration->documents ?? [] as $document) {
                 $programs[$id]['documents'][$document->id] ??= $document;
+            }
+            $programLinks = $registration->programLinks ?? [];
+            if ($programs[$id]['programLinks'] === [] && $programLinks !== []) {
+                $programs[$id]['programLinks'] = $programLinks;
             }
             $signs = $this->toSign->ofRegistration($registration, null);
             foreach ($registration->toSign ?? [] as $index => $sign) {
@@ -86,8 +91,9 @@ final readonly class DocumentsForYou
                     $classes[] = ['heading' => $class['heading'], 'links' => $kept];
                 }
             }
-            if ($documents !== [] || $classes !== []) {
-                $cards[] = ['id' => $program['id'], 'name' => $program['name'], 'documents' => $documents, 'toSign' => array_values($program['toSign']), 'classes' => $classes];
+            $programLinks = self::links($program['programLinks'], $whole, $term);
+            if ($documents !== [] || $programLinks !== [] || $classes !== []) {
+                $cards[] = ['id' => $program['id'], 'name' => $program['name'], 'documents' => $documents, 'programLinks' => $programLinks, 'toSign' => array_values($program['toSign']), 'classes' => $classes];
             }
         }
         $general = [];
@@ -138,14 +144,16 @@ final readonly class DocumentsForYou
     /**
      * The links a term keeps: all of them where their class or session is kept whole.
      *
-     * @param  list<SessionLink>  $links  The links.
+     * @template T of SessionLink|ProgramLink
+     *
+     * @param  list<T>  $links  The links.
      * @param  bool  $whole  Whether all are kept.
      * @param  string  $term  The term.
-     * @return list<SessionLink>
+     * @return list<T>
      */
     private static function links(array $links, bool $whole, string $term): array
     {
-        return array_values(array_filter($links, static fn (SessionLink $link): bool => $whole || self::has($link->title, $term)));
+        return array_values(array_filter($links, static fn (SessionLink|ProgramLink $link): bool => $whole || self::has($link->title, $term)));
     }
 
     /**

@@ -83,6 +83,24 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', $this->registrations()), 'One call for every program and class.');
     }
 
+    public function test_a_programs_own_links_stand_once_under_its_card_after_its_documents_and_before_each_classs_links(): void
+    {
+        $this->signInAsMember();
+        $this->answerDocuments(0);
+        $programLinks = [['title' => 'Safety video', 'url' => 'https://video.example.org/safety']];
+        $this->answerRegistrations([
+            self::registration('laserFirst', 'Laser class', '-40 days', 'Laser basics', [self::document('laserHandout', 'Laser handout')], ['programLinks' => $programLinks, 'links' => [['title' => 'First slides', 'url' => 'https://slides.example.org/first']]]),
+            self::registration('laserAgain', 'Laser class', '-2 days', 'Laser basics', [self::document('laserHandout', 'Laser handout')], ['programLinks' => $programLinks, 'links' => []]),
+        ]);
+
+        $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, 'data-testid="programCard"'));
+        $this->assertSame(1, substr_count($html, '>Safety video</a>'), 'The program\'s link is listed once however many classes of it the person took.');
+        $this->assertMatchesRegularExpression('#Laser handout.*Safety video.*From your class, '.self::shownDay('-40 days').'.*First slides#s', $html, 'After the documents, before the classes\' links.');
+        $this->assertStringContainsString('<a href="https://video.example.org/safety" target="_blank" rel="noopener noreferrer" data-testid="programDocumentsProgramLink">Safety video</a>', $html);
+    }
+
     public function test_a_general_events_links_stand_in_a_part_of_their_own_by_its_name_and_day(): void
     {
         $this->signInAsMember();

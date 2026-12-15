@@ -15,7 +15,8 @@
     server names nothing of; on a session's panel ($inPanel) the link opens in the modal and redraws the
     member's side and the documents (ShowSession::SIGNED), and elsewhere it is a link to the page;
     `lines`, one small line for each, with no heading, as under a certification; or `inline`, one line of
-    text, "Documents: {title}, {title}", for a page's head to place.
+    text, "Documents: {title}, {title}", for a page's head to place. A heading of "Documents", and the inline
+    line's first word, say what the list holds: Documents, Links, or Documents and links.
 
     $links, where the place is a class's, are the links the class lists of its own (App\ApiClient\SessionLink,
     EVT-11), as the server gave them to this reader: each drawn after the program's documents, in the same
@@ -42,10 +43,15 @@
     $documents ??= [];
     $links ??= [];
     $programLinks ??= [];
+    $anyLinks = $programLinks !== [] || $links !== [];
+    $words = $documents === [] ? 'Links' : ($anyLinks ? 'Documents and links' : 'Documents');
+    if ($heading === 'Documents') {
+        $heading = $words;
+    }
 @endphp
 @if ($documents !== [] || $programLinks !== [] || $links !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$programLinks, ...$links] as $item)@php($programLink = $item instanceof \App\ApiClient\ProgramLink)@php($classLink = $programLink || $item instanceof \App\ApiClient\SessionLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($programLink ? 'ProgramLink' : ($classLink ? 'ClassLink' : 'Link'))">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
+        <span data-testid="{{ $testid }}">{{ $words }}: @foreach ([...$documents, ...$programLinks, ...$links] as $item)@php($programLink = $item instanceof \App\ApiClient\ProgramLink)@php($classLink = $programLink || $item instanceof \App\ApiClient\SessionLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($programLink ? 'ProgramLink' : ($classLink ? 'ClassLink' : 'Link'))">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
