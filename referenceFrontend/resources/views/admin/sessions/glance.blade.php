@@ -10,7 +10,7 @@
     each a link to the From the program tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
     bring, and Attendance, Not taken, Submitted or Closed, each where the read gives the roster's counts, each a
     link to the Registrations tab; Instructors, how many, with how many are not certified where some are not, a
-    link to the Session tab; Posted, how many places it is posted to, a link to the Links and posting tab; What
+    link to the Session tab; Posted, how many places it is posted to, a link to the Session tab; What
     it asks, in the server's words, or "Nothing"; and Agreements asked, by name or "None", a link to the Session tab. A line whose read was not given is left out. Where
     the session opens doors or tools, a third card, Access: what it opens, and from when to when around the
     session, a link to the From the program tab where the page draws it. Each card is a part of the page (eventGlance,
@@ -82,7 +82,7 @@
                     <dt>Attendance</dt><dd data-testid="glanceAttendance"><a href="{{ $people }}">{{ $session->attendanceSubmittedAt !== null ? 'Submitted' : ($session->teachingClosedAt !== null ? 'Closed' : 'Not taken') }}</a></dd>
                 @endif
                 @if ($posted !== null)
-                    <dt>Posted</dt><dd data-testid="glancePosted"><a href="#eventLinksSection">{{ $posted === 0 ? 'Nowhere' : $posted.' '.($posted === 1 ? 'place' : 'places') }}</a></dd>
+                    <dt>Posted</dt><dd data-testid="glancePosted"><a href="#eventSessionSection">{{ $posted === 0 ? 'Nowhere' : $posted.' '.($posted === 1 ? 'place' : 'places') }}</a></dd>
                 @endif
                 <dt>What it asks</dt>
                 <dd @class(['mb-0' => $session->agreements === null]) data-testid="glanceAsks">

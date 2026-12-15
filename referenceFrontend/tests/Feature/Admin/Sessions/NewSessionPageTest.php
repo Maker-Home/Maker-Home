@@ -198,13 +198,15 @@ final class NewSessionPageTest extends SessionsScreenTestCase
         $this->assertStringContainsString('<input type="hidden" name="programId" value="'.self::PROGRAM.'">', $picked, 'The program is known as the page is drawn.');
         $this->assertStringNotContainsString('data-testid="programChoice"', $picked, 'No combobox.');
         $this->assertMatchesRegularExpression('#<form id="eventForm"[^>]*action="http://localhost/admin/sessions"[^>]*data-mh-page#', $picked);
-        foreach (['eventSessionSection', 'eventProgramSection', 'eventLinksSection'] as $section) {
+        foreach (['eventSessionSection', 'eventProgramSection'] as $section) {
             $this->assertStringContainsString('id="'.$section.'"', $picked, $section);
         }
+        $this->assertStringNotContainsString('id="eventLinksSection"', $picked, 'Two tabs: the links and where it is posted stand on Session.');
+        $this->assertStringContainsString('data-testid="programFactDocuments">Documents: None · Links: None. They are set on the program.</dd>', $picked, 'The program\'s documents and links, counted in its card.');
         foreach (['sectionRegistrations', 'sectionPay', 'eventRanges', 'eventNotices', 'waitlist'] as $absent) {
             $this->assertStringNotContainsString('"'.$absent.'"', $picked, "{$absent} is not drawn: it is of a session that exists.");
         }
-        $this->assertMatchesRegularExpression('#id="eventSessionSection".*data-testid="whenAndWhere".*name="startsAt".*data-testid="instructors".*data-testid="description".*data-testid="programFacts"#s', $picked, 'When and where, Who teaches it, What this session says of its own, and The program beside them.');
+        $this->assertMatchesRegularExpression('#id="eventSessionSection".*data-testid="whenAndWhere".*name="startsAt".*data-testid="instructors".*data-testid="description".*data-testid="note".*data-testid="eventLinksGroup".*data-testid="private".*data-testid="programFacts".*data-testid="postingCard".*id="eventProgramSection"#s', $picked, 'When and where, Who teaches it, What this session says of its own with its links between the note and Private, and The program beside them with Where it is posted under it.');
         $this->assertStringContainsString('name="repeat"', $picked, 'Its date and time with Repeat under them.');
         $this->assertStringContainsString("Every session of the program starts with these. A session rarely needs its own. Switch one off to set this session's own; after Create, a change to the program does not reach this session.", $picked);
         $this->assertStringContainsString('data-testid="termsFollowProgram"', $picked, 'Use the program\'s terms.');

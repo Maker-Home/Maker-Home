@@ -1,6 +1,6 @@
 {{--
-    A session's section Links and posting, as the session's page draws it, in two parts, each drawn where
-    `parts` names it, or both where it is null:
+    A session's own links and where it is posted, as the tab Session of the session's page and of New session
+    draws them, in two parts, each drawn where `parts` names it, or both where it is null:
     - `links`: where the read gives the session's links ($links, App\Http\Controllers\Admin\Sessions\SessionLinksInput,
       EVT-11), the rows the instructor's Links draws (events.linkRow, <x-repeater>), each with Edit, Remove,
       and Move up and Move down where there are two or more (public/assets/orderRows.js), and "+ Add link"

@@ -75,7 +75,7 @@ final class SessionPageFormTest extends SessionsScreenTestCase
             'pay' => ['type' => 'none', 'sent' => '1'], 'taxClasses' => ['classSeat' => 'supplies'], 'itemIdsDrawn' => '1', 'itemIds' => [self::AREA]];
         $this->patch(self::PAGE, $everything);
 
-        foreach (['eventOwnFields', 'eventPriceFields', 'eventTimes', 'eventPlace', 'eventAccessGroup', 'eventOwnFieldsAfter'] as $group) {
+        foreach (['eventOwnFields', 'eventOwnFieldsPrivate', 'eventPriceFields', 'eventTimes', 'eventPlace', 'eventAccessGroup', 'eventOwnFieldsAfter'] as $group) {
             $fieldset = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('fieldset[data-testid="'.$group.'"]');
             $this->assertNotNull($fieldset, $group.' is drawn.');
             $this->assertTrue($fieldset->hasAttribute('disabled'), $group.' is drawn disabled.');

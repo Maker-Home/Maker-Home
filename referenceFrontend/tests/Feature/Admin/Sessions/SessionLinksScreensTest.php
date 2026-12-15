@@ -12,9 +12,10 @@ use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A session's own links on its admin page (docs/design.md EVT-11): listed in the summary after its program's
- * documents, each opening in a new tab, with no press of their own; the group Links of the session's one
- * Edit, after Access and Instructor pay, drawn with the rows of the instructor's Links, sent whole by its
+ * A session's own links on its admin page (docs/design.md EVT-11): its program's documents and links counted
+ * in the card The program and listed on the program's page alone; the group Links of the session's form,
+ * in the card What this session says of its own under the note and above Private, drawn with the rows of
+ * the instructor's Links, sent whole by its
  * own call only where the list changed, after the facts and before the pay, with the tag the call before
  * answered and the range chosen; a group posted missing never sent; the group disabled and never sent where
  * the session's answer says the person may not set them; each refusal at its place, a later one after an
@@ -43,39 +44,28 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
     /** The words of a refused address, as the server gives them. */
     private const string URL_WORDS = 'Enter a web address that starts with http:// or https://.';
 
-    public function test_the_section_links_lists_the_programs_documents_read_only_over_the_events_own_links_as_rows(): void
-    {
-        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
-        $this->scriptPage(self::withLinks(['documents' => [self::handout()]]));
-
-        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-
-        $documents = (string) HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="eventDocuments"]')?->outerHTML;
-        $this->assertStringContainsString('Wood handout', $documents, 'The program\'s documents, read only.');
-        $this->assertStringNotContainsString('<input', $documents);
-        $this->assertMatchesRegularExpression('#data-testid="eventDocuments".*data-testid="eventLinksGroup".*value="Slides".*value="Safety video"#s', $html, 'Then the session\'s own links, as rows, in their order.');
-    }
-
-    public function test_the_section_links_draws_the_programs_links_read_only_between_its_documents_and_the_rows_saying_where_they_are_set(): void
+    public function test_the_program_card_counts_the_programs_documents_and_links_and_the_page_lists_neither(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionEdit);
         $this->scriptPage(self::withLinks(['documents' => [self::handout()], 'programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before', 'description' => '']]]));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="eventDocuments".*Wood handout.*data-testid="eventDocumentListProgramLink">Read before coming</a>.*data-testid="eventProgramLinksSetOn">Its links are set on <a href="[^"]*/admin/programs/[^"]+"[^>]*>the program</a>.*data-testid="eventLinksGroup".*value="Slides"#s', $html);
-        $this->assertStringNotContainsString('value="Read before coming"', $html, 'Read only.');
+        $this->assertStringContainsString('data-testid="programFactDocuments">Documents: 1 · Links: 1. They are set on the program.</dd>', $html);
+        $this->assertStringNotContainsString('data-testid="eventDocuments"', $html, 'The program\'s page lists them; the session\'s does not.');
+        $this->assertStringNotContainsString('Wood handout', $html);
+        $this->assertStringNotContainsString('Read before coming', $html);
     }
 
-    public function test_a_session_of_an_event_program_draws_its_rows_under_its_programs_documents(): void
+    public function test_a_program_with_no_documents_or_links_says_none_of_each(): void
     {
-        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
+        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionEdit);
         $this->scriptPage(self::withLinks([], true, ['type' => 'event', 'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'], 'title' => 'Open evening']));
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('value="Safety video"', $html);
-        $this->assertMatchesRegularExpression('#data-testid="eventDocuments">\s*<span class="form-label d-block">From its program</span>\s*<p class="text-secondary mb-0">None.</p>#', $html, 'Every session has a program, whose documents it carries: none here.');
+        $this->assertStringContainsString('data-testid="programFactDocuments">Documents: None · Links: None. They are set on the program.</dd>', $html);
+        $this->assertStringContainsString('value="Safety video"', $html, 'The session\'s own links are drawn all the same.');
     }
 
     public function test_save_is_open_for_a_person_the_event_says_may_set_its_links_alone_and_the_rest_is_closed(): void
@@ -92,9 +82,10 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
         $closed = $this->get(self::PAGE)->assertOk();
         self::assertControlDisabled($closed, 'save');
         $closed->assertSee('data-testid="eventLinksNoPermission"', false);
+        $this->assertTrue(HTMLDocument::createFromString((string) $closed->getContent(), LIBXML_NOERROR)->querySelector('fieldset[data-testid="eventLinksGroup"]')?->hasAttribute('disabled') ?? false, 'The links are drawn disabled, not left out.');
     }
 
-    public function test_edit_draws_the_group_after_access_and_the_pay_with_the_instructors_rows(): void
+    public function test_edit_draws_the_group_in_the_sessions_own_card_under_the_note_and_above_private_with_the_instructors_rows(): void
     {
         $this->managingThePay();
         $this->api->fallback('GET', self::API, 200, self::withLinks(['payArrangement' => self::pay()]));
@@ -102,7 +93,8 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="eventEditAccess"', 'data-testid="eventEditPay"', 'data-testid="eventLinksGroup"', '<legend class="form-label">Links</legend>', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['id="eventSessionSection"', 'data-testid="description"', 'data-testid="note"', 'data-testid="eventLinksGroup"', '<legend class="form-label">Links</legend>', 'data-testid="private"', 'data-testid="programFacts"', 'data-testid="postingCard"', 'data-testid="listingChoices"', 'id="eventProgramSection"', 'data-testid="eventEditAccess"', 'data-testid="eventEditPay"'], false);
+        $this->assertStringNotContainsString('id="eventLinksSection"', $html, 'No tab of their own.');
         $group = self::between($html, 'data-testid="eventLinksGroup"', '</fieldset>');
         $this->assertStringNotContainsString(' disabled', substr($group, 0, 40));
         $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[0][url]" value="https://slides.example.org/wood"', 'name="links[1][title]" value="Safety video"'], false);

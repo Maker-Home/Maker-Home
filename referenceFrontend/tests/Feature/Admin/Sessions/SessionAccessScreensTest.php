@@ -124,7 +124,7 @@ final class SessionAccessScreensTest extends SessionsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess" data-mh-enabled-when="accessFollowsProgram:">', '<legend class="form-label">'.SessionAccessWords::LINE.'</legend>', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess" data-mh-enabled-when="accessFollowsProgram:">', '<legend class="form-label">'.SessionAccessWords::LINE.'</legend>'], false);
         $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
         $this->assertFalse($group->hasAttribute('disabled'));
         $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'A session of no run asks no range.');

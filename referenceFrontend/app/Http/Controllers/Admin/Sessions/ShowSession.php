@@ -44,10 +44,11 @@ use Illuminate\Http\Response;
  * offered only for a state that takes it ({@see SessionActions}) and drawn disabled for a person who may not
  * make its call.
  *
- * Its fields stand open in three sections, the session's own first (EVT-1, W-39): Session, with When and
- * where, Who teaches it ({@see SessionInstructorCard}) and What this session says of its own, beside the card
- * The program, read only; From the program, with its terms, its access and, for a session of a class, its
- * instructors' pay, each behind a switch that takes the program's; and Links and posting. They are read in
+ * Its fields stand open in two sections, the session's own first (EVT-1, W-39): Session, with When and
+ * where, Who teaches it ({@see SessionInstructorCard}) and What this session says of its own, with its own
+ * links, beside the card The program, read only, and Where it is posted; and From the program, with its
+ * terms, its access and, for a session of a class, its instructors' pay, each behind a switch that takes
+ * the program's. They are read in
  * one round by {@see SessionFormReader} once the session is given, and each group is open only as
  * {@see SessionFieldsOpen} says, which the Save asks too ({@see ChangeSession}). After the form, the section
  * Registrations: who is registered ({@see SessionRegistrants}) with the way to take its attendance

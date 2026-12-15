@@ -107,9 +107,9 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $page->assertDontSee('data-testid="editEvent"', false)->assertDontSee('>Edit</a>', false)->assertDontSee('data-testid="giveTime"', false);
         $page->assertSeeInOrder(['data-testid="more"', 'data-testid="publishBox"', 'data-testid="duplicateSession"', 'data-testid="cancelBox"'], false);
         $page->assertSee('href="http://localhost/admin/sessions/new?from='.self::EVENT.'"', false);
-        $page->assertSeeInOrder(['id="eventSessionSection"', 'id="eventProgramSection"', 'id="eventLinksSection"', '</form>', 'id="eventRegistrationsSection"'], false);
+        $page->assertSeeInOrder(['id="eventSessionSection"', 'id="eventProgramSection"', '</form>', 'id="eventRegistrationsSection"'], false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('0 of 6 taken')->assertSee('You sign the liability waiver.');
-        $page->assertDontSee('id="eventPaySection"', false)->assertDontSee('id="eventPeopleSection"', false);
+        $page->assertDontSee('id="eventPaySection"', false)->assertDontSee('id="eventPeopleSection"', false)->assertDontSee('id="eventLinksSection"', false);
         $page->assertSeeInOrder(['data-testid="programFacts"', 'A first line.'], false);
         $page->assertSee('value="'.self::typed(self::at('+2 days')).'"', false)->assertSee('value="'.self::typed(self::at('+2 days +2 hours')).'"', false);
     }
@@ -147,7 +147,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
         foreach ([
             'glanceSeats' => ['#eventProgramSection', '4 of 6 taken'], 'glancePrice' => ['#eventProgramSection', '$35.00'],
             'glanceGuests' => ['#eventRegistrationsSection', '1'], 'glanceInstructors' => ['#eventSessionSection', '1'], 'glanceAttendance' => ['#eventRegistrationsSection', 'Not taken'],
-            'glancePosted' => ['#eventLinksSection', '1 place'], 'glanceAgreements' => ['#eventSessionSection', 'Shop rules'],
+            'glancePosted' => ['#eventSessionSection', '1 place'], 'glanceAgreements' => ['#eventSessionSection', 'Shop rules'],
         ] as $testid => [$tab, $words]) {
             $this->assertStringContainsString('data-testid="'.$testid.'"><a href="'.$tab.'">'.$words.'</a>', $summary, $testid.' links to its tab.');
         }

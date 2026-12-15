@@ -507,7 +507,7 @@ final class InstructorPayScreensTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess"', '<legend class="form-label">Instructor pay</legend>', 'Use the program&#039;s pay arrangement', 'Type', 'Percent for each instructor', 'They must total 100.', 'Ann Teacher', 'Bo Teacher', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['data-testid="eventPriceFields"', 'data-testid="eventEditAccess"', '<legend class="form-label">Instructor pay</legend>', 'Use the program&#039;s pay arrangement', 'Type', 'Percent for each instructor', 'They must total 100.', 'Ann Teacher', 'Bo Teacher'], false);
         $this->assertMatchesRegularExpression('#name="pay\[fromProgram\]" value="1" checked[^>]*data-testid="payFromProgramChoice"#', $html);
         $this->assertSame('pay[fromProgram]:', self::element($html, '[data-testid="payOwnFields"]')->getAttribute('data-mh-enabled-when'), 'While the class follows its program, the fields show its arrangement and the split, read only.');
         $this->assertTrue(self::element($html, '[data-testid="payOwnFields"]')->hasAttribute('disabled'));

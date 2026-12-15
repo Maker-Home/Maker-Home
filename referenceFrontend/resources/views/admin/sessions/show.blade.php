@@ -22,14 +22,17 @@
     redrawing ShowSession::SAVED), with the token, $etag, the idempotency key the repeat is sent with, the
     form's refusal, the line of what was saved ($othersSaved), $notices, and for a session of a run Which
     sessions, all standing before its first section. Most of a session is its program's, so the form is
-    drawn in three sections, the session's own first (docs/design.md EVT-1, W-39):
+    drawn in two sections, the session's own first (docs/design.md EVT-1, W-39):
     - Session: When and where, its start and end with the areas it books, how it repeats and its location
       (admin.sessions.dateAndPlace), in one card whose areas are a table; Who teaches it
       (admin.sessions.instructors, whose Add and Remove act in place by forms drawn after the form, in the
       part #eventInstructorForms, and redraw the form too where $instructorsRedrawForm says it draws
-      Instructor pay); and What this session says of its own, its note and, while it is not published,
-      whether it is private (admin.sessions.facts). Beside them, The program (admin.sessions.programFacts),
-      what every session of it reads, with Open the program.
+      Instructor pay); and What this session says of its own: its note, its own links (admin.sessions.linksAndPosting,
+      `links`), each in the order typed, drawn disabled with the kit's sentence where $linksOff says the person
+      may not set them, and, while it is not published, whether it is private (admin.sessions.facts). Beside
+      them, The program (admin.sessions.programFacts), what every session of it reads, its documents and links
+      counted, with Open the program; and under it Where it is posted, the choices of Post to
+      (admin.sessions.listings.choices) and where it is posted (admin.sessions.listings.card, #eventListings).
     - From the program: a line that the session took these from its program, then three cards, each behind
       one switch: Registration and cancellation, behind Use the program's terms, on where the session's three
       terms equal the program's as they stand now, the line under it saying the program's, with the guests
@@ -38,9 +41,6 @@
       the program's, where the read gives it; and Instructor pay, for a session of a class, behind Use the
       program's pay arrangement (admin.sessions.instructorPay), or the arrangement as words where the group
       is not drawn (admin.instructorPay.card).
-    - Links and posting: its program's documents, then its program's links, read only, with a line that they are
-      set on the program, over the session's own links; beside it Post to
-      (admin.sessions.listings.choices) and where it is posted (admin.sessions.listings.card, #eventListings).
     Each group is drawn disabled with the kit's sentence where $open says it is not open to the person, and is
     then not sent. A canceled session draws every group disabled.
 
@@ -55,12 +55,13 @@
     area, drawn disabled with $saveWhyOff where the person may not make a session, and neither More nor
     Discard. The lines under the head say what is the program's and what is set here, and that it is created
     as a draft. Its form (#eventForm, POST to admin.sessions.create) carries its idempotency keys, the
-    session's and the repeat's ($repeatKey), the program as a hidden field, and the same three sections: Who
+    session's and the repeat's ($repeatKey), the program as a hidden field, and the same two sections: Who
     teaches it is a line of pills among a class's instructors (admin.picks.programInstructors,
     $instructorsProgram) or from the roll (admin.picks.people), drawn without its add control and the kit's
-    sentence where $instructorsWhyOff says so; the terms stand behind Use the program's terms, on from the
-    start; Access from what it starts with ($newAccess), behind Use the program's access; and Links and
-    posting, the links typed ($links, $linksWhyOff) and Post to, which Book an area does not draw.
+    sentence where $instructorsWhyOff says so; the links typed ($links, $linksWhyOff) stand under the note;
+    Where it is posted, Post to alone, which Book an area does not draw; the terms stand behind Use the
+    program's terms, on from the start; and Access from what it starts with ($newAccess), behind Use the
+    program's access.
 --}}
 @use('App\ApiClient\Program')
 @use('App\ApiClient\SessionRange')
@@ -123,7 +124,6 @@
         $sections = [
             'eventSessionSection' => 'Session',
             'eventProgramSection' => 'From the program',
-            'eventLinksSection' => 'Links and posting',
         ];
         $linksOff = $linksWhyOff;
         $accessNow = $newAccess;
@@ -172,7 +172,6 @@
         $sections = [
             'eventSessionSection' => 'Session',
             'eventProgramSection' => 'From the program',
-            'eventLinksSection' => 'Links and posting',
             'eventRegistrationsSection' => 'Registrations',
         ];
         foreach ($runRanges === null ? [] : [SessionRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, SessionRange::AllSessions->value => $runRanges->allSessions] as $range => $rangeCount) {
@@ -400,19 +399,42 @@
                             @include('admin.sessions.instructors')
                         @endif
                         <x-card title="What this session says of its own" id="eventOwnTitle" testid="description" :level="3">
+                            {{-- Note, then the session's own links under their own permission, then Private: the links stand outside the two groups of the card's own fields, so each is open as its own permission says. --}}
                             <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventOwnFields">
                                 @include('admin.sessions.facts', [
-                                    'parts' => ['private', 'note'],
+                                    'parts' => ['note'],
                                     'form' => $form, 'faults' => $faults, 'values' => $values, 'now' => $now, 'session' => $session, 'privateOffered' => ! $published,
                                 ])
-                                @if ($ownWhyOff !== null)
-                                    <div class="form-hint mb-3" data-testid="eventNoPermission">{{ $ownWhyOff }}</div>
-                                @endif
                             </fieldset>
+                            @if ($links !== null)
+                                @include('admin.sessions.linksAndPosting', ['parts' => ['links'], 'form' => $form, 'faults' => $faults, 'links' => $links, 'linksWhyOff' => $linksOff, 'closed' => $canceled])
+                            @endif
+                            @unless ($published)
+                                <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventOwnFieldsPrivate">
+                                    @include('admin.sessions.facts', [
+                                        'parts' => ['private'],
+                                        'form' => $form, 'faults' => $faults, 'values' => $values, 'now' => $now, 'session' => $session, 'privateOffered' => true,
+                                    ])
+                                </fieldset>
+                            @endunless
+                            @if ($ownWhyOff !== null)
+                                <div class="form-hint mb-3" data-testid="eventNoPermission">{{ $ownWhyOff }}</div>
+                            @endif
                         </x-card>
                         <x-slot:side>
                             @if ($program !== null)
                                 @include('admin.sessions.programFacts', ['program' => $program, 'session' => $session, 'programTaxClasses' => $programTaxClasses ?? null])
+                            @endif
+                            @if (! $new || $listingChoices !== null)
+                                <x-card title="Where it is posted" id="eventPostingTitle" testid="postingCard" :level="3">
+                                    <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventOwnFieldsAfter">
+                                        @include('admin.sessions.linksAndPosting', ['parts' => ['posting'], 'form' => $form, 'faults' => $faults, 'links' => null, 'linksWhyOff' => null, 'typedKept' => $typedKept, 'runRanges' => $runRanges, 'rangeNow' => $rangeNow, 'listingChoices' => $listingChoices,
+                                            'drawn' => ! $new])
+                                    </fieldset>
+                                    @unless ($new)
+                                        @include('admin.sessions.listings.card')
+                                    @endunless
+                                </x-card>
                             @endif
                         </x-slot:side>
                     </x-record-section>
@@ -448,42 +470,6 @@
                                     @include('admin.instructorPay.card', ['pay' => $payCard, 'bare' => true])
                                 @endif
                             </x-card>
-                        @endif
-                    </x-record-section>
-
-                    <x-record-section id="eventLinksSection" title="Links and posting" testid="sectionLinks">
-                        <x-card title="Links" id="eventLinksTitle" testid="linksCard" :level="3">
-                            @if (! $new || $knownProgram !== null)
-                                @php($programDocuments = $new ? $knownProgram->documents : $session->documents ?? [])
-                                @php($programLinks = $new ? $knownProgram->links ?? [] : $session->programLinks ?? [])
-                                <div class="mb-3" data-testid="eventDocuments">
-                                    <span class="form-label d-block">From its program</span>
-                                    @if ($programDocuments === [] && $programLinks === [])
-                                        <p class="text-secondary mb-0">None.</p>
-                                    @else
-                                        @include('portal.documents.carried', ['documents' => $programDocuments, 'programLinks' => $programLinks, 'links' => [], 'layout' => 'lines', 'testid' => 'eventDocumentList'])
-                                    @endif
-                                    @if ($programLinks !== [] && $programId !== null)
-                                        <p class="form-hint mt-1 mb-0" data-testid="eventProgramLinksSetOn">Its links are set on <a href="{{ route('admin.programs.show', ['programId' => $programId]) }}" data-testid="eventProgramLinksProgram">the program</a>.</p>
-                                    @endif
-                                </div>
-                            @endif
-                            @if ($links !== null)
-                                @include('admin.sessions.linksAndPosting', ['parts' => ['links'], 'form' => $form, 'faults' => $faults, 'links' => $links, 'linksWhyOff' => $linksOff, 'closed' => $canceled])
-                            @endif
-                        </x-card>
-                        @if (! $new || $listingChoices !== null)
-                        <x-slot:side>
-                            <x-card title="Where it is posted" id="eventPostingTitle" testid="postingCard" :level="3">
-                                <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventOwnFieldsAfter">
-                                    @include('admin.sessions.linksAndPosting', ['parts' => ['posting'], 'form' => $form, 'faults' => $faults, 'links' => null, 'linksWhyOff' => null, 'typedKept' => $typedKept, 'runRanges' => $runRanges, 'rangeNow' => $rangeNow, 'listingChoices' => $listingChoices,
-                                        'drawn' => ! $new])
-                                </fieldset>
-                                @unless ($new)
-                                    @include('admin.sessions.listings.card')
-                                @endunless
-                            </x-card>
-                        </x-slot:side>
                         @endif
                     </x-record-section>
                 </fieldset>
