@@ -3,7 +3,16 @@
     EVT-47): $settings the four settings of the terms as readSetting answered them, by the form's field
     (App\Http\Controllers\Admin\Events\EventTermsDefaults::SETTINGS), $values each one's whole number, null
     where it holds none, $reviews the setting whether a course's classes ask their attendees for a review
-    (EventTermsDefaults::REVIEWS), and $maySet whether the person may change settings (setSetting).
+    (EventTermsDefaults::REVIEWS), $cardSettings every setting of the cards drawn from a list
+    (App\Support\Admin\Events\EventSettingCards), by key, and $maySet whether the person may change settings
+    (setSetting).
+
+    It is in two parts, each a heading with its line. Defaults, "What every course and event follows unless
+    its own page sets otherwise.", holds the cards Registration and cancellation, Reviews and Waiting list
+    default. Every class and event, "These apply to every class and event. No course or event changes them.",
+    holds Check-in, After a class, Review windows, Registering, Waiting list and Repeats. Waiting list
+    default and the cards of the second part are drawn by admin.events.eventSettings.card, those of each part
+    in a part of the page of their own (EventSettingCards::PARTS), which their Saves redraw.
 
     Its first card, Registration and cancellation, is the table the forms of a course, a class and an event draw
     (<x-field-table>), headed Before the class starts and Until: Registration closes, Switch pricing level and
@@ -27,23 +36,25 @@
 @use('App\Http\Controllers\Admin\Events\EventSettings\SaveEventTerms')
 @use('App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings')
 @use('App\Http\Controllers\Admin\Events\EventTermsDefaults')
+@use('App\Support\Admin\Events\EventSettingCards')
 @use('App\Support\Admin\Events\TermsForm')
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\SeveralCallSave')
 @php
     $form = SaveEventTerms::FORM;
     $denied = ShowEventSettings::NO_PERMISSION;
-    $othersSaved = SeveralCallSave::othersSaved(app(\App\Services\Admin\AdminFeedback::class));
+    $othersSaved = $faults->form === $form ? SeveralCallSave::othersSaved(app(\App\Services\Admin\AdminFeedback::class)) : null;
     $fee = $values[TermsForm::FEE];
     $reviewsForm = SaveEventReviews::FORM;
     $reviewsAsked = $reviews->value === true;
     $change = $values[TermsForm::CHANGE] !== null && $values[TermsForm::CHANGE] > EventTermsDefaults::NO_CHANGE ? $values[TermsForm::CHANGE] : null;
 @endphp
 <x-layouts.admin :title="ShowEventSettings::TITLE">
-    <x-page-header :title="ShowEventSettings::TITLE">
-        What every course and event follows unless its own page sets otherwise.
-    </x-page-header>
-    <x-card title="Registration and cancellation" id="eventTermsTitle" part="eventTerms" testid="eventTerms">
+    <x-page-header :title="ShowEventSettings::TITLE" />
+    <section class="mb-4" aria-labelledby="eventSettingsDefaults" data-testid="eventSettingsDefaults">
+    <h2 class="h3 mb-1" id="eventSettingsDefaults">Defaults</h2>
+    <p class="text-secondary mb-3">What every course and event follows unless its own page sets otherwise.</p>
+    <x-card title="Registration and cancellation" id="eventTermsTitle" part="eventTerms" :level="3" testid="eventTerms">
         @if ($othersSaved !== null)
             <x-alert tone="info" data-testid="othersSaved">{{ $othersSaved }}</x-alert>
         @endif
@@ -79,7 +90,7 @@
             </x-permitted-action>
         </form>
     </x-card>
-    <x-card title="Reviews" id="eventReviewsTitle" part="eventReviews" testid="eventReviews">
+    <x-card title="Reviews" id="eventReviewsTitle" part="eventReviews" :level="3" testid="eventReviews">
         @if ($faults->refusalFor($reviewsForm) !== null)
             <x-refusal :refusal="$faults->refusalFor($reviewsForm)" />
         @endif
@@ -95,4 +106,19 @@
             </x-permitted-action>
         </form>
     </x-card>
+    <div id="eventSettingDefaultCards" data-mh-part>
+        @foreach (EventSettingCards::of(EventSettingCards::DEFAULTS) as $card)
+            @include('admin.events.eventSettings.card', ['card' => $card])
+        @endforeach
+    </div>
+    </section>
+    <section aria-labelledby="eventSettingsEveryEvent" data-testid="eventSettingsEveryEvent">
+    <h2 class="h3 mb-1" id="eventSettingsEveryEvent">Every class and event</h2>
+    <p class="text-secondary mb-3">These apply to every class and event. No course or event changes them.</p>
+    <div id="eventSettingEveryEventCards" data-mh-part>
+        @foreach (EventSettingCards::of(EventSettingCards::EVERY_EVENT) as $card)
+            @include('admin.events.eventSettings.card', ['card' => $card])
+        @endforeach
+    </div>
+    </section>
 </x-layouts.admin>

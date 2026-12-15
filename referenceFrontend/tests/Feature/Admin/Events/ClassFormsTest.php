@@ -217,6 +217,21 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $own);
     }
 
+    public function test_a_new_classs_when_a_seat_frees_follows_the_organizations_way_and_is_sent_its_own_once_switched_off(): void
+    {
+        $this->holding(PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventAreaView);
+        $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course')]);
+        $this->scriptChoices();
+        $this->api->respond('POST', '/api/v1/events', 201, self::managed());
+
+        $html = (string) $this->get('/admin/events/new?course='.self::COURSE)->getContent();
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'waitlistFollowsOrganizationSettings' => '0', 'waitlistMode' => 'inTurn'])->assertRedirect();
+
+        $this->assertMatchesRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $html);
+        $this->assertStringContainsString('Set on the Event settings page; switch it off to set this class\'s own. Guests are always this class\'s own.', $html);
+        $this->assertSame('inTurn', $this->api->callsTo('POST', '/api/v1/events')[0]['body']['waitlistMode'] ?? null, 'Switched off, the class states its own way.');
+    }
+
     public function test_a_general_event_is_still_sent_its_own_facts(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);

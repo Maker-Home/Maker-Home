@@ -197,6 +197,8 @@
             'registration' => $event->registration instanceof \BackedEnum ? $event->registration->value : (string) $event->registration,
             'guestLimit' => (string) ($event->guestLimit ?? 0),
             'waitlistMode' => $event->waitlistMode instanceof \BackedEnum ? $event->waitlistMode->value : (string) ($event->waitlistMode ?? ''),
+            // When a seat frees follows the organization's way only where the read says so (EVT-31).
+            EventInput::WAITLIST_FOLLOWS => $event->waitlistModeOwn === false ? '1' : '0',
             'agreementsAsked' => $event->agreementsAsked ? '1' : '0',
             'note' => $event->note ?? '',
         ];
@@ -421,9 +423,6 @@
                     @endif
                     @if ($course !== null)
                         <input type="hidden" name="course" value="{{ $course }}">
-                    @endif
-                    @if (($values['waitlistMode'] ?? '') !== '')
-                        <input type="hidden" name="{{ EventInput::DRAWN }}[waitlistMode]" value="{{ $values['waitlistMode'] }}">
                     @endif
                 @else
                     @method('PATCH')

@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings;
 use App\Http\Middleware\RespondToModal;
+use App\Support\Admin\Events\EventSettingCards;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -22,8 +23,10 @@ use Tests\Support\InPlace;
  * sending each setting typed otherwise, by setSetting with that setting's tag, in place, after a
  * reauthentication where the server asks one; a field left empty refused with nothing sent; a refusal drawn
  * in the card in the server's words with what was typed kept; and every control drawn disabled without the
- * permission to change settings; and its second card, Reviews, drawn with the setting whether a course's
- * classes ask their attendees for a review and saved by setSetting with its tag, in place.
+ * permission to change settings; its second card, Reviews, drawn with the setting whether a course's
+ * classes ask their attendees for a review and saved by setSetting with its tag, in place; and the cards drawn
+ * from a list of settings, Waiting list default under Defaults and those of the part Every class and event,
+ * each setting by its declared type, each card saved on its own.
  */
 final class EventSettingsPageTest extends AdminScreenTestCase
 {
@@ -32,6 +35,9 @@ final class EventSettingsPageTest extends AdminScreenTestCase
 
     /** The page. */
     private const string PAGE = 'http://localhost/admin/eventSettings';
+
+    /** The settings of the cards drawn from a list that are not whole numbers, with their values. */
+    private const array NOT_NUMBERS = ['eventWaitlistMode' => 'everyone', 'eventEarlyCheckInRefused' => false, 'eventSignRemindersEnabled' => true];
 
     /** The settings as the card reads them. */
     private const array VALUES = ['eventRegistrationClosesHoursBefore' => 2, 'eventPricingLevelChangeHoursBefore' => -1, 'eventCancelHoursBefore' => 48, 'eventCancellationFeePercent' => 75];
@@ -152,6 +158,80 @@ final class EventSettingsPageTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/eventCancelHoursBefore'), 'The card saves its own setting alone.');
     }
 
+    public function test_the_page_draws_both_parts_and_every_card_with_each_setting_by_its_type(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptSettings();
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $html = (string) $page->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+
+        $page->assertSeeInOrder(['Defaults', 'What every course and event follows unless its own page sets otherwise.', 'Registration and cancellation', 'Reviews', 'Waiting list default',
+            'Every class and event', 'These apply to every class and event. No course or event changes them.', 'Check-in', 'After a class', 'Review windows', 'Registering', 'Waiting list', 'Repeats']);
+        foreach (explode(' ', EventSettingCards::PARTS) as $part) {
+            $this->assertNotSame('', InPlace::part($html, $part), 'The cards of each part are a part a Save redraws.');
+        }
+        foreach (EventSettingCards::CARDS as $card => $listed) {
+            $part = self::card($html, EventSettingCards::form($card));
+            foreach (array_keys($listed['settings']) as $key) {
+                $this->assertStringContainsString('name="etag['.$key.']"', $part, 'Each setting carries its own tag in its card.');
+            }
+        }
+        $this->assertSame('12', $document->querySelector('#eventSettingCheckIn-eventEarlyCheckInMinutes')?->getAttribute('value'), 'A whole number is drawn as it is held.');
+        $this->assertStringContainsString('<span class="input-group-text">minutes</span>', self::card($html, 'eventSettingCheckIn'), 'With its unit in words.');
+        $this->assertStringContainsString('<span class="input-group-text">seconds</span>', self::card($html, 'eventSettingRegistering'));
+        $refused = $document->querySelector('#eventSettingCheckIn-eventEarlyCheckInRefused');
+        $this->assertNotNull($refused);
+        $this->assertSame('checkbox', $refused->getAttribute('type'), 'A yes-or-no is a switch.');
+        $this->assertFalse($refused->hasAttribute('checked'));
+        $this->assertTrue($document->querySelector('#eventSettingRegistering-eventSignRemindersEnabled')?->hasAttribute('checked'));
+        $this->assertStringContainsString('name="eventWaitlistMode" value="everyone" checked', self::card($html, 'eventSettingWaitlistDefault'), 'The waiting list default is its choices.');
+        $this->assertSame('/admin/settings/classReviewQuestions', parse_url((string) $document->querySelector('[data-testid="eventSettingReviewWindows-more"]')?->getAttribute('href'), PHP_URL_PATH), 'The questions link to their own page.');
+        $this->assertStringContainsString(EventSettingCards::MORE, $html);
+    }
+
+    public function test_a_cards_save_sends_a_number_and_a_switch_changed_by_their_types_with_their_tags_in_place(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/eventEarlyCheckInMinutes', 200, ViolationAnswers::setting('eventEarlyCheckInMinutes', 30));
+        $this->api->respond('PUT', '/api/v1/settings/eventEarlyCheckInRefused', 200, self::answer('eventEarlyCheckInRefused', 'boolean', true));
+        $this->scriptSettings();
+        $form = [
+            'etag' => ['eventEarlyCheckInMinutes' => ViolationAnswers::setting('eventEarlyCheckInMinutes', 0)['etag'], 'eventEarlyCheckInRefused' => self::answer('eventEarlyCheckInRefused', 'boolean', false)['etag']],
+            'drawn' => ['eventEarlyCheckInMinutes' => '12', 'eventEarlyCheckInRefused' => '0'],
+            'type' => ['eventEarlyCheckInMinutes' => 'integer', 'eventEarlyCheckInRefused' => 'boolean'],
+            'eventEarlyCheckInMinutes' => '30',
+            'eventEarlyCheckInRefused' => '1',
+        ];
+
+        $this->call('POST', '/admin/eventSettings/cards/checkIn', $form, [], [], InPlace::pressed(EventSettingCards::PARTS, self::PAGE))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
+
+        $minutes = $this->api->callsTo('PUT', '/api/v1/settings/eventEarlyCheckInMinutes');
+        $refused = $this->api->callsTo('PUT', '/api/v1/settings/eventEarlyCheckInRefused');
+        $this->assertSame([['value' => 30]], array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $minutes));
+        $this->assertSame([['value' => true]], array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $refused));
+        $this->assertSame($form['etag']['eventEarlyCheckInMinutes'], $minutes[0]['headers']['If-Match']);
+        $this->assertSame($form['etag']['eventEarlyCheckInRefused'], $refused[0]['headers']['If-Match']);
+        $this->assertSame('Event settings saved', session('admin.done'));
+    }
+
+    public function test_the_waiting_list_default_saves_the_way_chosen(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/eventWaitlistMode', 200, self::answer('eventWaitlistMode', 'text', 'inTurn'));
+        $this->scriptSettings();
+        $etag = self::answer('eventWaitlistMode', 'text', 'everyone')['etag'];
+
+        $this->call('POST', '/admin/eventSettings/cards/waitlistDefault', ['etag' => ['eventWaitlistMode' => $etag], 'drawn' => ['eventWaitlistMode' => 'everyone'], 'type' => ['eventWaitlistMode' => 'text'], 'eventWaitlistMode' => 'inTurn'],
+            [], [], InPlace::pressed(EventSettingCards::PARTS, self::PAGE))->assertNoContent();
+
+        $sent = $this->api->callsTo('PUT', '/api/v1/settings/eventWaitlistMode');
+        $this->assertSame([['value' => 'inTurn']], array_map(static fn (array $call): mixed => json_decode((string) json_encode($call['body']), true), $sent));
+        $this->assertSame($etag, $sent[0]['headers']['If-Match']);
+    }
+
     public function test_without_the_permission_to_change_settings_every_control_is_drawn_disabled(): void
     {
         $this->signInHolding(['system.setting.view']);
@@ -166,13 +246,19 @@ final class EventSettingsPageTest extends AdminScreenTestCase
         $reviews = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEventSettings::REVIEWS);
         InPlace::assertDisabledIn($reviews, 'saveEventReviews', ShowEventSettings::NO_PERMISSION);
         $this->assertTrue(HTMLDocument::createFromString('<!doctype html><body>'.$reviews, LIBXML_NOERROR)->querySelector('#eventReviews-classReviewsAsked')?->hasAttribute('disabled'), 'The switch is drawn disabled, never left out.');
+        $checkIn = self::card((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventSettingCheckIn');
+        InPlace::assertDisabledIn($checkIn, 'saveEventSettingCheckIn', ShowEventSettings::NO_PERMISSION);
+        $checkInFields = HTMLDocument::createFromString('<!doctype html><body>'.$checkIn, LIBXML_NOERROR);
+        $this->assertTrue($checkInFields->querySelector('#eventSettingCheckIn-eventEarlyCheckInMinutes')?->hasAttribute('disabled'), 'A number is drawn disabled, never left out.');
+        $this->assertTrue($checkInFields->querySelector('#eventSettingCheckIn-eventEarlyCheckInRefused')?->hasAttribute('disabled'), 'A switch is drawn disabled, never left out.');
         $this->assertControlsDisabledNotLeftOut('/admin/eventSettings', [PermissionKey::SystemSettingView], function (): void {
             $this->scriptSettings();
         });
     }
 
     /**
-     * Answer each read of the four settings of the terms, and the setting of reviews, on.
+     * Answer each read of the four settings of the terms, the setting of reviews, on, and each setting of the
+     * cards drawn from a list: 12 where it is a whole number, else as {@see NOT_NUMBERS} holds it.
      *
      * @param  array<string, int>  $values  The values that differ from {@see VALUES}.
      */
@@ -182,6 +268,38 @@ final class EventSettingsPageTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, ViolationAnswers::setting($key, $value));
         }
         $this->api->fallback('GET', '/api/v1/settings/'.EventTermsAnswers::REVIEWS, 200, EventTermsAnswers::reviews(true));
+        foreach (EventSettingCards::keys() as $key) {
+            $value = self::NOT_NUMBERS[$key] ?? 12;
+            $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, is_int($value) ? ViolationAnswers::setting($key, $value) : self::answer($key, is_bool($value) ? 'boolean' : 'text', $value));
+        }
+    }
+
+    /**
+     * One card drawn from the list of its settings, whole, found by its name for the tests.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $form  The card's form's name ({@see EventSettingCards::form()}).
+     */
+    private static function card(string $html, string $form): string
+    {
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $card = $document->querySelector('[data-testid="'.$form.'"]');
+        self::assertNotNull($card, 'The page draws the card '.$form.'.');
+
+        return $document->saveHtml($card);
+    }
+
+    /**
+     * A setting that is not a whole number as readSetting answers it.
+     *
+     * @param  string  $key  The setting's key.
+     * @param  string  $type  Its declared type, `boolean` or `text`.
+     * @param  bool|string  $value  Its value.
+     * @return array<string, mixed>
+     */
+    private static function answer(string $key, string $type, bool|string $value): array
+    {
+        return ['key' => $key, 'etag' => '"r'.substr(md5($key), 0, 32).'"', 'secret' => false, 'isSet' => true, 'type' => $type, 'keyed' => false, 'value' => $value, 'updatedAt' => A::MOMENT, 'default' => $value];
     }
 
     /**

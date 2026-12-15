@@ -360,32 +360,34 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertSame(['keepsMaterialsFee' => false], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body')[1] ?? null, 'Ticked, the fee is refunded.');
     }
 
-    public function test_when_a_seat_frees_is_offered_with_the_organizations_default_chosen_sent_only_where_changed_and_said_on_the_page(): void
+    public function test_when_a_seat_frees_follows_the_organizations_way_behind_its_switch_and_is_sent_only_as_the_switch_says(): void
     {
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
-        $general = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'waitlistMode' => 'inTurn']);
-        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $general);
-        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
+        $own = self::managed(['waitlistModeOwn' => true], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'waitlistMode' => 'inTurn']);
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $own);
+        $this->api->respond('PATCH', '/api/v1/events/'.self::EVENT, 200, $own);
         $created = ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'everyone'],
             'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'place' => ['type' => ''], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'endsAt' => '']]];
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
-            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'waitlistMode' => 'inTurn', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'waitlistMode' => 'inTurn', 'waitlistFollowsOrganizationSettings' => '0', 'pricingLevels' => '', 'agreementsAsked' => '1', 'note' => ''];
 
         $new = (string) $this->get('/admin/events/new')->getContent();
-        $this->post('/admin/events', [...$created, 'waitlistMode' => 'everyone', 'drawn' => ['waitlistMode' => 'everyone']]);
-        $this->post('/admin/events', [...$created, 'waitlistMode' => 'inTurn', 'drawn' => ['waitlistMode' => 'everyone']]);
-        $this->patch('/admin/events/'.self::EVENT, ['etag' => self::EVENT_TAG, ...$drawn, 'categoryIds' => [self::CATEGORY], 'waitlistMode' => 'everyone', 'drawn' => $drawn]);
-        $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
+        $ownPage = (string) $this->get('/admin/events/'.self::EVENT)->getContent();
+        $this->post('/admin/events', [...$created, 'waitlistFollowsOrganizationSettings' => '1']);
+        $this->post('/admin/events', [...$created, 'waitlistFollowsOrganizationSettings' => '0', 'waitlistMode' => 'everyone']);
+        $this->patch('/admin/events/'.self::EVENT, ['etag' => self::EVENT_TAG, ...$drawn, 'categoryIds' => [self::CATEGORY], 'waitlistFollowsOrganizationSettings' => '1', 'drawn' => $drawn]);
 
-        $this->assertStringContainsString('When a seat frees', $new);
-        $this->assertStringContainsString('name="waitlistMode" value="everyone" checked', $new);
-        $this->assertStringContainsString('Message everyone on the waiting list', $new);
-        $this->assertStringContainsString('Offer it to the next in line', $new);
-        $this->assertSame([false, 'inTurn'], array_map(static fn (array $call): string|false => $call['body']['waitlistMode'] ?? false, $this->api->callsTo('POST', '/api/v1/events')), 'The default is sent only where another way is chosen.');
-        $this->assertSame([['waitlistMode' => 'everyone']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
-        $page->assertSeeInOrder(['data-testid="waitlistModeChoices"', 'When a seat frees', 'Offer it to the next in line'], false);
+        $this->assertMatchesRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $new, 'A new event follows the organization\'s way.');
+        $this->assertStringContainsString('data-mh-enabled-when="waitlistFollowsOrganizationSettings:" disabled', $new, 'While it follows, the choices are disabled.');
+        $this->assertStringContainsString('name="waitlistMode" value="everyone" checked', $new, 'They show the organization\'s way.');
+        $this->assertStringContainsString('Set on the Event settings page; switch it off to set this event\'s own. Guests are always this event\'s own.', $new);
+        $this->assertDoesNotMatchRegularExpression('#name="waitlistFollowsOrganizationSettings"[^>]*checked#', $ownPage, 'An event that states its own way is drawn off the switch.');
+        $this->assertStringContainsString('name="waitlistMode" value="inTurn" checked', $ownPage);
+        $this->assertStringNotContainsString('data-mh-enabled-when="waitlistFollowsOrganizationSettings:" disabled', $ownPage);
+        $this->assertSame([false, 'everyone'], array_map(static fn (array $call): string|false => is_array($call['body']) && array_key_exists('waitlistMode', $call['body']) ? $call['body']['waitlistMode'] : false, $this->api->callsTo('POST', '/api/v1/events')), 'Following, a new event sends none; off, its choice.');
+        $this->assertSame([['waitlistMode' => null]], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'), 'Switched on where it stated its own, it is sent as following.');
     }
 
     public function test_a_published_event_is_not_offered_private_keeps_its_course_and_a_refusal_comes_back_to_the_form(): void

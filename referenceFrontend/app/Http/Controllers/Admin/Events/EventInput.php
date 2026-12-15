@@ -64,7 +64,10 @@ use Illuminate\Http\Request;
  * The change form carries, beside each field, the value its page was drawn with, under {@see DRAWN}; only
  * a field typed otherwise is sent, so a save from a page drawn before another change does not put that
  * change back. Where the event is posted is read by {@see ListingChoices}, and its terms for registering and
- * canceling by {@see TermsForm}, while people register here.
+ * canceling by {@see TermsForm}, while people register here. When a seat frees stands behind its own switch
+ * Use the organization's settings ({@see WAITLIST_FOLLOWS}): on, a new event leaves it out and a change sends
+ * null where the event stated its own; off, the choice is sent, on a new event always, on a change where the
+ * event followed the organization's way or the choice differs from what the page drew (EVT-31).
  */
 final readonly class EventInput
 {
@@ -88,6 +91,12 @@ final readonly class EventInput
 
     /** Where, under {@see DRAWN}, the form carries what each meeting's areas said as drawn, by the meeting's id (EVT-25). */
     public const string MEETING_AREAS = 'meetingAreas';
+
+    /**
+     * The switch Use the organization's settings of When a seat frees, `1` or `0` after a hidden `0`: on, the
+     * event follows the organization's way (EVT-31). The form of an event started from another draws none.
+     */
+    public const string WAITLIST_FOLLOWS = 'waitlistFollowsOrganizationSettings';
 
     /** The field of when a repeat ends ({@see RepeatEnd}). */
     public const string REPEAT_ENDS = 'ends';
@@ -179,7 +188,7 @@ final readonly class EventInput
             pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
             keepsMaterialsFee: $keepsFee === true ? true : Omitted::Field,
             guestLimit: $guests ?? Omitted::Field,
-            waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
+            waitlistMode: $this->fits($registration) ? $this->waitlistModeToSend($waitlistMode, true) : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
@@ -249,7 +258,7 @@ final readonly class EventInput
             pricingLevelChangeAllowed: $changeAllowed ?? Omitted::Field,
             keepsMaterialsFee: $keepsFee !== null && $this->changed(PricingLevelForm::KEEPS_FEE) ? $keepsFee : Omitted::Field,
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
-            waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
+            waitlistMode: $fits ? $this->waitlistModeToSend($waitlistMode, false) : Omitted::Field,
             cancelHoursBefore: array_key_exists(TermsForm::CANCEL, $terms) ? $terms[TermsForm::CANCEL] : Omitted::Field,
             cancellationFeePercent: array_key_exists(TermsForm::FEE, $terms) ? $terms[TermsForm::FEE] : Omitted::Field,
             registrationClosesHoursBefore: array_key_exists(TermsForm::CLOSES, $terms) ? $terms[TermsForm::CLOSES] : Omitted::Field,
@@ -822,6 +831,30 @@ final readonly class EventInput
         }
 
         return $currency;
+    }
+
+    /**
+     * When a seat frees, as the form sends it: with the switch Use the organization's settings on, left out
+     * on a new event and on a change where the event followed already, and null on a change where it stated
+     * its own; with the switch off, the choice, on a new event always and on a change where the event
+     * followed or the choice differs from what the page drew. With no switch drawn, as on an event started
+     * from another, the choice where one is made and differs from what was drawn.
+     *
+     * @param  ?WaitlistMode  $chosen  The choice made; null where none was, as while the switch is on.
+     * @param  bool  $create  Whether the form makes the event.
+     */
+    private function waitlistModeToSend(?WaitlistMode $chosen, bool $create): WaitlistMode|Omitted|null
+    {
+        $follows = FormInput::text($this->request, self::WAITLIST_FOLLOWS);
+        $followed = $create || $this->request->input(self::DRAWN.'.'.self::WAITLIST_FOLLOWS) === '1';
+        if ($follows === '1') {
+            return $followed || $this->request->input(self::DRAWN.'.'.self::WAITLIST_FOLLOWS) !== '0' ? Omitted::Field : null;
+        }
+        if ($chosen === null) {
+            return Omitted::Field;
+        }
+
+        return ($follows === '0' && $followed) || $this->changed('waitlistMode') ? $chosen : Omitted::Field;
     }
 
     /**
