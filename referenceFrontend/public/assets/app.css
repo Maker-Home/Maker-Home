@@ -5836,6 +5836,8 @@ dialog.mh-badge-dialog::backdrop {
  * a phone, Remove stands under them.
  */
 .mh-repeater {
+    /* A legend above it floats (the kit's reset), and a hidden field may stand between the two: stand under it. */
+    clear: both;
     margin-bottom: 1rem;
 }
 
