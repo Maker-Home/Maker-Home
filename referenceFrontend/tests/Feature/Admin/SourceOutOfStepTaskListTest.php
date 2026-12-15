@@ -88,7 +88,7 @@ final class SourceOutOfStepTaskListTest extends AdminTestCase
         return [
             'id' => $id,
             'etag' => '"rb7ad1d9ee74a996e5d017cc24d1ad402"', 'taskListKey' => 'sourceOutOfStep', 'record' => ['type' => 'person', 'id' => $personId, 'etag' => '"r4260c90c2c0045d6e8f7504dd6d53b92"'], 'person' => ['id' => $personId, 'etag' => '"r4260c90c2c0045d6e8f7504dd6d53b92"', 'name' => $name],
-            'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
+            'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'accountingPosting' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
             'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null,
             // The hourly write of the roll has done nothing yet for the person, unless a test says what it did.
             'firstTerm' => null, 'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll], 'unitToClear' => null,

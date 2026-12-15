@@ -127,15 +127,17 @@ final class HomeTest extends AdminTestCase
             ['key' => 'guardianMissing', 'etag' => '"rf0473f9b9d1f10e01165013848525fc7"', 'count' => 1, 'oldestSince' => self::at('-6 days'), 'resolvable' => false],
             ['key' => 'unreachable', 'etag' => '"r507de7d18db9cc0f9be3bf85084c5879"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false],
             ['key' => 'paymentsToRecover', 'etag' => '"r95fe5c7e8f0120170e2d1f84a5b69ee0"', 'count' => 3, 'oldestSince' => self::at('-2 hours'), 'resolvable' => false],
+            ['key' => 'accountingPostings', 'etag' => '"r00000000000000000000000000000000"', 'count' => 2, 'oldestSince' => self::at('-3 days'), 'resolvable' => false],
         ]));
 
         $response = $this->get('/admin')->assertOk();
         $html = (string) $response->getContent();
 
-        $response->assertSee('2 things need attention.');
-        $this->assertStringContainsString('<h2 class="h3 mb-3" id="needsTitle">Needs Attention <span class="badge bg-warning-lt ms-1" data-testid="needCount">2</span></h2>', $html);
+        $response->assertSee('3 things need attention.');
+        $this->assertStringContainsString('<h2 class="h3 mb-3" id="needsTitle">Needs Attention <span class="badge bg-warning-lt ms-1" data-testid="needCount">3</span></h2>', $html);
         $response->assertSeeInOrder(['data-testid="need-guardianMissing"', 'href="http://localhost/admin/taskLists/guardianMissing"', 'Member under 18 has no guardian', '1', 'From 6 days ago',
-            'data-testid="need-paymentsToRecover"', 'Payments failed', '3', 'The oldest is from 2 hours ago'], false);
+            'data-testid="need-paymentsToRecover"', 'Payments failed', '3', 'The oldest is from 2 hours ago',
+            'data-testid="need-accountingPostings"', 'href="http://localhost/admin/taskLists/accountingPostings"', 'Postings to mend', '2', 'The oldest is from 3 days ago'], false);
         $response->assertDontSee('data-testid="need-unreachable"', false);
         self::assertNothingInline($response);
     }

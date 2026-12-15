@@ -14,11 +14,15 @@ use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\LedgerExternalMethod;
+use App\Http\Resources\Tasks\Task;
 use App\Jobs\Accounting\PostAccountingRecords;
 use App\Models\Ledger\Payment;
+use App\Services\Accounting\AccountingExport;
 use App\Services\Accounting\AccountingPostings;
+use App\Services\Accounting\AccountingPostingsTaskList;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Ledger\Ledger;
 use App\Services\Settings\StoredSettings;
@@ -29,6 +33,11 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
+use App\Support\Tasks\TaskDetails;
+use App\Support\Tasks\TaskDetailsShown;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
+use App\Support\Tasks\TaskState;
 use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Console\Scheduling\Event;
@@ -44,7 +53,9 @@ use Tests\Support\Integrations\FakeBooks;
  * first day is posted once to the plugin the money setting names, by the plain file's accounts; a refusal
  * that may pass is tried again later, one a person must mend waits for Retry, and an object deleted in the
  * books is posted again only by Post again once it is gone; a payment company's sales are posted only where
- * the plugin says so; the plugin is not switched off while a posting waits.
+ * the plugin says so; the plugin is not switched off while a posting waits. A posting that needs a person, one
+ * deleted in the books, and one failed until its wait reached its longest are tasks of the treasurer's list
+ * Postings, which Retry or Post again removes.
  */
 final class AccountingExportTest extends IntegrationsTestCase
 {
@@ -312,6 +323,59 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->assertSame($one->payer_person_id, $postings->payeeHolder($pluginKey, 'company-race', AccountingPayeeType::Vendor, '77'));
     }
 
+    public function test_the_postings_task_list_is_the_treasurers(): void
+    {
+        $taskList = $this->postingsTaskList();
+
+        $this->assertSame(['Postings', ['Treasurer']], [$taskList->name, $taskList->startingRoles]);
+    }
+
+    public function test_a_posting_that_needs_a_person_is_a_task_about_its_payer_until_retry_posts_it(): void
+    {
+        $payment = $this->paidByCheck(1300);
+        $this->books->refusals['payment:'.$payment->public_id] = new Refusal(RefusalCode::NeedsPerson, 'Mapping gone.', 'Fault.');
+        $this->runJob();
+        $posting = $this->postingOf(AccountingRecordType::Payment, $payment->public_id);
+        $reader = $this->postingsTaskList()->reader();
+
+        $task = $reader->find($this->idOf($posting));
+        $this->assertNotNull($task);
+        $this->assertSame(['accountingPosting', $payment->payer_person_id, $posting->updatedAt->getTimestamp()], [$task->type->value, $task->person?->id, $task->since->getTimestamp()]);
+        $this->assertContains($posting->publicId, array_map(static fn (TaskDetails $item): string => $item->recordId->value, $reader->list()));
+        $answer = Task::of(TaskListKey::AccountingPostings, new TaskState($task, null, null, []), static fn (): bool => true, new TaskDetailsShown(true, true, true));
+        $this->assertSame([AccountingRecordType::Payment, $payment->public_id], [$answer->accountingPosting?->recordType, $answer->accountingPosting?->recordId], 'The task answers the record its posting posts, by which the posting log lists it.');
+
+        unset($this->books->refusals['payment:'.$payment->public_id]);
+        $retried = $this->app->make(AccountingExport::class)->retry($posting);
+        $this->assertInstanceOf(AccountingPostingRow::class, $retried);
+        $this->assertSame(AccountingPostingState::Posted, $retried->state);
+        $this->assertNull($reader->find($this->idOf($posting)), 'Retry takes it off the list.');
+    }
+
+    public function test_a_failed_posting_is_a_task_once_its_wait_is_the_longest_and_one_deleted_there_at_once(): void
+    {
+        $failing = $this->paidByCheck(1100);
+        $this->books->refusals['payment:'.$failing->public_id] = new Refusal(RefusalCode::Unavailable, 'Throttled.', 'A 429.');
+        $this->runJob();
+        $postings = $this->app->make(AccountingPostings::class);
+        $reader = $this->postingsTaskList()->reader();
+        $longest = AccountingPostingsTaskList::triesAtLongestWait();
+        while (($posting = $this->postingOf(AccountingRecordType::Payment, $failing->public_id))->tries < $longest - 1) {
+            $postings->refused($posting, AccountingPostingState::Failed, 'unavailable', 'Throttled.');
+        }
+        $this->assertNull($reader->find($this->idOf($posting)), 'Not while the job still tries it sooner than the longest wait.');
+        $postings->refused($posting, AccountingPostingState::Failed, 'unavailable', 'Throttled.');
+        $capped = $this->postingOf(AccountingRecordType::Payment, $failing->public_id);
+        $this->assertNotNull($capped->nextTryAt);
+        $this->assertSame(AccountingPostings::LONGEST_WAIT_SECONDS, $capped->nextTryAt->getTimestamp() - $capped->updatedAt->getTimestamp(), 'Its wait is the longest.');
+        $this->assertNotNull($reader->find($this->idOf($capped)));
+
+        $deleted = $this->paidByCheck(1200);
+        $this->books->refusals['payment:'.$deleted->public_id] = new Refusal(RefusalCode::GoneThere, 'Object deleted.', 'Gone.');
+        $this->runJob();
+        $this->assertNotNull($reader->find($this->idOf($this->postingOf(AccountingRecordType::Payment, $deleted->public_id))));
+    }
+
     /**
      * A payment by check of an invoice of one fee, recorded today.
      *
@@ -378,6 +442,17 @@ final class AccountingExportTest extends IntegrationsTestCase
     private function runJob(): void
     {
         $this->app->call([new PostAccountingRecords, 'handle']);
+    }
+
+    /**
+     * The treasurer's task list of postings to mend.
+     */
+    private function postingsTaskList(): TaskListDeclaration
+    {
+        $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::AccountingPostings);
+        $this->assertNotNull($taskList);
+
+        return $taskList;
     }
 
     /**

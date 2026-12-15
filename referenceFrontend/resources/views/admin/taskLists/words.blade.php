@@ -36,6 +36,7 @@
             'recoveryCase' => 'A failed payment',
             'recurringItem' => 'An extra service',
             'dispute' => 'A payment dispute',
+            'accountingPosting' => 'A posting to the books',
             'heldPayment' => 'Unmatched payment',
             'payment' => 'A payment waiting for a decision',
             'registration' => 'A registration for a class',

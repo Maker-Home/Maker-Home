@@ -21,6 +21,7 @@ enum TaskListKey: string
     case SourceOutOfStep = 'sourceOutOfStep';
     case ExpiredItems = 'expiredItems';
     case Disputes = 'disputes';
+    case AccountingPostings = 'accountingPostings';
     case PaymentsWithNoMember = 'paymentsWithNoMember';
     case CertificationNotEarned = 'certificationNotEarned';
     case AttendanceDue = 'attendanceDue';

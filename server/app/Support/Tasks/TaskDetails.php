@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * to teach is for, the program an instructor application is for, what is owed back of a payment whose refund for a canceled session was not made, what a person
  * earning is, the session, the place and what is due of a listing to post by hand, and what
  * the import source should show of a membership out of step with it, and the membership of a member whose first
- * term started at the limit without the program. It is computed when asked and never stored. The record's id is also the task's id within its task list,
+ * term started at the limit without the program, and the record a posting to mend posts. It is computed when asked and never stored. The record's id is also the task's id within its task list,
  * but on a task list that counts repeats, where the task is the group of occurrences of one fingerprint
  * ({@see FaultGroup}): there the record is the newest occurrence, the task's id is the group's, and the task
  * carries its title, the words that say what the fault or the session is.
@@ -44,6 +44,7 @@ final readonly class TaskDetails
      * @param  ?string  $logFingerprint  For a task of logged errors, the fingerprint the stored log keeps with its lines, by which they are listed; null for any other task, and for one of a line kept before lines had fingerprints.
      * @param  ?ViolationReviewDetails  $violationReview  What a task of Violations to review is about (VIO-5); null for any other task.
      * @param  ?ReimbursementRequestDetails  $reimbursementRequest  What a reimbursement request that waits, or is approved paid out and owed, is (PAY-76); null for any other task.
+     * @param  ?AccountingPostingDetails  $accountingPosting  The record a posting to mend posts, by its type and id (PAY-15); null for any other task.
      */
     public function __construct(
         public TaskRecordType $type,
@@ -66,6 +67,7 @@ final readonly class TaskDetails
         public ?FirstTermDetails $firstTerm = null,
         public ?ViolationReviewDetails $violationReview = null,
         public ?ReimbursementRequestDetails $reimbursementRequest = null,
+        public ?AccountingPostingDetails $accountingPosting = null,
     ) {}
 
     /**

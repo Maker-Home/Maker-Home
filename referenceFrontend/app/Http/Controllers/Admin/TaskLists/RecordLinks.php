@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\TaskLists;
 
+use App\ApiClient\AccountingRecordType;
 use App\ApiClient\PersonEarningStatus;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRecordType;
+use App\Http\Controllers\Admin\Accounting\AccountingPostingList;
 use App\Http\Controllers\Admin\Sessions\ShowSession;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -32,7 +34,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
  * of a session waiting to be posted by hand leads to its session's page, at its card "Posted to" (EVT-38). A
  * feedback report leads to its own page (ADM-19). A task of Violations to review leads to the person's newest
- * counting violation's page, beside the person's own page (VIO-5).
+ * counting violation's page, beside the person's own page (VIO-5). A posting to mend leads to the posting log
+ * listed on the record it posts, by the record's type and id, where it is retried or posted again, beside its
+ * person's own page (PAY-15).
  * The one map from a type of record to its screen is here.
  */
 final readonly class RecordLinks
@@ -50,6 +54,7 @@ final readonly class RecordLinks
         'securityEvent' => ['admin.taskLists.securityEvent', 'readSecurityEvent', 'The security event'],
         'payment' => ['admin.payments.show', 'readPayment', 'The payment'],
         'dispute' => ['admin.disputes.show', 'readDispute', 'The dispute'],
+        'accountingPosting' => ['admin.accountingPostings.index', 'listAccountingPostings', 'The posting log'],
         'recoveryCase' => ['admin.recoveryCases.show', 'readRecoveryCase', 'The recovery case'],
         'programUnmetDemand' => ['admin.demand.index', 'listPrograms', 'Demand'],
         'programNeedsTeacher' => ['admin.demand.index', 'listPrograms', 'Demand'],
@@ -79,9 +84,10 @@ final readonly class RecordLinks
      * (INS-5), as a reimbursement request, about its person, is answered on the Waiting tab of the page
      * Reimbursements, and paid, where it is paid out, from its To pay tab (PAY-76, PAY-78),
      * and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
-     * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5).
+     * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5), and a
+     * posting to mend, about the person it is of, is retried or posted again on the posting log (PAY-15).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'personEarning', 'reimbursementRequest', 'feedbackReport', 'violation'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'accountingPosting', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'personEarning', 'reimbursementRequest', 'feedbackReport', 'violation'];
 
     /**
      * Whether a task about a person leads on to another screen as well as to the person's page: one of a
@@ -153,6 +159,10 @@ final readonly class RecordLinks
             'sessionListing' => ['sessionId' => $item->sessionListing === null ? $id : $item->sessionListing->session->id],
             'feedbackReport' => ['feedbackReportId' => $id],
             'violation' => ['violationId' => $id],
+            'accountingPosting' => $item->accountingPosting === null ? [] : [
+                AccountingPostingList::TYPE => $item->accountingPosting->recordType instanceof AccountingRecordType ? $item->accountingPosting->recordType->value : $item->accountingPosting->recordType,
+                AccountingPostingList::RECORD => $item->accountingPosting->recordId,
+            ],
             default => [],
         };
         $url = $this->urls->route($to[0], $parameters);

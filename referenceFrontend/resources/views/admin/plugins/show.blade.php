@@ -18,7 +18,10 @@
     (admin.plugins.sections.problems). Then the sections: about this plugin first (#pluginManifest,
     admin.plugins.sections.manifest), then, for a plugin that connects by OAuth ($connects), its Connection
     (#pluginConnection, admin.plugins.sections.connection), outside the form, then the form's, then, for an
-    accounting plugin ($accounting), its Clearing balances (admin.money.accounting.balances), then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
+    accounting plugin ($accounting), its Postings (#pluginPostings): how many tasks of the list Postings the person
+    is given ($postingsToMend, the line left out where they work no such list) and Open the posting log, drawn
+    disabled where the person may not list the postings; then its Clearing balances
+    (admin.money.accounting.balances), then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
     a type this frontend does not know passed over. Settings and keys, in the part #pluginSettings: the
     form (#pluginSettingsForm, PATCH to the page's own address), with the version tag, its refusal, the place
     the page was opened from as a hidden field, the dev-mode line and the fields
@@ -37,13 +40,14 @@
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\Lists\ListUrl;
+    use App\Support\Admin\TaskListWords;
     use App\Support\Admin\RecordTags;
     use App\Support\Kit\NoPermission;
     $hasForm = $settings !== null && $changeable !== [];
     $saveRefusal = $formFaults->refusalFor(ChangePluginSettings::FORM);
     // About this plugin is the first section and the settings, the record's form, the next; the others follow in the read's order.
     $hasManifest = $settings !== null && in_array(PluginSectionType::Settings, $types, true);
-    $sections = ($hasManifest ? ['pluginManifest' => 'About this plugin'] : []) + ($connects ? ['pluginConnectionSection' => 'Connection'] : []) + ($settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : []) + ($accounting ? ['pluginBalances' => 'Clearing balances'] : []);
+    $sections = ($hasManifest ? ['pluginManifest' => 'About this plugin'] : []) + ($connects ? ['pluginConnectionSection' => 'Connection'] : []) + ($settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : []) + ($accounting ? ['pluginPostings' => 'Postings', 'pluginBalances' => 'Clearing balances'] : []);
     foreach ($types as $type) {
         $sections += match (true) {
             $type === PluginSectionType::Settings && $settings !== null => ['faultsList' => 'Recent problems'],
@@ -166,6 +170,14 @@
             </div>
         @endif
         @if ($accounting)
+            <x-record-section id="pluginPostings" title="Postings" testid="sectionPostings">
+                <x-card title="Postings" id="pluginPostingsTitle" testid="postingsToMendCard">
+                    @if ($postingsToMend !== null)
+                        <p data-testid="postingsToMend">{{ $postingsToMend === 0 ? 'No '.lcfirst(TaskListWords::title('accountingPostings', 0)) : $postingsToMend.' '.lcfirst(TaskListWords::title('accountingPostings', $postingsToMend)) }}.</p>
+                    @endif
+                    <x-button :href="route('admin.accountingPostings.index')" operation="listAccountingPostings" testid="openPostingLog">Open the posting log</x-button>
+                </x-card>
+            </x-record-section>
             <x-record-section id="pluginBalances" title="Clearing balances" testid="sectionBalances">
                 @include('admin.money.accounting.balances', ['cardId' => 'pluginBalancesTitle', 'booksName' => $plugin->name])
             </x-record-section>

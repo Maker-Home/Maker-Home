@@ -46,6 +46,7 @@ final class TaskListWords
         'systemFaults' => ['System fault', 'System faults'],
         'securityEvents' => ['Security event', 'Security events'],
         'disputes' => ['Dispute to answer', 'Disputes to answer'],
+        'accountingPostings' => ['Posting to mend', 'Postings to mend'],
         'paymentsToRecover' => ['Payment failed', 'Payments failed'],
         'paymentsWithNoMember' => ['Unmatched payment', 'Unmatched payments'],
         'certificationNotEarned' => ['Certification not earned', 'Certifications not earned'],

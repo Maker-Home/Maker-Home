@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\Capability;
 use App\Jobs\Accounting\PostAccountingRecords;
 use App\Services\Accounting\AccountingBalances;
@@ -13,6 +15,7 @@ use App\Services\Accounting\AccountingExport;
 use App\Services\Accounting\AccountingFeedDifferences;
 use App\Services\Accounting\AccountingPostingPathResolver;
 use App\Services\Accounting\AccountingPostings;
+use App\Services\Accounting\AccountingPostingsTaskList;
 use App\Services\Accounting\AccountingRecords;
 use App\Services\Integrations\PluginDependents;
 use App\Support\Accounting\AccountingSettings;
@@ -22,12 +25,15 @@ use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use App\Support\Tasks\TaskListDeclaration;
+use App\Support\Tasks\TaskListDeclarations;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * The accounting export part (docs/design.md PAY-15): its services, its money settings, what holds an
- * accounting plugin on, the path's posting, and its job, every five minutes.
+ * accounting plugin on, the path's posting, the treasurer's task list of postings to mend, and its job, every
+ * five minutes.
  */
 final class AccountingServiceProvider extends ServiceProvider
 {
@@ -42,11 +48,12 @@ final class AccountingServiceProvider extends ServiceProvider
         $this->app->singleton(AccountingExport::class);
         $this->app->singleton(AccountingPostingPathResolver::class);
         $this->app->singleton(AccountingPostings::class);
+        $this->app->singleton(AccountingPostingsTaskList::class);
         $this->app->singleton(AccountingRecords::class);
     }
 
     /**
-     * Declare the settings and their checks, what depends on the plugin, the path's posting and the job.
+     * Declare the settings and their checks, what depends on the plugin, the path's posting, the task list and the job.
      */
     public function boot(): void
     {
@@ -74,6 +81,7 @@ final class AccountingServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccountingPostings::class));
         $this->app->make(PathRecords::class)->register('postingId', fn (): PathRecordResolver => $this->app->make(AccountingPostingPathResolver::class));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::AccountingPostings, 'Postings', [TaskListKey::AccountingPostings->startingRole()], fn (): TaskListReader => $this->app->make(AccountingPostingsTaskList::class)));
 
         $this->app->make(SchedulableJobs::class)->register(PostAccountingRecords::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

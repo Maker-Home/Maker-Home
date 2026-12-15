@@ -14,6 +14,9 @@ use App\ApiClient\Plugin;
 use App\ApiClient\PluginFaultList;
 use App\ApiClient\PluginSetting;
 use App\ApiClient\Refusal;
+use App\ApiClient\TaskListKey;
+use App\ApiClient\TaskListList;
+use App\Http\Controllers\Admin\Home\ShowHome;
 use App\Http\Controllers\Admin\Imports\StartImportRun;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -54,8 +57,11 @@ use Illuminate\Http\Response;
  * Connection between the two, outside the form, since its presses lead to its company or revoke its tokens:
  * whether it is connected, the address to register at the company as the app's redirect address, and
  * Connect ({@see ConnectPlugin}), or Disconnect behind an "are you sure" ({@see DisconnectPlugin}), each drawn
- * disabled where the person may not make its call. An accounting plugin (PAY-15, QBO-8) has its section
- * Clearing balances after the settings, by `listAccountingBalances`, drawn where the person may read it. The
+ * disabled where the person may not make its call. An accounting plugin (PAY-15, QBO-6, QBO-8) has, after the
+ * settings, its section Postings: how many tasks of the list Postings the person is given, read as the admin's
+ * home reads them (`listTaskLists`) and left out where the person works no such list, with Open the posting log,
+ * drawn disabled where the person may not list the postings; then its section Clearing balances, by
+ * `listAccountingBalances`, drawn where the person may read it. The
  * other sections follow in the order the read gives them ({@see PluginPage::types()}), the
  * head's links in that same order: at the settings' place, its recent faults by `listPluginFaults`,
  * a page at a time; its facts, a short list of lines; and an import source's runs, by `listImportRuns` for
@@ -155,9 +161,11 @@ final readonly class ShowPlugin
         $askedRuns = $importRuns === null ? null : $this->pool->listImportRuns($pluginId, $runState, $runType, FormInput::query($request, 'runsCursor'), returnTotalSize: true);
         $accounting = $settings !== null && $plugin->capability === Capability::AccountingExporterInterface;
         $askedBalances = $accounting && $this->permissions->mayCall('listAccountingBalances') ? $this->pool->listAccountingBalances() : null;
+        $askedTaskLists = $accounting ? $this->pool->listTaskLists(null, ShowHome::ONE_PAGE) : null;
         $faults = $askedFaults?->answer();
         $runs = $askedRuns?->answer();
         $balances = $askedBalances?->answer();
+        $taskLists = $askedTaskLists?->answer();
         $runFilter = ['pluginId' => $pluginId, ...array_filter([PluginImportRunList::STATE => $runState?->value, PluginImportRunList::TYPE => $runType?->value]), ...$kept];
         $faultsAt = fn (?string $cursor): string => $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...array_filter(['cursor' => $cursor]), ...$kept]);
         $changeable = $settings === null ? [] : array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));
@@ -191,6 +199,7 @@ final readonly class ShowPlugin
             'connects' => $settings?->connected !== null,
             'returnUrl' => ConnectPlugin::returnUrl($this->urls, $pluginId),
             'accounting' => $accounting,
+            'postingsToMend' => $taskLists instanceof TaskListList ? self::postingsToMend($taskLists) : null,
             'balances' => $balances instanceof AccountingBalanceLineList ? $balances->items : null,
             'balancesRefusal' => $balances instanceof Refusal ? $this->refusals->forPerson($balances, 'listAccountingBalances') : null,
             'fieldsOpen' => $mayChange,
@@ -225,5 +234,21 @@ final readonly class ShowPlugin
         $url = $from[ListUrl::FIELD].(str_contains($from[ListUrl::FIELD], '?') ? '&' : '?').http_build_query($kept);
 
         return strlen($url) <= ListUrl::LENGTH ? [ListUrl::FIELD => $url] : $from;
+    }
+
+    /**
+     * How many tasks of the list Postings the person is given; null where they work no such list.
+     *
+     * @param  TaskListList  $taskLists  The person's task lists, as listTaskLists answers them.
+     */
+    private static function postingsToMend(TaskListList $taskLists): ?int
+    {
+        foreach ($taskLists->items as $taskList) {
+            if ($taskList->key === TaskListKey::AccountingPostings) {
+                return $taskList->count;
+            }
+        }
+
+        return null;
     }
 }

@@ -46,7 +46,10 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('Not connected', $connection);
         $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote(url(self::PAGE.'/connect'), '#').'" data-mh-page(="")? data-testid="connectForm">#', $connection, 'Connect leads to another address, as a page.');
         $this->assertStringContainsString(url(self::PAGE.'/connection'), $connection, 'The page says which redirect address to register.');
-        $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionConnection"', 'id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionBalances"', 'data-testid="sectionFaults"']);
+        $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionConnection"', 'id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionPostings"', 'data-testid="sectionBalances"', 'data-testid="sectionFaults"']);
+        $postings = $this->part($html, 'sectionPostings');
+        $this->assertStringContainsString('2 postings to mend.', $postings, 'The count of the list Postings, in its words.');
+        $this->assertStringContainsString('href="'.url('/admin/accountingPostings').'"', $postings, 'Open the posting log leads to the page.');
         $form = InPlace::part($html, ShowPlugin::FORM_PART);
         $this->assertStringContainsString('name="picks[creditAccount]" value="Acct9"', $form, 'A pick holds its id.');
         $this->assertStringContainsString('name="pickNames[creditAccount]" value="Members\' credit"', $form, 'and shows its name.');
@@ -143,6 +146,10 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
 
         $this->assertMatchesRegularExpression('#disabled(="")? title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="connectForm"#', $connection);
         $this->assertMatchesRegularExpression('#name="pickNames\[creditAccount\]"[^>]*disabled#', $html, 'The lists hold the company\'s customers and vendors: a picker asks the permission to connect.');
+        $postings = $this->part($html, 'sectionPostings');
+        $this->assertStringNotContainsString('href="'.url('/admin/accountingPostings').'"', $postings);
+        $this->assertMatchesRegularExpression('#disabled[^>]*data-testid="openPostingLog"|data-testid="openPostingLog"[^>]*disabled#', $postings, 'Open the posting log is drawn disabled without the permission to list the postings.');
+        $this->assertStringNotContainsString('data-testid="postingsToMend"', $postings, 'A person who works no list Postings is given no count.');
     }
 
     public function test_the_list_is_searched_by_its_name_and_drawn_as_rows(): void
@@ -158,15 +165,18 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
     }
 
     /**
-     * Script the page's reads: the plugin, its faults and the clearing balances.
+     * Script the page's reads: the plugin, its faults, the person's task lists and the clearing balances.
      *
      * @param  bool  $connected  Whether the plugin holds its grant.
-     * @param  bool  $balances  Whether the balances are read.
+     * @param  bool  $balances  Whether the balances are read, and the person works the list Postings.
      */
     private function scriptPage(bool $connected = false, bool $balances = true): void
     {
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin($connected));
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->respond('GET', '/api/v1/taskLists', 200, ['items' => $balances ? [
+            ['key' => 'accountingPostings', 'etag' => '"r00000000000000000000000000000000"', 'count' => 2, 'oldestSince' => null, 'resolvable' => false],
+        ] : [], 'previousCursor' => null, 'nextCursor' => null]);
         if ($balances) {
             $this->api->respond('GET', '/api/v1/accountingBalances', 200, ['items' => [
                 ['etag' => '"r2"', 'paymentPlugin' => 'Square', 'expected' => ['amount' => 12000, 'currency' => 'USD'], 'books' => ['amount' => 11850, 'currency' => 'USD']],

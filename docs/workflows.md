@@ -444,12 +444,12 @@ Both ways are built, on the server and on the admin's payment page, and the list
 **Who:** the treasurer.
 1. Open the reconciliation for the month: the payments on the ledger beside each payment company's, and, where its API reports them, each payout, the lump it sent to the bank for many payments less its fees.
 2. Look into each difference.
-3. Check Accounting postings: nothing of the month waits or failed (W-150). Match each payout's bank line in QuickBooks and prove each clearing account.
+3. Nothing stands on the list Postings, and the plugin's page shows nothing of the month waits (W-150). Match each payout's bank line in QuickBooks and prove each clearing account.
 4. Run the tax report for the period (W-106), and read the sales at the Square register and on its invoices in Sales made elsewhere (W-103).
 
 The reconciliation of step 1 is built. Square's and PayPal's payouts are read daily and set beside the ledger in two reports, each difference named. AffiniPay's API reports no payouts, so its list of charges and refunds is read daily and the ledger is compared with it payment by payment, in the same report of differences (`design.md` PAY-14). The register's sales of step 4 are built, and are counted in the tax report, the export and the other money reports that count them (W-103).
 
-**Needs:** PAY-14, PAY-15, PAY-69, REP-4, QBO-7, QBO-8.
+**Needs:** PAY-14, PAY-15, PAY-69, REP-4, QBO-7, QBO-8, QUE-3.
 
 ### W-90 A member moves to another payment company
 **Who:** a member. **Starts when:** they choose a different way to pay on their Billing page in the portal, signed in (W-107).
@@ -1267,9 +1267,9 @@ Built. A request on a session is voided from Instructor pay's Approved tab as we
 
 ### W-150 A posting fails, and is retried
 1. The job retries a failure; one a person must mend waits.
-2. The treasurer reads QuickBooks' words on Accounting postings, maps again, picks the vendor or connects again, and presses Retry.
+2. The treasurer opens the task on Postings, reads QuickBooks' words, maps again, picks the vendor or connects again, and presses Retry.
 
-**Needs:** PAY-15, QBO-5, QBO-6.
+**Needs:** PAY-15, QBO-5, QBO-6, QUE-3.
 
 ### W-151 Year end
 1. Nothing of the year waits or failed, and each person paid answered the W-9 invite.

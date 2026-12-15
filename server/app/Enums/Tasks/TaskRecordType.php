@@ -55,6 +55,11 @@ enum TaskRecordType: string
     /** A dispute of a payment (PAY-11). */
     case Dispute = 'dispute';
 
+    // The accounting export part.
+
+    /** A posting of a record to the books, listed at `/accountingPostings` and retried or posted again there (PAY-15). */
+    case AccountingPosting = 'accountingPosting';
+
     // The legacy subscriptions part.
 
     /** A payment that arrived for no member on record (PAY-54). */

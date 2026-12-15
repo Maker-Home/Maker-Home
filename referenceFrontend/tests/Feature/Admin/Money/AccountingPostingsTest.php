@@ -14,7 +14,8 @@ use Tests\Support\InPlace;
 /**
  * The page Accounting postings (docs/design.md PAY-15, QBO-6, W-150), with the client faked: the list under
  * its bar, each posting with the books' words, Open in the books named by the plugin, Retry and Post again
- * in place and disabled without the permission, and the clearing balances under it.
+ * in place and disabled without the permission, and the clearing balances under it. The admin menu does not
+ * offer it: a task of the list Postings leads to it, as the accounting plugin's page does.
  */
 final class AccountingPostingsTest extends AdminScreenTestCase
 {
@@ -29,7 +30,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         $page = $this->get('/admin/accountingPostings?state=failed');
 
         self::assertAdminPage($page);
-        self::assertMenuOffers($page, 'Accounting postings');
+        $page->assertDontSee('<span class="nav-link-title">Accounting postings</span>', false);
         $this->assertSame(['state' => 'failed', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accountingPostings')[0]['query']);
         $page->assertSeeInOrder(['Payment', 'QB-1001', 'Open in QuickBooks', '$50.00', 'Posted']);
         $page->assertSeeInOrder(['Person payment', 'Waits for a person', 'Pick the vendor for Sample Teacher.', 'Retry']);
@@ -102,6 +103,23 @@ final class AccountingPostingsTest extends AdminScreenTestCase
 
         $this->assertStringNotContainsString('Books:', $page);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/accountingPostings'));
+    }
+
+    public function test_a_task_of_the_list_postings_leads_to_the_posting_log_on_its_record(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->respond('GET', '/api/v1/taskLists/accountingPostings/tasks', 200, A::list([[
+            'id' => A::id('item'),
+            'etag' => '"r00000000000000000000000000000000"', 'taskListKey' => 'accountingPostings', 'record' => ['type' => 'accountingPosting', 'id' => A::id('posting2'), 'etag' => '"r00000000000000000000000000000000"'],
+            'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'accountingPosting' => ['recordType' => 'personPayment', 'recordId' => A::id('personPayment')], 'violationReview' => null, 'notes' => [],
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
+        ]]));
+
+        $this->get('/admin/taskLists/accountingPostings')->assertSee('href="http://localhost/admin/accountingPostings?recordType=personPayment&amp;recordId='.A::id('personPayment').'" data-testid="itemLeadsTo">The posting log</a>', false);
+        $this->scriptPage();
+        $page = $this->get('/admin/accountingPostings?recordType=personPayment&recordId='.A::id('personPayment'))->assertOk();
+        $this->assertSame(['recordType' => 'personPayment', 'recordId' => A::id('personPayment'), 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accountingPostings')[0]['query'], 'The log is listed on the record\'s one posting.');
+        $page->assertSee('Showing the posting of one record.');
     }
 
     /**

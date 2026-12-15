@@ -51,6 +51,11 @@ enum TaskListKey: string
     /** A dispute a payment company reported, waiting for an answer (PAY-11). */
     case Disputes = 'disputes';
 
+    // The accounting export part.
+
+    /** A posting the books refused for something a person must mend, one whose object was deleted there, or one that has failed until its wait reached its longest (PAY-15, QBO-5). */
+    case AccountingPostings = 'accountingPostings';
+
     // The legacy subscriptions part.
 
     /**
@@ -146,6 +151,8 @@ enum TaskListKey: string
             self::ExpiredItems => [VisibilityClass::Account],
             // The payment reports part.
             self::Disputes => [VisibilityClass::Money],
+            // The accounting export part.
+            self::AccountingPostings => [VisibilityClass::Money],
             // The legacy subscriptions part.
             self::PaymentsWithNoMember => [VisibilityClass::Money],
             // The registrations part.
@@ -195,6 +202,8 @@ enum TaskListKey: string
             self::ExpiredItems => 'Membership',
             // The payment reports part.
             self::Disputes => StartingRoles::TREASURER,
+            // The accounting export part.
+            self::AccountingPostings => StartingRoles::TREASURER,
             // The legacy subscriptions part.
             self::PaymentsWithNoMember => StartingRoles::TREASURER,
             // The registrations part.

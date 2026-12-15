@@ -25,6 +25,7 @@ final class Tasks
         'sourceOutOfStep' => ['startingRole' => 'Membership', 'tells' => ['account']],
         'expiredItems' => ['startingRole' => 'Membership', 'tells' => ['account']],
         'disputes' => ['startingRole' => 'Treasurer', 'tells' => ['money']],
+        'accountingPostings' => ['startingRole' => 'Treasurer', 'tells' => ['money']],
         'paymentsWithNoMember' => ['startingRole' => 'Treasurer', 'tells' => ['money']],
         'certificationNotEarned' => ['startingRole' => 'Events', 'tells' => []],
         'attendanceDue' => ['startingRole' => 'Events', 'tells' => []],

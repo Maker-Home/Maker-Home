@@ -1,7 +1,8 @@
 {{--
     The page Accounting postings (App\Http\Controllers\Admin\Accounting\ListAccountingPostings, PAY-15, QBO-6,
     W-150): $postings is a page of the API's list, the newest first, and $cursor the page's cursor. Over it
-    stands the list's bar (<x-list-bar>, $bar): Views, with Failed and Waits for a person, the Status and Type
+    stands the line that says the list holds one record's posting, where a task of the list Postings set its id,
+    with a link that clears it, and the list's bar (<x-list-bar>, $bar): Views, with Failed and Waits for a person, the Status and Type
     filters and Clear all; the bar and the list redraw in place and the address follows. Each row: the
     record's type, a link to its page where the admin screens have one, its reference in the books and,
     where it was posted, Open in the books; the
@@ -20,6 +21,15 @@
     <x-page-header title="Accounting postings">
         Each record of money as it was posted to {{ $booksName }}. A posting that failed is tried again by itself; one that waits for a person is retried here once you have mended it.
     </x-page-header>
+
+    <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
+        @foreach ($bar->setElsewhere as $record)
+            <p class="mb-3" data-testid="recordFilter">
+                Showing the posting of one record.
+                <a href="{{ $record->clear }}" data-mh-target="listElsewhere listBar listResults">Show every posting</a>
+            </p>
+        @endforeach
+    </div>
 
     <x-list-bar :bar="$bar" label="Accounting postings" class="mb-3" />
 
