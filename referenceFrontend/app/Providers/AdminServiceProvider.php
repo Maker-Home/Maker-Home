@@ -30,9 +30,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminServiceProvider extends ServiceProvider
 {
-    /** Where the home page stands in the menu: first. */
-    public const int HOME_POSITION = 0;
-
     /**
      * Make the menu, the registered lists, and the home's shortcuts and tiles, one for the application, with the home page's entry, and who is signed in, the reports they may run and the
      * organization's clock one for each request.
@@ -47,7 +44,7 @@ final class AdminServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentPerson::class);
         $this->app->scoped(OrganizationTime::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Home', 'admin.home', self::HOME_POSITION))->in(AdminMenuGroup::Alone));
+            $menu->add((new AdminMenuEntry('Home', 'admin.home'))->in(AdminMenuGroup::Alone));
         });
     }
 

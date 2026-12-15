@@ -23,7 +23,7 @@ final class AdminPluginInterfacesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Plugin interfaces', 'admin.pluginInterfaces', 15))->in(AdminMenuGroup::Developer));
+            $menu->add((new AdminMenuEntry('Plugin interfaces', 'admin.pluginInterfaces'))->in(AdminMenuGroup::Developer));
         });
     }
 }

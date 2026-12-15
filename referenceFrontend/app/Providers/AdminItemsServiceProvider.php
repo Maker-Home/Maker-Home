@@ -29,9 +29,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminItemsServiceProvider extends ServiceProvider
 {
-    /** Where the Items page stands in the menu, as the phase 2 plan gives it (its appendix C). */
-    public const int POSITION = 52;
-
     /**
      * Add the Items page and the units board to the menu, the board drawn disabled for a person who may not
      * list units, and register the Store's list, the list of an item's units, the list of its recurring items
@@ -41,8 +38,8 @@ final class AdminItemsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Store', 'admin.store.index', 20, 'listItems'))->in(AdminMenuGroup::SetUp));
-            $menu->add((new AdminMenuEntry('Units', 'admin.store.units', 21, 'listItemUnits'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Store', 'admin.store.index', 'listItems'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Units', 'admin.store.units', 'listItemUnits'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(StoreList::declaration());

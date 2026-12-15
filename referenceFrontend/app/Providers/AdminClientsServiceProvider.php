@@ -23,9 +23,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminClientsServiceProvider extends ServiceProvider
 {
-    /** Where the clients stand in the menu. */
-    public const int POSITION = 64;
-
     /**
      * Add the menu entry, and register the list.
      */
@@ -33,7 +30,7 @@ final class AdminClientsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Apps', 'admin.clients.index', 30, 'listClients'))->in(AdminMenuGroup::Developer));
+            $menu->add((new AdminMenuEntry('Apps', 'admin.clients.index', 'listClients'))->in(AdminMenuGroup::Developer));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AppList::declaration());

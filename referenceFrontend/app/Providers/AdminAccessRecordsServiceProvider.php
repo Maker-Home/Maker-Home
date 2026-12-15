@@ -16,15 +16,12 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The access record screen's part of the admin screens: its menu entry, under Access after the tools and
- * the areas, offered to a person who may read the access record, and its list's declaration
+ * The access record screen's part of the admin screens: its menu entry, in the Access group,
+ * offered to a person who may read the access record, and its list's declaration
  * ({@see AccessRecordList}). Its page is given what its last form left ({@see FormFaults}): a refusal of a saved view's form. Its route is routes/web/adminAccessRecords.php.
  */
 final class AdminAccessRecordsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu: after the areas. */
-    public const int POSITION = AdminPlacesServiceProvider::POSITION + 2;
-
     /**
      * Add the menu entry, and the list to the registered lists.
      */
@@ -32,7 +29,7 @@ final class AdminAccessRecordsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Access record', 'admin.accessRecords', 10, 'listAccessRecords'))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Access record', 'admin.accessRecords', 'listAccessRecords'))->in(AdminMenuGroup::Access));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AccessRecordList::declaration());

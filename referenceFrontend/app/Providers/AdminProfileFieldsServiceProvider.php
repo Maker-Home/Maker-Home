@@ -24,9 +24,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminProfileFieldsServiceProvider extends ServiceProvider
 {
-    /** Where the fields stand in the menu: after Tax rates, before Documents, in the group Set up. */
-    public const int POSITION = 60;
-
     /**
      * Add the fields to the menu, and register the list of fields.
      */
@@ -37,7 +34,7 @@ final class AdminProfileFieldsServiceProvider extends ServiceProvider
             $lists->add(ProfileFieldList::declaration());
         });
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Profile fields', 'admin.profileFields.index', self::POSITION, 'listProfileFields'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Profile fields', 'admin.profileFields.index', 'listProfileFields'))->in(AdminMenuGroup::SetUp));
         });
     }
 

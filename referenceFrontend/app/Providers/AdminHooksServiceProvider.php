@@ -24,9 +24,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminHooksServiceProvider extends ServiceProvider
 {
-    /** Where the entries stand in the menu, one after another. */
-    public const int POSITION = 82;
-
     /**
      * Add the menu entry, the lists to the registered lists, and the plugins one for each request.
      */
@@ -35,7 +32,7 @@ final class AdminHooksServiceProvider extends ServiceProvider
     {
         $this->app->scoped(PluginChoices::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 40, 'listWebhookSubscriptions'))->in(AdminMenuGroup::Developer));
+            $menu->add((new AdminMenuEntry('Webhooks', 'admin.webhooks', 'listWebhookSubscriptions'))->in(AdminMenuGroup::Developer));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(WebhookSubscriptionList::declaration());

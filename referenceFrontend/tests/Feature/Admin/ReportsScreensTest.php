@@ -212,7 +212,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         return array_values(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => ! in_array($call['path'], ['/api/v1/tokens/current', '/api/v1/people/'.A::id('signedIn')], true))));
     }
 
-    public function test_the_catalogue_lists_each_report_under_its_area_and_reports_stands_first_in_reports_and_records(): void
+    public function test_the_catalogue_lists_each_report_under_its_area_and_reports_stands_by_its_label_in_reports(): void
     {
         $this->signInHolding([...self::RUN, ...self::SCHEDULES, 'system.auditEntry.view']);
         $this->api->respond('GET', '/api/v1/reports', 200, ['items' => [self::incomeReport(), self::peopleReport()]]);
@@ -223,8 +223,8 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertSame(['GET /api/v1/reports'], $this->called());
         self::assertMenuOffers($page, 'Reports');
         $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === AdminMenuGroup::ReportsAndRecords));
-        $this->assertSame('admin.reports.index', $entries[0]->routeName, 'Reports stands ahead of the audit trail.');
-        $this->assertTrue($entries[0]->holdsRoute('admin.reports.schedules.index') && $entries[0]->holdsRoute('admin.reports.run'));
+        $this->assertSame('admin.reports.index', $entries[1]->routeName, 'Reports stands after the audit trail, by its label.');
+        $this->assertTrue($entries[1]->holdsRoute('admin.reports.schedules.index') && $entries[1]->holdsRoute('admin.reports.run'));
         $page->assertSeeInOrder(['<h2 class="card-title" id="reportsArea0">Members</h2>', '>People</a>', '<h2 class="card-title" id="reportsArea1">Money</h2>', '>Income by type</a>'], false);
         $page->assertSee('href="http://localhost/admin/reports/incomeByType"', false)->assertSee('What was received in each month, by type.');
         $page->assertSee('data-testid="schedulesLink"', false);

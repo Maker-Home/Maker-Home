@@ -16,14 +16,11 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin's Session settings page (docs/design.md ADM-21), in routes/web/adminSessionSettings.php. The menu
- * offers it last in the sessions group, to a person who may read settings. The page is given what its last
+ * offers it in the Programs group, to a person who may read settings. The page is given what its last
  * form left ({@see FormFaults}).
  */
 final class AdminSessionSettingsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the sessions group: last, after the session reviews. */
-    public const int POSITION = 90;
-
     /**
      * Add the entry to the menu.
      */
@@ -31,7 +28,7 @@ final class AdminSessionSettingsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(ShowSessionSettings::TITLE, 'admin.sessionSettings.index', self::POSITION, 'readSetting'))->in(AdminMenuGroup::Programs));
+            $menu->add((new AdminMenuEntry(ShowSessionSettings::TITLE, 'admin.sessionSettings.index', 'readSetting'))->in(AdminMenuGroup::Programs));
         });
     }
 

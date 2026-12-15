@@ -14,15 +14,12 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The Reports screens' part of the admin screens (docs/design.md REP-4): the menu entry, first under
- * Reports and records and offered to a person who may run reports, and what the last form left for the
+ * The Reports screens' part of the admin screens (docs/design.md REP-4): the menu entry, under
+ * Reports and offered to a person who may run reports, and what the last form left for the
  * pages. Its routes are routes/web/adminReports.php; the schedules stand under the same entry.
  */
 final class AdminReportsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu: ahead of the audit trail in its group. */
-    public const int POSITION = AdminAuditServiceProvider::POSITION - 1;
-
     /**
      * Add the menu entry.
      */
@@ -30,7 +27,7 @@ final class AdminReportsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Reports', 'admin.reports.index', 10, 'listReports'))->in(AdminMenuGroup::ReportsAndRecords));
+            $menu->add((new AdminMenuEntry('Reports', 'admin.reports.index', 'listReports'))->in(AdminMenuGroup::ReportsAndRecords));
         });
     }
 

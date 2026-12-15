@@ -26,21 +26,17 @@ final class MenuGroupsTest extends TestCase
         }
     }
 
-    public function test_each_settings_group_holds_its_entries_in_the_order_an_admin_reads_them(): void
+    public function test_each_group_holds_its_entries_in_alphabetical_order(): void
     {
-        $in = fn (AdminMenuGroup $group): array => array_map(static fn (AdminMenuEntry $entry): string => $entry->label, (static function (array $entries): array {
-            usort($entries, static fn (AdminMenuEntry $one, AdminMenuEntry $other): int => $one->position <=> $other->position);
+        $in = fn (AdminMenuGroup $group): array => array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group)));
 
-            return $entries;
-        })(array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group))));
-
-        $this->assertSame(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
-        $this->assertSame(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
-        $this->assertSame(['API documentation', 'Plugin interfaces', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], $in(AdminMenuGroup::Developer), 'What a person writing against the API reads, then their own tokens, then the kit where it is served.');
-        $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Accounting postings', 'Payment settings'], $in(AdminMenuGroup::Money));
-        $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
-        $this->assertSame(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
-        $this->assertSame(['Reports', 'Audit trail', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));
+        $this->assertSame(['Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types'], $in(AdminMenuGroup::SetUp));
+        $this->assertSame(['Backups', 'Feedback', 'Jobs', 'Limits and blocks', 'Plugins', 'Search', 'System log', 'System status'], $in(AdminMenuGroup::System));
+        $this->assertSame(['API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks'], $in(AdminMenuGroup::Developer));
+        $this->assertSame(['Accounting postings', 'Billing', 'Billing switch', 'Disputes', 'Invoices', 'Payments', 'Payment settings', 'Referrals', 'Reimbursements', 'Shadow billing'], $in(AdminMenuGroup::Money));
+        $this->assertSame(['Access record', 'Areas', 'Certifications', 'Tools', "Who's here"], $in(AdminMenuGroup::Access));
+        $this->assertSame(['Announcements', 'Broadcasts', 'Directory sync', 'Mailing lists', 'Messages', 'Notifications'], $in(AdminMenuGroup::Communications));
+        $this->assertSame(['Audit trail', 'Reports', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));
         $this->assertSame([], $in(AdminMenuGroup::People), 'People stands alone, and its group holds nothing.');
     }
 
@@ -70,11 +66,17 @@ final class MenuGroupsTest extends TestCase
         }
     }
 
-    public function test_the_group_events_holds_the_sessions_and_the_programs_in_order(): void
+    public function test_the_group_programs_marks_programs_and_sessions_first_then_holds_the_rest_in_alphabetical_order(): void
     {
-        $this->assertSame(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Session settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $entries = array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Programs,
-        ))));
+        ));
+
+        $this->assertSame(['Programs', 'Sessions', 'Categories', 'Closures', 'Demand', 'Instructor pay', 'No-shows', 'Reviews', 'Session settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries));
+        $this->assertSame(['Programs', 'Sessions'], array_values(array_map(
+            static fn (AdminMenuEntry $entry): string => $entry->label,
+            array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->marked),
+        )), 'Programs marks Programs and Sessions, and no other group marks any entry.');
     }
 }

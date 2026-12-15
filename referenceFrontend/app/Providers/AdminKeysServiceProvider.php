@@ -24,9 +24,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminKeysServiceProvider extends ServiceProvider
 {
-    /** Where the keys stand in the menu. */
-    public const int POSITION = 62;
-
     /**
      * Add the menu entry, and the list to the registered lists.
      */
@@ -34,7 +31,7 @@ final class AdminKeysServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('API keys', 'admin.keys.index', 20, 'listIntegrationKeys'))->in(AdminMenuGroup::Developer));
+            $menu->add((new AdminMenuEntry('API keys', 'admin.keys.index', 'listIntegrationKeys'))->in(AdminMenuGroup::Developer));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(IntegrationKeyList::declaration());

@@ -184,7 +184,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         });
     }
 
-    public function test_the_money_group_of_the_menu_holds_the_invoices_the_payments_and_the_disputes_in_order(): void
+    public function test_the_money_group_of_the_menu_holds_the_disputes_the_invoices_and_the_payments_in_alphabetical_order(): void
     {
         $this->signInHolding([...self::TREASURER, 'money.charge.view', 'money.payment.view', 'money.refundOrder.view', 'money.dispute.view', 'members.person.identify', 'members.personList.view', 'members.plan.view', 'system.auditEntry.view', 'system.logEntry.view', 'messages.documentSigning.delete', 'messages.documentSigning.edit']);
         $this->api->respond('GET', '/api/v1/invoices', 200, A::list([]));
@@ -195,7 +195,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         self::assertMenuEntryIn($page, 'Payments', 'Financials');
         self::assertMenuEntryIn($page, 'Disputes', 'Financials');
         self::assertMenuGroup($page, 'Financials', true);
-        $page->assertSeeInOrder(['>Invoices<', '>Payments<', '>Disputes<'], false);
+        $page->assertSeeInOrder(['>Disputes<', '>Invoices<', '>Payments<'], false);
     }
 
     public function test_an_invoice_shows_its_lines_payments_and_what_is_owed_as_money_and_offers_what_the_role_may(): void

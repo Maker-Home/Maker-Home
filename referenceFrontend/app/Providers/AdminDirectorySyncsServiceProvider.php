@@ -20,13 +20,10 @@ use Illuminate\View\View as BladeView;
  * The admin screen of directory syncs (docs/design.md SLK-4): the Directory sync page, a directory sync's
  * page and the form that adds a directory sync, in routes/web/adminDirectorySyncs.php, with the list
  * registered so a directory sync's page steps through it. The menu offers the Directory sync page in
- * the Communications group, after the broadcasts, to a person who may view directory syncs.
+ * the Communications group, to a person who may view directory syncs.
  */
 final class AdminDirectorySyncsServiceProvider extends ServiceProvider
 {
-    /** Where the Directory sync page stands in its group: after the broadcasts. */
-    public const int POSITION = 86;
-
     /**
      * Add the Directory sync page to the menu, and its list to the registered lists.
      */
@@ -34,7 +31,7 @@ final class AdminDirectorySyncsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(DirectorySyncWords::TITLE, 'admin.directorySyncs.index', self::POSITION, 'listDirectorySyncs'))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry(DirectorySyncWords::TITLE, 'admin.directorySyncs.index', 'listDirectorySyncs'))->in(AdminMenuGroup::Communications));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(DirectorySyncList::declaration());

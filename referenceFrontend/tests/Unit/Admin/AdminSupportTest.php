@@ -38,9 +38,9 @@ final class AdminSupportTest extends TestCase
     public function test_the_menu_offers_an_entry_with_no_permission_to_all_and_one_with_permissions_to_a_holder_of_any(): void
     {
         $menu = new AdminMenu;
-        $menu->add(new AdminMenuEntry('Home', 'admin.home', 0));
-        $menu->add(new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'));
-        $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', 31, 'listPlans', 'createPlan', 'changePlan'));
+        $menu->add(new AdminMenuEntry('Home', 'admin.home'));
+        $menu->add(new AdminMenuEntry('People', 'admin.people.index', 'listPeople'));
+        $menu->add(new AdminMenuEntry('Plans', 'admin.plans.index', 'listPlans', 'createPlan', 'changePlan'));
 
         $labels = static fn (array $entries): array => array_map(static fn (AdminMenuEntry $entry): string => $entry->label, $entries);
 

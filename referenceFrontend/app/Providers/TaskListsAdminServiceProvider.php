@@ -24,9 +24,6 @@ use Illuminate\View\View as BladeView;
  */
 final class TaskListsAdminServiceProvider extends ServiceProvider
 {
-    /** Where the task lists' settings stand in the menu. */
-    public const int MENU_POSITION = 10;
-
     /**
      * Add the task lists' settings to the menu, and register the list of a task list's tasks.
      */
@@ -34,7 +31,7 @@ final class TaskListsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Task lists', 'admin.taskLists.index', 100, 'readTaskList'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Task lists', 'admin.taskLists.index', 'readTaskList'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(TasksList::declaration());

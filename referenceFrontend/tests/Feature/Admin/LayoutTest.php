@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\ApiClient\PermissionKey;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
+use Dom\Element;
+use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -113,6 +116,35 @@ final class LayoutTest extends AdminScreenTestCase
         self::assertMenuEntryIn($page, 'Home', null);
         $this->assertMatchesRegularExpression('/<a class="nav-link" href="http:\/\/localhost\/admin\/roles"\s+aria-current="page"\s*><span class="nav-link-title">Roles<\/span><\/a>/', (string) $page->getContent());
         $this->assertSame(1, preg_match_all('/<a class="nav-link"[^>]*aria-current="page"/', (string) $page->getContent()), 'One entry of the menu is the page shown.');
+    }
+
+    public function test_the_admin_who_holds_every_permission_is_drawn_the_menu_by_group_heading_and_label_with_programs_and_sessions_marked_first(): void
+    {
+        $this->signInHolding(array_map(static fn (PermissionKey $key): string => $key->value, PermissionKey::cases()));
+        $this->api->respond('GET', '/api/v1/roles', 200, A::list([]));
+
+        $menu = HTMLDocument::createFromString((string) $this->get('/admin/roles')->assertOk()->getContent(), LIBXML_NOERROR)->querySelector('[data-testid="adminNavigation"]');
+        $this->assertInstanceOf(Element::class, $menu);
+        $drawn = [];
+        foreach ($menu->querySelectorAll('summary .mh-menu__heading, .nav-link-title') as $part) {
+            $heading = $part->classList->contains('mh-menu__heading');
+            $marked = ! $heading && $part->parentElement?->classList->contains('mh-menu__entry--marked') === true;
+            $drawn[] = ($heading ? '# ' : '').trim((string) $part->textContent).($marked ? ' *' : '');
+        }
+
+        $this->assertSame([
+            'Home', 'People',
+            '# Access', 'Access record', 'Areas', 'Certifications', 'Tools', "Who's here",
+            '# Communications', 'Announcements', 'Broadcasts', 'Directory sync', 'Mailing lists', 'Messages', 'Notifications',
+            '# Financials', 'Accounting postings', 'Billing', 'Billing switch', 'Disputes', 'Invoices', 'Payments', 'Payment settings', 'Referrals', 'Reimbursements', 'Shadow billing',
+            '# Ops Settings', 'Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types',
+            '# Programs', 'Programs *', 'Sessions *', 'Categories', 'Closures', 'Demand', 'Instructor pay', 'No-shows', 'Reviews', 'Session settings',
+            '# Reports', 'Audit trail', 'Reports', 'Violations',
+            '# Sys Settings', 'Backups', 'Feedback', 'Jobs', 'Limits and blocks', 'Plugins', 'Search', 'System log', 'System status',
+            '# Developer', 'API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks',
+        ], $drawn, 'The home alone first; the groups by heading, Developer last; in a group the marked first, then by label (docs/design.md ADM-22).');
+        $this->assertCount(2, $menu->querySelectorAll('.mh-menu__entry--marked'), 'Programs marks Programs and Sessions, and no other entry is marked.');
+        $this->assertNull($menu->querySelector('[style]'), 'The mark is a class of the kit, never a style attribute.');
     }
 
     public function test_a_page_under_an_entry_opens_the_entrys_group(): void

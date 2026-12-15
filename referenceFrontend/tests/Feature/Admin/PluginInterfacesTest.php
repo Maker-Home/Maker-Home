@@ -65,7 +65,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('/admin/plugins/', $html, 'It links to no plugin\'s page.');
     }
 
-    public function test_the_entry_stands_second_in_both_developer_menus(): void
+    public function test_the_entry_stands_in_alphabetical_order_in_both_developer_menus(): void
     {
         $this->signInHolding([]);
         $this->api->respond('GET', self::PATH, 200, self::answer());
@@ -73,8 +73,8 @@ final class PluginInterfacesTest extends AdminScreenTestCase
         $page = $this->get('/admin/pluginInterfaces');
 
         self::assertMenuOffers($page, 'Plugin interfaces');
-        $page->assertSeeInOrder(['data-testid="adminNavigation"', 'API documentation</span>', 'Plugin interfaces</span>', 'API keys</span>'], false);
-        $page->assertSeeInOrder(['data-testid="accountDeveloper"', 'API documentation</span>', 'Plugin interfaces</span>', 'Personal access tokens</span>'], false);
+        $page->assertSeeInOrder(['data-testid="adminNavigation"', 'Personal access tokens</span>', 'Plugin interfaces</span>', 'Webhooks</span>'], false);
+        $page->assertSeeInOrder(['data-testid="accountDeveloper"', 'API documentation</span>', 'Personal access tokens</span>', 'Plugin interfaces</span>'], false);
     }
 
     public function test_a_refused_read_is_drawn_in_the_pages_place(): void

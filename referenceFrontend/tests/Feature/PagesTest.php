@@ -320,7 +320,7 @@ final class PagesTest extends TestCase
     public function test_the_admin_menu_shows_what_service_providers_added_in_their_order(): void
     {
         $this->app->afterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add(new AdminMenuEntry('Sample form', 'kit.modal', 50));
+            $menu->add(new AdminMenuEntry('Sample form', 'kit.modal'));
         });
         $this->signIn();
 

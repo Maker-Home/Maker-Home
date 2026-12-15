@@ -18,15 +18,12 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's disputes (docs/design.md PAY-11, W-16, QUE-3), in
  * routes/web/adminDisputes.php: the list and one dispute with its notes. The list of disputes leads to
- * a dispute's page. The menu offers the disputes, in the Money group, after the payments,
+ * a dispute's page. The menu offers the disputes, in the Money group,
  * to a person who may list them, and the list registers its declaration (ADM-1). Each page is given
  * what its last form left ({@see FormFaults}).
  */
 final class AdminDisputesServiceProvider extends ServiceProvider
 {
-    /** Where the disputes stand in the menu: in the Money group, after the payments. */
-    public const int POSITION = 30;
-
     /**
      * Add the disputes to the menu, and register their list.
      */
@@ -34,7 +31,7 @@ final class AdminDisputesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Disputes', 'admin.disputes.index', 30, 'listDisputes'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Disputes', 'admin.disputes.index', 'listDisputes'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(DisputeList::declaration());

@@ -27,8 +27,8 @@ final class DeveloperServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Personal access tokens', 'portal.security', 50))->in(AdminMenuGroup::Developer)->at(self::TOKENS_CARD));
-            $menu->add((new AdminMenuEntry('Frontend components', 'kit.components', 60))->in(AdminMenuGroup::Developer));
+            $menu->add((new AdminMenuEntry('Personal access tokens', 'portal.security'))->in(AdminMenuGroup::Developer)->at(self::TOKENS_CARD));
+            $menu->add((new AdminMenuEntry('Frontend components', 'kit.components'))->in(AdminMenuGroup::Developer));
         });
     }
 }

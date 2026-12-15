@@ -19,9 +19,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminJobsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 71;
-
     /**
      * Add the menu entry, and the lists to the registered lists.
      */
@@ -29,7 +26,7 @@ final class AdminJobsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 60, 'listScheduledJobs'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 'listScheduledJobs'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(JobQueueList::declaration());

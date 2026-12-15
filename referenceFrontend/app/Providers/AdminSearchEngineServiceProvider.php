@@ -15,9 +15,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminSearchEngineServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 75;
-
     /**
      * Add the menu entry.
      */
@@ -25,7 +22,7 @@ final class AdminSearchEngineServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Search', 'admin.searchEngine', 100, 'readSearchState'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Search', 'admin.searchEngine', 'readSearchState'))->in(AdminMenuGroup::System));
         });
     }
 }

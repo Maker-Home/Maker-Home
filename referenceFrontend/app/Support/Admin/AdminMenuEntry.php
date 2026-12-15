@@ -7,14 +7,16 @@ namespace App\Support\Admin;
 use App\ApiClient\PermissionKey;
 
 /**
- * One entry of the admin screens' menu: what it says, the route it opens, its group and where it stands
- * in it, and what its screen's own read asks, which offers it: the operations it reads by, and where the
+ * One entry of the admin screens' menu: what it says, the route it opens, its group, whether its group
+ * marks it as one most come for, and what its screen's own read asks, which offers it: the operations it reads by, and where the
  * read also asks a permission no operation asks as its own (`x-alsoAsks`), that permission, as data. The
  * entry is enabled exactly where the page's read answers the person. Whether the person may call one is
  * the permission the generated client states for it, held as the API answers (readCurrentToken, the read
  * of who is calling), asked once a request; the menu decides nothing itself (docs/design.md PRM-11).
  *
- *     (new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People)
+ *     (new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked()
+ *
+ * Inside its group it stands by its label, the marked ones first (docs/design.md ADM-22).
  */
 final readonly class AdminMenuEntry
 {
@@ -23,6 +25,9 @@ final readonly class AdminMenuEntry
 
     /** The group it stands in, which {@see in()} names; null for none named, which the menu draws under More. */
     public ?AdminMenuGroup $group;
+
+    /** Whether its group marks it as one most come for: it stands first in the group and is drawn in the kit's marked colour ({@see marked()}). */
+    public bool $marked;
 
     /** The part of its page the entry opens at, which a menu writes after `#` in its address ({@see at()}); null for the top of the page. */
     public ?string $fragment;
@@ -33,7 +38,6 @@ final readonly class AdminMenuEntry
     /**
      * @param  string  $label  What the menu says, in the project's words.
      * @param  string  $routeName  The named route it opens, which takes no parameters.
-     * @param  int  $position  Where it stands: lower first, and entries at one position by label.
      * @param  PermissionKey|string  ...$operations  What its screen's read asks: the operations it reads by,
      *                                               by id, or a permission the read also asks that no
      *                                               operation asks as its own. The entry is offered to a
@@ -43,12 +47,12 @@ final readonly class AdminMenuEntry
     public function __construct(
         public string $label,
         public string $routeName,
-        public int $position,
         PermissionKey|string ...$operations,
     ) {
         $this->operations = array_values($operations);
         $this->group = null;
         $this->fragment = null;
+        $this->marked = false;
         $this->disabled = false;
     }
 
@@ -60,6 +64,16 @@ final readonly class AdminMenuEntry
     public function in(AdminMenuGroup $group): self
     {
         return clone ($this, ['group' => $group]);
+    }
+
+    /**
+     * The same entry marked by its group as one most come for, as Programs marks Programs and Sessions:
+     * it stands first in the group, with the other marked ones by label, and is drawn in the kit's marked
+     * colour (docs/design.md ADM-22).
+     */
+    public function marked(): self
+    {
+        return clone ($this, ['marked' => true]);
     }
 
     /**

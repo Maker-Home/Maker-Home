@@ -20,15 +20,12 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's billing (docs/design.md PAY-6, PAY-33, MIG-27, R636), in routes/web/adminBilling.php:
  * the billing runs, the upcoming renewals and one payer's renewals. The menu offers Billing runs and
- * Upcoming renewals in the Money group, after the disputes, to a person who may view billing. The two
+ * Upcoming renewals in the Money group, to a person who may view billing. The two
  * lists register their declarations ({@see UpcomingRenewalList}, {@see BillingRunList}), so their bars are
  * drawn from them. Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminBillingServiceProvider extends ServiceProvider
 {
-    /** Where the billing runs stand in the menu: in the Money group, after the disputes. */
-    public const int POSITION = 40;
-
     /**
      * Add Billing to the menu: it opens the upcoming renewals, which lead to the billing runs. Add both
      * lists to the registered lists.
@@ -39,7 +36,7 @@ final class AdminBillingServiceProvider extends ServiceProvider
         // The reader of a payer's Billing section is bound for the request, so each round reads what the one before asked.
         $this->app->scoped(PayerBillingReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', 40, 'listUpcomingRenewals'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Billing', 'admin.billing.renewals', 'listUpcomingRenewals'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(UpcomingRenewalList::declaration());

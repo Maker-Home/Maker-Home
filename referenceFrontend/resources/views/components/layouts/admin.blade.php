@@ -11,7 +11,8 @@
     one whose permissions the person holds none of is disabled, with no link, says in the kit's one
     sentence that they do not have permission for it, and is never marked as the page shown. Each group is a
     <details> element, open when it holds the page shown, so the menu works with script off; the Developer
-    group is drawn as a secondary one, grey and set apart at the foot (docs/design.md ADM-20). The switch is drawn only where
+    group is drawn as a secondary one, grey and set apart at the foot (docs/design.md ADM-20). An entry its
+    group marks as most come for is drawn marked, first in its group (ADM-22). The switch is drawn only where
     $showsSwitch says the API gives the person a permission a role gives, so a member with no role, who
     holds only what their standing gives, never sees it; the
     account menu shows $accountName, $accountAddress and the picture $accountPhoto names as the read of who is calling answers them. All five come from
@@ -50,12 +51,12 @@
             @foreach ($adminMenu as $section)
                 @if ($section->group === null)
                     @foreach ($section->entries as $entry)
-                        <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
+                        <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" :marked="$entry->marked" />
                     @endforeach
                 @else
                     <x-menu.group :label="(string) $section->group->label()" :open="$section->open" :secondary="$section->group->isSecondary()" data-testid="menuGroup-{{ $section->group->value }}">
                         @foreach ($section->entries as $entry)
-                            <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" />
+                            <x-menu.entry :href="route($entry->routeName).($entry->fragment !== null ? '#'.$entry->fragment : '')" :label="$entry->label" :current="request()->routeIs($entry->routeName)" :no-permission="$entry->disabled" :marked="$entry->marked" />
                         @endforeach
                     </x-menu.group>
                 @endif

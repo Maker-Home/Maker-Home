@@ -22,30 +22,34 @@
             @endif
             @if ($area === \App\Enums\PageArea::Admin)
                 <x-menu.entry :href="$here" label="Home" current />
-                <x-menu.group label="People" open>
-                    <x-menu.entry :href="$here" label="People" />
-                    <x-menu.entry :href="$here" label="Plans" />
+                <x-menu.entry :href="$here" label="People" />
+                <x-menu.group label="Access">
+                    <x-menu.entry :href="$here" label="Access record" />
+                    <x-menu.entry :href="$here" label="Certifications" />
                 </x-menu.group>
-                <x-menu.group label="Messages and pages">
+                <x-menu.group label="Communications">
+                    <x-menu.entry :href="$here" label="Mailing lists" />
                     <x-menu.entry :href="$here" label="Notifications" />
                 </x-menu.group>
-                <x-menu.group label="Reports and records">
+                <x-menu.group label="Programs" open>
+                    <x-menu.entry :href="$here" label="Programs" marked />
+                    <x-menu.entry :href="$here" label="Sessions" marked />
+                    <x-menu.entry :href="$here" label="Categories" />
+                    <x-menu.entry :href="$here" label="Closures" />
+                </x-menu.group>
+                <x-menu.group label="Reports">
                     <x-menu.entry :href="$here" label="Audit trail" />
+                    <x-menu.entry :href="$here" label="Reports" />
                 </x-menu.group>
-                <x-menu.group label="Set up">
-                    <x-menu.entry :href="$here" label="Roles" />
-                    <x-menu.entry :href="$here" label="Needs attention" />
-                    <x-menu.entry :href="$here" label="Settings" />
-                </x-menu.group>
-                <x-menu.group label="Connections">
-                    <x-menu.entry :href="$here" label="Plugins" />
-                    <x-menu.entry :href="$here" label="API keys" />
-                    <x-menu.entry :href="$here" label="Clients" />
-                </x-menu.group>
-                <x-menu.group label="System">
-                    <x-menu.entry :href="$here" label="Jobs" />
-                    <x-menu.entry :href="$here" label="Log" />
+                <x-menu.group label="Sys Settings">
                     <x-menu.entry :href="$here" label="Backups" />
+                    <x-menu.entry :href="$here" label="Jobs" />
+                    <x-menu.entry :href="$here" label="System log" />
+                </x-menu.group>
+                <x-menu.group label="Developer" secondary>
+                    <x-menu.entry :href="$here" label="API documentation" />
+                    <x-menu.entry :href="$here" label="API keys" />
+                    <x-menu.entry :href="$here" label="Apps" />
                 </x-menu.group>
             @elseif ($area === \App\Enums\PageArea::Member)
                 <x-menu.entry :href="$here" label="Home" current />

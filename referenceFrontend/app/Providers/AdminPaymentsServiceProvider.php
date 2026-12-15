@@ -30,9 +30,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminPaymentsServiceProvider extends ServiceProvider
 {
-    /** Where the payments stand in the menu: in the Money group, after the invoices. */
-    public const int POSITION = 20;
-
     /** Where the payments collected stand among the home's numbers to watch. */
     public const int NUMBER_POSITION = 30;
 
@@ -44,7 +41,7 @@ final class AdminPaymentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Payments', 'admin.payments.index', 20, 'listPayments'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Payments', 'admin.payments.index', 'listPayments'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(PaymentList::declaration());

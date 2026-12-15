@@ -29,12 +29,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminBillingSwitchServiceProvider extends ServiceProvider
 {
-    /** Where Billing switch stands in the menu: after Billing, before Shadow billing. */
-    public const int POSITION = 45;
-
-    /** Where Shadow billing stands in the menu, after Billing switch. */
-    public const int SHADOW_POSITION = 50;
-
     /**
      * Add Billing switch and Shadow billing to the menu, and their lists to the registered lists.
      */
@@ -42,8 +36,8 @@ final class AdminBillingSwitchServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(ListBillerSwitches::TITLE, BillerSwitchList::ROUTE, self::POSITION, 'listBillerSwitches'))->in(AdminMenuGroup::Money));
-            $menu->add((new AdminMenuEntry(ListShadowCharges::TITLE, 'admin.billingSwitch.shadowBilling', self::SHADOW_POSITION, 'listShadowCharges'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry(ListBillerSwitches::TITLE, BillerSwitchList::ROUTE, 'listBillerSwitches'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry(ListShadowCharges::TITLE, 'admin.billingSwitch.shadowBilling', 'listShadowCharges'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(BillerSwitchList::declaration());

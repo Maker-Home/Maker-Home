@@ -25,9 +25,6 @@ use Illuminate\View\View as BladeView;
  */
 final class MembershipsAdminServiceProvider extends ServiceProvider
 {
-    /** Where the plans stand in the menu: in the People group, right after the people. */
-    public const int PLANS_POSITION = 31;
-
     /**
      * Add the plans to the menu, and the list of plans to the registered lists ({@see PlanList}), so a
      * plan's page steps through it.
@@ -36,7 +33,7 @@ final class MembershipsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 10, 'listPlans'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 'listPlans'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(PlanList::declaration());

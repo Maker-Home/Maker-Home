@@ -16,14 +16,11 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's tax table (docs/design.md PAY-65 to PAY-72), in routes/web/adminTaxes.php: the classes
  * with their rates, the class of each type of invoice line and of each service, and the forms that change
- * them. The menu offers Tax rates in the Money group, after the discount codes, to a person who may view
+ * them. The menu offers Tax rates in the Ops Settings group, to a person who may view
  * the table. Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminTaxesServiceProvider extends ServiceProvider
 {
-    /** Where the tax rates stand in the menu: in the Money group, after the discount codes. */
-    public const int POSITION = 60;
-
     /**
      * Add the tax rates to the menu.
      */
@@ -31,7 +28,7 @@ final class AdminTaxesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Tax rates', 'admin.taxes.index', 40, 'readTaxTable'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Tax rates', 'admin.taxes.index', 'readTaxTable'))->in(AdminMenuGroup::SetUp));
         });
     }
 

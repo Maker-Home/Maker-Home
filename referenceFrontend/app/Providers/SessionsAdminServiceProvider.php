@@ -24,7 +24,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for sessions (docs/design.md ADM-1, W-39, W-54), in routes/web/adminSessions.php: the
- * menu entry Sessions, first in the group Events, offered to a person who may read every session, as the
+ * menu entry Sessions, which the group Programs marks (docs/design.md ADM-22), offered to a person who may read every session, as the
  * admin's page of a session asks it (`readSessionNeighbors`), and the list registers its declaration ({@see ManagedSessionList}), so its bar is drawn
  * from it and a session's page steps through it. The home's numbers to watch show the seats filled this
  * week, leading to the list of that week's sessions. Each page is given what its last form left
@@ -32,9 +32,6 @@ use Illuminate\View\View as BladeView;
  */
 final class SessionsAdminServiceProvider extends ServiceProvider
 {
-    /** Where Sessions stands in the menu: first of its group, ahead of the categories and the programs. */
-    public const int POSITION = 10;
-
     /** Where the seats filled stand among the home's numbers to watch. */
     public const int NUMBER_POSITION = 40;
 
@@ -48,7 +45,7 @@ final class SessionsAdminServiceProvider extends ServiceProvider
     {
         $this->app->scoped(SessionFormReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', self::POSITION, 'readSessionNeighbors'))->in(AdminMenuGroup::Programs));
+            $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked());
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ManagedSessionList::declaration());

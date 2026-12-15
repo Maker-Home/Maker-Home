@@ -18,9 +18,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminPresenceServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the Access group: after the access record, before the tools. */
-    public const int POSITION = 15;
-
     /**
      * Add the menu entry.
      */
@@ -28,7 +25,7 @@ final class AdminPresenceServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(PresenceWords::TITLE, 'admin.presences', self::POSITION, 'listPresences'))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry(PresenceWords::TITLE, 'admin.presences', 'listPresences'))->in(AdminMenuGroup::Access));
         });
     }
 }

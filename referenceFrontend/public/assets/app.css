@@ -219,6 +219,7 @@ dialog.mh-confirm::backdrop {
     --mh-control-small: 2.25rem;
     --mh-tint: color-mix(in oklab, var(--tblr-primary) 14%, transparent);
     --mh-tint-strong: color-mix(in oklab, var(--tblr-primary) 24%, transparent);
+    --mh-marked: color-mix(in oklab, var(--tblr-primary) 70%, var(--tblr-body-color));
     --mh-raised: color-mix(in oklab, var(--tblr-body-color) 8%, var(--tblr-bg-surface));
     --mh-line: var(--tblr-border-color);
     --mh-muted: var(--tblr-secondary);
@@ -636,6 +637,14 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 .mh-menu .nav-link:hover {
     background: var(--tblr-active-bg);
     color: var(--tblr-body-color);
+}
+
+/* An entry its group marks as one most come for (docs/design.md ADM-22): the primary blended into the text
+   colour, a little heavier, with no fill, so it reads as a main entry and not as the page shown, whose fill
+   and weight follow and win. A disabled one stays greyed. */
+.mh-menu .nav-link.mh-menu__entry--marked {
+    color: var(--mh-marked);
+    font-weight: 500;
 }
 
 .mh-menu .nav-link[aria-current="page"] {

@@ -17,9 +17,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminAuditServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 72;
-
     /**
      * Add the menu entry, and the list to the registered lists.
      */
@@ -27,7 +24,7 @@ final class AdminAuditServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Audit trail', 'admin.audit', 20, 'listAuditEntries'))->in(AdminMenuGroup::ReportsAndRecords));
+            $menu->add((new AdminMenuEntry('Audit trail', 'admin.audit', 'listAuditEntries'))->in(AdminMenuGroup::ReportsAndRecords));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AuditList::declaration());

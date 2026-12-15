@@ -24,9 +24,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminRolesServiceProvider extends ServiceProvider
 {
-    /** Where the roles stand in the menu. */
-    public const int POSITION = 60;
-
     /**
      * Add the menu entry, and register the list of roles and the list of who has which role.
      */
@@ -34,7 +31,7 @@ final class AdminRolesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 90, 'listRoles'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 'listRoles'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(RoleList::declaration());

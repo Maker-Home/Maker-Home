@@ -11,8 +11,12 @@ use App\ApiClient\PermissionKey;
  * its group, in its own service provider, and nobody edits the layout or a list (docs/design.md section 13).
  *
  *     $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
- *         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People));
+ *         $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', 'readSessionNeighbors'))->in(AdminMenuGroup::Programs)->marked());
  *     });
+ *
+ * The menu stands in one order (docs/design.md ADM-22): the groups in theirs ({@see AdminMenuGroup::order()}),
+ * and inside a group the entries its group marks first, then the rest, each part by label, as a person
+ * reads it: case aside, and a number by its value. No entry carries a position.
  *
  * One instance lives for the application; the admin layout reads {@see sectionsFor()}, which gives every
  * entry, in its group, and draws disabled an entry whose operations the person may call none of, as the API
@@ -41,14 +45,14 @@ final class AdminMenu
     }
 
     /**
-     * The entries in the order the menu shows them.
+     * The entries in the order the menu shows them: by group, the marked first, then by label.
      *
      * @return list<AdminMenuEntry>
      */
     public function entries(): array
     {
         $entries = array_values($this->entries);
-        usort($entries, static fn (AdminMenuEntry $first, AdminMenuEntry $second): int => [$first->position, $first->label] <=> [$second->position, $second->label]);
+        usort($entries, self::compare(...));
 
         return $entries;
     }
@@ -87,7 +91,7 @@ final class AdminMenu
     /**
      * The menu as a person is shown it: every entry, an entry whose operations the person may call none of
      * drawn disabled ({@see AdminMenuEntry::disabledFor()}) and an entry that names none never; the ones
-     * that stand alone first, then each group in its order with its entries by position. A group of one
+     * that stand alone first, then each group in its order with its entries in theirs ({@see entries()}). A group of one
      * entry is drawn as that entry alone, with no heading. The group that holds the page shown is open;
      * when none does, the group that opens by default is, and the rest are closed.
      *
@@ -101,7 +105,6 @@ final class AdminMenu
             static fn (AdminMenuEntry $entry): AdminMenuEntry => $entry->isOfferedTo($holds) ? $entry : $entry->disabledFor(),
             $this->entries(),
         );
-        usort($drawn, static fn (AdminMenuEntry $first, AdminMenuEntry $second): int => [$first->shownIn()->order(), $first->position, $first->label] <=> [$second->shownIn()->order(), $second->position, $second->label]);
         /** @var array<string, list<AdminMenuEntry>> $byGroup */
         $byGroup = [];
         foreach ($drawn as $entry) {
@@ -123,5 +126,18 @@ final class AdminMenu
         }
 
         return $sections;
+    }
+
+    /**
+     * The order of two entries in the menu: by group, then the marked one first, then by label, as a
+     * person reads it ({@see strnatcasecmp()}), so "API keys" stands before "Apps".
+     *
+     * @param  AdminMenuEntry  $first  The one entry.
+     * @param  AdminMenuEntry  $second  The other.
+     */
+    private static function compare(AdminMenuEntry $first, AdminMenuEntry $second): int
+    {
+        return [$first->shownIn()->order(), ! $first->marked] <=> [$second->shownIn()->order(), ! $second->marked]
+            ?: strnatcasecmp($first->label, $second->label);
     }
 }

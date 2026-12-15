@@ -19,16 +19,13 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's discount codes (docs/design.md PAY-17), in routes/web/adminDiscountCodes.php: the list,
  * a code's page, which is its form, with its claims, a claim released, a new code's page, and a code saved
- * or ended. The menu offers Discount codes in the Money group, after the upcoming renewals, to a person who
+ * or ended. The menu offers Discount codes in the Ops Settings group, to a person who
  * may view them. The list of codes registers its declaration ({@see DiscountCodeList}), so a code's page
  * steps through it, and a code's claims theirs ({@see DiscountCodeClaimList}), so its bar is drawn from it.
  * Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminDiscountCodesServiceProvider extends ServiceProvider
 {
-    /** Where the discount codes stand in the menu: in the Money group, after the upcoming renewals. */
-    public const int POSITION = 50;
-
     /**
      * Add the discount codes to the menu, and a code's claims to the registered lists.
      */
@@ -36,7 +33,7 @@ final class AdminDiscountCodesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', 30, 'listDiscountCodes'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Discount codes', 'admin.discountCodes.index', 'listDiscountCodes'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(DiscountCodeList::declaration());

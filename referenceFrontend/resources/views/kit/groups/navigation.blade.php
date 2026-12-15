@@ -10,18 +10,20 @@
 <x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part tag="menu" testid="menus" :usage="['variant' => 'side or top', 'label' => 'its name', 'id' => 'menu for a page\'s own', 'before' => 'first in the phone\'s sheet', 'x-menu.group' => 'label, open, secondary', 'x-menu.entry' => 'href, label, detail, current, disabled, noPermission']" :pages="['Every page']">
+    <x-kit.part tag="menu" testid="menus" :usage="['variant' => 'side or top', 'label' => 'its name', 'id' => 'menu for a page\'s own', 'before' => 'first in the phone\'s sheet', 'x-menu.group' => 'label, open, secondary', 'x-menu.entry' => 'href, label, detail, current, disabled, noPermission, marked']" :pages="['Every page']">
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Down the side</h3>
                 <x-menu variant="side" id="sampleSideMenu" label="Sample menu down the side">
                     <x-menu.entry :href="$here" label="Home" />
-                    <x-menu.group label="People" open>
-                        <x-menu.entry :href="$here" label="People" current />
-                        <x-menu.entry :href="$here" label="Plans" />
+                    <x-menu.group label="Programs" open>
+                        <x-menu.entry :href="$here" label="Programs" marked />
+                        <x-menu.entry :href="$here" label="Sessions" marked />
+                        <x-menu.entry :href="$here" label="Categories" current />
+                        <x-menu.entry :href="$here" label="Closures" />
                     </x-menu.group>
-                    <x-menu.group label="Set up">
-                        <x-menu.entry :href="$here" label="Roles" />
+                    <x-menu.group label="Sys Settings">
+                        <x-menu.entry :href="$here" label="Jobs" />
                     </x-menu.group>
                 </x-menu>
             </div>

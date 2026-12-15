@@ -85,7 +85,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         ];
     }
 
-    public function test_the_menu_offers_instructor_pay_in_the_events_group_after_the_reviews(): void
+    public function test_the_menu_offers_instructor_pay_in_the_programs_group_in_alphabetical_order(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::LIST, 200, A::list([]));
@@ -95,7 +95,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Instructor pay');
         self::assertMenuEntryIn($page, 'Instructor pay', 'Programs');
-        $page->assertSeeInOrder(['>Reviews<', '>Instructor pay<', '>No-shows<'], false);
+        $page->assertSeeInOrder(['>Demand<', '>Instructor pay<', '>No-shows<'], false);
         $this->assertSame(['status' => 'waiting', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
     }
 

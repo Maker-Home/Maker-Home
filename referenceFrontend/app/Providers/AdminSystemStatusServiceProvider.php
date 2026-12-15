@@ -18,9 +18,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminSystemStatusServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 65;
-
     /**
      * Add the menu entry, and the list to the registered lists.
      */
@@ -28,7 +25,7 @@ final class AdminSystemStatusServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('System status', MigrationList::ROUTE, self::POSITION, 'readSystemStatus'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('System status', MigrationList::ROUTE, 'readSystemStatus'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(MigrationList::declaration());

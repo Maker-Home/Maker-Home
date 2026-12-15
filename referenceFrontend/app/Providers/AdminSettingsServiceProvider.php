@@ -18,9 +18,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminSettingsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 70;
-
     /**
      * Add the menu entry, and register the list of settings.
      */
@@ -31,7 +28,7 @@ final class AdminSettingsServiceProvider extends ServiceProvider
             $lists->add(SettingList::declaration());
         });
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 110, 'listSettings'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 'listSettings'))->in(AdminMenuGroup::SetUp));
         });
     }
 }

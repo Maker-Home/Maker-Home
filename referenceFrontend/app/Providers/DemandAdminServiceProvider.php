@@ -21,7 +21,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * Demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20), in
- * routes/web/adminDemand.php. Its entry stands in the Events group after Programs, offered to a
+ * routes/web/adminDemand.php. Its entry stands in the Programs group, offered to a
  * person who may list the requests, the offers or the applications. The Demand tab, the people
  * interested in a program, Suggestions, Offers and Applications register their lists' declarations
  * ({@see DemandList}, {@see RequestsList}, {@see OffersList}, {@see ApplicationsList}), so each bar is
@@ -30,9 +30,6 @@ use Illuminate\View\View as BladeView;
  */
 final class DemandAdminServiceProvider extends ServiceProvider
 {
-    /** Where Demand stands in the Events group: after Programs. */
-    public const int POSITION = 25;
-
     /**
      * Add Demand to the menu, and its lists to the registered lists.
      */
@@ -40,7 +37,7 @@ final class DemandAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Demand', 'admin.demand.index', self::POSITION, PermissionKey::EventsDemandView, 'listSessionRequests', 'listTeachingOffers', 'listInstructorApplications'))
+            $menu->add((new AdminMenuEntry('Demand', 'admin.demand.index', PermissionKey::EventsDemandView, 'listSessionRequests', 'listTeachingOffers', 'listInstructorApplications'))
                 ->in(AdminMenuGroup::Programs));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {

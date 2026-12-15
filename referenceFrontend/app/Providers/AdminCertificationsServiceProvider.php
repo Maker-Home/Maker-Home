@@ -18,15 +18,12 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens of certifications (docs/design.md CERT-1, CERT-2, CERT-4, CERT-9): their menu entry in
- * the Access group, after Hardware, shown to a person who may see certifications, and the list registers its
+ * the Access group, shown to a person who may see certifications, and the list registers its
  * declaration ({@see CertificationList}), so its bar is drawn from it. The routes are
  * routes/web/adminCertifications.php.
  */
 final class AdminCertificationsServiceProvider extends ServiceProvider
 {
-    /** Where Certifications stands in the Access group: after Tools, Areas and Hardware. */
-    public const int POSITION = 50;
-
     /**
      * Add the menu entry, and the list and the list of a certification's holders to the registered lists.
      */
@@ -34,7 +31,7 @@ final class AdminCertificationsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Certifications', 'admin.certifications.index', self::POSITION, 'listCertifications'))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Certifications', 'admin.certifications.index', 'listCertifications'))->in(AdminMenuGroup::Access));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(CertificationList::declaration());

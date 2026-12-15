@@ -38,9 +38,6 @@ use Illuminate\View\View as BladeView;
  */
 final class PeopleAdminServiceProvider extends ServiceProvider
 {
-    /** Where the list of people stands in the menu. */
-    public const int MENU_POSITION = 20;
-
     /**
      * Add the list of people to the menu and to the registered lists, finding and adding a person to the
      * home's shortcuts, and the members in good standing to its numbers, with those in their grace period
@@ -58,7 +55,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
         $this->app->scoped(PersonMessagesReader::class);
         $this->app->scoped(PersonActivityReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('People', 'admin.people.index', 5, 'listPeople'))->in(AdminMenuGroup::Alone));
+            $menu->add((new AdminMenuEntry('People', 'admin.people.index', 'listPeople'))->in(AdminMenuGroup::Alone));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(PeopleList::declaration());

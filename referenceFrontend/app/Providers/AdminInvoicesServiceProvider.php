@@ -18,14 +18,11 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin's invoices (docs/design.md PAY-5, PAY-12, PAY-19, ADM-1, W-15), in
  * routes/web/adminInvoices.php: the list and one invoice, an invoice raised by hand and charged, a line
- * adjusted and a payment made outside recorded. The menu offers the invoices, first in the Money group,
+ * adjusted and a payment made outside recorded. The menu offers the invoices, in the Money group,
  * to a person who may list them, and the list registers its declaration ({@see InvoiceList}). Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminInvoicesServiceProvider extends ServiceProvider
 {
-    /** Where the invoices stand in the menu: first in the Money group. */
-    public const int POSITION = 10;
-
     /**
      * Add the invoices to the menu, and their list to the registered lists.
      */
@@ -33,7 +30,7 @@ final class AdminInvoicesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Invoices', 'admin.invoices.index', 10, 'listInvoices'))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Invoices', 'admin.invoices.index', 'listInvoices'))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(InvoiceList::declaration());

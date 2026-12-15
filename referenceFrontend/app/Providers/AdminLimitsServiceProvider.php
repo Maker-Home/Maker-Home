@@ -17,12 +17,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminLimitsServiceProvider extends ServiceProvider
 {
-    /** Where the rate limits stand in the menu. */
-    public const int POSITION = 68;
-
-    /** Where public checkout stands in the menu, beside the rate limits. */
-    public const int CHECKOUT_POSITION = 69;
-
     /**
      * Add the menu entries.
      */
@@ -30,7 +24,7 @@ final class AdminLimitsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Limits and blocks', 'admin.limits.index', 90, 'listRateLimitHits'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Limits and blocks', 'admin.limits.index', 'listRateLimitHits'))->in(AdminMenuGroup::System));
         });
     }
 }

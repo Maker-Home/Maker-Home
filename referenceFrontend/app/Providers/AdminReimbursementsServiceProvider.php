@@ -18,15 +18,12 @@ use Illuminate\View\View as BladeView;
 /**
  * The treasurer's page Reimbursements (docs/design.md PAY-76 to PAY-78), in routes/web/adminReimbursements.php:
  * its Waiting, To pay and All tabs, and a request's Approve, Decline and Void. It adds one entry to the menu:
- * Reimbursements, in the Money group, after the disputes, to a person who may read reimbursement requests. Each
+ * Reimbursements, in the Money group, to a person who may read reimbursement requests. Each
  * of its views is given what its last form left ({@see FormFaults}). The lists of its Waiting and All tabs register
  * their declarations (ADM-1).
  */
 final class AdminReimbursementsServiceProvider extends ServiceProvider
 {
-    /** Where Reimbursements stands in the menu: in the Money group, after the disputes. */
-    public const int POSITION = 36;
-
     /**
      * Add Reimbursements to the menu, and register the lists of its Waiting and All tabs.
      */
@@ -34,7 +31,7 @@ final class AdminReimbursementsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Reimbursements', 'admin.reimbursements.index', self::POSITION, ReimbursementLists::OPERATION))->in(AdminMenuGroup::Money));
+            $menu->add((new AdminMenuEntry('Reimbursements', 'admin.reimbursements.index', ReimbursementLists::OPERATION))->in(AdminMenuGroup::Money));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ReimbursementLists::waiting());

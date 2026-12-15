@@ -10,7 +10,7 @@ use App\Support\Admin\AdminMenuGroup;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The admin's API documentation page: its menu entry, first in the Developer group, offered to everyone signed in,
+ * The admin's API documentation page: its menu entry, in the Developer group, offered to everyone signed in,
  * since the one operation behind it, readSpecification, is public (docs/design.md API-9, PRM-11). The
  * routes are routes/web/adminApiDocumentation.php, which the application loads with every route file.
  */
@@ -23,7 +23,7 @@ final class AdminApiDocumentationServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('API documentation', 'admin.apiDocumentation', 10))->in(AdminMenuGroup::Developer));
+            $menu->add((new AdminMenuEntry('API documentation', 'admin.apiDocumentation'))->in(AdminMenuGroup::Developer));
         });
     }
 }

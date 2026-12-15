@@ -18,9 +18,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminNotificationsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 86;
-
     /**
      * Add the menu entry, and register the list of notifications.
      */
@@ -31,7 +28,7 @@ final class AdminNotificationsServiceProvider extends ServiceProvider
             $lists->add(NotificationList::declaration());
         });
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 80, 'listNotifications'))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 'listNotifications'))->in(AdminMenuGroup::Communications));
         });
     }
 }

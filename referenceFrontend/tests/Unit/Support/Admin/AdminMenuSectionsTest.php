@@ -19,27 +19,28 @@ final class AdminMenuSectionsTest extends TestCase
 
         $this->assertSame([
             [null, ['Home']],
-            ['People', ['People', 'Memberships']],
-            [null, ['Notifications']],
             ['Ops Settings', ['Plans', 'Roles', 'Settings']],
+            ['People', ['Memberships', 'People']],
+            [null, ['Notifications']],
             ['Sys Settings', ['Jobs', 'Log']],
             ['More', ['Later screen', 'Other later screen']],
         ], self::shape($sections));
     }
 
-    public function test_inside_a_group_entries_stand_by_position_whatever_order_they_were_added_in(): void
+    public function test_inside_a_group_the_marked_entries_stand_first_then_the_rest_each_by_label_whatever_order_they_were_added_in(): void
     {
         $menu = new AdminMenu;
-        foreach (['Settings' => 90, 'Plans' => 10, 'Roles' => 50, 'Task lists' => 50] as $label => $position) {
-            $menu->add((new AdminMenuEntry($label, 'admin.'.strtolower($label), $position))->in(AdminMenuGroup::SetUp));
+        foreach (['Settings', 'Plans', 'Roles', 'Task lists'] as $label) {
+            $menu->add((new AdminMenuEntry($label, 'admin.'.strtolower($label)))->in(AdminMenuGroup::SetUp));
         }
-        foreach (['Jobs', 'Log', 'Backups', 'Rate limits', 'Imports'] as $position => $label) {
-            $menu->add((new AdminMenuEntry($label, 'admin.system'.$position, $position))->in(AdminMenuGroup::System));
+        foreach (['Closures', 'Sessions', 'Categories', 'Programs', 'Demand'] as $position => $label) {
+            $entry = (new AdminMenuEntry($label, 'admin.programs'.$position))->in(AdminMenuGroup::Programs);
+            $menu->add(in_array($label, ['Programs', 'Sessions'], true) ? $entry->marked() : $entry);
         }
 
         $this->assertSame([
-            ['Ops Settings', ['Plans', 'Roles', 'Task lists', 'Settings']],
-            ['Sys Settings', ['Jobs', 'Log', 'Backups', 'Rate limits', 'Imports']],
+            ['Ops Settings', ['Plans', 'Roles', 'Settings', 'Task lists']],
+            ['Programs', ['Programs', 'Sessions', 'Categories', 'Closures', 'Demand']],
         ], self::shape($menu->sectionsFor(self::everything(), null)));
     }
 
@@ -73,8 +74,8 @@ final class AdminMenuSectionsTest extends TestCase
     {
         $sections = self::longMenu()->sectionsFor(self::everything(), 'admin.notifications');
 
-        $this->assertSame([null, ['Notifications']], self::shape($sections)[2]);
-        $this->assertFalse($sections[2]->open);
+        $this->assertSame([null, ['Notifications']], self::shape($sections)[3]);
+        $this->assertFalse($sections[3]->open);
     }
 
     public function test_a_person_with_one_narrow_permission_is_drawn_every_entry_in_its_group_and_those_not_theirs_disabled(): void
@@ -85,7 +86,7 @@ final class AdminMenuSectionsTest extends TestCase
 
         $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), 'admin.log')), self::shape($sections), 'Every entry is drawn, in its group.');
         $this->assertSame(['Sys Settings'], self::open($sections));
-        $this->assertSame(['People', 'Memberships', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Later screen', 'Other later screen'], self::disabled($sections));
+        $this->assertSame(['Plans', 'Roles', 'Settings', 'Memberships', 'People', 'Notifications', 'Jobs', 'Later screen', 'Other later screen'], self::disabled($sections));
     }
 
     public function test_an_entry_that_names_no_permission_is_never_disabled(): void
@@ -93,25 +94,26 @@ final class AdminMenuSectionsTest extends TestCase
         $sections = self::longMenu()->sectionsFor(static fn (PermissionKey|string $permission): bool => false, null);
 
         $this->assertSame(self::shape(self::longMenu()->sectionsFor(self::everything(), null)), self::shape($sections), 'Every entry is drawn.');
-        $this->assertSame(['People', 'Memberships', 'Notifications', 'Plans', 'Roles', 'Settings', 'Jobs', 'Log', 'Later screen', 'Other later screen'], self::disabled($sections), 'All but Home, which names no permission.');
+        $this->assertSame(['Plans', 'Roles', 'Settings', 'Memberships', 'People', 'Notifications', 'Jobs', 'Log', 'Later screen', 'Other later screen'], self::disabled($sections), 'All but Home, which names no permission.');
     }
 
     public function test_an_entry_names_its_group_and_one_that_names_none_falls_under_more(): void
     {
-        $entry = new AdminMenuEntry('Jobs', 'admin.jobs', 1, 'listJobQueueItems');
+        $entry = new AdminMenuEntry('Jobs', 'admin.jobs', 'listJobQueueItems');
         $grouped = $entry->in(AdminMenuGroup::System);
 
         $this->assertNull($entry->group);
         $this->assertSame(AdminMenuGroup::More, $entry->shownIn());
         $this->assertSame(AdminMenuGroup::System, $grouped->shownIn());
         $this->assertSame(['listJobQueueItems'], $grouped->operations);
-        $this->assertSame(['Jobs', 'admin.jobs', 1], [$grouped->label, $grouped->routeName, $grouped->position]);
+        $this->assertSame(['Jobs', 'admin.jobs', false], [$grouped->label, $grouped->routeName, $grouped->marked]);
+        $this->assertTrue($grouped->marked()->marked);
     }
 
     public function test_an_entry_holds_its_own_route_and_the_pages_under_it_and_no_other(): void
     {
-        $people = new AdminMenuEntry('People', 'admin.people.index', 1);
-        $webhooks = new AdminMenuEntry('Outgoing webhooks', 'admin.webhooks', 1);
+        $people = new AdminMenuEntry('People', 'admin.people.index');
+        $webhooks = new AdminMenuEntry('Outgoing webhooks', 'admin.webhooks');
 
         $this->assertTrue($people->holdsRoute('admin.people.index'));
         $this->assertTrue($people->holdsRoute('admin.people.show'));
@@ -121,13 +123,16 @@ final class AdminMenuSectionsTest extends TestCase
         $this->assertFalse($webhooks->holdsRoute('admin.webhookDeliveries.show'));
     }
 
-    public function test_the_groups_stand_in_their_order_with_the_alone_first_and_more_last(): void
+    public function test_the_groups_stand_by_their_heading_with_the_alone_first_and_developer_then_more_last(): void
     {
-        $this->assertSame(AdminMenuGroup::cases(), array_values(array_filter(AdminMenuGroup::cases(), static fn (AdminMenuGroup $group): bool => $group->order() >= 0)));
-        $this->assertSame(0, AdminMenuGroup::Alone->order());
-        $this->assertSame(count(AdminMenuGroup::cases()) - 1, AdminMenuGroup::More->order());
-        $this->assertLessThan(AdminMenuGroup::SetUp->order(), AdminMenuGroup::People->order());
-        $this->assertNull(AdminMenuGroup::Alone->label());
+        $ordered = AdminMenuGroup::cases();
+        usort($ordered, static fn (AdminMenuGroup $first, AdminMenuGroup $second): int => $first->order() <=> $second->order());
+
+        $this->assertSame(
+            [null, 'Access', 'Billing', 'Communications', 'Financials', 'Ops Settings', 'People', 'Programs', 'Reports', 'Sys Settings', 'Developer', 'More'],
+            array_map(static fn (AdminMenuGroup $group): ?string => $group->label(), $ordered),
+        );
+        $this->assertSame(range(0, count(AdminMenuGroup::cases()) - 1), array_map(static fn (AdminMenuGroup $group): int => $group->order(), $ordered));
         $this->assertSame('Reports', AdminMenuGroup::ReportsAndRecords->label());
         $this->assertSame([AdminMenuGroup::People], array_values(array_filter(AdminMenuGroup::cases(), static fn (AdminMenuGroup $group): bool => $group->opensByDefault())));
     }
@@ -138,17 +143,17 @@ final class AdminMenuSectionsTest extends TestCase
     private static function longMenu(): AdminMenu
     {
         $menu = new AdminMenu;
-        $menu->add((new AdminMenuEntry('Home', 'admin.home', 0))->in(AdminMenuGroup::Alone));
-        $menu->add((new AdminMenuEntry('Log', 'admin.log', 81, 'listLogEntries'))->in(AdminMenuGroup::System));
-        $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 80, 'listJobQueueItems'))->in(AdminMenuGroup::System));
-        $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', 30, 'listMemberships'))->in(AdminMenuGroup::People));
-        $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People));
-        $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, 'listNotifications'))->in(AdminMenuGroup::ReportsAndRecords));
-        $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 31, 'createPlan'))->in(AdminMenuGroup::SetUp));
-        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, 'listRoleGrants', 'readCurrentToken'))->in(AdminMenuGroup::SetUp));
-        $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 70, 'readPaymentSettings'))->in(AdminMenuGroup::SetUp));
-        $menu->add(new AdminMenuEntry('Later screen', 'admin.later', 1, 'listPlugins'));
-        $menu->add(new AdminMenuEntry('Other later screen', 'admin.otherLater', 2, 'listPlugins'));
+        $menu->add((new AdminMenuEntry('Home', 'admin.home'))->in(AdminMenuGroup::Alone));
+        $menu->add((new AdminMenuEntry('Log', 'admin.log', 'listLogEntries'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Jobs', 'admin.jobs', 'listJobQueueItems'))->in(AdminMenuGroup::System));
+        $menu->add((new AdminMenuEntry('Memberships', 'admin.memberships.index', 'listMemberships'))->in(AdminMenuGroup::People));
+        $menu->add((new AdminMenuEntry('People', 'admin.people.index', 'listPeople'))->in(AdminMenuGroup::People));
+        $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 'listNotifications'))->in(AdminMenuGroup::ReportsAndRecords));
+        $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 'createPlan'))->in(AdminMenuGroup::SetUp));
+        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 'listRoleGrants', 'readCurrentToken'))->in(AdminMenuGroup::SetUp));
+        $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 'readPaymentSettings'))->in(AdminMenuGroup::SetUp));
+        $menu->add(new AdminMenuEntry('Later screen', 'admin.later', 'listPlugins'));
+        $menu->add(new AdminMenuEntry('Other later screen', 'admin.otherLater', 'listPlugins'));
 
         return $menu;
     }

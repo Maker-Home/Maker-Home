@@ -57,7 +57,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     private const array ALL = ['messages.broadcast.view', 'messages.broadcast.create', 'messages.broadcast.delete', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.broadcast.edit', 'messages.messageTransport.view', 'messages.broadcast.send', 'messages.announcement.create', 'messages.announcement.delete', 'messages.announcement.edit', 'messages.broadcast.cancelSend'];
 
-    public function test_the_menu_offers_announcements_after_broadcasts_to_a_person_who_may_read_broadcasts(): void
+    public function test_the_menu_offers_announcements_in_alphabetical_order_to_a_person_who_may_read_broadcasts(): void
     {
         $this->signInHolding(['messages.broadcast.view', 'messages.directorySync.view']);
         $this->api->respond('GET', '/api/v1/announcements', 200, A::list([]));
@@ -65,7 +65,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $offered = $this->get('/admin/announcements')->assertOk();
 
         self::assertMenuOffers($offered, 'Announcements');
-        $offered->assertSeeInOrder(['<span class="nav-link-title">Broadcasts</span>', '<span class="nav-link-title">Announcements</span>', '<span class="nav-link-title">Directory sync</span>'], false);
+        $offered->assertSeeInOrder(['<span class="nav-link-title">Announcements</span>', '<span class="nav-link-title">Broadcasts</span>', '<span class="nav-link-title">Directory sync</span>'], false);
         self::assertMenuEntryIn($offered, 'Announcements', 'Communications');
     }
 

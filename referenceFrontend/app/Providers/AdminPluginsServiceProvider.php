@@ -21,9 +21,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminPluginsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 80;
-
     /**
      * Add the menu entry, and register the two lists.
      */
@@ -35,7 +32,7 @@ final class AdminPluginsServiceProvider extends ServiceProvider
             $lists->add(PluginImportRunList::declaration());
         });
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Plugins', 'admin.plugins', 10, 'listPlugins'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Plugins', 'admin.plugins', 'listPlugins'))->in(AdminMenuGroup::System));
         });
     }
 }

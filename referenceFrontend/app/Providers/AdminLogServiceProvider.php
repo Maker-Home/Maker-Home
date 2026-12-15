@@ -17,9 +17,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminLogServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 73;
-
     /**
      * Add the menu entry, and the list to the registered lists.
      */
@@ -27,7 +24,7 @@ final class AdminLogServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('System log', 'admin.log', 70, 'listLogEntries'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('System log', 'admin.log', 'listLogEntries'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(LogList::declaration());

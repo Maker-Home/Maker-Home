@@ -18,16 +18,13 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screen of the hardware: its menu entry in the Ops Settings group, after the documents, offered to a person the API says
+ * The admin screen of the hardware: its menu entry in the Ops Settings group, offered to a person the API says
  * may view the hardware (docs/design.md D38), the list of hardware's declaration ({@see HardwareList}), so a
  * piece's page steps through it, and the admin home's shortcut Unlock, which opens the Unlock form in a modal (HW-16). The routes are routes/web/adminHardware.php, which the
  * application loads with every route file.
  */
 final class AdminHardwareServiceProvider extends ServiceProvider
 {
-    /** Where the hardware stands in its group: after the documents and before the roles. */
-    public const int POSITION = 80;
-
     /**
      * Add the menu entry, and the list of hardware to the registered lists.
      */
@@ -35,7 +32,7 @@ final class AdminHardwareServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', self::POSITION, 'listHardware'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', 'listHardware'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(HardwareList::declaration());

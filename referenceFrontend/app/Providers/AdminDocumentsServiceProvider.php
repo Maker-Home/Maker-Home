@@ -25,9 +25,6 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminDocumentsServiceProvider extends ServiceProvider
 {
-    /** Where the Documents screen stands in its group: after Notifications. */
-    public const int POSITION = 88;
-
     /**
      * Add the Documents screen to the menu, and its list to the registered lists.
      */
@@ -35,7 +32,7 @@ final class AdminDocumentsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Documents', 'admin.documents.index', 70, PermissionKey::MessagesDocumentView, 'setDocumentSigning'))->in(AdminMenuGroup::SetUp));
+            $menu->add((new AdminMenuEntry('Documents', 'admin.documents.index', PermissionKey::MessagesDocumentView, 'setDocumentSigning'))->in(AdminMenuGroup::SetUp));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(DocumentsList::declaration());

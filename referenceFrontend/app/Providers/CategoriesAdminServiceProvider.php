@@ -22,9 +22,6 @@ use Illuminate\View\View as BladeView;
  */
 final class CategoriesAdminServiceProvider extends ServiceProvider
 {
-    /** Where the categories stand in the menu: after the sessions, in the group Events. */
-    public const int CATEGORIES_POSITION = 12;
-
     /**
      * Add the categories to the menu.
      */
@@ -32,7 +29,7 @@ final class CategoriesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Categories', 'admin.categories.index', self::CATEGORIES_POSITION, 'listCategories'))->in(AdminMenuGroup::Programs));
+            $menu->add((new AdminMenuEntry('Categories', 'admin.categories.index', 'listCategories'))->in(AdminMenuGroup::Programs));
         });
     }
 

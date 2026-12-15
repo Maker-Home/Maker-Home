@@ -15,9 +15,6 @@ use Illuminate\Support\ServiceProvider;
  */
 final class AdminBackupsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the menu. */
-    public const int POSITION = 74;
-
     /**
      * Add the menu entry.
      */
@@ -25,7 +22,7 @@ final class AdminBackupsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Backups', 'admin.backups', 80, 'readBackupStatus'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Backups', 'admin.backups', 'readBackupStatus'))->in(AdminMenuGroup::System));
         });
     }
 }

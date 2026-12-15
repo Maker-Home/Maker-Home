@@ -19,16 +19,13 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin's feedback reports (docs/design.md ADM-19), in routes/web/adminFeedback.php. The menu offers
- * Feedback in the system group, last, to a person who may list the reports, and draws it disabled for anyone
+ * Feedback in the Sys Settings group, to a person who may list the reports, and draws it disabled for anyone
  * else; it opens the list on the new reports. The list registers its declaration (docs/design.md ADM-1). The
  * version of the code the frontend runs, which the Feedback button sends with a report, is read from the
  * checkout the frontend's folder stands in, and the widget's two files from the frontend's vendor folder. Each page is given what its last form left ({@see FormFaults}).
  */
 final class AdminFeedbackServiceProvider extends ServiceProvider
 {
-    /** Where Feedback stands in the menu's system group: after Search. */
-    public const int POSITION = 110;
-
     /**
      * Add Feedback to the menu, register its list, and bind the frontend's version.
      */
@@ -38,7 +35,7 @@ final class AdminFeedbackServiceProvider extends ServiceProvider
         $this->app->singleton(CheckoutVersion::class, static fn (): CheckoutVersion => new CheckoutVersion(dirname(base_path())));
         $this->app->singleton(FeedbackWidget::class, static fn (): FeedbackWidget => new FeedbackWidget(base_path()));
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Feedback', 'admin.feedback.index', self::POSITION, 'listFeedbackReports'))->in(AdminMenuGroup::System));
+            $menu->add((new AdminMenuEntry('Feedback', 'admin.feedback.index', 'listFeedbackReports'))->in(AdminMenuGroup::System));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(FeedbackList::declaration());
