@@ -17,7 +17,7 @@
 @use('App\Support\Admin\Closures\ClosureWords')
 @php($refusal = $faults->refusalFor(ClosurePages::FORM))
 <x-layouts.admin title="Declare a closure">
-    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures">Step 2 of 3: choose what happens to each session in the period, and write the announcement. Step 3 checks it all before it is declared.</x-page-header>
+    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures">Step 2 of 3: choose what happens to each session in the period. Keep leaves it as it is. Cancel cancels it and refunds everyone registered. Ask the instructor tells them about the closure and lets them ask to move the session or cancel it, which an admin then approves. Then write the announcement. Step 3 checks it all before it is declared.</x-page-header>
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal->withoutFields(ClosurePages::ANNOUNCEMENT_FIELDS)" />
     @endif
