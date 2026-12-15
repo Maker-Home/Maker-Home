@@ -108,7 +108,7 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
         $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[0][url]" value="https://slides.example.org/wood"', 'name="links[1][title]" value="Safety video"'], false);
         $this->assertMatchesRegularExpression('#<input type="text"[^>]*name="links\[0\]\[url\]"#', $html, 'The web address is plain text, so the server\'s words are what the person reads.');
         $this->assertStringContainsString('data-testid="classLinkEdit"', $group, 'The rows are the instructor\'s.');
-        $this->assertStringContainsString('data-mh-repeater-most="20"', $group);
+        $this->assertStringNotContainsString('data-mh-repeater-most', $group, 'No limit on the count.');
         $this->assertStringContainsString('data-mh-order', $group);
         $this->assertStringContainsString('+ Add link', $group);
         $this->assertStringContainsString('/assets/orderRows.js', $html);

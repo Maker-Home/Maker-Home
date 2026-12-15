@@ -16,7 +16,6 @@ use App\Models\Sessions\SessionInstructor;
 use App\Models\Sessions\SessionLink;
 use App\Services\Registrations\RegistrationReader;
 use App\Support\Api\Caller;
-use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Sessions\SessionLinkInput;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -25,7 +24,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The links a session lists of its own (docs/design.md EVT-11, EVT-15, CNT-1): the one writer and reader of
  * {@see SessionLink} rows, and the one place that says who is given them.
  *
- * A session lists twenty links at most, each a title and a web address, set whole. Whoever manages sessions sets
+ * A session lists links, each a title and a web address, set whole. Whoever manages sessions sets
  * them, and so does an instructor of the session, for that session alone, while their powers over it last, under
  * `events.sessionText.edit`; each session's setting asks that permission of the session itself, so a range of a run is
  * set only where the caller may set every session of it. A canceled session's links stay and are set no more. A
@@ -40,9 +39,6 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class SessionLinks
 {
-    /** The most links one session lists. */
-    public const int MOST = 20;
-
     /** What a person reads where the session named is one they may not set the links of. */
     public const string NOT_TAUGHT = 'You can\'t change the links of a class you don\'t teach.';
 
@@ -74,7 +70,7 @@ final readonly class SessionLinks
      *
      * @param  Caller  $caller  Who sets them.
      * @param  Session  $session  The session.
-     * @param  list<SessionLinkInput>  $links  Its links from now, in order, twenty at most.
+     * @param  list<SessionLinkInput>  $links  Its links from now, in order.
      * @param  bool  $named  Whether it is the session the call names, rather than another of its range, for the words of a refusal.
      * @return true|Refusal A refusal: `permissionMissing` where the caller may not set this session's links; else
      *                      as {@see set()} refuses.
@@ -102,9 +98,8 @@ final readonly class SessionLinks
      * a caller's setting goes through {@see setBy()}.
      *
      * @param  Session  $session  The session.
-     * @param  list<SessionLinkInput>  $links  Its links from now, in order, twenty at most.
-     * @return true|Refusal A refusal: `sessionCanceled` for a canceled session; `invalidArgument` naming `links` for more
-     *                      than twenty.
+     * @param  list<SessionLinkInput>  $links  Its links from now, in order.
+     * @return true|Refusal A refusal: `sessionCanceled` for a canceled session.
      */
     public function set(Session $session, array $links): true|Refusal
     {
@@ -112,9 +107,6 @@ final readonly class SessionLinks
             $locked = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
                 return SessionRepository::canceled();
-            }
-            if (count($links) > self::MOST) {
-                return StandardRefusals::invalidArgument(['links' => 'An event lists '.self::MOST.' links at most.']);
             }
             $rows = [];
             foreach (SessionLink::query()->where('session_id', $locked->id)->orderBy('position')->get()->all() as $row) {

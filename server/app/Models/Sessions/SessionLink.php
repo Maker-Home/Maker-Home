@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One link a session lists of its own (docs/design.md EVT-11): a title and a URL, such as an
- * instructor's slides or a video, at its place in the session's list, twenty at most. Written only through
+ * instructor's slides or a video, at its place in the session's list. Written only through
  * {@see SessionLinks}.
  *
  * @property int $id

@@ -6,7 +6,6 @@ namespace App\Http\Requests\Sessions;
 
 use App\Enums\Sessions\SessionRange;
 use App\Http\Requests\ApiRequest;
-use App\Services\Sessions\SessionLinks;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Documents\DocumentText;
@@ -19,7 +18,7 @@ use Illuminate\Validation\Rule;
  * The input of setting the links a session lists of its own (docs/design.md EVT-11, EVT-15): every link it lists
  * from now, in order, each a title and a URL, and which sessions of its run.
  */
-#[Describes('Every link the session lists from now, in order, twenty at most: none for none. Each replaces what was at its place, and those past the list are removed.', field: 'links')]
+#[Describes('Every link the session lists from now, in order: none for none. Each replaces what was at its place, and those past the list are removed.', field: 'links')]
 #[Describes('What the link is called, one line, as a document\'s title is held.', field: 'links.*.title')]
 #[Describes('The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.', field: 'links.*.url')]
 #[Describes('Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each one\'s links are replaced by those sent, and the caller must be allowed to set the links of every one of them. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run.', field: 'range')]
@@ -35,7 +34,7 @@ final class SetSessionLinksRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'links' => ['present', 'list', 'max:'.SessionLinks::MOST],
+            'links' => ['present', 'list'],
             'links.*' => ['array'],
             'links.*.title' => ['required', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
             'links.*.url' => ['required', 'string', 'min:1', 'max:'.WebUrl::MAX, new WebUrl],

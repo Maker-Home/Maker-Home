@@ -12,7 +12,7 @@ final readonly class SetSessionLinksRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<SetSessionLinksRequestLinks>  $links  Every link the session lists from now, in order, twenty at most: none for none. Each replaces what was at its place, and those past the list are removed.
+     * @param  list<SetSessionLinksRequestLinks>  $links  Every link the session lists from now, in order: none for none. Each replaces what was at its place, and those past the list are removed.
      * @param  SessionRange|Omitted  $range  Which sessions: thisSession, the default, for the session alone; thisAndFollowing for it and every session of its run that starts after it; allSessions for every session of its run that has not started. Each one's links are replaced by those sent, and the caller must be allowed to set the links of every one of them. A session that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for a session of no run.
      */
     public function __construct(

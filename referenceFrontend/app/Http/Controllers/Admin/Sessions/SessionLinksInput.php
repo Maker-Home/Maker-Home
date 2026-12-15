@@ -26,7 +26,6 @@ final readonly class SessionLinksInput
     public const string DRAWN = 'linksDrawn';
 
     /** What "+ Add link" says where the session has as many as it may. */
-    public const string MOST_WORDS = 'A session can have 20 links at most.';
 
     /**
      * The links to send: the rows sent, ordered as the server takes them, where the group was drawn and the

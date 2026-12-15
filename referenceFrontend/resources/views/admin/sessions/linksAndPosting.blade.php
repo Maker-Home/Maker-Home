@@ -4,7 +4,7 @@
     - `links`: where the read gives the session's links ($links, App\Http\Controllers\Admin\Sessions\SessionLinksInput,
       EVT-11), the rows the instructor's Links draws (events.linkRow, <x-repeater>), each with Edit, Remove,
       and Move up and Move down where there are two or more (public/assets/orderRows.js), and "+ Add link"
-      under them, twenty at most, beside what the list was drawn with, so Save sends the list whole only where
+      under them, beside what the list was drawn with, so Save sends the list whole only where
       it changed. It is drawn disabled with the kit's sentence ($linksWhyOff) where the session's answer says the
       person may not set them (`yours.maySetLinks`), and without it where $closed says the session is
       canceled, so nothing of it is sent. A refusal of a link is drawn at
@@ -30,7 +30,7 @@
         <p class="form-hint mt-0">Slides, a video or a page to read, in this order. Only the people registered see them.</p>
         <input type="hidden" name="{{ \App\Http\Controllers\Admin\Sessions\SessionLinksInput::DRAWN }}" value="{{ $links['drawn'] }}">
         <x-repeater :name="\App\Support\Sessions\SessionLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
-                    :with="['form' => $form, 'faults' => $faults]" testid="eventLinkRow" :most="\App\Support\Sessions\SessionLinkRows::MOST" :most-words="\App\Http\Controllers\Admin\Sessions\SessionLinksInput::MOST_WORDS" ordered
+                    :with="['form' => $form, 'faults' => $faults]" testid="eventLinkRow" ordered
                     :disabled="$linksWhyOff === null ? null : 'eventLinksNoPermission'" />
         @if ($faults->fieldFor($form, \App\Support\Sessions\SessionLinkRows::FIELD) !== null)
             <div class="invalid-feedback d-block" data-testid="eventLinksFault">{{ $faults->fieldFor($form, \App\Support\Sessions\SessionLinkRows::FIELD) }}</div>

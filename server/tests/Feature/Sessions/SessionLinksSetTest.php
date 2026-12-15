@@ -64,7 +64,7 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
         $this->assertSame($documents, [DB::table('documents')->count(), DB::table('program_documents')->count()], 'No document and no program\'s list of documents is written.');
     }
 
-    public function test_an_address_that_is_no_web_address_and_more_than_twenty_links_are_refused(): void
+    public function test_an_address_that_is_no_web_address_is_refused(): void
     {
         [$session, $teacher] = $this->taughtClass();
         [, $as] = $this->signedIn(person: $teacher);
@@ -73,7 +73,6 @@ final class SessionLinksSetTest extends InstructorSessionActsTestCase
             $this->setLinks($session, [['title' => 'Slides', 'url' => $url]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
                 ->assertJsonPath('error.fields', ['links.0.url' => 'Enter a web address that starts with http:// or https://.']);
         }
-        $this->setLinks($session, array_fill(0, 21, self::TWO[0]), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->setLinks($session, [['title' => "Two\nlines", 'url' => self::TWO[0]['url']]], $as)->assertStatus(400);
         $this->setLinks($session, [[...self::TWO[0], 'opens' => 'here']], $as)->assertStatus(400);
         $this->setLinks($session, self::TWO, $as, 'allSessions')->assertStatus(400)->assertJsonPath('error.fields.range', 'This event is not part of a run.');

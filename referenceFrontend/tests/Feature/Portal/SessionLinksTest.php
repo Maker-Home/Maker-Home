@@ -21,7 +21,7 @@ use Tests\Support\InPlace;
  * server gives none; Links in the card's foot, drawn disabled where the class answers that the person may
  * not set them, and absent on a canceled class; the form, which shows the program's documents read only and
  * lists the links with Edit, Remove, Add link and their positions, the three choices for a class of a run,
- * and Add link disabled at twenty; Save, which sends the whole list in one call with the class's tag, in
+ * and Add link; Save, which sends the whole list in one call with the class's tag, in
  * the order set, and redraws the card's head and foot; each refusal at its place; and no call that reaches
  * a program's documents.
  */
@@ -245,7 +245,6 @@ final class SessionLinksTest extends PortalTestCase
         $this->assertStringNotContainsString('type="url"', $html);
         $this->assertStringNotContainsString('name="documentIds', $html, 'Nothing on the form names a program\'s documents.');
         $this->assertStringNotContainsString('data-testid="classLinksRange"', $html, 'A class of no run asks no choice of classes.');
-        $this->assertStringContainsString('data-testid="linksMost" hidden', $html, 'Under twenty, Add link works and its words are hidden.');
     }
 
     public function test_a_class_of_a_run_leads_with_the_three_choices_this_event_first(): void
@@ -257,20 +256,6 @@ final class SessionLinksTest extends PortalTestCase
 
         $page->assertSeeTextInOrder(['Which classes', 'This session', 'This and following sessions', 'All sessions', 'Program documents', 'Class links']);
         $page->assertSee('name="range" value="thisSession" checked', false);
-    }
-
-    public function test_at_twenty_links_add_link_is_disabled_with_its_words(): void
-    {
-        $this->signInTeaching();
-        $links = array_map(static fn (int $at): array => ['title' => 'Part '.$at, 'url' => 'https://slides.example.org/'.$at], range(1, ShowSessionLinks::MOST));
-        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught(true, ['links' => $links]));
-
-        $html = (string) $this->get(self::card('/links'))->assertOk()->getContent();
-
-        $this->assertStringContainsString('data-mh-repeater-most="20"', $html);
-        $this->assertSame(1, preg_match('/<button[^>]*data-mh-repeater-add[^>]*>/', $html, $add));
-        $this->assertStringContainsString(' disabled aria-describedby="linksMost"', $add[0] ?? '');
-        $this->assertStringContainsString('<p class="form-hint mb-0" id="linksMost" data-mh-repeater-most-words data-testid="linksMost">'.ShowSessionLinks::MOST_WORDS.'</p>', $html);
     }
 
     public function test_save_sends_the_whole_list_once_in_the_order_set_with_the_tag_and_redraws_the_head_and_the_foot(): void

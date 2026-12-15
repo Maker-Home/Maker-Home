@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  * with (docs/design.md EVT-11, POR-12), a page of its own that opens in the modal from the card's foot
  * ({@see ShowTeachingCard}). It shows the program's documents, read only, since no instructor changes them,
  * then lists the class's own links, each with Edit, Remove, and Move up and Move down where there are two or
- * more, and Add link under them, twenty at most ({@see self::MOST}); Save sends the list whole
+ * more, and Add link under them; Save sends the list whole
  * ({@see SetSessionLinks}). For a class of a run, as the class's answer says it is (`inRun`), the form
  * leads with the three choices: This session, This and following sessions, All sessions. Where the class's answer
  * says the person may not set its links now (`yours.maySetLinks`), the page says only that, with the way
@@ -41,10 +41,8 @@ final readonly class ShowSessionLinks
     public const string TITLE = 'Links';
 
     /** The most links a class lists, as the server takes them. */
-    public const int MOST = SessionLinkRows::MOST;
 
     /** What Add link says where the class has as many as it may. */
-    public const string MOST_WORDS = 'A class can have 20 links at most.';
 
     /** The line over the program's documents. */
     public const string PROGRAM_DOCUMENTS = 'Only an admin can change the program\'s documents.';

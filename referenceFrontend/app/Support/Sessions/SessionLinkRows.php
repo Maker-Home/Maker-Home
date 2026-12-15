@@ -13,7 +13,7 @@ use App\Support\Admin\FormInput;
  * The rows of a session's links as a form draws and sends them (docs/design.md EVT-11): the instructor's
  * Links on the teaching card and the section Links of the admin's session page draw the same rows
  * (events.linkRow, inside the kit's repeater), each a title, a web address and a position, under one field
- * ({@see FIELD}), twenty at most ({@see MOST}). The list is sent whole (`setSessionLinks`); nothing here is
+ * ({@see FIELD}). The list is sent whole (`setSessionLinks`); nothing here is
  * kept. The card Links of the admin's program page draws a program's links with the same rows, with no limit
  * on their count (`setProgramLinks`).
  */
@@ -21,9 +21,6 @@ final class SessionLinkRows
 {
     /** The rows' field, as the operation names the list. */
     public const string FIELD = 'links';
-
-    /** The most links a session lists, as the server takes them. */
-    public const int MOST = 20;
 
     /**
      * The rows sent, as the list the server takes: each with a title or an address, in the order of their

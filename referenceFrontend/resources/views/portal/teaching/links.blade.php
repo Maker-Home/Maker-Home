@@ -7,7 +7,7 @@
     program's links, read only, under "Program links" with the line that only an admin can change them, where
     the server gives any; then the class's links (<x-repeater>, events.linkRow), each with Edit and Remove, Move up and Move down
     where there are two or more (public/assets/orderRows.js), and "+ Add link" under them, drawn disabled
-    with its words at twenty; and Save, which sends the list whole (SetSessionLinks). A refusal is drawn in the
+; and Save, which sends the list whole (SetSessionLinks). A refusal is drawn in the
     server's words at the field it names, under the rows where it names the list, and above the form
     otherwise ($refusal), with what was typed kept. Where the person may not set the class's links now
     ($allowed false) the page says only that, with the way back, and draws no field.
@@ -51,7 +51,7 @@
                 <legend class="form-label">Class links</legend>
                 <p class="form-hint mt-0">Slides, a video or a page to read, in this order.</p>
                 <x-repeater :name="SetSessionLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
-                            :with="['form' => $form, 'faults' => $faults]" testid="classLinkRow" :most="ShowSessionLinks::MOST" :most-words="ShowSessionLinks::MOST_WORDS" ordered />
+                            :with="['form' => $form, 'faults' => $faults]" testid="classLinkRow" ordered />
                 @if ($faults->fieldFor($form, SetSessionLinks::FIELD) !== null)
                     <div class="invalid-feedback d-block" data-testid="classLinksFault">{{ $faults->fieldFor($form, SetSessionLinks::FIELD) }}</div>
                 @endif
