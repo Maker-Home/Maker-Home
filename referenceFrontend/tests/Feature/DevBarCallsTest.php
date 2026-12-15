@@ -91,6 +91,7 @@ final class DevBarCallsTest extends TestCase
         ], ['Idempotency-Key' => 'theIdempotencyKey']];
 
         $bar = (string) $this->get('/aPageThatCalls')->assertOk()->getContent();
+        $this->assertStringContainsString('href="'.$this->opened($bar)[0].'" data-mh-modal data-mh-page data-testid="devBarCallOpenId"><code>serverIdOfTheCall</code></a>', $bar, 'The request id opens the call too.');
         $page = $this->get($this->opened($bar)[0])->assertOk();
         $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'), 'The page is never stored.');
         $html = (string) $page->getContent();

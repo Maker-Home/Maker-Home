@@ -72,7 +72,7 @@
                                 <td class="mh-devbar__status">{{ $call->status }}@if ($call->refusalCode !== null) <code>{{ $call->refusalCode }}</code>@endif</td>
                                 <td class="mh-devbar__time">{{ \App\Support\Admin\SystemWords::number($call->milliseconds) }} ms</td>
                                 <td class="mh-devbar__timeline"><span class="mh-devbar__track" title="{{ $row['title'] }}" data-testid="devBarCallBar">@foreach ($row['segments'] as $segment)<i class="mh-devbar__seg mh-devbar__seg--{{ $segment['phase'] }}" data-mh-start="{{ $segment['start'] }}" data-mh-width="{{ $segment['width'] }}"></i>@endforeach</span></td>
-                                <td class="mh-devbar__id mh-devbar__wide">@if ($call->requestId !== null)<code>{{ $call->requestId }}</code>@endif</td>
+                                <td class="mh-devbar__id mh-devbar__wide">@if ($call->requestId !== null && $call->keptId !== null)<a class="mh-devbar__open" href="{{ route('devBar.call', ['callId' => $call->keptId]) }}" data-mh-modal data-mh-page data-testid="devBarCallOpenId"><code>{{ $call->requestId }}</code></a>@elseif ($call->requestId !== null)<code>{{ $call->requestId }}</code>@endif</td>
                             </tr>
                         @endforeach
                     @endforeach
