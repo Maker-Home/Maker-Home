@@ -49,7 +49,9 @@ final class ViolationPageTest extends AdminTestCase
         $this->assertStringContainsString('href="http://localhost/admin/violations/'.A::id('saw').'/files/'.A::id('file').'"', $files);
         $this->assertStringContainsString('Remove file 1?', $files);
         $this->assertStringContainsString('data-testid="reviewViolation"', InPlace::part($html, 'violationReview'));
-        $this->assertStringContainsString('Jordan Ellis', InPlace::part($html, 'violationAside'));
+        $this->assertStringContainsString('data-testid="violationPerson">Jordan Ellis</a>', $head, 'The person stands in the head, by name.');
+        $this->assertStringContainsString('data-testid="countsUntil">Until', $head);
+        $this->assertStringContainsString('data-testid="violationRecorded"', InPlace::part($html, 'violationRecord'));
     }
 
     public function test_an_admin_who_may_only_read_violations_finds_save_withdraw_add_remove_and_review_disabled(): void
@@ -84,8 +86,8 @@ final class ViolationPageTest extends AdminTestCase
         $this->assertStringNotContainsString('data-testid="addViolationFile"', $html);
         $this->assertStringNotContainsString('form="violationForm"', InPlace::part($html, 'violationHead'), 'It has no Save.');
         $this->assertStringContainsString('<fieldset disabled="">', InPlace::part($html, ShowViolation::FORM_PART));
-        $this->assertStringContainsString('Recorded on the wrong person', InPlace::part($html, 'violationAside'));
-        $this->assertStringContainsString('Sample Board', InPlace::part($html, 'violationAside'));
+        $this->assertStringContainsString('Recorded on the wrong person', InPlace::part($html, 'violationRecord'));
+        $this->assertStringContainsString('Sample Board', InPlace::part($html, 'violationRecord'));
     }
 
     public function test_save_sends_only_what_changed_with_the_tag_a_place_as_one_of_two(): void

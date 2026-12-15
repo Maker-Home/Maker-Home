@@ -162,7 +162,6 @@ enum KitGroup: string
             self::Pages => [
                 'record-head' => ['Record head', 'The head of a record\'s page in sections: the way back, the title with its status, the tabs, More and Save.'],
                 'record-section' => ['Record section', 'One section of a record\'s page, the panel of one tab.'],
-                'record-aside' => ['Record aside', 'The cards of status and summaries beside a record\'s sections.'],
                 'stepping' => ['Stepping', 'Back to the list, and Previous and Next through it.'],
                 'split' => ['Two columns', 'A detail page: a column of cards and a summary beside it.'],
                 'tabs' => ['Tabs', 'A strip of tabs between sibling pages.'],

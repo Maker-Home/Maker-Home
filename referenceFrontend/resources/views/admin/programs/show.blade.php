@@ -11,8 +11,10 @@
     was created, its instructor pay, and its sessions and instructors.
 
     Its head (<x-record-head>, the part #programHead) stays in view as the page scrolls: the way back to the
-    list and stepping through it ($steps), the program's name with "Deleted" or "Needs more instructors"
-    beside it where it is so (on a narrow screen a mark in the status's colour), then "Unsaved changes", Discard, More and Save, and under them the links to
+    list and stepping through it ($steps), the program's name with "Deleted" beside it where it is so, and
+    otherwise Scheduled while a session of it is coming, else Not scheduled, with "Needs more instructors"
+    where it is so (on a narrow screen a mark in the status's colour); under it, in small type, its next
+    session's day or "No session scheduled", and how many sessions are coming where the page read them; then "Unsaved changes", Discard, More and Save, and under them the links to
     the six sections, in the order Details, Prices and seats, Roster and access, Documents and store items,
     Instructor pay, and Sessions. More holds Delete (retireProgram), behind a box that asks first, drawn disabled for a
     person who may not call it, which a retired program does not draw; on a narrow screen it holds Discard
@@ -69,9 +71,6 @@
     directory sync, its channel's name a link to its page, with Last synced, Status and Stop syncing, or "Not synced." with the button that leads
     to the page that adds a directory sync; "You can't see directory syncs." where the admin may not see them).
 
-    Beside the sections, on a program that exists, the At a glance column (admin.programs.glance): whether a
-    class of it is scheduled with the next one's day, and the Summary.
-
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#programHead) and
     everything under it (#programBody), which holds the form, the instructors (#instructorsList) and its
     directory syncs (#programDirectorySync). Save, Discard and Delete redraw the head and the body
@@ -83,6 +82,8 @@
     and the items ticked, pillsField.js, which adds to and removes from its lines of pills, seatLimits.js, which keeps
     the pricing levels' seats one way or the other, and formFits.js.
 --}}
+@inject('organizationTime', 'App\Services\Admin\OrganizationTime')
+@inject('clock', 'Psr\Clock\ClockInterface')
 @use('App\ApiClient\PeopleSetKey')
 @use('App\Enums\Tone')
 @use('App\ApiClient\PeopleSetRecordType')
@@ -140,10 +141,23 @@
         <x-slot:line>
             @if ($program->retiredAt !== null)
                 <x-status tone="neutral" data-testid="retired">Deleted</x-status>
-            @elseif ($program->needsMoreInstructors)
-                <x-status tone="warning" data-testid="needsMoreInstructors">Needs more instructors</x-status>
+            @else
+                @if ($program->nextSession !== null)
+                    <x-status tone="success" data-testid="scheduled">Scheduled</x-status>
+                @else
+                    <x-status tone="warning" data-testid="scheduled">Not scheduled</x-status>
+                @endif
+                @if ($program->needsMoreInstructors)
+                    <x-status tone="warning" data-testid="needsMoreInstructors">Needs more instructors</x-status>
+                @endif
             @endif
         </x-slot:line>
+        <x-slot:facts>
+            <span data-testid="programNext">{{ $program->nextSession?->startsAt !== null ? 'Next session '.SessionWords::shortDay($program->nextSession->startsAt, $organizationTime->zone(), $clock->now()) : 'No session scheduled' }}</span>
+            @if (is_array($classes))
+                <span data-testid="programComing">{{ count($classes) }} coming</span>
+            @endif
+        </x-slot:facts>
         <x-slot:actions>
             @if ($program->retiredAt === null)
                 <x-permitted-action item operation="retireProgram" label="Delete" testid="retireProgram">
@@ -429,7 +443,6 @@
                     @endif
                 </x-card>
         </x-record-section>
-        @include('admin.programs.glance')
         @endunless
     </div>
 </x-layouts.admin>

@@ -115,7 +115,7 @@ final class InvoicePageTest extends CheckoutTestCase
         $print = substr($print, (int) strpos($print, '@media print'));
         $this->assertStringContainsString("size: letter;\n        margin: 0.75in;", $print);
         $hiddenOnPaper = substr($print, 0, (int) strpos($print, 'display: none !important;'));
-        foreach (['body > :not(.mh-shell)', '.mh-header', '.mh-shell__body > :not(.mh-shell__main)', '.mh-page-header', '.mh-record-head', '.mh-record-aside', '.mh-invoice-screen', '.mh-invoice .mh-invoice__act'] as $hidden) {
+        foreach (['body > :not(.mh-shell)', '.mh-header', '.mh-shell__body > :not(.mh-shell__main)', '.mh-page-header', '.mh-record-head', '.mh-invoice-screen', '.mh-invoice .mh-invoice__act'] as $hidden) {
             $this->assertStringContainsString($hidden, $hiddenOnPaper, $hidden.' is not printed.');
         }
         $this->assertStringContainsString('color: #000 !important;', $print, 'The sheet is black on white.');

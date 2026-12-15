@@ -777,8 +777,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $html);
         $this->assertMatchesRegularExpression('#name="registrationClosesHoursBefore\[amount\]"\s+value="5"#', $html);
         $this->assertMatchesRegularExpression('#name="cancellationFeePercent"\s+value="75"#', $html, 'The record\'s fee is drawn as it is.');
-        $this->assertStringContainsString('data-testid="glanceCloses"><a href="#programPrices">Five hours before</a>', $html);
-        $this->assertStringContainsString('data-testid="glanceFeeAfter"><a href="#programPrices">75%</a>', $html);
         $this->assertSame([['cancelHoursBefore' => 72, 'cancellationFeePercent' => 30]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'), 'The fee is sent as typed.');
     }
 
@@ -952,7 +950,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertSame('3', $table->querySelector('input[name="cancelHoursBefore[amount]"]')?->getAttribute('value'), 'The row shows the value in force, three days.');
         $this->assertFalse($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]')?->hasAttribute('checked'));
         $this->assertFalse($document->querySelector('[data-testid="programReviews"] input[type="checkbox"][name="reviewsAsked"]')?->hasAttribute('checked'));
-        $this->assertStringContainsString('data-testid="glanceFullRefund"><a href="#programPrices">Three days before</a>', $html, 'The glance says the deadline in force.');
         $this->assertSame([], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with((string) $call['path'], '/api/v1/settings/')), 'No setting is read to draw the program.');
     }
 
@@ -1393,7 +1390,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="alone" checked', $html, 'The row is drawn as it was sent.');
     }
 
-    public function test_the_at_a_glance_column_leads_with_the_next_class_and_sums_up_the_program_each_line_a_link_to_its_tab(): void
+    public function test_the_head_says_the_program_is_scheduled_with_its_next_sessions_day_and_how_many_are_coming(): void
     {
         $this->signInHolding([self::VIEW, 'events.session.view']);
         $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', [
@@ -1406,17 +1403,21 @@ final class ProgramsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/programs/'.A::id('members'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'Both cards stand in the lead, above the tabs on a phone.');
-        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Scheduled</span>.*data-testid="glanceFigure">Next session Thu 14 Feb 2030</p>.*data-testid="glanceUnder">Last session Thu 10 Jan 2030 · 1 coming</p>#s', InPlace::part($html, 'programGlance'));
-        $summary = InPlace::part($html, 'programGlanceSummary');
-        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Type', 'Coming sessions', 'Instructors', 'Registration', 'Seats', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Documents'], $terms[1], 'Grants and Requires are left out for a caller who may not list the certifications, and Demand where the read gives none.');
-        $this->assertStringNotContainsString('Laser engraver', $html);
-        $this->assertStringContainsString('data-testid="glanceComing"><a href="#programSessions">1</a>', $summary);
-        $this->assertMatchesRegularExpression('#data-testid="glanceInstructors"><a href="\#programSessions"><span class="badge [^"]*warning[^"]*" title="One instructor or none">1</span></a>#', $summary, 'One instructor is drawn in the warning tone.');
-        $this->assertStringContainsString('data-testid="glanceSeats"><a href="#programPrices">6 a session</a>', $summary);
-        $this->assertStringContainsString('data-testid="glancePrice"><a href="#programPrices">$35.00, members free</a>', $summary);
-        $this->assertStringContainsString('data-testid="glanceDocuments"><a href="#programDocumentsAndItems">None</a>', $summary);
+        $head = InPlace::part($html, 'programHead');
+        $this->assertStringContainsString('data-testid="scheduled">Scheduled</span>', $head);
+        $this->assertStringContainsString('data-testid="programNext">Next session Thu 14 Feb 2030</span>', $head);
+        $this->assertStringContainsString('data-testid="programComing">1 coming</span>', $head);
+    }
+
+    public function test_a_program_with_no_session_coming_says_so_in_its_head(): void
+    {
+        $this->signInHolding([self::VIEW]);
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members'));
+
+        $head = InPlace::part((string) $this->get('/admin/programs/'.A::id('members'))->assertOk()->getContent(), 'programHead');
+
+        $this->assertStringContainsString('data-testid="scheduled">Not scheduled</span>', $head);
+        $this->assertStringContainsString('data-testid="programNext">No session scheduled</span>', $head);
     }
 
     public function test_the_program_page_lists_its_coming_sessions_and_schedule_a_session_leads_to_the_new_sessions_page_with_the_program_chosen(): void

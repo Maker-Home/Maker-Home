@@ -61,10 +61,10 @@ final readonly class ShowPayment
     public const string PROVIDER_REFERENCE_FORM = 'providerReference';
 
     /** The parts a press made in what waits on the payment redraws (public/assets/parts.js): every part, that one first. */
-    public const string ACTS = 'paymentActs paymentHead paymentFacts paymentGlance paymentGlanceSummary';
+    public const string ACTS = 'paymentActs paymentHead paymentFacts';
 
     /** The parts a modal opened from the head redraws once it is saved: every part, the head first. */
-    public const string HEAD = 'paymentHead paymentActs paymentFacts paymentGlance paymentGlanceSummary';
+    public const string HEAD = 'paymentHead paymentActs paymentFacts';
 
     /** What Back says where the page leads back to the list. */
     public const string BACK_TO = 'Payments';

@@ -22,10 +22,6 @@
         <p class="mh-kit-part__line mb-0">Drawn on the record parts' pages above.</p>
     </x-kit.part>
 
-    <x-kit.part tag="record-aside" :usage="['lead' => 'the first cards', 'slot' => 'the rest']" :pages="['People', 'Money', 'Hardware', 'Events', 'Programs']" more>
-        <p class="mh-kit-part__line mb-0">Drawn on the record parts' page above.</p>
-    </x-kit.part>
-
     <x-kit.part tag="stepping" testid="steppingParts" :usage="['steps' => 'Back, Previous, Next and the place']" :pages="['People', 'Programs', 'Events', 'Payments']" more>
         <p class="mh-kit-part__line">Opened from a list, at its last record; and opened any other way, with Back alone.</p>
         <div class="mb-3" data-testid="sampleStepsFromList">

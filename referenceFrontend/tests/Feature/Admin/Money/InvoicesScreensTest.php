@@ -213,7 +213,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Invoice I-INVOIC')->assertSee('Partially paid');
-        $page->assertSee('data-testid="glanceFigure">$5.00 due</p>', false);
+        $page->assertSee('data-testid="invoiceAmountDue">$5.00 due</span>', false);
         $page->assertSeeInOrder(['data-testid="invoiceDocument"', 'A replaced saw blade', 'Fee', 'Waived $2.00 on', 'Already cracked.', '$10.00 paid, $5.00 owed', '$15.00', 'Adjust', 'Sales tax (7%)', '$1.05'], false);
         $page->assertSeeInOrder(['Payments received', '15 Jan 2030', 'href="'.url('/admin/payments/'.A::id('payment')).'">P-PAYMEN</a>', 'Cash', '$10.00'], false);
         $page->assertSee('data-testid="recordPayment"', false)->assertSee('Charge $5.00 to Sample Payer&#039;s saved card?', false)->assertSee('Charge $5.00</button>', false);
@@ -301,7 +301,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $page->assertOk()->assertDontSee('data-testid="invoiceReassigned"', false)->assertDontSee('Raised for');
     }
 
-    public function test_an_invoice_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
+    public function test_an_invoice_document_bills_the_legal_name_it_keeps_where_the_answer_gives_it_and_the_head_names_the_payer(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', ['raisedFor' => ['id' => A::id('payer'), 'etag' => '"rf1f506e8b38359825a71c619cb1b0d9e"', 'legalName' => 'Sample Legal Payer']]));
@@ -310,12 +310,11 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $named = $this->get('/admin/invoices/'.A::id('invoice'));
         $unnamed = $this->get('/admin/invoices/'.A::id('other'));
 
-        $named->assertOk()->assertSeeInOrder(['data-testid="invoiceBillTo">Sample Legal Payer</p>', 'data-testid="payer">Sample Payer</a></span></dd>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>', '<dt>Type</dt>'], false);
-        $unnamed->assertSee('data-testid="invoiceBillTo">Sample Payer</p>', false);
-        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></span></dd>', false)->assertDontSee('<dt>Billed to</dt>', false)->assertDontSee('data-testid="billedTo"', false);
+        $named->assertOk()->assertSee('data-testid="invoiceBillTo">Sample Legal Payer</p>', false)->assertSee('data-testid="payer">Sample Payer</a></span></span>', false);
+        $unnamed->assertOk()->assertSee('data-testid="invoiceBillTo">Sample Payer</p>', false);
     }
 
-    public function test_the_at_a_glance_column_leads_with_the_amount_due_and_holds_the_details_and_the_corrections_the_document_does_not(): void
+    public function test_the_head_says_the_amount_due_and_the_due_day_and_the_details_card_holds_what_the_document_does_not(): void
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->respond('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice', [
@@ -329,16 +328,13 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/invoices/'.A::id('invoice'))->assertOk()->getContent();
         $paid = (string) $this->get('/admin/invoices/'.A::id('other'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'The cards stand in the lead, above the document on a phone.');
-        $lead = InPlace::part($html, 'invoiceGlance');
-        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Overdue</span>.*data-testid="glanceFigure">\$5.00 due</p>.*data-testid="glanceUnder">Due 15 Jan 2030 · of \$15.00</p>#s', $lead);
-        $summary = InPlace::part($html, 'invoiceGlanceSummary');
-        $this->assertSame(['Payer', 'Billed to', 'Type', 'Reason', 'Raised'], self::terms($summary), 'The figures are the document\'s, and not said again.');
-        $this->assertMatchesRegularExpression('#data-testid="glanceRaised"><time[^>]*>[^<]+</time>\s+·\s+by billing\s*</dd>#', $summary);
-        $this->assertMatchesRegularExpression('#data-testid="adjustment">Waived \$2.00 of A replaced saw blade: Already cracked.<span class="d-block text-secondary small"><time[^>]*>[^<]+</time>\s*</span></li>#', InPlace::part($html, 'invoiceGlanceCorrections'));
-        $this->assertStringContainsString('data-testid="glanceFigure">Paid in full</p>', InPlace::part($paid, 'invoiceGlance'));
-        $this->assertSame(['Payer', 'Type', 'Reason', 'Raised'], self::terms(InPlace::part($paid, 'invoiceGlanceSummary')), 'Billed to is left out where the read does not give it.');
-        $this->assertStringContainsString('data-testid="noCorrections">None.</p>', InPlace::part($paid, 'invoiceGlanceCorrections'));
+        $head = InPlace::part($html, 'invoiceHead');
+        $this->assertMatchesRegularExpression('#data-testid="overdue">Overdue</span>.*data-testid="invoiceAmountDue">\$5.00 due</span>\s*<span data-testid="invoiceDueOn">Due 15 Jan 2030</span>#s', $head);
+        $details = InPlace::part($html, 'invoiceFacts');
+        $this->assertSame(['Type', 'Raised'], self::terms((string) preg_replace('#^.*data-testid="invoiceDetails"#s', '', $details)), 'What the document says is not said again.');
+        $this->assertMatchesRegularExpression('#data-testid="invoiceRaised"><time[^>]*>[^<]+</time>\s+·\s+by billing\s*</dd>#', $details);
+        $this->assertStringContainsString('class="card mh-card mh-invoice-screen"', $details, 'The card is not printed.');
+        $this->assertStringContainsString('data-testid="invoiceAmountDue">Paid in full</span>', InPlace::part($paid, 'invoiceHead'));
     }
 
     /**

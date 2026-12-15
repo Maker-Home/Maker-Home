@@ -120,11 +120,21 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
         $parts = InPlace::parts($html, ShowSession::REGISTRATIONS);
         $this->assertStringContainsString('Sample Member', $parts['registrantsList']);
         $this->assertStringContainsString('data-mh-target="'.ShowSession::REGISTRATIONS.'"', $parts['registrantsList']);
-        $this->assertStringContainsString('3 of 10 taken', $parts['eventGlanceSummary'], 'The seats, in the At a glance column.');
+        $this->assertStringContainsString('3 of 10 taken', $parts['eventSeats'], 'The seats taken, in the card Seats.');
         $this->assertArrayNotHasKey(ShowSession::FORM_PART, $parts, 'The seats are worked out, so the form is left as typed.');
         $this->assertStringContainsString('data-testid="hold"', $parts['eventHolds']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">', $html);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/registrations/'.A::id('first').'/cancel'), 'One press makes one call.');
+    }
+
+    public function test_who_is_registered_says_attendance_is_closed_to_the_instructors_once_it_is(): void
+    {
+        $this->signedInToManage();
+        $this->scriptPage([], ['teachingClosedAt' => A::MOMENT]);
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="attendanceClosed">Attendance closed to instructors', InPlace::part($html, 'registrantsList'));
     }
 
     public function test_release_of_seats_held_redraws_them_with_the_seats(): void
@@ -139,7 +149,7 @@ final class SessionPageInPlaceTest extends SessionsScreenTestCase
 
         $parts = InPlace::parts($html, ShowSession::HOLDS);
         $this->assertStringContainsString('data-mh-target="'.ShowSession::HOLDS.'"', $parts['eventHolds']);
-        $this->assertStringContainsString('data-testid="glanceSeats"', $parts['eventGlanceSummary']);
+        $this->assertStringContainsString('data-testid="seatsTaken"', $parts['eventSeats']);
         $this->assertStringNotContainsString('data-testid="done"', $html);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/sessions/'.self::EVENT.'/purchases/'.A::id('held')), 'One press makes one call.');
     }

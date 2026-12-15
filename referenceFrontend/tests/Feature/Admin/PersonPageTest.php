@@ -128,7 +128,6 @@ final class PersonPageTest extends AdminTestCase
         $this->assertMatchesRegularExpression('#data-testid="recordButtons">\s*<a class="btn btn-outline-primary btn-sm" href="http://localhost'.preg_quote($message, '#').' data-testid="headMessage">Message</a>\s*</div>\s*<details[^>]*data-testid="more"#', $html, 'Message stands before More, opening the same form as the Messages card.');
         $this->assertStringContainsString('class="dropdown-item mh-record-head__narrow" href="http://localhost'.$message.' data-testid="headMessageItem">Message</a>', $html, 'On a narrow screen it is a line of More.');
         $this->assertStringContainsString('data-testid="household"', PersonPageAnswers::section($html, PersonSections::OVERVIEW), 'The Household card stands in the Overview tab.');
-        $this->assertStringNotContainsString('mh-record-aside', $html, 'The page has no column beside the tabs.');
         $this->assertStringContainsString(ShowPerson::HEAD, ShowPerson::SIGN_IN, 'A change of the sign-in email redraws the head, whose facts show the email.');
     }
 

@@ -3,7 +3,9 @@
     W-15, W-123, ADM-1), a record's page with no field of its own, under its head (<x-record-head>, the part
     #paymentHead), which stays in view: the way back and stepping ($steps), the payment by its reference, and
     in the head's line its amount, its payer and the day it was received, with "Waiting for a decision" in
-    the warning tone where it waits for the treasurer's decision. It has no Save. More holds its acts, each
+    the warning tone where it waits for the treasurer's decision and "Disputed" in the danger tone where the
+    read gives a dispute; under it, in small type, its method and its Reference, the charge's id at the
+    payment company, where it has one. It has no Save. More holds its acts, each
     drawn disabled for a person who may not make the call it makes: while something is left to give back
     ($left), Refund (a payment made through the payment company, with no dispute that stops it,
     $refundable) and Record a refund made outside, each opening its form in a modal; and for a payment
@@ -15,15 +17,19 @@
     longer waits, so its box is not drawn; $disputes, the disputes that stop a refund, say why no refund
     is offered and lead to each; a payment that waits for the decision says so, with what it paid for and
     why that was not given. Then the part #paymentFacts holds the page's two sections, which the head links
-    to. Payment: the receipt, the whole width, each line it paid on its invoice. Refunds: for a payment the import brought
+    to. Payment: the card Details, the payer, a link to their page; Billed to, the legal name the payment keeps
+    where it differs from the payer's name (MEM-13); what is Left as credit; the Dispute, its state as a link
+    to it, where the read gives one; the Charge that took it; who Recorded it manually; what it Paid for; Where
+    it came from, Imported; its Note, each where the read gives it; and, where the payment has a posting to
+    the books the person may read, its posting line (<x-feature::accounting.posting-line>, the part
+    #paymentPosting) with Retry where it offers one. Then What it paid, each line it paid on its invoice. Refunds: for a payment the import brought
     ($asksProviderReference), the card Refund from here, which says whether its charge's id at the payment
     company is given and matched; Check a charge, or once an id matches and while nothing is refunded Check
     another charge, opens the form that asks it in a modal (admin.money.payments.providerReference), drawn
     disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and not yet settled leading to
-    its own page, and the refunds, each with the dispute it answers, what of it nothing could take and, for a
+    its own page, and the refunds, under a line of how much was refunded and how much can still be (the
+    read's refundable, or what is left of it), each with the dispute it answers, what of it nothing could take and, for a
     person who may read the postings, its posting line (<x-feature::accounting.posting-line>) in a column Books, whose act redraws the card (#paymentRefundList).
-    Beside the sections, the At a glance column (admin.money.payments.glance): the status with the amount,
-    and the Summary of what became of the money.
 
     Every press acts in place (public/assets/parts.js) and redraws every part, the part it is made in
     first: Keep it as credit and the save of Check a charge by ShowPayment::ACTS, the modals of More by
@@ -34,7 +40,12 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
-@php($title = 'Payment '.$payment->reference)
+@php
+    $title = 'Payment '.$payment->reference;
+    // What was refunded and what can still be, as the read says it, under the Refunds card's title.
+    $stillRefundable = $payment->refundable ?? $left;
+    $refundedLine = 'Refunded: '.(MoneyWords::isNothing($payment->refunded) ? 'none' : MoneyWords::money($payment->refunded)).'. Can still be refunded: '.(MoneyWords::isNothing($stillRefundable) ? 'none' : MoneyWords::money($stillRefundable)).'.';
+@endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
@@ -45,8 +56,17 @@
             @if ($payment->awaitingDecision)
                 <x-status tone="warning" data-testid="paymentStatus">Waiting for a decision</x-status>
             @endif
+            @if ($payment->dispute !== null)
+                <x-status tone="danger" data-testid="paymentDisputed">Disputed</x-status>
+            @endif
             <span class="text-secondary" data-testid="paymentLine">{{ MoneyWords::money($payment->amount) }} from {{ $payment->payer->name }}, received {{ MembershipWords::day($payment->receivedOn) }}.</span>
         </x-slot:line>
+        <x-slot:facts>
+            <span data-testid="paymentMethod">{{ MoneyWords::method($payment->method) }}</span>
+            @if ($payment->providerReference !== null)
+                <span data-testid="paymentReference">Reference {{ $payment->providerReference }}</span>
+            @endif
+        </x-slot:facts>
         @if ($left->amount > 0 || $payment->awaitingDecision)
             <x-slot:actions>
                 @if ($refundable)
@@ -103,6 +123,34 @@
 
         <div id="paymentFacts" data-mh-part>
             <x-record-section id="paymentSummary" title="Payment" testid="sectionPayment">
+                <x-card title="Details" id="paymentDetailsTitle" testid="paymentDetails" :level="3">
+                    <dl @class(['mb-0' => $posting === null])>
+                        <dt>Payer</dt><dd><x-person-link :person="$payment->payer" plain data-testid="payer" /></dd>
+                        @if ($payment->payerLegalName !== null && $payment->payerLegalName !== $payment->payer->name)
+                            <dt>Billed to</dt><dd data-testid="billedTo">{{ $payment->payerLegalName }}</dd>
+                        @endif
+                        <dt>Left as credit</dt><dd data-testid="leftAsCredit">{{ MoneyWords::isNothing($payment->leftAsCredit) ? 'None' : MoneyWords::money($payment->leftAsCredit) }}</dd>
+                        @if ($payment->dispute !== null)
+                            <dt>Dispute</dt><dd><a href="{{ route('admin.disputes.show', ['disputeId' => $payment->dispute->id]) }}" data-testid="disputeOfCharge">{{ MoneyWords::disputeState($payment->dispute->state) }}</a></dd>
+                        @endif
+                        @if ($payment->chargeId !== null)
+                            <dt>Charge</dt><dd><a href="{{ route('admin.charges.show', ['chargeId' => $payment->chargeId]) }}" data-testid="chargeLink">The charge</a></dd>
+                        @endif
+                        @if ($payment->recordedByPersonId !== null)
+                            <dt>Recorded manually</dt><dd data-testid="recordedBy"><a href="{{ route('admin.people.show', ['personId' => $payment->recordedByPersonId]) }}">Who recorded it</a></dd>
+                        @endif
+                        @if ($payment->purchase !== null)
+                            <dt>Paid for</dt><dd data-testid="purchase">{{ MoneyWords::purchaseType($payment->purchase->type) }}: {{ $payment->purchase->subject->name }}<div class="text-secondary small">{{ MoneyWords::purchaseState($payment->purchase->state) }}</div></dd>
+                        @endif
+                        @if ($payment->broughtByImport)
+                            <dt>Where it came from</dt><dd data-testid="imported">Imported</dd>
+                        @endif
+                        @if ($payment->note !== null)
+                            <dt>Note</dt><dd data-testid="note">{{ $payment->note }}</dd>
+                        @endif
+                    </dl>
+                    <div id="paymentPosting" data-mh-part><x-feature::accounting.posting-line :posting="$posting" target="paymentPosting" :books="$booksName" /></div>
+                </x-card>
                 <x-card title="What it paid" id="paidTitle" flush testid="paidLines" :level="3">
                     @if ($payment->paidLines === [])
                         <x-empty testid="paidNothing">It paid no line of any invoice. What it brought is kept as credit.</x-empty>
@@ -153,7 +201,7 @@
                         </x-table>
                     </x-card>
                 @endif
-                <x-card title="Refunds" id="refundsTitle" part="paymentRefundList" flush testid="refunds" :level="3">
+                <x-card title="Refunds" id="refundsTitle" part="paymentRefundList" flush testid="refunds" :level="3" :subtitle="$refundedLine">
                     @if ($payment->refunds === [])
                         <x-empty testid="noRefunds">None of it has been refunded.</x-empty>
                     @else
@@ -192,6 +240,5 @@
                 </x-card>
             </x-record-section>
         </div>
-        @include('admin.money.payments.glance')
     </div>
 </x-layouts.admin>

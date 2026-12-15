@@ -17,7 +17,8 @@
     (data-mh-page) ($attendance['take'],
     App\Http\Controllers\Admin\Sessions\SessionAttendance), drawn disabled where the server says they may not
     ($attendance['offered'] and no address), and left out where the server does not say; once it is submitted the card says so with the
-    moment ($attendance['submittedAt']). Each row carries the registration's id as its anchor, which an
+    moment ($attendance['submittedAt']), and before that, once the session closed to its instructors
+    ($session->teachingClosedAt), that attendance is closed to them, with the moment. Each row carries the registration's id as its anchor, which an
     item of Needs Attention leads to. Under the name, where the server answers them, a line for each
     certification the registration rests on and one naming the later registrations that depend on it,
     in the third person (CERT-5, App\Support\Portal\OnItsWayWords). Where registrations of the person are
@@ -65,6 +66,8 @@
         <x-kept-line :of="\App\Http\Controllers\Admin\Sessions\CancelRegistrant::REFUNDED" card testid="refunded" />
         @if ($attendance['submittedAt'] !== null)
             <div class="card-body pb-0"><p class="mb-0" data-testid="attendanceSubmitted">Attendance submitted <x-moment :at="$attendance['submittedAt']" /></p></div>
+        @elseif ($session->teachingClosedAt !== null)
+            <div class="card-body pb-0"><p class="mb-0" data-testid="attendanceClosed">Attendance closed to instructors <x-moment :at="$session->teachingClosedAt" /></p></div>
         @endif
         @if ($cancelRefused !== null)
             <div class="card-body pb-0"><x-refusal :refusal="$cancelRefused" /></div>

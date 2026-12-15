@@ -3,7 +3,8 @@
     EVT-1, EVT-8, EVT-15, D317), for a session of a class and of a session, under its head (<x-record-head>, the
     part #eventHead, marked `renews`), which stays in view: the way back and stepping ($steps), the title, its
     program's name with its day beside it, in its line the session's status in its tone, "Private" where it
-    is and its type; Save, which sends the form, and for a session of a run one Save for each choice of Which
+    is, its type and "of" its program's name, a link to the program, and under it, in small type, its day and
+    times and its place (`facts`); Save, which sends the form, and for a session of a run one Save for each choice of Which
     sessions, each carrying the count the read answered ($session->ranges), "Save 4 sessions", and shown while
     its choice is chosen; Discard and "Unsaved changes"; and More. Save is drawn disabled with $saveWhyOff
     where no group is open to the person, or the session is canceled. More holds, as $actions offers them for
@@ -44,9 +45,9 @@
     Each group is drawn disabled with the kit's sentence where $open says it is not open to the person, and is
     then not sent. A canceled session draws every group disabled.
 
-    After the form, in the part #eventPeople, the section Registrations: who is registered, who came in on its
-    passes ($accessLog), who is waiting, the seats held and the check-in tablets. Beside the sections, the At a
-    glance column (admin.sessions.glance), which says the seats and what the session asks.
+    After the form, in the part #eventPeople, the section Registrations: the card Seats, how many are taken of
+    how many (the part #eventSeats, which every press that changes the count redraws), who is registered, who
+    came in on its passes ($accessLog), who is waiting, the seats held and the check-in tablets.
 
     With $session null it is New session's second step (App\Http\Controllers\Admin\Sessions\ShowNewSession),
     for a program known as it is drawn ($program): New session, Duplicate ($from) or Book an area ($hold),
@@ -81,6 +82,7 @@
 @use('App\Support\Sessions\ChangeRequestWords')
 @use('App\Support\Kit\NoPermission')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
+@inject('clock', 'Psr\Clock\ClockInterface')
 @php
     $new = $session === null;
     $form = $new ? CreateSession::FORM : ChangeSession::FORM;
@@ -220,7 +222,14 @@
                 <x-status tone="neutral" data-testid="private">Private</x-status>
             @endif
             <span data-testid="eventType">{{ SessionWords::type($session) }}</span>
+            @if ($session->program !== null)
+                <span class="text-secondary small" data-testid="sessionOf">of <a href="{{ route('admin.programs.show', ['programId' => $session->program->id]) }}" data-testid="sessionProgram">{{ $session->program->name }}</a></span>
+            @endif
         </x-slot:line>
+        <x-slot:facts>
+            <span data-testid="sessionWhen">{{ SessionWords::when($session, $organization->zone(), $clock->now()) }}</span>
+            <span data-testid="sessionPlace">{{ SessionWords::place($session->place) }}</span>
+        </x-slot:facts>
         <x-slot:actions>
             @if ($actions->publish)
                 <x-permitted-action item operation="publishSession" label="Publish" testid="publishBox">
@@ -476,6 +485,9 @@
         @include('admin.sessions.instructorForms')
         <div id="eventPeople" data-mh-part>
             <x-record-section id="eventRegistrationsSection" title="Registrations" testid="sectionRegistrations">
+                <x-card title="Seats" id="eventSeatsTitle" part="eventSeats" testid="seatsCard" :level="3">
+                    <p class="mb-0" data-testid="seatsTaken">{{ SessionWords::seatsTaken($session) }}</p>
+                </x-card>
                 @include('admin.sessions.registrations')
                 @if ($accessLog !== null)
                     @include('admin.sessions.accessLog')
@@ -485,7 +497,6 @@
                 @include('hardware.tablet.card', ['tablets' => $tablets])
             </x-record-section>
         </div>
-        @include('admin.sessions.glance')
         @endunless
     </div>
 </x-layouts.admin>

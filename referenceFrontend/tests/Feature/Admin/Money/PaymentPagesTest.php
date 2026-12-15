@@ -62,14 +62,14 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('<h1 class="page-title">Payment P-PAYMEN</h1>', $head);
         $this->assertStringContainsString('$50.00 from Sample Payer, received 15 Jan 2030.', $head);
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A payment has no field, so no Save.');
-        $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="http://localhost/admin/payments/'.A::id('payment').'/refund" data-mh-modal(="")? data-mh-target="paymentHead paymentActs paymentFacts paymentGlance paymentGlanceSummary" data-testid="refund">Refund</a>#', $head);
+        $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="http://localhost/admin/payments/'.A::id('payment').'/refund" data-mh-modal(="")? data-mh-target="paymentHead paymentActs paymentFacts" data-testid="refund">Refund</a>#', $head);
         $this->assertStringContainsString('data-testid="recordExternalRefund">Record a refund made outside</a>', $head);
         $this->assertStringContainsString('href="#paymentSummary"', $head);
         $this->assertStringContainsString('href="#paymentRefunds"', $head);
         $this->assertStringNotContainsString('<x-page-header', $html);
     }
 
-    public function test_the_at_a_glance_column_leads_with_the_amount_and_says_what_became_of_the_money_each_line_a_link_to_its_tab(): void
+    public function test_the_head_says_disputed_the_method_and_the_reference_and_the_payment_and_refunds_say_what_became_of_the_money(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
@@ -82,20 +82,15 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
         $plain = (string) $this->get('/admin/payments/'.A::id('plain'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'Both cards stand in the lead, above the tabs on a phone.');
-        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Disputed</span>.*data-testid="glanceFigure">\$50.00</p>.*data-testid="glanceUnder">Cash · 15 Jan 2030 · <a href="[^"]+" data-testid="payer">Sample Payer</a></p>#s', InPlace::part($html, 'paymentGlance'));
-        $summary = InPlace::part($html, 'paymentGlanceSummary');
-        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Applied to', 'Refunded', 'Refundable', 'Left as credit', 'Refunds waiting', 'Dispute', 'Reference'], $terms[1]);
-        $this->assertStringContainsString('data-testid="glanceApplied"><a href="#paymentSummary">2 invoices</a>', $summary, 'An invoice is counted once, whatever lines of it were paid.');
-        foreach (['glanceRefunded' => '$10.00', 'glanceRefundable' => '$40.00', 'glanceRefundsWaiting' => 'None'] as $testid => $words) {
-            $this->assertStringContainsString('data-testid="'.$testid.'"><a href="#paymentRefunds">'.$words.'</a>', $summary, $testid.' links to the Refunds tab.');
-        }
-        $this->assertStringContainsString('data-testid="glanceCredit"><a href="#paymentSummary">None</a>', $summary);
-        $this->assertStringContainsString('data-testid="glanceReference">ch_sample</dd>', $summary);
-        $this->assertStringContainsString('data-testid="glanceStatus">Received</span>', InPlace::part($plain, 'paymentGlance'));
-        preg_match_all('#<dt>([^<]+)</dt>#', InPlace::part($plain, 'paymentGlanceSummary'), $plainTerms);
-        $this->assertSame(['Applied to', 'Refunded', 'Refundable', 'Left as credit', 'Dispute'], $plainTerms[1], 'Refunds waiting and Reference are left out where the read does not give them.');
+        $head = InPlace::part($html, 'paymentHead');
+        $this->assertMatchesRegularExpression('#data-testid="paymentDisputed">Disputed</span>.*data-testid="paymentMethod">Cash</span>\s*<span data-testid="paymentReference">Reference ch_sample</span>#s', $head);
+        $details = InPlace::part($html, 'paymentFacts');
+        $this->assertStringContainsString('data-testid="disputeOfCharge">Won</a>', $details);
+        $this->assertStringContainsString('data-testid="leftAsCredit">None</dd>', $details);
+        $this->assertStringContainsString('Refunded: $10.00. Can still be refunded: $40.00.', $details);
+        $plainHead = InPlace::part($plain, 'paymentHead');
+        $this->assertStringNotContainsString('paymentDisputed', $plainHead);
+        $this->assertStringNotContainsString('paymentReference', $plainHead, 'The Reference is left out where the read does not give it.');
     }
 
     public function test_keep_it_as_credit_stands_in_more_with_its_key_and_tag_and_opens_again_refused(): void
@@ -109,7 +104,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="paymentStatus">Waiting for a decision</span>', $head);
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="releaseCredit" data-mh-confirm-action(="")? data-testid="releaseForm">#', $head, 'Closed until the press is refused.');
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $head);
-        $this->assertStringContainsString('data-mh-target="paymentActs paymentHead paymentFacts paymentGlance paymentGlanceSummary"', $head);
+        $this->assertStringContainsString('data-mh-target="paymentActs paymentHead paymentFacts"', $head);
         $this->assertStringNotContainsString('data-testid="recordExternalRefund"', $head, 'A payment waiting for the decision offers its two ways out alone.');
 
         $this->from($page)->post($page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost'.$page);

@@ -175,7 +175,7 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringContainsString('<span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span>', $html);
         $this->assertStringContainsString('mh-record-head__mark--success"', $html);
         $this->assertSame(2, substr_count($html, 'data-mh-record-section'));
-        $this->assertMatchesRegularExpression('#data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="sampleRecordLead".*<div class="mh-record-aside__rest" data-testid="recordAsideRest">.*data-testid="sampleRecordCustomer"#s', $html, 'The sample has an aside with a lead card.');
+        $this->assertMatchesRegularExpression('#data-testid="recordFacts"><span>\$80.00 owed</span>\s*<span>Due at the end of the month</span></div>#', $html, 'The sample\'s head carries its facts.');
         $this->assertStringContainsString('<p class="card-subtitle mb-0">Members and nonmembers</p>', $html);
         $this->assertStringContainsString('href="http://localhost/components/record"', (string) $this->get('/components/pages')->assertOk()->getContent());
     }
@@ -191,14 +191,5 @@ final class KitRecordHeadTest extends TestCase
         foreach (["panel.setAttribute('role', 'tabpanel');", "panel.setAttribute('aria-labelledby', tab.id);", 'window.history.replaceState(', 'ArrowRight:', 'Home: 0,', "document.addEventListener('invalid',"] as $line) {
             $this->assertStringContainsString($line, $script, 'The script shows one panel at a time, keeps the tab in the address, moves by the keys and opens the tab of a field at fault.');
         }
-    }
-
-    public function test_the_aside_writes_its_lead_cards_and_the_rest_in_two_groups(): void
-    {
-        $html = (string) $this->blade('<x-record-aside><x-slot:lead><p>Status</p></x-slot:lead><p>Customer</p></x-record-aside>');
-        $alone = (string) $this->blade('<x-record-aside><p>Customer</p></x-record-aside>');
-
-        $this->assertMatchesRegularExpression('#^<aside class="mh-record-aside" aria-label="At a glance" data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead"><p>Status</p></div>\s*<div class="mh-record-aside__rest" data-testid="recordAsideRest"><p>Customer</p></div>\s*</aside>#', $html);
-        $this->assertStringNotContainsString('recordAsideLead', $alone, 'No lead group is written without lead cards.');
     }
 }

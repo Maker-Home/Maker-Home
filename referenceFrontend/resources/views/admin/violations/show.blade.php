@@ -2,7 +2,9 @@
     One violation's page, which is its form (App\Http\Controllers\Admin\Violations\ShowViolation, VIO-2, VIO-7,
     VIO-8, VIO-10, D317), in three sections under its head (<x-record-head>, the part #violationHead), which
     stays in view: the way back and stepping ($steps), the type and the day it happened as the title ($title,
-    the day in the organization's time zone), its status beside it, Save, which sends the form, with Discard and
+    the day in the organization's time zone), its status beside it with "Until" the day it counts until while
+    it counts, and under it, in small type, the person, a link to their page by their name ($personName, or
+    "The person" where it could not be read), and its points; Save, which sends the form, with Discard and
     "Unsaved changes", drawn disabled with $saveWhyOff where the person may not change violations, and More,
     which holds Withdraw, opening its form's own page in a modal, drawn disabled where the person may not
     withdraw violations (withdrawViolation). The head links to What happened, Evidence and Review. A withdrawn
@@ -22,13 +24,11 @@
     person may not change violations, and left out for a withdrawn violation. Each redraws the files and the
     head (ShowViolation::FILES).
 
-    The section Review (the part #violationReview): the board's words with who and when, or, for a violation
-    that counts, Review in the card's head, which opens its form's own page in a modal, drawn disabled where the
-    person may not review violations (reviewViolation).
-
-    The aside (the part #violationAside): the status with the day it counts until in the kit's big line, the
-    points and the person, a link to their page by their name ($personName, or "The person" where it could not
-    be read); who recorded it and when; and for a withdrawn violation who withdrew it, when and
+    The section Review: the card Review (the part #violationReview), the board's words with who and when, or,
+    for a violation that counts, Review in the card's head, which opens its form's own page in a modal, drawn
+    disabled where the person may not review violations (reviewViolation); and the card Record (the part
+    #violationRecord): for one that no longer counts, the day it Counted until; whether the person was told,
+    where the read says; who recorded it and when; and for a withdrawn violation who withdrew it, when and
     why. Every press that comes back to the page carries the list it was opened from ($fromList).
 --}}
 @use('App\Http\Controllers\Admin\Violations\ShowViolation')
@@ -58,7 +58,16 @@
                    :redraw="\App\Http\Controllers\Admin\Violations\ShowViolation::DETAILS" :changed="$refused">
         <x-slot:line>
             <x-status :tone="$tone" data-testid="violationStatus">{{ ViolationWords::status($violation->status) }}</x-status>
+            @if ($counts)
+                <span class="text-secondary" data-testid="countsUntil">Until <x-moment :at="$violation->countsUntil" day /></span>
+            @endif
         </x-slot:line>
+        <x-slot:facts>
+            <a href="{{ route('admin.people.show', ['personId' => $violation->personId]) }}" data-testid="violationPerson">{{ $personName ?? 'The person' }}</a>
+            @if ($violation->points !== null)
+                <span data-testid="violationPoints">{{ ViolationWords::points($violation->points) }}</span>
+            @endif
+        </x-slot:facts>
         @unless ($withdrawn)
             <x-slot:actions>
                 <x-dropdown.item :href="route('admin.violations.withdraw', $here)" modal :target="\App\Http\Controllers\Admin\Violations\ShowViolation::WHOLE" operation="withdrawViolation" testid="withdrawViolation" tone="danger">Withdraw</x-dropdown.item>
@@ -153,36 +162,23 @@
                     <x-empty testid="noReview">No review. Only a violation that counts can be reviewed.</x-empty>
                 @endif
             </x-card>
-        </x-record-section>
-
-        <x-record-aside>
-            <x-slot:lead>
-                <x-card title="Status" id="violationGlanceTitle" part="violationAside" testid="violationGlance" :level="2">
-                    <x-status :tone="$tone" data-testid="glanceStatus">{{ ViolationWords::status($violation->status) }}</x-status>
-                    @if ($counts)
-                        <p class="mh-record-aside__figure" data-testid="countsUntil">Until <x-moment :at="$violation->countsUntil" day /></p>
+            <x-card title="Record" id="violationRecordTitle" part="violationRecord" testid="violationRecord" :level="3">
+                <dl class="mb-0">
+                    @unless ($counts)
+                        <dt>Counted until</dt><dd data-testid="violationCountedUntil"><x-moment :at="$violation->withdrawnAt !== null && $violation->withdrawnAt < $violation->countsUntil ? $violation->withdrawnAt : $violation->countsUntil" day /></dd>
+                    @endunless
+                    @if ($violation->personIsTold !== null)
+                        <dt>Person told</dt><dd data-testid="violationPersonTold">{{ $violation->personIsTold ? 'Yes' : 'No' }}</dd>
                     @endif
-                    <dl class="mb-0 mt-2">
-                        <dt>Person</dt><dd><a href="{{ route('admin.people.show', ['personId' => $violation->personId]) }}" data-testid="violationPerson">{{ $personName ?? 'The person' }}</a></dd>
-                        @if ($violation->points !== null)
-                            <dt>Points</dt><dd data-testid="violationPoints">{{ ViolationWords::points($violation->points) }}</dd>
-                        @endif
-                        @unless ($counts)
-                            <dt>Counted until</dt><dd><x-moment :at="$violation->withdrawnAt !== null && $violation->withdrawnAt < $violation->countsUntil ? $violation->withdrawnAt : $violation->countsUntil" day /></dd>
-                        @endunless
-                        @if ($violation->personIsTold !== null)
-                            <dt>Person told</dt><dd>{{ $violation->personIsTold ? 'Yes' : 'No' }}</dd>
-                        @endif
-                        <dt>Recorded</dt><dd data-testid="violationRecorded">{{ ViolationWords::recordedBy($violation) ?? 'Not shown' }}@if ($violation->recordedAt !== null), <x-moment :at="$violation->recordedAt" day />@endif</dd>
-                        @if ($withdrawn)
-                            <dt>Withdrawn</dt>
-                            <dd data-testid="violationWithdrawn">{{ $violation->withdrawnBy?->name ?? $violation->withdrawnByIntegrationKey?->name ?? 'Not shown' }}@if ($violation->withdrawnAt !== null), <x-moment :at="$violation->withdrawnAt" day />@endif
-                                @if ($violation->withdrawReason !== null)<span class="d-block text-secondary">{{ $violation->withdrawReason }}</span>@endif
-                            </dd>
-                        @endif
-                    </dl>
-                </x-card>
-            </x-slot:lead>
-        </x-record-aside>
+                    <dt>Recorded</dt><dd data-testid="violationRecorded">{{ ViolationWords::recordedBy($violation) ?? 'Not shown' }}@if ($violation->recordedAt !== null), <x-moment :at="$violation->recordedAt" day />@endif</dd>
+                    @if ($withdrawn)
+                        <dt>Withdrawn</dt>
+                        <dd data-testid="violationWithdrawn">{{ $violation->withdrawnBy?->name ?? $violation->withdrawnByIntegrationKey?->name ?? 'Not shown' }}@if ($violation->withdrawnAt !== null), <x-moment :at="$violation->withdrawnAt" day />@endif
+                            @if ($violation->withdrawReason !== null)<span class="d-block text-secondary">{{ $violation->withdrawReason }}</span>@endif
+                        </dd>
+                    @endif
+                </dl>
+            </x-card>
+        </x-record-section>
     </div>
 </x-layouts.admin>

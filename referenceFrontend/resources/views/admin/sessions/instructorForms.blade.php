@@ -15,13 +15,13 @@
     @foreach ($instructors['removes'] as $row => $personId)
         @php($removeAction = route('admin.sessions.instructors.remove', ['sessionId' => $session->id, 'personId' => $personId, ...\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request())]))
         @if ($instructorsRedrawForm)
-            <form id="{{ SessionInstructorCard::removeFormId($row) }}" method="post" action="{{ $removeAction }}" data-mh-target="eventInstructors eventInstructorForms eventHead eventDetails eventGlanceSummary">
+            <form id="{{ SessionInstructorCard::removeFormId($row) }}" method="post" action="{{ $removeAction }}" data-mh-target="eventInstructors eventInstructorForms eventHead eventDetails">
                 @csrf
                 @method('DELETE')
                 <x-record-tag :etag="RecordTags::forForm(request(), SessionInstructorCard::FORM, $session->etag)" />
             </form>
         @else
-            <form id="{{ SessionInstructorCard::removeFormId($row) }}" method="post" action="{{ $removeAction }}" data-mh-target="eventInstructors eventInstructorForms eventHead eventGlanceSummary">
+            <form id="{{ SessionInstructorCard::removeFormId($row) }}" method="post" action="{{ $removeAction }}" data-mh-target="eventInstructors eventInstructorForms eventHead">
                 @csrf
                 @method('DELETE')
                 <x-record-tag :etag="RecordTags::forForm(request(), SessionInstructorCard::FORM, $session->etag)" />

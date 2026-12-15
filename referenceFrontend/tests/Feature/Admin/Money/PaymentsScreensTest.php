@@ -153,12 +153,11 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Payment P-PAYMEN')->assertSee('$50.00 from Sample Payer, received 15 Jan 2030.');
-        $page->assertSee('data-testid="glanceRefunded"><a href="#paymentRefunds">$10.00</a>', false)->assertSee('data-testid="glanceRefundable"><a href="#paymentRefunds">$40.00</a>', false)->assertSee('data-testid="glanceCredit"><a href="#paymentSummary">None</a>', false);
+        $page->assertSee('Refunded: $10.00. Can still be refunded: $40.00.', false)->assertSee('data-testid="leftAsCredit">None</dd>', false);
         $page->assertSee('<dt>Note</dt><dd data-testid="note">Check 1042.</dd>', false);
         $page->assertSeeInOrder(['What it paid', 'I-INVOIC', 'Sample dues', '$50.00', 'Refunds', '$10.00', 'A sample reason.']);
         $page->assertSee('data-testid="refund">Refund</a>', false)->assertSee('data-testid="recordExternalRefund"', false);
         $page->assertDontSee('data-testid="disputed"', false);
-        $this->assertStringContainsString('data-testid="glanceFigure">$50.00</p>', (string) $page->getContent());
         $this->assertSame(['$50.00'], PageCells::of($page, 'paidAmount'));
         $this->assertSame(['$10.00'], PageCells::of($page, 'refundAmount'));
         PageCells::assertNoneHolds($page, '5000');
@@ -176,8 +175,8 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $named = $this->get('/admin/payments/'.A::id('payment'));
         $unnamed = $this->get('/admin/payments/'.A::id('other'));
 
-        $named->assertOk()->assertSeeInOrder(['data-testid="payer">Sample Payer</a></p>', '<dt>Dispute</dt>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>'], false);
-        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></p>', false)->assertDontSee('Billed to')->assertDontSee('data-testid="billedTo"', false);
+        $named->assertOk()->assertSeeInOrder(['data-testid="payer">Sample Payer</a></dd>', '<dt>Billed to</dt><dd data-testid="billedTo">Sample Legal Payer</dd>'], false);
+        $unnamed->assertOk()->assertSee('data-testid="payer">Sample Payer</a></dd>', false)->assertDontSee('Billed to')->assertDontSee('data-testid="billedTo"', false);
     }
 
     public function test_a_payment_with_an_open_dispute_offers_no_refund_and_says_why(): void

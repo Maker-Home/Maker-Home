@@ -2,7 +2,9 @@
     One invoice (App\Http\Controllers\Admin\Money\Invoices\ShowInvoice, PAY-5, PAY-13, PAY-19, ADM-1, W-15), a
     record's page with no field of its own, under its head (<x-record-head>, the part #invoiceHead), which
     stays in view: the way back and stepping ($steps), the invoice by its reference, and in the head's line
-    where it stands, in its tone, with Overdue beside it where it is. It has no Save and one section, so no
+    where it stands, in its tone, with Overdue beside it where it is; under it, in small type, the amount due
+    once the payer's credit comes off (the read's amountDue), or "Paid in full" where nothing is due ("Nothing
+    due" on a void invoice), the due day, and the payer, a link to their page where the caller may open it. It has no Save and one section, so no
     tabs. Its acts stand at the right: Print, drawn hidden and shown by public/assets/invoice.js, which
     prints the invoice document alone; and while it is owed here ($owes), its one main act stands where Save
     would: Record a payment made outside, which opens its form in a modal; and More holds Charge the saved
@@ -21,8 +23,8 @@
     document (<x-feature::billing.invoice-document>), whose heading is the section's, with each line's Adjust in a last
     column that is not printed (admin.money.invoices.lineActions, drawn disabled where the person may not
     adjust it), opening its form in a modal, and each payment received leading to its page. Beside it, the
-    At a glance column (admin.money.invoices.glance): the status with the amount due, the details and the
-    corrections.
+    card Details, which is not printed, says what the document does not: the invoice's Type, where it came
+    from, and when it was Raised, by billing, by the person who raised it by hand, or by the key that asked.
 
     Every press acts in place (public/assets/parts.js) and names every part, the part it is made in first:
     Record a payment by ShowInvoice::HEAD, Charge the saved card by ShowInvoice::CHARGE, Adjust by
@@ -35,6 +37,7 @@
 @use('App\Support\Admin\MoneyWords')
 @php
     $title = 'Invoice '.$invoice->reference;
+    $stillDue = $invoice->amountDue ?? $invoice->owed;
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
@@ -49,6 +52,11 @@
                 <x-status tone="danger" data-testid="overdue">Overdue</x-status>
             @endif
         </x-slot:line>
+        <x-slot:facts>
+            <span data-testid="invoiceAmountDue">{{ MoneyWords::isNothing($stillDue) ? ($invoice->state === \App\ApiClient\LedgerInvoiceState::Void ? 'Nothing due' : 'Paid in full') : MoneyWords::money($stillDue).' due' }}</span>
+            <span data-testid="invoiceDueOn">Due {{ \App\Support\Admin\MembershipWords::day($invoice->dueOn) }}</span>
+            <span data-testid="invoicePayer"><x-person-link :person="$invoice->payer" data-testid="payer" /></span>
+        </x-slot:facts>
         @if ($owes)
             @php
                 // What the card is charged and what credit pays first, as the server's read says (PAY-32).
@@ -104,8 +112,16 @@
         <div id="invoiceFacts" data-mh-part>
             <x-record-section id="invoiceSummary" title="Invoice" testid="sectionInvoice">
                 <x-feature::billing.invoice-document :invoice="$invoice" actions="admin.money.invoices.lineActions" :with="['invoice' => $invoice, 'kept' => $kept]" payment-links />
+                <x-slot:side>
+                    <x-card title="Details" id="invoiceDetailsTitle" class="mh-invoice-screen" testid="invoiceDetails" :level="3">
+                        <dl class="mb-0">
+                            <dt>Type</dt><dd data-testid="invoiceType">{{ MoneyWords::invoiceType($invoice->type) }}</dd>
+                            <dt>Raised</dt>
+                            <dd class="mb-0" data-testid="invoiceRaised"><x-moment :at="$invoice->raisedAt" /> · @if ($invoice->raisedByIntegrationKey !== null)by {{ $invoice->raisedByIntegrationKey->name }}@elseif ($invoice->raisedByPersonId !== null)<a href="{{ route('admin.people.show', ['personId' => $invoice->raisedByPersonId]) }}">by hand</a>@else by billing @endif</dd>
+                        </dl>
+                    </x-card>
+                </x-slot:side>
             </x-record-section>
         </div>
-        @include('admin.money.invoices.glance')
     </div>
 </x-layouts.admin>

@@ -6,8 +6,6 @@ namespace App\Support\Admin\Sessions;
 
 use App\ApiClient\AgeLine;
 use App\ApiClient\CalendarArea;
-use App\ApiClient\Money;
-use App\ApiClient\PricingLevel;
 use App\ApiClient\ProgramAudience;
 use App\ApiClient\ProgramType;
 use App\ApiClient\RecurrenceFrequency;
@@ -25,7 +23,6 @@ use App\ApiClient\WhoCanCome;
 use App\ApiClient\WhoCanComeLine;
 use App\Enums\Tone;
 use App\Http\Controllers\Public\Sessions\TermsWords;
-use App\Support\Admin\MoneyWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Admin\Words;
 
@@ -270,46 +267,32 @@ final class SessionWords
     }
 
     /**
-     * The lowest price of a program's or a session's pricing levels, as a record page's At a glance column
-     * says it: the lowest nonmember's price, "$40.00", with "members free" where a member pays nothing,
-     * "Free" where nobody pays, and null where no level that is not retired has a price.
+     * How many of a session's seats are taken, as its Registrations tab says it: "3 of 10 taken", "3 taken, no
+     * limit", "Nobody registers here", or how the seats stand where the read gives no count.
      *
-     * @param  list<PricingLevel>  $levels  The pricing levels, as the API answered them.
+     * @param  Session  $session  The session, as the API answered it.
      */
-    public static function lowestPrice(array $levels): ?string
+    public static function seatsTaken(Session $session): string
     {
-        $open = array_filter($levels, static fn (PricingLevel $level): bool => ! $level->retired);
-        $nonmember = array_values(array_filter(array_map(static fn (PricingLevel $level): ?Money => $level->nonmemberPrice, $open)));
-        $member = array_values(array_filter(array_map(static fn (PricingLevel $level): ?Money => $level->memberPrice, $open)));
-        if ($nonmember === [] && $member === []) {
-            return null;
-        }
-        $lowest = static function (array $prices): Money {
-            $least = $prices[0];
-            foreach ($prices as $price) {
-                $least = $price->amount < $least->amount ? $price : $least;
-            }
+        $seats = $session->seats;
 
-            return $least;
+        return match (true) {
+            $seats !== null && $seats->status === SessionSeatsStatus::NotNeeded => 'Nobody registers here',
+            $seats !== null && $seats->limit !== null && $seats->left !== null => ($seats->limit - $seats->left).' of '.$seats->limit.' taken',
+            $seats !== null && $seats->status === SessionSeatsStatus::NoLimit => $session->registeredCount !== null ? $session->registeredCount.' taken, no limit' : 'No limit',
+            default => self::seats($session),
         };
-        $membersFree = $member !== [] && MoneyWords::isNothing($lowest($member));
-        $price = $nonmember !== [] ? $lowest($nonmember) : $lowest($member);
-        if (MoneyWords::isNothing($price)) {
-            return 'Free';
-        }
-
-        return MoneyWords::money($price).($membersFree ? ', members free' : '');
     }
 
     /**
-     * A moment's day as a record page's At a glance column says it, where the organization is: "Sat 14 Feb",
+     * A moment's day as a record page's head says it, where the organization is: "Sat 14 Feb",
      * with its year where it falls in another year than now, "Sat 14 Feb 2026".
      *
      * @param  \DateTimeInterface  $moment  The moment.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
      */
-    public static function glanceDay(\DateTimeInterface $moment, \DateTimeZone $zone, \DateTimeInterface $now): string
+    public static function shortDay(\DateTimeInterface $moment, \DateTimeZone $zone, \DateTimeInterface $now): string
     {
         $day = \DateTimeImmutable::createFromInterface($moment)->setTimezone($zone);
 
@@ -317,8 +300,8 @@ final class SessionWords
     }
 
     /**
-     * A session's day and times, where the organization is, as the big line of its At a glance column says
-     * it: "Sat 14 Feb, 10:00 am to 1:00 pm".
+     * A session's day and times, where the organization is, as the head of its page says them: "Sat 14 Feb,
+     * 10:00 am to 1:00 pm".
      *
      * @param  Session  $session  The session.
      * @param  \DateTimeZone  $zone  The organization's time zone.
@@ -330,7 +313,7 @@ final class SessionWords
         $until = $session->endsAt->setTimezone($zone);
         $times = $from->format('a') === $until->format('a') ? $from->format('g:i').' to '.$until->format('g:i a') : $from->format('g:i a').' to '.$until->format('g:i a');
 
-        return self::glanceDay($from, $zone, $now).', '.$times;
+        return self::shortDay($from, $zone, $now).', '.$times;
     }
 
     /** The weekdays as the calendar standard writes them, Monday first, with their names. */

@@ -62,7 +62,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', $path)[0]['headers']['Idempotency-Key']);
         $parts = InPlace::parts($html, ShowPayment::ACTS);
         $this->assertStringNotContainsString('data-testid="awaitingDecision"', $parts['paymentActs']);
-        $this->assertStringContainsString('data-testid="glanceCredit"><a href="#paymentSummary">$20.00</a>', $parts['paymentGlanceSummary']);
+        $this->assertStringContainsString('data-testid="leftAsCredit">$20.00</dd>', $parts['paymentFacts']);
         $this->assertNotice($html, 'Credit released');
     }
 

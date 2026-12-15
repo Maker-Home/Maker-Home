@@ -34,8 +34,9 @@ use Illuminate\Http\Response;
  * holds the files, each with its type, size and day, to read, and Remove, behind its "are you sure"; Add in the
  * card's head opens the file chooser and sends the file as it is chosen. Review holds the board's words with
  * who and when, or, for a violation that counts, Review, which opens its form in a modal
- * ({@see ShowReviewViolation}). The aside holds the person, who recorded it and when, the points and until when
- * it counts, and for a withdrawn one who withdrew it, when and why. For a person who may not change
+ * ({@see ShowReviewViolation}), and its card Record says who recorded it and when, whether the person was told,
+ * and for a withdrawn one who withdrew it, when and why. The head says the person, the points and until when
+ * it counts. For a person who may not change
  * violations every field, Save, Add and Remove are drawn disabled with the kit's sentence; Withdraw and Review
  * each by their own permission. A withdrawn violation is read only: its fields are drawn read-only and it has
  * no Save, no Withdraw, no Add and no Remove. Drawn after a refusal of Save, the form holds what was typed and
@@ -70,8 +71,8 @@ final readonly class ShowViolation
     /** The parts a file added or removed redraws: the head, whose version tag it moves, and the files. */
     public const string FILES = 'violationHead violationFiles';
 
-    /** The parts Withdraw and Review redraw: the head, the form, the files, the review and the aside. */
-    public const string WHOLE = 'violationHead '.self::FORM_PART.' violationFiles violationReview violationAside';
+    /** The parts Withdraw and Review redraw: the head, the form, the files, the review and the record. */
+    public const string WHOLE = 'violationHead '.self::FORM_PART.' violationFiles violationReview violationRecord';
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first, and what they may do.

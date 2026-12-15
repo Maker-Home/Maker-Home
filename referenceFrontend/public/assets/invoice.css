@@ -429,7 +429,6 @@
     .mh-notices,
     .mh-record-head,
     .mh-page-header,
-    .mh-record-aside,
     .mh-invoice-screen,
     .mh-invoice .mh-invoice__act {
         display: none !important;
@@ -449,7 +448,8 @@
     .mh-main,
     .mh-main > div,
     .mh-record,
-    .mh-record-section {
+    .mh-record-section,
+    .mh-record-section__cards {
         display: block !important;
         width: auto !important;
         max-width: none !important;

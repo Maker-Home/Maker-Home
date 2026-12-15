@@ -10,7 +10,9 @@
     person who may not change the program. $program is the program as readProgram answered it, or a
     ShownRefusal, drawn in its words. On a session's page ($session) the price, the seats, who can come and
     the agreements are the session's own read, which answers what it runs at: its program's while it stands,
-    and the copies it keeps once over or canceled (EVT-1), with the levels sold out named under them; its
+    and the copies it keeps once over or canceled (EVT-1), with the levels sold out named under them, and
+    under Agreements what it asks to be signed, by title, and what it asks of a person who comes, in the
+    server's words, each "Nothing" where it asks none and left out where the read does not give it; its
     documents and links are its program's as the session's read gives them (EVT-11, CNT-7). The
     price of one level is its member's, its nonmember's and its materials fee where there is one.
 --}}
@@ -53,6 +55,23 @@
             <dt>Seats</dt><dd data-testid="programFactSeats">{{ ProgramWords::seats($seats, $levels) }}</dd>
             <dt>Length</dt><dd data-testid="programFactLength">{{ ProgramWords::length($program->lengthSeconds) }}</dd>
             <dt>Agreements</dt><dd data-testid="programFactAgreements">{{ $agreementsAsked ? 'Asked' : 'Not asked' }}</dd>
+            @if ($runs?->agreements !== null)
+                <dt>To sign</dt><dd data-testid="programFactToSign">{{ $runs->agreements === [] ? 'Nothing' : implode(', ', array_map(static fn (object $sign): string => $sign->title, $runs->agreements)) }}</dd>
+            @endif
+            @if ($runs?->asks !== null)
+                <dt>What it asks</dt>
+                <dd data-testid="programFactAsks">
+                    @if ($runs->asks === [])
+                        Nothing
+                    @else
+                        <ul class="mb-0 ps-3">
+                            @foreach ($runs->asks as $ask)
+                                <li>{{ $ask->words }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </dd>
+            @endif
             @foreach ($programTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
                 <dt>{{ $taxLabel }}</dt><dd data-testid="classTaxClass-{{ $taxLine }}">{{ $taxName }}</dd>
             @endforeach

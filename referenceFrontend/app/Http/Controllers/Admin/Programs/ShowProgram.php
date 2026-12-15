@@ -73,8 +73,8 @@ final readonly class ShowProgram
     /** The parts the save and Delete redraw (public/assets/parts.js): the head, and everything under it, the form among it. */
     public const string WHOLE = 'programHead programBody';
 
-    /** The parts a row's Pause teaching, Resume teaching and Remove redraw: the instructors, the head, which says where the program needs more of them, and the At a glance column's Summary, which counts them. */
-    public const string INSTRUCTORS = 'instructorsList programHead programGlanceSummary';
+    /** The parts a row's Pause teaching, Resume teaching and Remove redraw: the instructors, and the head, which says where the program needs more of them. */
+    public const string INSTRUCTORS = 'instructorsList programHead';
 
     /** The id of the program's form, which Save in the head sends. */
     public const string FORM_ID = 'programForm';

@@ -6844,12 +6844,8 @@ dialog.mh-badge-dialog::backdrop {
  * of More, and "Unsaved changes" is heard alone. A section's top stands below the head when a tab jumps
  * to it (--mh-record-head, which public/assets/recordHead.js keeps). Its cards stand in two columns from the
  * kit's large breakpoint, the main two parts of the width and the side one, each stacking on its own, and
- * in one below it. Beside the sections stands the record's aside (<x-record-aside>), from the large
- * breakpoint a column at the right, a third of the width with a floor of the kit's narrowest card, its lead
- * cards over the rest: the page is a grid whose every other child stands in the first column, one under
- * another, and the aside spans every row, the last of which is flexible and takes what the aside needs
- * beyond the sections, so a tall aside leaves no gap between them. Below the breakpoint the page is one
- * column, the aside's lead cards first and the rest of it last. A list of choices stands in
+ * in one below it. The page is one column of sections under the head, each section's cards in its own
+ * columns. A list of choices stands in
  * columns inside its card (.mh-options), each choice, or each place with its doors, kept whole.
  */
 .mh-record-head {
@@ -7172,73 +7168,6 @@ dialog.mh-badge-dialog::backdrop {
 @media (min-width: 62rem) {
     .mh-record-section__cards--two:has(> .mh-record-section__column > [data-mh-part]:only-child:not(:has(*))) {
         grid-template-columns: minmax(0, 1fr);
-    }
-}
-
-.mh-record-aside,
-.mh-record-aside__lead,
-.mh-record-aside__rest {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-width: 0;
-}
-
-.mh-record-aside__facts {
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-/* The one big line of an aside's lead card: the fact a person checks first, as an event's time or an invoice's amount due. */
-.mh-record-aside__figure {
-    margin: 0.5rem 0 0.25rem;
-    font-size: 1.5rem;
-    font-weight: 600;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
-}
-
-.mh-record:has(> .mh-record-aside) {
-    display: flex;
-    flex-direction: column;
-}
-
-.mh-record:has(> .mh-record-aside) > .mh-record-aside {
-    display: contents;
-}
-
-.mh-record-aside__lead {
-    order: -1;
-    margin-bottom: 1.5rem;
-}
-
-.mh-record-aside__rest {
-    order: 1;
-}
-
-@media (min-width: 62rem) {
-    .mh-record:has(> .mh-record-aside) {
-        display: grid;
-        grid-template-columns: minmax(0, 2fr) minmax(min(var(--mh-card-min), 100%), 1fr);
-        grid-template-rows: repeat(24, auto) 1fr;
-        column-gap: 1.5rem;
-        align-items: start;
-    }
-
-    .mh-record:has(> .mh-record-aside) > * {
-        grid-column: 1;
-    }
-
-    .mh-record:has(> .mh-record-aside) > .mh-record-aside {
-        display: flex;
-        grid-row: 1 / -1;
-        grid-column: 2;
-        margin-bottom: 2rem;
-    }
-
-    .mh-record-aside__lead {
-        order: 0;
-        margin-bottom: 0;
     }
 }
 

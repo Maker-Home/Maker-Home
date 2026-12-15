@@ -114,7 +114,7 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $page->assertSee('value="'.self::typed(self::at('+2 days')).'"', false)->assertSee('value="'.self::typed(self::at('+2 days +2 hours')).'"', false);
     }
 
-    public function test_the_at_a_glance_column_leads_with_the_status_and_its_day_and_sums_up_the_event_each_line_a_link_to_its_tab(): void
+    public function test_the_head_says_the_status_the_program_the_day_and_the_place_and_the_tabs_say_the_seats_and_what_it_asks(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([
@@ -134,25 +134,15 @@ final class SessionPagesTest extends SessionsScreenTestCase
         $starts = (new \DateTimeImmutable(self::at('+2 days')))->setTimezone(new \DateTimeZone(self::ZONE));
         $ends = (new \DateTimeImmutable(self::at('+2 days +2 hours')))->setTimezone(new \DateTimeZone(self::ZONE));
         $times = $starts->format('a') === $ends->format('a') ? $starts->format('g:i').' to '.$ends->format('g:i a') : $starts->format('g:i a').' to '.$ends->format('g:i a');
-        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'The cards stand in the lead, above the tabs on a phone.');
-        $lead = InPlace::part($html, 'eventGlance');
-        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Published</span>\s*<span class="badge[^"]*" data-testid="glancePrivate">Private</span>#', $lead);
+        $head = InPlace::part($html, 'eventHead');
+        $this->assertMatchesRegularExpression('#data-testid="state">Published</span>\s*<span class="badge[^"]*" data-testid="private">Private</span>#', $head);
+        $this->assertStringContainsString('of <a href="http://localhost/admin/programs/'.self::PROGRAM.'" data-testid="sessionProgram">Sample program</a>', $head);
         $day = $starts->format($starts->format('Y') === (new \DateTimeImmutable('now', new \DateTimeZone(self::ZONE)))->format('Y') ? 'D j M' : 'D j M Y');
-        $this->assertStringContainsString('data-testid="glanceFigure">'.$day.', '.$times.'</p>', $lead, 'The day leaves out its year within this year.');
-        $this->assertStringContainsString('data-testid="glanceUnder">Area one · <a href="http://localhost/admin/programs/'.self::PROGRAM.'" data-testid="glanceProgram">Sample program</a></p>', $lead);
-        $summary = InPlace::part($html, 'eventGlanceSummary');
-        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Seats', 'Guests', 'Instructors', 'Price', 'Registration closes', 'Full refund until', 'Cancellation fee after deadline', 'Attendance', 'Posted', 'What it asks', 'Agreements asked'], $terms[1], 'Waitlist is left out for a caller who may not read the waiting list.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/waitlistEntries'), 'Nothing is read for it.');
-        foreach ([
-            'glanceSeats' => ['#eventProgramSection', '4 of 6 taken'], 'glancePrice' => ['#eventProgramSection', '$35.00'],
-            'glanceGuests' => ['#eventRegistrationsSection', '1'], 'glanceInstructors' => ['#eventSessionSection', '1'], 'glanceAttendance' => ['#eventRegistrationsSection', 'Not taken'],
-            'glancePosted' => ['#eventSessionSection', '1 place'], 'glanceAgreements' => ['#eventSessionSection', 'Shop rules'],
-        ] as $testid => [$tab, $words]) {
-            $this->assertStringContainsString('data-testid="'.$testid.'"><a href="'.$tab.'">'.$words.'</a>', $summary, $testid.' links to its tab.');
-        }
-        $this->assertStringContainsString('data-testid="glanceNotCertified">1 not certified</span>', $summary);
-        $this->assertStringContainsString('Wood shop</a>, from 15 min before the start to the end', InPlace::part($html, 'eventGlanceAccess'));
+        $this->assertStringContainsString('data-testid="sessionWhen">'.$day.', '.$times.'</span>', $head, 'The day leaves out its year within this year.');
+        $this->assertStringContainsString('data-testid="sessionPlace">Area one</span>', $head);
+        $this->assertStringContainsString('data-testid="seatsTaken">4 of 6 taken</p>', InPlace::part($html, 'eventSeats'));
+        $this->assertStringContainsString('data-testid="programFactToSign">Shop rules</dd>', $html);
+        $this->assertMatchesRegularExpression('#data-testid="programFactAsks">\s*<ul class="mb-0 ps-3">\s*<li>You sign the liability waiver.</li>#', $html);
     }
 
     public function test_the_registrations_follow_the_form_and_who_teaches_it_stands_on_the_tab_session(): void

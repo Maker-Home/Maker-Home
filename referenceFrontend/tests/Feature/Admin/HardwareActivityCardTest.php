@@ -50,7 +50,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?hardwareId='.A::id('front').'"', $html);
     }
 
-    public function test_the_at_a_glance_column_leads_with_whether_it_is_in_service_and_when_it_was_seen_each_line_a_link_to_its_tab(): void
+    public function test_the_head_says_whether_it_is_in_service_when_it_was_seen_and_where_and_about_it_says_the_rest(): void
     {
         $piece = [
             'state' => 'offline', 'inService' => false, 'outOfServiceReason' => 'Latch replaced', 'lastSeenAt' => self::at('-3 hours'),
@@ -66,17 +66,17 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="recordAsideLead"', $html, 'Both cards stand in the lead, above the section on a phone.');
-        $this->assertMatchesRegularExpression('#data-testid="glanceStatus">Out of service</span>\s*<p class="text-danger[^"]*" data-testid="glanceOutOfService">Latch replaced</p>\s*<p class="mh-record-aside__figure text-warning" data-testid="glanceFigure">Seen 3 hours ago</p>\s*<p class="text-secondary mb-0" data-testid="glanceUnder">Wood shop</p>#', InPlace::part($html, 'hardwareGlance'), 'Seen long ago is drawn in the warning tone while the server counts it offline.');
-        $summary = InPlace::part($html, 'hardwareGlanceSummary');
-        preg_match_all('#<dt>([^<]+)</dt>#', $summary, $terms);
-        $this->assertSame(['Type', 'Reads', 'Release', 'Faults', 'Unlocked', 'Last scan', 'Added'], $terms[1]);
-        foreach (['glanceType' => 'Reader', 'glanceReads' => 'Badge', 'glanceRelease' => 'reader 0.4.0', 'glanceFaults' => '1 fault', 'glanceUnlocked' => 'No'] as $testid => $words) {
-            $this->assertStringContainsString('data-testid="'.$testid.'"><a href="#hardwareDetailsSection">'.$words.'</a>', $summary, $testid.' links to the Details tab.');
-        }
-        $this->assertStringContainsString('data-testid="glanceReleaseNotTaken">0.5.0 not taken</span>', $summary);
-        $this->assertMatchesRegularExpression('#data-testid="glanceLastScan">.*?</a> ·\s*<span class="badge[^"]*">Allowed</span>#s', $summary, 'The last scan is the newest line the access record read.');
-        $this->assertStringContainsString('Sample Admin', $summary);
+        $head = InPlace::part($html, 'hardwareHead');
+        $this->assertStringContainsString('data-testid="hardwareHeadOutOfService">Out of service</span>', $head);
+        $this->assertStringContainsString('<span class="text-warning" data-testid="hardwareSeen">Seen 3 hours ago</span>', $head, 'Seen long ago is drawn in the warning tone while the server counts it offline.');
+        $this->assertStringContainsString('data-testid="hardwareLocation">Wood shop</span>', $head);
+        $about = InPlace::part($html, 'hardwareDetails');
+        $this->assertStringContainsString('data-testid="hardwareType">Reader</dd>', $about);
+        $this->assertStringContainsString('data-testid="hardwareOutOfService"><span class="badge bg-danger-lt">Out of service</span> Latch replaced</div>', $about);
+        $this->assertStringContainsString('data-testid="hardwareFaultsReported">Reported', $about);
+        $this->assertStringContainsString('data-testid="hardwareRelease">reader 0.4.0</dd>', $about);
+        $this->assertStringContainsString('Update to 0.5.0 not taken</span>', $about);
+        $this->assertMatchesRegularExpression('#data-testid="hardwareAdded">.*?· by .*?Sample Admin#s', $about);
     }
 
     public function test_each_list_empty_says_so(): void
@@ -100,7 +100,6 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="recordsNoPermission"', $html);
         $this->assertStringContainsString(NoPermission::WORDS, $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/accessRecords'), 'Nothing is read.');
-        $this->assertStringNotContainsString('Last scan', InPlace::part($html, 'hardwareGlanceSummary'), 'The At a glance column leaves out the last scan.');
         $this->assertMatchesRegularExpression('#data-testid="recordsAll"[^>]*disabled|disabled[^>]*data-testid="recordsAll"#', $html);
     }
 

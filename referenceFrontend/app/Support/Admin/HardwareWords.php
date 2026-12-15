@@ -425,8 +425,7 @@ final readonly class HardwareWords
     }
 
     /**
-     * When a piece was last seen, as the big line of its page's At a glance column says it: "Seen 5 minutes
-     * ago", or "Never seen".
+     * When a piece was last seen, as the head of its page says it: "Seen 5 minutes ago", or "Never seen".
      *
      * @param  Hardware  $hardware  The piece.
      * @param  \DateTimeInterface  $now  The moment it is seen from.
