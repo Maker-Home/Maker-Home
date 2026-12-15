@@ -137,11 +137,11 @@ final readonly class ShowHouseholdPerson
                 continue;
             }
             $session = $sessions[$registration->session->id] ??= $this->pool->readSession($registration->session->id)->answer();
-            if ($session instanceof Refusal || $session->terms === null) {
+            if ($session instanceof Refusal || $session->effectiveTerms === null) {
                 continue;
             }
             $cancels[$registration->id] = [
-                'givenBack' => TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($session->terms, $registration->fullRefundUntil), $now, MemberSides::paid($session), $whose), TermsWords::feeKept($registration, $session, $now, $this->organization->zone())),
+                'givenBack' => TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($session->effectiveTerms, $registration->fullRefundUntil), $now, MemberSides::paid($session), $whose), TermsWords::feeKept($registration, $session, $now, $this->organization->zone())),
                 'key' => $this->keys->forForm($request, CancelHouseholdRegistration::form($registration->id)),
             ];
         }

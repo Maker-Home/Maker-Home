@@ -34,6 +34,7 @@ final readonly class Program
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages programs, since they set the list (CNT-7, CNT-2). None where it carries none, as a program starts.
      * @param  list<string>  $itemIds  The ids of the Store items every session of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a program starts (EVT-45). listItems kept to it answers them.
      * @param  list<ProgramReviewPicture>  $sessionReviewPictures  The approved pictures of its sessions' reviews, the newest first, at most 24, each at the URL of `readProgramReviewPicture` with the session it was taken at (EVT-47, POR-8); empty where it has none.
+     * @param  EffectiveTerms  $effectiveTerms  The terms for registering and canceling in force on its sessions, worked out at each answer from what it states and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6). A new session of it starts with these deadlines and fee as its own.
      * @param  int|null  $lengthSeconds  The length of a new session of it, in seconds, which a session sent with no end takes; left out for not set.
      * @param  int|null  $seats  The seats of every session of it, counting the people who attend and never an instructor; left out for no limit.
      * @param  SessionAccess|null  $access  What a session's registrations open: a usual arrangement, which a session takes when it is made; given only to a caller who holds the permission to read or to manage every program.
@@ -56,6 +57,7 @@ final readonly class Program
      * @param  list<ProgramLink>|null  $links  The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, as the program states it (EVT-7); left out where it states none, for the setting sessionKeepsMaterialsFee.
      * @param  bool|null  $reviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in (EVT-47), as the program states it; left out where it states none, for the setting reviewsAsked. Given to a caller signed in, and to no visitor.
+     * @param  bool|null  $effectiveReviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in, in force: its own, or the setting reviewsAsked's where it states none (EVT-47). Given to a caller signed in, as reviewsAsked is, and left out for a program of type event, which asks none.
      * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent.
      * @param  int|null  $registrationClosesHoursBefore  How many hours before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesHoursBefore.
@@ -83,6 +85,7 @@ final readonly class Program
         public array $documents,
         public array $itemIds,
         public array $sessionReviewPictures,
+        public EffectiveTerms $effectiveTerms,
         public ?int $lengthSeconds,
         public ?int $seats,
         public ?SessionAccess $access,
@@ -105,6 +108,7 @@ final readonly class Program
         public ?array $links,
         public ?bool $keepsMaterialsFee,
         public ?bool $reviewsAsked,
+        public ?bool $effectiveReviewsAsked,
         public ?int $cancelHoursBefore,
         public ?int $cancellationFeePercent,
         public ?int $registrationClosesHoursBefore,
@@ -143,6 +147,7 @@ final readonly class Program
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             itemIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'itemIds'))),
             sessionReviewPictures: array_map(static fn (mixed $item): ProgramReviewPicture => ProgramReviewPicture::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'sessionReviewPictures'))),
+            effectiveTerms: EffectiveTerms::fromArray(Decode::asObject(Decode::field($data, 'effectiveTerms'))),
             lengthSeconds: ($data['lengthSeconds'] ?? null) === null ? null : Decode::asInt($data['lengthSeconds'] ?? null),
             seats: ($data['seats'] ?? null) === null ? null : Decode::asInt($data['seats'] ?? null),
             access: ($data['access'] ?? null) === null ? null : SessionAccess::fromArray(Decode::asObject($data['access'] ?? null)),
@@ -165,6 +170,7 @@ final readonly class Program
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramLink => ProgramLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             reviewsAsked: ($data['reviewsAsked'] ?? null) === null ? null : Decode::asBool($data['reviewsAsked'] ?? null),
+            effectiveReviewsAsked: ($data['effectiveReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['effectiveReviewsAsked'] ?? null),
             cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
             cancellationFeePercent: ($data['cancellationFeePercent'] ?? null) === null ? null : Decode::asInt($data['cancellationFeePercent'] ?? null),
             registrationClosesHoursBefore: ($data['registrationClosesHoursBefore'] ?? null) === null ? null : Decode::asInt($data['registrationClosesHoursBefore'] ?? null),
@@ -202,6 +208,7 @@ final readonly class Program
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['itemIds'] = $this->itemIds;
         $fields['sessionReviewPictures'] = array_map(static fn (ProgramReviewPicture $item): array => $item->toArray(), $this->sessionReviewPictures);
+        $fields['effectiveTerms'] = $this->effectiveTerms->toArray();
         $fields['lengthSeconds'] = $this->lengthSeconds;
         $fields['seats'] = $this->seats;
         $fields['access'] = $this->access === null ? null : $this->access->toArray();
@@ -224,6 +231,7 @@ final readonly class Program
         $fields['links'] = $this->links === null ? null : array_map(static fn (ProgramLink $item): array => $item->toArray(), $this->links);
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['reviewsAsked'] = $this->reviewsAsked;
+        $fields['effectiveReviewsAsked'] = $this->effectiveReviewsAsked;
         $fields['cancelHoursBefore'] = $this->cancelHoursBefore;
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         $fields['registrationClosesHoursBefore'] = $this->registrationClosesHoursBefore;

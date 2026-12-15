@@ -11,19 +11,19 @@
     it. It is drawn on where the record follows the setting in every row that has one (Registration closes,
     Switch pricing level where it is drawn, Cancel for a full refund, Cancellation fee after deadline, and
     the tick Refund materials fee where it is drawn), as a new program's and a new session's, and a new
-    class's whose program holds none; off otherwise; and as it was sent where the form is drawn again. On, those rows are drawn disabled, each showing the setting's
-    value (App\Http\Controllers\Admin\Sessions\SessionTermsDefaults), Switch pricing level empty with "Not
-    allowed" where the setting allows no switching, and the kit's rule (<x-fits> enabledWhen, an unticked
-    switch being `name:` with an empty value) enables them while it is turned off, which leaves the
-    settings' values in them as a start. A person who may not read the settings sees them empty, with the
+    class's whose program holds none; off otherwise; and as it was sent where the form is drawn again. On, those rows are drawn disabled, each showing the
+    value in force, $inForce (App\Support\Admin\Sessions\TermsInForce), Switch pricing level empty with "Not
+    allowed" where no switching is allowed, and the kit's rule (<x-fits> enabledWhen, an unticked
+    switch being `name:` with an empty value) enables them while it is turned off, which leaves those
+    values in them as a start. $inForce is the record's `effectiveTerms`, or the organization's `sessionTerms`
+    for a new program, so no page reads a setting to draw them; where it is null the rows are drawn empty, with the
     switch's words that they are set on the Session settings page. Off, each is the record's own: the value it
-    holds, or the setting's where it holds none; Switch pricing level left empty allows none.
+    holds, or the one in force where it holds none; Switch pricing level left empty allows none.
 
     The row Cancel for a full refund carries the tick Refund materials fee after its field where
     $materialsFee is given: ticked, a cancel after that deadline still refunds the materials fee less the
     cancellation fee; unticked, the fee is kept whole. It follows the switch as the rows do, in a fieldset
-    of its own: on, it is drawn disabled, ticked or not as the setting `sessionKeepsMaterialsFee` says, and
-    unticked for a person who may not read the settings. The tick sends `keepsMaterialsFee` as the API names
+    of its own: on, it is drawn disabled, ticked or not as $inForce says, and unticked where it is null. The tick sends `keepsMaterialsFee` as the API names
     it, the other way round: a hidden `1` (kept) first, and the tick's `0` (refunded) after it, which wins
     where it is ticked. $form and $faults are the form's; $closes, $cancel and $refund the values the record holds,
     each null for the organization's setting, $refund as the API's `cancellationFeePercent`. $optionChange,
@@ -50,7 +50,6 @@
 @use('App\Support\Admin\Sessions\PricingLevelForm')
 @use('App\Support\Admin\Sessions\TermsForm')
 @use('App\Support\Kit\TimeBefore')
-@inject('termsDefaults', 'App\Http\Controllers\Admin\Sessions\SessionTermsDefaults')
 @php
     $classLine ??= null;
     $fromLabel ??= null;
@@ -66,6 +65,7 @@
     $programSwitch ??= null;
     $programTermsWords ??= null;
     $group ??= null;
+    $inForce ??= null;
     $switchName = $group !== null ? $group.'['.TermsForm::FOLLOWS.']' : TermsForm::FOLLOWS;
     $switched = $fromLabel === null;
     $redrawn = $form !== null && $faults instanceof \App\Support\Admin\FormFaults && $faults->form === $form;
@@ -75,16 +75,16 @@
     $feeFollows = $materialsFee === null || $materialsFee['keepsFee'] === '';
     $follows = $switched && (is_string($sentSwitch) ? $sentSwitch === '1' : ($programSwitch ?? ($followsProgram || ($closes === null && $cancel === null && $refund === null && $changeFollows && $feeFollows))));
     $ofProgram = $followsProgram || $programSwitch !== null;
-    $defaults = $switched ? $termsDefaults->values() : array_fill_keys(array_keys(\App\Http\Controllers\Admin\Sessions\SessionTermsDefaults::SETTINGS), null);
+    $defaults = $switched && $inForce !== null ? $inForce->values : array_fill_keys([TermsForm::CLOSES, TermsForm::CHANGE, TermsForm::CANCEL, TermsForm::FEE], null);
     $shown = [
         TermsForm::CLOSES => $closes ?? $defaults[TermsForm::CLOSES],
         TermsForm::CHANGE => $optionChange === null ? null : ($follows || ($switched && $changeFollows) ? $defaults[TermsForm::CHANGE] : ($changeAllowed ? $optionChange['hours'] : null)),
         TermsForm::CANCEL => $cancel ?? $defaults[TermsForm::CANCEL],
         TermsForm::FEE => $refund ?? $defaults[TermsForm::FEE],
     ];
-    $notAllowed = $switched && $shown[TermsForm::CHANGE] === null && ($termsDefaults->readable() || ! $follows) ? 'Not allowed' : null;
-    // The tick shows whether the fee is kept: the setting's while the switch is on or the record holds none, null where it was not read.
-    $keepsShown = $materialsFee === null ? null : ($follows || $feeFollows ? $termsDefaults->keepsFee() : $materialsFee['keepsFee'] === '1');
+    $notAllowed = $switched && $shown[TermsForm::CHANGE] === null && ($inForce !== null || ! $follows) ? 'Not allowed' : null;
+    // The tick shows whether the fee is kept: the one in force while the switch is on or the record holds none, null where none was given.
+    $keepsShown = $materialsFee === null ? null : ($follows || $feeFollows ? $inForce?->keepsFee : $materialsFee['keepsFee'] === '1');
     $line = $fromLabel ?? $lineWords ?? match (true) {
         $followsProgram => 'A new session starts with the program\'s terms. Switch it off to set this session\'s own.',
         $programSwitch !== null => 'Switch it off to set this session\'s own; switched on, it takes the program\'s.',
@@ -104,7 +104,7 @@
             <div class="mb-2">
                 <input type="hidden" name="{{ $switchName }}" value="0">
                 <x-field :form="$form" :faults="$faults" :field="($group !== null ? $group.'.' : '').TermsForm::FOLLOWS" :label="$ofProgram ? 'Use the program\'s terms' : 'Use the organization\'s settings'" type="switch" value="1" :checked="$follows"
-                         :hint="$programTermsWords !== null ? 'The program\'s are: '.$programTermsWords.'.' : ($ofProgram || $termsDefaults->readable() ? null : 'Set on the Session settings page.')" :testid="$ofProgram ? 'termsFollowProgram' : 'termsFollows'" />
+                         :hint="$programTermsWords !== null ? 'The program\'s are: '.$programTermsWords.'.' : ($ofProgram || $inForce !== null ? null : 'Set on the Session settings page.')" :testid="$ofProgram ? 'termsFollowProgram' : 'termsFollows'" />
             </div>
         </x-slot:top>
     @endif

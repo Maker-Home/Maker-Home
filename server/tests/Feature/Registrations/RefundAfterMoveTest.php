@@ -76,7 +76,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($session, $start);
         [$after, $alsoAfter] = [$this->registeredMember($session), $this->registeredMember($session)];
 
-        $this->assertSame(self::moment($start->subHours(24)), $this->read($session, $after)->json('terms.fullRefundUntil'), 'The event\'s terms are its own.');
+        $this->assertSame(self::moment($start->subHours(24)), $this->read($session, $after)->json('effectiveTerms.fullRefundUntil'), 'The event\'s terms are its own.');
         $this->assertCancel($session, $before, self::moment($start), self::PRICE, 'Before the deadline, registered before the move.');
         $this->assertCancel($session, $after, self::moment($start->subHours(24)), self::PRICE, 'Before the deadline, registered after the move.');
         $this->travelTo($start->subHours(12));
@@ -110,7 +110,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($session, $start);
         $last = $this->registeredMember($session);
 
-        $this->assertSame(self::moment($start->subHours(24)), $this->read($session, $last)->json('terms.fullRefundUntil'), 'The terms are as they were set.');
+        $this->assertSame(self::moment($start->subHours(24)), $this->read($session, $last)->json('effectiveTerms.fullRefundUntil'), 'The terms are as they were set.');
         $this->travelTo($start->subHours(12));
         $this->assertCancel($session, $first, self::moment($start), self::PRICE, 'In the event at the move back.');
         $this->assertCancel($session, $between, self::moment($start), self::PRICE, 'Registered between the moves, and in the event at the move back.');
@@ -124,7 +124,7 @@ final class RefundAfterMoveTest extends OnItsWayTestCase
         $this->move($session, $start);
         $member = $this->registeredMember($session);
 
-        $this->assertSame(self::moment($start->subHours(24)), $this->read($session, $member)->json('terms.fullRefundUntil'));
+        $this->assertSame(self::moment($start->subHours(24)), $this->read($session, $member)->json('effectiveTerms.fullRefundUntil'));
         $this->travelTo($start->subHours(12));
         $this->assertCancel($session, $member, self::moment($start->subHours(24)), intdiv(self::PRICE * self::SHARE, 100), 'Nobody was in it when it moved.');
     }

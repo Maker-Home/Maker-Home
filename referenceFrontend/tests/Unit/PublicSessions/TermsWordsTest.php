@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\PublicSessions;
 
-use App\ApiClient\SessionTerms;
+use App\ApiClient\EffectiveTerms;
 use App\Http\Controllers\Public\Sessions\TermsWords;
 use PHPUnit\Framework\TestCase;
 
@@ -22,9 +22,9 @@ final class TermsWordsTest extends TestCase
      * @param  int  $fee  The cancellation fee after that, in whole percent.
      * @param  ?\DateTimeImmutable  $until  When the full refund ends.
      */
-    private static function terms(int $hours, int $fee = 100, ?\DateTimeImmutable $until = null): SessionTerms
+    private static function terms(int $hours, int $fee = 100, ?\DateTimeImmutable $until = null): EffectiveTerms
     {
-        return new SessionTerms($hours, $fee, $until, null, 0);
+        return new EffectiveTerms(0, false, $hours, $fee, false, null, $until, null);
     }
 
     public function test_the_closing_line_says_the_hours_as_days_where_they_are_whole_days_and_the_fee_after(): void

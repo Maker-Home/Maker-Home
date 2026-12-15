@@ -75,7 +75,7 @@ final class TeachingForMembersTest extends PortalTestCase
             'etag' => '"r8505fc4305990e84005fb4d4e18144db"', 'name' => $name, 'description' => "Learn the basics.\n\nBring closed shoes.\n", 'descriptionText' => "Learn the basics.\nBring closed shoes.", 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
+            'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'effectiveTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false], 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
             'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => true,
             'yours' => [...['sessionRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => true], ...$yours], 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
             ...$fields,

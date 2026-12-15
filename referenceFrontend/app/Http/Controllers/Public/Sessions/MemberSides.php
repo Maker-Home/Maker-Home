@@ -195,7 +195,7 @@ final readonly class MemberSides
         $amount = $code === null ? null : WalkInCodes::due($code);
         $credit = $code?->creditApplied !== null && $code->creditApplied->amount > 0 && $amount !== null ? [MoneyAmount::shown($code->creditApplied->amount, $code->creditApplied->currency), MoneyAmount::shown($amount->amount, $amount->currency)] : null;
         $refusal = $faults->refusalFor(MemberSide::REGISTER_FORM) ?? $faults->refusalFor(MemberSide::CANCEL_FORM) ?? $faults->refusalFor(MemberSide::WAITLIST_FORM);
-        $terms = $session->terms;
+        $terms = $session->effectiveTerms;
         $registration = $session->yours?->registration;
         if ($terms !== null && $registration !== null) {
             $terms = TermsWords::forRegistration($terms, $registration->fullRefundUntil);

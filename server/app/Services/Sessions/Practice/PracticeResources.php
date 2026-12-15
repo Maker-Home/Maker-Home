@@ -36,7 +36,6 @@ use App\Http\Resources\Calendar\SessionMissing;
 use App\Http\Resources\Calendar\SessionNamed;
 use App\Http\Resources\Calendar\SessionPlace;
 use App\Http\Resources\Calendar\SessionSeats;
-use App\Http\Resources\Calendar\SessionTerms;
 use App\Http\Resources\Calendar\SessionToSign;
 use App\Http\Resources\Calendar\SessionYours;
 use App\Http\Resources\Memberships\Money;
@@ -62,6 +61,7 @@ use App\Http\Resources\SessionChangeRequests\PendingChangeRequest;
 use App\Http\Resources\SessionChangeRequests\SessionChangeRequest;
 use App\Http\Resources\SessionChangeRequests\SessionChangeRequestMove;
 use App\Http\Resources\SessionRequests\SessionSummary;
+use App\Http\Resources\Sessions\EffectiveTerms;
 use App\Http\Resources\Sessions\PricingLevel;
 use App\Http\Resources\Sessions\SessionLink;
 use App\Http\Resources\TimeEntries\TimeEntry;
@@ -158,11 +158,12 @@ final readonly class PracticeResources
             dateOfBirthAsked: false,
             over: $now >= $starts->modify('+'.self::LENGTH.' seconds'),
             started: $now >= $starts,
-            terms: new SessionTerms(24, 0, $starts->modify('-24 hours'), $starts, 0),
             pricingLevelChangeAllowed: false,
             registrationClosesHoursBefore: 0,
             cancelHoursBefore: 24,
             cancellationFeePercent: 0,
+            effectiveTerms: self::effectiveTerms($starts),
+            effectiveReviewsAsked: false,
             yours: new SessionYours(
                 registration: null,
                 mayRegister: false,
@@ -587,8 +588,22 @@ final readonly class PracticeResources
             pricingLevelChangeAllowed: false,
             keepsMaterialsFee: null,
             reviewsAsked: null,
+            effectiveReviewsAsked: false,
             sessionReviewPictures: [],
+            effectiveTerms: self::effectiveTerms(),
         );
+    }
+
+    /**
+     * The practice session's terms in force: registration closes at the start, a cancel gives back everything
+     * until a day before, nobody changes their pricing level and the materials fee is given back; with the
+     * moments they fall on where its start is given, as the session's answer gives them.
+     *
+     * @param  ?\DateTimeImmutable  $starts  The session's start; null for its program, which gives no moments.
+     */
+    private static function effectiveTerms(?\DateTimeImmutable $starts = null): EffectiveTerms
+    {
+        return new EffectiveTerms(0, false, 24, 0, false, null, $starts?->modify('-24 hours'), $starts);
     }
 
     /**

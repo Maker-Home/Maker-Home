@@ -6,7 +6,7 @@
     (.mh-record-aside__figure); and under it its place and, for a class, its program's name,
     a link to the program. The Summary: Seats, how many are taken of how many, or how the seats stand; Price,
     the lowest, with "members free" where a member pays nothing; and, where people register here, its terms,
-    Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words (TermsWords);
+    Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words (TermsWords), as its `effectiveTerms` give them in force;
     each a link to the From the program tab; Waitlist, how many are waiting, where the page read the list; Guests, how many the registrations
     bring, and Attendance, Not taken, Submitted or Closed, each where the read gives the roster's counts, each a
     link to the Registrations tab; Instructors, how many, with how many are not certified where some are not, a
@@ -73,10 +73,10 @@
                 @if ($price !== null)
                     <dt>Price</dt><dd data-testid="glancePrice"><a href="{{ $prices }}">{{ $price }}</a></dd>
                 @endif
-                @if ($session->terms !== null && $session->registration === \App\ApiClient\SessionRegistration::Here)
-                    <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($session->terms->registrationClosesHoursBefore) }}</a></dd>
-                    <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($session->terms->cancelHoursBefore) }}</a></dd>
-                    <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="{{ $prices }}">{{ TermsWords::feeAfter($session->terms->cancellationFeePercent) }}</a></dd>
+                @if ($session->effectiveTerms !== null && $session->registration === \App\ApiClient\SessionRegistration::Here)
+                    <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($session->effectiveTerms->registrationClosesHoursBefore) }}</a></dd>
+                    <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="{{ $prices }}">{{ TermsWords::hoursBefore($session->effectiveTerms->cancelHoursBefore) }}</a></dd>
+                    <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="{{ $prices }}">{{ TermsWords::feeAfter($session->effectiveTerms->cancellationFeePercent) }}</a></dd>
                 @endif
                 @if ($session->registeredCount !== null)
                     <dt>Attendance</dt><dd data-testid="glanceAttendance"><a href="{{ $people }}">{{ $session->attendanceSubmittedAt !== null ? 'Submitted' : ($session->teachingClosedAt !== null ? 'Closed' : 'Not taken') }}</a></dd>

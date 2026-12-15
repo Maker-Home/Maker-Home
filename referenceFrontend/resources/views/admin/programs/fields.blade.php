@@ -61,16 +61,17 @@
     The group Reviews (`reviews`) says whether its classes ask their attendees for a review (EVT-47), behind
     its own switch Use the organization's settings (ProgramInput::REVIEWS_FOLLOWS), after a hidden `0`: on
     where the program's read leaves `reviewsAsked` out, as a new program's, and as it was sent where the
-    form is drawn again. On, the switch Ask attendees for a review is drawn disabled showing the setting
-    `reviewsAsked` (App\Http\Controllers\Admin\Sessions\SessionTermsDefaults), and the kit's rule
-    (<x-fits> enabledWhen) enables it while the switch is turned off, keeping the setting's value as a
-    start. A person who may not read the settings sees it off, with the words that it is set on the Event
-    settings page. Off, it is the program's own.
+    form is drawn again. On, the switch Ask attendees for a review is drawn disabled showing the value in
+    force: the program's `effectiveReviewsAsked`, or the organization's `sessionTerms` for a new program, so no
+    setting is read; and the kit's rule (<x-fits> enabledWhen) enables it while the switch is turned off,
+    keeping that value as a start. Where neither is given it is drawn off, with the words that it is set on
+    the Session settings page. Off, it is the program's own. The group Registration and cancellation draws the
+    values in force the same way, from the program's `effectiveTerms` or the organization's `sessionTerms`.
 --}}
 @use('App\Http\Controllers\Admin\Programs\ProgramInput')
 @use('App\Support\Sessions\RosterTypeWords')
 @inject('fieldsPerson', 'App\Services\Admin\CurrentPerson')
-@inject('reviewsDefaults', 'App\Http\Controllers\Admin\Sessions\SessionTermsDefaults')
+@inject('fieldsOrganization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = 'program';
     $only ??= null;
@@ -110,7 +111,11 @@
     $rosterFault = $faults->fieldFor($form, ProgramInput::ROSTER_TYPE);
     $reviewsSent = $refused ? old(ProgramInput::REVIEWS_FOLLOWS) : null;
     $reviewsFollow = is_string($reviewsSent) ? $reviewsSent === '1' : $program?->reviewsAsked === null;
-    $reviewsChecked = $reviewsFollow ? $reviewsDefaults->reviews() === true : $program?->reviewsAsked ?? $reviewsDefaults->reviews() === true;
+    // What applies where the program states nothing: its own answer's, or the organization's for a new program (EVT-7, EVT-47).
+    $organizationTerms = $program === null ? $fieldsOrganization->organization()?->sessionTerms : null;
+    $reviewsInForce = $program !== null ? $program->effectiveReviewsAsked : $organizationTerms?->reviewsAsked;
+    $termsInForce = \App\Support\Admin\Sessions\TermsInForce::of($program !== null ? $program->effectiveTerms : $organizationTerms);
+    $reviewsChecked = $reviewsFollow ? $reviewsInForce === true : $program?->reviewsAsked ?? $reviewsInForce === true;
     $newType ??= null;
     $typeNow = $program !== null ? ($program->type === \App\ApiClient\ProgramType::Event ? 'event' : 'class') : ($refused && is_string(old(ProgramInput::TYPE)) ? old(ProgramInput::TYPE) : ($newType ?? 'class'));
     // A class's own parts follow the choice Type on a new program, and stand disabled on an Event program.
@@ -195,7 +200,7 @@
     <div class="form-hint mb-2" data-testid="programReviewsLine">Set on the Session settings page; switch it off to set this program's own.</div>
     <input type="hidden" name="{{ ProgramInput::REVIEWS_FOLLOWS }}" value="0">
     <x-field :form="$form" :faults="$faults" :field="ProgramInput::REVIEWS_FOLLOWS" label="Use the organization's settings" type="switch" value="1" :checked="$reviewsFollow"
-             :hint="$reviewsDefaults->readable() ? null : 'Set on the Session settings page.'" testid="programReviewsFollows" />
+             :hint="$reviewsInForce !== null ? null : 'Set on the Session settings page.'" testid="programReviewsFollows" />
     <x-fits as="fieldset" :enabled-when="ProgramInput::REVIEWS_FOLLOWS.':'" :current="$reviewsFollow ? '1' : ''" data-testid="programReviewsFollowed">
         <input type="hidden" name="{{ ProgramInput::SESSION_REVIEWS }}" value="0">
         {{-- While it follows, it is drawn from the setting and not from what was sent, since a disabled switch sends nothing. --}}
@@ -215,7 +220,7 @@
     'seats' => $drawn['seats'] ?? ''])
 @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $program?->registrationClosesHoursBefore, 'cancel' => $program?->cancelHoursBefore, 'refund' => $program?->cancellationFeePercent,
     'optionChange' => ['hours' => $program?->pricingLevelChangeHoursBefore, 'allowed' => $program?->pricingLevelChangeAllowed !== false], 'materialsFee' => ['keepsFee' => $keepsFee], 'noPermission' => ! $mayManage,
-    'classLine' => 'Each new class of it starts with these as its own.', 'recordWord' => 'program'])
+    'classLine' => 'Each new class of it starts with these as its own.', 'recordWord' => 'program', 'inForce' => $termsInForce])
 @include('admin.programs.taxClassFields')
 @endif
 @if ($shows('access'))

@@ -97,7 +97,7 @@ final class MaterialsFeeKeptTest extends WalkInsTestCase
     {
         [$registration, $as, $session] = $this->paidByCard(20 * 24);
         $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200);
-        $deadline = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('terms.fullRefundUntil');
+        $deadline = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('effectiveTerms.fullRefundUntil');
         $this->assertSame(strtotime((string) $deadline), strtotime((string) $read->json('materialsFeeKeptFrom')), 'The fee is kept from the full-refund deadline, and the page says so before the press.');
 
         $canceled = $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)

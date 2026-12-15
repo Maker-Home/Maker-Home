@@ -12,11 +12,13 @@ use App\Enums\Notifications\Channel;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Resources\System\Organization;
 use App\Http\Resources\System\OrganizationLogo;
+use App\Http\Resources\System\OrganizationSessionTerms;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Notifications\MessageTransports;
 use App\Services\People\PersonGravatars;
+use App\Services\Sessions\SessionTermsReader;
 use App\Services\Sessions\WaitlistModes;
 use App\Services\Settings\SettingsStore;
 use App\Services\System\OrganizationLogos;
@@ -67,6 +69,7 @@ final readonly class ReadOrganization
      * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
      * @param  OrganizationLogos  $logos  The organization's logo.
      * @param  MessageTransports  $transports  The name of the chat service a direct message goes by.
+     * @param  SessionTermsReader  $terms  The organization's own terms for registering and canceling.
      */
     public function __construct(
         private SettingsReader $settings,
@@ -79,11 +82,12 @@ final readonly class ReadOrganization
         private CheckoutConditions $conditions,
         private OrganizationLogos $logos,
         private MessageTransports $transports,
+        private SessionTermsReader $terms,
     ) {}
 
     /**
      * The organization, as its settings say, whether public checkout asks this caller a challenge,
-     * whether referrals are offered, the longest a door is kept unlocked, whether Gravatars are looked up, and whether the Feedback button is drawn.
+     * whether referrals are offered, the longest a door is kept unlocked, whether Gravatars are looked up, whether the Feedback button is drawn, and its own terms.
      *
      * @param  Request  $request  The request, which carries who calls.
      */
@@ -119,6 +123,7 @@ final readonly class ReadOrganization
             $this->settings->text(AdminMessageSettings::SENDER_NAME),
             AdminMessageSentAs::tryFrom($this->settings->text(AdminMessageSettings::SENT_AS)) ?? AdminMessageSentAs::Organization,
             $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS) > 0 ? $this->settings->integer(MembershipSettings::FIRST_TERM_STARTS_WITHIN_DAYS) : null,
+            OrganizationSessionTerms::of($this->terms->organization(), $this->terms->reviewsAsked(null)),
             $logo === null ? null : OrganizationLogo::of(...$logo),
             $this->transports->nameFor(Channel::ChatDirectMessage),
         );

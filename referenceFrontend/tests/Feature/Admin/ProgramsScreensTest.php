@@ -74,7 +74,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
      */
     private static function program(string $word, array $fields = []): array
     {
-        return ['etag' => self::PROGRAM_TAG, ...[
+        $program = ['etag' => self::PROGRAM_TAG, ...[
             'id' => A::id($word),
             'name' => 'Safety class one',
             'description' => "How to use the sample machine safely.\nBring closed shoes.\n",
@@ -98,6 +98,13 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
         ], ...$fields];
+        // What applies is worked out from what it states, the settings as they start where it states none, as the server answers it.
+        $program['effectiveTerms'] ??= SessionTermsAnswers::inForce($program);
+        if ($program['type'] === 'class') {
+            $program['effectiveReviewsAsked'] ??= $program['reviewsAsked'] ?? true;
+        }
+
+        return $program;
     }
 
     /**
@@ -114,6 +121,20 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             'lengthSeconds' => 5400,
             'seats' => 12,
         ]);
+    }
+
+    /**
+     * Sign in as one who reads and manages programs, the organization's answer giving these terms.
+     *
+     * @param  array<string, mixed>  $sessionTerms  The organization's terms, as its answer gives them.
+     */
+    private function signInWithTerms(array $sessionTerms): void
+    {
+        $permissions = [self::VIEW, ...self::MANAGE];
+        $this->signInHolding($permissions);
+        $this->api->forgetResponses();
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->signInSessionId, $permissions, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"rbf5e9eabc4a92bfb2ba71716f641c627"', ...A::organization(), 'sessionTerms' => $sessionTerms]);
     }
 
     /**
@@ -301,7 +322,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/directorySyncTransports', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass()], 'lineTypes' => []]);
-            SessionTermsAnswers::script($this->api);
             // Discard applies only once a field is changed, which a person who may change nothing cannot do.
         }, ['scheduleClass', 'addProgramDirectorySync', 'discard', 'discardItem']);
     }
@@ -712,7 +732,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_the_program_forms_tick_refund_materials_fee_follows_the_switch_and_sends_its_own_only_while_it_is_off(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        SessionTermsAnswers::script($this->api);
         $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 48, 'keepsMaterialsFee' => true]));
         $this->api->respond('POST', '/api/v1/programs', 201, self::program('made'));
         $this->api->respond('POST', '/api/v1/programs', 201, self::program('made'));
@@ -783,7 +802,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_a_new_program_follows_the_organizations_settings_with_its_rows_disabled_showing_their_values(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        SessionTermsAnswers::script($this->api);
 
         $html = (string) $this->get('/admin/programs/new')->getContent();
 
@@ -816,7 +834,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_a_program_with_terms_of_its_own_draws_the_switch_off_and_its_rows_enabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        SessionTermsAnswers::script($this->api);
         $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['cancelHoursBefore' => 48]));
 
         $html = (string) $this->get('/admin/programs/'.A::id('members'))->getContent();
@@ -905,20 +922,38 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->assertSame([['pricingLevelChangeAllowed' => false], ['pricingLevelChangeHoursBefore' => null, 'pricingLevelChangeAllowed' => true]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'));
     }
 
-    public function test_a_person_who_may_not_read_the_settings_sees_the_followed_rows_empty_and_where_they_are_set(): void
+    public function test_a_new_programs_rows_and_reviews_show_the_organizations_terms_in_force_and_no_setting_is_read(): void
     {
-        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->signInWithTerms(['registrationClosesHoursBefore' => 5, 'pricingLevelChangeAllowed' => true, 'cancelHoursBefore' => 72, 'cancellationFeePercent' => 30, 'keepsMaterialsFee' => true, 'reviewsAsked' => false, 'pricingLevelChangeHoursBefore' => 12]);
 
         $html = (string) $this->get('/admin/programs/new')->getContent();
 
-        $table = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="termsFields"]');
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $table = $document->querySelector('[data-testid="termsFields"]');
         $this->assertNotNull($table);
-        $this->assertSame(['', '', '', ''], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'pricingLevelChangeHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']));
+        $this->assertSame(['5', '12', '3', '30'], array_map(static fn (string $name): string => (string) $table->querySelector('input[name="'.$name.'"]')?->getAttribute('value'), ['registrationClosesHoursBefore[amount]', 'pricingLevelChangeHoursBefore[amount]', 'cancelHoursBefore[amount]', 'cancellationFeePercent']), 'Each row shows the organization\'s value in force, as its answer gives it.');
         $this->assertSame(5, $table->querySelectorAll('fieldset[disabled]')->length);
-        $this->assertFalse($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]')?->hasAttribute('checked'), 'The tick stands unticked, as the rows stand empty.');
-        $this->assertStringNotContainsString('Not allowed', (string) $table->textContent, 'Nothing is said of a setting the person may not read.');
-        $this->assertStringContainsString('Set on the Session settings page.', (string) $table->querySelector('[data-testid="termsFollows"]')?->closest('.mb-2')?->textContent, 'The switch says where they are set.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/sessionCancelHoursBefore'), 'Nothing is read that the person may not read.');
+        $this->assertFalse($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]')?->hasAttribute('checked'), 'The fee is kept, so Refund materials fee stands unticked.');
+        $this->assertFalse($document->querySelector('[data-testid="programReviews"] input[type="checkbox"][name="reviewsAsked"]')?->hasAttribute('checked'), 'Reviews show the organization\'s, off.');
+        $this->assertSame([], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with((string) $call['path'], '/api/v1/settings/')), 'No setting is read to draw the form.');
+    }
+
+    public function test_a_program_that_follows_the_settings_shows_the_terms_in_force_its_answer_gives_and_no_setting_is_read(): void
+    {
+        $this->signInHolding([self::VIEW, ...self::MANAGE]);
+        $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['effectiveTerms' => SessionTermsAnswers::inForce(['cancelHoursBefore' => 72, 'keepsMaterialsFee' => true]), 'effectiveReviewsAsked' => false]));
+
+        $html = (string) $this->get('/admin/programs/'.A::id('members'))->getContent();
+
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $table = $document->querySelector('[data-testid="termsFields"]');
+        $this->assertNotNull($table);
+        $this->assertTrue($table->querySelector('input[type="checkbox"][name="followsOrganizationSettings"]')?->hasAttribute('checked'));
+        $this->assertSame('3', $table->querySelector('input[name="cancelHoursBefore[amount]"]')?->getAttribute('value'), 'The row shows the value in force, three days.');
+        $this->assertFalse($table->querySelector('input[type="checkbox"][name="keepsMaterialsFee"]')?->hasAttribute('checked'));
+        $this->assertFalse($document->querySelector('[data-testid="programReviews"] input[type="checkbox"][name="reviewsAsked"]')?->hasAttribute('checked'));
+        $this->assertStringContainsString('data-testid="glanceFullRefund"><a href="#programPrices">Three days before</a>', $html, 'The glance says the deadline in force.');
+        $this->assertSame([], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with((string) $call['path'], '/api/v1/settings/')), 'No setting is read to draw the program.');
     }
 
     public function test_the_deadlines_table_is_drawn_disabled_whole_with_the_kits_words_for_a_person_who_may_not_change_the_program(): void
@@ -1281,7 +1316,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_the_group_reviews_follows_the_setting_where_the_program_states_none_showing_its_value_disabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        SessionTermsAnswers::script($this->api);
         $this->api->respond('GET', $this->programPath('members'), 200, self::program('members'));
 
         $page = $this->get('/admin/programs/'.A::id('members'));
@@ -1300,7 +1334,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
     public function test_a_program_that_states_its_own_draws_the_switch_off_and_its_own_answer_enabled(): void
     {
         $this->signInHolding([self::VIEW, ...self::MANAGE, PermissionKey::SystemSettingView->value]);
-        SessionTermsAnswers::script($this->api);
         $this->api->respond('GET', $this->programPath('members'), 200, self::program('members', ['reviewsAsked' => false]));
 
         $html = (string) $this->get('/admin/programs/'.A::id('members'))->getContent();
@@ -1341,20 +1374,6 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $this->patch('/admin/programs/'.A::id('two'), [...self::edited([]), 'reviewsFollowOrganizationSettings' => '1', 'drawn' => $drawn]);
 
         $this->assertSame([['reviewsAsked' => true], ['reviewsAsked' => null]], array_column($this->api->callsTo('PATCH', $this->programPath('two')), 'body'));
-    }
-
-    public function test_a_person_who_may_not_read_the_settings_sees_the_review_switch_off_and_where_it_is_set(): void
-    {
-        $this->signInHolding([self::VIEW, ...self::MANAGE]);
-
-        $html = (string) $this->get('/admin/programs/new')->getContent();
-
-        $group = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('[data-testid="programReviews"]');
-        $this->assertNotNull($group);
-        $this->assertFalse($group->querySelector('input[type="checkbox"][name="reviewsAsked"]')?->hasAttribute('checked'));
-        $this->assertNotNull($group->querySelector('fieldset[disabled]'));
-        $this->assertStringContainsString('Set on the Session settings page.', (string) $group->querySelector('#program-reviewsFollowOrganizationSettings-hint')?->textContent);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/reviewsAsked'), 'Nothing is read that the person may not read.');
     }
 
     public function test_a_line_for_an_age_that_starts_no_band_is_refused_on_its_own_row_of_the_edit_form_in_the_servers_words(): void

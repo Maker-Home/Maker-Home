@@ -37,6 +37,7 @@ final readonly class ProgramDetails
      * @param  bool  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all (EVT-44).
      * @param  bool  $agreementsAsked  Whether its sessions ask the agreements required for classes and events and those of their place; always for a class (EVT-1).
      * @param  SessionRegistration  $registration  How a person comes to every session of it, which each session answers as its own (EVT-28).
+     * @param  bool  $reviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in, in force: the program's own, or the setting reviewsAsked's where it states none; never for an event (EVT-47).
      */
     public function __construct(
         public int $key,
@@ -58,6 +59,7 @@ final readonly class ProgramDetails
         public bool $pricingLevelChangeAllowed = true,
         public bool $agreementsAsked = true,
         public SessionRegistration $registration = SessionRegistration::Here,
+        public bool $reviewsAsked = false,
     ) {}
 
     /**

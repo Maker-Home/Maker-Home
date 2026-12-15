@@ -15,6 +15,8 @@ use App\Support\Feedback\FeedbackSettings;
 use App\Support\Notifications\AdminMessageSettings;
 use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
+use App\Support\SessionReviews\SessionReviewSettings;
+use App\Support\Sessions\SessionTermsSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +28,7 @@ use Tests\Support\StaticSettings;
  * The operation readOrganization (docs/design.md OPS-9, SEC-31, SEC-62): public, and all of it settings,
  * whose defaults name nobody; the security contact as its file's Contact line gives it; the headline of
  * the public home and the line under it, empty while unset; the reasons to join, null while unset; the postal address by its lines, none while unset; which of the name, time zone and currency
- * nobody has set; whether the Feedback button is drawn, on from the start; the public calendar feed's address, built from the server's own and never the request's host;
+ * nobody has set; whether the Feedback button is drawn, on from the start; the organization's own terms for registering and canceling, as their settings say; the public calendar feed's address, built from the server's own and never the request's host;
  * the same answer to every caller.
  */
 final class ReadOrganizationTest extends SystemTestCase
@@ -52,6 +54,9 @@ final class ReadOrganizationTest extends SystemTestCase
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
             AdminMessageSettings::SENDER_NAME => 'The front desk',
             AdminMessageSettings::SENT_AS => 'admin',
+            SessionTermsSettings::CANCEL_HOURS_BEFORE => 48,
+            SessionTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE => 12,
+            SessionReviewSettings::ASKED => false,
         ]));
 
         $response = $this->callOperation('GET', '/api/v1/organization');
@@ -73,6 +78,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'adminMessageSender' => 'The front desk',
             'adminMessageSentAs' => 'admin',
             'firstTermStartsWithinDays' => 60,
+            'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => true, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => false, 'pricingLevelChangeHoursBefore' => 12],
             // The logo and the chat service are no settings: what the run's other tests left of them is given
             // as it stands, and their own tests prove them.
             ...array_intersect_key($answer, array_flip(['logo', 'chatTransportName'])),

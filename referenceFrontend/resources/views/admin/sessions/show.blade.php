@@ -81,7 +81,6 @@
 @use('App\Support\Sessions\ChangeRequestWords')
 @use('App\Support\Kit\NoPermission')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
-@inject('termsDefaults', 'App\Http\Controllers\Admin\Sessions\SessionTermsDefaults')
 @php
     $new = $session === null;
     $form = $new ? CreateSession::FORM : ChangeSession::FORM;
@@ -119,6 +118,7 @@
         $ownWhyOff = $saveWhyOff;
         // A new session starts with its program's terms, each null for the organization's setting (EVT-1, EVT-7).
         $termsDrawn = ['closes' => $knownProgram?->registrationClosesHoursBefore, 'cancel' => $knownProgram?->cancelHoursBefore, 'refund' => $knownProgram?->cancellationFeePercent];
+        $termsInForce = \App\Support\Admin\Sessions\TermsInForce::of($knownProgram?->effectiveTerms);
         $termsFollow = true;
         $accessFollows = true;
         $sections = [
@@ -158,6 +158,7 @@
             SessionInput::PROGRAM => $session->program?->id ?? '',
         ];
         $termsDrawn = ['closes' => $session->registrationClosesHoursBefore, 'cancel' => $session->cancelHoursBefore, 'refund' => $session->cancellationFeePercent];
+        $termsInForce = \App\Support\Admin\Sessions\TermsInForce::of($session->effectiveTerms);
         $values += TermsForm::drawn($termsDrawn['closes'], $termsDrawn['cancel'], $termsDrawn['refund']);
         $typedKept = is_array(old(SessionInput::DRAWN));
         $fromLabel = null;
@@ -180,14 +181,8 @@
             }
         }
     }
-    // The program's terms, in words, as they stand now: each null its organization's setting (EVT-7).
-    $termsSetting = $termsDefaults->values();
-    $programTerms = $knownProgram === null ? [null, null, null] : [
-        $knownProgram->registrationClosesHoursBefore ?? $termsSetting[TermsForm::CLOSES],
-        $knownProgram->cancelHoursBefore ?? $termsSetting[TermsForm::CANCEL],
-        $knownProgram->cancellationFeePercent ?? $termsSetting[TermsForm::FEE],
-    ];
-    $programTermsWords = in_array(null, $programTerms, true) ? null : SessionWords::termsLine(...$programTerms);
+    // The program's terms in force, in words, as they stand now (EVT-7).
+    $programTermsWords = $knownProgram === null ? null : SessionWords::termsLine($knownProgram->effectiveTerms->registrationClosesHoursBefore, $knownProgram->effectiveTerms->cancelHoursBefore, $knownProgram->effectiveTerms->cancellationFeePercent);
     // What the sections share (App\Support\Admin\Sessions\SessionDetailsDrawn).
     $now = SessionDetailsDrawn::now(request(), $faults, $form, $typedKept, $values);
     // The choice of which sessions of a run the form, and the box that cancels, are drawn with.
@@ -451,7 +446,7 @@
                             @if ($registers)
                                 <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventPriceFields">
                                     @include('admin.sessions.registrationAndPrices', ['parts' => ['sessionTerms', 'guests'], 'form' => $form, 'faults' => $faults, 'now' => $now, 'values' => $values, 'fromLabel' => $fromLabel, 'terms' => $termsDrawn,
-                                        'newPage' => $new, 'termsNoPermission' => $ownWhyOff !== null, 'termsFollow' => $termsFollow, 'programTermsWords' => $programTermsWords])
+                                        'newPage' => $new, 'termsNoPermission' => $ownWhyOff !== null, 'termsFollow' => $termsFollow, 'programTermsWords' => $programTermsWords, 'termsInForce' => $termsInForce])
                                 </fieldset>
                             @else
                                 <p class="mb-0" data-testid="nobodyRegisters">Nobody registers for a session of this program: people just come, and it is free. It is set on the program.</p>

@@ -91,16 +91,16 @@ final class SessionFollowsProgramTest extends SessionsTestCase
             ->assertJsonPath('cancelHoursBefore', 24)->assertJsonMissingPath('registrationClosesHoursBefore');
 
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)
-            ->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5)
+            ->assertJsonPath('effectiveTerms.cancelHoursBefore', 72)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5)
             ->assertJsonPath('cancelHoursBefore', 72)->assertJsonPath('cancellationFeePercent', 25)->assertJsonPath('registrationClosesHoursBefore', 5);
         $stored = $this->fresh($session);
         $this->assertSame([72, 25, 5], [$stored->cancel_hours_before, $stored->cancellation_fee_percent, $stored->registration_closes_hours_before], 'The class keeps the terms it was made with.');
 
         [, $as] = $this->admin();
         $this->callOperationFromRead('POST', '/api/v1/programs/'.$program->id.'/sessions', ['fromSessionId' => $session->public_id, 'startsAt' => self::iso($this->at(12, 10))], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('terms.cancelHoursBefore', 72)->assertJsonPath('terms.cancellationFeePercent', 25)->assertJsonPath('terms.registrationClosesHoursBefore', 5);
+            ->assertStatus(201)->assertJsonPath('effectiveTerms.cancelHoursBefore', 72)->assertJsonPath('effectiveTerms.cancellationFeePercent', 25)->assertJsonPath('effectiveTerms.registrationClosesHoursBefore', 5);
         $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['cancelHoursBefore' => null, 'cancellationFeePercent' => null, 'registrationClosesHoursBefore' => null], $as)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('terms.cancelHoursBefore', 24)
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('effectiveTerms.cancelHoursBefore', 24)
             ->assertJsonMissingPath('cancelHoursBefore')->assertJsonMissingPath('cancellationFeePercent')->assertJsonMissingPath('registrationClosesHoursBefore');
     }
 

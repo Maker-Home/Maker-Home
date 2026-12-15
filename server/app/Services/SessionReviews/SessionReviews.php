@@ -15,6 +15,7 @@ use App\Models\SessionReviews\SessionReview;
 use App\Models\SessionReviews\SessionReviewQuestion;
 use App\Models\Sessions\Session;
 use App\Services\Notifications\Sequences;
+use App\Services\Sessions\SessionTermsReader;
 use App\Support\Refusal;
 use App\Support\SessionReviews\SessionReviewAnswer;
 use App\Support\SessionReviews\SessionReviewSettings;
@@ -38,10 +39,11 @@ final readonly class SessionReviews
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transactions it writes in. Its default connection is asked at each call.
-     * @param  SettingsReader  $settings  Whether reviews are asked, the questions and the days a review stays open.
+     * @param  SettingsReader  $settings  The questions and the days a review stays open.
      * @param  Sequences  $sequences  Starts the notice that asks for each review.
      * @param  SessionReviewStatus  $status  Where a review stands and when it closes.
      * @param  ClockInterface  $clock  The moment now.
+     * @param  SessionTermsReader  $terms  Whether a program asks for reviews, its own yes or no or the setting's.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -49,6 +51,7 @@ final readonly class SessionReviews
         private Sequences $sequences,
         private SessionReviewStatus $status,
         private ClockInterface $clock,
+        private SessionTermsReader $terms,
     ) {}
 
     /**
@@ -69,7 +72,7 @@ final readonly class SessionReviews
             }
             $program = Program::query()->whereKey($locked->program_id)->first();
             // A program that states nothing of its own follows the organization's setting (P6: derived here).
-            if ($program === null || ! ($program->reviews_asked ?? $this->settings->boolean(SessionReviewSettings::ASKED))) {
+            if ($program === null || ! $this->terms->reviewsAsked($program->reviews_asked)) {
                 return 0;
             }
             $questions = SessionReviewSettings::questions($this->settings->structured(SessionReviewSettings::QUESTIONS));

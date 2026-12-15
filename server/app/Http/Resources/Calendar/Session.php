@@ -22,6 +22,7 @@ use App\Http\Resources\Programs\WhoCanCome;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionChangeRequests\PendingChangeRequest;
 use App\Http\Resources\SessionListings\SessionListing;
+use App\Http\Resources\Sessions\EffectiveTerms;
 use App\Http\Resources\Sessions\PricingLevel;
 use App\Http\Resources\Sessions\SessionAccess;
 use App\Http\Resources\Sessions\SessionLink;
@@ -103,7 +104,6 @@ final readonly class Session
      * @param  ?bool  $over  Whether it has ended.
      * @param  ?bool  $started  Whether it has started, read at the moment of the answer: true from its start on; left out of the short answer.
      * @param  ?SessionMove  $move  Its last move after it was published; left out for none. The short answer gives no reason.
-     * @param  ?SessionTerms  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  ?SessionYours  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the session.
      * @param  ?string  $note  A word for this one session, as plain text; left out for none, and of the short answer.
      * @param  ?int  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the session takes none; left out of the short answer.
@@ -179,7 +179,6 @@ final readonly class Session
         #[MayBeLeftOut] #[Derived] public ?bool $over = null,
         #[MayBeLeftOut] #[Derived] public ?bool $started = null,
         #[MayBeLeftOut] public ?SessionMove $move = null,
-        #[MayBeLeftOut] public ?SessionTerms $terms = null,
         #[MayBeLeftOut] #[Derived] public ?SessionYours $yours = null,
         #[MayBeLeftOut] public ?string $note = null,
         #[MayBeLeftOut] public ?int $guestLimit = null,
@@ -225,7 +224,7 @@ final readonly class Session
         #[MayBeLeftOut] public ?int $pricingLevelChangeHoursBefore = null,
         /** @var ?bool Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44). Left out of the short answer. */
         #[MayBeLeftOut] public ?bool $pricingLevelChangeAllowed = null,
-        /** @var ?int How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force. */
+        /** @var ?int How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore, and of the short answer. `effectiveTerms` gives the hours in force. */
         #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,
         /** @var ?int The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore, and of the short answer. */
         #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
@@ -235,6 +234,10 @@ final readonly class Session
         #[MayBeLeftOut] public ?array $itemIds = null,
         /** @var ?bool Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). Left out of the short answer. */
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
+        /** @var ?EffectiveTerms Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every whole answer, and left out of the short answer. */
+        #[MayBeLeftOut] #[Derived] public ?EffectiveTerms $effectiveTerms = null,
+        /** @var ?bool Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given with the whole answer of a session of a class, and left out for an event's and of the short answer. */
+        #[MayBeLeftOut] #[Derived] public ?bool $effectiveReviewsAsked = null,
         /** @var array<string, object> */
         #[IncludeDependent(SessionInclude::class)] public ?array $included = null,
         /** @var list<SessionInclude> */

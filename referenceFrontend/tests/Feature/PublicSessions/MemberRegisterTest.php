@@ -69,7 +69,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
-            'terms' => ['cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0]]);
         $this->scriptCard();
         $this->api->respond('POST', '/api/v1/quotePrice', 200, self::quote('classSeat', 16000));
 
@@ -85,7 +85,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
-            'terms' => ['cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'registrationClosesHoursBefore' => 0]]);
         $this->scriptCard();
         $list = C::money(16000);
         $off = C::money(12800);
@@ -104,7 +104,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), C::money(1500)),
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 50, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 50, 'registrationClosesHoursBefore' => 0]]);
         $this->scriptCard();
         $seat = C::money(2100);
         $fee = C::money(1500);
@@ -530,7 +530,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed'),
-            'terms' => ['cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
 
         $html = (string) $this->get($this->path())->assertOk()->getContent();
         $side = self::part($html, 'eventRegisterMember');
@@ -569,7 +569,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 75, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 75, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
 
         $this->assertStringContainsString('Your seat is released, and what you paid is refunded less a cancellation fee of 75%, to the payment method you used. What cannot go back that way is added to your credit.', $this->side());
     }
@@ -583,7 +583,7 @@ final class MemberRegisterTest extends PortalTestCase
             'etag' => '"rd179f575e9f51f6048f133b37c608865"',
             'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: $starts->format('Y-m-d\TH:i:s\Z')),
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 75, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0],
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 75, 'fullRefundUntil' => $starts->subHours(24)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0],
         ]));
 
         $side = $this->side();
@@ -597,7 +597,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', fullRefundUntil: CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z')),
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->subHour()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
 
         $side = $this->side();
 
@@ -610,7 +610,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(16000), C::money(22000), null),
             'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 50, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 50, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
 
         $side = $this->side();
 
@@ -626,7 +626,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null),
             'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
 
         $side = $this->side();
 
@@ -895,7 +895,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['yours' => self::yours(false, registered: 'confirmed'),
-            'terms' => ['cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]);
+            'effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]);
         $tag = C::yoursRegistration(A::id('registration'))['etag'];
 
         $side = $this->side();

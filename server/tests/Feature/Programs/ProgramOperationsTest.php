@@ -42,7 +42,7 @@ final class ProgramOperationsTest extends ProgramsTestCase
 
         $response->assertStatus(201);
         // A field with nothing to say, such as its next session or its seats, is left out (POR-8).
-        $this->assertSame(['id', 'etag', 'name', 'type', 'agreementsAsked', 'registration', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'needsMoreInstructors', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'sessionReviewPictures', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'yours', 'demand', 'pricingLevelChangeAllowed', 'links'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'type', 'agreementsAsked', 'registration', 'categories', 'whoCanCome', 'description', 'descriptionText', 'pricingLevels', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'needsMoreInstructors', 'createdAt', 'updatedAt', 'documents', 'itemIds', 'sessionReviewPictures', 'effectiveTerms', 'lengthSeconds', 'seats', 'access', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'yours', 'demand', 'pricingLevelChangeAllowed', 'links', 'effectiveReviewsAsked'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('categories', [])->assertJsonPath('registration', 'here');
         $response->assertJsonMissingPath('reviewsAsked'); // A new program follows the setting of reviews (EVT-47).
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")

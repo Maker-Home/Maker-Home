@@ -13,7 +13,6 @@ use App\Support\Sessions\PricingLevelDetails;
 use App\Support\Sessions\ProgramDetails;
 use App\Support\Sessions\SessionDetails;
 use App\Support\Sessions\SessionRuleSet;
-use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Sessions\WhoCanCome;
 use App\Support\System\SystemSettings;
 
@@ -32,11 +31,12 @@ final readonly class SessionRules
 {
     /**
      * @param  ProgramRepository  $programs  A session's program.
-     * @param  SettingsReader  $settings  The organization's currency, for a price of zero, and until when a person changes their pricing level where a session follows the setting.
+     * @param  SettingsReader  $settings  The organization's currency, for a price of zero.
      * @param  RequestMemo  $memo  Keeps each session's rules for a request that only reads, so the answer, its checks and its prices read them once.
      * @param  PricingLevels  $levels  The pricing levels a session recorded.
+     * @param  SessionTermsReader  $terms  Until when a person changes their pricing level, as its program leaves it.
      */
-    public function __construct(private ProgramRepository $programs, private SettingsReader $settings, private RequestMemo $memo, private PricingLevels $levels) {}
+    public function __construct(private ProgramRepository $programs, private SettingsReader $settings, private RequestMemo $memo, private PricingLevels $levels, private SessionTermsReader $terms) {}
 
     /**
      * What each session is and who can come.
@@ -94,32 +94,14 @@ final readonly class SessionRules
 
     /**
      * Until how many hours before a session starts a person changes their pricing level, as its program
-     * leaves it ({@see changeHours()}).
+     * leaves it, by the one reader of the terms (EVT-44, P6).
      *
      * @param  ProgramDetails  $program  The program.
      * @return ?int The hours; null where a person may not.
      */
     private function changeHoursOf(ProgramDetails $program): ?int
     {
-        return $this->changeHours($program->pricingLevelChangeAllowed, $program->pricingLevelChangeHoursBefore);
-    }
-
-    /**
-     * Until how many hours before the session starts a person changes their pricing level, derived and never
-     * stored (EVT-44, P6): none where the record allows no change, its own hours where it states them, and
-     * otherwise the organization's setting, which may allow none.
-     *
-     * @param  bool  $allowed  Whether the record allows a change.
-     * @param  ?int  $hours  The hours it states; null for the setting.
-     * @return ?int The hours; null where a person may not.
-     */
-    private function changeHours(bool $allowed, ?int $hours): ?int
-    {
-        if (! $allowed) {
-            return null;
-        }
-
-        return $hours ?? SessionTermsSettings::pricingLevelChangeHours($this->settings->integer(SessionTermsSettings::PRICING_LEVEL_CHANGE_HOURS_BEFORE));
+        return $this->terms->pricingLevelChangeHours($program->pricingLevelChangeAllowed, $program->pricingLevelChangeHoursBefore);
     }
 
     /**

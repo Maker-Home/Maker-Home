@@ -111,7 +111,7 @@ final readonly class NonmemberSides
     public function of(Request $request, Session $session, FormFaults $faults, bool $walkIn = false, ?Money $walkInAmount = null): NonmemberSide
     {
         $paid = $walkIn && $walkInAmount !== null ? $walkInAmount->amount > 0 : self::paid($session);
-        $closing = $session->terms === null ? '' : TermsWords::closingLine($session->terms, $session->startsAt, $paid);
+        $closing = $session->effectiveTerms === null ? '' : TermsWords::closingLine($session->effectiveTerms, $session->startsAt, $paid);
         $codeRefusal = $faults->refusalFor(NonmemberSide::CODE_FORM);
         $donationRefusal = $faults->refusalFor(NonmemberSide::DONATION_FORM);
         $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM) ?? $faults->refusalFor(NonmemberSide::WAITLIST_FORM);

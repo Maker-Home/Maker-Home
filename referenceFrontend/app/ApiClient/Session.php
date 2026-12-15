@@ -46,7 +46,6 @@ final readonly class Session
      * @param  bool|null  $over  Whether it has ended.
      * @param  bool|null  $started  Whether it has started, read at the moment of the answer: true from its start on; left out of the short answer.
      * @param  SessionMove|null  $move  Its last move after it was published; left out for none. The short answer gives no reason.
-     * @param  SessionTerms|null  $terms  Its terms for registering and canceling; left out of the short answer.
      * @param  SessionYours|null  $yours  What it is to the signed-in caller; left out for a caller nobody signed in, on the admins' answer, and of the short answer but to a caller who teaches the session.
      * @param  string|null  $note  A word for this one session, as plain text; left out for none, and of the short answer.
      * @param  int|null  $guestLimit  How many guests one registration may bring now, 0 to 8: the number set, or 0 while the session takes none; left out of the short answer.
@@ -88,11 +87,13 @@ final readonly class Session
      * @param  SessionRangeCounts|null  $ranges  How many sessions, and how many people registered on them, a cancel or a move would change for each of the three choices: this session, this and following sessions, and all sessions of its run, the last two null for a session of no run. Given by the read alone, only to a caller who reads every session.
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before it starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as its program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true, and of the short answer. A registration's mayChangePricingLevel gives the rule in force.
      * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration at all, as its program says; false allows no change, whatever the setting says (EVT-44). Left out of the short answer.
-     * @param  int|null  $registrationClosesHoursBefore  How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore, and of the short answer. `terms` gives the hours in force.
+     * @param  int|null  $registrationClosesHoursBefore  How many hours before it starts registration closes, as the session states it (EVT-7); left out where it states none, for the setting sessionRegistrationClosesHoursBefore, and of the short answer. `effectiveTerms` gives the hours in force.
      * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, as the session states them (EVT-7); left out where it states none, for the setting sessionCancelHoursBefore, and of the short answer.
      * @param  int|null  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, as the session states it (EVT-7); left out where it states none, for the setting sessionCancellationFeePercent, and of the short answer.
      * @param  list<string>|null  $itemIds  The ids of the Store items it lists, in the order they are shown, those the Store does not show among them: its program's; empty where it lists none (EVT-45). listItems kept to it answers them. Given by the read of the session and by the list kept to the caller's own sessions (`mine`), which My registrations reads; left out of every other list and of the short answer.
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, in force: its program's, or the setting sessionKeepsMaterialsFee's where its program states none (EVT-7). Left out of the short answer.
+     * @param  EffectiveTerms|null  $effectiveTerms  Its terms for registering and canceling in force, worked out at each answer from what it and its program state and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6), with the moments its deadline and the close of registration fall on: its own, which a move changes nothing of; what holds for a registration is its own answer (EVT-8). Given with every whole answer, and left out of the short answer.
+     * @param  bool|null  $effectiveReviewsAsked  Whether it asks the people checked in for a review once its attendance is handed in, in force: its program's, or the setting reviewsAsked's where its program states none (EVT-47). Given with the whole answer of a session of a class, and left out for an event's and of the short answer.
      * @param  list<SessionInclude|string>|null  $includable
      * @param  list<SessionInclude|string>|null  $includeWaiting
      */
@@ -129,7 +130,6 @@ final readonly class Session
         public ?bool $over,
         public ?bool $started,
         public ?SessionMove $move,
-        public ?SessionTerms $terms,
         public ?SessionYours $yours,
         public ?string $note,
         public ?int $guestLimit,
@@ -176,6 +176,8 @@ final readonly class Session
         public ?int $cancellationFeePercent,
         public ?array $itemIds,
         public ?bool $keepsMaterialsFee,
+        public ?EffectiveTerms $effectiveTerms,
+        public ?bool $effectiveReviewsAsked,
         public ?SessionIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -223,7 +225,6 @@ final readonly class Session
             over: ($data['over'] ?? null) === null ? null : Decode::asBool($data['over'] ?? null),
             started: ($data['started'] ?? null) === null ? null : Decode::asBool($data['started'] ?? null),
             move: ($data['move'] ?? null) === null ? null : SessionMove::fromArray(Decode::asObject($data['move'] ?? null)),
-            terms: ($data['terms'] ?? null) === null ? null : SessionTerms::fromArray(Decode::asObject($data['terms'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : SessionYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             note: ($data['note'] ?? null) === null ? null : Decode::asString($data['note'] ?? null),
             guestLimit: ($data['guestLimit'] ?? null) === null ? null : Decode::asInt($data['guestLimit'] ?? null),
@@ -270,6 +271,8 @@ final readonly class Session
             cancellationFeePercent: ($data['cancellationFeePercent'] ?? null) === null ? null : Decode::asInt($data['cancellationFeePercent'] ?? null),
             itemIds: ($data['itemIds'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['itemIds'] ?? null)),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
+            effectiveTerms: ($data['effectiveTerms'] ?? null) === null ? null : EffectiveTerms::fromArray(Decode::asObject($data['effectiveTerms'] ?? null)),
+            effectiveReviewsAsked: ($data['effectiveReviewsAsked'] ?? null) === null ? null : Decode::asBool($data['effectiveReviewsAsked'] ?? null),
             included: ($data['included'] ?? null) === null ? null : SessionIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionInclude|string => Decode::caseOrValue(SessionInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionInclude|string => Decode::caseOrValue(SessionInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -316,7 +319,6 @@ final readonly class Session
         $fields['over'] = $this->over;
         $fields['started'] = $this->started;
         $fields['move'] = $this->move === null ? null : $this->move->toArray();
-        $fields['terms'] = $this->terms === null ? null : $this->terms->toArray();
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['note'] = $this->note;
         $fields['guestLimit'] = $this->guestLimit;
@@ -363,6 +365,8 @@ final readonly class Session
         $fields['cancellationFeePercent'] = $this->cancellationFeePercent;
         $fields['itemIds'] = $this->itemIds;
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
+        $fields['effectiveTerms'] = $this->effectiveTerms === null ? null : $this->effectiveTerms->toArray();
+        $fields['effectiveReviewsAsked'] = $this->effectiveReviewsAsked;
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (SessionInclude|string $item): string => ($item instanceof SessionInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (SessionInclude|string $item): string => ($item instanceof SessionInclude ? $item->value : $item), $this->includeWaiting);

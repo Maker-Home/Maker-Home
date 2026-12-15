@@ -29,7 +29,6 @@ use App\Http\Resources\Calendar\SessionMove;
 use App\Http\Resources\Calendar\SessionNamed;
 use App\Http\Resources\Calendar\SessionOther;
 use App\Http\Resources\Calendar\SessionPlace;
-use App\Http\Resources\Calendar\SessionTerms;
 use App\Http\Resources\Calendar\SessionToSign;
 use App\Http\Resources\Calendar\SessionYours;
 use App\Http\Resources\Memberships\Money;
@@ -39,6 +38,7 @@ use App\Http\Resources\Programs\WhoCanCome;
 use App\Http\Resources\Programs\WhoCanComeLine;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionChangeRequests\PendingChangeRequest;
+use App\Http\Resources\Sessions\EffectiveTerms;
 use App\Http\Resources\Sessions\PricingLevel;
 use App\Http\Resources\Sessions\SessionRecurrence;
 use App\Models\People\Person;
@@ -69,6 +69,7 @@ use App\Support\Sessions\RegistrationOther;
 use App\Support\Sessions\RosterTypes;
 use App\Support\Sessions\SessionAccess;
 use App\Support\Sessions\SessionRuleSet;
+use App\Support\Sessions\TermsInForce;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
@@ -427,7 +428,8 @@ final readonly class SessionResources
                 over: $this->repository->isOver($session),
                 started: $this->repository->hasStarted($session),
                 move: self::move($session, true),
-                terms: $this->getTermsResource($session),
+                effectiveTerms: $this->effectiveTerms($session, $set),
+                effectiveReviewsAsked: $set->program->isClass() ? $set->program->reviewsAsked : null,
                 yours: isset($yours[$session->id]) ? self::getYoursResource($yours[$session->id], in_array($session->id, $takers, true), in_array($session->id, $submitters, true), in_array($session->id, $movable, true), self::mayMessage($session, $messagers), self::mayMessage($session, $setters), $others[$session->id] ?? null) : null,
                 note: $session->note,
                 guestLimit: GuestRule::limitOf($session, $set, isset($required[$session->program_id])),
@@ -644,15 +646,18 @@ final readonly class SessionResources
     }
 
     /**
-     * A session's terms as the calendar gives them.
+     * A session's terms in force as its whole answer gives them (EVT-7, EVT-44): its own deadlines and fee with
+     * the moments they fall on, and its program's change of pricing level and materials fee, each the setting's
+     * where it states none, as the one reader of the terms and the session's rules work them out.
      *
      * @param  Session  $session  The session.
+     * @param  SessionRuleSet  $set  What it is, its program's terms in force among it.
      */
-    private function getTermsResource(Session $session): SessionTerms
+    private function effectiveTerms(Session $session, SessionRuleSet $set): EffectiveTerms
     {
         $terms = $this->terms->termsOf($session);
 
-        return new SessionTerms($terms->cancelHoursBefore, $terms->cancellationFeePercent, $terms->fullRefundUntil, $terms->closesAt, $terms->closesHoursBefore);
+        return EffectiveTerms::of(new TermsInForce($terms->closesHoursBefore, $set->pricingLevelChangeHoursBefore, $terms->cancelHoursBefore, $terms->cancellationFeePercent, $set->keepsMaterialsFee), $terms->fullRefundUntil, $terms->closesAt);
     }
 
     /**

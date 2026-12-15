@@ -119,7 +119,7 @@ final readonly class ShowManagedRegistration
             'when' => $panel === null ? [] : self::whenAndWhere($panel),
             'notice' => $panel?->notice,
             'cancel' => self::cancel($registration, $now),
-            'givenBack' => $session?->terms === null ? null : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($session->terms, $registration->fullRefundUntil), $now, $registration->price !== null && $registration->price->amount > 0), TermsWords::feeKept($registration, $session, $now, $this->organization->zone())),
+            'givenBack' => $session?->effectiveTerms === null ? null : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($session->effectiveTerms, $registration->fullRefundUntil), $now, $registration->price !== null && $registration->price->amount > 0), TermsWords::feeKept($registration, $session, $now, $this->organization->zone())),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'linked' => $this->linkedCancels->of($registration->id, $registration->linked),
             'itemIds' => $session->itemIds ?? [],

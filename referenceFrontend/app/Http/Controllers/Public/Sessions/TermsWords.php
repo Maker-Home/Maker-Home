@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Sessions;
 
+use App\ApiClient\EffectiveTerms;
 use App\ApiClient\Registration;
 use App\ApiClient\Session;
-use App\ApiClient\SessionTerms;
 use App\Support\Admin\MoneyAmount;
 
 /**
@@ -34,23 +34,24 @@ final class TermsWords
      * The terms that hold for a registration: the session's, with the moment the full refund ends that the
      * server gives for the registration.
      *
-     * @param  SessionTerms  $terms  The session's terms.
+     * @param  EffectiveTerms  $terms  The session's terms.
      * @param  ?\DateTimeImmutable  $fullRefundUntil  Until when a cancel of the registration gives back everything, as the server gives it.
      */
-    public static function forRegistration(SessionTerms $terms, ?\DateTimeImmutable $fullRefundUntil): SessionTerms
+    public static function forRegistration(EffectiveTerms $terms, ?\DateTimeImmutable $fullRefundUntil): EffectiveTerms
     {
-        return new SessionTerms($terms->cancelHoursBefore, $terms->cancellationFeePercent, $fullRefundUntil, $terms->registrationClosesAt, $terms->registrationClosesHoursBefore);
+        return new EffectiveTerms($terms->registrationClosesHoursBefore, $terms->pricingLevelChangeAllowed, $terms->cancelHoursBefore, $terms->cancellationFeePercent, $terms->keepsMaterialsFee,
+            $terms->pricingLevelChangeHoursBefore, $fullRefundUntil, $terms->registrationClosesAt);
     }
 
     /**
      * The closing line under the button: until when a cancel gives back everything, and the cancellation fee after;
      * for a seat that costs nothing, only until when to cancel, since there is nothing to give back.
      *
-     * @param  SessionTerms  $terms  The session's terms.
+     * @param  EffectiveTerms  $terms  The session's terms.
      * @param  ?\DateTimeImmutable  $starts  When it starts; null where it is not known.
      * @param  bool  $paid  Whether the seat has anything to pay, as the page knows its price.
      */
-    public static function closingLine(SessionTerms $terms, ?\DateTimeImmutable $starts, bool $paid): string
+    public static function closingLine(EffectiveTerms $terms, ?\DateTimeImmutable $starts, bool $paid): string
     {
         $untilStart = $terms->cancelHoursBefore === 0
             || ($starts !== null && $terms->fullRefundUntil !== null && $terms->fullRefundUntil >= $starts)
@@ -74,12 +75,12 @@ final class TermsWords
      * registered and paid for another person ($whose), of that person's, with what is given back going to
      * the person who paid (docs/design.md EVT-7).
      *
-     * @param  SessionTerms  $terms  The session's terms.
+     * @param  EffectiveTerms  $terms  The session's terms.
      * @param  \DateTimeImmutable  $now  Now.
      * @param  bool  $paid  Whether the registration has anything to pay; a free one gives nothing back.
      * @param  ?string  $whose  The name of the person whose seat it is, where it is not the reader's; null for their own.
      */
-    public static function givenBack(SessionTerms $terms, \DateTimeImmutable $now, bool $paid, ?string $whose = null): string
+    public static function givenBack(EffectiveTerms $terms, \DateTimeImmutable $now, bool $paid, ?string $whose = null): string
     {
         $seat = $whose === null ? 'Your seat' : $whose."'s seat";
         if (! $paid) {
@@ -153,17 +154,6 @@ final class TermsWords
     public static function feeAfter(int $percent): string
     {
         return max(0, min(100, $percent)).'%';
-    }
-
-    /**
-     * A term as a record states it: in its words, or "The organization's setting" where it states none.
-     *
-     * @param  ?int  $value  The hours or the fee; null for the setting.
-     * @param  \Closure(int): string  $words  How the value is said.
-     */
-    public static function stated(?int $value, \Closure $words): string
-    {
-        return $value === null ? 'The organization\'s setting' : $words($value);
     }
 
     /**

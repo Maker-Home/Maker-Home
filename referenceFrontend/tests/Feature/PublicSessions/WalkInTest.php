@@ -122,7 +122,7 @@ final class WalkInTest extends PortalTestCase
 
         return [
             'full' => [['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]],
-            'closed' => [['terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => null, 'registrationClosesAt' => $now->subDay()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]],
+            'closed' => [['effectiveTerms' => ['pricingLevelChangeAllowed' => false, 'keepsMaterialsFee' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'registrationClosesAt' => $now->subDay()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]],
             'started' => [['starts' => $now->subHour()]],
             'over' => [['starts' => $now->subHours(3), 'over' => true]],
         ];

@@ -25,6 +25,7 @@ use App\Services\Sessions\AgeLineCheck;
 use App\Services\Sessions\PricingLevels;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRecords;
+use App\Services\Sessions\SessionTermsReader;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
@@ -39,7 +40,6 @@ use App\Support\Sessions\PricingLevelDetails;
 use App\Support\Sessions\ProgramDetails;
 use App\Support\Sessions\RosterTypes;
 use App\Support\Sessions\SessionAccess;
-use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Sessions\StatedTerms;
 use App\Support\Sessions\WhoCanCome;
 use App\Support\System\SystemSettings;
@@ -81,7 +81,7 @@ final readonly class Programs implements ProgramRepository
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  SettingsReader  $settings  The organization's currency, and whether a cancel keeps the materials fee where a program states none.
+     * @param  SettingsReader  $settings  The organization's currency.
      * @param  AgeLineCheck  $ageLines  Checks each line against the bands as set now.
      * @param  ClockInterface  $clock  The moment a program is retired.
      * @param  CategoryRepository  $categories  The categories a program names.
@@ -96,6 +96,8 @@ final readonly class Programs implements ProgramRepository
      * @param  ProgramSessionChanges  $sessionChanges  Announces a change of the name or description to the classes that show it.
      * @param  PricingLevels  $levels  The pricing levels of every session of a program.
      * @param  RequestMemo  $memo  Keeps each program read by its row key for a request that only reads, so a page's several readers read it once.
+     * @param  SessionDays  $days  The day a session of a program is held on, as a refusal names it.
+     * @param  SessionTermsReader  $terms  Whether a program's sessions keep the materials fee and ask for reviews where it states none.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -116,6 +118,7 @@ final readonly class Programs implements ProgramRepository
         private PricingLevels $levels,
         private RequestMemo $memo,
         private SessionDays $days,
+        private SessionTermsReader $terms,
     ) {}
 
     /**
@@ -745,11 +748,12 @@ final readonly class Programs implements ProgramRepository
                 $program->type,
                 $program->roster_type,
                 $program->pricing_level_change_hours_before,
-                $program->keeps_materials_fee ?? $this->settings->boolean(SessionTermsSettings::KEEPS_MATERIALS_FEE),
+                $this->terms->keepsMaterialsFee($program->keeps_materials_fee),
                 self::termsOf($program),
                 $program->pricing_level_change_allowed,
                 $program->agreements_asked,
                 $program->registration,
+                $program->type === ProgramType::ClassProgram && $this->terms->reviewsAsked($program->reviews_asked),
             );
         }
 

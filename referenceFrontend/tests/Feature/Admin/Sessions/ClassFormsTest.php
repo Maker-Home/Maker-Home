@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Sessions;
 
 use App\ApiClient\PermissionKey;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\Admin\SessionTermsAnswers;
 use Tests\Support\PricingLevelAnswers;
 
 /**
@@ -185,15 +186,17 @@ final class ClassFormsTest extends SessionsScreenTestCase
         $this->holding(PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::SystemSettingView);
         $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::program(self::PROGRAM, 'Sample program')]);
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed());
-        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['cancelHoursBefore' => 48, 'terms' => ['cancelHoursBefore' => 48, 'cancellationFeePercent' => 100, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0]]));
+        // The organization's settings in force, as the session's answer gives them: a full refund until three days before.
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['effectiveTerms' => SessionTermsAnswers::inForce(['cancelHoursBefore' => 72])]));
+        $this->api->respond('GET', '/api/v1/sessions/'.self::EVENT, 200, self::managed([], ['cancelHoursBefore' => 48]));
 
         $follows = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
         $own = (string) $this->get('/admin/sessions/'.self::EVENT)->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $follows, 'A read that leaves the three out is a class that follows the settings.');
         $this->assertSame(3, substr_count($follows, 'data-mh-enabled-when="followsOrganizationSettings:" disabled'));
-        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="1"#', $follows, 'The setting, a day, is shown in its row.');
+        $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="3"#', $follows, 'The value in force the answer gives, three days, is shown in its row.');
+        $this->assertSame([], array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => str_starts_with((string) $call['path'], '/api/v1/settings/')), 'No setting is read to draw the session.');
         $this->assertDoesNotMatchRegularExpression('#name="followsOrganizationSettings"[^>]*checked#', $own);
         $this->assertSame(0, substr_count($own, 'data-mh-enabled-when="followsOrganizationSettings:" disabled'));
         $this->assertMatchesRegularExpression('#name="cancelHoursBefore\[amount\]"\s+value="2"#', $own);

@@ -89,7 +89,6 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [], 'lineTypes' => []]);
-        SessionTermsAnswers::script($this->api);
     }
 
     /**
@@ -257,7 +256,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
         $starts = self::at('+2 days');
         $ends = self::at('+2 days +2 hours');
 
-        return CalendarAnswers::given([
+        $session = [
             'id' => self::EVENT,
             'etag' => '"r8a1b52a83fedf694f8ff3e0f632184b5"',
             'title' => 'Safety class one',
@@ -282,9 +281,15 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
             'over' => false,
             'move' => null,
             'cancellation' => null,
-            'terms' => ['cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'fullRefundUntil' => null, 'registrationClosesAt' => null, 'registrationClosesHoursBefore' => 0], 'yours' => null,
+            'yours' => null,
             ...$fields,
-        ]);
+        ];
+        // What applies is worked out from what it states, the settings as they start where it states none, as the server answers it.
+        if (! array_key_exists('effectiveTerms', $session)) {
+            $session['effectiveTerms'] = SessionTermsAnswers::inForce($session);
+        }
+
+        return CalendarAnswers::given($session);
     }
 
     /**
@@ -323,7 +328,7 @@ abstract class SessionsScreenTestCase extends AdminScreenTestCase
             'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], ['amount' => 3500, 'currency' => 'USD'], null), 'lengthSeconds' => 7200, 'seats' => 6,
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'registration' => 'here', 'effectiveTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false], 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),
         ];
     }
 

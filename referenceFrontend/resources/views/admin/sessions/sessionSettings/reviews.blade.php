@@ -3,16 +3,16 @@
     tab's one form: $tab the tab, $cardSettings every setting of the tab as readSetting answered it, by key,
     $maySet whether the person may change settings, and $faults the page's faults. It holds the switch Ask
     attendees for a review, the setting reviewsAsked
-    (App\Http\Controllers\Admin\Sessions\SessionTermsDefaults::REVIEWS), after a hidden `0`, with its value as
+    (App\Support\Admin\Sessions\SessionTermsSettings::REVIEWS), after a hidden `0`, with its value as
     drawn and its type (the tab's form carries its tag), so the tab's Save sends it where it was switched otherwise. Without
     the permission to change settings it is drawn disabled with the kit's sentence.
 --}}
-@use('App\Http\Controllers\Admin\Sessions\SessionTermsDefaults')
+@use('App\Support\Admin\Sessions\SessionTermsSettings')
 @use('App\Support\Admin\Sessions\SessionSettingCards')
 @use('App\ApiClient\SettingType')
 @php
     $tabForm = SessionSettingCards::form($tab);
-    $key = SessionTermsDefaults::REVIEWS;
+    $key = SessionTermsSettings::REVIEWS;
     $reviews = $cardSettings[$key];
     $cardId = SessionSettingCards::id($card);
 @endphp

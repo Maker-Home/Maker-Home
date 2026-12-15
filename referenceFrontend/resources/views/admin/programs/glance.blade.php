@@ -11,7 +11,7 @@
     where the caller may list the certifications, as the fields show them; the four facts of a class alone
     are drawn where the read gives them, so an Event program draws none; Registration, how a person comes; Seats, of each session, or its levels' joined, or "No limit", Price, the lowest, and the terms a new session
     starts with, Registration closes, Full refund until and Cancellation fee after deadline, the fee's percent, in the public page's words
-    (TermsWords) or "The organization's setting", each a link to the Prices and seats tab; and Documents, how many it carries, a link to the Documents and store items tab. Each card is a
+    (TermsWords), as its `effectiveTerms` give them in force, each a link to the Prices and seats tab; and Documents, how many it carries, a link to the Documents and store items tab. Each card is a
     part of the page (programGlance, programGlanceSummary); Save, Discard and Delete redraw them with the body
     they stand in (ShowProgram::WHOLE), and a press on an instructor by name (ShowProgram::INSTRUCTORS).
 --}}
@@ -68,9 +68,9 @@
                 <dt>Registration</dt><dd data-testid="glanceRegistration"><a href="#programPrices">{{ SessionWords::registration($program->registration) }}</a></dd>
                 <dt>Seats</dt><dd data-testid="glanceSeats"><a href="#programPrices">{{ $program->seats === null ? ProgramWords::seats(null, $program->pricingLevels) : $program->seats.' a session' }}</a></dd>
                 <dt>Price</dt><dd data-testid="glancePrice"><a href="#programPrices">{{ $price ?? 'None set' }}</a></dd>
-                <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="#programPrices">{{ TermsWords::stated($program->registrationClosesHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>
-                <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="#programPrices">{{ TermsWords::stated($program->cancelHoursBefore, TermsWords::hoursBefore(...)) }}</a></dd>
-                <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="#programPrices">{{ TermsWords::stated($program->cancellationFeePercent, TermsWords::feeAfter(...)) }}</a></dd>
+                <dt>Registration closes</dt><dd data-testid="glanceCloses"><a href="#programPrices">{{ TermsWords::hoursBefore($program->effectiveTerms->registrationClosesHoursBefore) }}</a></dd>
+                <dt>Full refund until</dt><dd data-testid="glanceFullRefund"><a href="#programPrices">{{ TermsWords::hoursBefore($program->effectiveTerms->cancelHoursBefore) }}</a></dd>
+                <dt>Cancellation fee after deadline</dt><dd data-testid="glanceFeeAfter"><a href="#programPrices">{{ TermsWords::feeAfter($program->effectiveTerms->cancellationFeePercent) }}</a></dd>
                 <dt>Documents</dt><dd class="mb-0" data-testid="glanceDocuments"><a href="#programDocumentsAndItems">{{ $documentCount === 0 ? 'None' : $documentCount }}</a></dd>
             </dl>
         </x-card>

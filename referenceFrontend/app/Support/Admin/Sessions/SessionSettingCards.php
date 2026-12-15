@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Sessions;
 
-use App\Http\Controllers\Admin\Sessions\SessionTermsDefaults;
-
 /**
  * The cards of the Session settings page (docs/design.md ADM-21), in its two tabs: Defaults, which every program
  * and session follows unless its own page sets otherwise, and Every program and session, settings none changes
@@ -52,14 +50,14 @@ final class SessionSettingCards
      */
     public const array CARDS = [
         self::TERMS => ['tab' => self::DEFAULTS, 'title' => 'Registration and cancellation', 'view' => 'admin.sessions.sessionSettings.terms', 'settings' => [
-            SessionTermsDefaults::SETTINGS[TermsForm::CLOSES] => null,
-            SessionTermsDefaults::SETTINGS[TermsForm::CHANGE] => null,
-            SessionTermsDefaults::SETTINGS[TermsForm::CANCEL] => null,
-            SessionTermsDefaults::KEEPS_FEE => null,
-            SessionTermsDefaults::SETTINGS[TermsForm::FEE] => null,
+            SessionTermsSettings::SETTINGS[TermsForm::CLOSES] => null,
+            SessionTermsSettings::SETTINGS[TermsForm::CHANGE] => null,
+            SessionTermsSettings::SETTINGS[TermsForm::CANCEL] => null,
+            SessionTermsSettings::KEEPS_FEE => null,
+            SessionTermsSettings::SETTINGS[TermsForm::FEE] => null,
         ]],
         'waitlistDefault' => ['tab' => self::DEFAULTS, 'title' => 'When a seat frees', 'settings' => ['sessionWaitlistMode' => null]],
-        self::REVIEWS => ['tab' => self::DEFAULTS, 'title' => 'Reviews', 'view' => 'admin.sessions.sessionSettings.reviews', 'settings' => [SessionTermsDefaults::REVIEWS => null]],
+        self::REVIEWS => ['tab' => self::DEFAULTS, 'title' => 'Reviews', 'view' => 'admin.sessions.sessionSettings.reviews', 'settings' => [SessionTermsSettings::REVIEWS => null]],
         'registering' => ['tab' => self::EVERY_SESSION, 'title' => 'Registering', 'settings' => [
             'sessionSeatHoldSeconds' => self::SECONDS,
             'sessionSeatsHeldPerAddress' => 'seats',

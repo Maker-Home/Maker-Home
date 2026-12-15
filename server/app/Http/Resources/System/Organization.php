@@ -14,11 +14,11 @@ use App\Support\Contract\MayBeLeftOut;
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
  * headline of its public home and the line under it, its reasons to join, what it says of teaching there, its postal address, where a problem with the system's
- * security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, the name of the chat service a direct message goes by, and the general sender of an admin's message with the choice its form starts on (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22, ADM-2, ADM-19): all of it but the feed's address and the card readers settings, which a frontend
- * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender, its starting choice and the Feedback button are
+ * security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, whether Gravatars are looked up, whether the Feedback button is drawn, the name of the chat service a direct message goes by, and the general sender of an admin's message with the choice its form starts on, and its own terms for registering and canceling (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22, ADM-2, ADM-19): all of it but the feed's address and the card readers settings, which a frontend
+ * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender, its starting choice, the Feedback button and the terms are
  * settings read at each read, as whether referrals are offered is, so the organization's version tag does not move with them.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization', 'firstTermStartsWithinDays' => 60])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization', 'firstTermStartsWithinDays' => 60, 'sessionTerms' => ['registrationClosesHoursBefore' => 0, 'pricingLevelChangeAllowed' => false, 'cancelHoursBefore' => 24, 'cancellationFeePercent' => 100, 'keepsMaterialsFee' => false, 'reviewsAsked' => true]])]
 final readonly class Organization
 {
     /**
@@ -44,6 +44,7 @@ final readonly class Organization
      * @param  string  $adminMessageSender  The words a message an admin sends as the organization names as its sender, the organization's general sender (ADM-2). A form that writes such a message offers it as a choice.
      * @param  AdminMessageSentAs  $adminMessageSentAs  Whom a form that writes an admin's message to a person starts on sending it as (ADM-2).
      * @param  ?int  $firstTermStartsWithinDays  The limit on the first term's start, as its setting says, read at each read (MEM-24): the days after a new member's first day of cover on which the first term of a plan that names a program starts anyway. The setting at 0 sets no limit, and is answered as null: the term then waits for the program alone. A join page says it under such a plan.
+     * @param  OrganizationSessionTerms  $sessionTerms  The organization's own terms for registering and canceling and whether its classes ask for reviews, as their settings say, read at each read (EVT-7, EVT-44, EVT-47): what a program or a session that states none follows, and what a new program's form starts from.
      * @param  ?string  $chatTransportName  The name the chat service a direct message goes by gives itself, as its plugin's manifest names it, read at each read, so a page names the channel by it: the first plugin that is on and carries direct messages. Left out while none is.
      * @param  ?OrganizationLogo  $logo  The organization's logo, which a page draws in place of its name with the name as its text alternative, read by its own operation as a file (OPS-9); left out for none, when a page shows the name.
      */
@@ -70,6 +71,7 @@ final readonly class Organization
         #[Derived] public string $adminMessageSender,
         #[Derived] public AdminMessageSentAs $adminMessageSentAs,
         #[Derived] public ?int $firstTermStartsWithinDays,
+        #[Derived] public OrganizationSessionTerms $sessionTerms,
         #[MayBeLeftOut] public ?OrganizationLogo $logo = null,
         #[Derived] #[MayBeLeftOut] public ?string $chatTransportName = null,
     ) {}

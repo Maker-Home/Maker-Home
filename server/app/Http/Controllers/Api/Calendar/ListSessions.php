@@ -34,7 +34,7 @@ use App\Support\Refusal;
  * title, audience, start, end and a session's program alone; a filter on what the short form does not give
  * leaves them out for that caller, and the filter by program keeps them, since anyone reads a program
  * (R402, API-5, EVT-17). Each whole answer gives both prices and says which the caller would pay; none
- * names a person but those who teach it. Each gives the session's terms: when registration closes, until
+ * names a person but those who teach it. Each gives the session's terms in force: when registration closes, until
  * when a cancel gives back everything, and the share after that. To a signed-in caller each also says what
  * the session is to them, as registering would answer it: registered, with where it stands; free to register;
  * or what is missing, in the words registering would refuse with, and whether they may take its

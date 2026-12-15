@@ -17,6 +17,7 @@ use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Http\Resources\Reference;
 use App\Http\Resources\SessionRequests\SessionSummary;
 use App\Http\Resources\SessionReviews\ProgramReviewPicture;
+use App\Http\Resources\Sessions\EffectiveTerms;
 use App\Http\Resources\Sessions\PricingLevel;
 use App\Http\Resources\Sessions\SessionAccess;
 use App\Models\Programs\Program as ProgramRecord;
@@ -92,6 +93,7 @@ final readonly class Program implements ShownForRecord
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages programs, since they set the list (CNT-7, CNT-2). None where it carries none, as a program starts.
      * @param  list<string>  $itemIds  The ids of the Store items every session of it lists, in the order they are shown, those the Store does not show among them; none where it lists none, as a program starts (EVT-45). listItems kept to it answers them.
      * @param  list<ProgramReviewPicture>  $sessionReviewPictures  The approved pictures of its sessions' reviews, the newest first, at most 24, each at the URL of `readProgramReviewPicture` with the session it was taken at (EVT-47, POR-8); empty where it has none.
+     * @param  EffectiveTerms  $effectiveTerms  The terms for registering and canceling in force on its sessions, worked out at each answer from what it states and the organization's settings, so a client draws what applies without reading a setting (EVT-7, EVT-44, P6). A new session of it starts with these deadlines and fee as its own.
      * @param  ?int  $lengthSeconds  The length of a new session of it, in seconds, which a session sent with
      *                               no end takes; left out for not set.
      * @param  ?int  $seats  The seats of every session of it, counting the people who attend and never an
@@ -118,6 +120,7 @@ final readonly class Program implements ShownForRecord
      * @param  ?list<ProgramLink>  $links  The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).
      * @param  ?bool  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, as the program states it (EVT-7); left out where it states none, for the setting sessionKeepsMaterialsFee.
      * @param  ?bool  $reviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in (EVT-47), as the program states it; left out where it states none, for the setting reviewsAsked. Given to a caller signed in, and to no visitor.
+     * @param  ?bool  $effectiveReviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in, in force: its own, or the setting reviewsAsked's where it states none (EVT-47). Given to a caller signed in, as reviewsAsked is, and left out for a program of type event, which asks none.
      * @param  ?int  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore.
      * @param  ?int  $cancellationFeePercent  The cancellation fee after that, in whole percent of what was paid, which a new session of it starts with; left out where it states none, for the setting sessionCancellationFeePercent.
      * @param  ?int  $registrationClosesHoursBefore  How many hours before it starts registration closes, which a new session of it starts with; left out where it states none, for the setting sessionRegistrationClosesHoursBefore.
@@ -145,6 +148,7 @@ final readonly class Program implements ShownForRecord
         public array $documents,
         public array $itemIds,
         public array $sessionReviewPictures,
+        #[Derived] public EffectiveTerms $effectiveTerms,
         #[MayBeLeftOut] public ?int $lengthSeconds = null,
         #[MayBeLeftOut] public ?int $seats = null,
         #[ShownWith(Permission::EventsProgramView, Permission::EventsProgramEdit)] public ?SessionAccess $access = null,
@@ -168,6 +172,7 @@ final readonly class Program implements ShownForRecord
         #[ShownWith(Permission::EventsProgramEdit)] #[MayBeLeftOut] public ?array $links = null,
         #[MayBeLeftOut] public ?bool $keepsMaterialsFee = null,
         #[MayBeLeftOut] public ?bool $reviewsAsked = null,
+        #[MayBeLeftOut] #[Derived] public ?bool $effectiveReviewsAsked = null,
         #[MayBeLeftOut] public ?int $cancelHoursBefore = null,
         #[MayBeLeftOut] public ?int $cancellationFeePercent = null,
         #[MayBeLeftOut] public ?int $registrationClosesHoursBefore = null,

@@ -5,21 +5,16 @@ declare(strict_types=1);
 namespace Tests\Support\Admin;
 
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\RoutedApiTransport;
 
 /**
- * The organization's terms for registering and canceling as readSetting answers them (docs/design.md EVT-7,
- * EVT-44), which the group Registration and cancellation of a program's form and a session's names in its hints:
- * the settings as they start, registration closing at the start, no switching of pricing level, a full refund
- * until a day before and nothing after, and the materials fee given back less the same fee; and the setting
- * whether a program's classes ask their attendees for a review (EVT-47), which the group Reviews of a
- * program's form shows, on as it starts.
+ * The organization's terms for registering and canceling (docs/design.md EVT-7, EVT-44, EVT-47): the terms in force
+ * a session's or a program's answer gives as `effectiveTerms`, from what it states and the settings as they
+ * start, registration closing at the start, no switching of pricing level, a full refund until a day before
+ * and nothing after, and the materials fee given back less the same fee; and the settings `sessionKeepsMaterialsFee`
+ * and `reviewsAsked` as readSetting answers them, which the Session settings page reads.
  */
 final class SessionTermsAnswers
 {
-    /** Each setting, with the value it starts at. */
-    public const array SETTINGS = ['sessionRegistrationClosesHoursBefore' => 0, 'sessionPricingLevelChangeHoursBefore' => -1, 'sessionCancelHoursBefore' => 24, 'sessionCancellationFeePercent' => 100];
-
     /** The setting of keeping the materials fee. */
     public const string KEEPS_FEE = 'sessionKeepsMaterialsFee';
 
@@ -27,17 +22,24 @@ final class SessionTermsAnswers
     public const string REVIEWS = 'reviewsAsked';
 
     /**
-     * Answer the six settings whenever a test scripts nothing for them.
+     * The terms in force of a record that states the terms given, each the setting's as it starts where it
+     * states none, as the answer's `effectiveTerms` gives them.
      *
-     * @param  RoutedApiTransport  $api  The fake API.
+     * @param  array<string, mixed>  $record  The record's answer, or the fields of it that state terms.
+     * @return array<string, mixed>
      */
-    public static function script(RoutedApiTransport $api): void
+    public static function inForce(array $record): array
     {
-        foreach (self::SETTINGS as $key => $value) {
-            $api->fallback('GET', '/api/v1/settings/'.$key, 200, ViolationAnswers::setting($key, $value));
-        }
-        $api->fallback('GET', '/api/v1/settings/'.self::KEEPS_FEE, 200, self::keepsFee(false));
-        $api->fallback('GET', '/api/v1/settings/'.self::REVIEWS, 200, self::reviews(true));
+        $hours = ($record['pricingLevelChangeAllowed'] ?? true) !== false ? $record['pricingLevelChangeHoursBefore'] ?? null : null;
+
+        return [
+            'registrationClosesHoursBefore' => $record['registrationClosesHoursBefore'] ?? 0,
+            'pricingLevelChangeAllowed' => $hours !== null,
+            'cancelHoursBefore' => $record['cancelHoursBefore'] ?? 24,
+            'cancellationFeePercent' => $record['cancellationFeePercent'] ?? 100,
+            'keepsMaterialsFee' => $record['keepsMaterialsFee'] ?? false,
+            ...($hours !== null ? ['pricingLevelChangeHoursBefore' => $hours] : []),
+        ];
     }
 
     /**

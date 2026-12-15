@@ -17,6 +17,7 @@ use App\Http\Resources\Programs\ProgramPicture;
 use App\Http\Resources\Programs\WhoCanCome;
 use App\Http\Resources\Programs\WhoCanComeLine;
 use App\Http\Resources\Reference;
+use App\Http\Resources\Sessions\EffectiveTerms;
 use App\Http\Resources\Sessions\PricingLevel;
 use App\Models\Items\Item;
 use App\Models\Programs\Program;
@@ -32,6 +33,7 @@ use App\Services\SessionReviews\SessionReviewResources;
 use App\Services\Sessions\AgeLineCheck;
 use App\Services\Sessions\PricingLevels;
 use App\Services\Sessions\SessionAccessPlaces;
+use App\Services\Sessions\SessionTermsReader;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Documents\MarkdownText;
@@ -93,6 +95,7 @@ final readonly class ProgramResources
      * @param  PictureUrls  $addresses  The URL of each one's picture.
      * @param  SessionReviewResources  $reviews  The approved pictures of each one's classes' reviews.
      * @param  ProgramLinks  $links  The links each lists of its own.
+     * @param  SessionTermsReader  $terms  Each one's terms in force and whether its classes ask for reviews.
      */
     public function __construct(
         private Programs $programs,
@@ -121,6 +124,7 @@ final readonly class ProgramResources
         private PictureUrls $addresses,
         private SessionReviewResources $reviews,
         private ProgramLinks $links,
+        private SessionTermsReader $terms,
     ) {}
 
     /**
@@ -231,7 +235,9 @@ final readonly class ProgramResources
                 itemIds: array_map(static fn (Item $item): string => $item->public_id, $items[$program->id] ?? []),
                 keepsMaterialsFee: $program->keeps_materials_fee,
                 reviewsAsked: $signedIn ? $program->reviews_asked : null,
+                effectiveReviewsAsked: $signedIn && $class ? $this->terms->reviewsAsked($program->reviews_asked) : null,
                 sessionReviewPictures: $reviewPictures[$program->id] ?? [],
+                effectiveTerms: EffectiveTerms::of($this->terms->inForce($program->registration_closes_hours_before, $program->pricing_level_change_allowed, $program->pricing_level_change_hours_before, $program->cancel_hours_before, $program->cancellation_fee_percent, $program->keeps_materials_fee)),
                 cancelHoursBefore: $program->cancel_hours_before,
                 cancellationFeePercent: $program->cancellation_fee_percent,
                 registrationClosesHoursBefore: $program->registration_closes_hours_before,
