@@ -13,6 +13,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\TokenChoice;
 use App\Support\Includes\Included;
 use App\Support\PublicId;
@@ -51,6 +52,7 @@ final readonly class IncludeReader
      * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
      * @param  ConnectionResolverInterface  $connections  The connection each include is asked under a savepoint of. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where an include's fault is written.
+     * @param  RequestMemo  $memo  What the request read before an include, kept through the include's rollback.
      */
     public function __construct(
         private RecordIncludes $includes,
@@ -58,6 +60,7 @@ final readonly class IncludeReader
         private ReauthenticationVerifier $reauthentications,
         private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -141,17 +144,25 @@ final readonly class IncludeReader
      */
     private function given(RecordInclude $include, object $record, Caller $caller): ?object
     {
-        $before = $this->connections->connection()->transactionLevel();
-        $this->connections->connection()->beginTransaction();
-        try {
-            $given = $include->resolve($record, $caller);
-        } catch (\Throwable $fault) {
-            $this->rollBackTo($before);
-            $this->log->error('An include failed and is left out', ['include' => $include->name()->value, 'fault' => $fault::class]);
+        // The rollback undoes nothing the request read before it, so the facts it kept stand.
+        $given = $this->memo->keepingWhatCameBefore(function () use ($include, $record, $caller): object|false {
+            $before = $this->connections->connection()->transactionLevel();
+            $this->connections->connection()->beginTransaction();
+            try {
+                $given = $include->resolve($record, $caller);
+            } catch (\Throwable $fault) {
+                $this->rollBackTo($before);
+                $this->log->error('An include failed and is left out', ['include' => $include->name()->value, 'fault' => $fault::class]);
 
+                return false;
+            }
+            $this->rollBackTo($before);
+
+            return $given;
+        });
+        if ($given === false) {
             return null;
         }
-        $this->rollBackTo($before);
         if ($given instanceof Refusal) {
             $this->log->error('An include failed and is left out', ['include' => $include->name()->value, 'fault' => Refusal::class.':'.$given->code->value]);
 

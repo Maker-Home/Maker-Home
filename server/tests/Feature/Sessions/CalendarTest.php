@@ -12,6 +12,7 @@ use App\Enums\Sessions\SessionPriceFor;
 use App\Enums\Sessions\SessionRegistration;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\ProgramAudiences;
 use App\Support\Api\Caller;
@@ -95,8 +96,8 @@ final class CalendarTest extends SessionsTestCase
         foreach ([[], $lapsed, $nobody, $this->key(Permission::EventsProgramView)] as $visitor) {
             $listed = array_values(array_filter($this->calendarItems($span, $visitor), static fn (array $item): bool => $item['id'] === $social->public_id));
             $this->assertCount(1, $listed, 'The span of days alone keeps it.');
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'over'], array_keys($listed[0]));
-            $this->assertSame([$social->title, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'over'], array_keys($listed[0]));
+            $this->assertSame([$this->stored(Program::class)->whereKey($social->program_id)->firstOrFail()->name, 'members', false], [$listed[0]['title'], $listed[0]['whoCanCome']['audience'], $listed[0]['whole']]);
             $this->assertContains($social->public_id, $this->listed($span.'&coming=true', $visitor), 'Whether it is still to come is seen, so that filter keeps it.');
             $this->assertSame([], $this->listed($days, $visitor), 'Its category is not seen, so a filter by category leaves it out.');
             foreach (['&free=true', '&type=event', '&registration=none'] as $unseen) {
@@ -104,7 +105,7 @@ final class CalendarTest extends SessionsTestCase
             }
 
             $read = $this->callOperation('GET', '/api/v1/sessions/'.$social->public_id, headers: $visitor)->assertStatus(200);
-            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'forWhom', 'over'], array_keys((array) $read->json()));
+            $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'program', 'forWhom', 'over'], array_keys((array) $read->json()));
             $this->assertSame('This is for members.', $read->json('forWhom'));
         }
         [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());

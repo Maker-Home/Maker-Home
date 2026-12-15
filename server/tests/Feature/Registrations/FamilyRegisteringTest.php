@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\HouseholdRepository;
-use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\Sessions\AgeLine;
@@ -23,7 +22,6 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\WaitlistLinks;
 use App\Support\ActedBy;
-use App\Support\People\NewPerson;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -34,9 +32,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Registering a family (docs/design.md EVT-3, AGE-6, PRM-15, EVT-40): any adult of a household ticks
  * anyone who has a place in it, adults and children alike, and pays once from their own saved method, for
  * the amount they were shown. The one rule of who may be named is the permission function's
- * relationships, read at the call; a person under 18, one with no date of birth on record, a person outside
- * the household and one whose place ended register nobody else, each answered exactly as an id that names
- * nobody, and nothing is written. Each person is checked and refused by name. The session's read names the other people the caller may register, adults first, and
+ * relationships, read at the call; a person under 18, a person outside the household and one whose place
+ * ended register nobody else, each answered exactly as an id that names nobody, and nothing is written. A
+ * person with no date of birth on record is an adult of the household (PRM-15). Each person is checked and refused by name. The session's read names the other people the caller may register, adults first, and
  * a list's rows do not.
  * A code at a full class seats the family; an offer of the waiting list takes `attendeeIds`. Whoever
  * registered and paid a seat cancels it, as its person does; the household's payer who did not register it
@@ -90,21 +88,17 @@ final class FamilyRegisteringTest extends WalkInsTestCase
 
     public function test_who_may_not_be_named_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
     {
-        ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();
+        ['household' => $household, 'payer' => $payer, 'minor' => $child] = $this->family();
         $session = $this->openClass(seats: 9);
         $stranger = $this->member();
         $left = $this->people->person(40);
         $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $left));
         $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($household, $left));
-        $undated = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Undated '.bin2hex(random_bytes(3)), email: 'undated-'.bin2hex(random_bytes(3)).'@example.org'));
-        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $undated));
-        $this->savedFake($undated, $this->plugin, 'succeeded');
 
         $cases = [
             'a person outside the household' => [$payer, [$stranger]],
             'a person whose place ended' => [$payer, [$left]],
             'a person under 18' => [$child, [$payer]],
-            'a person with no date of birth' => [$undated, [$adult]],
         ];
         $nobody = new Person;
         $nobody->public_id = $this->unknownId()->value;
@@ -118,7 +112,7 @@ final class FamilyRegisteringTest extends WalkInsTestCase
             $this->assertSame([$none->getStatusCode(), $none->json()], [$refused->getStatusCode(), $refused->json()], "{$who}: answered as an id that names nobody.");
         }
         $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'Nothing is written.');
-        $this->assertSame(0, $this->stored(Charge::class)->whereIn('person_id', [$payer->id, $child->id, $undated->id])->count(), 'Nothing is charged.');
+        $this->assertSame(0, $this->stored(Charge::class)->whereIn('person_id', [$payer->id, $child->id])->count(), 'Nothing is charged.');
     }
 
     public function test_one_registered_already_is_refused_by_name_and_nothing_is_charged(): void

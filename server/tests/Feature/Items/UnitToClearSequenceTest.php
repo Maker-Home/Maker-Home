@@ -19,6 +19,8 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\SequenceStepSends;
 use App\Support\ActedBy;
+use App\Support\Billing\BillingDay;
+use App\Support\Billing\Term;
 use App\Support\Memberships\MembershipDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -93,7 +95,9 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
         $this->runSteps();
         $this->assertSame(1, $this->toldTo($renewer));
 
-        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $renewed->id, 'starts_on' => MembershipDetails::addDays($today, -19), 'ends_on' => MembershipDetails::addDays($today, 30), 'invoice_line_id' => null]))->save());
+        // Paid again for its next whole term, from its billing day, as a renewal records it.
+        $renewal = new Term(new BillingDay((string) $renewed->refresh()->counted_from), $term->recurringTerm(), MembershipDetails::addDays($today, -19));
+        DB::transaction(static fn (): bool => (new RecurringItemPeriod(['recurring_item_id' => $renewed->id, 'starts_on' => $renewal->firstDay, 'ends_on' => $renewal->lastDay, 'invoice_line_id' => null]))->save());
         DB::transaction(fn (): object => $this->app->make(RecurringItems::class)->confirmEmpty($emptied, ActedBy::system(), null));
         $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($today, 18).' 12:00:00'));
         $this->runSteps();
@@ -103,7 +107,7 @@ final class UnitToClearSequenceTest extends RecurringItemsTestCase
         $this->assertSame(['sent', 'stopped'], $sends->statesOf(RecurringItemNotices::UNIT_TO_CLEAR, $this->claimsOf($confirmed)[0]), 'Confirmed empty, it tells nothing more.');
         $this->assertSame(1, $this->toldTo($renewer));
 
-        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($today, 30 + 16).' 12:00:00'));
+        $this->travelTo(CarbonImmutable::parse(MembershipDetails::addDays($renewal->lastDay, 16).' 12:00:00'));
         $this->announce();
         $this->runSteps();
         $this->assertCount(2, $this->claimsOf($renewed), 'Expired again, it is a new clearing.');

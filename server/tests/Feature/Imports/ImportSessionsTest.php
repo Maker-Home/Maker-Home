@@ -36,6 +36,7 @@ use App\Services\Categories\Categories;
 use App\Services\Imports\ImportComparison;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportLinks;
+use App\Services\Imports\ImportRecordsMadeNotices;
 use App\Services\Imports\SessionImport;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Programs\ProgramInstructors;
@@ -65,6 +66,7 @@ use Database\Fixtures\CallerFixture;
 use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
 
@@ -487,13 +489,18 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(6), [ImportFields::TITLE => 'Moved and renamed']));
         $tables = ['hook_outbox', 'messages', 'session_listings', 'invoices', 'payments', 'charges'];
-        $before = array_map($this->rows(...), $tables);
+        // The Membership role is told what a run made (ImportRecordsMadeNotices), each holder of it any test
+        // left with an address; that notice is about the admin's own work and is no message of the sessions.
+        $rows = fn (string $table): int => $table === 'messages'
+            ? DB::table('messages')->where(static fn (QueryBuilder $query): QueryBuilder => $query->whereNull('notification_key')->orWhere('notification_key', '<>', ImportRecordsMadeNotices::RECORDS_MADE))->count()
+            : $this->rows($table);
+        $before = array_map($rows, $tables);
         $this->held->hold($source->name(), self::sessionRecord('ev-2', $this->moment(7)), self::sessionRecord('ev-3', $this->moment(8), [ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS]));
 
         $run = $this->importFrom($source);
 
         $this->assertSame([4, 1], [$run->madeCount, $run->changedCount], 'Two sessions, each with the program of type event made for its title, and one moved.');
-        $this->assertSame($before, array_map($this->rows(...), $tables), 'No hook, no message, no listing and no row of the ledger.');
+        $this->assertSame($before, array_map($rows, $tables), 'No hook, no message of the sessions, no listing and no row of the ledger.');
     }
 
     public function test_an_event_made_here_is_never_touched(): void

@@ -226,18 +226,25 @@ final class ProgramReadersTest extends SessionRequestsTestCase
 
     public function test_the_lists_pages_are_whole_when_programs_for_members_are_left_out(): void
     {
+        [, $admin] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramEdit]);
+        // The eight share a word of their own, and the pages are searched by it, so they hold this test's
+        // programs alone whatever programs other tests of the run left.
+        $word = $this->unknownId()->value;
         $kept = [];
         $left = [];
         for ($made = 0; $made < 4; $made++) {
             $left[] = $this->ground->membersProgram($this->money(0))->id;
             $kept[] = $this->program()->id;
         }
+        foreach ([...$left, ...$kept] as $index => $program) {
+            $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program, ['name' => sprintf('Program %02d %s', $index, $word)], $admin)->assertStatus(200);
+        }
         [, $as] = $this->signedIn();
 
         $seen = [];
         $cursor = null;
         do {
-            $response = $this->callOperation('GET', '/api/v1/programs?limit=2'.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/programs?limit=2&search='.$word.($cursor === null ? '' : '&cursor='.$cursor), headers: $as)->assertStatus(200);
             $items = (array) $response->json('items');
             $next = $response->json('nextCursor');
             $cursor = is_string($next) ? $next : null;

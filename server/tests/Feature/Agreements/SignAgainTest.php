@@ -340,13 +340,25 @@ final class SignAgainTest extends AgreementsTestCase
      */
     private function listed(Person $person, Document $agreement, array $as): array
     {
-        $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
-        $this->assertSame('no-store', $list->headers->get('Cache-Control'));
-        $theirs = collect((array) $list->json('items'))->firstWhere('documentId', $agreement->public_id);
+        // The run's other tests leave agreements asked of everyone, so the person's list is followed page by
+        // page, and the include, the list's first page, is held to that page whole.
+        $base = "/api/v1/people/{$person->public_id}/agreements";
+        $first = $this->callOperation('GET', $base, headers: $as)->assertStatus(200);
+        $this->assertSame('no-store', $first->headers->get('Cache-Control'));
+        $included = (array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}?include=agreements", headers: $as)->assertStatus(200)->json('included.agreements.items');
+        $facts = static fn (array $items): array => array_map(static fn (mixed $item): array => [((array) $item)['documentId'] ?? null, ((array) $item)['current'] ?? null, ((array) $item)['signAgainBy'] ?? null], $items);
+        $this->assertSame($facts((array) $first->json('items')), $facts($included), 'The include answers what the list does.');
+        $theirs = null;
+        $page = $first;
+        while (true) {
+            $theirs = collect((array) $page->json('items'))->firstWhere('documentId', $agreement->public_id);
+            $cursor = $page->json('nextCursor');
+            if ($theirs !== null || ! is_string($cursor)) {
+                break;
+            }
+            $page = $this->callOperation('GET', $base.'?cursor='.$cursor, headers: $as)->assertStatus(200);
+        }
         $this->assertIsArray($theirs);
-        $included = collect((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}?include=agreements", headers: $as)->assertStatus(200)->json('included.agreements.items'))->firstWhere('documentId', $agreement->public_id);
-        $this->assertIsArray($included);
-        $this->assertSame([$theirs['current'], $theirs['signAgainBy']], [$included['current'], $included['signAgainBy']], 'The include answers what the list does.');
 
         return ['current' => $theirs['current'], 'signAgainBy' => $theirs['signAgainBy']];
     }

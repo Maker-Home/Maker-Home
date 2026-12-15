@@ -40,7 +40,7 @@ final class ProgramCertificationsTest extends ProgramsTestCase
             ->assertJsonPath('requiredCertifications', [])
             ->assertJsonPath('refreshedCertifications', [['id' => $shop, 'name' => 'Shop safety']]);
         $this->assertNull($this->stored(Certification::class)->where('public_id', $guard)->value('program_id'), 'One not named grants by no program.');
-        $this->assertArrayHasKey('requiredCertifications', (array) $this->callOperation('GET', '/api/v1/programs', headers: $as)->assertStatus(200)->json('items.0'), 'The list gives each program whole.');
+        $this->assertArrayHasKey('requiredCertifications', (array) $this->callOperation('GET', '/api/v1/programs?type=class', headers: $as)->assertStatus(200)->json('items.0'), 'The list gives each class program whole.');
     }
 
     public function test_a_program_sets_what_it_refreshes_whole_moving_each_from_the_program_that_refreshed_it_and_asking_to_manage_certifications(): void

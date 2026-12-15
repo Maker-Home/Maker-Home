@@ -673,6 +673,32 @@ final class SequencesTest extends NotificationChoicesTestCase
     }
 
     /**
+     * What the transports carried to the people this test's sequences tell, as the channel each went on
+     * and where it went. The job sends every step due in the run's database, so a sequence another test
+     * left running, such as a recovery case's, comes due as this test moves its clock and is carried too.
+     *
+     * @return list<array{0: string, 1: string}>
+     */
+    #[\Override]
+    protected function carried(): array
+    {
+        $people = [];
+        foreach ($this->receivers->people as $told) {
+            foreach ($told as $person) {
+                $people[] = $person->id;
+            }
+        }
+        $sent = array_map(static fn (array $carried): string => $carried['message']->idempotencyKey, $this->outbox->carried);
+        // A message's idempotency key is its row's public id (MessageDelivery).
+        $ours = $sent === [] || $people === [] ? [] : DB::table('messages')->whereIn('public_id', $sent)->whereIn('person_id', $people)->pluck('public_id')->all();
+
+        return array_values(array_map(
+            static fn (array $carried): array => [$carried['message']->channel->value, (string) ($carried['message']->to->address ?? $carried['message']->to->destination)],
+            array_filter($this->outbox->carried, static fn (array $carried): bool => in_array($carried['message']->idempotencyKey, $ours, true)),
+        ));
+    }
+
+    /**
      * Run the scheduled job once, as the schedule runs it.
      */
     private function runSteps(): void

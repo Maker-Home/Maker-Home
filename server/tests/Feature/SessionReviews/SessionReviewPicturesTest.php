@@ -190,7 +190,17 @@ final class SessionReviewPicturesTest extends SessionReviewsTestCase
         $this->callOperation('GET', $program.'/sessionReviewPictures/'.$waiting)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', $program.'/sessionReviewPictures/'.$this->unknownId()->value)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/programs/'.$this->programOf($this->aClass(4))->public_id.'/sessionReviewPictures/'.$shown[0])->assertStatus(404);
-        $row = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/programs?limit=200', headers: $this->signedIn([Permission::EventsProgramView])[1])->assertStatus(200)->json('items'), fn (array $one): bool => $one['id'] === $this->programOf($session)->public_id));
+        // The run's other tests leave programs too, so the list is followed page by page to this one's row.
+        $viewer = $this->signedIn([Permission::EventsProgramView])[1];
+        $row = [];
+        $cursor = null;
+        do {
+            $page = $this->callOperation('GET', '/api/v1/programs?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $viewer)->assertStatus(200);
+            $row = array_values(array_filter((array) $page->json('items'), fn (array $one): bool => $one['id'] === $this->programOf($session)->public_id));
+            $next = $page->json('nextCursor');
+            $cursor = is_string($next) ? $next : null;
+        } while ($row === [] && $cursor !== null);
+        $this->assertCount(1, $row);
         $this->assertSame($read->json('sessionReviewPictures'), $row[0]['sessionReviewPictures'], 'A row of the list carries them too.');
     }
 

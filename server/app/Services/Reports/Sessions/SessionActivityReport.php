@@ -358,7 +358,7 @@ final readonly class SessionActivityReport implements ReportDefinition
                 'completed' => $count['completed'],
                 'noShows' => $noShows[$session->id] ?? 0,
                 self::INCOME => new Money($income[$session->id] ?? 0, $currency),
-                'unmetDemand' => $unmet[$rule->program->key]['unmetDemand'] ?? false,
+                'unmetDemand' => $rule->program->isClass() ? $unmet[$rule->program->key]['unmetDemand'] ?? false : null,
             ]);
         }
 

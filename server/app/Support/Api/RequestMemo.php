@@ -79,6 +79,28 @@ final class RequestMemo
     }
 
     /**
+     * Do something that begins a savepoint and rolls it back, keeping what was kept before it began: a
+     * rollback undoes nothing read before its savepoint, so those facts stand, while what was read or
+     * written inside it may not, and is forgotten. An include of a read is asked so (IncludeReader).
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $savepoint  Begins the savepoint, does what is done under it and rolls it back.
+     * @return TResult What it answers.
+     */
+    public function keepingWhatCameBefore(Closure $savepoint): mixed
+    {
+        $before = $this->kept;
+        try {
+            return $savepoint();
+        } finally {
+            if ($this->kept !== null && $before !== null) {
+                $this->kept = $before;
+            }
+        }
+    }
+
+    /**
      * Whether a request that only reads is being answered, so that what is read is kept.
      */
     public function isOn(): bool

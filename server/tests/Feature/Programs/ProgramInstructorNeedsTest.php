@@ -98,10 +98,17 @@ final class ProgramInstructorNeedsTest extends ProgramsTestCase
         $alsoNone = $this->programs->withTwoPrices();
         [, $reader] = $this->signedIn();
         $mine = [$none->public_id, $two->public_id, $alsoNone->public_id];
+        // The three share a word of their own, and the pages are searched by it, so they hold this test's
+        // programs alone whatever programs other tests of the run left.
+        $word = $this->unknownId()->value;
+        [, $admin] = $this->programAdmin();
+        foreach ($mine as $index => $program) {
+            $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program, ['name' => sprintf('Program %02d %s', $index, $word)], $admin)->assertStatus(200);
+        }
 
-        $this->assertSame([$none->public_id, $alsoNone->public_id], $this->idsAmong($mine, 'needsMoreInstructors=true', $reader));
-        $this->assertSame([$two->public_id], $this->idsAmong($mine, 'needsMoreInstructors=false', $reader));
-        $this->assertSame($mine, $this->idsAmong($mine, '', $reader));
+        $this->assertSame([$none->public_id, $alsoNone->public_id], $this->idsAmong($mine, 'search='.$word.'&needsMoreInstructors=true', $reader));
+        $this->assertSame([$two->public_id], $this->idsAmong($mine, 'search='.$word.'&needsMoreInstructors=false', $reader));
+        $this->assertSame($mine, $this->idsAmong($mine, 'search='.$word, $reader));
         $this->callOperation('GET', '/api/v1/programs?needsMoreInstructors=maybe', headers: $reader)->assertStatus(400);
     }
 
@@ -125,12 +132,13 @@ final class ProgramInstructorNeedsTest extends ProgramsTestCase
 
     public function test_a_page_reads_whether_each_needs_more_and_the_caller_as_an_instructor_in_the_same_statements_however_many_they_teach(): void
     {
-        // The programs an earlier test of the run left are read too, so the programs taught are taken from the page itself.
+        // The programs an earlier test of the run left are read too, so the programs taught are taken from the page
+        // itself, of class programs alone, since only a class has instructors.
         $this->freezeTime();
         for ($made = 0; $made < 4; $made++) {
             $this->programs->withTwoPrices();
         }
-        $onPage = (array) $this->callOperation('GET', '/api/v1/programs?limit=20', headers: $this->callers->signedIn($this->people->withSignIn())['headers'])->assertStatus(200)->json('items');
+        $onPage = (array) $this->callOperation('GET', '/api/v1/programs?limit=20&type=class', headers: $this->callers->signedIn($this->people->withSignIn())['headers'])->assertStatus(200)->json('items');
         $programs = array_map(fn (mixed $item): Program => $this->stored(Program::class)->where('public_id', is_array($item) ? $item['id'] ?? null : null)->sole(), array_slice($onPage, 0, 4));
         $this->assertCount(4, $programs);
         $one = $this->instructor($programs[0]);
@@ -292,7 +300,7 @@ final class ProgramInstructorNeedsTest extends ProgramsTestCase
      */
     private function statementsOfAPage(array $as): array
     {
-        $path = '/api/v1/programs?limit=20';
+        $path = '/api/v1/programs?limit=20&type=class';
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
         DB::flushQueryLog();
         DB::enableQueryLog();

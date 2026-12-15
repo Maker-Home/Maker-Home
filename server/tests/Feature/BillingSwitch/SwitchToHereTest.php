@@ -22,6 +22,7 @@ use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Billing\MembershipTermDays;
 use Tests\Support\FakeActorContext;
 
@@ -36,17 +37,32 @@ use Tests\Support\FakeActorContext;
  */
 final class SwitchToHereTest extends BillingSwitchTestCase
 {
-    public function test_a_switched_membership_is_charged_from_the_day_after_the_source_s_paid_through_day_and_never_before(): void
+    /**
+     * The source's span runs from 26 days before a 15th to 4 days after it. After a month of 30 days it is a
+     * month and a day, so the billing day is counted from the day after it; after a month of 31 days it is
+     * exactly a month, so the billing day is counted from the span's first day, the same day of the month
+     * (BillingDays::mirrorDay()). Either way the first term here starts the day after the paid-through day.
+     *
+     * @return array<string, array{0: int}>
+     */
+    public static function monthsBefore(): array
     {
-        $today = $this->billingToday();
+        return ['after a month of 30 days' => [30], 'after a month of 31 days, the span exactly a month' => [31]];
+    }
+
+    #[DataProvider('monthsBefore')]
+    public function test_a_switched_membership_is_charged_from_the_day_after_the_source_s_paid_through_day_and_never_before(int $daysInMonthBefore): void
+    {
+        $today = $this->next15thAfterAMonthOf($daysInMonthBefore);
         $payer = $this->payer();
-        $membership = $this->fromSource($payer, MembershipTermDays::after($today, -26), MembershipTermDays::after($today, 4));
+        $startsOn = MembershipTermDays::after($today, -26);
+        $membership = $this->fromSource($payer, $startsOn, MembershipTermDays::after($today, 4));
 
         $this->switchAsAdmin($membership, MembershipBiller::Here)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('billedBy', 'here')->assertJsonPath('switchedOn', $today)->assertJsonPath('ready', false)->assertJsonPath('notReadyReasons', []);
 
         $this->assertSame([MembershipBiller::Here, $today, null], [$this->reread($membership)->billed_by, $this->reread($membership)->biller_since, $this->reread($membership)->biller_reason]);
-        $this->assertSame(MembershipTermDays::after($today, 5), $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->sole()->counted_from, 'The billing day is the day after the source\'s paid-through day.');
+        $this->assertSame($daysInMonthBefore === 31 ? $startsOn : MembershipTermDays::after($today, 5), $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->sole()->counted_from, 'The billing day is the day after the source\'s paid-through day, counted from the span\'s first day where that is the same day of the month.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged at the switch.');
         for ($day = $today; $day <= MembershipTermDays::after($today, 4); $day = MembershipTermDays::after($day, 1)) {
             $this->onDay($day);
@@ -277,5 +293,22 @@ final class SwitchToHereTest extends BillingSwitchTestCase
         $this->assertInstanceOf(Plan::class, $plan);
 
         return $plan;
+    }
+
+    /**
+     * Move the clock to the next 15th of a month whose month before has some number of days, at the hour
+     * the tests bill at, and answer it.
+     *
+     * @param  int  $days  How many days the month before has: 30 or 31.
+     */
+    private function next15thAfterAMonthOf(int $days): string
+    {
+        $day = CarbonImmutable::now()->addDay();
+        while ((int) $day->format('d') !== 15 || (int) $day->subMonthNoOverflow()->format('t') !== $days) {
+            $day = $day->addDay();
+        }
+        $this->onDay($day->format('Y-m-d'));
+
+        return $day->format('Y-m-d');
     }
 }

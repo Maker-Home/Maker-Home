@@ -66,10 +66,10 @@ use Symfony\Component\HttpFoundation\Response;
 final class SessionReadersTest extends SessionsTestCase
 {
     /** Every fact that manages a session, given to a caller who reads every session alone. */
-    private const array MANAGED = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
+    private const array MANAGED = ['state', 'private', 'onlineLink', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
     /** The facts a caller who reads every session is always given, each null where the session has none. */
-    private const array ALWAYS = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance'];
+    private const array ALWAYS = ['state', 'private', 'onlineLink', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance'];
 
     /** The callers who read every session. */
     private const array HOLDERS = ['holder', 'holderToken', 'narrowedWithSessions', 'keyViewAll', 'payHolder', 'moneyHolder', 'moneyNarrowed'];
@@ -79,9 +79,6 @@ final class SessionReadersTest extends SessionsTestCase
 
     /** The callers who read every session and are shown how its instructors are paid: by setting it, or by seeing money with a token given that area. */
     private const array PAY_READERS = ['payHolder', 'moneyHolder'];
-
-    /** The callers who read every session and the tax table, with a token given the money area. */
-    private const array TAX_READERS = ['moneyHolder'];
 
     /** The callers in the audience of a session for members who do not read every session. */
     private const array MEMBERS = ['member', 'registeredMember'];
@@ -401,11 +398,8 @@ final class SessionReadersTest extends SessionsTestCase
             $expected[] = 'payArrangement';
             $this->assertSame($what === 'class' ? 'flat' : null, $answer['payArrangement']['type'] ?? null, $cell);
         }
-        // A session's lines are its program's to set apart, so it carries none of its own.
-        if (in_array($who, self::TAX_READERS, true) && $what !== 'class') {
-            $expected[] = 'taxClasses';
-            $this->assertSame([], $answer['taxClasses'], $cell);
-        }
+        // A session's lines are its program's to set apart, so it carries none of its own, not even to a
+        // caller who reads the tax table.
         if ($read) {
             $expected[] = 'listings';
         }

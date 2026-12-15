@@ -28,6 +28,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Database\SharedRows;
 use Tests\Support\Database\TableCounts;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
 use Tests\Support\People\FakeGravatarLookup;
@@ -39,7 +40,9 @@ use Tests\Support\Permissions\GrantsOneKey;
  * Each test gets a freshly booted application. A test of the Feature suite also gets the run's own
  * database (Tests\TestRun): made the first time a Feature test starts, migrated once, dropped when the
  * run ends. There is no cleanup between tests: residue is by design, so a test makes what it needs under
- * names of its own and never depends on what another left. With `MH_TEST_ROWS_LEFT=1` the run fails each
+ * names of its own and never depends on what another left. The rows no test can make under a name of its
+ * own, the settings and the tax class of each type of line, are put back as each test ends
+ * ({@see SharedRows}). With `MH_TEST_ROWS_LEFT=1` the run fails each
  * Feature test class that leaves the run's database holding more rows in a table than its first test
  * found, naming the tables, to find a class that leaves what it should not. Time comes from `ClockInterface`, bound to
  * Carbon, so `travelTo()` moves it, and `travelBack()` returns to the moment the test began, with the clock
@@ -304,6 +307,16 @@ abstract class TestCase extends LaravelTestCase
         // reads the map generated from the application's ({@see RecordTag::fromMap()}); the committed map is
         // held to what the application's routes give.
         $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromRoutes($app->make(Router::class), $app->make(OperationDeclarations::class), $app->make(DeclaredTypes::class), $app->make(OutgoingWebhooks::class)));
+
+        if ($this->usesDatabase()) {
+            // The settings and the tax class of each type of line are every test's: what this test changes
+            // of them is put back as it ends, after its application has closed its connections, which the
+            // callback above does first.
+            $shared = SharedRows::read((string) getenv('MH_DB'));
+            $this->beforeApplicationDestroyed(static function () use ($shared): void {
+                $shared->putBack();
+            });
+        }
 
         if ($this->usesDatabase() && self::countsRowsLeft() && ! isset(self::$rowsAtStart[static::class])) {
             self::$rowsAtStart[static::class] = TableCounts::of(TestRun::current()->name);

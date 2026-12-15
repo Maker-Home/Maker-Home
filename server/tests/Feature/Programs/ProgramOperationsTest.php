@@ -325,13 +325,15 @@ final class ProgramOperationsTest extends ProgramsTestCase
         }
 
         $first = $this->callOperation('GET', '/api/v1/programs?limit=2', headers: $as)->assertStatus(200);
-        $listed = $this->listedNames($as);
+        $programs = $this->listed($as);
+        $listed = array_column($programs, 'name');
 
         $this->assertCount(2, (array) $first->json('items'));
         $this->assertIsString($first->json('nextCursor'));
         $ours = array_values(array_filter($listed, static fn (string $name): bool => str_ends_with($name, $tail)));
         $this->assertSame(['Program A '.$tail, 'Program B '.$tail, 'Program C '.$tail], $ours);
-        $this->assertSame(count($listed), count(array_unique($listed)));
+        $ids = array_column($programs, 'id');
+        $this->assertSame(count($ids), count(array_unique($ids)), 'No program is listed on two pages.');
         $this->callOperation('GET', '/api/v1/programs?cursor=madeUp', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['cursor']]]);
     }
 
@@ -420,17 +422,29 @@ final class ProgramOperationsTest extends ProgramsTestCase
      */
     private function listedNames(array $headers): array
     {
-        $names = [];
+        return array_column($this->listed($headers), 'name');
+    }
+
+    /**
+     * The ID and name of every program the list answers a caller, in the order of its pages, following its
+     * cursor.
+     *
+     * @param  array<string, string>  $headers  The caller's headers.
+     * @return list<array{id: string, name: string}>
+     */
+    private function listed(array $headers): array
+    {
+        $programs = [];
         $cursor = null;
         do {
             $response = $this->callOperation('GET', '/api/v1/programs?limit=200'.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
             foreach ((array) $response->json('items') as $item) {
-                $names[] = (string) ((array) $item)['name'];
+                $programs[] = ['id' => (string) ((array) $item)['id'], 'name' => (string) ((array) $item)['name']];
             }
             $next = $response->json('nextCursor');
             $cursor = is_string($next) ? $next : null;
         } while ($cursor !== null);
 
-        return $names;
+        return $programs;
     }
 }

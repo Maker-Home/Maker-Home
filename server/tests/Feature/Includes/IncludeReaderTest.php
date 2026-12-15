@@ -14,6 +14,7 @@ use App\Models\People\Person;
 use App\Services\Includes\IncludeReader;
 use App\Services\Includes\RecordIncludes;
 use App\Support\Api\Caller;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
 use App\Support\Includes\Included;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -222,7 +223,7 @@ final class IncludeReaderTest extends PeopleOperationsTestCase
             $name = $include->name();
             $registry->add($name, static fn (): RecordInclude => $include);
         }
-        $reader = new IncludeReader($registry, $this->held, $this->proven, $this->app->make(ConnectionResolverInterface::class), $this->log);
+        $reader = new IncludeReader($registry, $this->held, $this->proven, $this->app->make(ConnectionResolverInterface::class), $this->log, $this->app->make(RequestMemo::class));
         $caller ??= new Caller(CredentialType::Token, $this->record->publicId(), $this->ids->next(), [TokenScope::Everything]);
 
         return $reader->read($caller, $this->record, $this->record->publicId(), $named);

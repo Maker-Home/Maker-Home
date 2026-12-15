@@ -39,7 +39,7 @@ use Tests\Support\Badges\PhoneKey;
  * the set that take seconds: a second load on the same day leaves every task list an admin opens as it was, and
  * a person the set did not make, with their membership, their invoice and their own tasks, is left as
  * they are by a load beside them; the set holds each certification and holdings of them in every state,
- * worked out by the server, and a second load grants nothing more; a load a week on adds only events and
+ * worked out by the server, and a second load grants nothing more; a load a week on adds only sessions and
  * paid days; the set names its agreement and a sample member registers for a free public class; the sample
  * member's own list holds her next woodshop class, confirmed, and one further ahead; a load as of a Saturday
  * while the woodshop class is under way, after it, and a Wednesday at noon, weeks on, fills the next sessiones
@@ -126,7 +126,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
         $this->assertSame(count($holdings), (new CertificationHolding)->newQuery()->whereIn('certification_id', $certifications->pluck('id'))->count());
     }
 
-    public function test_a_load_a_week_on_adds_only_events_and_paid_days(): void
+    public function test_a_load_a_week_on_adds_only_sessions_and_paid_days(): void
     {
         $before = $this->counts();
         $this->travel(7)->days();
@@ -135,7 +135,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
         $this->assertSame(0, $exit, $output);
         $after = $this->counts();
         $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
-        $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
+        $this->assertGreaterThan($before['sessions'], $after['sessions'], 'The sessions of the new week are added.');
         foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'categories', 'programs', 'program_editable_fields', 'plans', 'agreements', 'agreement_signatures', 'documents', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'settings', 'suspensions'] as $table) {
             $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
         }
