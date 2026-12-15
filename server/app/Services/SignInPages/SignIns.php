@@ -136,6 +136,31 @@ final readonly class SignIns
     }
 
     /**
+     * Start the browser's sign-in session with a factor that stands for both, a passkey that signed the
+     * person in by itself (SEC-70), and sign the browser in, in the caller's transaction where one is open:
+     * no second factor is asked and no one is led to set one up, since the factor is one.
+     *
+     * @param  Request  $request  The request, with its browser session.
+     * @param  Person  $person  The person proven, who may sign in.
+     * @param  SignInFactor  $factor  A second factor that signed the person in by itself.
+     *
+     * @throws \LogicException For a factor that is not a second factor.
+     */
+    public function startWith(Request $request, Person $person, SignInFactor $factor): SignInSession
+    {
+        if (! $factor->isSecondFactor()) {
+            throw new \LogicException('Only a second factor signs a person in by itself.');
+        }
+
+        return $this->connections->connection()->transaction(function () use ($request, $person, $factor): SignInSession {
+            $session = $this->sessions->start($person, $factor, $this->deviceOf($request), AddressDetails::of($request)->callerAddress());
+            $this->signIn($request, $session);
+
+            return $session;
+        });
+    }
+
+    /**
      * Go on from a password just checked on a development machine ({@see DevelopmentSignIns}), for a page
      * and an operation alike: the browser's sign-in session, started with the password and recording the
      * development sign-in, which stands for the second factor there, whether or not the person has one set

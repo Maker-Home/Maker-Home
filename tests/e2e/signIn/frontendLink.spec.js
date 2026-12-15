@@ -50,8 +50,8 @@ async function openLink(page, link, landsAt) {
 test('asking for a link is answered the same for any address, and the link opened on the frontend says whose it is and signs in once', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     const askFor = async (address) => {
-        await openPage(page, '/signIn');
-        const form = page.getByRole('region', { name: 'With a link sent to your email' });
+        await openPage(page, '/signIn/linkRequest');
+        const form = page.getByTestId('linkRequestForm');
         await form.getByLabel('Email address').fill(address);
         await form.getByRole('button', { name: 'Send me a sign-in link' }).click();
         await expect(page).toHaveURL(frontendUrl('/signIn/linkSent'));

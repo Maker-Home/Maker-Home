@@ -47,7 +47,7 @@ test('a client that is not first-party sends the browser to the server\'s pages 
     await page.goto(authorize.href);
     await expect(page).toHaveURL(new RegExp(`^${serverUrl('/signIn').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     await checkSignInPage(page, null);
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(made.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();

@@ -72,7 +72,7 @@ final readonly class AnswerSecondFactorStep
 
             return $refused->knownCode() === RefusalCode::SignInRanOut
                 ? $this->page->stopped($refused, $step)
-                : $this->page->draw($request, $step, $refused);
+                : $this->page->draw($request, $step, $refused, $way);
         }
         $next = SecondFactorStepPage::nextUrl($answered->state);
 

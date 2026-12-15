@@ -115,7 +115,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
             $this->hasher->checks = 0;
             $response = $this->signInWithPassword($address, 'not the password of anybody');
             $page = $this->follow($response);
-            $body = (string) preg_replace('/name="_token" value="[^"]+"/', '', str_replace(e($address), '', (string) $page->getContent()));
+            $body = (string) preg_replace(['/name="_token" value="[^"]+"/', '/data-options="[^"]+"/'], '', str_replace(e($address), '', (string) $page->getContent()));
             $responses[] = [$response->getStatusCode(), $this->pathOf($response), $body];
             $checks[] = $this->hasher->checks;
         }
@@ -340,7 +340,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
             }
             $this->cookie = null;
             $page = $this->follow($this->signInWithPassword($address, 'a wrong password tried'));
-            $responses[] = (string) preg_replace('/name="_token" value="[^"]+"/', '', str_replace(e($address), '', (string) $page->getContent()));
+            $responses[] = (string) preg_replace(['/name="_token" value="[^"]+"/', '/data-options="[^"]+"/'], '', str_replace(e($address), '', (string) $page->getContent()));
         }
 
         $this->assertSame($responses[0], $responses[1]);
@@ -435,6 +435,11 @@ final class PasswordSignInTest extends SignInPagesTestCase
             $cookie = $response->headers->getCookies()[0];
             $this->assertTrue($cookie->isSecure() && $cookie->isHttpOnly() && $cookie->getDomain() === null, $page);
             $body = (string) $response->getContent();
+            if ($page === '/signIn') {
+                // The sign-in page loads the pages' one script, for its passkey (SEC-70), from this server, and nothing inline.
+                $this->assertSame(1, preg_match_all('#<script src="/assets/signIn/passkey\.js\?v=\d+" defer></script>#', $body), $page);
+                $body = (string) preg_replace('#<script src="/assets/signIn/passkey\.js\?v=\d+" defer></script>#', '', $body);
+            }
             $this->assertStringNotContainsStringIgnoringCase('<script', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('style=', $body, $page);
             $this->assertStringNotContainsStringIgnoringCase('<style', $body, $page);

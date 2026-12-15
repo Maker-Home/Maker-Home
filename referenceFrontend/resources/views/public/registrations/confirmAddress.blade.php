@@ -18,7 +18,7 @@
             <p class="mb-0" data-testid="confirmAddressGave">To change or cancel this registration, use the link in your confirmation email.</p>
         @elseif ($confirmed)
             <p data-testid="confirmAddressGave">You can now sign in with a link sent to this address.</p>
-            <x-button variant="primary" :href="(route('signIn.start', ['returnTo' => '/portal/registrations'], false)).'#withLinkTitle'" testid="confirmAddressSignIn">Send me a sign-in link</x-button>
+            <x-button variant="primary" :href="route('signIn.linkRequest.show', ['returnTo' => '/portal/registrations'], false)" testid="confirmAddressSignIn">Send me a sign-in link</x-button>
         @elseif (! $held)
             <p data-testid="confirmAddressOpenAgain">{{ ShowConfirmAddress::OPEN_AGAIN }}</p>
         @else

@@ -126,6 +126,9 @@
                             @unless ($passkey->worksHere)
                                 <span class="d-block text-secondary" data-testid="passkeysNotHere">This one only works at {{ $passkey->origin }}, where you created it. It does not work on this site. Remove it if you no longer sign in there.</span>
                             @endunless
+                            @if ($passkey->worksHere && ! $passkey->signsIn)
+                                <span class="d-block text-secondary" data-testid="passkeySecondFactorOnly">This one works as a second factor only. A passkey you add now signs you in by itself.</span>
+                            @endif
                         </td>
                         <td>Passkey or security key</td>
                         <td>{{ $moments->show($passkey->createdAt) }}</td>

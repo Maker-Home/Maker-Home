@@ -457,25 +457,26 @@ final class LinkPagesTest extends TestCase
         $page->assertSee('Too many links asked for. Try again in 40 minutes.')->assertSee('value="member@example.org"', false);
     }
 
-    public function test_the_sign_in_forms_link_request_asks_for_a_sign_in_link_and_a_refusal_goes_back_to_the_sign_in_form(): void
+    public function test_the_link_request_page_asks_for_a_sign_in_link_and_a_refusal_goes_back_to_it(): void
     {
+        $this->get('/signIn/linkRequest')->assertOk()->assertSeeInOrder(['Email me a sign-in link', 'Email address', 'Send me a sign-in link', 'Back to sign in'])
+            ->assertSee('action="/signIn/linkRequest"', false);
         $this->api->respond('POST', self::LINK_REQUEST, 202);
         $this->post('/signIn/linkRequest', ['address' => 'admin'])->assertStatus(303)->assertRedirect('/signIn/linkSent');
         $this->assertSame(['address' => 'admin', 'type' => 'signIn'], $this->api->callsTo('POST', self::LINK_REQUEST)[0]['body']);
 
         $this->api->respond('POST', self::LINK_REQUEST, 429, A::refusal('overLimit', 'Too many links asked for. Try again in 40 minutes.'));
-        $this->post('/signIn/linkRequest', ['address' => 'member@example.org'])->assertRedirect('/signIn');
+        $this->post('/signIn/linkRequest', ['address' => 'member@example.org'])->assertRedirect('/signIn/linkRequest');
 
         $session = $this->app['session.store'];
         $this->assertSame(['address' => 'member@example.org'], $session->getOldInput());
         $this->assertSame('signInLink', $session->get('admin.refusal')['form'] ?? null);
         $this->assertSame('overLimit', $session->get('admin.refusal')['code'] ?? null);
 
-        $form = $this->get('/signIn');
+        $form = $this->get('/signIn/linkRequest');
 
         $form->assertOk()->assertSee('data-testid="signInLinkError"', false)->assertSee('data-code="overLimit"', false);
-        $form->assertSeeInOrder(['With a link sent to your email', 'Too many links asked for. Try again in 40 minutes.', 'id="linkUrl" name="address" value="member@example.org"'], false);
-        $form->assertSee('id="signInAddress" name="address" value=""', false)->assertDontSee('data-testid="signInError"', false);
+        $form->assertSeeInOrder(['Email me a sign-in link', 'Too many links asked for. Try again in 40 minutes.', 'id="linkUrl" name="address" value="member@example.org"'], false);
     }
 
     public function test_a_key_that_may_not_sign_people_in_is_said_so_on_the_page(): void

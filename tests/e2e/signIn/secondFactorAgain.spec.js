@@ -21,7 +21,7 @@ test('an admin whose role powers lapsed gives the second factor again on the ser
     const client = await runFixture(request, 'frontend', 'otherClient', { redirectUri });
     const state = `again${Date.now()}${Math.floor(Math.random() * 1e9)}`;
     await openSignInPage(page, '/signIn');
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(admin.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
@@ -47,12 +47,12 @@ test('an admin whose role powers lapsed gives the second factor again on the ser
 test('an authenticator app is removed through the step before a change, which names the change', async ({ page, request }) => {
     const made = await runFixture(request, 'secondFactorPages', 'withAuthenticator', { password: PASSWORD });
     await openSignInPage(page, '/signIn');
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(made.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
-    await page.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
-    await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Code from your authenticator app').fill(authenticatorCode(made.secret, 1));
+    await page.locator('form').filter({ has: page.getByLabel('Code from your authenticator app') }).getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(serverUrl('/signIn/security'));
 
     await openSignInPage(page, '/signIn/security/secondFactor');
@@ -60,8 +60,9 @@ test('an authenticator app is removed through the step before a change, which na
     await expect(page).toHaveURL(serverUrl('/signIn/secondFactor/change'));
     await checkSignInPage(page, null);
     await expect(page.getByTestId('reauthentication-action')).toHaveText('Remove the authenticator app you chose');
+    await page.getByRole('link', { name: 'Use a recovery code' }).click();
     await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
-    await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Continue' }).click();
+    await page.locator('form').filter({ has: page.getByLabel('Recovery code', { exact: true }) }).getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor'));
     await expect(page.getByTestId('authenticator')).toHaveCount(1);
     await page.getByRole('button', { name: 'Remove Sample phone' }).click();

@@ -72,7 +72,7 @@ final readonly class SignInStepPage extends StepPageController
             return $this->goOn($request, $begun);
         }
 
-        return $this->offeredPage($begun, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesUrls::SIGN_IN_STEP, startAgain: true);
+        return $this->offeredPage($begun, 'Verify it\'s you', 'Finish signing in with your second factor.', SecondFactorPagesUrls::SIGN_IN_STEP, startAgain: true);
     }
 
     /**

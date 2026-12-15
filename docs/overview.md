@@ -490,7 +490,7 @@ Built: 24 of 34.
 | MakerHome makes its own backups: every night, encrypted, and sent to a folder set in settings. Getting a copy off the premises is left to how that folder is set up. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore. The files kept in MakerHome go with each backup | Launch | Asked | OPS-3, OPS-34 to OPS-36 | ✓ |
 | The first system admin is made from the command line on the server, and the first client, the website, is registered there. The command line is also the way back in when no system admin can sign in | Launch | Safe | OPS-31, API-14 | ✓ |
 | Each outside account the system stands on is owned by a role, has a second factor, and can be entered by at least two people | Launch | Safe | OPS-32 | |
-| Signing in with a passkey: a Sign in with a passkey button first on the sign-in page, and the person types nothing | Launch | Asked | SEC-70 | |
+| Signing in with a passkey: a Sign in with a passkey button first on the sign-in page, and the person types nothing | Launch | Asked | SEC-70 | ✓ |
 
 ### The integration platform
 Built: 16 of 16.

@@ -23,6 +23,9 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * checks the answer against the options it is handed and keeps no record of which it made, and its
  * reader of options would build a check out of a registration's.
  *
+ * A sign-in by a passkey alone (SEC-70) is a ceremony begun for nobody, since the passkey names its person
+ * only when it answers: it is noted as a sign-in's, and taken back once, as one ({@see beginSignIn()}).
+ *
  * Taking a ceremony back is a claim that must hold whatever the caller does next, so it is never made
  * inside a transaction, whose rollback would take it along: {@see take()} throws when one is open.
  */
@@ -33,6 +36,9 @@ final readonly class PasskeyCeremonies
 
     /** What a ceremony's use is kept under in the cache, before the hash of its options. */
     private const string USED = 'secondFactor.passkeyCeremony.used.';
+
+    /** What a sign-in's ceremony is noted as, in place of a person. */
+    private const string SIGN_IN = 'signIn';
 
     /** How long a page that began a ceremony waits for its answer, in seconds: a sign-in in progress, a set-up. */
     public const int PAGE_WAITS_SECONDS = 600;
@@ -54,10 +60,31 @@ final readonly class PasskeyCeremonies
      */
     public function begin(PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions $options, Person $person): PasskeyCeremony
     {
-        $kept = WebAuthn::toJson($options);
-        $this->cache->put(self::ISSUED.hash('sha256', $kept), self::note($options::class, $person), $this->lifeSeconds());
+        return $this->issue($options, self::note($options::class, $person->public_id));
+    }
 
-        return new PasskeyCeremony($kept, WebAuthn::toBrowserArray($options));
+    /**
+     * Note the start of a sign-in by a passkey alone, begun for nobody, and give its options to keep and
+     * to hand to the browser.
+     *
+     * @param  PublicKeyCredentialRequestOptions  $options  The options of the sign-in's challenge.
+     */
+    public function beginSignIn(PublicKeyCredentialRequestOptions $options): PasskeyCeremony
+    {
+        return $this->issue($options, self::note($options::class, self::SIGN_IN));
+    }
+
+    /**
+     * Take back a sign-in's ceremony for its one answer; null when this server did not begin it as a
+     * sign-in's, its time is past, or it was taken already.
+     *
+     * @param  string  $kept  The options as {@see beginSignIn()} gave them to keep.
+     *
+     * @throws \LogicException When a transaction is open.
+     */
+    public function takeSignIn(string $kept): ?PublicKeyCredentialRequestOptions
+    {
+        return $this->claim($kept, PublicKeyCredentialRequestOptions::class, self::note(PublicKeyCredentialRequestOptions::class, self::SIGN_IN));
     }
 
     /**
@@ -75,12 +102,44 @@ final readonly class PasskeyCeremonies
      */
     public function take(string $kept, string $class, Person $person): ?object
     {
+        return $this->claim($kept, $class, self::note($class, $person->public_id));
+    }
+
+    /**
+     * Note a ceremony's start under what it is noted as, and give its options to keep and to hand to the
+     * browser.
+     *
+     * @param  PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions  $options  The options the library made.
+     * @param  string  $note  What it is noted as ({@see note()}).
+     */
+    private function issue(PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions $options, string $note): PasskeyCeremony
+    {
+        $kept = WebAuthn::toJson($options);
+        $this->cache->put(self::ISSUED.hash('sha256', $kept), $note, $this->lifeSeconds());
+
+        return new PasskeyCeremony($kept, WebAuthn::toBrowserArray($options));
+    }
+
+    /**
+     * Take back a ceremony noted as given, once.
+     *
+     * @template TOptions of PublicKeyCredentialCreationOptions|PublicKeyCredentialRequestOptions
+     *
+     * @param  string  $kept  The options as they were given to keep.
+     * @param  class-string<TOptions>  $class  The type of ceremony.
+     * @param  string  $note  What it must have been noted as ({@see note()}).
+     * @return ?TOptions
+     *
+     * @throws \LogicException When a transaction is open.
+     */
+    private function claim(string $kept, string $class, string $note): ?object
+    {
         if ($this->connections->connection()->transactionLevel() > 0) {
             throw new \LogicException('A passkey ceremony is taken back outside any transaction: check first, then open the transaction.');
         }
         $hash = hash('sha256', $kept);
-        $note = $this->cache->get(self::ISSUED.$hash);
-        if (! is_string($note) || ! hash_equals($note, self::note($class, $person)) || ! $this->cache->add(self::USED.$hash, true, $this->lifeSeconds())) {
+        $issued = $this->cache->get(self::ISSUED.$hash);
+        if (! is_string($issued) || ! hash_equals($issued, $note) || ! $this->cache->add(self::USED.$hash, true, $this->lifeSeconds())) {
             return null;
         }
         $this->cache->forget(self::ISSUED.$hash);
@@ -107,7 +166,7 @@ final readonly class PasskeyCeremonies
     public function waitsFor(string $kept, string $class, Person $person, #[\SensitiveParameter] string $answer): bool
     {
         $note = $this->cache->get(self::ISSUED.hash('sha256', $kept));
-        if (! is_string($note) || ! hash_equals($note, self::note($class, $person))) {
+        if (! is_string($note) || ! hash_equals($note, self::note($class, $person->public_id))) {
             return false;
         }
         $options = json_decode($kept, true);
@@ -133,14 +192,14 @@ final readonly class PasskeyCeremonies
     }
 
     /**
-     * What a ceremony is noted as: its type and its person.
+     * What a ceremony is noted as: its type and its person, or that it is a sign-in's.
      *
      * @param  class-string  $class  The type of options.
-     * @param  Person  $person  The person.
+     * @param  string  $for  The person's public id, or {@see SIGN_IN}.
      */
-    private static function note(string $class, Person $person): string
+    private static function note(string $class, string $for): string
     {
-        return $class.'|'.$person->public_id;
+        return $class.'|'.$for;
     }
 
     /**

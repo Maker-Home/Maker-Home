@@ -155,6 +155,8 @@ final class OperationPermissions
         'exchangeSinglePurposeLink' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'endLinkSession' => ['permission' => null, 'public' => false, 'for' => [Relationship::ScopeSubject], 'forEach' => [], 'alsoAsks' => []],
         'issueSignInCode' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
+        'beginPasskeySignIn' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
+        'signInWithPasskey' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
         'signInWithPassword' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
         'signOutFrontendBrowser' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],
         'pressSignInLink' => ['permission' => null, 'public' => true, 'for' => [], 'forEach' => [], 'alsoAsks' => [PermissionKey::SystemSignInPass, PermissionKey::SystemCallerAddressState]],

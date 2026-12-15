@@ -90,6 +90,17 @@ final class ContractAnswers
     }
 
     /**
+     * The challenge of a sign-in with a passkey alone, as `beginPasskeySignIn` answers it: the options of the
+     * browser's passkey call, allowing every passkey and requiring user verification.
+     *
+     * @return array<string, mixed>
+     */
+    public static function passkeySignInChallenge(): array
+    {
+        return ['passkeyOptions' => ['challenge' => 'c2FtcGxlU2lnbkluQ2hhbGxlbmdl', 'timeout' => 60000, 'rpId' => 'localhost', 'allowCredentials' => [], 'userVerification' => 'required']];
+    }
+
+    /**
      * The organization's logo, as the organization's answer names it: a PNG four times as wide as it is tall.
      *
      * @return array<string, mixed>

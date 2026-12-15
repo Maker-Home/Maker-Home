@@ -8,6 +8,14 @@
  * the script asks the browser for the credential, writes it into the form's answer field as the JSON the
  * passkeys library reads, and sends the form on. It loads nothing, stores nothing and talks to no
  * address: the form is the only way anything goes back to the server.
+ *
+ * A form marked data-passkey="signIn" signs a person in with a passkey alone (SEC-70). Its button, marked
+ * data-passkey-button, is drawn switched off, and the script switches it on. Where the browser can offer
+ * passkeys in the autofill of the page's address field (autocomplete "username webauthn"), the script
+ * asks for one as soon as the page loads, with mediation "conditional", feature-detected as web.dev
+ * describes: PublicKeyCredential.getClientCapabilities().conditionalGet, or
+ * isConditionalMediationAvailable() where the browser has no getClientCapabilities. A press of the button
+ * stops that ask and asks again in the browser's own dialog. Either answer is sent with the form.
  */
 'use strict';
 
@@ -84,15 +92,83 @@
         }
     }
 
-    function ask(form) {
+    function ask(form, extra) {
         const options = JSON.parse(form.getAttribute('data-options'));
         if (form.getAttribute('data-passkey') === 'create') {
             return navigator.credentials.create({ publicKey: creationOptions(options) });
         }
-        return navigator.credentials.get({ publicKey: requestOptions(options) });
+        return navigator.credentials.get(Object.assign({ publicKey: requestOptions(options) }, extra || {}));
     }
 
-    document.querySelectorAll('form[data-passkey]').forEach(function (form) {
+    function canOfferInAutofill() {
+        if (!window.PublicKeyCredential) {
+            return Promise.resolve(false);
+        }
+        if (typeof PublicKeyCredential.getClientCapabilities === 'function') {
+            return PublicKeyCredential.getClientCapabilities().then(function (capabilities) {
+                return Boolean(capabilities && capabilities.conditionalGet);
+            }).catch(function () {
+                return false;
+            });
+        }
+        if (typeof PublicKeyCredential.isConditionalMediationAvailable === 'function') {
+            return PublicKeyCredential.isConditionalMediationAvailable().catch(function () {
+                return false;
+            });
+        }
+        return Promise.resolve(false);
+    }
+
+    function send(form, credential) {
+        form.querySelector('input[name="answer"]').value = credentialJson(credential);
+        form.submit();
+    }
+
+    document.querySelectorAll('form[data-passkey="signIn"]').forEach(function (form) {
+        const button = form.querySelector('[data-passkey-button]');
+        let autofill = null;
+        if (button) {
+            button.disabled = false;
+        }
+        canOfferInAutofill().then(function (available) {
+            if (!available) {
+                return;
+            }
+            autofill = new AbortController();
+            ask(form, { mediation: 'conditional', signal: autofill.signal }).then(function (credential) {
+                if (credential) {
+                    send(form, credential);
+                }
+            }).catch(function () {
+                // Stopped by a press of the button, or nothing chosen: the page stays as it is.
+            });
+        });
+        form.addEventListener('submit', function (event) {
+            if (form.querySelector('input[name="answer"]').value !== '') {
+                return;
+            }
+            event.preventDefault();
+            if (autofill !== null) {
+                autofill.abort();
+                autofill = null;
+            }
+            if (!window.PublicKeyCredential || !navigator.credentials) {
+                say(form, 'This browser cannot use a passkey. Sign in with your email address and password, or ask for a sign-in link.');
+                return;
+            }
+            ask(form).then(function (credential) {
+                if (!credential) {
+                    say(form, 'Nothing was given. Try again.');
+                    return;
+                }
+                send(form, credential);
+            }).catch(function () {
+                say(form, 'That did not work, or was cancelled. Try again, or reload the page if it has been more than a minute.');
+            });
+        });
+    });
+
+    document.querySelectorAll('form[data-passkey="create"], form[data-passkey="get"]').forEach(function (form) {
         form.addEventListener('submit', function (event) {
             const answer = form.querySelector('input[name="answer"]');
             if (answer.value !== '') {

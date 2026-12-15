@@ -206,7 +206,7 @@ final class PasskeysTest extends PortalTestCase
      */
     private static function passkey(string $word, string $name, string $origin, bool $worksHere): array
     {
-        return ['id' => A::id($word), 'etag' => '"r985048d42afe19020b15682a3f8448e6"', 'name' => $name, 'origin' => $origin, 'worksHere' => $worksHere, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
+        return ['id' => A::id($word), 'etag' => '"r985048d42afe19020b15682a3f8448e6"', 'name' => $name, 'origin' => $origin, 'worksHere' => $worksHere, 'signsIn' => true, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
     }
 
     /**

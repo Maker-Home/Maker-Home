@@ -8,10 +8,12 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
+use App\Http\Requests\SignInPages\SecondFactor\PasskeyAnswerRequest;
 use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\RefusalResponse;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\SignInOutcome;
 use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
@@ -21,9 +23,13 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Redirector;
 
 /**
- * The sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-20): a password, or an emailed link.
+ * The sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-20, SEC-70): a passkey first, then a
+ * password, with the ways to a reset and to an emailed link, whose form is a page of its own.
  *
- * Both forms are offered to every address alike, and each runs its flow ({@see SignInFlows}), which a
+ * A passkey's challenge is made each time the page is drawn, kept in the browser's session for its one
+ * answer and handed to the pages' one script in an attribute of its form; on a page reached by an IP
+ * address, where a browser refuses passkeys, no button is drawn and no challenge made. The forms are
+ * offered to every address alike, and each runs its flow ({@see SignInFlows}), which a
  * first-party frontend's operations run too: a password is checked with the same work whether or not the
  * address is on file, and a refusal never says which part was wrong; a right password shorter than the
  * account now asks signs nobody in, and the page says so and offers the link that sets a new one. Asking
@@ -58,6 +64,8 @@ final readonly class SignInPage extends SignInPageController
      * The page; a browser already signed in goes on where it was sent from.
      *
      * @param  Request  $request  The request, with the browser's session.
+     *
+     * @throws \JsonException When the passkey options cannot be written as JSON.
      */
     public function show(Request $request): Response|RedirectResponse
     {
@@ -65,7 +73,41 @@ final readonly class SignInPage extends SignInPageController
             return $this->onTo($this->signIns->returnUrl($request));
         }
 
-        return $this->page('signIn.signIn');
+        $passkeys = ! self::isNumberAddress($request->getHost());
+        $options = $passkeys ? json_encode($this->flows->beginPasskey($request), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) : null;
+
+        return $this->page('signIn.signIn', [
+            'passkeyOptions' => $options,
+            'passkeyScript' => SecondFactorPagesUrls::passkeyScript(),
+        ]);
+    }
+
+    /**
+     * The page that asks for a sign-in link, the sign-in page's other way: one field, the address.
+     */
+    public function linkForm(): Response
+    {
+        return $this->page('signIn.link');
+    }
+
+    /**
+     * Sign in with a passkey, answering the challenge the page made.
+     *
+     * @param  PasskeyAnswerRequest  $form  The browser's answer.
+     *
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
+     */
+    public function passkey(PasskeyAnswerRequest $form): RedirectResponse
+    {
+        $outcome = $this->flows->byPasskey($form, $form->answer());
+        if ($outcome instanceof RefusalResponse) {
+            $outcome = $outcome->refusal;
+        }
+        if (! $outcome instanceof SignInOutcome) {
+            return $this->backTo(SignInPagesUrls::SIGN_IN, ['passkey' => $outcome->message]);
+        }
+
+        return $this->onTo($outcome->next);
     }
 
     /**
@@ -108,5 +150,16 @@ final readonly class SignInPage extends SignInPageController
     public function linkSent(): Response
     {
         return $this->page('signIn.linkSent');
+    }
+
+    /**
+     * Whether a host is an IP address, where a browser refuses passkeys (a development machine reached
+     * by its address).
+     *
+     * @param  string  $host  The host the browser used, an IPv6 address within brackets.
+     */
+    private static function isNumberAddress(string $host): bool
+    {
+        return filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) !== false;
     }
 }

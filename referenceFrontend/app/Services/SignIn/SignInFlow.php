@@ -11,6 +11,7 @@ use App\ApiClient\IssueSignInCodeRequest;
 use App\ApiClient\OpenedSignInLink;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\SignInWithPasskeyRequest;
 use App\ApiClient\SignInWithPasswordRequest;
 use App\ApiClient\UnexpectedAnswer;
 use App\Contracts\AuthorizationServer;
@@ -33,6 +34,11 @@ use Psr\Log\LoggerInterface;
  * The frontend decides nothing about a sign-in. What a person typed is passed on to the server's
  * first-party operations in the body of a call, under the frontend's key and the browser's handle, and
  * the server's flow answers where the sign-in stands. Nothing typed is kept, logged or put back.
+ *
+ * A passkey alone signs a person in too (SEC-70): the sign-in page asks the server for a challenge each
+ * time it is drawn (`beginPasskeySignIn`), and the browser's answer is passed on as it came
+ * (`signInWithPasskey`); signed in, the sign-in is finished as a password's is, with no second factor's
+ * step after it.
  *
  * Finishing a sign-in is one request: for a browser the server says is signed in, the frontend makes a
  * PKCE secret, asks for the one-time code with its challenge (`issueSignInCode`) and exchanges the code
@@ -178,6 +184,59 @@ final readonly class SignInFlow
             FrontendSignInState::SecondFactorNeeded => self::SECOND_FACTOR_STEP,
             FrontendSignInState::NewPasswordNeeded => self::NEW_PASSWORD,
             default => $this->unknownState($result->state),
+        };
+    }
+
+    /**
+     * Ask the server for the challenge of a sign-in with a passkey alone, kept at the server for the
+     * browser's one answer.
+     *
+     * @return ?array<string, mixed> The challenge's options for the browser's passkey call; null where the server gave none, which the page then does not offer.
+     */
+    public function beginPasskey(): ?array
+    {
+        try {
+            $begun = $this->api->beginPasskeySignIn();
+        } catch (UnexpectedAnswer $failure) {
+            $this->log->warning('The server did not give a passkey challenge', ['reason' => $failure->getMessage()]);
+
+            return null;
+        }
+        if ($begun instanceof Refusal) {
+            $this->log->warning('The server did not give a passkey challenge', ['code' => $begun->error->code, 'devMessage' => $begun->error->devMessage]);
+
+            return null;
+        }
+
+        return $begun->passkeyOptions;
+    }
+
+    /**
+     * Pass on the browser's answer to the challenge of a sign-in with a passkey alone.
+     *
+     * @param  string  $answer  The browser's public-key credential, as JSON, as it came.
+     * @return string|ShownRefusal|SignInRefusal The path to go to, now signed in. The server's refusal, in its own words,
+     *                                           for the form to be drawn again with it. A refusal of this page's own where the
+     *                                           sign-in could not be finished: AnswerLost where the server's answer was lost.
+     */
+    public function withPasskey(#[\SensitiveParameter] string $answer): string|ShownRefusal|SignInRefusal
+    {
+        try {
+            $result = $this->api->signInWithPasskey(new SignInWithPasskeyRequest($answer));
+        } catch (UnexpectedAnswer $failure) {
+            return $this->handle->toWrite() !== null ? $this->finishUnderTheNewHandle($failure->getMessage()) : $this->answerLost($failure->getMessage());
+        }
+        if ($result instanceof Refusal) {
+            return match ($result->error->code) {
+                RefusalCode::PermissionMissing->value => $this->keyMayNotSignIn('signInWithPasskey'),
+                RefusalCode::Unexpected->value => $this->answerLost($result->error->devMessage),
+                default => $this->refusals->forPerson($result, 'signInWithPasskey'),
+            };
+        }
+
+        return match ($result->state) {
+            FrontendSignInState::SignedIn => $this->finish(),
+            default => $this->unknownState($result->state instanceof FrontendSignInState ? $result->state->value : $result->state),
         };
     }
 

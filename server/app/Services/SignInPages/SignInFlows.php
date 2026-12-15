@@ -13,12 +13,14 @@ use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
 use App\Models\SignInPages\SignInLink;
+use App\Services\SecondFactor\PasskeySignIns;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Api\AddressDetails;
 use App\Support\Api\RefusalResponse;
 use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
+use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\StepRefused;
 use App\Support\SignInPages\LinkActOutcome;
 use App\Support\SignInPages\LinkDetails;
@@ -53,6 +55,10 @@ use Psr\Clock\ClockInterface;
  * factor, changes nothing until that factor is given in the same browser for that link (SEC-2, R141).
  * A temporary password an admin set signs nobody in: it opens, in the browser, a link of its own that
  * sets a new password, as a reset link does, and the person goes on from there (SEC-69).
+ * A passkey alone signs a person in too (SEC-70): its challenge is begun for nobody and kept in the
+ * browser's session for its one answer, and the answer is counted by its source before it is checked, as
+ * a wrong password is, and refused in the same one way, never saying which part was wrong. A right answer
+ * signs the browser in whole, with the passkey recorded as the way, and asks no second factor after it.
  * A second press from the same browser moments later, after the first or crossing it, is signed in to
  * the session the first started and goes where the first went (R96); the flow, and never a controller,
  * notes the session and the address for it.
@@ -80,6 +86,15 @@ final readonly class SignInFlows
     /** What a link that does not work is told, whether it was never given, has been used or has run out. */
     public const string LINK_NOT_WORKING = 'This link does not work: it has been used, it has expired, or it was never one of ours. Ask for a new one.';
 
+    /** What a passkey that does not sign anyone in is told: never why. */
+    public const string PASSKEY_REFUSED = 'That passkey did not sign you in. Try again, or sign in with your email address.';
+
+    /** The name a sign-in's passkey challenge is kept under in the browser's session. */
+    public const string PASSKEY_CEREMONY = 'passkeySignIn';
+
+    /** The name a passkey's answers are counted under by their source. */
+    private const string PASSKEY_WAY = 'passkey';
+
     /** What a press of a link is told when another link was opened in the browser since its page was drawn. */
     public const string ANOTHER_LINK_OPENED = 'Another emailed link was opened in this browser since this page was shown, so nothing was done. Look at whose link is open now before you continue.';
 
@@ -106,6 +121,7 @@ final readonly class SignInFlows
      * @param  SignInAddressRequests  $addressRequests  Confirms a new sign-in address.
      * @param  SignInAddressUndos  $undos  Undoes a change of it.
      * @param  MessageAddressConfirmations  $messageAddresses  Confirms an address for messages.
+     * @param  PasskeySignIns  $passkeys  The challenge of a sign-in by a passkey alone, and the check of its answer.
      */
     public function __construct(
         private SignInAccounts $accounts,
@@ -130,6 +146,7 @@ final readonly class SignInFlows
         private SignInAddressRequests $addressRequests,
         private SignInAddressUndos $undos,
         private MessageAddressConfirmations $messageAddresses,
+        private PasskeySignIns $passkeys,
     ) {}
 
     /**
@@ -187,6 +204,91 @@ final readonly class SignInFlows
         }
 
         return $this->signIns->firstFactor($request, $person, SignInFactor::Password);
+    }
+
+    /**
+     * Begin a sign-in by a passkey alone: its challenge kept in the browser's session for its one answer,
+     * in place of one begun before, and its options for the browser's passkey call.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @return array<array-key, mixed> The challenge's options for the browser.
+     */
+    public function beginPasskey(Request $request): array
+    {
+        $ceremony = $this->passkeys->begin();
+        KeptInBrowser::keepCeremony($request->session(), self::PASSKEY_CEREMONY, $ceremony->kept);
+
+        return $ceremony->forBrowser;
+    }
+
+    /**
+     * Sign in with a passkey alone, answering the challenge {@see beginPasskey()} kept in the browser's
+     * session, which is taken out for this one answer. Run outside any transaction, as the count asks.
+     *
+     * The answer is counted by its source before it is checked, as a wrong password is, and held unchecked
+     * while a wait after wrong ones runs; where the call came through a first-party frontend's key, it is
+     * held to the key's number of password checks a minute as well, as a password from a browser not known
+     * to the address is. A right answer, from a person who may sign in and still holds the passkey, read
+     * again under their lock, starts the browser's sign-in session with the passkey as its way, which stands
+     * for both factors, signs the browser in and goes on where it was on its way; no second factor is asked.
+     *
+     * @param  Request  $request  The request, with the browser's session.
+     * @param  string  $answer  The browser's public-key credential, as JSON.
+     * @return SignInOutcome|Refusal|RefusalResponse Signed in; a refusal with code `signInRefused` for any answer that does
+     *                                               not sign anyone in, the same for each reason; `overLimit` while a wait after
+     *                                               wrong answers runs, with the seconds to wait, or past a frontend's key's number.
+     *                                               Each names the field `passkey`.
+     *
+     * @throws \LogicException When a transaction is open.
+     * @throws \RuntimeException When a change of the person's factors holds their lock past the wait.
+     */
+    public function byPasskey(Request $request, #[\SensitiveParameter] string $answer): SignInOutcome|Refusal|RefusalResponse
+    {
+        $kept = KeptInBrowser::takeCeremony($request->session(), self::PASSKEY_CEREMONY);
+        if ($this->keyLimits->keyOf($request) !== null) {
+            $over = $this->keyLimits->passwordCheck($request);
+            if ($over !== null) {
+                return $over;
+            }
+        }
+        if (! $this->wrongPasswords->guessFromSource($request, self::PASSKEY_WAY)) {
+            $seconds = $this->wrongPasswords->secondsLeftFromSource($request, self::PASSKEY_WAY);
+            $words = 'Too many tries with a passkey from here. Wait '.$seconds.($seconds === 1 ? ' second' : ' seconds').', then try again.';
+
+            return new RefusalResponse(
+                new Refusal(RefusalCode::OverLimit, $words, 'The passkey was not checked: too many wrong answers from this source.', ['passkey' => $words]),
+                ['Retry-After' => (string) $seconds],
+            );
+        }
+        $passkey = $this->passkeys->check($kept, $answer);
+        $person = $passkey === null ? null : $this->accounts->byKey($passkey->person_id);
+        if ($passkey === null || $person === null) {
+            return self::passkeyRefused();
+        }
+        SignInInProgress::forget($request->session());
+        $started = $this->connections->connection()->transaction(function () use ($request, $person, $passkey): bool {
+            $this->factors->lockFor($person);
+            if (! $this->factors->holdsPasskey($passkey)) {
+                return false;
+            }
+            $this->signIns->startWith($request, $person, SignInFactor::PasskeyOrSecurityKey);
+
+            return true;
+        });
+        if (! $started) {
+            return self::passkeyRefused();
+        }
+        $this->wrongPasswords->wasRightFromSource($request, self::PASSKEY_WAY);
+
+        return new SignInOutcome(FrontendSignInState::SignedIn, $this->signIns->returnUrl($request));
+    }
+
+    /**
+     * The refusal of a passkey that signs nobody in, the same for each reason.
+     */
+    private static function passkeyRefused(): Refusal
+    {
+        return new Refusal(RefusalCode::SignInRefused, self::PASSKEY_REFUSED, 'The passkey did not sign anyone in.', ['passkey' => self::PASSKEY_REFUSED]);
     }
 
     /**

@@ -99,8 +99,8 @@ test('an authenticator app is set up through the dialog, and its recovery codes 
 test('an authenticator app is removed through the dialog', async ({ page, request }) => {
     const made = await runFixture(request, 'secondFactorPages', 'withAuthenticator', { password: PASSWORD });
     await signInWithPassword(page, made.address, PASSWORD, SECOND_FACTORS);
-    const step = page.getByRole('region', { name: 'With a code from your authenticator app' });
-    await step.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
+    const step = page.getByTestId('codeForm');
+    await step.getByLabel('Code from your authenticator app').fill(authenticatorCode(made.secret, 1));
     await step.getByRole('button', { name: 'Continue' }).click();
     await expect(page).toHaveURL(frontendUrl(SECOND_FACTORS));
     await openPage(page, SECOND_FACTORS);
@@ -137,7 +137,8 @@ test('new recovery codes are made through the dialog and shown once, and the old
     await page.goto('/portal');
     await signOutOfThePortal(page);
     await signInWithPassword(page, admin.address, PASSWORD);
-    const step = page.getByRole('region', { name: 'With a recovery code' });
+    await page.getByTestId('useRecoveryCode').click();
+    const step = page.getByTestId('recoveryCodeForm');
     await mayBeRefusedInPlace(page, step, 422);
     await step.getByLabel('Recovery code', { exact: true }).fill(admin.recoveryCodes[admin.recoveryCodes.length - 1]);
     await step.getByRole('button', { name: 'Continue' }).click();

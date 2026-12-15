@@ -18,6 +18,6 @@
 @endphp
 <x-feature::signIn.sign-in-form :id="$id" :return-to="$local ? $returnTo : null" :refusal="$refusal" :level="$level" :testid="$id" soft />
 <div class="mh-register__after">
-    <a href="{{ $local ? route('signIn.start', ['returnTo' => $returnTo], false) : route('signIn.start', [], false) }}#withLinkTitle">Send me a sign-in link</a>
+    <a href="{{ $local ? route('signIn.linkRequest.show', ['returnTo' => $returnTo], false) : route('signIn.linkRequest.show', [], false) }}">Send me a sign-in link</a>
     <a href="/signIn/reset">Forgot your password?</a>
 </div>

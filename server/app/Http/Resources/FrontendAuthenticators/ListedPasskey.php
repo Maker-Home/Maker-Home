@@ -20,7 +20,8 @@ use App\Support\PublicId;
  * address it belongs to, and whether it works at the address of the frontend that asks, each of the
  * person's sign-in class. It is the one shape of a passkey, as their security page lists it beside their
  * apps and as registering one answers it. One of another address still counts as a second factor and can
- * be removed there.
+ * be removed there. Whether it signs the person in by itself is said beside it (SEC-70): one registered
+ * before that was recorded, or without user verification, is a second factor alone.
  */
 final readonly class ListedPasskey implements PersonRecordResource
 {
@@ -29,6 +30,7 @@ final readonly class ListedPasskey implements PersonRecordResource
      * @param  string  $name  What the person calls it.
      * @param  string  $origin  The address it was made at and is checked for, as an origin.
      * @param  bool  $worksHere  Whether it belongs to the address of the frontend that asks, and so is offered and accepted there.
+     * @param  bool  $signsIn  Whether it signs the person in by itself, with no password, being registered discoverable and with user verification; false for one that is a second factor alone.
      * @param  \DateTimeInterface  $createdAt  When it was registered.
      * @param  ?\DateTimeInterface  $lastUsedAt  When it was last used; null when it never was.
      * @param  PublicId  $personId  The person whose passkey it is; not a field.
@@ -38,6 +40,7 @@ final readonly class ListedPasskey implements PersonRecordResource
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public string $name,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Format(StringFormat::Uri)] public string $origin,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $worksHere,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public bool $signsIn,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $lastUsedAt,
         private PublicId $personId,
@@ -52,7 +55,7 @@ final readonly class ListedPasskey implements PersonRecordResource
      */
     public static function of(Passkey $passkey, bool $worksHere, Person $person): self
     {
-        return new self($passkey->publicId(), $passkey->name, $passkey->origin, $worksHere, $passkey->created_at, $passkey->last_used_at, $person->publicId());
+        return new self($passkey->publicId(), $passkey->name, $passkey->origin, $worksHere, $passkey->signsIn(), $passkey->created_at, $passkey->last_used_at, $person->publicId());
     }
 
     /**

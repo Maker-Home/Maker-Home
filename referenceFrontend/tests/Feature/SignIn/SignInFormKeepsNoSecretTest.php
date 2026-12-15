@@ -59,6 +59,7 @@ final class SignInFormKeepsNoSecretTest extends TestCase
     public function test_a_refused_sign_in_keeps_no_password_and_draws_the_form_without_it(): void
     {
         $this->api->respond('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
 
         $response = $this->sendThePassword();
 

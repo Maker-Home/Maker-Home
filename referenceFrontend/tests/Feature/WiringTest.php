@@ -77,6 +77,7 @@ final class WiringTest extends TestCase
         $api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
         $this->app->instance(ApiTransport::class, $api);
         $api->always('POST', '/api/v1/frontendSignIns/passwords', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That address and password do not go together.', 'devMessage' => 'Refused.', 'fields' => new \stdClass]]);
+        $api->always('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
         $this->get('/signIn')->assertOk();
         $session = $this->app->make('session.store');
         $sessionId = $session->getId();

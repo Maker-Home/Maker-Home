@@ -12,7 +12,9 @@ use ParagonIE\ConstantTime\Base64UrlSafe;
  * with attestation `none` and a challenge with an ES256 signature over the authenticator data and the
  * hash of the client data, its signature counter moving up by one each time. What it answers is the JSON
  * a page's script would send. A test can have it answer as a key that does not verify the person, a
- * security key with no PIN, or as one whose counter did not move, as a copied key's would not.
+ * security key with no PIN, or as one whose counter did not move, as a copied key's would not. It can say
+ * at registration whether its credential is discoverable, as a browser's `credProps` answer does, or say
+ * nothing; and it can answer a challenge with no user handle, or with another one.
  */
 final class SoftwareAuthenticator
 {
@@ -36,6 +38,12 @@ final class SoftwareAuthenticator
 
     /** Whether its counter moves up with each answer. */
     public bool $raisesCounter = true;
+
+    /** What it says at registration of whether its credential is discoverable (`credProps.rk`); null to say nothing. */
+    public ?bool $discoverable = true;
+
+    /** The user handle an answer to a challenge returns, base64url, in place of its own; null for its own, empty for none. */
+    public ?string $answersAs = null;
 
     /** The user handle the registration options gave, which an answer to a challenge returns. */
     private string $userHandle = '';
@@ -83,7 +91,7 @@ final class SoftwareAuthenticator
             'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
             'attestationObject' => Base64UrlSafe::encodeUnpadded($attestation),
             'transports' => ['internal'],
-        ]);
+        ], $this->discoverable === null ? new \stdClass : ['credProps' => ['rk' => $this->discoverable]]);
     }
 
     /**
@@ -104,27 +112,33 @@ final class SoftwareAuthenticator
             throw new \RuntimeException('The answer could not be signed.');
         }
 
-        return $this->credential([
+        $response = [
             'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
             'authenticatorData' => Base64UrlSafe::encodeUnpadded($authenticatorData),
             'signature' => Base64UrlSafe::encodeUnpadded($signature),
-            'userHandle' => $this->userHandle,
-        ]);
+        ];
+        $handle = $this->answersAs ?? $this->userHandle;
+        if ($handle !== '') {
+            $response['userHandle'] = $handle;
+        }
+
+        return $this->credential($response);
     }
 
     /**
      * The credential around a response.
      *
      * @param  array<string, mixed>  $response  The response.
+     * @param  array<string, mixed>|\stdClass  $extensions  The client's extension results.
      */
-    private function credential(array $response): string
+    private function credential(array $response, array|\stdClass $extensions = new \stdClass): string
     {
         return json_encode([
             'id' => $this->credentialId(),
             'rawId' => $this->credentialId(),
             'type' => 'public-key',
             'response' => $response,
-            'clientExtensionResults' => new \stdClass,
+            'clientExtensionResults' => $extensions,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
     }
 

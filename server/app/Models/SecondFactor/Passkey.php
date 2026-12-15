@@ -40,6 +40,12 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
  * when the passkey is stored and never changed. A check offers and accepts only the passkeys of the
  * address it is made at; whether a person has a second factor counts every passkey, wherever it belongs.
  *
+ * How it was registered is kept beside it (SEC-70): whether the authenticator verified the person when it
+ * made the credential, and whether the credential is discoverable as far as the browser said. A passkey
+ * signs a person in by itself only where the first is true and the second is not false
+ * ({@see signsIn()}); one registered before these were recorded holds null in both, and stays a second
+ * factor alone.
+ *
  * It belongs to one person, so the permission function reaches it through that person (PRM-15).
  *
  * @property int $id
@@ -49,12 +55,14 @@ use Laravel\Passkeys\Passkey as LibraryPasskey;
  * @property string $credential_id The credential's id, base64url without padding.
  * @property array<string, mixed> $credential The credential record as the library writes it.
  * @property string $origin The address it was made at and is checked for, as an origin.
+ * @property ?bool $registered_with_user_verification Whether the authenticator verified the person at registration; null for one registered before it was recorded.
+ * @property ?bool $discoverable Whether the credential is discoverable, as the browser said at registration; null where it did not say.
  * @property ?CarbonImmutable $last_used_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('passkeys')]
-#[Fillable(['person_id', 'name', 'credential_id', 'credential', 'origin', 'last_used_at'])]
+#[Fillable(['person_id', 'name', 'credential_id', 'credential', 'origin', 'registered_with_user_verification', 'discoverable', 'last_used_at'])]
 final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -76,6 +84,8 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
             'credential_id' => AuditClass::Ordinary,
             'credential' => AuditClass::Ordinary,
             'origin' => AuditClass::Ordinary,
+            'registered_with_user_verification' => AuditClass::Ordinary,
+            'discoverable' => AuditClass::Ordinary,
             'last_used_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -131,10 +141,21 @@ final class Passkey extends LibraryPasskey implements AuditedRecord, RecordOfPer
         return [
             'person_id' => 'integer',
             'credential' => 'array',
+            'registered_with_user_verification' => 'boolean',
+            'discoverable' => 'boolean',
             'last_used_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
+    }
+
+    /**
+     * Whether it signs a person in by itself (SEC-70): registered with user verification, and not said to
+     * be other than discoverable.
+     */
+    public function signsIn(): bool
+    {
+        return $this->registered_with_user_verification === true && $this->discoverable !== false;
     }
 
     /**

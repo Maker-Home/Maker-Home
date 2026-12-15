@@ -48,6 +48,8 @@ final class RouteWalkTest extends TestCase
     private const array SIGN_IN_PAGES = [
         'GET signIn',
         'POST signIn/password',
+        'POST signIn/passkey',
+        'GET signIn/link',
         'POST signIn/link',
         'GET signIn/linkSent',
         'GET signIn/reset',

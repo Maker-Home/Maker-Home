@@ -11,6 +11,7 @@ use App\Enums\SignInRefusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\SignIn\LinkPages;
 use App\Services\SignIn\SignInFlow;
+use App\Services\SignIn\SignInFormPage;
 use App\Support\Admin\RespondsWith;
 use App\Support\Api\ShownRefusal;
 use App\Support\LocalPath;
@@ -49,18 +50,22 @@ final readonly class SignInWithPassword
      * @param  Factory  $views  Blade.
      * @param  FormOutcome  $outcome  How the write is answered: the one path.
      * @param  LinkPages  $links  Keeps the link a temporary password opened.
+     * @param  SignInFormPage  $page  The sign-in page, drawn again after a refusal.
      */
     public function __construct(
         private SignInFlow $signIn,
         private Factory $views,
         private FormOutcome $outcome,
         private LinkPages $links,
+        private SignInFormPage $page,
     ) {}
 
     /**
      * Pass the form on.
      *
      * @param  Request  $request  The form, with `address` and `password`, and `returnTo` from the panel.
+     *
+     * @throws \JsonException When the passkey options cannot be written as JSON.
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
@@ -84,10 +89,7 @@ final readonly class SignInWithPassword
             return $this->outcome->refusedShown($request, $next, self::FORM, $returnTo, []);
         }
         if ($next instanceof ShownRefusal) {
-            return new Response(
-                $this->views->make('signIn.form', ['address' => $address, 'refusal' => $next, 'linkRefusal' => null, 'linkUrl' => ''])->render(),
-                $next->knownCode() === RefusalCode::OverLimit ? 429 : 422,
-            );
+            return $this->page->draw($request, $address, $next, null, $next->knownCode() === RefusalCode::OverLimit ? 429 : 422);
         }
 
         return self::refused($this->views, $next);

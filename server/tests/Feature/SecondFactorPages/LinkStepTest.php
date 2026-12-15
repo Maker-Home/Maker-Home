@@ -41,7 +41,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $this->assertTrue($passwords->matches($person, self::PASSWORD), 'Nothing changed on the mailbox alone.');
         $this->assertNull($this->link($issued->link)->used_at, 'The link is left unused.');
         $this->assertNull((new SignInSession)->newQuery()->whereKey($other->id)->firstOrFail()->ended_at);
-        $this->browse('GET', '/signIn/secondFactor/link')->assertStatus(200)->assertSee('before you choose a new password');
+        $this->browse('GET', '/signIn/secondFactor/link')->assertStatus(200)->assertSee('Before this link continues, verify with your second factor.');
 
         $wrong = $this->browse('POST', '/signIn/secondFactor/link/code', ['code' => $this->wrongCode($made['secret'])]);
         $this->assertSame('/signIn/secondFactor/link', $this->pathOf($wrong));

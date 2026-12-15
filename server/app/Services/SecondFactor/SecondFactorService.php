@@ -218,6 +218,17 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
+     * Whether a passkey is still on record: read in the caller's transaction, under the person's lock, it
+     * says that no removal or reset took it away first.
+     *
+     * @param  Passkey  $passkey  One of a person's passkeys, as it was read.
+     */
+    public function holdsPasskey(Passkey $passkey): bool
+    {
+        return Passkey::query()->whereKey($passkey->id)->exists();
+    }
+
+    /**
      * Whether a passkey belongs to the address of the request in hand, and so works here. One that does
      * not still counts as a second factor and can be removed.
      *
@@ -380,12 +391,12 @@ final readonly class SecondFactorService implements SecondFactorStates
             return self::wrongAnswer('passkey', 'That did not work. Try registering the passkey again.');
         }
         try {
-            return $this->connections->connection()->transaction(function () use ($person, $name, $credential, $options, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
+            return $this->connections->connection()->transaction(function () use ($person, $name, $credential, $options, $answer, $provenIn, $hadSecondFactor): FactorSetUp|Refusal {
                 $this->lock($person->id);
                 if ($hadSecondFactor === false && $this->isSetUp($person)) {
                     return self::reauthenticationNoLongerCounts();
                 }
-                $passkey = ($this->storePasskey)($this->ownerOf($person), $name, $credential, $options);
+                $passkey = $this->storePasskey->store($this->ownerOf($person), $name, $credential, $options, self::discoverableOf($answer));
                 if (! $passkey instanceof Passkey) {
                     throw new \LogicException('The passkeys library stores a passkey as this part\'s own model.');
                 }
@@ -871,6 +882,22 @@ final readonly class SecondFactorService implements SecondFactorStates
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Whether a browser's answer to registration options says its credential is discoverable, by the
+     * `credProps` extension's `rk` (W3C Web Authentication, level 3, section 10.1.3); null where it does
+     * not say, as a browser that does not know the extension leaves it out.
+     *
+     * @param  string  $answer  The browser's public-key credential, as JSON.
+     */
+    public static function discoverableOf(#[\SensitiveParameter] string $answer): ?bool
+    {
+        $read = json_decode($answer, true);
+        $results = is_array($read) && is_array($read['clientExtensionResults'] ?? null) ? $read['clientExtensionResults'] : [];
+        $properties = is_array($results['credProps'] ?? null) ? $results['credProps'] : [];
+
+        return is_bool($properties['rk'] ?? null) ? $properties['rk'] : null;
     }
 
     /**

@@ -241,7 +241,7 @@ test('a browser whose sign-in the server no longer knows signs in again, and the
     await askForAToken(page, name);
 
     await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(admin.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();

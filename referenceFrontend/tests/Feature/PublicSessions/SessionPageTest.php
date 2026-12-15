@@ -58,7 +58,7 @@ final class SessionPageTest extends PortalTestCase
         ]);
         $this->assertStringNotContainsString('data-mh-modal', $panel, 'The session\'s page is a page of its own, never a modal\'s.');
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="eventSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="'.preg_quote($this->path(), '#').'">#', $panel);
-        $this->assertStringContainsString('href="/signIn?returnTo='.rawurlencode($this->path()).'#withLinkTitle"', $panel);
+        $this->assertStringContainsString('href="/signIn/linkRequest?returnTo='.rawurlencode($this->path()).'"', $panel);
         $this->assertStringContainsString('href="http://localhost/signIn?returnTo='.rawurlencode($this->path()).'"', $html, 'The header\'s sign-in comes back here too.');
         $this->assertStringNotContainsString('guest', strtolower(strip_tags($panel)), 'The nonmember\'s side never says guest.');
         $this->assertStringNotContainsString('type="checkbox"', $panel, 'No tick anywhere.');

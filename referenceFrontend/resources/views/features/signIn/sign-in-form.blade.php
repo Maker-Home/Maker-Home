@@ -13,9 +13,11 @@
     form stands under, and each sentence once: a field's words that repeat the refusal's own are not drawn
     again. `testid` names the form for the tests. `soft` draws Sign in as the soft button
     (`btn mh-btn--soft`), where another button beside the form is the main one, as on the registration
-    panel; the sign-in page keeps the main one.
+    panel. `secondary` draws it as the kit's secondary button, where a button above the form is the main
+    one, as Sign in with a passkey is on the sign-in page. `webauthn` lets the browser offer passkeys in the
+    address field's autofill (autocomplete "username webauthn"), where the page asks for one as it loads.
 --}}
-@props(['id', 'address' => '', 'returnTo' => null, 'refusal' => null, 'testid' => null, 'level' => 3, 'soft' => false])
+@props(['id', 'address' => '', 'returnTo' => null, 'refusal' => null, 'testid' => null, 'level' => 3, 'soft' => false, 'secondary' => false, 'webauthn' => false])
 @php
     $heading = 'h'.max(2, min(6, (int) $level));
     $fieldWords = $refusal === null ? [] : array_values(array_unique(array_filter($refusal->fields, static fn (string $words): bool => $words !== $refusal->message)));
@@ -37,7 +39,7 @@
     @if ($returnTo !== null && \App\Support\LocalPath::is($returnTo))
         <input type="hidden" name="returnTo" value="{{ $returnTo }}">
     @endif
-    <x-field field="address" :id="$id.'Address'" label="Email address" width="long" :value="$address" required autocomplete="username" autocapitalize="none" spellcheck="false" />
+    <x-field field="address" :id="$id.'Address'" label="Email address" width="long" :value="$address" required :autocomplete="$webauthn ? 'username webauthn' : 'username'" autocapitalize="none" spellcheck="false" />
     <x-field field="password" :id="$id.'Password'" label="Password" type="password" width="medium" required autocomplete="current-password" />
-    <x-button :variant="$soft ? 'soft' : 'primary'" class="w-100">Sign in</x-button>
+    <x-button :variant="$soft ? 'soft' : ($secondary ? 'secondary' : 'primary')" class="w-100">Sign in</x-button>
 </form>

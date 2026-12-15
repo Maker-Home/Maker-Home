@@ -29,7 +29,8 @@ use Illuminate\Routing\Redirector;
  * person for their second factor, in the ways they can give it, and three forms that answer it.
  *
  * The page offers only the ways the person has set up: a passkey or security key, a code from an
- * authenticator app, and a recovery code while they have one unused. A wrong answer sends the browser
+ * authenticator app, and a recovery code while they have one unused, whose form opens in place of the
+ * code's at the page's fragment `#recoveryCode`. A wrong answer sends the browser
  * back to the page saying what was not right, in the same words whichever way it was given, so nothing
  * is told about the person beyond the ways the page offered. A passkey's challenge is made each time the
  * page is drawn, kept in the browser's server-side session for its one answer, and handed to the pages'
@@ -41,6 +42,9 @@ use Illuminate\Routing\Redirector;
  */
 abstract readonly class StepPageController extends SignInPageController
 {
+    /** The field a wrong recovery code is named by, and the fragment of the page that opens its form. */
+    private const string RECOVERY_CODE_FIELD = 'recoveryCode';
+
     /**
      * @param  Factory  $views  Draws the pages.
      * @param  Redirector  $redirect  Sends the browser on.
@@ -167,13 +171,16 @@ abstract readonly class StepPageController extends SignInPageController
     }
 
     /**
-     * Send the browser back to the step's page with what was not right.
+     * Send the browser back to the step's page with what was not right: after a wrong recovery code, at
+     * the fragment that opens the recovery code's form.
      *
      * @param  string  $url  The step's page.
      * @param  Refusal  $refusal  The check's refusal.
      */
     protected function wrong(string $url, Refusal $refusal): RedirectResponse
     {
-        return $this->backTo($url, $refusal->fields !== [] ? $refusal->fields : ['secondFactor' => $refusal->message]);
+        $fragment = array_key_exists(self::RECOVERY_CODE_FIELD, $refusal->fields) ? '#'.self::RECOVERY_CODE_FIELD : '';
+
+        return $this->backTo($url.$fragment, $refusal->fields !== [] ? $refusal->fields : ['secondFactor' => $refusal->message]);
     }
 }

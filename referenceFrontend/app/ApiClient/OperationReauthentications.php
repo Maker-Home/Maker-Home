@@ -150,6 +150,8 @@ final class OperationReauthentications
         'exchangeSinglePurposeLink' => Reauthentication::None,
         'endLinkSession' => Reauthentication::None,
         'issueSignInCode' => Reauthentication::None,
+        'beginPasskeySignIn' => Reauthentication::None,
+        'signInWithPasskey' => Reauthentication::None,
         'signInWithPassword' => Reauthentication::None,
         'signOutFrontendBrowser' => Reauthentication::None,
         'pressSignInLink' => Reauthentication::None,

@@ -44,6 +44,7 @@ final class MessageChannelWordsTest extends TestCase
     private const array EMAIL_ALONE = [
         // Sign-in, reset, set-up and reauthentication links, sent to an address (SEC-20, SEC-32, MEM-2).
         'resources/views/signIn/form.blade.php' => true,
+        'resources/views/signIn/links/linkRequest.blade.php' => true,
         'resources/views/components/confirm-dialog.blade.php' => true,
         'resources/views/portal/signInSecurity/reauthenticationLink.blade.php' => true,
         'resources/views/portal/signInSecurity/reauthentication.blade.php' => true,

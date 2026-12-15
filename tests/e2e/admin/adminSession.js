@@ -121,8 +121,36 @@ export async function fillSecondFactor(scope, admin) {
 export async function giveSecondFactor(page, admin) {
     const dialog = page.getByTestId('confirmDialog');
     const inDialog = (await dialog.count()) > 0;
-    const region = await fillSecondFactor(inDialog ? dialog : page, admin);
+    const region = inDialog ? await fillSecondFactor(dialog, admin) : await fillStepPage(page, admin);
     await region.getByRole('button', { name: inDialog ? 'Confirm' : 'Continue' }).click();
+}
+
+/**
+ * Fill the second factor in on a step page, the server's or the frontend's: the one code field, or,
+ * where the codes of this time step are used, Use a recovery code and its form.
+ *
+ * @param {import('@playwright/test').Page} page The step page.
+ * @param {{ authenticatorSecret: string, recoveryCodes: string[] }} admin Who gives it.
+ * @returns {Promise<import('@playwright/test').Locator>} The form filled in, whose button sends it.
+ */
+export async function fillStepPage(page, admin) {
+    const state = given.get(admin.authenticatorSecret);
+    expect(state, 'the admin was made with makeAdmin()').toBeDefined();
+    const now = stepNow();
+    const step = [now + 1, now].find((candidate) => !state.steps.has(candidate));
+    if (step !== undefined) {
+        state.steps.add(step);
+        const form = page.locator('form').filter({ has: page.getByLabel('Code from your authenticator app') });
+        await form.getByLabel('Code from your authenticator app').fill(authenticatorCode(admin.authenticatorSecret, step - now));
+        return form;
+    }
+    const code = admin.recoveryCodes[state.recoveryCodesUsed];
+    expect(code, 'the admin has a recovery code left').toBeDefined();
+    state.recoveryCodesUsed += 1;
+    await page.getByRole('link', { name: 'Use a recovery code' }).click();
+    const form = page.locator('form').filter({ has: page.getByLabel('Recovery code', { exact: true }) });
+    await form.getByLabel('Recovery code', { exact: true }).fill(code);
+    return form;
 }
 
 /**
@@ -136,7 +164,7 @@ export async function giveSecondFactor(page, admin) {
 export async function signIn(page, person, path = '/admin') {
     await page.goto(path);
     await expect(page).toHaveURL(startsWith(`${stage.frontendUrl}/signIn`));
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(person.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();

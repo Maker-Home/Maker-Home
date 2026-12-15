@@ -31,9 +31,9 @@ final class StepPageElsewhereTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', '/signIn/secondFactor');
 
-        $page->assertStatus(200)->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('With a recovery code');
+        $page->assertStatus(200)->assertSee('data-testid="passkeyElsewhere"', false)->assertSee('Use one of the recovery codes you were given');
         $page->assertSee('Your passkey or security key was created on the sign-in pages at another address, and works only there.');
-        $page->assertDontSee('With your passkey or security key');
+        $page->assertDontSee('Use your passkey');
     }
 
     public function test_a_person_with_a_passkey_of_the_servers_address_is_not_told(): void
@@ -46,7 +46,7 @@ final class StepPageElsewhereTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', '/signIn/secondFactor');
 
-        $page->assertStatus(200)->assertSee('With your passkey or security key')->assertDontSee('data-testid="passkeyElsewhere"', false);
+        $page->assertStatus(200)->assertSee('Use your passkey')->assertDontSee('data-testid="passkeyElsewhere"', false);
     }
 
     /**

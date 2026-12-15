@@ -23,7 +23,7 @@ const PASSWORD = 'a sample password long enough';
  */
 async function givePassword(page, address) {
     await openSignInPage(page, '/signIn');
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
@@ -39,8 +39,8 @@ test('a password alone does not sign in a person with an app, and a code from it
     await expect(page).toHaveURL(serverUrl('/signIn'));
 
     await givePassword(page, made.address);
-    await page.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
-    await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Continue' }).click();
+    await page.getByLabel('Code from your authenticator app').fill(authenticatorCode(made.secret, 1));
+    await page.locator('form').filter({ has: page.getByLabel('Code from your authenticator app') }).getByRole('button', { name: 'Continue' }).click();
 
     await expect(page).toHaveURL(serverUrl('/signIn/security'));
     await expect(page.getByTestId('signed-in-as')).toBeVisible();
@@ -50,8 +50,9 @@ test('a recovery code signs in once', async ({ page, request }) => {
     const made = await runFixture(request, 'secondFactorPages', 'withAuthenticator', { password: PASSWORD });
     const useRecoveryCode = async () => {
         await givePassword(page, made.address);
+        await page.getByRole('link', { name: 'Use a recovery code' }).click();
         await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
-        await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Continue' }).click();
+        await page.locator('form').filter({ has: page.getByLabel('Recovery code', { exact: true }) }).getByRole('button', { name: 'Continue' }).click();
     };
 
     await useRecoveryCode();
@@ -120,7 +121,7 @@ test('a passkey registered on the virtual authenticator signs in as the second f
 
     await givePassword(page, made.address);
     await expect(page).toHaveURL(serverUrl('/signIn/secondFactor'));
-    await page.getByRole('button', { name: 'Use your passkey or security key' }).click();
+    await page.getByRole('button', { name: 'Use your passkey' }).click();
 
     await expect(page).toHaveURL(serverUrl('/signIn/security'));
     await expect(page.getByTestId('signed-in-as')).toBeVisible();

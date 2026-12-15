@@ -19,6 +19,7 @@ final readonly class ListedPasskey
      * @param  string  $name  What the person calls it.
      * @param  string  $origin  The address it was made at and is checked for, as an origin.
      * @param  bool  $worksHere  Whether it belongs to the address of the frontend that asks, and so is offered and accepted there.
+     * @param  bool  $signsIn  Whether it signs the person in by itself, with no password, being registered discoverable and with user verification; false for one that is a second factor alone.
      * @param  \DateTimeImmutable  $createdAt  When it was registered.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When it was last used; null when it never was.
      */
@@ -28,6 +29,7 @@ final readonly class ListedPasskey
         public string $name,
         public string $origin,
         public bool $worksHere,
+        public bool $signsIn,
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $lastUsedAt,
     ) {}
@@ -47,6 +49,7 @@ final readonly class ListedPasskey
             name: Decode::asString(Decode::field($data, 'name')),
             origin: Decode::asString(Decode::field($data, 'origin')),
             worksHere: Decode::asBool(Decode::field($data, 'worksHere')),
+            signsIn: Decode::asBool(Decode::field($data, 'signsIn')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
         );
@@ -65,6 +68,7 @@ final readonly class ListedPasskey
         $fields['name'] = $this->name;
         $fields['origin'] = $this->origin;
         $fields['worksHere'] = $this->worksHere;
+        $fields['signsIn'] = $this->signsIn;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
 

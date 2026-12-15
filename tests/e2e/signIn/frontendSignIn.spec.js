@@ -37,7 +37,7 @@ test('a password signs the browser in on the frontend, back to the page asked fo
     await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     await openPage(page, new URL(page.url()).pathname + new URL(page.url()).search);
     await expect(page.getByTestId('signInForm')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'With a link sent to your email' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Email me a sign-in link' })).toBeVisible();
     await givePassword(page, made.address, PASSWORD);
 
     await expect(page).toHaveURL(frontendUrl('/portal/security'));
@@ -50,7 +50,7 @@ test('a password signs the browser in on the frontend, back to the page asked fo
 test('a wrong password and an address nobody signs in with are told the same, and the password typed is not drawn back', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     expectErrorStatus(page, PASSWORD_FORM, 422);
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
 
     await openPage(page, '/signIn');
     await givePassword(page, made.address, WRONG);
@@ -110,7 +110,7 @@ test('signing out signs the browser out on the frontend, and the next page asks 
 
     await page.goto('/portal');
     await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
-    await expect(page.getByRole('region', { name: 'With your password' })).toBeVisible();
+    await expect(page.locator('form[action$="/signIn/password"]')).toBeVisible();
     expect(visits, 'the browser never went to the server').toEqual([]);
 });
 

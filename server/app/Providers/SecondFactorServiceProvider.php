@@ -19,6 +19,7 @@ use App\Services\Notifications\NoticeValues;
 use App\Services\SecondFactor\AuthenticatorSecrets;
 use App\Services\SecondFactor\PasskeyCeremonies;
 use App\Services\SecondFactor\PasskeyPathResolver;
+use App\Services\SecondFactor\PasskeySignIns;
 use App\Services\SecondFactor\ResetToSystemAdmins;
 use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Services\SecondFactor\SecondFactorReferenceHolder;
@@ -87,6 +88,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
         ));
         $this->app->singleton(WrongAnswers::class);
         $this->app->singleton(PasskeyCeremonies::class);
+        $this->app->singleton(PasskeySignIns::class);
         $this->app->singleton(SecondFactorService::class);
         $this->app->singleton(SecondFactorStates::class, SecondFactorService::class);
         $this->app->singleton(SecondFactorCheckService::class);

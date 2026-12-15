@@ -44,6 +44,9 @@
                 @foreach ($passkeys as $passkey)
                     <li data-testid="passkey">
                         {{ $passkey->name }}, registered on {{ $passkey->created_at->format('j F Y') }}@if ($passkey->last_used_at !== null), last used on {{ $passkey->last_used_at->format('j F Y') }}@endif
+                        @unless ($passkey->signsIn())
+                            <span data-testid="passkey-second-factor-only">This one works as a second factor only. A passkey you add now signs you in by itself.</span>
+                        @endunless
                         <form method="post" action="/signIn/security/secondFactor/passkeys/{{ $passkey->public_id }}/remove">
                             <input type="hidden" name="_token" value="{{ csrf_token() }}">
                             <button type="submit">Remove {{ $passkey->name }}</button>

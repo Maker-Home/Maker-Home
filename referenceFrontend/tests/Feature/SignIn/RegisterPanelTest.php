@@ -12,6 +12,7 @@ use App\Support\SignIn\TokenGrant;
 use Dom\HTMLDocument;
 use Illuminate\Session\EncryptedStore;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -56,7 +57,7 @@ final class RegisterPanelTest extends TestCase
         $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/signIn/password" data-testid="registerSampleSignIn">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="returnTo" value="/components/register\#registerSample">#', $html);
         $this->assertStringContainsString('type="password" class="form-control" id="registerSampleSignInPassword" name="password" value=""', $html);
         $this->assertStringContainsString('id="registerSampleSignInAddress" name="address" value=""', $html);
-        $this->assertStringContainsString('href="/signIn?returnTo=%2Fcomponents%2Fregister%23registerSample#withLinkTitle"', $html);
+        $this->assertStringContainsString('href="/signIn/linkRequest?returnTo=%2Fcomponents%2Fregister%23registerSample"', $html);
         $this->assertStringContainsString('href="/signIn/reset"', $html);
         $this->assertStringNotContainsString('data-testid="signInError"', $html);
         $this->assertSame([], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['path'] !== self::ORGANIZATION)), 'The panel reads nothing from the API; the page reads the organization\'s time for its calendar.');
@@ -162,6 +163,7 @@ final class RegisterPanelTest extends TestCase
         $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
         $this->api->respond('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => false]);
 
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
         $refused = $this->post('/signIn/password', ['address' => self::ADDRESS, 'password' => 'wrong', 'returnTo' => '//elsewhere.example/aPage']);
         $refused->assertStatus(422)->assertSee('data-testid="signInForm"', false)->assertSee('data-code="signInRefused"', false);
         $this->assertNull(session('signIn.returnTo'));
@@ -173,10 +175,12 @@ final class RegisterPanelTest extends TestCase
 
     public function test_the_sign_in_page_draws_the_same_form_with_no_page_to_come_back_to_of_its_own(): void
     {
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
         $html = (string) $this->get('/signIn')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('name="returnTo"', $html);
-        $this->assertStringContainsString('id="withLinkTitle"', $html, 'The panel\'s link to a sign-in link lands on its form.');
+        $this->assertStringContainsString('href="/signIn/linkRequest"', $html);
+        $this->assertStringContainsString('id="linkUrl"', (string) $this->get('/signIn/linkRequest')->assertOk()->getContent(), 'The panel\'s link to a sign-in link lands on its form.');
     }
 
     public function test_the_panel_stands_two_sides_with_the_line_or_one_side_for_a_member(): void

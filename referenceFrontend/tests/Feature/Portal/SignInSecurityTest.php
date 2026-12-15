@@ -87,6 +87,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
 
         $this->post('/signOut', ['returnTo' => '/portal/security/signIn'])->assertRedirect('/signIn?returnTo=%2Fportal%2Fsecurity%2FsignIn');
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendSignIns/signOuts'), 'The frontend\'s sign-in is ended at the server.');
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passkeyChallenges', 200, A::passkeySignInChallenge());
         $this->get('/signIn')->assertOk();
     }
 
@@ -135,6 +136,18 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="passkeysNotHere"'), 'Only the passkey of another address is said not to work here.');
         $page->assertSeeInOrder(['Old laptop', 'This one only works at https://server.mh.test, where you created it. It does not work on this site.'], false);
         $page->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('serverPasskey').'"', false);
+    }
+
+    public function test_a_passkey_that_is_a_second_factor_alone_says_so_and_that_a_new_one_signs_in_by_itself(): void
+    {
+        $this->signInAsMember();
+        $this->scriptSecurity();
+        $this->scriptFactors(self::factors([], [self::passkey('newPasskey', 'Phone', true), self::passkey('oldPasskey', 'Old key', true, null, false)], 10));
+
+        $page = $this->get('/portal/security/signIn');
+
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="passkeySecondFactorOnly"'), 'Only the passkey that is a second factor alone says so.');
+        $page->assertSeeInOrder(['Old key', 'This one works as a second factor only. A passkey you add now signs you in by itself.'], false);
     }
 
     public function test_a_person_with_no_second_factor_who_teaches_is_told_a_set_up_is_due(): void
@@ -293,10 +306,11 @@ final class SignInSecurityTest extends SignInSecurityTestCase
      * @param  string  $name  What the person calls it.
      * @param  bool  $worksHere  Whether it belongs to the frontend's address, or to the server's.
      * @param  ?string  $lastUsedAt  When it was last used; null when it never was.
+     * @param  bool  $signsIn  Whether it signs the person in by itself; false for one that is a second factor alone.
      * @return array<string, mixed>
      */
-    private static function passkey(string $word, string $name, bool $worksHere, ?string $lastUsedAt = null): array
+    private static function passkey(string $word, string $name, bool $worksHere, ?string $lastUsedAt = null, bool $signsIn = true): array
     {
-        return ['id' => A::id($word), 'etag' => '"r985048d42afe19020b15682a3f8448e6"', 'name' => $name, 'origin' => $worksHere ? 'http://localhost' : 'https://server.mh.test', 'worksHere' => $worksHere, 'createdAt' => A::MOMENT, 'lastUsedAt' => $lastUsedAt];
+        return ['id' => A::id($word), 'etag' => '"r985048d42afe19020b15682a3f8448e6"', 'name' => $name, 'origin' => $worksHere ? 'http://localhost' : 'https://server.mh.test', 'worksHere' => $worksHere, 'signsIn' => $signsIn, 'createdAt' => A::MOMENT, 'lastUsedAt' => $lastUsedAt];
     }
 }

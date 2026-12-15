@@ -27,8 +27,8 @@ use Illuminate\Http\Response;
  * authenticator app, a recovery code or a passkey of this address.
  *
  * The page decides nothing. It begins the step (`beginSecondFactorStep`) each time it is drawn, so a
- * passkey has a challenge good for one answer, draws the ways the answer gives in the order it gives
- * them, and says what the answer says of passkeys made at another address. It sends the browser on
+ * passkey has a challenge good for one answer, draws the ways the answer gives, the passkey first and
+ * then the code, and says what the answer says of passkeys made at another address. It sends the browser on
  * only on the state an operation answers: on to finish the sign-in when it is signed in, on to the new
  * password page when a link's step needs one, and nowhere else. Nothing is kept in the session: a
  * refused answer is drawn on the page that answers the press, with its fields empty. A refusal of this
@@ -49,7 +49,7 @@ final readonly class SecondFactorStepPage
     /** The step page's own address, with its step in the query. */
     public const string URL = '/signIn/secondFactor';
 
-    /** The ways the page draws a form for, in no order of its own: the page follows the answer's. */
+    /** The ways the page draws a form for; the page's view sets where each stands. */
     private const array DRAWN = [AuthenticationWay::PasskeyOrSecurityKey, AuthenticationWay::AuthenticatorCode, AuthenticationWay::RecoveryCode];
 
     /**
@@ -66,14 +66,17 @@ final readonly class SecondFactorStepPage
     /**
      * Begin the step and draw it, or send the browser on where the step's state says.
      *
-     * @param  Request  $request  The request, for the address the browser used.
+     * @param  Request  $request  The request, for the address the browser used, and the query that says
+     *                            which form is open: `way=recoveryCode` for the recovery code's, and `lost=1`
+     *                            for what to do about a lost factor.
      * @param  SecondFactorStepType  $step  Which step.
      * @param  ?ShownRefusal  $refused  A refusal of the answer just sent, shown above the ways, the page
      *                                  then answering with its status; null for none.
+     * @param  ?AuthenticationWay  $answeredWith  The way the answer just sent came, whose form is drawn open again; null for none.
      *
      * @throws UnexpectedAnswer When the API answers outside its contract.
      */
-    public function draw(Request $request, SecondFactorStepType $step, ?ShownRefusal $refused = null): Response|RedirectResponse
+    public function draw(Request $request, SecondFactorStepType $step, ?ShownRefusal $refused = null, ?AuthenticationWay $answeredWith = null): Response|RedirectResponse
     {
         if ($refused !== null && $refused->knownCode() === RefusalCode::PermissionMissing) {
             return $this->stopped($refused, $step);
@@ -91,14 +94,21 @@ final readonly class SecondFactorStepPage
             static fn (?AuthenticationWay $way): bool => $way !== null && in_array($way, self::DRAWN, true),
         ));
         $passkey = in_array(AuthenticationWay::PasskeyOrSecurityKey, $ways, true) && $begun->passkeyOptions !== null;
+        $ways = $passkey ? $ways : array_values(array_filter($ways, static fn (AuthenticationWay $way): bool => $way !== AuthenticationWay::PasskeyOrSecurityKey));
+        $recovery = in_array(AuthenticationWay::RecoveryCode, $ways, true);
+        $recoveryOpen = $recovery && ($answeredWith === AuthenticationWay::RecoveryCode || $request->query('way') === AuthenticationWay::RecoveryCode->value
+            || (! in_array(AuthenticationWay::PasskeyOrSecurityKey, $ways, true) && ! in_array(AuthenticationWay::AuthenticatorCode, $ways, true)));
 
         return self::unstored(new Response($this->views->make('signIn.secondFactor.step', [
             'step' => $step->value,
-            'ways' => $passkey ? $ways : array_values(array_filter($ways, static fn (AuthenticationWay $way): bool => $way !== AuthenticationWay::PasskeyOrSecurityKey)),
+            'ways' => $ways,
             'passkeyOptions' => $passkey ? json_encode($begun->passkeyOptions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) : null,
             'passkeysNotHere' => self::isNumberAddress($request->getHost()),
             'elsewhere' => $begun->elsewhere,
             'refused' => $refused,
+            'recoveryOpen' => $recoveryOpen,
+            'lostOpen' => $request->query('lost') === '1',
+            'address' => static fn (array $query): string => self::URL.'?'.http_build_query(['step' => $step->value] + $query),
             'startAgain' => self::START_AGAIN,
         ])->render(), $refused === null ? 200 : self::statusOf($refused)));
     }

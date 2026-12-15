@@ -48,7 +48,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $this->assertSame([], $this->sessionsOf($made['person']), 'No sign-in session exists before the second factor.');
         $this->assertSame('/signIn', $this->pathOf($this->browse('GET', '/signIn/security')), 'The browser is not signed in.');
         $page = $this->browse('GET', '/signIn/secondFactor');
-        $page->assertStatus(200)->assertSee('With a code from your authenticator app')->assertSee('With a recovery code')->assertDontSee('With your passkey');
+        $page->assertStatus(200)->assertSee('Code from your authenticator app')->assertSee('Use a recovery code')->assertDontSee('Use your passkey');
         $this->assertStringNotContainsString('<script', (string) $page->getContent(), 'A page with no passkey offered loads no script.');
 
         $wrong = $this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->wrongCode($made['secret'])]);
@@ -141,7 +141,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
 
         $this->signInWithPassword($this->addressOf($made['person']));
         $page = $this->browse('GET', '/signIn/secondFactor');
-        $page->assertStatus(200)->assertSee('With your passkey or security key')->assertSee('/assets/signIn/passkey.js')->assertDontSee('With a code from your authenticator app');
+        $page->assertStatus(200)->assertSee('Use your passkey')->assertSee('/assets/signIn/passkey.js')->assertDontSee('Code from your authenticator app');
         $answer = $made['device']->answer($this->passkeyOptionsOn($page));
 
         $signedIn = $this->browse('POST', '/signIn/secondFactor/passkey', ['answer' => $answer]);
@@ -319,7 +319,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
 
         $page = $this->browse('GET', '/signIn/secondFactor');
 
-        $page->assertSee('With your passkey or security key')->assertSee('With a code from your authenticator app')->assertSee('With a recovery code');
+        $page->assertSee('Use your passkey')->assertSee('Code from your authenticator app')->assertSee('Use a recovery code');
         $this->assertSame('/signIn/security', $this->pathOf($this->browse('POST', '/signIn/secondFactor/code', ['code' => $this->nextCode($app['secret'])])));
         $this->browse('POST', '/signIn/signOut');
         $this->signInWithPassword($this->addressOf($made['person']));

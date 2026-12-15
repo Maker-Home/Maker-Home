@@ -46,7 +46,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
 
         $page = $this->get('/portal/documents/'.A::id('page').'/files/'.A::id('rulesFile'));
 
-        $page->assertOk()->assertSee('href="/signIn?returnTo=%2Fportal%2Fdocuments%2F'.A::id('page').'%2Ffiles%2F'.A::id('rulesFile').'#withLinkTitle"', false);
+        $page->assertOk()->assertSee('href="/signIn/linkRequest?returnTo=%2Fportal%2Fdocuments%2F'.A::id('page').'%2Ffiles%2F'.A::id('rulesFile').'"', false);
     }
 
     public function test_an_id_that_names_nothing_draws_the_same_page(): void

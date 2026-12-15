@@ -1,52 +1,59 @@
 {{--
-    The sign-in form (App\Http\Controllers\SignIn\StartSignIn, SignInWithPassword): with a password
-    (<x-feature::signIn.sign-in-form>), or with a link sent to the address, and the way to a reset. The address field asks
-    for no shape, since on a developer's machine the sample admin signs in with a short name. The password
-    field is always drawn empty; after a refusal only the address is put back, with the server's own words
-    above the fields, each sentence once: a field's words that repeat the refusal's own are not drawn
-    again. A refused request for a link is drawn in the link's region, in the server's words, with its
-    address put back there. The link form and the reset page are the link's own pages, reached by their
-    paths; the registration panel's "Send me a sign-in link" leads to the link form here (`withLinkTitle`).
+    The sign-in page (App\Services\SignIn\SignInFormPage, docs/design.md SEC-70): one card. Sign in with a
+    passkey first, then, under "or", the frontend's own password form (<x-feature::signIn.sign-in-form>):
+    the email address, the password and Sign in. Under them the ways to the reset page and to the page
+    that sends a sign-in link, each a page of the link's own.
+
+    The passkey's form carries the challenge's options for the frontend's passkey script, which answers
+    them when the button is pressed and, where the browser offers passkeys in its autofill, asks for one as
+    soon as the page loads, through the address field (autocomplete "username webauthn"). The button is
+    drawn disabled, and the script enables it: with scripts off it stays disabled and the page says that a
+    passkey needs them. Where the server gave no challenge, or on a page reached by an IP address, no
+    passkey is offered.
+
+    The password field is always drawn empty; after a refusal only the address is put back. A refusal of a
+    passkey is drawn above its button, and one of a password above the password's fields, in the server's
+    own words, each sentence once.
 --}}
 @php
-    $linkFieldWords = $linkRefusal === null ? [] : array_values(array_unique(array_filter($linkRefusal->fields, static fn (string $words): bool => $words !== $linkRefusal->message)));
+    $passkeyFieldWords = $passkeyRefusal === null ? [] : array_values(array_unique(array_filter($passkeyRefusal->fields, static fn (string $words): bool => $words !== $passkeyRefusal->message)));
 @endphp
 <x-layouts.public title="Sign in" width="reading">
+    @if ($passkeyOptions !== null)
+        <x-slot:scripts>
+            <script src="/assets/passkey.js?v={{ (int) filemtime(public_path('assets/passkey.js')) }}" defer></script>
+        </x-slot:scripts>
+    @endif
     <x-page-header title="Sign in" />
-    <div class="row row-cards">
-        <div class="col-12 col-md-6">
-            <section class="card" aria-labelledby="withPasswordTitle">
-                <div class="card-header"><h2 class="card-title" id="withPasswordTitle">With your password</h2></div>
-                <div class="card-body">
-                    <x-feature::signIn.sign-in-form id="signIn" :address="$address" :refusal="$refusal" testid="signInForm" />
-                    <p class="mt-3 mb-0"><a href="/signIn/reset">Forgot your password?</a></p>
-                </div>
-            </section>
-        </div>
-        <div class="col-12 col-md-6">
-            <section class="card" aria-labelledby="withLinkTitle">
-                <div class="card-header"><h2 class="card-title" id="withLinkTitle">With a link sent to your email</h2></div>
-                <div class="card-body">
-                    @if ($linkRefusal !== null)
-                        <x-alert tone="danger" data-testid="signInLinkError" data-code="{{ $linkRefusal->code }}">
-                            <h3 class="alert-title h4">{{ $linkRefusal->message }}</h3>
-                            @if ($linkFieldWords !== [])
-                                <ul class="mb-0">
-                                    @foreach ($linkFieldWords as $fieldMessage)
-                                        <li>{{ $fieldMessage }}</li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                        </x-alert>
-                    @endif
-                    <form method="post" action="/signIn/linkRequest" data-mh-page>
-                        @csrf
-                        <input type="hidden" name="type" value="signIn">
-                        <x-field id="linkUrl" field="address" label="Email address" width="long" :value="$linkUrl" required autocomplete="username" autocapitalize="none" spellcheck="false" />
-                        <x-button class="w-100">Send me a sign-in link</x-button>
-                    </form>
-                </div>
-            </section>
+    <div class="card" data-testid="signInCard">
+        <div class="card-body">
+            @if ($passkeyOptions !== null)
+                @if ($passkeyRefusal !== null)
+                    <x-alert tone="danger" data-testid="passkeySignInError" data-code="{{ $passkeyRefusal->code }}">
+                        <h2 class="alert-title h4">{{ $passkeyRefusal->message }}</h2>
+                        @if ($passkeyFieldWords !== [])
+                            <ul class="mb-0">
+                                @foreach ($passkeyFieldWords as $fieldMessage)
+                                    <li>{{ $fieldMessage }}</li>
+                                @endforeach
+                            </ul>
+                        @endif
+                    </x-alert>
+                @endif
+                <form method="post" action="{{ route('signIn.passkey') }}" data-mh-passkey="signIn" data-mh-passkey-options="{{ $passkeyOptions }}" data-testid="passkeySignIn">
+                    @csrf
+                    <input type="hidden" name="answer" value="">
+                    <p class="text-danger" role="alert" data-mh-passkey-problem hidden></p>
+                    <noscript><p data-testid="passkeyNeedsScript">Signing in with a passkey needs JavaScript enabled in this browser. Your email address and password work without it.</p></noscript>
+                    <x-button variant="primary" icon="key" class="w-100" disabled data-mh-passkey-button testid="passkeySignInButton">Sign in with a passkey</x-button>
+                </form>
+                <div class="hr-text">or</div>
+            @endif
+            <x-feature::signIn.sign-in-form id="signIn" :address="$address" :refusal="$refusal" testid="signInForm" level="2" webauthn secondary />
+            <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
+                <a href="{{ \App\Support\SignIn\LinkPaths::RESET }}">Forgot your password?</a>
+                <a href="{{ \App\Support\SignIn\LinkPaths::LINK_REQUEST }}" data-testid="linkRequestLink">Email me a sign-in link</a>
+            </div>
         </div>
     </div>
 </x-layouts.public>

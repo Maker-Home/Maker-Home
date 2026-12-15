@@ -48,6 +48,9 @@ final class SignInOnTheFrontendTest extends TestCase
 
     private const string CODES = '/api/v1/frontendSignIns/codes';
 
+    /** The passkey's challenge, which the sign-in page asks for each time it is drawn. */
+    private const string PASSKEY_CHALLENGES = '/api/v1/frontendSignIns/passkeyChallenges';
+
     private const string SIGN_OUTS = '/api/v1/frontendSignIns/signOuts';
 
     private const string CURRENT_TOKEN = '/api/v1/tokens/current';
@@ -65,21 +68,73 @@ final class SignInOnTheFrontendTest extends TestCase
 
     private ScriptedApi $api;
 
-    public function test_the_form_is_drawn_with_both_ways_and_the_reset_and_calls_nothing(): void
+    public function test_the_form_is_drawn_with_the_passkey_first_the_password_and_the_two_links_and_asks_only_for_a_challenge(): void
     {
         $page = $this->get('/signIn?returnTo=/admin');
 
         $page->assertOk()->assertSee('data-testid="signInForm"', false)->assertSee('action="http://localhost/signIn/password"', false);
-        $page->assertSeeInOrder(['With your password', 'Email address', 'Password', 'Sign in', 'Forgot your password?', 'With a link sent to your email', 'Email address', 'Send me a sign-in link']);
-        $page->assertSee('action="/signIn/linkRequest"', false)->assertSee('href="/signIn/reset"', false);
+        $page->assertSeeInOrder(['Sign in with a passkey', 'or', 'Email address', 'Password', 'Sign in', 'Forgot your password?', 'Email me a sign-in link']);
+        $page->assertSee('action="http://localhost/signIn/passkey" data-mh-passkey="signIn"', false)->assertSee('data-mh-passkey-options="', false);
+        $page->assertSee('/assets/passkey.js?v=', false)->assertSee('data-testid="passkeyNeedsScript"', false);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary w-100" disabled data-mh-passkey-button data-testid="passkeySignInButton">#', (string) $page->getContent(), 'The passkey\'s button is drawn disabled, for the script to enable.');
+        $page->assertSee('autocomplete="username webauthn"', false);
+        $page->assertSee('href="/signIn/linkRequest"', false)->assertSee('href="/signIn/reset"', false);
+        $page->assertDontSee('With a link sent to your email');
         $page->assertSee('type="password" class="form-control" id="signInPassword" name="password" value=""', false);
         $page->assertDontSee('type="email"', false);
         $page->assertDontSee('oauth/authorize');
         $page->assertSee('<title>Sign in · '.A::organization()['name'].'</title>', false);
+        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'), 'A page that carries a passkey\'s challenge is not stored.');
         $this->assertSame('/admin', session('signIn.returnTo'));
         self::assertTheOneCookieNamesASession($page);
-        $this->assertSame([], $this->api->callsBesideTheOrganization());
+        $this->assertSame(['POST '.self::PASSKEY_CHALLENGES], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->callsBesideTheOrganization()), 'The page asks the server for its passkey\'s challenge, and nothing else.');
         Http::assertNothingSent();
+    }
+
+    public function test_a_page_reached_by_an_ip_address_offers_no_passkey_and_asks_for_no_challenge(): void
+    {
+        $page = $this->get('http://192.0.2.1/signIn');
+
+        $page->assertOk()->assertDontSee('Sign in with a passkey')->assertDontSee('data-mh-passkey=', false)->assertSee('Email address');
+        $this->assertSame([], $this->api->callsTo('POST', self::PASSKEY_CHALLENGES));
+    }
+
+    public function test_a_passkey_signs_the_browser_in_with_no_second_factors_step_and_the_code_exchanged(): void
+    {
+        $this->fakeTokenUrl();
+        $this->api->respondWithHeaders('POST', '/api/v1/frontendSignIns/passkeys', 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);
+        $this->api->respond('POST', self::CODES, 200, self::ISSUED);
+        $this->get('/signIn?returnTo=/admin/people');
+
+        $signedIn = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/signIn/passkey', ['answer' => '{"id":"theCredential"}']);
+
+        $signedIn->assertStatus(303)->assertHeader('Location', '/admin/people');
+        $this->assertSame('personToken', $this->app->make(SessionSignInStore::class)->grant()?->accessToken);
+        $answer = $this->api->callsTo('POST', '/api/v1/frontendSignIns/passkeys')[0];
+        $this->assertSame(['answer' => '{"id":"theCredential"}'], $answer['body'], 'The browser\'s answer is passed on as it came.');
+        $this->assertSame(self::HANDLE, $answer['headers']['MH-Browser-Session']);
+        $this->assertSame(self::NEW_HANDLE, $this->api->callsTo('POST', self::CODES)[0]['headers']['MH-Browser-Session'], 'The code is asked for the browser the sign-in named.');
+        $this->assertStringNotContainsString('theCredential', (string) json_encode($this->app->make(Session::class)->all()), 'The answer is kept nowhere.');
+    }
+
+    public function test_a_refused_passkey_draws_the_page_again_with_the_servers_words_above_the_passkey_and_a_new_challenge(): void
+    {
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passkeys', 422, ['error' => ['code' => 'signInRefused', 'message' => 'That passkey did not sign you in. Try again, or sign in with your email address.', 'devMessage' => 'Refused.', 'fields' => ['passkey' => 'That passkey did not sign you in. Try again, or sign in with your email address.']]]);
+
+        $again = $this->post('/signIn/passkey', ['answer' => '{"id":"theCredential"}']);
+
+        $again->assertStatus(422)->assertSee('data-testid="passkeySignInError"', false)->assertSee('data-code="signInRefused"', false);
+        $this->assertSame(1, substr_count((string) $again->getContent(), 'That passkey did not sign you in.'), 'The sentence is drawn once.');
+        $again->assertSeeInOrder(['data-testid="passkeySignInError"', 'Sign in with a passkey', 'Email address'], false);
+        $this->assertCount(1, $this->api->callsTo('POST', self::PASSKEY_CHALLENGES), 'The page drawn again asks for a new challenge.');
+        $this->assertNull(session(SessionSignInStore::GRANT));
+    }
+
+    public function test_a_passkey_held_back_is_the_servers_words_with_its_status(): void
+    {
+        $this->api->respond('POST', '/api/v1/frontendSignIns/passkeys', 429, self::refusal('overLimit', 'Too many tries with a passkey from here. Wait a moment, then try again.'));
+
+        $this->post('/signIn/passkey', ['answer' => '{"id":"theCredential"}'])->assertStatus(429)->assertSee('data-code="overLimit"', false)->assertSee('Too many tries with a passkey from here.');
     }
 
     public function test_a_person_already_signed_in_goes_on_to_the_page_asked_for(): void
@@ -601,7 +656,8 @@ final class SignInOnTheFrontendTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization());
+        $this->api = (new ScriptedApi)->always('GET', '/api/v1/organization', 200, A::organization())
+            ->always('POST', self::PASSKEY_CHALLENGES, 200, A::passkeySignInChallenge());
         $this->app->instance(ApiTransport::class, $this->api);
     }
 

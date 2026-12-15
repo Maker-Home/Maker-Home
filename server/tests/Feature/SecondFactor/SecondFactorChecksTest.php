@@ -239,7 +239,7 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $registration = $this->factors->beginPasskey($person);
         $selection = is_array($registration->forBrowser['authenticatorSelection'] ?? null) ? $registration->forBrowser['authenticatorSelection'] : [];
 
-        $this->assertSame('discouraged', $selection['residentKey'] ?? null);
+        $this->assertSame('preferred', $selection['residentKey'] ?? null);
         $this->assertSame('preferred', $selection['userVerification'] ?? null);
         $this->assertInstanceOf(FactorSetUp::class, $this->factors->registerPasskey($person, 'Plain key', $registration->kept, $device->register($registration->forBrowser)), 'A plain security key with no PIN is registered.');
         $challenge = $this->checks->beginPasskeyCheck($person);

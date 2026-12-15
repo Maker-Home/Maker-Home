@@ -30,7 +30,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
     ];
 
     /** The address field as it is for anybody. */
-    private const string EMAIL_FIELD = '<input id="password-address" name="address" type="email" autocomplete="username" required value="">';
+    private const string EMAIL_FIELD = '<input id="password-address" name="address" type="email" autocomplete="username webauthn" required value="">';
 
     #[DataProvider('sampleAdmins')]
     public function test_on_a_developers_machine_the_short_name_with_its_password_signs_the_sample_admin_in(string $address, string $shortName, string $password, string $roleOperation): void
@@ -43,7 +43,7 @@ final class SampleAdminSignInTest extends SignInPagesTestCase
         $signedIn = $this->signInWithPassword($shortName, $password);
 
         $page->assertStatus(200)->assertSeeInOrder(self::LINES);
-        $page->assertSee('<input id="password-address" name="address" type="text" autocomplete="username" required value="">', false);
+        $page->assertSee('<input id="password-address" name="address" type="text" autocomplete="username webauthn" required value="">', false);
         $this->assertNotSame('/signIn', $this->pathOf($signedIn), 'The browser is signed in, not sent back to the form.');
         $sessions = $this->openSessionsOf($admin);
         $this->assertCount($before + 1, $sessions);

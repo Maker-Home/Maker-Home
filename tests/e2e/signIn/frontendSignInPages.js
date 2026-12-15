@@ -39,7 +39,7 @@ export function startsWith(address) {
  * @param {string} password The password typed.
  */
 export async function givePassword(page, address, password) {
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(address);
     await form.getByLabel('Password').fill(password);
     await form.getByRole('button', { name: 'Sign in' }).click();

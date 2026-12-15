@@ -25,6 +25,7 @@ use App\Http\Controllers\SignIn\Links\ShowConfirmMessageAddress;
 use App\Http\Controllers\SignIn\Links\ShowEmailedLink;
 use App\Http\Controllers\SignIn\Links\ShowLinkDone;
 use App\Http\Controllers\SignIn\Links\ShowLinkNotWorking;
+use App\Http\Controllers\SignIn\Links\ShowLinkRequest;
 use App\Http\Controllers\SignIn\Links\ShowLinkSent;
 use App\Http\Controllers\SignIn\Links\ShowNewPassword;
 use App\Http\Controllers\SignIn\Links\ShowReset;
@@ -51,8 +52,9 @@ Route::get(LinkPaths::RESET, ShowReset::class)->name('signIn.reset');
 Route::post(LinkPaths::RESET, AskForLink::class)
     ->defaults('type', RequestSignInLinkRequestType::PasswordReset->value)->defaults('backTo', LinkPaths::RESET)
     ->name('signIn.reset.send');
+Route::get(LinkPaths::LINK_REQUEST, ShowLinkRequest::class)->name('signIn.linkRequest.show');
 Route::post(LinkPaths::LINK_REQUEST, AskForLink::class)
-    ->defaults('type', RequestSignInLinkRequestType::SignIn->value)->defaults('backTo', LinkPaths::SIGN_IN)
+    ->defaults('type', RequestSignInLinkRequestType::SignIn->value)->defaults('backTo', LinkPaths::LINK_REQUEST)
     ->name('signIn.linkRequest');
 Route::get(LinkPaths::LINK_SENT, ShowLinkSent::class)->name('signIn.linkSent');
 Route::get(LinkPaths::LINK_NOT_WORKING, ShowLinkNotWorking::class)->name('signIn.linkNotWorking');

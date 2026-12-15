@@ -5,8 +5,10 @@
  * person passing between the two sees one system. The layout chooses the theme on the root element and
  * gives the page the kit's centred card. The pages' forms are plain HTML, with no kit classes, so a
  * sign-in page written later looks the same without asking for any: this stylesheet draws their labels,
- * fields, buttons and the words above a form from the kit's own variables. The pages run no script and
- * carry no style attribute and no <style> element (SEC-18).
+ * fields, buttons and the words above a form from the kit's own variables. The pages run no script but
+ * the one that answers a passkey, public/assets/signIn/passkey.js, and carry no style attribute and no
+ * <style> element (SEC-18). What a page opens in place, as the step's recovery code, it opens at the
+ * address's fragment, which this stylesheet reads, so it needs no script.
  */
 /* The system's name above the card, as the frontend's top bar shows it. */
 .mh-sign-in-name {
@@ -124,4 +126,83 @@
 /* A word never pushes a page wider than a phone at 360 pixels. */
 .mh-sign-in main {
     overflow-wrap: anywhere;
+}
+
+/* A button that is not the page's main act, as the kit's secondary button draws it. */
+.mh-sign-in button.mh-sign-in-secondary {
+    color: var(--tblr-body-color);
+    background-color: var(--tblr-bg-surface);
+    border-color: var(--tblr-border-color);
+}
+
+.mh-sign-in button.mh-sign-in-secondary:hover {
+    background-color: var(--tblr-bg-surface-secondary);
+}
+
+/* A button switched off until the pages' script switches it on. */
+.mh-sign-in button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* The word between two ways of doing a thing, on a rule, as the kit's hr-text draws it. */
+.mh-sign-in-or {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem 0;
+    font-size: 0.75rem;
+    font-weight: var(--tblr-font-weight-medium);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--tblr-secondary);
+}
+
+.mh-sign-in-or::before,
+.mh-sign-in-or::after {
+    content: "";
+    flex: 1;
+    border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+}
+
+/* Words that say what a page is for, in the kit's muted color. */
+.mh-sign-in-muted {
+    color: var(--tblr-secondary);
+}
+
+/* Two links under a form, one at each side, one under the other where the width is short. */
+.mh-sign-in-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-top: 1rem;
+}
+
+/* The step after the first factor: the recovery code's form and what to do about a lost factor stand
+   hidden until the address's fragment names them, so each opens in place with no script. */
+.mh-step-recovery,
+.mh-step-lost {
+    display: none;
+}
+
+.mh-step:has(#recoveryCode:target, #lostAfterRecovery:target) .mh-step-recovery,
+.mh-step--recovery-first .mh-step-recovery {
+    display: block;
+}
+
+.mh-step:has(#recoveryCode:target, #lostAfterRecovery:target) .mh-step-code,
+.mh-step--recovery-first .mh-step-code {
+    display: none;
+}
+
+.mh-step:has(#lost:target, #lostAfterRecovery:target) .mh-step-lost {
+    display: block;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: var(--tblr-border-width) solid var(--tblr-border-color);
+}
+
+.mh-step-lost h2 {
+    font-size: 1rem;
 }

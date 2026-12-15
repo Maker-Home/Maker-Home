@@ -17,11 +17,26 @@ import {
 } from './frontendSignInPages.js';
 import { checkSignInPage, openSignInPage, serverUrl } from './signInPages.js';
 
-/** The region of the step for a code from an app. */
-const WITH_CODE = 'With a code from your authenticator app';
+/**
+ * The step's form for a code from an app.
+ *
+ * @param {import('@playwright/test').Page} page The page, on the step.
+ * @returns {import('@playwright/test').Locator}
+ */
+const codeForm = (page) => page.getByTestId('codeForm');
 
-/** The region of the step for a recovery code. */
-const WITH_RECOVERY_CODE = 'With a recovery code';
+/**
+ * The step's form for a recovery code, opened in place by Use a recovery code where the code's form stands.
+ *
+ * @param {import('@playwright/test').Page} page The page, on the step.
+ * @returns {Promise<import('@playwright/test').Locator>}
+ */
+async function recoveryCodeForm(page) {
+    if ((await page.getByTestId('recoveryCodeForm').count()) === 0) {
+        await page.getByTestId('useRecoveryCode').click();
+    }
+    return page.getByTestId('recoveryCodeForm');
+}
 
 /**
  * Assert that the browser is on the frontend's step after the password, and that the step passes the
@@ -41,9 +56,9 @@ async function expectTheStep(page) {
  * @param {string} code The code.
  */
 async function giveRecoveryCode(page, code) {
-    const region = page.getByRole('region', { name: WITH_RECOVERY_CODE });
-    await region.getByLabel('Recovery code', { exact: true }).fill(code);
-    await region.getByRole('button', { name: 'Continue' }).click();
+    const form = await recoveryCodeForm(page);
+    await form.getByLabel('Recovery code', { exact: true }).fill(code);
+    await form.getByRole('button', { name: 'Continue' }).click();
 }
 
 /**
@@ -53,9 +68,9 @@ async function giveRecoveryCode(page, code) {
  * @param {string} code The code.
  */
 async function giveCode(page, code) {
-    const region = page.getByRole('region', { name: WITH_CODE });
-    await region.getByLabel('The code your app shows now').fill(code);
-    await region.getByRole('button', { name: 'Continue' }).click();
+    const form = codeForm(page);
+    await form.getByLabel('Code from your authenticator app').fill(code);
+    await form.getByRole('button', { name: 'Continue' }).click();
 }
 
 test('a password alone does not sign in a person with an app, and a code from it does', async ({ page, request }) => {
@@ -66,7 +81,7 @@ test('a password alone does not sign in a person with an app, and a code from it
     await openPage(page, new URL(page.url()).pathname + new URL(page.url()).search);
     await page.goto('/portal');
     await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
-    await expect(page.getByRole('region', { name: 'With your password' })).toBeVisible();
+    await expect(page.locator('form[action$="/signIn/password"]')).toBeVisible();
 
     await givePassword(page, made.address, PASSWORD);
     await expectTheStep(page);
@@ -88,10 +103,10 @@ test('a recovery code signs in once, and used again it is refused and not drawn 
 
     await signInWithPassword(page, made.address, PASSWORD);
     await expectTheStep(page);
-    await mayBeRefusedInPlace(page, page.getByRole('region', { name: WITH_RECOVERY_CODE }), 422);
+    await mayBeRefusedInPlace(page, await recoveryCodeForm(page), 422);
     await giveRecoveryCode(page, code);
     await expectTheStep(page);
-    await expect(page.getByRole('region', { name: WITH_RECOVERY_CODE }).getByLabel('Recovery code', { exact: true })).toHaveValue('');
+    await expect(page.getByTestId('recoveryCodeForm').getByLabel('Recovery code', { exact: true })).toHaveValue('');
     expect(await page.content(), 'the code typed is nowhere in the page').not.toContain(code);
     await page.goto('/portal');
     await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
@@ -104,10 +119,10 @@ test('a wrong code is refused and drawn back empty, and the right one then signs
 
     await signInWithPassword(page, made.address, PASSWORD);
     await expectTheStep(page);
-    await mayBeRefusedInPlace(page, page.getByRole('region', { name: WITH_CODE }), 422);
+    await mayBeRefusedInPlace(page, codeForm(page), 422);
     await giveCode(page, wrong);
     await expectTheStep(page);
-    await expect(page.getByRole('region', { name: WITH_CODE }).getByLabel('The code your app shows now')).toHaveValue('');
+    await expect(codeForm(page).getByLabel('Code from your authenticator app')).toHaveValue('');
 
     await giveCode(page, authenticatorCode(made.secret, 1));
     await expect(page).toHaveURL(frontendUrl('/portal'));
@@ -167,11 +182,11 @@ test('a passkey made on the frontend signs in there, and the server\'s own pages
     await signOutOfThePortal(page);
     await signInWithPassword(page, made.address, PASSWORD);
     await expectTheStep(page);
-    await page.getByRole('region', { name: 'With your passkey or security key' }).getByRole('button', { name: 'Use your passkey' }).click();
+    await page.getByTestId('passkeyForm').getByRole('button', { name: 'Use your passkey' }).click();
     await expect(page).toHaveURL(frontendUrl('/portal'));
 
     await openSignInPage(page, '/signIn');
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(made.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();

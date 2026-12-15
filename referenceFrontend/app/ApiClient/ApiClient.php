@@ -3567,6 +3567,48 @@ final readonly class ApiClient
     }
 
     /**
+     * Begin a sign-in with a passkey alone, for the browser whose handle the call states.
+     *
+     * `POST /api/v1/frontendSignIns/passkeyChallenges`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function beginPasskeySignIn(): PasskeySignInChallenge|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/passkeyChallenges', [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PasskeySignInChallenge::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Sign a browser in with a passkey alone, answering the challenge BeginPasskeySignIn kept in the browser's session at the server, for the browser whose handle the call states, exactly as the server's sign-in page does it.
+     *
+     * `POST /api/v1/frontendSignIns/passkeys`, first-party only, with the frontend's marked key alone and no person's token.
+     *
+     * @param  SignInWithPasskeyRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function signInWithPasskey(#[\SensitiveParameter] SignInWithPasskeyRequest $body): FrontendSignIn|Refusal
+    {
+        $headers = [];
+        $headers[ApiTransport::FIRST_PARTY] = '1';
+        $headers[ApiTransport::KEY_ONLY] = '1';
+        $response = $this->transport->send('POST', '/api/v1/frontendSignIns/passkeys', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FrontendSignIn::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Sign a browser in with the address and the password a person typed on a first-party frontend.
      *
      * `POST /api/v1/frontendSignIns/passwords`, first-party only, with the frontend's marked key alone and no person's token.

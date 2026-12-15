@@ -22,7 +22,7 @@ const PASSWORD = 'a sample password long enough';
  */
 async function signInWithPassword(page, address, password) {
     await openSignInPage(page, '/signIn');
-    const form = page.getByRole('region', { name: 'With your password' });
+    const form = page.locator('form[action$="/signIn/password"]');
     await form.getByLabel('Email address').fill(address);
     await form.getByLabel('Password').fill(password);
     await form.getByRole('button', { name: 'Sign in' }).click();
@@ -56,8 +56,8 @@ test('a wrong password and an address nobody signs in with are told the same, an
 test('asking for a link is answered the same for a known and an unknown address, and the link signs in once', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     const askFor = async (address) => {
-        await openSignInPage(page, '/signIn');
-        const form = page.getByRole('region', { name: 'With a link sent to your email' });
+        await openSignInPage(page, '/signIn/link');
+        const form = page.locator('form[action$="/signIn/link"]');
         await form.getByLabel('Email address').fill(address);
         await form.getByRole('button', { name: 'Send me a sign-in link' }).click();
         await expect(page).toHaveURL(serverUrl('/signIn/linkSent'));

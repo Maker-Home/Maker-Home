@@ -42,6 +42,10 @@ use Psr\Clock\ClockInterface;
  * no count or held guess names an address. Signing in by an emailed link checks no password and is
  * never held.
  *
+ * A way of signing in that names no address before it is checked, a passkey alone (SEC-70), is counted
+ * the same way by its source alone ({@see guessFromSource()}): the same free guesses in the same window,
+ * the same doubling wait, held unchecked with the time left. It has no address, so no day's ceiling.
+ *
  * A count must hold whatever its caller does next, so it is never written inside a transaction: the
  * cache is the database on the request's own connection, and a rollback would take the count along.
  * Counting throws while a transaction is open; a caller counts first and opens its transaction
@@ -146,6 +150,68 @@ final readonly class WrongPasswords
     }
 
     /**
+     * Count a guess of a way that names no address, by its source alone, before it is checked: the
+     * caller's address as a limit counts it, with the way's name.
+     *
+     * @param  Request  $request  The request, with its caller's address.
+     * @param  string  $way  The way's name, such as `passkey`.
+     * @return bool True when the guess may be checked; false when it is held, unchecked, while a wait
+     *              runs ({@see secondsLeftFromSource()}).
+     *
+     * @throws \LogicException When a transaction is open, which could take the count back.
+     */
+    public function guessFromSource(Request $request, string $way): bool
+    {
+        $this->outsideTransaction();
+        $subject = self::sourceSubject($request, $way);
+        $now = $this->now()->getTimestamp();
+        $waiting = $this->waitEnds($subject);
+        if ($waiting !== null && $waiting > $now) {
+            return $this->held($subject, $waiting);
+        }
+        $number = $this->limiter->hit(self::countKey($subject), self::WINDOW_SECONDS);
+        $past = $number - $this->settings->integer(SignInPagesSettings::WRONG_PASSWORDS_BEFORE_SLOWING);
+        if ($past > 0) {
+            $wait = $this->waitAfter($past);
+            if (! $this->cache->add(self::waitKey($subject), $now + $wait, $wait)) {
+                $this->limiter->decrement(self::countKey($subject), self::WINDOW_SECONDS);
+
+                return $this->held($subject, $this->waitEnds($subject) ?? $now + 1);
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Take back the count of a guess of a way that names no address, found right.
+     *
+     * @param  Request  $request  The request, with its caller's address.
+     * @param  string  $way  The way's name.
+     *
+     * @throws \LogicException When a transaction is open.
+     */
+    public function wasRightFromSource(Request $request, string $way): void
+    {
+        $this->outsideTransaction();
+        $subject = self::sourceSubject($request, $way);
+        $this->takeBack(self::countKey($subject), self::WINDOW_SECONDS);
+        $this->cache->forget(self::waitKey($subject));
+    }
+
+    /**
+     * How many seconds are left of the wait a held guess of a way that names no address waits out; at
+     * least one.
+     *
+     * @param  Request  $request  The request, with its caller's address.
+     * @param  string  $way  The way's name.
+     */
+    public function secondsLeftFromSource(Request $request, string $way): int
+    {
+        return max(1, ($this->waitEnds(self::sourceSubject($request, $way)) ?? 0) - $this->now()->getTimestamp());
+    }
+
+    /**
      * How many seconds are left of the wait a held guess waits out; at least one.
      *
      * @param  Request  $request  The page's request, with the browser's session.
@@ -212,6 +278,17 @@ final readonly class WrongPasswords
         }
 
         return 'source:'.SourceLimiter::countedAs(AddressDetails::of($request)->callerAddress()).':'.$fingerprint;
+    }
+
+    /**
+     * What a guess of a way that names no address is counted for: the source, with the way's name.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $way  The way's name.
+     */
+    private static function sourceSubject(Request $request, string $way): string
+    {
+        return 'way:'.$way.':source:'.SourceLimiter::countedAs(AddressDetails::of($request)->callerAddress());
     }
 
     /**

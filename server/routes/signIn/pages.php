@@ -44,6 +44,8 @@ Route::middleware(SignInPagesGroup::MIDDLEWARE)
 
         Route::get('/', [SignInPage::class, 'show']);
         Route::post('/password', [SignInPage::class, 'password'])->middleware($limited);
+        Route::post('/passkey', [SignInPage::class, 'passkey'])->middleware($limited);
+        Route::get('/link', [SignInPage::class, 'linkForm']);
         Route::post('/link', [SignInPage::class, 'link'])->middleware($limitedByAddress);
         Route::get('/linkSent', [SignInPage::class, 'linkSent']);
 
