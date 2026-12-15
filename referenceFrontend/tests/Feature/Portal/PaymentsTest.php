@@ -16,7 +16,6 @@ use Carbon\CarbonImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
 use Tests\Support\InPlace;
@@ -24,7 +23,7 @@ use Tests\Support\InPlace;
 /**
  * The member's Billing page (docs/design.md POR-6, PAY-36, PAY-16, D222), with the client faked: what it
  * reads when it opens, paying an invoice with the saved card and waiting for the charge, paying with a new
- * card through the checkout, the legal name each invoice and receipt listed keeps, and saving, replacing and removing the saved card with the reauthentication each asks.
+ * card through the checkout, the legal name each invoice listed keeps, when and how each invoice was paid, and saving, replacing and removing the saved card with the reauthentication each asks.
  */
 final class PaymentsTest extends CheckoutTestCase
 {
@@ -123,10 +122,9 @@ final class PaymentsTest extends CheckoutTestCase
      *
      * @param  bool  $withMethod  Whether a card is saved.
      * @param  ?list<array<string, mixed>>  $invoices  The invoices read; null for one owed on and one paid.
-     * @param  list<array<string, mixed>>  $payments  The payments read.
      * @param  list<array<string, mixed>>  $taxes  The next charge's taxes by name.
      */
-    private function scriptPage(bool $withMethod = true, ?array $invoices = null, array $payments = [], array $taxes = []): void
+    private function scriptPage(bool $withMethod = true, ?array $invoices = null, array $taxes = []): void
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
@@ -140,7 +138,6 @@ final class PaymentsTest extends CheckoutTestCase
                 $this->api->respond('GET', '/api/v1/invoices/'.$invoice['id'], 200, CreditAnswers::off($invoice['owed'], $invoice));
             }
         }
-        $this->api->respond('GET', $this->person().'/payments', 200, A::list($payments));
         $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list($withMethod ? [$this->method()] : []));
     }
 
@@ -158,7 +155,7 @@ final class PaymentsTest extends CheckoutTestCase
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/checkouts').'" data-testid="payWithNewCardForm" data-mh-page>', false)
             ->assertSee('data-testid="replaceMethodForm" data-mh-page>', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');
-        $this->assertSame([['include' => 'paymentMethods,invoices,payments']], array_column($this->api->callsTo('GET', $this->person().'/account'), 'query'), 'The account is read once, with its saved methods, invoices and payments.');
+        $this->assertSame([['include' => 'paymentMethods,invoices']], array_column($this->api->callsTo('GET', $this->person().'/account'), 'query'), 'The account is read once, with its saved methods and invoices.');
         foreach (['/invoices', '/payments', '/paymentMethods', '/recurringItems'] as $read) {
             $this->assertSame([], $this->api->callsTo('GET', $this->person().$read), $read.' comes with the account or the person.');
         }
@@ -206,24 +203,38 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceReassigned"'), 'The line is on the invoice to pay, and not on the list of invoices.');
     }
 
-    public function test_each_invoice_and_receipt_listed_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
+    public function test_each_invoice_listed_says_billed_to_the_legal_name_it_keeps_where_the_answer_gives_it_and_nothing_where_it_does_not(): void
     {
         $this->signInAsMember();
         $this->scriptPage(true, [
             [...$this->invoice(0), 'reference' => 'INV-NAMED', 'raisedFor' => ['id' => $this->personId, 'etag' => '"rff66b7195ce9117c5a6e90664e41ae3c"', 'legalName' => 'Sample Legal Member']],
             [...$this->invoice(0, 'membershipTerm', A::id('older')), 'reference' => 'INV-OLDER'],
-        ], [
-            [...M::payment('payment'), 'reference' => 'P-NAMED', 'payerLegalName' => 'Sample Legal Payer'],
-            [...M::payment('older'), 'reference' => 'P-OLDER'],
         ]);
 
         $page = $this->get('/portal/payments');
 
         $page->assertOk()->assertSeeInOrder([
             '>INV-NAMED</a><span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Member</span></td>', '>INV-OLDER</a></td>',
-            '>P-NAMED<span class="d-block text-secondary" data-testid="billedTo">Billed to Sample Legal Payer</span></td>', '>P-OLDER</td>',
         ], false);
-        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="billedTo"'), 'Only the invoice and the receipt whose answer carries the name say it.');
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="billedTo"'), 'Only the invoice whose answer carries the name says it.');
+    }
+
+    public function test_each_invoice_listed_says_when_and_how_each_of_its_payments_was_made_and_nothing_where_none_was(): void
+    {
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->signInAsMember();
+        $this->scriptPage(true, [
+            [...$this->invoice(0), 'reference' => 'INV-PAID', 'payments' => [
+                ['paymentId' => A::id('cash'), 'reference' => 'P-CASH', 'method' => 'cash', 'receivedOn' => '2030-01-14', 'amount' => $money(1000)],
+                ['paymentId' => A::id('online'), 'reference' => 'P-ONLINE', 'method' => 'plugin', 'receivedOn' => '2030-01-20', 'amount' => $money(1500)],
+            ]],
+            [...$this->invoice(2500, 'membershipTerm', A::id('owed')), 'reference' => 'INV-OWED'],
+        ]);
+
+        $page = $this->get('/portal/payments');
+
+        $page->assertOk()->assertSeeInOrder(['>INV-PAID</a>', '<span class="d-block" data-testid="invoicePaid">14 Jan 2030, Cash</span><span class="d-block" data-testid="invoicePaid">20 Jan 2030, Online</span>', '>INV-OWED</a>'], false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="invoicePaid"'), 'Each payment made on an invoice is its own line, and an invoice with none says nothing.');
     }
 
     public function test_a_change_of_plan_scheduled_for_the_next_billing_day_is_named_with_its_day(): void
@@ -235,7 +246,6 @@ final class PaymentsTest extends CheckoutTestCase
         $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->respond('GET', $this->person().'/invoices', 200, A::list([]));
-        $this->api->respond('GET', $this->person().'/payments', 200, A::list([]));
         $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
 
         $this->get('/portal/payments')->assertOk()
@@ -249,7 +259,6 @@ final class PaymentsTest extends CheckoutTestCase
         $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
             'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
         $this->api->respond('GET', $this->person().'/invoices', 200, A::list([]));
-        $this->api->respond('GET', $this->person().'/payments', 200, A::list([]));
         $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
 
         $this->get('/portal/payments')->assertOk()

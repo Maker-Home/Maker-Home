@@ -58,8 +58,8 @@ use Illuminate\Http\Response;
  * covers more than one person, the people on the plan, with Add a person, Send again and Remove
  * ({@see PlanPeopleSection}). Then what they owe, what is overdue and in credit, and the next charge with its
  * lines, from `readAccount`; each invoice still owed on, with Pay by the saved card and Pay with a new card; the
- * invoices and the payments, the receipts, and the saved card, each the first page of its list included in
- * the account's read (`invoices`, `payments`, `paymentMethods`), with Replace and Remove, or Save a card where none is saved. Each
+ * invoices, each saying when and how it was paid, and the saved card, each the first page of its list included in
+ * the account's read (`invoices`, `paymentMethods`), with Replace and Remove, or Save a card where none is saved. Each
  * form that starts a checkout draws the ways to pay the server offers for it ({@see PaymentChoice}): for
  * recurring charges, of plugins that save, for Save a card and Replace the card; for the invoice's
  * `checkoutUse` for Pay with a new card, and for recurring charges while its box saves the card. A
@@ -145,7 +145,7 @@ final readonly class ShowPayments
         return $faults->form !== null && str_starts_with($faults->form, self::PAY_FORM.'-') ? $faults->refusal : null;
     }
 
-    /** How many invoices and payments are read. */
+    /** How many invoices are read. */
     public const int LIST_LIMIT = 50;
 
     /**
@@ -189,15 +189,14 @@ final readonly class ShowPayments
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
         $personId = $token->person->id;
-        // The person's record with their recurring items, and the account with its invoices, payments and
-        // saved methods, together with the organization.
+        // The person's record with their recurring items, and the account with its invoices and saved methods,
+        // together with the organization.
         $this->recurring->askWithRecord();
         $this->person->ask();
-        $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value, AccountInclude::Payments->value]));
+        $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value]));
         $askedReimbursements = $this->pool->listPersonReimbursementRequests($personId, limit: self::REIMBURSEMENTS_SHOWN);
         $account = $askedAccount->answer();
         $invoices = self::included($account, $account instanceof Refusal ? null : $account->included?->invoices);
-        $payments = self::included($account, $account instanceof Refusal ? null : $account->included?->payments);
         $methods = self::included($account, $account instanceof Refusal ? null : $account->included?->paymentMethods);
         $invoiceItems = $invoices instanceof Refusal ? [] : $invoices->items;
         $method = $methods instanceof Refusal ? null : ($methods->items[0] ?? null);
@@ -213,8 +212,6 @@ final readonly class ShowPayments
             'invoices' => $invoiceItems,
             'toPay' => $toPay,
             'invoicesRefused' => $invoices instanceof Refusal ? $this->refusals->forPerson($invoices, 'readAccount') : null,
-            'payments' => $payments instanceof Refusal ? [] : $payments->items,
-            'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'readAccount') : null,
             'method' => $method,
             'dues' => $method === null ? [] : $this->dues($toPay),
             'methodsRefused' => $methods instanceof Refusal ? $this->refusals->forPerson($methods, 'readAccount') : null,

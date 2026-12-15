@@ -54,7 +54,7 @@ test('a payment that succeeds is shown paid and the invoice leaves the list to p
     await expect(page.getByTestId('checkoutSucceeded')).toContainText('Paid. Thank you.');
     await page.getByTestId('checkoutBack').click();
     await expect(page.getByTestId('paymentsNothingToPay')).toBeVisible();
-    await expect(page.getByTestId('receipt')).toHaveCount(1);
+    await expect(page.getByTestId('invoicePaid')).toHaveCount(1);
     checkPolicyHeader(checkoutPage);
     expect(new URL(page.url()).pathname).toBe('/portal/payments');
 });
@@ -71,7 +71,7 @@ test('a decline says why in plain words and offers another try, and nothing is p
     await expect(page.getByLabel('Test outcome')).toBeVisible();
     await page.goto('/portal/payments');
     await expect(page.getByTestId('invoiceToPay')).toHaveCount(1);
-    await expect(page.getByTestId('paymentsNoPayments')).toBeVisible();
+    await expect(page.getByTestId('invoicePaid')).toHaveCount(0);
 });
 
 test('a payment that stays pending says so and checks again by itself', async ({ page, request }) => {

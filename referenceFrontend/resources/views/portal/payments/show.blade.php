@@ -7,10 +7,10 @@
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
     where it passed to this person ($invoice->reassigned), with the forms that pay it (portal.payments.payForms),
     the reference leading to the invoice's own page; and the invoices, each leading to its page by its
-    reference, and the payments, which are the receipts. A membership canceled ($canceled) is said to be charged no more, with
+    reference and saying, under Paid, the day and the way of each payment made on it. A membership canceled ($canceled) is said to be charged no more, with
     the day it ends, and a change of plan scheduled for the next billing day ($scheduledPlan) is named with its
     day. The sentence that says what was done is at the top, and the API's refusal of the forms that cancel or
-    keep the membership is in the membership's card. Each invoice and each receipt listed says Billed to with the
+    keep the membership is in the membership's card. Each invoice listed says Billed to with the
     legal name it keeps, where the answer gives it (MEM-13). Every form works with script switched off; typing a card, on the checkout page
     the forms lead to, does not. A read the API refused says so in its place.
 
@@ -168,7 +168,7 @@
         @elseif ($invoices === [])
             <div class="card-body"><x-empty icon="inbox" testid="paymentsNoInvoices">You have no invoices yet.</x-empty></div>
         @else
-            <x-table label="Your invoices" :headings="['Invoice', 'For', 'Due', 'Total', 'Owed', 'Status']">
+            <x-table label="Your invoices" :headings="['Invoice', 'For', 'Due', 'Total', 'Owed', 'Paid', 'Status']">
                 @foreach ($invoices as $invoice)
                     <tr data-testid="invoice">
                         <td><a href="{{ route('portal.payments.invoice', ['invoiceId' => $invoice->id]) }}" data-testid="invoiceLink">{{ $invoice->reference }}</a>@if ($invoice->raisedFor !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $invoice->raisedFor->legalName }}</span>@endif</td>
@@ -176,6 +176,7 @@
                         <td>{{ MembershipWords::day($invoice->dueOn) }}</td>
                         <td>{{ $money($invoice->total) }}</td>
                         <td>{{ $money($invoice->owed) }}</td>
+                        <td>@foreach ($invoice->payments as $paid)<span class="d-block" data-testid="invoicePaid">{{ MembershipWords::day($paid->receivedOn) }}, {{ PaymentWords::paidBy($paid->method) }}</span>@endforeach</td>
                         <td>{{ PaymentWords::invoiceState($invoice->state) }}</td>
                     </tr>
                 @endforeach
@@ -183,25 +184,6 @@
         @endif
     </x-card>
 
-    <x-card title="Payments and receipts" id="receiptsTitle" testid="paymentsReceipts" flush>
-        @if ($paymentsRefused !== null)
-            <div class="card-body"><x-refusal :refusal="$paymentsRefused" /></div>
-        @elseif ($payments === [])
-            <div class="card-body"><x-empty icon="inbox" testid="paymentsNoPayments">You have made no payments yet.</x-empty></div>
-        @else
-            <x-table label="Your payments" :headings="['Receipt', 'Received', 'Amount', 'Payment method', 'What it paid']">
-                @foreach ($payments as $payment)
-                    <tr data-testid="receipt">
-                        <td>{{ $payment->reference }}@if ($payment->payerLegalName !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $payment->payerLegalName }}</span>@endif</td>
-                        <td>{{ MembershipWords::day($payment->receivedOn) }}</td>
-                        <td>{{ $money($payment->amount) }}@if ($payment->refunded->amount > 0)<span class="d-block text-secondary">{{ $money($payment->refunded) }} refunded</span>@endif</td>
-                        <td>{{ PaymentWords::paidBy($payment->method) }}</td>
-                        <td>{{ implode(', ', array_map(static fn (\App\ApiClient\LedgerPaidLine $line): string => $line->words.' ('.$money($line->amount).')', $payment->paidLines)) }}@if ($payment->leftAsCredit->amount > 0)<span class="d-block text-secondary">{{ $money($payment->leftAsCredit) }} kept as credit</span>@endif</td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-    </x-card>
     <x-feature::billing.recurring from="payments" :target="\App\Http\Controllers\Portal\Payments\ShowPayments::RECURRING" />
 
     <x-card title="Reimbursements" id="reimbursementsTitle" part="billingReimbursements" testid="billingReimbursements">
