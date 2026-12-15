@@ -19,7 +19,7 @@ use App\Support\Admin\Lists\ListQuery;
 /**
  * The list of postings to the books as it declares itself (docs/design.md ADM-1, PAY-15, QBO-6,
  * listAccountingPostings): its two filters, where a posting stands and the type of record it posts, both
- * shown from the start, the record's id, which a task of the list Postings sets with its type so the list holds
+ * shown from the start, the record's id, which a task of the list Accounting postings sets with its type so the list holds
  * that record's one posting, and the built-in views Failed and Waits for a person. It has no search, no
  * orders, no report and no stepping, since the operation takes none of them and a posting has no page of
  * its own. It asks the API for a page of the list, the newest first, with the query as the list's reader
@@ -39,7 +39,7 @@ final readonly class AccountingPostingList
     /** The address's field of the type of record. */
     public const string TYPE = 'recordType';
 
-    /** The address's field of one record's id, which a task of the list Postings sets. */
+    /** The address's field of one record's id, which a task of the list Accounting postings sets. */
     public const string RECORD = 'recordId';
 
     /**

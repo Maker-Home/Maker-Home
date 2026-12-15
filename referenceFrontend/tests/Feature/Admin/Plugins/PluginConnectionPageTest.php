@@ -48,7 +48,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $this->assertStringContainsString(url(self::PAGE.'/connection'), $connection, 'The page says which redirect address to register.');
         $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionConnection"', 'id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionPostings"', 'data-testid="sectionBalances"', 'data-testid="sectionFaults"']);
         $postings = $this->part($html, 'sectionPostings');
-        $this->assertStringContainsString('2 postings to mend.', $postings, 'The count of the list Postings, in its words.');
+        $this->assertStringContainsString('2 postings to mend.', $postings, 'The count of the list Accounting postings, in its words.');
         $this->assertStringContainsString('href="'.url('/admin/accountingPostings').'"', $postings, 'Open the posting log leads to the page.');
         $form = InPlace::part($html, ShowPlugin::FORM_PART);
         $this->assertStringContainsString('name="picks[creditAccount]" value="Acct9"', $form, 'A pick holds its id.');
@@ -149,7 +149,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
         $postings = $this->part($html, 'sectionPostings');
         $this->assertStringNotContainsString('href="'.url('/admin/accountingPostings').'"', $postings);
         $this->assertMatchesRegularExpression('#disabled[^>]*data-testid="openPostingLog"|data-testid="openPostingLog"[^>]*disabled#', $postings, 'Open the posting log is drawn disabled without the permission to list the postings.');
-        $this->assertStringNotContainsString('data-testid="postingsToMend"', $postings, 'A person who works no list Postings is given no count.');
+        $this->assertStringNotContainsString('data-testid="postingsToMend"', $postings, 'A person who works no list Accounting postings is given no count.');
     }
 
     public function test_the_list_is_searched_by_its_name_and_drawn_as_rows(): void
@@ -168,7 +168,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
      * Script the page's reads: the plugin, its faults, the person's task lists and the clearing balances.
      *
      * @param  bool  $connected  Whether the plugin holds its grant.
-     * @param  bool  $balances  Whether the balances are read, and the person works the list Postings.
+     * @param  bool  $balances  Whether the balances are read, and the person works the list Accounting postings.
      */
     private function scriptPage(bool $connected = false, bool $balances = true): void
     {

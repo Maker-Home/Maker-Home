@@ -58,7 +58,7 @@ use Illuminate\Http\Response;
  * whether it is connected, the address to register at the company as the app's redirect address, and
  * Connect ({@see ConnectPlugin}), or Disconnect behind an "are you sure" ({@see DisconnectPlugin}), each drawn
  * disabled where the person may not make its call. An accounting plugin (PAY-15, QBO-6, QBO-8) has, after the
- * settings, its section Postings: how many tasks of the list Postings the person is given, read as the admin's
+ * settings, its section Postings: how many tasks of the list Accounting postings the person is given, read as the admin's
  * home reads them (`listTaskLists`) and left out where the person works no such list, with Open the posting log,
  * drawn disabled where the person may not list the postings; then its section Clearing balances, by
  * `listAccountingBalances`, drawn where the person may read it. The
@@ -237,7 +237,7 @@ final readonly class ShowPlugin
     }
 
     /**
-     * How many tasks of the list Postings the person is given; null where they work no such list.
+     * How many tasks of the list Accounting postings the person is given; null where they work no such list.
      *
      * @param  TaskListList  $taskLists  The person's task lists, as listTaskLists answers them.
      */

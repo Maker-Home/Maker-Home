@@ -81,7 +81,7 @@ final class AccountingServiceProvider extends ServiceProvider
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccountingPostings::class));
         $this->app->make(PathRecords::class)->register('postingId', fn (): PathRecordResolver => $this->app->make(AccountingPostingPathResolver::class));
-        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::AccountingPostings, 'Postings', [TaskListKey::AccountingPostings->startingRole()], fn (): TaskListReader => $this->app->make(AccountingPostingsTaskList::class)));
+        $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::AccountingPostings, 'Accounting postings', [TaskListKey::AccountingPostings->startingRole()], fn (): TaskListReader => $this->app->make(AccountingPostingsTaskList::class)));
 
         $this->app->make(SchedulableJobs::class)->register(PostAccountingRecords::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

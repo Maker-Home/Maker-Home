@@ -41,7 +41,7 @@ final readonly class Task
      * @param  TaskFirstTerm|null  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the program not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  TaskViolationReview|null  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
      * @param  TaskReimbursementRequest|null  $reimbursementRequest  For a reimbursement request's task of the list Reimbursements, its session, the amount, what it was for and where it stands; null for any other task. Derived.
-     * @param  TaskAccountingPosting|null  $accountingPosting  For a task of the list Postings, the type and the id of the record its posting posts, by which listAccountingPostings lists that posting; null for any other task. Derived.
+     * @param  TaskAccountingPosting|null  $accountingPosting  For a task of the list Accounting postings, the type and the id of the record its posting posts, by which listAccountingPostings lists that posting; null for any other task. Derived.
      */
     public function __construct(
         public string $id,

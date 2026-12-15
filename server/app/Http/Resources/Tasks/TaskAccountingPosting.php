@@ -8,7 +8,7 @@ use App\Enums\Accounting\AccountingRecordType;
 use App\Support\Tasks\AccountingPostingDetails;
 
 /**
- * What a posting to mend posts, as the API gives it on a task of the list Postings (docs/design.md PAY-15,
+ * What a posting to mend posts, as the API gives it on a task of the list Accounting postings (docs/design.md PAY-15,
  * QUE-3): the record's type and id, the two that listAccountingPostings takes as `recordType` and `recordId`,
  * so the posting log is listed on that one posting.
  */

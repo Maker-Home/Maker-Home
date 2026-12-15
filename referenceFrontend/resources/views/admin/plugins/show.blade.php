@@ -18,7 +18,7 @@
     (admin.plugins.sections.problems). Then the sections: about this plugin first (#pluginManifest,
     admin.plugins.sections.manifest), then, for a plugin that connects by OAuth ($connects), its Connection
     (#pluginConnection, admin.plugins.sections.connection), outside the form, then the form's, then, for an
-    accounting plugin ($accounting), its Postings (#pluginPostings): how many tasks of the list Postings the person
+    accounting plugin ($accounting), its Postings (#pluginPostings): how many tasks of the list Accounting postings the person
     is given ($postingsToMend, the line left out where they work no such list) and Open the posting log, drawn
     disabled where the person may not list the postings; then its Clearing balances
     (admin.money.accounting.balances), then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,

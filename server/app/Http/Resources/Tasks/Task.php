@@ -32,7 +32,7 @@ use App\Support\Tasks\TaskState;
  * with no member whose refund for a canceled session was not made says what is owed back and why. A task of
  * the task list of instructor pay says what the line of earnings is: its session, its amount and its status. A
  * task of the task list Reimbursements says what the request is: its session where it names one, the amount,
- * what it was for and whether it waits or is owed. A task of the list Postings says the type and the id of the
+ * what it was for and whether it waits or is owed. A task of the list Accounting postings says the type and the id of the
  * record its posting posts. An
  * task of the task list of listings to post says which session, at which place, and what is due there. A task
  * of the task list out of step with the source says what the source should show of the membership.
@@ -66,7 +66,7 @@ final readonly class Task
      * @param  ?TaskFirstTerm  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the program not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  ?TaskViolationReview  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
      * @param  ?TaskReimbursementRequest  $reimbursementRequest  For a reimbursement request's task of the list Reimbursements, its session, the amount, what it was for and where it stands; null for any other task. Derived.
-     * @param  ?TaskAccountingPosting  $accountingPosting  For a task of the list Postings, the type and the id of the record its posting posts, by which listAccountingPostings lists that posting; null for any other task. Derived.
+     * @param  ?TaskAccountingPosting  $accountingPosting  For a task of the list Accounting postings, the type and the id of the record its posting posts, by which listAccountingPostings lists that posting; null for any other task. Derived.
      */
     public function __construct(
         public PublicId $id,

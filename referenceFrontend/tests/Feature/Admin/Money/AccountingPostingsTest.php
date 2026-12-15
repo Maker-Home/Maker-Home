@@ -15,7 +15,7 @@ use Tests\Support\InPlace;
  * The page Accounting postings (docs/design.md PAY-15, QBO-6, W-150), with the client faked: the list under
  * its bar, each posting with the books' words, Open in the books named by the plugin, Retry and Post again
  * in place and disabled without the permission, and the clearing balances under it. The admin menu does not
- * offer it: a task of the list Postings leads to it, as the accounting plugin's page does.
+ * offer it: a task of the list Accounting postings leads to it, as the accounting plugin's page does.
  */
 final class AccountingPostingsTest extends AdminScreenTestCase
 {

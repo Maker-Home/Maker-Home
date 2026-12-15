@@ -327,7 +327,7 @@ final class AccountingExportTest extends IntegrationsTestCase
     {
         $taskList = $this->postingsTaskList();
 
-        $this->assertSame(['Postings', ['Treasurer']], [$taskList->name, $taskList->startingRoles]);
+        $this->assertSame(['Accounting postings', ['Treasurer']], [$taskList->name, $taskList->startingRoles]);
     }
 
     public function test_a_posting_that_needs_a_person_is_a_task_about_its_payer_until_retry_posts_it(): void
