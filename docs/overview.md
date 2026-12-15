@@ -398,7 +398,7 @@ Built: 8 of 9.
 | Commands typed in Slack: my status, what can I use, coming sessions | Later | Useful | SLK-8 | |
 
 ### Admin screens, task lists and reports
-Built: 30 of 30.
+Built: 30 of 31.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -407,6 +407,7 @@ Built: 30 of 30.
 | Every list pages forward and back, and says how many records it holds, beside its paging links, also when they fit on one page. A count stops at 10,000 and then says "10,000+" | Launch | Asked | ADM-1, API-5 | ✓ |
 | One search box across the system: it finds people, programs, sessions, certifications, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Developer section, last and grey in the admin's menu: API documentation, Plugin interfaces, API keys, Apps, Webhooks, the person's own personal access tokens, and Frontend components, the reference frontend's component pages. The account menu holds the same section closed until pressed, with only API documentation, Plugin interfaces, the personal access tokens and Frontend components | Launch | Asked | ADM-20 | ✓ |
+| The admin's menu in alphabetical order, groups and entries alike, with the entries a group marks first in a subtly different colour: Programs and Sessions in Programs | Launch | Asked | ADM-22 | |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | A System status page for admins: which database changes are applied, and when, and which wait, each slow step that runs afterwards with its state, its error and when it last ran, and whether the database is up to date with the code. A step that failed is scheduled again from the page. Applying a change stays a command on the server | Launch | Asked | ADM-17 | ✓ |
 | The person page: one page under one head, with an At a glance column of the person's photo, contact, summary and household beside tabs Overview, Billing, Access, Events, Messages, Details, Account and Activity, everything on it when it opens. The person's details are open on it and saved by its Save, with a Notes box that admins who hold its permission read and write and the person never sees. Every other card is changed by a form opened from its head. New person is one column of headed groups, each field as wide as what goes in it, and Create opens the person's page, whose Overview leads with a Getting started card while a membership, the agreements, a sign-in or the orientation is still to do | Launch | WA | ADM-2 | ✓ |
@@ -453,7 +454,7 @@ Built: 1 of 1.
 | Prepared at launch: one stable id for each person, one part that signs people in, one place that checks a token, and a sign-in that already follows the standard protocol | Launch | Asked | SSO-12 to SSO-20, API-15 | ✓ |
 
 ### Security
-Built: 24 of 33.
+Built: 24 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -489,7 +490,7 @@ Built: 24 of 33.
 | MakerHome makes its own backups: every night, encrypted, and sent to a folder set in settings. Getting a copy off the premises is left to how that folder is set up. A command tests that a backup can be restored, and a screen shows the last good backup and the last tested restore. The files kept in MakerHome go with each backup | Launch | Asked | OPS-3, OPS-34 to OPS-36 | ✓ |
 | The first system admin is made from the command line on the server, and the first client, the website, is registered there. The command line is also the way back in when no system admin can sign in | Launch | Safe | OPS-31, API-14 | ✓ |
 | Each outside account the system stands on is owned by a role, has a second factor, and can be entered by at least two people | Launch | Safe | OPS-32 | |
-| Signing in with a passkey in place of a password | Next | Safe | question 32 | |
+| Signing in with a passkey: a Sign in with a passkey button first on the sign-in page, and the person types nothing | Launch | Asked | SEC-70 | |
 
 ### The integration platform
 Built: 16 of 16.
