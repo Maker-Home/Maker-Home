@@ -140,7 +140,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
 
         $html = $this->editForm();
 
-        $this->assertMatchesRegularExpression('/Materials fee.*Tax class of the seat.*As class seats.*Goods \(not taxed\).*Supplies.*Tax class of the materials fee.*As materials fees.*Advised by.*For every class of this program\..*Length of program/s', $html);
+        $this->assertMatchesRegularExpression('/Length of program.*Materials fee.*Tax class of the seat.*As class seats.*Goods \(not taxed\).*Supplies.*Tax class of the materials fee.*As materials fees.*Advised by.*For every class of this program\./s', $html);
         $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
         $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]".*?<option value="supplies" selected>Supplies</s', $html);
         $this->assertStringContainsString('name="drawn[taxClasses][materialsFee]" value="supplies"', $html);
@@ -338,7 +338,7 @@ final class ProgramTaxClassFormsTest extends SessionsScreenTestCase
 
         $html = (string) $this->get('/admin/programs/new', self::FROM_MODAL)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('/Materials fee.*Tax class of the seat.*As class seats.*Supplies.*Tax class of the materials fee.*As materials fees.*Advised by.*For every class of this program\..*Length of program/s', $html);
+        $this->assertMatchesRegularExpression('/Length of program.*Materials fee.*Tax class of the seat.*As class seats.*Supplies.*Tax class of the materials fee.*As materials fees.*Advised by.*For every class of this program\./s', $html);
         $this->assertMatchesRegularExpression('/name="pricingLevels\[__place__\]\[taxClasses\]\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
         $this->assertMatchesRegularExpression('/name="pricingLevels\[__place__\]\[taxClasses\]\[materialsFee\]"[^>]*>\s*<option value="" selected>As materials fees/', $html);
         $this->assertStringNotContainsString('name="drawn[taxClasses]', $html, 'A program not made yet has nothing drawn to compare with.');
