@@ -277,7 +277,7 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $legacy = $this->legacyReader($manager['headers']);
         $this->callOperation('GET', '/api/v1/hardware/'.$legacy['id'], headers: $manager['headers'])->assertStatus(200)->assertJsonPath('credentialTypes', ['accessCard']);
 
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard', 'classPass']], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard', 'sessionPass']], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/credentialTypes', ['credentialTypes' => ['accessCard']], $manager['headers'])->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$legacy['id'].'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $manager['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationWithBody('PUT', '/api/v1/hardwareTypes/legacyReader/releases/1.0.0', 'program', 'application/octet-stream', $this->admin(self::everyPermissionOf([Area::Access]))['headers'])->assertStatus(404);

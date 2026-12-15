@@ -11,7 +11,7 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every minute, announces `session.ended` for each tool session whose limit passed with no end heard, once
+ * Every minute, announces `toolSession.ended` for each tool session whose limit passed with no end heard, once
  * for each session, from a minute after its limit (docs/design.md ACC-9, section 6.3). It looks back one day
  * and no further: a session whose limit passed while the scheduler was stopped for longer than a day is
  * never announced by it, though its reader's late end still announces it. It ends nothing and writes nothing on a

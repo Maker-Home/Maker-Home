@@ -40,16 +40,16 @@ final class PermissionGuardsTest extends TestCase
     {
         [$router, $declarations] = self::declarations();
 
-        $this->assertSame([], self::part($declarations, $router, 'event', 'PATCH', '/events/{eventId}/hours'));
-        $this->assertNotSame([], self::part($declarations, $router, 'tool', 'PATCH', '/events/{eventId}/hours'), 'A word the path does not name above its part.');
+        $this->assertSame([], self::part($declarations, $router, 'session', 'PATCH', '/sessions/{sessionId}/hours'));
+        $this->assertNotSame([], self::part($declarations, $router, 'tool', 'PATCH', '/sessions/{sessionId}/hours'), 'A word the path does not name above its part.');
     }
 
     public function test_a_part_may_name_a_resource_the_facts_declare_a_part_of_a_word_above_it(): void
     {
         [$router, $declarations] = self::declarations();
 
-        $this->assertSame([], self::part($declarations, $router, 'eventText', 'PATCH', '/events/{eventId}/text'), 'The facts declare eventText a part of event.');
-        $this->assertNotSame([], self::part($declarations, $router, 'eventText', 'PATCH', '/tools/{toolId}/text'), 'eventText is a part of event, which this path does not name.');
+        $this->assertSame([], self::part($declarations, $router, 'sessionLink', 'PATCH', '/sessions/{sessionId}/text'), 'The facts declare sessionLink a part of session.');
+        $this->assertNotSame([], self::part($declarations, $router, 'sessionLink', 'PATCH', '/tools/{toolId}/text'), 'sessionLink is a part of session, which this path does not name.');
     }
 
     public function test_a_part_may_name_the_resource_a_route_at_its_records_own_address_names(): void
@@ -77,8 +77,8 @@ final class PermissionGuardsTest extends TestCase
     {
         [$router, $declarations] = self::declarations();
 
-        $this->assertSame([], self::part($declarations, $router, 'event', 'DELETE', '/events/{eventId}/pictures/{pictureId}'));
-        $this->assertNotSame([], self::part($declarations, $router, 'picture', 'DELETE', '/events/{eventId}/pictures/{pictureId}'), 'The part does not name itself.');
+        $this->assertSame([], self::part($declarations, $router, 'session', 'DELETE', '/sessions/{sessionId}/pictures/{pictureId}'));
+        $this->assertNotSame([], self::part($declarations, $router, 'picture', 'DELETE', '/sessions/{sessionId}/pictures/{pictureId}'), 'The part does not name itself.');
     }
 
     /**
@@ -105,7 +105,7 @@ final class PermissionGuardsTest extends TestCase
      */
     private static function part(OperationDeclarations $declarations, Router $router, string $record, string $method, string $path): array
     {
-        return self::reach($declarations->problems(FormSamples::add($router, $method, $path, 'Events\\SetEventPart', [CheckPermission::partOf($record)])));
+        return self::reach($declarations->problems(FormSamples::add($router, $method, $path, 'Events\\SetSessionPart', [CheckPermission::partOf($record)])));
     }
 
     /**

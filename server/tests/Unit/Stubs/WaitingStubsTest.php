@@ -95,7 +95,7 @@ final class WaitingStubsTest extends TestCase
         $this->assertContains('No hold is registered for the reason legacySubscription, so the schedule renews a membership it should hold.', $waiting);
         $this->assertContains('No part owns the type of link waitlistEntry, so a link of it works for no record.', $waiting);
         $this->assertContains('No part declares the task list disputes, so what belongs on it reaches nobody.', $waiting);
-        $this->assertContains('No part answers whether an order of the type eventRegistration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
+        $this->assertContains('No part answers whether an order of the type registration is live, so a claim of a discount code it holds counts until it is released.', $waiting);
         $this->assertContains('The contract App\Contracts\Permissions\ScopeSubjectResolver is still answered by its stub, App\Support\Permissions\NoScopeSubjectResolver.', $waiting);
         $this->assertContains('No part answers for the records of the type mailingList, so no holding can be limited to one.', $waiting);
         $this->assertContains('No part finds the records of the type of link payOverdue, so no link of it is sent.', $waiting);
@@ -128,7 +128,7 @@ final class WaitingStubsTest extends TestCase
 
     public function test_a_type_of_link_owned_and_whose_records_no_part_finds_is_named(): void
     {
-        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::EventWaitlistEntry);
+        $subjects = $this->linkSubjects(except: SinglePurposeLinkSubject::SessionWaitlistEntry);
 
         $this->assertSame(['No part finds the records of the type of link waitlistEntry, so no link of it is sent.'], $this->whole(linkSubjects: $subjects)->waiting());
     }

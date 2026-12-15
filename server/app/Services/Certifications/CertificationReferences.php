@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Services\Courses\Courses;
+use App\Models\Programs\Program;
+use App\Services\Programs\Programs;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * The records an operation of the certifications part names in its body (docs/design.md CERT-1, CERT-4,
  * PRM-5, SEC-10): a certification, found, not deleted, taken for update until the operation's
  * transaction ends (a read's under no lock) and asked of the one permission function with the operation's own
- * permission; and a course, found and not retired. One that does not exist, is deleted or retired, or is not the caller's is
+ * permission; and a program, found and not retired. One that does not exist, is deleted or retired, or is not the caller's is
  * answered alike, `unknownReference`, so an area's steward cannot tell a certification outside their area
  * from none.
  */
@@ -26,12 +26,12 @@ final readonly class CertificationReferences
 {
     /**
      * @param  Certifications  $certifications  Finds a certification.
-     * @param  Courses  $courses  Finds a course.
+     * @param  Programs  $programs  Finds a program.
      * @param  Authorizer  $permissions  Whether the caller reaches a certification.
      */
     public function __construct(
         private Certifications $certifications,
-        private Courses $courses,
+        private Programs $programs,
         private Authorizer $permissions,
     ) {}
 
@@ -92,30 +92,30 @@ final readonly class CertificationReferences
     }
 
     /**
-     * The course a body names, or none.
+     * The program a body names, or none.
      *
-     * @param  ?string  $courseId  The course's id as sent; null where the body names none.
+     * @param  ?string  $programId  The program's id as sent; null where the body names none.
      * @param  string  $field  The field that named it.
-     * @return Course|Refusal|null Null for none; a refusal with code `unknownReference` for a course not
-     *                             found or retired.
+     * @return Program|Refusal|null Null for none; a refusal with code `unknownReference` for a program not
+     *                              found or retired.
      */
-    public function courseOrNone(?string $courseId, string $field): Course|Refusal|null
+    public function programOrNone(?string $programId, string $field): Program|Refusal|null
     {
-        if ($courseId === null) {
+        if ($programId === null) {
             return null;
         }
-        $course = $this->courses->record($courseId);
+        $program = $this->programs->record($programId);
 
-        return $course !== null && $course->retired_at === null ? $course : self::unknownCourse($field);
+        return $program !== null && $program->retired_at === null ? $program : self::unknownProgram($field);
     }
 
     /**
-     * The refusal of a body that names a course the caller may not use, alike for one not found, retired, or out
+     * The refusal of a body that names a program the caller may not use, alike for one not found, retired, or out
      * of the caller's reach.
      *
      * @param  string  $field  The field that named it.
      */
-    public static function unknownCourse(string $field): Refusal
+    public static function unknownProgram(string $field): Refusal
     {
         return self::unknown($field);
     }

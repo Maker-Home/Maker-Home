@@ -139,7 +139,7 @@ final class ProfileFieldPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('A field only admins see is never shown in the website directory.', $two);
         $this->assertStringContainsString('<dd class="col-7" data-testid="profileFieldValues">2</dd>', $two);
         $this->assertStringContainsString('<p>2 people have a value for this field, and deleting it removes them all.</p>', $two);
-        $this->assertStringContainsString("<code>size</code> can't be used again. Courses that let instructors edit this field no longer list it.", $two);
+        $this->assertStringContainsString("<code>size</code> can't be used again. Programs that let instructors edit this field no longer list it.", $two);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::ETAG).'">', $two);
         $this->assertMatchesRegularExpression('#value="profile"\s*disabled required[^>]*>#', $one);
         $this->assertStringContainsString('1 person has a value. To show this field to more people, delete it and make a new one.', $one);

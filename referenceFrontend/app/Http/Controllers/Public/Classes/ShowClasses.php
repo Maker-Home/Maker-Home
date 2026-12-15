@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Classes;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent as EventAnswer;
-use App\ApiClient\CalendarEventList;
-use App\ApiClient\Course;
-use App\ApiClient\CourseList;
-use App\ApiClient\EventAudience;
-use App\ApiClient\EventType;
 use App\ApiClient\PendingCall;
+use App\ApiClient\Program;
+use App\ApiClient\ProgramAudience;
+use App\ApiClient\ProgramList;
+use App\ApiClient\ProgramType;
 use App\ApiClient\Refusal;
+use App\ApiClient\Session as EventAnswer;
+use App\ApiClient\SessionList;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -28,25 +28,25 @@ use Psr\Log\LoggerInterface;
 
 /**
  * `GET /classes`: the visitor's Classes page (docs/design.md POR-8, EVT-17, EVT-41), in the public layout,
- * beside the calendar: every course the organization teaches, grouped by category.
+ * beside the calendar: every program the organization teaches, grouped by category.
  *
- * It reads, in one round, listCourses with no token, every page by its cursor, as the server answers a
- * visitor: every course not retired, whole; and listEvents, the published
- * classes for everyone still to come, as the calendar's list reads it, for the seats of each course's next
- * class. A course is a card ({@see PublicCourseCard}) under every category it names, the groups A to Z by
- * name and "Other classes", the courses that name none, last; the page counts each course once. A course
- * that needs more instructors and has no class coming stands in the fold at the end, "Courses looking for
+ * It reads, in one round, listPrograms with no token, every page by its cursor, as the server answers a
+ * visitor: every program not retired, whole; and listSessions, the published
+ * classes for everyone still to come, as the calendar's list reads it, for the seats of each program's next
+ * class. A program is a card ({@see PublicProgramCard}) under every category it names, the groups A to Z by
+ * name and "Other classes", the programs that name none, last; the page counts each program once. A program
+ * that needs more instructors and has no class coming stands in the fold at the end, "Programs looking for
  * an instructor", with the one button Interested in teaching, which signs the visitor in and comes back to
  * the member's form (EVT-41), and in no group.
  *
  * The address keeps three words ({@see self::VIEW}, {@see self::SEARCH}, {@see self::GROUP}): the view, All
- * classes or Coming up, which keeps the courses whose next class the server names; the words searched for
- * in the name, which the server searches; and the group chosen by its chip, the courses of one category or
+ * classes or Coming up, which keeps the programs whose next class the server names; the words searched for
+ * in the name, which the server searches; and the group chosen by its chip, the programs of one category or
  * of none. A chip, a view and the search each redraw the part of the page that holds the groups in place
- * ({@see self::LIST}). The groups and the chips are those of the courses the server answered for the
+ * ({@see self::LIST}). The groups and the chips are those of the programs the server answered for the
  * search, so a chip stays while its group has nothing coming, and says so under its heading.
  *
- * A person signed in is sent on to their own Classes page. Where the courses cannot be read the page says
+ * A person signed in is sent on to their own Classes page. Where the programs cannot be read the page says
  * so, never that there are none; where the classes alone cannot, the cards say nothing of seats. Like the
  * home, it may be kept for a minute.
  */
@@ -61,7 +61,7 @@ final readonly class ShowClasses
     /** The word of the address that names the view. */
     public const string VIEW = 'view';
 
-    /** The view of the courses with a class coming. */
+    /** The view of the programs with a class coming. */
     public const string COMING = 'coming';
 
     /** The word of the address that holds the words searched for. */
@@ -70,10 +70,10 @@ final readonly class ShowClasses
     /** The word of the address that names the group chosen: a category's id, or {@see self::OTHER}. */
     public const string GROUP = 'group';
 
-    /** The group of the courses that name no category. */
+    /** The group of the programs that name no category. */
     public const string OTHER = 'other';
 
-    /** The heading of the courses that name no category. */
+    /** The heading of the programs that name no category. */
     public const string OTHER_NAME = 'Other classes';
 
     /** The fewest letters the server searches for. */
@@ -114,20 +114,20 @@ final readonly class ShowClasses
         $sent = mb_strlen($search) >= self::FEWEST_LETTERS ? $search : null;
         $chosen = $request->query(self::GROUP);
         $group = is_string($chosen) && $chosen !== '' ? $chosen : null;
-        $firstCourses = $this->pool->listCourses(search: $sent, limit: CalendarFeed::PAGE);
-        $firstClasses = $this->pool->listEvents(state: 'published', audience: EventAudience::Everyone, type: EventType::ClassValue, coming: true, limit: CalendarFeed::PAGE);
+        $firstPrograms = $this->pool->listPrograms(search: $sent, limit: CalendarFeed::PAGE);
+        $firstClasses = $this->pool->listSessions(state: 'published', audience: ProgramAudience::Everyone, type: ProgramType::ClassValue, coming: true, limit: CalendarFeed::PAGE);
         $this->pool->send();
-        $courses = $this->courses($firstCourses, $sent);
+        $programs = $this->programs($firstPrograms, $sent);
         $classes = $this->classes($firstClasses);
-        $cards = is_array($courses) ? $this->cards($courses, is_array($classes) ? $classes : []) : [];
-        $groups = self::groups(array_values(array_filter($cards, static fn (PublicCourseCard $card): bool => ! self::inFold($card))));
+        $cards = is_array($programs) ? $this->cards($programs, is_array($classes) ? $classes : []) : [];
+        $groups = self::groups(array_values(array_filter($cards, static fn (PublicProgramCard $card): bool => ! self::inFold($card))));
         $page = $this->urls->route('public.classes');
         $kept = [self::VIEW => $coming ? self::COMING : null, self::SEARCH => $search];
-        $shown = static fn (PublicCourseCard $card): bool => ! $coming || $card->scheduled();
+        $shown = static fn (PublicProgramCard $card): bool => ! $coming || $card->scheduled();
 
         return new Response($this->views->make('public.classes.index', [
             'organizationName' => $this->organization->name(),
-            'unavailable' => is_array($courses) ? null : $courses,
+            'unavailable' => is_array($programs) ? null : $programs,
             'count' => count(array_filter($cards, $shown)),
             'groups' => array_map(static fn (array $one): array => [...$one, 'cards' => array_values(array_filter($one['cards'], $shown))],
                 $group === null ? $groups : array_values(array_filter($groups, static fn (array $one): bool => $one['id'] === $group))),
@@ -164,12 +164,12 @@ final readonly class ShowClasses
     }
 
     /**
-     * Whether a card stands in the fold of the courses looking for an instructor: it needs more instructors
+     * Whether a card stands in the fold of the programs looking for an instructor: it needs more instructors
      * and has no class coming (EVT-41).
      *
-     * @param  PublicCourseCard  $card  The card.
+     * @param  PublicProgramCard  $card  The card.
      */
-    private static function inFold(PublicCourseCard $card): bool
+    private static function inFold(PublicProgramCard $card): bool
     {
         return $card->needsInstructors && ! $card->scheduled();
     }
@@ -178,8 +178,8 @@ final readonly class ShowClasses
      * The groups: one for each category a card names, A to Z by its name, each with every card that names it,
      * then the cards that name none, as "Other classes".
      *
-     * @param  list<PublicCourseCard>  $cards  The cards, in the server's order.
-     * @return list<array{id: string, name: string, cards: list<PublicCourseCard>}>
+     * @param  list<PublicProgramCard>  $cards  The cards, in the server's order.
+     * @return list<array{id: string, name: string, cards: list<PublicProgramCard>}>
      */
     private static function groups(array $cards): array
     {
@@ -201,13 +201,13 @@ final readonly class ShowClasses
     }
 
     /**
-     * The cards, one for each course, in the server's order, each leading to the course's own page.
+     * The cards, one for each program, in the server's order, each leading to the program's own page.
      *
-     * @param  list<Course>  $courses  The courses, as listCourses answers them to a visitor.
+     * @param  list<Program>  $programs  The programs, as listPrograms answers them to a visitor.
      * @param  list<EventAnswer>  $classes  The classes for everyone still to come.
-     * @return list<PublicCourseCard>
+     * @return list<PublicProgramCard>
      */
-    private function cards(array $courses, array $classes): array
+    private function cards(array $programs, array $classes): array
     {
         $zone = $this->organization->zone();
         $byId = [];
@@ -215,37 +215,37 @@ final readonly class ShowClasses
             $byId[$class->id] = $class;
         }
         $cards = [];
-        foreach ($courses as $course) {
-            $next = $course->nextClass === null ? null : ($byId[$course->nextClass->id] ?? null);
-            $line = $next === null ? null : CalendarLines::line($next, $this->urls->to('/events/'.rawurlencode($next->id)), $zone);
-            $cards[] = PublicCourseCard::of($course, $this->urls->route('public.classes.course', ['courseId' => $course->id]), $line);
+        foreach ($programs as $program) {
+            $next = $program->nextSession === null ? null : ($byId[$program->nextSession->id] ?? null);
+            $line = $next === null ? null : CalendarLines::line($next, $this->urls->to('/sessions/'.rawurlencode($next->id)), $zone);
+            $cards[] = PublicProgramCard::of($program, $this->urls->route('public.classes.program', ['programId' => $program->id]), $line);
         }
 
         return $cards;
     }
 
     /**
-     * Every course the server answers a visitor for the search, every page by its cursor.
+     * Every program the server answers a visitor for the search, every page by its cursor.
      *
-     * @param  PendingCall<CourseList>  $first  The first page, sent with the round.
+     * @param  PendingCall<ProgramList>  $first  The first page, sent with the round.
      * @param  ?string  $search  The words searched for; null for none.
-     * @return list<Course>|string The courses; where they cannot be read, the server's words for why, or
-     *                             empty where it gave none.
+     * @return list<Program>|string The programs; where they cannot be read, the server's words for why, or
+     *                              empty where it gave none.
      */
-    private function courses(PendingCall $first, ?string $search): array|string
+    private function programs(PendingCall $first, ?string $search): array|string
     {
         $items = [];
         $call = $first;
         for ($page = 0; $page < CalendarFeed::MOST_PAGES; $page++) {
-            $result = $this->getResult($call, 'listCourses');
-            if (! $result instanceof CourseList) {
+            $result = $this->getResult($call, 'listPrograms');
+            if (! $result instanceof ProgramList) {
                 return $result;
             }
             array_push($items, ...$result->items);
             if ($result->nextCursor === null) {
                 break;
             }
-            $call = $this->pool->listCourses(search: $search, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
+            $call = $this->pool->listPrograms(search: $search, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
         }
 
         return $items;
@@ -254,7 +254,7 @@ final readonly class ShowClasses
     /**
      * Every published class for everyone still to come, every page by its cursor.
      *
-     * @param  PendingCall<CalendarEventList>  $first  The first page, sent with the round.
+     * @param  PendingCall<SessionList>  $first  The first page, sent with the round.
      * @return list<EventAnswer>|string The classes; where they cannot be read, the server's words for why.
      */
     private function classes(PendingCall $first): array|string
@@ -262,15 +262,15 @@ final readonly class ShowClasses
         $items = [];
         $call = $first;
         for ($page = 0; $page < CalendarFeed::MOST_PAGES; $page++) {
-            $result = $this->getResult($call, 'listEvents');
-            if (! $result instanceof CalendarEventList) {
+            $result = $this->getResult($call, 'listSessions');
+            if (! $result instanceof SessionList) {
                 return $result;
             }
             array_push($items, ...$result->items);
             if ($result->nextCursor === null) {
                 break;
             }
-            $call = $this->pool->listEvents(state: 'published', audience: EventAudience::Everyone, type: EventType::ClassValue, coming: true, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
+            $call = $this->pool->listSessions(state: 'published', audience: ProgramAudience::Everyone, type: ProgramType::ClassValue, coming: true, cursor: $result->nextCursor, limit: CalendarFeed::PAGE);
         }
 
         return $items;

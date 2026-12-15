@@ -8,8 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Services\TeachingOffers\TeachingOfferReader;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\ActedBy;
@@ -47,13 +47,13 @@ final class ConcurrentAcceptance
     /**
      * The `php -r` code that starts one that names who teaches a class whole, as an admin does.
      *
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      * @param  list<string>  $personIds  The public ids of who teaches it from now.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function naming(string $eventId, array $personIds, string $gate): string
+    public static function naming(string $sessionId, array $personIds, string $gate): string
     {
-        return self::code('runNaming', [$eventId, implode(',', $personIds), $gate]);
+        return self::code('runNaming', [$sessionId, implode(',', $personIds), $gate]);
     }
 
     /**
@@ -95,23 +95,23 @@ final class ConcurrentAcceptance
     /**
      * Boot the application, wait at the gate and name who teaches the class whole.
      *
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      * @param  string  $personIds  The public ids of who teaches it from now, joined by commas.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function runNaming(string $eventId, string $personIds, string $gate): void
+    public static function runNaming(string $sessionId, string $personIds, string $gate): void
     {
         $app = self::booted();
-        $event = $app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
+        $session = $app->make(SessionRepository::class)->find($sessionId) ?? throw new \RuntimeException('No such class.');
         $people = [];
         foreach (explode(',', $personIds) as $personId) {
             $people[] = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');
         }
-        $instructors = $app->make(EventInstructors::class);
+        $instructors = $app->make(SessionInstructors::class);
         self::waitAtGate($app, $gate);
-        $result = $instructors->set($event, $people);
+        $result = $instructors->set($session, $people);
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'named');
     }
 

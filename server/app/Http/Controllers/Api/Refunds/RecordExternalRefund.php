@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * (docs/design.md PAY-10, PAY-11, PAY-12): cash handed back, a refund made in the payment company's own
  * pages, or a chargeback taken at the bank, with the day it went back and the dispute it answers. An admin's
  * screen of a payment calls it. Where it names lines, as the treasurer's list does for a refund not made of
- * a canceled event, the amount comes off those lines and no other. Otherwise what the payment left as credit
+ * a canceled session, the amount comes off those lines and no other. Otherwise what the payment left as credit
  * is given back first, then what it paid of its lines, so a payment recorded twice by mistake is undone with
  * no credit left to spend; what neither can take is kept on the refund as not applied. It moves no paid-through day and changes what is owed on no line.
  * It is refused without an `Idempotency-Key`, so a second press records no second refund (API-4).

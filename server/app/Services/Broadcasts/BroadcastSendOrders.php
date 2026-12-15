@@ -77,7 +77,7 @@ final readonly class BroadcastSendOrders
 
     /**
      * Order the send now of a broadcast an operation of another part made, whose own permission decides who
-     * may send it: a message to the people registered for an event (EVT-11). Every other check is made as
+     * may send it: a message to the people registered for a session (EVT-11). Every other check is made as
      * {@see order()} makes it, of the broadcast as it stands under its lock.
      *
      * @param  Broadcast  $broadcast  The broadcast.

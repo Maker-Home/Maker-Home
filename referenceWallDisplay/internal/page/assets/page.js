@@ -44,7 +44,7 @@
 
   function fit() {
     var main = document.querySelector("main");
-    document.querySelectorAll(".upcomingEvents").forEach(function (section) {
+    document.querySelectorAll(".upcomingSessions").forEach(function (section) {
       var bottom = Math.min(section.getBoundingClientRect().bottom, main.getBoundingClientRect().bottom);
       var days = Array.prototype.slice.call(section.querySelectorAll(".days"));
       function overflows() {

@@ -42,7 +42,7 @@ final class PersonPageAnswers
             [$person.'/certificationHoldings', 200, $empty],
             [$person.'/accessCards', 200, $empty],
             [$person.'/badgeEnrollments', 200, $empty],
-            [$person.'/eventRegistrations', 200, $empty],
+            [$person.'/registrations', 200, $empty],
             [$person.'/noShows', 200, $empty],
             ['/api/v1/registrationBlocks', 200, $empty],
             [$person.'/activity', 200, [...$empty, 'offeredTypes' => [], 'waitingOnReauthentication' => []]],

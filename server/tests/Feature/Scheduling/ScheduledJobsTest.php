@@ -88,7 +88,7 @@ final class ScheduledJobsTest extends TestCase
 
         $events->addTo($schedule);
 
-        $built = $this->eventOf($schedule, $row)->buildCommand();
+        $built = $this->sessionOf($schedule, $row)->buildCommand();
         $this->assertStringContainsString(RunScheduledJobCommand::NAME." '{$row->public_id}' >> '{$stream}' 2>&1 ;", $built, 'The run\'s own output and log are appended to the stream, not thrown away.');
         $this->removeRows([$row]);
     }
@@ -99,7 +99,7 @@ final class ScheduledJobsTest extends TestCase
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person($this->newId()));
         $row = $this->scheduleRow('scheduling.purgeRuns', ScheduleName::Weekly);
 
-        $event = $this->eventOf($this->app->make(Schedule::class), $row);
+        $event = $this->sessionOf($this->app->make(Schedule::class), $row);
 
         $this->assertSame($event->getDefaultOutput(), $event->output, 'The log has its own file, and the run writes its lines there.');
         $this->removeRows([$row]);
@@ -375,7 +375,7 @@ final class ScheduledJobsTest extends TestCase
      * @param  Schedule  $schedule  The schedule.
      * @param  ScheduledJob  $row  The row.
      */
-    private function eventOf(Schedule $schedule, ScheduledJob $row): Event
+    private function sessionOf(Schedule $schedule, ScheduledJob $row): Event
     {
         foreach ($schedule->events() as $event) {
             if ($event->description === ScheduledJobEvents::descriptionOf($row->public_id)) {

@@ -20,15 +20,15 @@ use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\BatchVisibility;
-use App\Contracts\Permissions\CourseFieldDecider;
+use App\Contracts\Permissions\ProgramFieldDecider;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\StudentAuthorization;
 use App\Contracts\Referrals\PersonReferrals;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\ProfileFieldVisibility;
+use App\Enums\Programs\InstructorEditableField;
 use App\Models\Memberships\Plan;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -49,7 +49,7 @@ use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
 use App\Support\People\PrivatePhotoView;
 use App\Support\People\ReachablePoint;
-use App\Support\Permissions\CourseFieldAccess;
+use App\Support\Permissions\ProgramFieldAccess;
 use App\Support\Referrals\PersonReferralDetails;
 use Psr\Clock\ClockInterface;
 
@@ -96,8 +96,8 @@ use Psr\Clock\ClockInterface;
  * instructor whose student the person is, whether they gave a photo, and read alone the record of their
  * private photo; and read alone, the legal name to a caller who may record the person's ID check, which
  * accepts it (MEM-18); and read alone, the record of their private photo to a caller who may set it, for
- * every person or through a course that lists it (MEM-13); and read alone, to an instructor who may set a
- * field a course lists for the person, that field's value and nothing else of its class (EVT-1). A page reads the classes its caller sees of each person in one pass, with whose
+ * every person or through a program that lists it (MEM-13); and read alone, to an instructor who may set a
+ * field a program lists for the person, that field's value and nothing else of its class (EVT-1). A page reads the classes its caller sees of each person in one pass, with whose
  * instructor the caller is, and reads nothing more of a person the caller sees no class of, so such a
  * page costs the same however many people it holds.
  */
@@ -127,7 +127,7 @@ final readonly class PersonViews
      * @param  IntegrationKeyService  $keys  The integration key that suspended a person, where a key did.
      * @param  PersonPhotoFiles  $photos  Who has given a photo.
      * @param  StudentAuthorization  $students  Whose instructor the caller is, who is given what a roster shows of them.
-     * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
+     * @param  ProgramFieldDecider  $programFields  Which fields a program the caller teaches the person in lets them set, and so read.
      * @param  RecordAuthorization  $authorization  Whether the caller may set the private photo, asked without counting as a use.
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
@@ -159,7 +159,7 @@ final readonly class PersonViews
         private IntegrationKeyService $keys,
         private PersonPhotoFiles $photos,
         private StudentAuthorization $students,
-        private CourseFieldDecider $courseFields,
+        private ProgramFieldDecider $programFields,
         private RecordAuthorization $authorization,
         private PersonReferrals $referrals,
         private PersonReads $reads,
@@ -192,14 +192,14 @@ final readonly class PersonViews
             && $this->permissions->checkRecord($caller, Permission::MembersIdentityCheckCreate, $person) === true) {
             $beyond[] = 'legalName';
         }
-        // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a course, since working out what to show is no use.
+        // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a program, since working out what to show is no use.
         if (! in_array(VisibilityClass::Private, $visible, true) && ! in_array('privatePhoto', $beyond, true)
             && $this->authorization->checkRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
             $beyond[] = 'privatePhoto';
         }
-        // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
+        // A field a program the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
         $unseen = array_filter([VisibilityClass::Private, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));
-        $listed = $unseen !== [] ? $this->courseFields->getCourseFieldAccess($caller, $person) : CourseFieldAccess::none();
+        $listed = $unseen !== [] ? $this->programFields->getProgramFieldAccess($caller, $person) : ProgramFieldAccess::none();
         if ($listed->isGranted(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Private, $visible, true)) {
             $beyond[] = 'dateOfBirth';
         }

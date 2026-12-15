@@ -14,14 +14,14 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
 use App\Models\People\Person;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Sessions\SessionInstructors;
 use App\Services\Tasks\Details\GuardianMissing;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -66,10 +66,10 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     {
         $family = $this->family();
         $instructor = $this->people->person();
-        $event = $this->twoPriceClass();
-        $this->registrations->byAdmin($event, $family['adult'], $this->people->person());
-        $this->registrations->byAdmin($event, $family['child'], $this->people->person());
-        $this->teach($event, $instructor);
+        $session = $this->twoPriceClass();
+        $this->registrations->byAdmin($session, $family['adult'], $this->people->person());
+        $this->registrations->byAdmin($session, $family['child'], $this->people->person());
+        $this->teach($session, $instructor);
         [, $allButTheEdit] = $this->signedIn(array_values(array_filter(self::everyPermissionARoleCanBeGranted(), static fn (Permission $permission): bool => $permission !== Permission::MembersDateOfBirthEdit)));
         $maker = $this->noAge();
         $this->grantPermissionsTo($maker, self::everyPermissionARoleCanBeGranted());
@@ -351,16 +351,16 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     }
 
     /**
-     * Make a person an instructor of a class: of its course, and of the class.
+     * Make a person an instructor of a class: of its program, and of the class.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $instructor  The person.
      */
-    private function teach(Event $event, Person $instructor): void
+    private function teach(Session $session, Person $instructor): void
     {
-        $course = $this->stored(Course::class)->whereKey($event->course_id)->sole();
-        $this->app->make(CourseInstructors::class)->add(null, $course, $instructor);
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$instructor]));
+        $program = $this->stored(Program::class)->whereKey($session->program_id)->sole();
+        $this->app->make(ProgramInstructors::class)->add(null, $program, $instructor);
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$instructor]));
     }
 
     /**

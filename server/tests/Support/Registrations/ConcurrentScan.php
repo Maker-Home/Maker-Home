@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own that scans a code at a class's check-in at the same moment as another, as a phone
+ * A process of its own that scans a code at a session's check-in at the same moment as another, as a phone
  * that reads one code twice does, for the tests of things sent together. Started as `php -r` with the
  * run's environment; once booted it says `ready` and waits at the gate, a session lock the test holds,
  * then sends the scan through the HTTP kernel with the caller's headers, and prints the status it was
@@ -26,7 +26,7 @@ final class ConcurrentScan
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{eventId: string, code: string, headers: array<string, string>, gate: string}  $call  The scan, and the gate.
+     * @param  array{sessionId: string, code: string, headers: array<string, string>, gate: string}  $call  The scan, and the gate.
      */
     public static function command(array $call): string
     {
@@ -43,7 +43,7 @@ final class ConcurrentScan
     public static function run(string $call): void
     {
         $given = json_decode($call, true, 512, JSON_THROW_ON_ERROR);
-        if (! is_array($given) || ! is_string($given['eventId'] ?? null) || ! is_string($given['code'] ?? null)
+        if (! is_array($given) || ! is_string($given['sessionId'] ?? null) || ! is_string($given['code'] ?? null)
             || ! is_array($given['headers'] ?? null) || ! is_string($given['gate'] ?? null)) {
             throw new \RuntimeException('No call.');
         }
@@ -60,7 +60,7 @@ final class ConcurrentScan
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }
         $request = Request::create(
-            rtrim((string) $app->make('config')->get('app.url'), '/').'/api/v1/events/'.$given['eventId'].'/checkIns',
+            rtrim((string) $app->make('config')->get('app.url'), '/').'/api/v1/sessions/'.$given['sessionId'].'/checkIns',
             'POST',
             [],
             [],

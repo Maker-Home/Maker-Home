@@ -28,9 +28,9 @@ use Psr\Log\LoggerInterface;
  * term after the first is a renewal, and `membership.renewed` is announced; that a membership began is
  * phase 1's announcer's, from the dates (ruling AG-12).
  *
- * A first term whose plan names a course has no last day on its line (MEM-24), and its span is recorded with
+ * A first term whose plan names a program has no last day on its line (MEM-24), and its span is recorded with
  * no end, which is cover with nothing due, so the span always matches its line. Paid by a holder who has
- * completed the course, the term is started at once from its first day ({@see FirstTermStarts::start()});
+ * completed the program, the term is started at once from its first day ({@see FirstTermStarts::start()});
  * otherwise no billing day is begun and the term starts later.
  *
  * By then the payment company may have taken the money, so it never refuses: whatever stops it is thrown,
@@ -45,7 +45,7 @@ final readonly class MembershipTermPaid implements PaidLineHandler
      * @param  BillingDays  $billingDays  Begins the account's day.
      * @param  HookAnnouncer  $hooks  Announces the renewal.
      * @param  LoggerInterface  $log  The log.
-     * @param  FirstTermStarts  $firstTerms  Whether the holder has completed the plan's course.
+     * @param  FirstTermStarts  $firstTerms  Whether the holder has completed the plan's program.
      * @param  MembershipPlans  $plans  The plan the term is billed at.
      */
     public function __construct(
@@ -81,12 +81,12 @@ final readonly class MembershipTermPaid implements PaidLineHandler
         $paidThrough = $line->term_ends_on;
         $startsNow = false;
         if ($paidThrough === null) {
-            // A first term whose days wait for the plan's course (MEM-24): its span is recorded with no end, as its
+            // A first term whose days wait for the plan's program (MEM-24): its span is recorded with no end, as its
             // line has none, so a refund or a void of the line takes that span off. A holder who has completed the
-            // course by now starts it at once from its first day; otherwise no billing day is begun until it starts.
+            // program by now starts it at once from its first day; otherwise no billing day is begun until it starts.
             $plan = $this->plans->on($membership, $startsOn);
             $holder = Person::query()->whereKey($membership->person_id)->firstOrFail();
-            $startsNow = $plan->first_term_course_id === null || $this->firstTerms->completes($plan, $holder);
+            $startsNow = $plan->first_term_program_id === null || $this->firstTerms->completes($plan, $holder);
         }
         $renewal = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->spans !== [];
         $day = null;
@@ -102,9 +102,9 @@ final readonly class MembershipTermPaid implements PaidLineHandler
             throw new \RuntimeException("A paid membership term was refused: {$period->code->value}.");
         }
         if ($startsNow) {
-            $started = $this->firstTerms->start($membership, $startsOn, MembershipWriter::CourseCompleted);
+            $started = $this->firstTerms->start($membership, $startsOn, MembershipWriter::ProgramCompleted);
             if ($started instanceof Refusal) {
-                throw new \RuntimeException("A first term paid after its course was completed was not started: {$started->code->value}.");
+                throw new \RuntimeException("A first term paid after its program was completed was not started: {$started->code->value}.");
             }
         }
         $this->log->info('Membership term recorded', ['membershipId' => $membership->public_id, 'lineId' => $line->public_id, 'startsOn' => $startsOn, 'paidThrough' => $paidThrough, 'billingDay' => $day?->countedFrom]);

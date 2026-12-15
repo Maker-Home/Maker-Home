@@ -5,7 +5,7 @@
     `title`, the tab's words, an h2 with the id `id` and "Title" after it, and its cards under it. The cards
     of the slot stand in one column and those of `side` in a second beside it on a wide screen, the main
     column two parts of the width and the side one, each column stacking on its own so a short card leaves
-    no hole beside a long one; below the kit's large breakpoint the two are one column. Without `side` the slot takes the whole width. Where the section is one card
+    no hole beside a long one; below the kit's large breakpoint the two are one column. Without `side` the slot takes the whole width, as it does where `side` holds only a part (data-mh-part) that draws nothing yet, which a press may draw in place later. Where the section is one card
     of its own name, `card` draws that card with the section's heading as the card's, and no second
     heading; `flush` then leaves out the card body's padding, for a list or a table that runs to the card's
     edges, as <x-card flush> does. `testid` names it for the tests. `reviewed` marks a section of fields whose change is saved

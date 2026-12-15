@@ -11,9 +11,9 @@ use App\Contracts\Permissions\RoleRequirements;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
-use App\Enums\Events\EventAudience;
 use App\Enums\Permissions\GrantedWithin;
 use App\Enums\Permissions\GrantType;
+use App\Enums\Sessions\ProgramAudience;
 use App\Http\Resources\Certifications\CarriedPermission;
 use App\Http\Resources\Certifications\Certification as CertificationResource;
 use App\Http\Resources\Certifications\CertificationGrant as GrantResource;
@@ -29,33 +29,33 @@ use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
-use App\Models\Courses\CourseRequiredCertification;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
+use App\Models\Programs\ProgramRequiredCertification;
 use App\Models\Requirements\Requirement;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Areas\Areas;
 use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Documents\DocumentVersions;
-use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\GrantUses;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Requirements\Requirements;
+use App\Services\Sessions\SessionRules;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
-use App\Support\Courses\CoursesFor;
 use App\Support\Permissions\PermissionGrant;
+use App\Support\Programs\ProgramsFor;
 
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
- * certification with its area and courses, its read with the tools, areas and courses that require it and the courses whose instructors
+ * certification with its area and programs, its read with the tools, areas and programs that require it and the programs whose instructors
  * hold it, and a holding with where it stands today, worked out by
- * {@see CertificationStatuses}, its last grant and its refresher course with that course's next class. A
+ * {@see CertificationStatuses}, its last grant and its refresher program with that program's next class. A
  * page of certifications, and the read of one, is read in a fixed number of statements, and a page of holdings in a fixed
- * number and one more for each refresher course its certifications name. Who granted and who revoked are
+ * number and one more for each refresher program its certifications name. Who granted and who revoked are
  * named only to a caller signed in or an integration key, and null to any other, and so is the holder. A grant by completing a class
  * names the class, by its title, read in one statement more. A holding answers the permissions its
  * certification carries and its last use (PRM-8), read for the page in four statements more. A certification
@@ -71,8 +71,8 @@ final readonly class CertificationResources
     /**
      * @param  CertificationHoldings  $holdings  The last grants and where each holding stands.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  CertificationRefreshers  $refreshers  Each certification's refresher course and its next class.
-     * @param  EventRules  $rules  The title of each class a grant came from.
+     * @param  CertificationRefreshers  $refreshers  Each certification's refresher program and its next session.
+     * @param  SessionRules  $rules  The title of each class a grant came from.
      * @param  LimitedAuthorization  $limits  Which areas a caller who may see tools or areas only in some reaches.
      * @param  Areas  $areas  The areas inside each.
      * @param  IntegrationKeyService  $keys  The id of a key that granted or revoked a holding.
@@ -80,7 +80,7 @@ final readonly class CertificationResources
      * @param  GrantUses  $uses  When each holding of a certification that carries permissions was last used.
      * @param  AttachedDocumentResources  $documents  The documents each certification carries.
      * @param  RoleRequirements  $roles  The roles of each holder that need the certification held.
-     * @param  Authorizer  $permissions  Which courses a caller reaches, and whether they read or manage every course.
+     * @param  Authorizer  $permissions  Which programs a caller reaches, and whether they read or manage every program.
      * @param  CertificationRequirements  $requirements  What each certification requires.
      * @param  Requirements  $lists  The agreements the requirements name.
      * @param  DocumentVersions  $versions  The version each agreement required stands at.
@@ -90,7 +90,7 @@ final readonly class CertificationResources
         private CertificationHoldings $holdings,
         private PersonMentions $mentions,
         private CertificationRefreshers $refreshers,
-        private EventRules $rules,
+        private SessionRules $rules,
         private LimitedAuthorization $limits,
         private Areas $areas,
         private IntegrationKeyService $keys,
@@ -107,23 +107,23 @@ final readonly class CertificationResources
 
     /**
      * The answer for one certification, as its read and every write to it give it: with the tools, the
-     * areas and the courses that require it, those the caller may see, and, for the read alone and to a
-     * caller who reads or manages every course, the courses whose instructors hold it.
+     * areas and the programs that require it, those the caller may see, and, for the read alone and to a
+     * caller who reads or manages every program, the programs whose instructors hold it.
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  Caller  $caller  Who is answered.
-     * @param  bool  $read  Whether it is the read's answer, which alone names the courses whose instructors hold it.
+     * @param  bool  $read  Whether it is the read's answer, which alone names the programs whose instructors hold it.
      */
     public function certification(Certification $certification, Caller $caller, bool $read = false): CertificationResource
     {
-        (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
-        $everyCourse = $this->readsEveryCourse($caller);
+        (new Certification)->newCollection([$certification])->load(['area', 'program', 'refresherProgram']);
+        $everyProgram = $this->readsEveryProgram($caller);
 
-        return $this->getResource($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
+        return $this->getResource($certification, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyProgram), $read && $everyProgram ? $this->instructorPrograms($certification) : null);
     }
 
     /**
-     * The answers for a page of certifications, their areas and courses read at once.
+     * The answers for a page of certifications, their areas and programs read at once.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
      * @param  Caller  $caller  Who is answered, who is given the documents they may read.
@@ -131,7 +131,7 @@ final readonly class CertificationResources
      */
     public function certifications(array $certifications, Caller $caller): array
     {
-        (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
+        (new Certification)->newCollection($certifications)->load(['area', 'program', 'refresherProgram']);
 
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
         $held = $this->sources->heldOfEach($keys);
@@ -144,14 +144,14 @@ final readonly class CertificationResources
     /**
      * The answers for a batch of the certifications' report, each as the list answers it but for its
      * documents, which are the reader's own and which the report does not show (docs/design.md REP-3):
-     * their areas, courses and permissions read at once, in the same statements for any number.
+     * their areas, programs and permissions read at once, in the same statements for any number.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
      * @return list<CertificationResource>
      */
     public function rows(array $certifications): array
     {
-        (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
+        (new Certification)->newCollection($certifications)->load(['area', 'program', 'refresherProgram']);
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
         $held = $this->sources->heldOfEach($keys);
         $requirements = $this->requirementsOf($keys);
@@ -190,19 +190,19 @@ final readonly class CertificationResources
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<RequirementResource>  $requirements  What it requires, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
-     * @param  ?list<Reference>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
+     * @param  ?list<Reference>  $instructorPrograms  The programs whose instructors hold it; null for a row, and for a caller who does not read every program.
      */
-    private function getResource(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationResource
+    private function getResource(Certification $certification, array $held, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorPrograms = null): CertificationResource
     {
         $withReach = array_key_exists('permissions_within', $certification->getAttributes());
         $within = match ($withReach ? $certification->permissionsWithin() : null) {
             null => GrantedWithin::Everywhere,
             PermissionsWithin::Area => GrantedWithin::Area,
-            PermissionsWithin::Course => GrantedWithin::Course,
+            PermissionsWithin::Program => GrantedWithin::Program,
             false => null,
         };
 
-        return CertificationResource::of($certification, $held, $within, $documents, $requirements, $requiredBy, $instructorCourses);
+        return CertificationResource::of($certification, $held, $within, $documents, $requirements, $requiredBy, $instructorPrograms);
     }
 
     /**
@@ -309,7 +309,7 @@ final readonly class CertificationResources
                 $status->validUntil,
                 $status->renewableFrom,
                 $status->renewableUntil,
-                GrantResource::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id])),
+                GrantResource::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->session_id === null ? null : ($sources[$grant->session_id] ?? null), isset($unmetShown[$grant->id])),
                 $refreshers[$holding->certification_id] ?? null,
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), $keyed($holding->revoked_by_integration_key_id), (string) $holding->revocation_reason),
                 array_map(CertificationNeededBy::of(...), $needing[$holding->person_id][$holding->certification_id] ?? []),
@@ -345,7 +345,7 @@ final readonly class CertificationResources
         return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources, $unmetShown): GrantResource {
             $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
 
-            return GrantResource::of($grant, $by !== null && $shown($by) ? Reference::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id]));
+            return GrantResource::of($grant, $by !== null && $shown($by) ? Reference::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->session_id === null ? null : ($sources[$grant->session_id] ?? null), isset($unmetShown[$grant->id]));
         }, $grants);
     }
 
@@ -354,15 +354,15 @@ final readonly class CertificationResources
      * caller may not see left out: a tool or an area outside the areas a limited caller reaches, and a
      * tool in no area for any limited caller, as the lists of tools and areas leave them out.
      *
-     * The courses not retired that require it before registering (CERT-5), by name: every one to a
-     * caller who reads or manages every course, and to anyone else those of an audience they reach, as the
-     * list of courses decides it, with the filter in the query.
+     * The programs not retired that require it before registering (CERT-5), by name: every one to a
+     * caller who reads or manages every program, and to anyone else those of an audience they reach, as the
+     * list of programs decides it, with the filter in the query.
      *
      * @param  Certification  $certification  The certification, saved.
      * @param  Caller  $caller  Who is answered.
-     * @param  bool  $everyCourse  Whether the caller reads or manages every course.
+     * @param  bool  $everyProgram  Whether the caller reads or manages every program.
      */
-    private function requiredBy(Certification $certification, Caller $caller, bool $everyCourse): CertificationRequiredBy
+    private function requiredBy(Certification $certification, Caller $caller, bool $everyProgram): CertificationRequiredBy
     {
         $toolsWithin = $this->within($caller, Permission::AccessToolView);
         $areasWithin = $this->within($caller, Permission::AccessAreaView);
@@ -383,64 +383,64 @@ final readonly class CertificationResources
             $areas = array_values($query->orderBy('name')->orderBy('id')->get()->all());
         }
 
-        // A token its person narrowed away from the events area is given no course, as its choice keeps it.
-        $audiences = ! TokenChoice::isGrantedInAreaOf($caller, Permission::EventsCourseView) ? [] : ($everyCourse ? null : $this->audiencesOf($caller));
-        $courses = [];
+        // A token its person narrowed away from the events area is given no program, as its choice keeps it.
+        $audiences = ! TokenChoice::isGrantedInAreaOf($caller, Permission::EventsProgramView) ? [] : ($everyProgram ? null : $this->audiencesOf($caller));
+        $programs = [];
         if ($audiences !== []) {
-            $query = Course::query()->whereNull('retired_at')->whereIn('id', CourseRequiredCertification::query()->where('certification_id', $certification->id)->select('course_id'));
+            $query = Program::query()->whereNull('retired_at')->whereIn('id', ProgramRequiredCertification::query()->where('certification_id', $certification->id)->select('program_id'));
             if ($audiences !== null) {
-                $query->whereIn('audience', array_map(static fn (EventAudience $audience): string => $audience->value, $audiences));
+                $query->whereIn('audience', array_map(static fn (ProgramAudience $audience): string => $audience->value, $audiences));
             }
-            $courses = array_values($query->orderBy('name')->orderBy('id')->get()->all());
+            $programs = array_values($query->orderBy('name')->orderBy('id')->get()->all());
         }
 
         return new CertificationRequiredBy(
             array_map(Reference::of(...), $tools),
             array_map(static fn (Area $area): Reference => Reference::of($area), $areas),
-            array_map(static fn (Course $course): Reference => Reference::of($course), $courses),
+            array_map(static fn (Program $program): Reference => Reference::of($program), $programs),
         );
     }
 
     /**
-     * The courses not retired whose instructor certification it is (CERT-11), by name.
+     * The programs not retired whose instructor certification it is (CERT-11), by name.
      *
      * @param  Certification  $certification  The certification, saved.
      * @return list<Reference>
      */
-    private function instructorCourses(Certification $certification): array
+    private function instructorPrograms(Certification $certification): array
     {
-        $courses = Course::query()->whereNull('retired_at')->where('instructor_certification_id', $certification->id)->orderBy('name')->orderBy('id')->get()->all();
+        $programs = Program::query()->whereNull('retired_at')->where('instructor_certification_id', $certification->id)->orderBy('name')->orderBy('id')->get()->all();
 
-        return array_values(array_map(static fn (Course $course): Reference => Reference::of($course), $courses));
+        return array_values(array_map(static fn (Program $program): Reference => Reference::of($program), $programs));
     }
 
     /**
-     * Whether the caller holds the permission to read or to manage every course, as a course asks it
+     * Whether the caller holds the permission to read or to manage every program, as a program asks it
      * before it gives its own instructor certification; never for a token its person narrowed away from
      * the events area.
      *
      * @param  Caller  $caller  Who is answered.
      */
-    private function readsEveryCourse(Caller $caller): bool
+    private function readsEveryProgram(Caller $caller): bool
     {
-        if (! TokenChoice::isGrantedInAreaOf($caller, Permission::EventsCourseView)) {
+        if (! TokenChoice::isGrantedInAreaOf($caller, Permission::EventsProgramView)) {
             return false;
         }
 
-        return $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true
-            || $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::EventsProgramView) === true
+            || $this->permissions->checkAllRecords($caller, Permission::EventsProgramEdit) === true;
     }
 
     /**
-     * The audiences whose courses a caller who does not read every course reaches: those the permission
-     * function answers the caller is in, asked once for each audience, as the list of courses asks it.
+     * The audiences whose programs a caller who does not read every program reaches: those the permission
+     * function answers the caller is in, asked once for each audience, as the list of programs asks it.
      *
      * @param  Caller  $caller  Who is answered.
-     * @return list<EventAudience>
+     * @return list<ProgramAudience>
      */
     private function audiencesOf(Caller $caller): array
     {
-        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->checkRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
+        return array_values(array_filter(ProgramAudience::cases(), fn (ProgramAudience $audience): bool => $this->permissions->checkRecord($caller, [Permission::EventsProgramView, Permission::EventsProgramMineView], new ProgramsFor($audience)) === true));
     }
 
     /**
@@ -498,16 +498,16 @@ final readonly class CertificationResources
      */
     private function sources(array $grants): array
     {
-        $keys = array_values(array_unique(array_filter(array_map(static fn (CertificationGrant $grant): ?int => $grant->event_id, $grants), static fn (?int $key): bool => $key !== null)));
+        $keys = array_values(array_unique(array_filter(array_map(static fn (CertificationGrant $grant): ?int => $grant->session_id, $grants), static fn (?int $key): bool => $key !== null)));
         if ($keys === []) {
             return [];
         }
-        /** @var list<Event> $events */
-        $events = array_values(Event::query()->whereKey($keys)->get()->all());
-        $rules = $this->rules->of($events);
+        /** @var list<Session> $sessions */
+        $sessions = array_values(Session::query()->whereKey($keys)->get()->all());
+        $rules = $this->rules->of($sessions);
         $sources = [];
-        foreach ($events as $event) {
-            $sources[$event->id] = Reference::byId($event->publicId(), $rules[$event->id]->title);
+        foreach ($sessions as $session) {
+            $sources[$session->id] = Reference::byId($session->publicId(), $rules[$session->id]->title);
         }
 
         return $sources;

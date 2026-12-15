@@ -8,7 +8,7 @@ use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
-use App\Services\Courses\CourseInstructors;
+use App\Services\Programs\ProgramInstructors;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -31,7 +31,7 @@ final class TeachingOfferTagsTest extends TeachingOffersTestCase
 
     public function test_accepting_and_declining_are_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
-        [, $as] = $this->eventsAdmin();
+        [, $as] = $this->sessionsAdmin();
         $teacher = $this->people->withSignIn();
         $starts = $this->starts();
         $writes = [
@@ -61,19 +61,19 @@ final class TeachingOfferTagsTest extends TeachingOffersTestCase
     }
 
     /**
-     * An offer of an instructor's for a course of its own that needs a teacher, through the operation.
+     * An offer of an instructor's for a program of its own that needs a teacher, through the operation.
      *
-     * @param  Person  $teacher  The instructor, made an instructor of the course.
+     * @param  Person  $teacher  The instructor, made an instructor of the program.
      * @return string The path the offer's writes name it by.
      */
     private function offered(Person $teacher): string
     {
-        $course = $this->neededCourse();
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $teacher));
+        $program = $this->neededProgram();
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $program, $teacher));
         $made = $this->callers->signedIn($teacher);
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
-        return '/api/v1/teachingOffers/'.$this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $made['headers'])->assertStatus(201)->json('id');
+        return '/api/v1/teachingOffers/'.$this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $made['headers'])->assertStatus(201)->json('id');
     }
 
     /**

@@ -8,9 +8,9 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,39 +25,39 @@ use Symfony\Component\HttpFoundation\Response;
 final class CompletionTagTest extends AttendanceTestCase
 {
     /** What an admin who takes the attendance holds. */
-    private const array TAKING = [Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate];
+    private const array TAKING = [Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate];
 
     public function test_an_instructor_marks_and_clears_from_the_rosters_row_and_what_it_earns_is_earned_once(): void
     {
         $this->freezeTime();
-        $event = $this->aClass();
-        $certification = $this->certificationOf($this->courseOf($event));
+        $session = $this->aClass();
+        $certification = $this->certificationOf($this->programOf($session));
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        [$registration] = $this->checkedIn($event, 1);
+        $this->teach($session, [$teacher]);
+        [$registration] = $this->checkedIn($session, 1);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $this->markedAndClearedFromTheRow($event, $registration, $certification, $asTeacher, 'An instructor');
+        $this->markedAndClearedFromTheRow($session, $registration, $certification, $asTeacher, 'An instructor');
     }
 
     public function test_an_admin_marks_and_clears_from_the_rosters_row_and_after_submission_grants_once(): void
     {
         $this->freezeTime();
-        $event = $this->aClass();
-        $certification = $this->certificationOf($this->courseOf($event));
-        [$before, $after] = $this->checkedIn($event, 2);
-        [, $as] = $this->signedIn([...self::TAKING, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        $session = $this->aClass();
+        $certification = $this->certificationOf($this->programOf($session));
+        [$before, $after] = $this->checkedIn($session, 2);
+        [, $as] = $this->signedIn([...self::TAKING, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit]);
 
-        $this->markedAndClearedFromTheRow($event, $before, $certification, $as, 'An admin');
+        $this->markedAndClearedFromTheRow($session, $before, $certification, $as, 'An admin');
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $person = $this->stored(Person::class)->whereKey($after->person_id)->firstOrFail();
-        $stale = $this->rowTag($event, $after, $as);
+        $stale = $this->rowTag($session, $after, $as);
         $this->rename($after);
         $this->answered($this->mark($after, 'PUT', [...$as, 'If-Match' => $stale]), 412, 'From a stale tag')->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertSame(0, $this->grantsOf($certification, $person), 'A refused mark grants nothing.');
 
-        $marked = $this->answered($this->mark($after, 'PUT', [...$as, 'If-Match' => $this->rowTag($event, $after, $as)]), 200, 'From the row\'s tag');
+        $marked = $this->answered($this->mark($after, 'PUT', [...$as, 'If-Match' => $this->rowTag($session, $after, $as)]), 200, 'From the row\'s tag');
         $this->assertSame(1, $this->grantsOf($certification, $person), 'A mark after submission grants it.');
         $this->answered($this->mark($after, 'PUT', [...$as, 'If-Match' => (string) $marked->json('etag')]), 200, 'Again from the answered tag');
         $this->assertSame(1, $this->grantsOf($certification, $person), 'It is granted once.');
@@ -68,23 +68,23 @@ final class CompletionTagTest extends AttendanceTestCase
      * from a stale one with nothing written, taken from the row's tag with what is earned written once,
      * answering the row as the roster now gives it, whose tag the next save takes with no read between.
      *
-     * @param  Event  $event  The class, at its start.
+     * @param  Session  $session  The class, at its start.
      * @param  Registration  $registration  A registration checked in.
-     * @param  Certification  $certification  The certification its course grants.
+     * @param  Certification  $certification  The certification its program grants.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  string  $who  Who the caller is, for the messages.
      */
-    private function markedAndClearedFromTheRow(Event $event, Registration $registration, Certification $certification, array $as, string $who): void
+    private function markedAndClearedFromTheRow(Session $session, Registration $registration, Certification $certification, array $as, string $who): void
     {
         $this->answered($this->mark($registration, 'PUT', $as), 428, "{$who} without a tag")->assertJsonPath('error.code', 'ifMatchNeeded');
         $this->assertSame([null, 0], $this->earned($registration, $certification), "{$who}: nothing is written without a tag.");
-        $stale = $this->rowTag($event, $registration, $as);
+        $stale = $this->rowTag($session, $registration, $as);
         $this->rename($registration);
         $this->answered($this->mark($registration, 'PUT', [...$as, 'If-Match' => $stale]), 412, "{$who} from a stale tag")->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertSame([null, 0], $this->earned($registration, $certification), "{$who}: nothing is written from a stale tag.");
 
-        $marked = $this->answered($this->mark($registration, 'PUT', [...$as, 'If-Match' => $this->rowTag($event, $registration, $as)]), 200, "{$who} from the row's tag");
-        $this->assertSame($this->rowTag($event, $registration, $as), $marked->json('etag'), "{$who} is answered the row with the tag the roster now gives.");
+        $marked = $this->answered($this->mark($registration, 'PUT', [...$as, 'If-Match' => $this->rowTag($session, $registration, $as)]), 200, "{$who} from the row's tag");
+        $this->assertSame($this->rowTag($session, $registration, $as), $marked->json('etag'), "{$who} is answered the row with the tag the roster now gives.");
         $again = $this->answered($this->mark($registration, 'PUT', [...$as, 'If-Match' => (string) $marked->json('etag')]), 200, "{$who} again from the answered tag");
         $this->assertSame(1, $this->earned($registration, $certification)[1], "{$who}: it is earned once.");
 
@@ -94,19 +94,19 @@ final class CompletionTagTest extends AttendanceTestCase
 
     /**
      * Registrations for a class, each checked in by an admin who takes attendance, the
-     * clock at the class's start.
+     * clock at the session's start.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  int  $count  How many.
      * @return list<Registration>
      */
-    private function checkedIn(Event $event, int $count): array
+    private function checkedIn(Session $session, int $count): array
     {
-        $registrations = array_map(fn (int $one): Registration => $this->registered($event), range(1, $count));
-        $this->travelTo($event->starts_at);
+        $registrations = array_map(fn (int $one): Registration => $this->registered($session), range(1, $count));
+        $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(self::TAKING);
         foreach ($registrations as $registration) {
-            $this->checkIn($event, $registration, $as)->assertStatus(201);
+            $this->checkIn($session, $registration, $as)->assertStatus(201);
         }
 
         return $registrations;
@@ -115,13 +115,13 @@ final class CompletionTagTest extends AttendanceTestCase
     /**
      * The tag of a registration's row of the roster, as the caller is given it.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Registration  $registration  The registration.
      * @param  array<string, string>  $as  The caller's headers.
      */
-    private function rowTag(Event $event, Registration $registration, array $as): string
+    private function rowTag(Session $session, Registration $registration, array $as): string
     {
-        $rows = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations?limit=200', headers: $as)->assertStatus(200)->json('items');
+        $rows = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations?limit=200', headers: $as)->assertStatus(200)->json('items');
         $row = array_values(array_filter($rows, static fn (mixed $row): bool => is_array($row) && ($row['id'] ?? null) === $registration->public_id));
         $this->assertCount(1, $row, 'The roster gives the caller the row.');
 
@@ -129,7 +129,7 @@ final class CompletionTagTest extends AttendanceTestCase
     }
 
     /**
-     * Mark a registration completed, with every certification its course grants, or clear it.
+     * Mark a registration completed, with every certification its program grants, or clear it.
      *
      * @param  Registration  $registration  The registration.
      * @param  string  $method  PUT to mark it, DELETE to clear it.
@@ -138,7 +138,7 @@ final class CompletionTagTest extends AttendanceTestCase
      */
     private function mark(Registration $registration, string $method, array $headers): TestResponse
     {
-        return $this->callOperation($method, '/api/v1/eventRegistrations/'.$registration->public_id.'/completion', $method === 'PUT' ? ['status' => 'completed'] : null, $headers);
+        return $this->callOperation($method, '/api/v1/registrations/'.$registration->public_id.'/completion', $method === 'PUT' ? ['status' => 'completed'] : null, $headers);
     }
 
     /**
@@ -150,9 +150,9 @@ final class CompletionTagTest extends AttendanceTestCase
      */
     private function earned(Registration $registration, Certification $certification): array
     {
-        $completed = DB::table('event_registrations')->where('id', $registration->id)->value('completed_at');
+        $completed = DB::table('registrations')->where('id', $registration->id)->value('completed_at');
 
-        return [is_string($completed) ? $completed : null, DB::table('event_registration_certifications')->where('event_registration_id', $registration->id)->where('certification_id', $certification->id)->count()];
+        return [is_string($completed) ? $completed : null, DB::table('registration_certifications')->where('registration_id', $registration->id)->where('certification_id', $certification->id)->count()];
     }
 
     /**

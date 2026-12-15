@@ -8,30 +8,31 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
+use App\Enums\Sessions\ProgramType;
 use App\Models\Items\Item;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Services\Courses\Courses;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\Items\Items;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Services\Programs\Programs;
 use App\Support\ActedBy;
-use App\Support\Courses\NewCourse;
-use App\Support\Events\PricingLevelInput;
 use App\Support\Items\ItemPriceInput;
 use App\Support\Items\NewItem;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\Programs\NewProgram;
 use App\Support\Refusal;
+use App\Support\Sessions\PricingLevelInput;
 use Psr\Clock\ClockInterface;
 
 /**
  * What the browser spec of pricing levels builds on (docs/codingStandards.md, Browser tests; docs/design.md
  * EVT-43, EVT-44, EVT-45): an admin who signs in with a password and an authenticator app and holds a role
- * of their own that manages events, and so courses, and items, so the course's Edit offers every item; a
- * course of one pricing level, with a member's price of 20 and a nonmember's of 35, and a class of it three
+ * of their own that manages events, and so programs, and items, so the program's Edit offers every item; a
+ * program of one pricing level, with a member's price of 20 and a nonmember's of 35, and a session of it three
  * days from now; an item sold once that the Store does not show; and members in good standing, each with a
  * saved card where the development payment plugin is on the machine ({@see MemberRegisterScreensFixture})
  * and a personal token, with which the spec reads back what was stored as the member themself would.
@@ -41,7 +42,7 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class PricingLevelScreensFixture
 {
-    /** How many days from now the class is held. */
+    /** How many days from now the session is held. */
     private const int DAYS_AHEAD = 3;
 
     /**
@@ -49,11 +50,11 @@ final readonly class PricingLevelScreensFixture
      * @param  SecondFactorPagesFixture  $secondFactors  Sets the admin's authenticator app up.
      * @param  RoleService  $roles  Makes the admin's role.
      * @param  RoleGrantService  $grants  Gives it.
-     * @param  AreaFixture  $areas  The class's area.
-     * @param  EventCategoryFixture  $categories  Its category.
-     * @param  CourseFixture  $courses  Makes the course.
-     * @param  Courses  $coursesPart  Answers the course's facts.
-     * @param  EventFixture  $events  Makes the class and the amounts.
+     * @param  AreaFixture  $areas  The session's area.
+     * @param  CategoryFixture  $categories  Its category.
+     * @param  ProgramFixture  $programs  Makes the program.
+     * @param  Programs  $programsPart  Answers the program's facts.
+     * @param  SessionFixture  $sessions  Makes the class and the amounts.
      * @param  Items  $items  Makes the item.
      * @param  MemberRegisterScreensFixture  $members  Makes a member with a saved card.
      * @param  CallerFixture  $callers  Gives a member a personal token.
@@ -65,10 +66,10 @@ final readonly class PricingLevelScreensFixture
         private RoleService $roles,
         private RoleGrantService $grants,
         private AreaFixture $areas,
-        private EventCategoryFixture $categories,
-        private CourseFixture $courses,
-        private Courses $coursesPart,
-        private EventFixture $events,
+        private CategoryFixture $categories,
+        private ProgramFixture $programs,
+        private Programs $programsPart,
+        private SessionFixture $sessions,
         private Items $items,
         private MemberRegisterScreensFixture $members,
         private CallerFixture $callers,
@@ -76,7 +77,7 @@ final readonly class PricingLevelScreensFixture
     ) {}
 
     /**
-     * An admin who manages events, courses among them, and items, and nothing else. The app's secret and
+     * An admin who manages sessions, programs among them, and items, and nothing else. The app's secret and
      * the recovery codes are answered so a spec can give the second factor.
      *
      * @param  string  $password  Their password, long enough for any account.
@@ -98,29 +99,29 @@ final readonly class PricingLevelScreensFixture
     }
 
     /**
-     * A course of one pricing level, unnamed, at a member's price of 20 and a nonmember's of 35, with no
-     * materials fee, eight seats and no change of option allowed, named "{word} course"; a class of it,
-     * which takes the course's name, three days from now at 18:00, in an area and a category of its own, asking no
+     * A program of one pricing level, unnamed, at a member's price of 20 and a nonmember's of 35, with no
+     * materials fee, eight seats and no change of option allowed, named "{word} program"; a session of it,
+     * which takes the program's name, three days from now at 18:00, in an area and a category of its own, asking no
      * agreement; and an item sold once at 15 to members in good standing, "{word} kit", which the Store
      * does not show.
      *
      * @param  string  $word  The caller's own word, which names everything made.
-     * @return array{course: Course, event: Event, item: Item}
+     * @return array{program: Program, event: Session, item: Item}
      *
      * @throws \LogicException When a part refuses what is made.
      */
     public function classWithItem(string $word): array
     {
-        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', [new PricingLevelInput(null, null, null, $this->events->money(2000), $this->events->money(3500), null, null)], 7200, 8, []));
-        $details = $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The course is not on record.');
+        $program = $this->programs->program(new NewProgram("{$word} program", 'A sample class.', [new PricingLevelInput(null, null, null, $this->sessions->money(2000), $this->sessions->money(3500), null, null)], 7200, 8, [], ProgramType::ClassProgram));
+        $details = $this->programsPart->find($program->public_id) ?? throw new \LogicException('The program is not on record.');
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+'.self::DAYS_AHEAD.' days');
-        $event = $this->events->event("{$word} class", [$this->categories->category("{$word} classes")], EventFixture::area($this->areas->area("{$word} area")), $start, ['courseId' => $details->id]);
+        $session = $this->sessions->event("{$word} class", [$this->categories->category("{$word} classes")], SessionFixture::area($this->areas->area("{$word} area")), $start, ['programId' => $details->id]);
         $item = $this->items->create(new NewItem("{$word} kit", [new ItemPriceInput(ItemPriceTerm::Once, 1500)], false, ItemTakenBy::MembersInGoodStanding, 0, true, 30, shownInStore: false));
         if ($item instanceof Refusal) {
             throw new \LogicException("The item was refused: {$item->code->value}, {$item->devMessage}");
         }
 
-        return ['course' => $course, 'event' => $event, 'item' => $item];
+        return ['program' => $program, 'event' => $session, 'item' => $item];
     }
 
     /**

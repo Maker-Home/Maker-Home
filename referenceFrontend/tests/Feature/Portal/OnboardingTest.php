@@ -58,7 +58,7 @@ final class OnboardingTest extends PortalTestCase
         $home->assertSee('<a class="mh-icon-tile" href="http://localhost/portal/onboarding" data-testid="utilitiesOrientation">', false);
         $home->assertSee('<button type="button" class="mh-icon-tile" disabled title="For instructors" data-testid="utilitiesRoster">', false)
             ->assertSee('<span>Roster<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">For instructors</span></button>', false);
-        $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])), 'Roster asks nothing for one who teaches nothing.');
+        $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/sessions'), static fn (array $call): bool => isset($call['query']['instructorId'])), 'Roster asks nothing for one who teaches nothing.');
         $this->assertStringNotContainsString('Onboarding', self::barOf($home));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -160,7 +160,7 @@ final class OnboardingTest extends PortalTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $calls = $this->api->callsTo('GET', self::PEOPLE);
-        $this->assertSame(['firstTermWaits' => 'true', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[0]['query'], 'The new members whose first term waits for a course are read first (MEM-24).');
+        $this->assertSame(['firstTermWaits' => 'true', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[0]['query'], 'The new members whose first term waits for a program are read first (MEM-24).');
         $this->assertSame(['status' => 'good', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[1]['query']);
         $first = InPlace::part((string) $page->getContent(), ShowOnboarding::WAITING);
         $this->assertLessThan(strpos($first, 'First Waiting'), strpos($first, 'Pending Newcomer'));

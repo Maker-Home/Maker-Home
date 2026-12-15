@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\SettingsReader;
-use App\Services\Events\EventDays;
+use App\Services\Sessions\SessionDays;
 use App\Support\NoShows\NoShowSettings;
 
 /**
@@ -17,11 +17,11 @@ final readonly class RegistrationBlockTerms
 {
     /**
      * @param  SettingsReader  $settings  The block's days by step.
-     * @param  EventDays  $days  The moment now and the organization's days.
+     * @param  SessionDays  $days  The moment now and the organization's days.
      */
     public function __construct(
         private SettingsReader $settings,
-        private EventDays $days,
+        private SessionDays $days,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class RegistrationBlockTerms
      */
     public function endAfter(int $days): \DateTimeImmutable
     {
-        return $this->days->startOf(EventDays::daysAfter($this->days->dayOf($this->days->now()), $days));
+        return $this->days->startOf(SessionDays::daysAfter($this->days->dayOf($this->days->now()), $days));
     }
 
     /**

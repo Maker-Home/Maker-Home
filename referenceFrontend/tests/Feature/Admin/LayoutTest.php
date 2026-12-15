@@ -256,7 +256,7 @@ final class LayoutTest extends AdminScreenTestCase
     private function signedIn(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, ['system.role.view'], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->signInSessionId, ['system.role.view'], self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
     }
 
     /**

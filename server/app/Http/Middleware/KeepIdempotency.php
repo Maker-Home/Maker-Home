@@ -37,8 +37,8 @@ use Symfony\Component\HttpFoundation\Response;
  * an ordinary one.
  *
  * A kept answer that held people's records is answered again only while the permission function still
- * shows the caller every class of each person that it showed (R129, SEC-10), and while the rule that
- * named a person to the caller beside those classes, as the roster names its people to an instructor
+ * shows the caller every session of each person that it showed (R129, SEC-10), and while the rule that
+ * named a person to the caller beside those sessions, as the roster names its people to an instructor
  * ({@see Reference::onRoster()}), still gives them: a caller who has since lost the view of a name is never
  * answered with it. Their repeat is passed on as a fresh call, whose own
  * check answers as for nobody, and whose answer, if it still held the person, would be withheld and its

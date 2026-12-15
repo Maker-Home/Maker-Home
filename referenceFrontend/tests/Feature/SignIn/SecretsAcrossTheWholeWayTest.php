@@ -136,7 +136,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
             'etag' => '"r53af3ae56ea0b195982e1d245a374665"',
             'person' => ['id' => self::ME, 'etag' => '"r96fc68481c8b71caee1da46f6b41bac3"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate->value, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView->value], 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+10 minutes'), 'signInSessionId' => 'SessionSessionSession01',
-            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
         $this->api->always('GET', '/api/v1/people/'.self::ME, 200, self::person(self::ME));
     }

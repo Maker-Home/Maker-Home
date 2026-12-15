@@ -12,11 +12,11 @@ use App\Support\Contract\References;
 use App\Support\PublicId;
 
 /**
- * A line of what one person earned for one class, or is owed back, as the API gives it (docs/design.md INS-4, INS-5):
- * a `pay` line worked out when the class's attendance was submitted, a `correction` that names the line
+ * A line of what one person earned for one session, or is owed back, as the API gives it (docs/design.md INS-4, INS-5):
+ * a `pay` line worked out when the session's attendance was submitted, a `correction` that names the line
  * it corrects and says why, or a `reimbursement`, money paid back against a receipt and not pay, written by
- * the approval of a reimbursement request paid out, for one person, naming a class only where the request does, or by its void, which names the line it voids and says why
- * (PAY-76, PAY-77). Lines are only ever added, so what an instructor is owed for a class is the
+ * the approval of a reimbursement request paid out, for one person, naming a session only where the request does, or by its void, which names the line it voids and says why
+ * (PAY-76, PAY-77). Lines are only ever added, so what an instructor is owed for a session is the
  * total of their lines. Its status is worked out from the treasurer's approval and the payments it is on.
  */
 final readonly class PersonEarning
@@ -24,7 +24,7 @@ final readonly class PersonEarning
     /**
      * @param  PublicId  $id  The line's id.
      * @param  Reference  $person  Whom it is for.
-     * @param  ?Reference  $event  The class it is for, by its title, a class's from its course; null only for a reimbursement whose request names no class.
+     * @param  ?Reference  $session  The session it is for, by its title, its program's; null only for a reimbursement whose request names no session.
      * @param  ?Reference  $reimbursementRequest  The reimbursement request whose approval wrote it, by what it was for; null for any other line.
      * @param  PersonEarningType  $type  A `pay` line, a `correction`, or a `reimbursement`.
      * @param  Money  $amount  How much, with its sign: a correction may be below nothing.
@@ -39,7 +39,7 @@ final readonly class PersonEarning
     public function __construct(
         public PublicId $id,
         #[References('person')] public Reference $person,
-        #[References('event')] public ?Reference $event,
+        #[References('session')] public ?Reference $session,
         #[References('reimbursementRequest')] public ?Reference $reimbursementRequest,
         public PersonEarningType $type,
         public Money $amount,

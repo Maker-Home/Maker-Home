@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Search\EventsTestSource;
+use Tests\Support\Search\SessionsTestSource;
 
 /**
  * A result's neighbors among its group's lines of a search (docs/design.md ADM-1, ADM-14), through the
@@ -72,9 +72,9 @@ final class SearchNeighborsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         $ids = $this->sortedIds(3);
-        $this->eventsSource->write($ids[0], 'Drill night');
-        $this->eventsSource->write($ids[1], 'Drill night', published: false);
-        $this->eventsSource->write($ids[2], 'Drill night');
+        $this->sessionsSource->write($ids[0], 'Drill night');
+        $this->sessionsSource->write($ids[1], 'Drill night', published: false);
+        $this->sessionsSource->write($ids[2], 'Drill night');
         $this->rebuilt();
         $this->plantPublished($ids[1], 'Drill night');
 
@@ -89,7 +89,7 @@ final class SearchNeighborsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         $ids = $this->events(5, 'Router night');
-        $this->eventsSource->write($ids[2], 'Sanding night');
+        $this->sessionsSource->write($ids[2], 'Sanding night');
         $this->rebuilt();
 
         $read = $this->neighbors($ids[2], 'router', 3, $member)->assertStatus(200);
@@ -103,8 +103,8 @@ final class SearchNeighborsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         $ids = $this->sortedIds(2);
-        $this->eventsSource->write($ids[0], 'Welding night');
-        $this->eventsSource->write($ids[1], 'Welding night', published: false);
+        $this->sessionsSource->write($ids[0], 'Welding night');
+        $this->sessionsSource->write($ids[1], 'Welding night', published: false);
         $this->rebuilt();
         $this->plantPublished($ids[1], 'Welding night');
 
@@ -119,16 +119,16 @@ final class SearchNeighborsTest extends SearchTestCase
     public function test_a_group_not_asked_for_the_caller_is_refused_and_a_narrowed_token_reads_only_the_groups_of_its_areas(): void
     {
         [, $member] = $this->signedIn();
-        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
+        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView]);
         $person = $this->people->person(name: 'Ada Quillfeather');
         $this->peopleSource->offer($person);
         $ids = $this->events(2, 'Quill night');
-        $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
+        $sessions = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
         $whole = $this->callers->withPersonalToken($admin)['headers'];
 
         $this->neighbors($person->public_id, 'quill', 1, $member, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->neighbors($person->public_id, 'quill', 1, $events, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertSame($ids[1], $this->neighbors($ids[0], 'quill', 1, $events)->assertStatus(200)->json('next.id'));
+        $this->neighbors($person->public_id, 'quill', 1, $sessions, SearchGroup::People)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame($ids[1], $this->neighbors($ids[0], 'quill', 1, $sessions)->assertStatus(200)->json('next.id'));
         $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quill', 1, $whole, SearchGroup::People)->assertStatus(200)->json()), 'A token of everything reads as its person.');
     }
 
@@ -139,7 +139,7 @@ final class SearchNeighborsTest extends SearchTestCase
 
         $this->neighbors($ids[0], 'laser', 0, $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['at']]]);
         $this->neighbors($ids[0], 'laser', SearchResources::DEEPEST + 1, $member)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->callOperation('GET', $this->path(SearchGroup::Events, $ids[0]).'?at=1', null, $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
+        $this->callOperation('GET', $this->path(SearchGroup::Sessions, $ids[0]).'?at=1', null, $member)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['search']]]);
         $this->neighbors($ids[0], 'laser', SearchResources::DEEPEST, $member)->assertStatus(200);
     }
 
@@ -161,7 +161,7 @@ final class SearchNeighborsTest extends SearchTestCase
     public function test_one_call_to_the_engine_and_one_read_of_the_lines_whatever_the_number_of_results(): void
     {
         [, $member] = $this->signedIn();
-        $counted = new class($this->eventsSource) implements SearchSource
+        $counted = new class($this->sessionsSource) implements SearchSource
         {
             /** How many times the lines were read. */
             public int $reads = 0;
@@ -170,9 +170,9 @@ final class SearchNeighborsTest extends SearchTestCase
             public array $read = [];
 
             /**
-             * @param  EventsTestSource  $source  The source it counts the reads of.
+             * @param  SessionsTestSource  $source  The source it counts the reads of.
              */
-            public function __construct(private readonly EventsTestSource $source) {}
+            public function __construct(private readonly SessionsTestSource $source) {}
 
             /**
              * The source's group.
@@ -284,7 +284,7 @@ final class SearchNeighborsTest extends SearchTestCase
         $few = $this->events(3, 'Mill night');
         $many = $this->events(260, 'Grinder night');
         $this->sources = new SearchSources;
-        $this->sources->add(SearchGroup::Events, static fn (): SearchSource => $counted);
+        $this->sources->add(SearchGroup::Sessions, static fn (): SearchSource => $counted);
         $this->swap(SearchSources::class, $this->sources);
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             $route->flushController();
@@ -338,7 +338,7 @@ final class SearchNeighborsTest extends SearchTestCase
      * @param  SearchGroup  $group  The group.
      * @return TestResponse<Response>
      */
-    private function neighbors(string $id, string $words, int $at, array $caller, SearchGroup $group = SearchGroup::Events): TestResponse
+    private function neighbors(string $id, string $words, int $at, array $caller, SearchGroup $group = SearchGroup::Sessions): TestResponse
     {
         return $this->callOperation('GET', $this->path($group, $id).'?'.http_build_query(['search' => $words, 'at' => $at]), null, $caller);
     }
@@ -355,7 +355,7 @@ final class SearchNeighborsTest extends SearchTestCase
     }
 
     /**
-     * Published events of one title, written to the copy, by ids in the engine's order for words that
+     * Published sessions of one title, written to the copy, by ids in the engine's order for words that
      * match each alike.
      *
      * @param  int  $count  How many.
@@ -366,7 +366,7 @@ final class SearchNeighborsTest extends SearchTestCase
     {
         $ids = $this->sortedIds($count);
         foreach ($ids as $id) {
-            $this->eventsSource->write($id, $title);
+            $this->sessionsSource->write($id, $title);
         }
         $this->rebuilt();
 
@@ -391,14 +391,14 @@ final class SearchNeighborsTest extends SearchTestCase
     }
 
     /**
-     * Plant in the copy a document that says an event is published for everyone.
+     * Plant in the copy a document that says a session is published for everyone.
      *
-     * @param  string  $id  The event's id.
+     * @param  string  $id  The session's id.
      * @param  string  $title  Its title.
      */
     private function plantPublished(string $id, string $title): void
     {
-        $this->engine->plant('testEvents', new SearchDocument($id, ['title' => $title, 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => [EventsTestSource::EVERYONE]]));
+        $this->engine->plant('testSessions', new SearchDocument($id, ['title' => $title, 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => [SessionsTestSource::EVERYONE]]));
     }
 
     /**

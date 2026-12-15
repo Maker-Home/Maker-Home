@@ -17,10 +17,10 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\GrantLimit;
@@ -39,8 +39,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * A certification that carries permissions is granted only by a person who holds them by a role, and
  * never to themselves (docs/design.md PRM-7, CERT-4, CERT-9): by hand, a holder through a certification is
  * refused, the same one or another, and so is a role held within a smaller limit than the certification's:
- * an area inside its area, a sibling area, another course. A role held everywhere, at its area or an area
- * above, or at its course, and a system admin pass. A key passes where it holds every one of them itself,
+ * an area inside its area, a sibling area, another program. A role held everywhere, at its area or an area
+ * above, or at its program, and a system admin pass. A key passes where it holds every one of them itself,
  * whatever its maker now holds or wherever they are, and never grants its maker; a personal token is its person. A certification that
  * carries nothing is granted as before. Renewing a holding that still stands is not guarded, a grant
  * after a lapse or a revocation is, and revoking never is. The system grants as before. The clock is
@@ -96,15 +96,15 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->grant($as['top'], $this->people->person(), $steward)->assertStatus(200);
     }
 
-    public function test_within_a_course_a_role_at_that_course_covers_it_and_one_at_another_course_does_not(): void
+    public function test_within_a_program_a_role_at_that_program_covers_it_and_one_at_another_program_does_not(): void
     {
-        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($instructors);
-        $another = $this->courseTaughtBy(null);
+        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($instructors);
+        $another = $this->programTaughtBy(null);
         [$elsewhere, $asElsewhere] = $this->signedIn(self::GRANTING);
-        $this->grantWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $another->public_id));
+        $this->grantWithin($elsewhere, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Program, $another->public_id));
         [$there, $asThere] = $this->signedIn(self::GRANTING);
-        $this->grantWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Course, $course->public_id));
+        $this->grantWithin($there, [Permission::CertificationsCertificationHoldingRevoke], new GrantLimit(HoldingLimitType::Program, $program->public_id));
         [, $asNoRole] = $this->signedIn(self::GRANTING);
 
         $this->grant($asNoRole, $this->people->person(), $instructors)->assertJsonPath('error.code', 'permissionNotHeld');
@@ -200,14 +200,14 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $fixture = $this->app->make(AreaFixture::class);
         $areaDetails = $fixture->area();
         $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $this->area($areaDetails->id));
-        $byCourse = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($byCourse);
+        $byProgram = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($byProgram);
         $unlimitable = $this->carrying([Permission::MembersPersonView], PermissionsWithin::Area, $this->area($fixture->area('Shop')->id));
         $fixture->retireStillNamed($areaDetails);
-        $this->app->make(Courses::class)->retire($course);
+        $this->app->make(Programs::class)->retire($program);
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
-        foreach (['the area retired' => $byArea, 'the course retired' => $byCourse, 'nothing it carries can be limited to its area' => $unlimitable] as $what => $certification) {
+        foreach (['the area retired' => $byArea, 'the program retired' => $byProgram, 'nothing it carries can be limited to its area' => $unlimitable] as $what => $certification) {
             $this->assertSame([], $this->app->make(CertificationGrantSources::class)->listGrants($certification), "It gives nothing now: {$what}.");
             $this->grant($as, $this->people->person(), $certification)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld')
                 ->assertJsonPath('error.message', "You can't grant {$certification->name} now: the permissions it carries don't reach anything at the moment. A system admin changes what it carries first.");
@@ -289,15 +289,15 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->assertSame(1, $this->grantsOf($lapsed, $steward), 'The lapsed one is not granted again.');
     }
 
-    public function test_the_system_grants_it_as_before_by_hand_and_to_a_course_s_instructors(): void
+    public function test_the_system_grants_it_as_before_by_hand_and_to_a_program_s_instructors(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
-        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($instructors);
+        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingRevoke], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($instructors);
         $person = $this->people->person();
 
         $this->grantTo($person, $steward);
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $program, $person));
 
         $this->assertSame(1, $this->holdingsOf($person, $instructors));
         $this->assertInstanceOf(Refusal::class, DB::transaction(fn (): CertificationHolding|Refusal => $this->app->make(CertificationHoldings::class)->grant($this->people->person(), $this->locked($steward), GrantMethod::Hand, ActedBy::person($person), null)), 'A person on record is held to it.');

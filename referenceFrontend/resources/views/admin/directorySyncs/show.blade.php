@@ -83,7 +83,7 @@
                     <dt class="col-5">Added</dt>
                     <dd class="col-7"><x-moment :at="$sync->createdAt" /></dd>
                 </dl>
-                <p class="form-hint mt-2 mb-0" data-testid="directorySyncWithin">{{ $set === \App\ApiClient\PeopleSetKey::CompletedCourse->value ? DirectorySyncWords::WITHIN_COURSE : DirectorySyncWords::WITHIN }}</p>
+                <p class="form-hint mt-2 mb-0" data-testid="directorySyncWithin">{{ $set === \App\ApiClient\PeopleSetKey::CompletedProgram->value ? DirectorySyncWords::WITHIN_PROGRAM : DirectorySyncWords::WITHIN }}</p>
             </x-record-section>
         </form>
     </div>

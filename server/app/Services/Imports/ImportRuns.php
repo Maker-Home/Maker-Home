@@ -743,7 +743,7 @@ final readonly class ImportRuns
 
     /**
      * Whether a run's comparison counts invoices or payments still to bring, which a later full run reads
-     * (MIG-3, MIG-6). Read from its comparison's lines, never stored. Events are not counted: an event the
+     * (MIG-3, MIG-6). Read from its comparison's lines, never stored. Sessions are not counted: a session the
      * source never answers whole waits on every run, and must not keep the schedule on full runs.
      *
      * @param  ImportRunRecord  $run  The run.

@@ -9,9 +9,9 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\PersonSort;
 use App\Enums\People\SavedMethodFilter;
-use App\Http\Requests\Courses\CourseFields;
 use App\Http\Requests\Memberships\PlanFields;
-use App\Services\People\PersonCourseFilters;
+use App\Http\Requests\Programs\ProgramFields;
+use App\Services\People\PersonProgramFilters;
 use App\Support\Contract\QueryBoolean;
 use App\Support\People\PersonFilter;
 use Illuminate\Validation\Rule;
@@ -22,13 +22,13 @@ use Illuminate\Validation\Rule;
  * place in it both read them. Each filter and the order is on a field of a person, whose visibility class
  * {@see asked()} names, so the operation can refuse one the caller may not see; a filter on what no
  * visibility class shows names the permission it asks for everyone ({@see permissionsAsked()}). Each of the
- * three filters on a course names a course of its own (EVT-1, {@see PersonCourseFilters}).
+ * three filters on a program names a program of its own (EVT-1, {@see PersonProgramFilters}).
  */
 trait PersonListFields
 {
     /**
      * The visibility class of the private field each filter is on. The search, and who registered for a class
-     * of a course, are on no private field: whoever reads the list may ask them.
+     * of a program, are on no private field: whoever reads the list may ask them.
      */
     private const array FILTER_CLASSES = [
         'status' => VisibilityClass::Account,
@@ -42,7 +42,7 @@ trait PersonListFields
     private const array FILTER_PERMISSIONS = [
         'savedMethod' => Permission::MoneyPaymentMethodView,
         'holdsCertificationsToEnter' => Permission::CertificationsCertificationHoldingView,
-        'hasComingRegistration' => Permission::EventsEventRegistrationView,
+        'hasComingRegistration' => Permission::EventsRegistrationView,
     ];
 
     /**
@@ -62,23 +62,23 @@ trait PersonListFields
             'savedMethod' => ['sometimes', Rule::enum(SavedMethodFilter::class)],
             'holdsCertificationsToEnter' => ['sometimes', new QueryBoolean],
             'sort' => ['sometimes', Rule::enum(PersonSort::class)],
-            PersonCourseFilters::REGISTERED_FOR => ['sometimes', 'string', CourseFields::ID_PATTERN],
-            PersonCourseFilters::COMPLETED => ['sometimes', 'string', CourseFields::ID_PATTERN],
-            PersonCourseFilters::NOT_COMPLETED => ['sometimes', 'string', CourseFields::ID_PATTERN],
+            PersonProgramFilters::REGISTERED_FOR => ['sometimes', 'string', ProgramFields::ID_PATTERN],
+            PersonProgramFilters::COMPLETED => ['sometimes', 'string', ProgramFields::ID_PATTERN],
+            PersonProgramFilters::NOT_COMPLETED => ['sometimes', 'string', ProgramFields::ID_PATTERN],
             'hasComingRegistration' => ['sometimes', new QueryBoolean],
         ];
     }
 
     /**
-     * The courses the three filters on a course name, each by its public id and by its field; null where
+     * The programs the three filters on a program name, each by its public id and by its field; null where
      * one was not named.
      *
      * @return array<string, ?string>
      */
-    public function courseIds(): array
+    public function programIds(): array
     {
         $ids = [];
-        foreach (PersonCourseFilters::FIELDS as $field) {
+        foreach (PersonProgramFilters::FIELDS as $field) {
             $id = $this->validated($field);
             $ids[$field] = is_string($id) ? $id : null;
         }

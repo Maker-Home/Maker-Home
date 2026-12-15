@@ -17,16 +17,16 @@ use App\Services\Access\AccessDecision;
  * `Welcome` for a name with no word in it; its second says to go ahead, that the payment is overdue, or, at the first accepted scan of a
  * newly enrolled phone, that it is: the phone's notice comes first, since it is told once and a payment
  * overdue is told at every scan. A refusal at a place out of service
- * says so, with the reason given with the mark as its second line, cut to fit. A class pass shown before
+ * says so, with the reason given with the mark as its second line, cut to fit. A session pass shown before
  * its window says when the next opens, on the organization's clock: the time alone that day, the day of
  * the week and the time within six days, and the month, the day and the time beyond. A member at a place
  * their plan does not include is told to ask about plans; one outside the hours is told when it next opens
  * for them, worded as a pass's next window is, or to ask an admin where it opens for them on none of the
  * next 7 days. Each line is at most
  * {@see LONGEST} characters. A certification not held says so, or, where an area on the way marks it as
- * required, says its own name and ` needed` where that fits; and then `Take ` and the course that grants
+ * required, says its own name and ` needed` where that fits; and then `Take ` and the program that grants
  * it where that fits, otherwise the certification's name cut to fit; none held of an area's says so with
- * the area's name cut to fit; one expired says so, and then `Take ` and its refresher course where that
+ * the area's name cut to fit; one expired says so, and then `Take ` and its refresher program where that
  * fits, otherwise to renew it. An allowed answer for a holder who is due says the certification expires
  * soon. An agreement the place requires not signed says so, naming no document, and to sign on the phone; an age
  * the place does not let in says from what age it does, or to ask an admin where no age does or the date of
@@ -71,7 +71,7 @@ final readonly class AccessWords
     public static function of(AccessResult $result, string $name, string $outOfServiceReason = '', ?AccessNotice $credentialNotice = null, ?\DateTimeImmutable $now = null): AccessLines
     {
         if (! $result->allowed) {
-            return self::refusal($result->reason(), $outOfServiceReason, $result->opensAt, $now, $result->eventCanceled, $result->shortfalls[0] ?? null, $result->birthDateMissing, $result->oldEnoughFrom, $result->noGuardianOnRecord || $result->noReaderToScan, $result->registrationRefunded);
+            return self::refusal($result->reason(), $outOfServiceReason, $result->opensAt, $now, $result->sessionCanceled, $result->shortfalls[0] ?? null, $result->birthDateMissing, $result->oldEnoughFrom, $result->noGuardianOnRecord || $result->noReaderToScan, $result->registrationRefunded);
         }
 
         return new AccessLines(self::shortName($name), match ($credentialNotice ?? $result->notice) {
@@ -119,7 +119,7 @@ final readonly class AccessWords
      *                                        a member, read only for `outsideHours`, null where it opens on none
      *                                        of the next 7 days.
      * @param  ?\DateTimeImmutable  $now  The moment of the check on the organization's clock, read only with `$opensAt`.
-     * @param  bool  $eventCanceled  Whether it is the class that was canceled, read only for `registrationCanceled`.
+     * @param  bool  $sessionCanceled  Whether it is the class that was canceled, read only for `registrationCanceled`.
      * @param  ?CertificationShortfall  $shortfall  What lacks, read only for `certificationMissing` and
      *                                              `certificationExpired`; null where it is not known.
      * @param  bool  $birthDateMissing  Whether the date of birth is not on record, read only for `ageLimit`.
@@ -131,7 +131,7 @@ final readonly class AccessWords
      *                         length by {@see sessionEnded()}; and for a next window or an opening with no
      *                         moment of the check.
      */
-    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $eventCanceled = false, ?CertificationShortfall $shortfall = null, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false, bool $registrationRefunded = false): AccessLines
+    public static function refusal(AccessReason $reason, string $outOfServiceReason = '', ?\DateTimeImmutable $opensAt = null, ?\DateTimeImmutable $now = null, bool $sessionCanceled = false, ?CertificationShortfall $shortfall = null, bool $birthDateMissing = false, ?int $oldEnoughFrom = null, bool $noGuardianOnRecord = false, bool $registrationRefunded = false): AccessLines
     {
         $why = mb_substr(trim($outOfServiceReason), 0, self::LONGEST);
 
@@ -155,7 +155,7 @@ final readonly class AccessWords
                 : new AccessLines('Not valid yet', self::from($opensAt, $now ?? throw new \LogicException('The next window is worded against the moment of the check.'))),
             AccessReason::PassNotValidHere => new AccessLines('Not valid here', 'Ask your instructor'),
             AccessReason::RegistrationCanceled => new AccessLines('Pass not valid', match (true) {
-                $eventCanceled => 'Class was canceled',
+                $sessionCanceled => 'Class was canceled',
                 $registrationRefunded => 'Seat was refunded',
                 default => 'Seat was canceled',
             }),
@@ -167,7 +167,7 @@ final readonly class AccessWords
                 : new AccessLines('Not old enough', $oldEnoughFrom === null ? 'Ask an admin' : "Ages {$oldEnoughFrom} and up"),
             AccessReason::GuardianRequired => new AccessLines('Guardian needed', $noGuardianOnRecord ? 'Ask an admin' : 'Guardian scans first'),
             AccessReason::CertificationMissing => new AccessLines(self::needed($shortfall) ?? 'Not certified', self::missing($shortfall)),
-            AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherCourse?->name) ?? 'Renew to use this'),
+            AccessReason::CertificationExpired => new AccessLines('Cert expired', self::take($shortfall?->certification?->refresherProgram?->name) ?? 'Renew to use this'),
             AccessReason::RuleDenied => new AccessLines('Not allowed now', 'Ask an admin'),
             AccessReason::RuleFailed => new AccessLines("Can't check now", 'Ask an admin'),
             AccessReason::SessionEnded => throw new \LogicException('A scan off is worded with how long the session ran, by sessionEnded().'),
@@ -193,7 +193,7 @@ final readonly class AccessWords
     }
 
     /**
-     * The second line of a certification not held: `Take ` and the course that grants it where that fits,
+     * The second line of a certification not held: `Take ` and the program that grants it where that fits,
      * otherwise its name; for none held of an area's, the area's name; each cut to fit.
      *
      * @param  ?CertificationShortfall  $shortfall  What lacks; null where it is not known.
@@ -202,7 +202,7 @@ final readonly class AccessWords
     {
         $certification = $shortfall?->certification;
         if ($certification !== null) {
-            return self::take($certification->course?->name) ?? self::cut($certification->name);
+            return self::take($certification->program?->name) ?? self::cut($certification->name);
         }
         $area = $shortfall?->area;
 
@@ -210,13 +210,13 @@ final readonly class AccessWords
     }
 
     /**
-     * `Take ` and a course's name, where that fits a line; null for no course, or one whose name does not fit.
+     * `Take ` and a program's name, where that fits a line; null for no program, or one whose name does not fit.
      *
-     * @param  ?string  $course  The course's name; null for none.
+     * @param  ?string  $program  The program's name; null for none.
      */
-    private static function take(?string $course): ?string
+    private static function take(?string $program): ?string
     {
-        $line = $course === null ? null : 'Take '.self::fold($course);
+        $line = $program === null ? null : 'Take '.self::fold($program);
 
         return $line !== null && mb_strlen($line) <= self::LONGEST ? $line : null;
     }

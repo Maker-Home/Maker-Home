@@ -2,7 +2,7 @@
 
 /*
  * The operations of the instructor applications tag (docs/design.md EVT-41): a member applying to teach a
- * course that needs more instructors, a person's own applications and every one for an admin who runs
+ * program that needs more instructors, a person's own applications and every one for an admin who runs
  * events, an admin accepting or declining one, and the person withdrawing their own. Loaded under /api/v1
  * in the api group.
  */
@@ -57,11 +57,11 @@ Route::get('/instructorApplications', [ListInstructorApplications::class, '__inv
     CheckScope::using(TokenScope::Everything),
 ]);
 // An application of a person the caller may not reach is answered not found, as an id that names nothing.
-// It is decided by a caller who also manages courses and holds what granting the course's certification
+// It is decided by a caller who also manages programs and holds what granting the program's certification
 // itself asks, after a recent reauthentication, as adding an instructor asks: defining the certification too,
-// asked only where the course names none yet.
+// asked only where the program names none yet.
 Route::post('/instructorApplications/{instructorApplicationId}/accept', [AcceptInstructorApplication::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('events.courseInstructor.create', 'certifications.certificationHolding.create', 'certifications.certification.create'),
+    CheckPermission::byPath(), AlsoAsks::using('events.programInstructor.create', 'certifications.certificationHolding.create', 'certifications.certification.create'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),

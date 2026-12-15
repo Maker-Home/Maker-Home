@@ -6,25 +6,25 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of attendance due (docs/design.md EVT-24, QUE-2, QUE-3): each event whose
- * attendance is due ({@see AttendanceDue}), about the event and no person, since the moment it came due.
+ * The events role's task list of attendance due (docs/design.md EVT-24, QUE-2, QUE-3): each session whose
+ * attendance is due ({@see AttendanceDue}), about the session and no person, since the moment it came due.
  * It leaves by itself when its attendance is submitted or it is canceled; nothing is stored to say it is
  * in the task list, and nothing is submitted by it. Its items and its count are read in one statement each.
  */
 final readonly class AttendanceDueTaskList implements TaskListReader
 {
     /**
-     * @param  AttendanceDue  $due  The events whose attendance is due.
+     * @param  AttendanceDue  $due  The sessions whose attendance is due.
      */
     public function __construct(private AttendanceDue $due) {}
 
     /**
-     * Every event whose attendance is due, the one due longest first.
+     * Every session whose attendance is due, the one due longest first.
      *
      * @return list<TaskDetails>
      */
@@ -35,7 +35,7 @@ final readonly class AttendanceDueTaskList implements TaskListReader
     }
 
     /**
-     * How many events have their attendance due.
+     * How many sessions have their attendance due.
      */
     #[\Override]
     public function count(): int
@@ -44,25 +44,25 @@ final readonly class AttendanceDueTaskList implements TaskListReader
     }
 
     /**
-     * One event, while its attendance is due.
+     * One session, while its attendance is due.
      *
-     * @param  PublicId  $recordId  The event's id.
+     * @param  PublicId  $recordId  The session's id.
      */
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        $event = $this->due->events()->where('events.public_id', $recordId->value)->first();
+        $session = $this->due->events()->where('sessions.public_id', $recordId->value)->first();
 
-        return $event instanceof Event ? $this->getTaskDetails($event) : null;
+        return $session instanceof Session ? $this->getTaskDetails($session) : null;
     }
 
     /**
-     * The item of one event.
+     * The item of one session.
      *
-     * @param  Event  $event  The event, read by {@see AttendanceDue::events()}.
+     * @param  Session  $session  The session, read by {@see AttendanceDue::events()}.
      */
-    private function getTaskDetails(Event $event): TaskDetails
+    private function getTaskDetails(Session $session): TaskDetails
     {
-        return new TaskDetails(TaskRecordType::Event, $event->publicId(), null, $this->due->dueAt($event));
+        return new TaskDetails(TaskRecordType::Event, $session->publicId(), null, $this->due->dueAt($session));
     }
 }

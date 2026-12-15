@@ -16,7 +16,7 @@ final readonly class RegistrationMessage
      *
      * @param  string  $id  The message's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $eventRegistrationId  The registration it is about.
+     * @param  string  $registrationId  The registration it is about.
      * @param  PersonReference|null  $writtenBy  Who wrote it; null where an integration key wrote it, and to a caller not given the writer, as the link that manages the registration is given no name but its own person's.
      * @param  Reference|null  $writtenByIntegrationKey  The integration key that wrote it, where a key did; null where a person did.
      * @param  RegistrationMessageWrittenAs|string  $writtenAs  What the writer was to the registration when they wrote.
@@ -29,7 +29,7 @@ final readonly class RegistrationMessage
     public function __construct(
         public string $id,
         public string $etag,
-        public string $eventRegistrationId,
+        public string $registrationId,
         public ?PersonReference $writtenBy,
         public ?Reference $writtenByIntegrationKey,
         public RegistrationMessageWrittenAs|string $writtenAs,
@@ -52,7 +52,7 @@ final readonly class RegistrationMessage
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
+            registrationId: Decode::asString(Decode::field($data, 'registrationId')),
             writtenBy: (Decode::field($data, 'writtenBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'writtenBy'))),
             writtenByIntegrationKey: ($data['writtenByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['writtenByIntegrationKey'] ?? null)),
             writtenAs: Decode::caseOrValue(RegistrationMessageWrittenAs::class, Decode::asString(Decode::field($data, 'writtenAs'))),
@@ -74,7 +74,7 @@ final readonly class RegistrationMessage
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['eventRegistrationId'] = $this->eventRegistrationId;
+        $fields['registrationId'] = $this->registrationId;
         $fields['writtenBy'] = $this->writtenBy === null ? null : $this->writtenBy->toArray();
         $fields['writtenByIntegrationKey'] = $this->writtenByIntegrationKey === null ? null : $this->writtenByIntegrationKey->toArray();
         $fields['writtenAs'] = ($this->writtenAs instanceof RegistrationMessageWrittenAs ? $this->writtenAs->value : $this->writtenAs);

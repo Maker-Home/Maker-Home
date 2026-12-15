@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  * `GET /admin/roles/people/{personId}`: the roles one person holds, with what each is limited to, its end
  * and the way to change it ({@see ShowChangeRoleGrant}, in a modal) or end it; what the person may do and which role gives each; and the way to give them a role,
  * whose form is a page of its own ({@see ShowGiveRole}) shown in a modal (docs/design.md PRM-4, PRM-6,
- * PRM-5, PRM-7, PRM-8). A holding's limit is named from the areas, courses or mailing lists the page reads,
+ * PRM-5, PRM-7, PRM-8). A holding's limit is named from the areas, programs or mailing lists the page reads,
  * each only where a holding is limited to one of its type ({@see RoleLimitChoices::readForGrants()}). The roles held now are the person's own record's, which carries them whole; what they
  * may do is drawn whole in the permissions component, read only, filled where all under a cell or tick is
  * held and half filled where some is, with no Advanced, and at the right of each opened permission where

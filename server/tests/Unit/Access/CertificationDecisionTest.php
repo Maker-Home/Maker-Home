@@ -8,12 +8,12 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Memberships\MembershipStatus;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Support\Access\AccessLines;
@@ -25,8 +25,8 @@ use App\Support\Access\CertificationShortfall;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
-use App\Support\Events\EventAccess;
-use App\Support\Events\TimeSpan;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\TimeSpan;
 use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
@@ -41,7 +41,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  * due; at an area on the way that marks none, one of those attached inside it; current and due count,
  * expired, lapsed, revoked and none do not; the reasons and their order; the reader's two lines; a due
  * one's notice; every reason collected after the membership's; and a registration that holds there, or a
- * class pass, passes the step.
+ * session pass, passes the step.
  */
 final class CertificationDecisionTest extends TestCase
 {
@@ -143,7 +143,7 @@ final class CertificationDecisionTest extends TestCase
 
         $this->assertSame([AccessReason::CertificationMissing], $result->reasons, 'The required one, whatever else is held (MEM-5).');
         $this->assertSame($this->building, $result->shortfalls[0]->area);
-        $this->assertSame(['Orientation needed', 'Orientation'], self::lines(AccessWords::of($result, '')), 'The required one by its name; take and the course would not fit, so the name.');
+        $this->assertSame(['Orientation needed', 'Orientation'], self::lines(AccessWords::of($result, '')), 'The required one by its name; take and the program would not fit, so the name.');
 
         $this->certifications->statuses = [];
         $this->assertSame([$this->orientation, $this->sawCertification], array_map(static fn (CertificationShortfall $shortfall): ?Certification => $shortfall->certification, $this->badge($this->saw)->shortfalls), 'The required one, then the tool\'s own.');
@@ -192,7 +192,7 @@ final class CertificationDecisionTest extends TestCase
         $this->assertSame([AccessReason::Suspended], $this->badge($this->saw)->reasons, 'A suspension is the one reason.');
     }
 
-    public function test_a_registration_that_holds_there_or_a_class_pass_passes_the_step(): void
+    public function test_a_registration_that_holds_there_or_a_session_pass_passes_the_step(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
         $this->registrations->confirmed = [$this->registration()];
@@ -205,14 +205,14 @@ final class CertificationDecisionTest extends TestCase
 
         $this->certifications->questions = [];
         $this->registrations->passes[7] = $this->registration();
-        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->at, true, null, AccessCredentialType::ClassPass, 7, $this->saw))->allowed);
+        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->at, true, null, AccessCredentialType::SessionPass, 7, $this->saw))->allowed);
         $this->assertSame([], $this->certifications->questions, 'A pass reads its registration alone.');
     }
 
     public function test_a_member_lacking_the_certification_is_told_the_registration_waits(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
-        $this->registrations->confirmed = [new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => true], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null)];
+        $this->registrations->confirmed = [new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new SessionAccess([], [11 => true], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null)];
 
         $result = $this->badge($this->saw);
 
@@ -271,7 +271,7 @@ final class CertificationDecisionTest extends TestCase
      */
     private function registration(): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => false], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new SessionAccess([], [11 => false], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null);
     }
 
     /**
@@ -290,23 +290,23 @@ final class CertificationDecisionTest extends TestCase
     }
 
     /**
-     * A certification with its courses.
+     * A certification with its programs.
      *
      * @param  int  $key  Its row key.
      * @param  string  $name  Its name.
-     * @param  ?string  $course  The name of the course that grants it; null for none.
-     * @param  ?string  $refresher  The name of the course that refreshes it; null for none.
+     * @param  ?string  $program  The name of the program that grants it; null for none.
+     * @param  ?string  $refresher  The name of the program that refreshes it; null for none.
      */
-    private function certification(int $key, string $name, ?string $course, ?string $refresher): Certification
+    private function certification(int $key, string $name, ?string $program, ?string $refresher): Certification
     {
         $certification = new Certification;
         $certification->id = $key;
         $certification->name = $name;
-        foreach (['course' => $course, 'refresherCourse' => $refresher] as $relation => $courseName) {
+        foreach (['program' => $program, 'refresherProgram' => $refresher] as $relation => $programName) {
             $made = null;
-            if ($courseName !== null) {
-                $made = new Course;
-                $made->name = $courseName;
+            if ($programName !== null) {
+                $made = new Program;
+                $made->name = $programName;
             }
             $certification->setRelation($relation, $made);
         }

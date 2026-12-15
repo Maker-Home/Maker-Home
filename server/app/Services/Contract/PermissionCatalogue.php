@@ -792,7 +792,7 @@ final readonly class PermissionCatalogue
                 public const array GRANTED_IN_GOOD_STANDING = [{GOOD_STANDING}];
 
                 /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
-                public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
+                public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.programField.edit';
 
                 /**
                  * The words a screen shows for the permission: its case's doc comment.
@@ -1031,7 +1031,7 @@ final readonly class PermissionCatalogue
     }
 
     /**
-     * A name split into words, in lower case: `courseInstructor` is `course instructor`.
+     * A name split into words, in lower case: `programInstructor` is `program instructor`.
      *
      * @param  string  $name  The name.
      */

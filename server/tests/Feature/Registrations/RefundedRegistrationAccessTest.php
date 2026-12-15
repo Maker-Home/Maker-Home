@@ -14,7 +14,6 @@ use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Areas\Area;
-use App\Models\Events\Event;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
@@ -23,24 +22,25 @@ use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SessionPass;
+use App\Models\Sessions\Session;
 use App\Services\Access\AccessDecision;
-use App\Services\Events\EventRepository;
 use App\Services\Ledger\Ledger;
 use App\Services\PaymentReports\RefundOrders;
-use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
+use App\Services\Registrations\SessionPasses;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessResult;
 use App\Support\Access\RegistrationAccess;
 use App\Support\ActedBy;
-use App\Support\Events\EventAccess;
-use App\Support\Events\SeatsTaken;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use App\Support\Sessions\SeatsTaken;
+use App\Support\Sessions\SessionAccess;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SignedAgreementFixture;
@@ -57,7 +57,7 @@ use Illuminate\Support\Facades\DB;
  * its seat taken; and the registrations' reader works out whether each is refunded in the same number of
  * statements, pinned, for one registration and for three. The clock is stopped.
  */
-final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
+final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
 {
     /** The price of a nonmember's seat, in minor units. */
     private const int PRICE = 4000;
@@ -77,9 +77,9 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
 
     public function test_a_whole_refund_on_the_payment_stops_the_pass_and_the_badge_once_it_succeeded_and_the_seat_stays(): void
     {
-        [$event, $registration, $person, $place] = $this->boughtSeat();
+        [$session, $registration, $person, $place] = $this->boughtSeat();
         $admin = $this->app->make(PersonFixture::class)->person();
-        $seats = $this->app->make(SeatsTaken::class)->of([$event->id]);
+        $seats = $this->app->make(SeatsTaken::class)->of([$session->id]);
         $this->assertTrue($this->askPass($registration, $person, $place)->allowed);
         $this->assertTrue($this->askBadge($person, $place)->allowed);
 
@@ -99,7 +99,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $this->assertSame([AccessReason::NoMembership], $this->askBadge($person, $place)->reasons, 'The badge is left with the membership\'s reason.');
         $kept = $this->stored(Registration::class)->whereKey($registration->id)->sole();
         $this->assertSame([true, null], [$kept->confirmed_at !== null, $kept->canceled_at], 'It stays confirmed until an admin cancels it.');
-        $this->assertSame($seats, $this->app->make(SeatsTaken::class)->of([$event->id]), 'Its seat stays taken.');
+        $this->assertSame($seats, $this->app->make(SeatsTaken::class)->of([$session->id]), 'Its seat stays taken.');
     }
 
     public function test_a_part_refund_on_the_payment_lets_the_pass_and_the_badge_in(): void
@@ -170,9 +170,9 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
 
     public function test_two_seats_on_one_payment_are_each_worked_out_by_their_own_lines(): void
     {
-        $event = $this->openClass(seats: 5, nonmember: self::PRICE, member: 0);
+        $session = $this->openClass(seats: 5, nonmember: self::PRICE, member: 0);
         $born = new \DateTimeImmutable('today');
-        $started = $this->buy($event, $this->nonmember(['dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'), 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]]]))->assertStatus(201);
+        $started = $this->buy($session, $this->nonmember(['dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'), 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]]]))->assertStatus(201);
         $id = (string) $started->json('purchase.id');
         $this->pay($id, (string) $started->json('secret'));
         [$parent, $child] = array_values($this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->orderBy('id')->get()->all());
@@ -229,9 +229,9 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     {
         $one = $this->member();
         $three = $this->member();
-        $classes = [$this->membersClass(seats: 5), $this->membersClass(seats: 5), $this->membersClass(seats: 5)];
-        $this->registrations->registered($classes[0], $one);
-        $made = array_map(fn (Event $class): Registration => $this->registrations->registered($class, $three)->registrations[0], $classes);
+        $sessions = [$this->membersClass(seats: 5), $this->membersClass(seats: 5), $this->membersClass(seats: 5)];
+        $this->registrations->registered($sessions[0], $one);
+        $made = array_map(fn (Session $session): Registration => $this->registrations->registered($session, $three)->registrations[0], $sessions);
         $this->work();
         $admin = $this->app->make(PersonFixture::class)->person();
         $order = $this->app->make(RefundOrders::class)->order($this->paymentOf($made[1]), new Money(2500, $made[1]->price_currency), null, 'Given back in full.', ActedBy::person($admin));
@@ -262,12 +262,12 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
      * agreement, and its class opening a new area.
      *
      * @param  int  $price  The nonmember's price, in minor units.
-     * @return array{0: Event, 1: Registration, 2: Person, 3: Area}
+     * @return array{0: Session, 1: Registration, 2: Person, 3: Area}
      */
     private function boughtSeat(int $price = self::PRICE): array
     {
-        $event = $this->openClass(seats: 5, nonmember: $price, member: 0);
-        $started = $this->buy($event, $this->nonmember())->assertStatus(201);
+        $session = $this->openClass(seats: 5, nonmember: $price, member: 0);
+        $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         $id = (string) $started->json('purchase.id');
         if ($price > 0) {
             $this->pay($id, (string) $started->json('secret'));
@@ -284,7 +284,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $this->app->make(SignedAgreementFixture::class)->current($person);
         $this->signAgreement($person);
 
-        return [$event, $registration, $person, $this->opened($event)];
+        return [$session, $registration, $person, $this->opened($session)];
     }
 
     /**
@@ -296,12 +296,12 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
      */
     private function adminSeat(Person $person): array
     {
-        $event = $this->openClass(seats: 5, nonmember: self::PRICE, member: 0);
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person, $this->app->make(PersonFixture::class)->person(), withoutCharge: false);
+        $session = $this->openClass(seats: 5, nonmember: self::PRICE, member: 0);
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($session, $person, $this->app->make(PersonFixture::class)->person(), withoutCharge: false);
         $this->app->make(SignedAgreementFixture::class)->current($person);
         $this->signAgreement($person);
 
-        return [$this->stored(Registration::class)->whereKey($registration->id)->sole(), $this->opened($event)];
+        return [$this->stored(Registration::class)->whereKey($registration->id)->sole(), $this->opened($session)];
     }
 
     /**
@@ -315,7 +315,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $this->assertInstanceOf(Registration::class, $stored);
         $this->assertNotNull($stored->confirmed_at, 'Nothing is owed, so it is confirmed.');
         $this->app->make(RegistrationAddressConfirmations::class)->press($stored);
-        $this->app->make(ClassPasses::class)->issue($stored);
+        $this->app->make(SessionPasses::class)->issue($stored);
 
         return $stored;
     }
@@ -323,12 +323,12 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     /**
      * Give a class access to a new area, and the area.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private function opened(Event $event): Area
+    private function opened(Session $session): Area
     {
         $area = $this->ground->area();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$area->key], [], 900, 900, false)));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$area->key], [], 900, 900, false)));
         $place = $this->stored(Area::class)->whereKey($area->key)->sole();
         $this->assertInstanceOf(Area::class, $place);
 
@@ -370,7 +370,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     }
 
     /**
-     * Ask the decider about a registration's pass at a place, at its class's start.
+     * Ask the decider about a registration's pass at a place, at its session's start.
      *
      * @param  Registration  $registration  The registration.
      * @param  Person  $person  Its person.
@@ -378,14 +378,14 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
      */
     private function askPass(Registration $registration, Person $person, Area $place): AccessResult
     {
-        $pass = $this->stored(ClassPass::class)->where('event_registration_id', $registration->id)->whereNull('replaced_at')->sole();
-        $this->assertInstanceOf(ClassPass::class, $pass);
+        $pass = $this->stored(SessionPass::class)->where('registration_id', $registration->id)->whereNull('replaced_at')->sole();
+        $this->assertInstanceOf(SessionPass::class, $pass);
 
-        return $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::ClassPass, $pass->id, $place));
+        return $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::SessionPass, $pass->id, $place));
     }
 
     /**
-     * Ask the decider about a person's badge at a place, at the class's start.
+     * Ask the decider about a person's badge at a place, at the session's start.
      *
      * @param  Person  $person  The person.
      * @param  Area  $place  Where.
@@ -396,7 +396,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     }
 
     /**
-     * A registration as the access part reads it, through the person's registrations at its class's start.
+     * A registration as the access part reads it, through the person's registrations at its session's start.
      *
      * @param  Registration  $registration  The registration.
      */

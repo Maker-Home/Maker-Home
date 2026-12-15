@@ -11,10 +11,10 @@ use App\Support\Contract\Example;
 use App\Support\Memberships\Money;
 
 /**
- * The input of setting what an instructor earned for a class (docs/design.md INS-5): the figure the
- * instructor is to have for the class, never below nothing, and the reason.
+ * The input of setting what an instructor earned for a session (docs/design.md INS-5): the figure the
+ * instructor is to have for the session, never below nothing, and the reason.
  */
-#[Describes('The figure the instructor is to have for the class, in all: not a difference. Nothing is allowed.', field: 'amount')]
+#[Describes('The figure the instructor is to have for the session, in all: not a difference. Nothing is allowed.', field: 'amount')]
 #[Describes('A count of minor units, at least nothing. Below nothing is refused with invalidArgument.', field: 'amount.amount')]
 #[Describes('An ISO 4217 currency code: the line\'s own, or it is refused with invalidArgument.', field: 'amount.currency')]
 #[Describes('Why, in the treasurer\'s words.', field: 'reason')]

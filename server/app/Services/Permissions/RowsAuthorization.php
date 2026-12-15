@@ -10,7 +10,7 @@ use Illuminate\Database\Query\Builder;
 /**
  * The rows of a list a caller reaches, as the list form of a type's read rule (docs/design.md PRM-5,
  * PRM-15, API-5): every row for a caller who holds the list's permission for every record; otherwise the
- * rows under the limits their limited holdings name, the rows of a course limit's students, and their own
+ * rows under the limits their limited holdings name, the rows of a program limit's students, and their own
  * rows where the list's mine twin is built in for its holder. A list puts it into its query, so rows are
  * cut in SQL before the page is cut, and neither a count nor an empty page tells of a row left out. It is
  * answered by the permission function ({@see PermissionFunction::getRowsAuthorization()}) and asks nothing per row.
@@ -19,8 +19,8 @@ final readonly class RowsAuthorization
 {
     /**
      * @param  bool  $every  Whether every row is reached.
-     * @param  array<string, list<string>>  $limits  The public ids each limit type other than a course names, by the type's value.
-     * @param  array<int, list<int>>  $students  The row keys of the people reached as students, by the row key of the course whose limit reaches them.
+     * @param  array<string, list<string>>  $limits  The public ids each limit type other than a program names, by the type's value.
+     * @param  array<int, list<int>>  $students  The row keys of the people reached as students, by the row key of the program whose limit reaches them.
      * @param  list<int>  $own  The row key of the caller's own person, where their own rows are reached; otherwise none.
      */
     private function __construct(
@@ -47,10 +47,10 @@ final readonly class RowsAuthorization
     }
 
     /**
-     * The rows that some limits, some courses' students and the caller's own person reach.
+     * The rows that some limits, some programs' students and the caller's own person reach.
      *
-     * @param  array<string, list<string>>  $limits  The public ids each limit type other than a course names, by the type's value.
-     * @param  array<int, list<int>>  $students  The people reached as students, by course row key.
+     * @param  array<string, list<string>>  $limits  The public ids each limit type other than a program names, by the type's value.
+     * @param  array<int, list<int>>  $students  The people reached as students, by program row key.
      * @param  list<int>  $own  The caller's own person's row key, or none.
      */
     public static function limited(array $limits, array $students, array $own): self
@@ -69,7 +69,7 @@ final readonly class RowsAuthorization
     /**
      * The public ids the limits of one type name: none for a caller who holds no such limit.
      *
-     * @param  HoldingLimitType  $type  The type of limit; a course's limits are answered by {@see students}.
+     * @param  HoldingLimitType  $type  The type of limit; a program's limits are answered by {@see students}.
      * @return list<string>
      */
     public function limitIds(HoldingLimitType $type): array
@@ -95,7 +95,7 @@ final readonly class RowsAuthorization
     }
 
     /**
-     * Keep a query of records of one person each to the rows reached by their person: a course limit's
+     * Keep a query of records of one person each to the rows reached by their person: a program limit's
      * students and the caller's own. A limit of another type reaches no record of a person by itself, so a
      * record type that is also under a limit adds its own condition beside this one.
      *

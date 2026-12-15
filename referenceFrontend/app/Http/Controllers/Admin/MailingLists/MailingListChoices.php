@@ -5,17 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\MailingLists;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\Certification;
-use App\ApiClient\Course;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\MailingListPeopleSetList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PeopleSetRecordType;
 use App\ApiClient\Plan;
+use App\ApiClient\Program;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
+use App\ApiClient\Session;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\MembershipWords;
@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
  * What the form that makes a mailing list offers (docs/design.md MSG-3), read from the API: the sets of
  * people a computed list may be, as listPeopleSets answers them, and for each type of record a set is
  * chosen with, the records of that type: the plans, the roles, the certifications not retired, and the
- * events from {@see self::DAYS_BEFORE} days before today on, by start, each by its title and day. A list
+ * sessions from {@see self::DAYS_BEFORE} days before today on, by start, each by its title and day. A list
  * is read only where a set takes its type, and a refused read is kept as its refusal, so the form draws
  * that field disabled.
  */
@@ -35,7 +35,7 @@ final readonly class MailingListChoices
     /** The most of a list one call asks for: the largest page the API gives. */
     public const int MOST = 200;
 
-    /** How many days before today the events offered start from. */
+    /** How many days before today the sessions offered start from. */
     public const int DAYS_BEFORE = 30;
 
     /** The longest span of days the calendar is read for at once. */
@@ -44,7 +44,7 @@ final readonly class MailingListChoices
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
      * @param  RefusalsForPeople  $refusals  A refused read, as the form shows it.
-     * @param  ClockInterface  $clock  Today, for the events offered.
+     * @param  ClockInterface  $clock  Today, for the sessions offered.
      * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
      */
     public function __construct(
@@ -129,15 +129,15 @@ final readonly class MailingListChoices
                     : array_column(array_map(static fn (Certification $certification): array => [$certification->id, $certification->name], array_filter($certifications->items, static fn (Certification $certification): bool => $certification->retiredAt === null)), 1, 0);
             case PeopleSetRecordType::Event:
                 $from = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('-'.self::DAYS_BEFORE.' days');
-                $events = $this->pool->listEvents($from->format('Y-m-d'), $from->modify('+'.self::SPAN_DAYS.' days')->format('Y-m-d'), limit: self::MOST)->answer();
+                $sessions = $this->pool->listSessions($from->format('Y-m-d'), $from->modify('+'.self::SPAN_DAYS.' days')->format('Y-m-d'), limit: self::MOST)->answer();
 
-                return $events instanceof Refusal ? $this->refusals->forPerson($events, 'listEvents')
-                    : array_column(array_map(static fn (CalendarEvent $event): array => [$event->id, $event->title.', '.MembershipWords::day($event->startsOn)], $events->items), 1, 0);
-            case PeopleSetRecordType::Course:
-                $courses = $this->pool->listCourses(limit: self::MOST)->answer();
+                return $sessions instanceof Refusal ? $this->refusals->forPerson($sessions, 'listSessions')
+                    : array_column(array_map(static fn (Session $session): array => [$session->id, $session->title.', '.MembershipWords::day($session->startsOn)], $sessions->items), 1, 0);
+            case PeopleSetRecordType::Program:
+                $programs = $this->pool->listPrograms(limit: self::MOST)->answer();
 
-                return $courses instanceof Refusal ? $this->refusals->forPerson($courses, 'listCourses')
-                    : array_column(array_map(static fn (Course $course): array => [$course->id, $course->name], array_filter($courses->items, static fn (Course $course): bool => $course->retiredAt === null)), 1, 0);
+                return $programs instanceof Refusal ? $this->refusals->forPerson($programs, 'listPrograms')
+                    : array_column(array_map(static fn (Program $program): array => [$program->id, $program->name], array_filter($programs->items, static fn (Program $program): bool => $program->retiredAt === null)), 1, 0);
         }
     }
 }

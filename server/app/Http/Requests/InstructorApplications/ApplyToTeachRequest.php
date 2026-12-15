@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Requests\InstructorApplications;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Courses\CourseFields;
-use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\Programs\ProgramFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Documents\PlainDocumentText;
 
 /**
- * The input of applying to teach a course (docs/design.md EVT-41): the course by its id, and what the
+ * The input of applying to teach a program (docs/design.md EVT-41): the program by its id, and what the
  * person knows of it, as plain text.
  */
-#[Describes('The course applied for: in use, needing more instructors, and one the person is not an instructor of.', field: 'courseId')]
-#[Describes('What the person knows of the course, in a few words, for the admins who evaluate them.', field: 'note')]
-#[Example(['courseId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'note' => 'I have run the laser cutter at my last job for three years.'])]
+#[Describes('The program applied for: in use, needing more instructors, and one the person is not an instructor of.', field: 'programId')]
+#[Describes('What the person knows of the program, in a few words, for the admins who evaluate them.', field: 'note')]
+#[Example(['programId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'note' => 'I have run the laser cutter at my last job for three years.'])]
 final class ApplyToTeachRequest extends ApiRequest
 {
     /**
@@ -29,21 +29,21 @@ final class ApplyToTeachRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'courseId' => ['required', 'string', CourseFields::ID_PATTERN],
-            'note' => ['required', 'string', 'min:1', 'max:'.EventFields::NOTE_MAX, PlainDocumentText::body()],
+            'programId' => ['required', 'string', ProgramFields::ID_PATTERN],
+            'note' => ['required', 'string', 'min:1', 'max:'.SessionFields::NOTE_MAX, PlainDocumentText::body()],
         ];
     }
 
     /**
-     * The course applied for, by its public id.
+     * The program applied for, by its public id.
      */
-    public function courseId(): string
+    public function programId(): string
     {
-        return (string) $this->validated('courseId');
+        return (string) $this->validated('programId');
     }
 
     /**
-     * What the person knows of the course.
+     * What the person knows of the program.
      */
     public function note(): string
     {

@@ -41,8 +41,8 @@
             <x-menu.entry :href="$here" label="People" current />
             <x-menu.entry :href="$here" label="Audit trail" no-permission />
         </x-menu>
-        <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.classDemand.index' => 'Demand', 'admin.classDemand.offers' => 'Offers']" current="admin.classDemand.index" :pages="['admin.classDemand.index', 'admin.classDemand.offers']"
-                :disabled="\App\Support\Kit\NoPermission::tabs(['admin.classDemand.index' => 'listCourses', 'admin.classDemand.offers' => 'listTeachingOffers'], static fn (string $operation): bool => $operation === 'listCourses')" />
+        <x-tabs label="Sample pages with one the person may not open" class="my-3" :tabs="['admin.demand.index' => 'Demand', 'admin.demand.offers' => 'Offers']" current="admin.demand.index" :pages="['admin.demand.index', 'admin.demand.offers']"
+                :disabled="\App\Support\Kit\NoPermission::tabs(['admin.demand.index' => 'listPrograms', 'admin.demand.offers' => 'listTeachingOffers'], static fn (string $operation): bool => $operation === 'listPrograms')" />
         <x-tab-panel>
             <p class="mh-kit-part__line">The tab the person may not open is drawn greyed and says why.</p>
         </x-tab-panel>

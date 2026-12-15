@@ -12,7 +12,6 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\EventPriceFor;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -21,8 +20,8 @@ use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Enums\Registrations\RegistrationLink;
+use App\Enums\Sessions\SessionPriceFor;
 use App\Jobs\Registrations\SendRegistrationNotice;
-use App\Models\Events\Event;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -33,7 +32,7 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\Hooks\OutboxHookAnnouncer;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
@@ -45,11 +44,9 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
 use App\Services\Pricing\DiscountCodeRule;
 use App\Services\Pricing\DiscountRedemptions;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
-use App\Support\Events\GuestRule;
-use App\Support\Events\PricingLevelDetails;
-use App\Support\Events\RegistrationTerms;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PaidLine;
 use App\Support\Ledger\PayerNoLongerStands;
@@ -63,13 +60,16 @@ use App\Support\PaymentReports\GiveBackRefused;
 use App\Support\Payments\ChargeOrder;
 use App\Support\Pricing\ClaimingOrder;
 use App\Support\Refusal;
-use App\Support\Registrations\ClassSeat;
 use App\Support\Registrations\LinkedSeat;
 use App\Support\Registrations\MaterialsFeeKept;
 use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationRefused;
 use App\Support\Registrations\RegistrationsMade;
+use App\Support\Registrations\SessionSeat;
+use App\Support\Sessions\GuestRule;
+use App\Support\Sessions\PricingLevelDetails;
+use App\Support\Sessions\RegistrationTerms;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -77,30 +77,30 @@ use Illuminate\Database\Eloquent\Builder;
 use Psr\Log\LoggerInterface;
 
 /**
- * Registrations for events (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, PAY-16; proposals N1, N2, N4 to N7
+ * Registrations for sessions (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6, PAY-16; proposals N1, N2, N4 to N7
  * of the plan): the one place a registration is made, confirmed, canceled, and undone when its payment
  * did not go through. Who may do each is the permission function's and the operation's; each change is
  * audited.
  *
- * Registering locks the event's row, so two calls that want its last seat take turns: the checks of
+ * Registering locks the session's row, so two calls that want its last seat take turns: the checks of
  * proposal N5 run under that lock, the seat is taken the moment the registration is written, and the
  * invoice is raised and the charge of the registrar's saved method ordered in the same transaction, so of
  * two people wanting the last seat one holds it and the other is refused before any invoice. The ledger's
  * and the charger's payer lock come after, the order every path keeps. One registration for a person and
- * an event that is not canceled is held by the database as well. Before the checks, each open purchase of
- * seats there that would seat a person registered is canceled, after the event and in the order placing
+ * a session that is not canceled is held by the database as well. Before the checks, each open purchase of
+ * seats there that would seat a person registered is canceled, after the session and in the order placing
  * locks them, or the call is refused while a charge for one is not settled. Registering with nothing to pay confirms
  * at once; otherwise the payment of every line of a registration confirms it. A charge that fails or is
  * dropped cancels the registrations it was for, frees their seats and voids their lines, and the person
  * is told; a charge not yet settled fails nothing, and its seats stay taken. A cancel gives back what the
- * event's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
+ * session's terms give, through the refunds part, ordered and confirmed by whoever cancels, with no admin
  * and no reauthentication. Anything refused part way undoes the whole call ({@see RegistrationRefused}),
- * except a refused refund of the event's own cancel, which undoes the refund alone and leaves the money
+ * except a refused refund of the session's own cancel, which undoes the refund alone and leaves the money
  * for the treasurer (EVT-8).
  *
- * A person let in at the door registers with an event walk-in code (EVT-40), for themselves and the
+ * A person let in at the door registers with a walk-in code (EVT-40), for themselves and the
  * people they register with them, as any registration seats them, and never with a guest: under the
- * event's lock, once their own open purchases there are let go, the code must still be open, and the
+ * session's lock, once their own open purchases there are let go, the code must still be open, and the
  * checks are asked of each person with what it lifts. Each registration names its code, and is confirmed
  * as any is: at once where nothing is paid, otherwise when its charge is paid. A charge that fails cancels it as any,
  * and the code is open again for what is left of its time.
@@ -146,16 +146,16 @@ final readonly class Registrations
     /** Why a registration an import brought was canceled, where the source canceled it. */
     public const string BROUGHT_CANCEL_REASON = 'Canceled in the old member system.';
 
-    /** The most characters of an event's title a line or a charge repeats. */
+    /** The most characters of a session's title a line or a charge repeats. */
     private const int TITLE_LENGTH = 150;
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  RegistrationChecks  $checks  The checks of registering.
      * @param  RegistrationReader  $reader  The registrations as they stand.
-     * @param  EventRepository  $events  An event's rules.
+     * @param  SessionRepository  $sessions  A session's rules.
      * @param  RegistrationTermsReader  $terms  The terms that hold for a registration, for canceling it.
-     * @param  EventPurchases  $purchases  Lets go the open purchases of seats of the people registered.
+     * @param  SessionPurchases  $purchases  Lets go the open purchases of seats of the people registered.
      * @param  PriceQuotes  $quotes  Prices the lines.
      * @param  Ledger  $ledger  Raises the invoice, and voids its lines when it is undone or canceled.
      * @param  LedgerReader  $ledgerReader  The lines of an invoice, and what each owes.
@@ -170,7 +170,7 @@ final readonly class Registrations
      * @param  WaitlistOpenings  $openings  Whether a seat open is for the people waiting alone.
      * @param  CertificationsOnTheWay  $onItsWay  What rests on a registration, and whether one is taken with a certification on its way.
      * @param  OnItsWayResources  $onItsWayResources  What rests on a registration, as a refusal carries it.
-     * @param  EventWalkInCodes  $walkInCodes  Whether an event walk-in code still lets a person in.
+     * @param  WalkInCodes  $walkInCodes  Whether a walk-in code still lets a person in.
      * @param  RegistrationFullRefundColumn  $fullRefundColumn  Whether a registration keeps the moment its full refund ran to when it was canceled yet.
      * @param  RefundOrderedByColumn  $orderedByColumn  Whether a refund order may name nobody as its orderer yet.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
@@ -184,9 +184,9 @@ final readonly class Registrations
         private ConnectionResolverInterface $connections,
         private RegistrationChecks $checks,
         private RegistrationReader $reader,
-        private EventRepository $events,
+        private SessionRepository $sessions,
         private RegistrationTermsReader $terms,
-        private EventPurchases $purchases,
+        private SessionPurchases $purchases,
         private PriceQuotes $quotes,
         private Ledger $ledger,
         private LedgerReader $ledgerReader,
@@ -201,7 +201,7 @@ final readonly class Registrations
         private WaitlistOpenings $openings,
         private CertificationsOnTheWay $onItsWay,
         private OnItsWayResources $onItsWayResources,
-        private EventWalkInCodes $walkInCodes,
+        private WalkInCodes $walkInCodes,
         private RegistrationFullRefundColumn $fullRefundColumn,
         private RefundOrderedByColumn $orderedByColumn,
         private KeyColumns $keyColumns,
@@ -213,13 +213,13 @@ final readonly class Registrations
     ) {}
 
     /**
-     * Register people for an event: a registration for each, its seat taken at once, and, where there is
+     * Register people for a session: a registration for each, its seat taken at once, and, where there is
      * something to pay, one invoice with a line for each seat and each materials fee, its charge ordered to
      * the registrar's saved method; an admin's registration is given at no charge or leaves its invoice to
      * pay, and charges nobody.
      *
      * @param  RegistrationAsk  $ask  The call.
-     * @return RegistrationsMade|Refusal A refusal: `invalidArgument` for a guest with an event walk-in code; what {@see RegistrationChecks::firstRefusal()} refuses, in
+     * @return RegistrationsMade|Refusal A refusal: `invalidArgument` for a guest with a walk-in code; what {@see RegistrationChecks::firstRefusal()} refuses, in
      *                                   its order, after `paymentUnderWay` while a charge for an
      *                                   open purchase of seats for one of the people is not settled and
      *                                   `walkInCodeRefused` for a code that no longer lets them in;
@@ -274,21 +274,21 @@ final readonly class Registrations
      * Make a registration a purchase bought, as completing the purchase places it (EVT-4, R524): its seat
      * is taken from then on, and it awaits the payment, which confirms it, or is confirmed by
      * {@see confirmPlaced()} where nothing is paid. It is written inside the purchase's transaction, under
-     * the event's lock, and charges nobody: the purchase's invoice and charge are its own.
+     * the session's lock, and charges nobody: the purchase's invoice and charge are its own.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  Who is registered.
      * @param  Person  $registrar  The buyer, who registered them.
      * @param  int  $levelKey  The row key of the pricing level the seat is of.
-     * @param  EventPriceFor  $for  Whether the seat was priced as a member's or a nonmember's.
+     * @param  SessionPriceFor  $for  Whether the seat was priced as a member's or a nonmember's.
      * @param  Money  $price  The seat's price the purchase gave.
      * @param  int  $purchaseKey  The purchase's row key.
      * @param  int  $guestCount  How many guests the person brings: the buyer's, and none for a child.
      */
-    public function makeForPurchase(Event $event, Person $person, Person $registrar, int $levelKey, EventPriceFor $for, Money $price, int $purchaseKey, int $guestCount = 0): Registration
+    public function makeForPurchase(Session $session, Person $person, Person $registrar, int $levelKey, SessionPriceFor $for, Money $price, int $purchaseKey, int $guestCount = 0): Registration
     {
         $registration = new Registration([
-            'event_id' => $event->id,
+            'session_id' => $session->id,
             'pricing_level_id' => $levelKey,
             'person_id' => $person->id,
             'registered_by_person_id' => $registrar->id,
@@ -302,7 +302,7 @@ final readonly class Registrations
             'guest_count' => $guestCount,
         ]);
         $registration->save();
-        $this->log->info('Registration made by a purchase', ['eventRegistrationId' => $registration->public_id]);
+        $this->log->info('Registration made by a purchase', ['registrationId' => $registration->public_id]);
 
         return $registration;
     }
@@ -322,63 +322,63 @@ final readonly class Registrations
      * Bring a registration an import source holds (docs/design.md MIG-2, MIG-6, MIG-22, MIG-23): a real
      * registration here, given at no charge with its reason ({@see BROUGHT_REASON}), as an admin gives one,
      * since it was paid or is owed in the old member system and what was paid there is in the ledger
-     * already, brought as that system's invoice and payment. Under the event's lock it writes one row: the
+     * already, brought as that system's invoice and payment. Under the session's lock it writes one row: the
      * person registered, by themselves, since the source does not say who made it and a registration names
      * one registrar; priced as {@see RegistrationChecks::priceFor()} prices the person, at 0 in the
      * organization's currency, with no invoice; their guests, none below none and at most
      * {@see GuestRule::MOST}; confirmed at once, with whether a certification it needs is on its way worked
      * out as {@see confirm()} works it out. It takes a seat, and one for each guest, as any registration does,
-     * whatever the seats left: the person holds that seat at the source, so an event may stand full here, and
+     * whatever the seats left: the person holds that seat at the source, so a session may stand full here, and
      * nobody's seat here is taken. None of the checks of registering is asked, no waiting list is opened, no
      * purchase is let go and no price is quoted: the registration exists at the source and is brought as it
-     * is. A place its person holds on the event's waitlist ends as accepted, by the system, as an admin's
+     * is. A place its person holds on the session's waitlist ends as accepted, by the system, as an admin's
      * registration ends it.
      *
      * By being brought it does nothing else:
      * - It messages nobody. {@see confirm()} is not called, so no notice of it is pushed and nothing is
      *   announced, and the import's actor announces no hook ({@see OutboxHookAnnouncer}),
      *   so no notification, chat post or webhook follows. Its person is told later only of what tells every
-     *   person registered for its event: a move, the event's cancel, a certification not earned that a later
+     *   person registered for its session: a move, the session's cancel, a certification not earned that a later
      *   registration needed.
      * - It charges nobody: no invoice, no line, no charge, no credit and no refund, so nothing is owed here of
      *   it, and the ledger is untouched (P7).
      * - It is no no-show: a no-show exists only once attendance is submitted here ({@see AttendanceReader}),
-     *   which an import never does; an event that had ended before the import first brought it is passed
+     *   which an import never does; a session that had ended before the import first brought it is passed
      *   over and is never due ({@see AttendanceDueAnnouncements::passOver()}); where a person submits its
      *   attendance all the same, a brought registration not checked in is still none ({@see AttendanceReader}).
-     * - It is never a certification on its way where its event was passed over ({@see ClassSeat::gives()}).
+     * - It is never a certification on its way where its session was passed over ({@see SessionSeat::gives()}).
      * - It grants no certification: it is never marked completed and nothing is earned of it. A
      *   certification comes only from a mark of completion a person sets, given effect when attendance is
      *   submitted ({@see Completions}).
      * - It writes no check-in.
-     * - It opens what any registration of its event opens, as the access part reads any registration, and
+     * - It opens what any registration of its session opens, as the access part reads any registration, and
      *   nothing more: its address is proven by nothing until its person presses a confirmation's button, as
-     *   for an admin's registration, and no confirmation is sent, so no class pass is handed out by it.
+     *   for an admin's registration, and no confirmation is sent, so no session pass is handed out by it.
      *
-     * @param  Event  $event  The event, not canceled.
+     * @param  Session  $session  The session, not canceled.
      * @param  Person  $person  Who is registered.
      * @param  int  $guests  How many guests they bring.
      * @return Registration|Refusal A refusal: `alreadyRegistered` where the person holds a registration for
-     *                              the event that is not canceled, and nothing is written then.
+     *                              the session that is not canceled, and nothing is written then.
      *
-     * @throws \LogicException When anyone but an import run acts, or the event is canceled.
+     * @throws \LogicException When anyone but an import run acts, or the session is canceled.
      */
-    public function bring(Event $event, Person $person, int $guests): Registration|Refusal
+    public function bring(Session $session, Person $person, int $guests): Registration|Refusal
     {
         $this->heldToImport();
 
-        return $this->connections->connection()->transaction(function () use ($event, $person, $guests): Registration|Refusal {
-            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+        return $this->connections->connection()->transaction(function () use ($session, $person, $guests): Registration|Refusal {
+            $locked = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if ($locked->canceled_at !== null) {
                 throw new \LogicException('A registration is brought to an event that is not canceled.');
             }
-            if ($this->reader->liveOfEvents($person->id, [$locked->id]) !== []) {
+            if ($this->reader->liveOfSessions($person->id, [$locked->id]) !== []) {
                 return new Refusal(RefusalCode::AlreadyRegistered, 'This person is registered for this event already.', 'The person holds a registration for the event that was not canceled.');
             }
             $registration = new Registration([
-                'event_id' => $locked->id,
-                // The source names no level, so it is brought as the event's first.
-                'pricing_level_id' => $this->events->rulesOf($locked)->first()->key,
+                'session_id' => $locked->id,
+                // The source names no level, so it is brought as the session's first.
+                'pricing_level_id' => $this->sessions->rulesOf($locked)->first()->key,
                 'person_id' => $person->id,
                 'registered_by_person_id' => $person->id,
                 'price_for' => $this->checks->priceFor($person),
@@ -390,7 +390,7 @@ final readonly class Registrations
                 'guest_count' => max(0, min(GuestRule::MOST, $guests)),
             ]);
             $registration->save();
-            // The person holds the seat now, so a place of theirs on the event's waitlist ends as an admin's
+            // The person holds the seat now, so a place of theirs on the session's waitlist ends as an admin's
             // registration ends it, and no seat that frees later is offered to them.
             $standing = $this->waitlist->standingOf($locked, $person);
             if ($standing !== null) {
@@ -399,7 +399,7 @@ final readonly class Registrations
             $registration->confirmed_at = CarbonImmutable::instance($this->days->now());
             $registration->certification_on_its_way = $this->onItsWay->takenWithout($registration);
             $registration->save();
-            $this->log->info('Registration brought by an import', ['eventRegistrationId' => $registration->public_id]);
+            $this->log->info('Registration brought by an import', ['registrationId' => $registration->public_id]);
 
             return $registration;
         });
@@ -437,11 +437,11 @@ final readonly class Registrations
             if ($stored->canceled_at !== null) {
                 return;
             }
-            $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
-            $terms = $this->terms->of([$stored], [$event->id => $event])[$stored->id];
+            $session = Session::query()->whereKey($stored->session_id)->firstOrFail();
+            $terms = $this->terms->of([$stored], [$session->id => $session])[$stored->id];
             $this->markCanceled($stored, ActedBy::system(), self::BROUGHT_CANCEL_REASON, $terms);
             $this->voidOwed($stored, 'The registration was canceled.', ActedBy::system());
-            $this->log->info('Registration an import brought canceled, as its source canceled it', ['eventRegistrationId' => $stored->public_id]);
+            $this->log->info('Registration an import brought canceled, as its source canceled it', ['registrationId' => $stored->public_id]);
         });
     }
 
@@ -481,7 +481,7 @@ final readonly class Registrations
             $stored->person_id = $onFile->id;
         }
         $stored->save();
-        $this->log->info('A registration a purchase made is now the record on file\'s', ['eventRegistrationId' => $stored->public_id, 'seated' => $seatsThem]);
+        $this->log->info('A registration a purchase made is now the record on file\'s', ['registrationId' => $stored->public_id, 'seated' => $seatsThem]);
     }
 
     /**
@@ -506,12 +506,12 @@ final readonly class Registrations
             if ($registration === null || $registration->canceled_at !== null || $registration->confirmed_at !== null) {
                 continue;
             }
-            $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
-            $terms = $this->terms->of([$registration], [$event->id => $event])[$registration->id];
+            $session = Session::query()->whereKey($registration->session_id)->firstOrFail();
+            $terms = $this->terms->of([$registration], [$session->id => $session])[$registration->id];
             $this->markCanceled($registration, ActedBy::system(), 'The payment for it did not go through.', $terms);
-            $this->voidLines($this->reader->linesOf($registration), 'The registration was canceled, as the payment for it did not go through.', ActedBy::system(), ['eventRegistrationId' => $registration->public_id], whole: true);
+            $this->voidLines($this->reader->linesOf($registration), 'The registration was canceled, as the payment for it did not go through.', ActedBy::system(), ['registrationId' => $registration->public_id], whole: true);
             $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::NOT_PAID, $registration->public_id));
-            $this->log->info('Registration canceled, its payment did not go through', ['eventRegistrationId' => $registration->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
+            $this->log->info('Registration canceled, its payment did not go through', ['registrationId' => $registration->public_id, 'chargeId' => $charge->public_id, 'state' => $charge->state->value]);
         }
         $donations = InvoiceLine::query()->whereIn('id', $lineKeys)->where('type', InvoiceLineType::Donation->value)->orderBy('id')->get()->all();
         $this->voidLines(array_values($donations), 'The donation was not taken, as the payment for it did not go through.', ActedBy::system(), ['chargeId' => $charge->public_id], whole: true);
@@ -539,15 +539,15 @@ final readonly class Registrations
     /**
      * Cancel a registration (EVT-7; proposal N7 of the plan): its seat is free at once, what is still owed
      * of its lines is voided, and the share of what was paid that the registration's own terms give at this
-     * moment ({@see RegistrationTermsReader}), everything where its event is canceled, is ordered back and
-     * confirmed, by whoever cancels. A person cancels their own until the event starts; an
+     * moment ({@see RegistrationTermsReader}), everything where its session is canceled, is ordered back and
+     * confirmed, by whoever cancels. A person cancels their own until the session starts; an
      * admin at any time, with the same share given back. One canceled already is answered as it is, and
      * orders nothing more.
      *
      * A cancel of a registration that others of its person's are linked to (CERT-5), by its person or by
      * an admin, is refused, and nothing is canceled, until it says to cancel those too: then it and every
      * one linked to it, those that rest on it down the chain and each earlier one it rests on that nothing
-     * else of theirs would, are canceled in the one transaction, each given back by its own event's terms
+     * else of theirs would, are canceled in the one transaction, each given back by its own session's terms
      * to its own payment, a person's cancel of each as a person's and an admin's as an admin's, and
      * anything one of them refuses undoes them all. A cancel by the link that manages one registration
      * cancels that one alone, so where any is linked to it, it is refused, `cancelLinked` or not: the
@@ -564,7 +564,7 @@ final readonly class Registrations
      * @param  bool  $byLink  Whether it is canceled by the link that manages it, which cancels it alone.
      * @param  ?\Closure(Registration): bool  $mayCancel  Whether whoever cancels could cancel a linked registration directly; null where they could cancel every one, as an admin can.
      * @return RegistrationCanceled|Refusal A refusal: `registrationClosed` for a person's own cancel once the
-     *                                      event has started, of it or of one linked to it; `cancelsLinked`,
+     *                                      session has started, of it or of one linked to it; `cancelsLinked`,
      *                                      carrying them, for a cancel of one that others are linked to,
      *                                      without `cancelLinked`, and for a cancel by its link of one that
      *                                      any is linked to; `paymentUnderWay` while a charge for it, or
@@ -581,34 +581,34 @@ final readonly class Registrations
     }
 
     /**
-     * Cancel a registration because the organization canceled its event (EVT-8; proposal N8 of the plan):
+     * Cancel a registration because the organization canceled its session (EVT-8; proposal N8 of the plan):
      * everything paid is given back, whatever the deadline, as the terms of a registration of a canceled
-     * event say for any cancel of it, and the person is told. It is canceled whatever becomes of its refund:
+     * session say for any cancel of it, and the person is told. It is canceled whatever becomes of its refund:
      * where the refunds part refuses to order or confirm it, the refund alone is undone, the cancel and the
      * void of what was owed stand, and the money stays on the paid line for the treasurer
      * ({@see RefundsNotMade}). One canceled already, by its person or an
-     * admin, before the event was or since, is given back what is left of what was paid, so a cancel given
-     * only the share by the event's terms is made whole, and its person is told then; what is left is
+     * admin, before the session was or since, is given back what is left of what was paid, so a cancel given
+     * only the share by the session's terms is made whole, and its person is told then; what is left is
      * nothing where everything went back already, so nothing is given twice, and a hook delivered twice
      * refunds once and tells once.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ActedBy  $by  The admin or the integration key that canceled the event, or the buyer where a
-     *                       purchase places the registration; the system where nobody canceled the event,
+     * @param  ActedBy  $by  The admin or the integration key that canceled the session, or the buyer where a
+     *                       purchase places the registration; the system where nobody canceled the session,
      *                       whoever registered it. Then nobody is named as having canceled it, voided what
      *                       was owed or ordered and confirmed its refund.
-     * @param  string  $reason  Why the event was canceled, in plain words.
+     * @param  string  $reason  Why the session was canceled, in plain words.
      * @return RegistrationCanceled|Refusal A refusal: `paymentUnderWay` while a charge for it is not yet
      *                                      settled, and nothing is written then.
      */
-    public function cancelForCanceledEvent(Registration $registration, ActedBy $by, string $reason): RegistrationCanceled|Refusal
+    public function cancelForCanceledSession(Registration $registration, ActedBy $by, string $reason): RegistrationCanceled|Refusal
     {
         try {
             return $this->connections->connection()->transaction(function () use ($registration, $by, $reason): RegistrationCanceled {
                 $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
-                $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
+                $session = Session::query()->whereKey($stored->session_id)->firstOrFail();
                 if ($stored->canceled_at !== null) {
-                    return $this->madeWhole($stored, $event->canceled_at !== null && $stored->canceled_at < $event->canceled_at, $by, $reason);
+                    return $this->madeWhole($stored, $session->canceled_at !== null && $stored->canceled_at < $session->canceled_at, $by, $reason);
                 }
                 $canceled = $this->canceling($stored, $by, true, $reason, false, true);
                 $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $canceled->registration->public_id));
@@ -623,7 +623,7 @@ final readonly class Registrations
     /**
      * Cancel a later registration because the class it needed first was not passed (CERT-5): the system's own
      * cancel, which the job that settles the windows makes once the window to register for another class has
-     * passed, or at once where none is open or the later class starts within it ({@see PrerequisiteWindows}).
+     * passed, or at once where none is open or the later session starts within it ({@see PrerequisiteWindows}).
      * It gives back by the class's own terms, as a person's own cancel does: the deadline and the share, to
      * the method that paid, and as credit where the money cannot go back there. Each registration of the
      * person's that rests on it, down the chain, is canceled with it in the same transaction, each by its own
@@ -676,28 +676,28 @@ final readonly class Registrations
     }
 
     /**
-     * The registrations not canceled of an event, the oldest first.
+     * The registrations not canceled of a session, the oldest first.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @return list<Registration>
      */
-    public function liveOf(Event $event): array
+    public function liveOf(Session $session): array
     {
-        return $this->reader->liveOfEvent($event->id);
+        return $this->reader->liveOfSession($session->id);
     }
 
     /**
-     * The registrations an event's cancel reaches, the oldest first: every one of a canceled event, those
+     * The registrations a session's cancel reaches, the oldest first: every one of a canceled session, those
      * canceled already among them, since each is given back what is left of what was paid. None but the
-     * live ones for an event not canceled.
+     * live ones for a session not canceled.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @return list<Registration>
      */
-    public function reachedByCancelOf(Event $event): array
+    public function reachedByCancelOf(Session $session): array
     {
-        $reached = Registration::query()->where('event_id', $event->id);
-        if ($event->canceled_at === null) {
+        $reached = Registration::query()->where('session_id', $session->id);
+        if ($session->canceled_at === null) {
             $reached->whereNull('canceled_at');
         }
 
@@ -716,7 +716,7 @@ final readonly class Registrations
 
     /**
      * What every refund ordered of a registration's lines gives back in all, and has not failed: the one
-     * its cancel ordered, with what the event's cancel added to make it whole; null for nothing.
+     * its cancel ordered, with what the session's cancel added to make it whole; null for nothing.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -742,37 +742,37 @@ final readonly class Registrations
      */
     private function registering(RegistrationAsk $ask): RegistrationsMade
     {
-        $event = Event::query()->whereKey($ask->event->id)->lockForUpdate()->firstOrFail();
+        $session = Session::query()->whereKey($ask->session->id)->lockForUpdate()->firstOrFail();
         $people = $ask->people();
         if ($ask->seats() > GuestRule::MOST_SEATS_A_CALL) {
             throw new RegistrationRefused(StandardRefusals::invalidArgument(['guestCount' => 'One registration seats at most '.GuestRule::MOST_SEATS_A_CALL.', people and guests together.'], 'The people and the guests of one call are more than one call seats.'));
         }
         $code = $ask->walkInCode;
         if ($code !== null && $ask->guestCount > 0) {
-            throw new RegistrationRefused(StandardRefusals::invalidArgument(['guestCount' => EventPurchases::WALK_IN_NO_GUEST], 'A guest is asked with an event walk-in code.'));
+            throw new RegistrationRefused(StandardRefusals::invalidArgument(['guestCount' => SessionPurchases::WALK_IN_NO_GUEST], 'A guest is asked with a walk-in code.'));
         }
         // The place read is the one under which the seat's taker waits: the registrar's own where a person
         // or their guardian registers, since they joined it, and the person's where an admin or a key
         // registers them, so an admin's own place is never touched by registering somebody else.
         $byAdmin = $ask->adminReason !== null;
         $waiting = $byAdmin ? $ask->person : $ask->registrar;
-        $offer = $waiting === null ? null : $this->waitlist->liveOfferOf($event, $waiting);
-        $standing = $offer ?? ($waiting === null ? null : $this->waitlist->standingOf($event, $waiting));
-        $refusal = $this->purchases->letGoSeatsOf($event, $people)
+        $offer = $waiting === null ? null : $this->waitlist->liveOfferOf($session, $waiting);
+        $standing = $offer ?? ($waiting === null ? null : $this->waitlist->standingOf($session, $waiting));
+        $refusal = $this->purchases->letGoSeatsOf($session, $people)
             // Asked once the person's own earlier purchase with the code is let go, so they keep its seat.
-            ?? ($code === null ? null : $this->walkInCodes->refusalAt($code, $event))
-            ?? $this->checks->firstRefusal($event, $people, $ask->registrar, $ask->guestCount, ! $byAdmin, true, $code !== null, $byAdmin)
+            ?? ($code === null ? null : $this->walkInCodes->refusalAt($code, $session))
+            ?? $this->checks->firstRefusal($session, $people, $ask->registrar, $ask->guestCount, ! $byAdmin, true, $code !== null, $byAdmin)
             // An admin's registration goes on within the time a seat is for those waiting, as it does past a
             // required certification, and so does one with a walk-in code; a person's own is held to it.
-            ?? ($ask->adminReason === null && $code === null ? $this->openings->refusal($event, $standing !== null) : null);
+            ?? ($ask->adminReason === null && $code === null ? $this->openings->refusal($session, $standing !== null) : null);
         if ($refusal !== null) {
             throw new RegistrationRefused($refusal);
         }
         $ids = $ask->levelIds();
         $levels = $ids === null
             ? StandardRefusals::invalidArgument([$ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId' => 'One option for each person registered.'], 'More pricing levels were named than people are registered.')
-            : $this->checks->chosenLevels($event, $ids, $ask->guestCount, $ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId', $ask->adminReason === null || $ask->attendees !== [], offer: $offer);
-        $levels = ! $levels instanceof Refusal && $ask->adminReason === null && $code === null ? ($this->openings->levelsRefusal($event, $standing, $levels) ?? $levels) : $levels;
+            : $this->checks->chosenLevels($session, $ids, $ask->guestCount, $ask->adminReason === null ? 'pricingLevelIds' : 'pricingLevelId', $ask->adminReason === null || $ask->attendees !== [], offer: $offer);
+        $levels = ! $levels instanceof Refusal && $ask->adminReason === null && $code === null ? ($this->openings->levelsRefusal($session, $standing, $levels) ?? $levels) : $levels;
         if ($levels instanceof Refusal) {
             throw new RegistrationRefused($levels);
         }
@@ -784,15 +784,15 @@ final readonly class Registrations
             $this->waitlists->accepted($taking, $registrar, null);
         }
         $registrations = [];
-        // The prices as they stand at this moment, a class's its course's: what each registration is given
-        // is its own from now, and a later change on the course changes none of it.
-        $rules = $this->events->rulesOf($event);
+        // The prices as they stand at this moment, a class's its program's: what each registration is given
+        // is its own from now, and a later change on the program changes none of it.
+        $rules = $this->sessions->rulesOf($session);
         foreach ($people as $place => $person) {
             $for = $this->checks->priceFor($person);
             $price = $ask->withoutCharge ? null : RegistrationChecks::seatCharge($rules, $levels[$place], $for)->seat;
             $currency = $price === null ? $this->ledgerReader->currency() : $price->currency;
             $registration = new Registration([
-                'event_id' => $event->id,
+                'session_id' => $session->id,
                 'pricing_level_id' => $levels[$place]->key,
                 'person_id' => $person->id,
                 'registered_by_person_id' => $ask->registrar?->id,
@@ -806,13 +806,13 @@ final readonly class Registrations
                 'reason' => $ask->adminReason,
                 'guest_count' => $place === 0 ? $ask->guestCount : 0,
                 // Written only where a code is given, since none exists while its column is pending.
-                ...($code === null ? [] : ['event_walk_in_code_id' => $code->id]),
+                ...($code === null ? [] : ['walk_in_code_id' => $code->id]),
             ]);
             $registration->save();
             $registrations[] = [$registration, $person];
         }
         $made = array_map(static fn (array $pair): Registration => $pair[0], $registrations);
-        $this->waitlists->taken($event, $taking === null ? $standing : null, $registrar, null);
+        $this->waitlists->taken($session, $taking === null ? $standing : null, $registrar, null);
         if ($ask->withoutCharge) {
             array_map($this->confirm(...), $made);
 
@@ -830,8 +830,8 @@ final readonly class Registrations
         $payer = $ask->adminReason === null ? $ask->ownRegistrar() : $ask->person;
         // The quote is asked as the call's first registration: none of the call's registrations has claimed a
         // code yet, so whichever the use is claimed as, the price is the same.
-        $order = new ClaimingOrder(ClaimingOrderType::EventRegistration, $made[0]->public_id);
-        $lines = $this->priced($event, $registrations, $payer, $ask, $order);
+        $order = new ClaimingOrder(ClaimingOrderType::SessionRegistration, $made[0]->public_id);
+        $lines = $this->priced($session, $registrations, $payer, $ask, $order);
         $total = array_sum(array_map(static fn (PricedLine $line): int => $line->total()->amount, $lines));
         // The payer's credit comes off it, read under their lock: what is shown is what the method is charged.
         $credit = $this->ledger->creditToApply($payer, $total);
@@ -875,7 +875,7 @@ final readonly class Registrations
             // The credit paid it in full: nothing is charged, and each seat was confirmed as it was paid.
             return new RegistrationsMade($made, null);
         }
-        $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.$this->title($event), true, $originKey));
+        $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::SessionRegistration, 'Registration for '.$this->title($session), true, $originKey));
         if ($charge instanceof Refusal) {
             throw new RegistrationRefused($charge);
         }
@@ -918,11 +918,11 @@ final readonly class Registrations
 
     /**
      * The lines of the registrations, priced for the payer: each one's seat at the price it was given, and
-     * the event's materials fee where it has one. A line's words name no person, as a purchase's lines do
-     * ({@see EventPurchases}), so a receipt reads the same however it was paid, and no person's name is
+     * the session's materials fee where it has one. A line's words name no person, as a purchase's lines do
+     * ({@see SessionPurchases}), so a receipt reads the same however it was paid, and no person's name is
      * copied into the ledger.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  list<array{0: Registration, 1: Person}>  $registrations  Each registration with its person.
      * @param  Person  $payer  Who pays.
      * @param  RegistrationAsk  $ask  The call, with the discount code and the donation it carries.
@@ -931,11 +931,11 @@ final readonly class Registrations
      *
      * @throws RegistrationRefused Where the donation's offer or the price quote refuses.
      */
-    private function priced(Event $event, array $registrations, Person $payer, RegistrationAsk $ask, ClaimingOrder $order): array
+    private function priced(Session $session, array $registrations, Person $payer, RegistrationAsk $ask, ClaimingOrder $order): array
     {
         $items = [];
-        $title = $this->title($event);
-        $rules = $this->events->rulesOf($event);
+        $title = $this->title($session);
+        $rules = $this->sessions->rulesOf($session);
         foreach ($registrations as [$registration, $person]) {
             // The seat at the price it was given, and the fee by the rule a code's read asks the quote of.
             $price = $registration->price();
@@ -996,7 +996,7 @@ final readonly class Registrations
     {
         $charged = array_values(array_filter($made, static fn (Registration $registration): bool => ! self::costsNothing($registration, $lines)));
 
-        return new ClaimingOrder(ClaimingOrderType::EventRegistration, ($charged[0] ?? $made[0])->public_id);
+        return new ClaimingOrder(ClaimingOrderType::SessionRegistration, ($charged[0] ?? $made[0])->public_id);
     }
 
     /**
@@ -1049,22 +1049,22 @@ final readonly class Registrations
      * The cancel, inside its transaction.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ActedBy  $by  Who cancels it; the system where no person stands behind an event's cancel of it.
+     * @param  ActedBy  $by  Who cancels it; the system where no person stands behind a session's cancel of it.
      * @param  bool  $asAdmin  Whether as an admin.
      * @param  string  $reason  Why.
-     * @param  bool  $tellOfEventCancel  Whether its person is told, where its event is canceled, as the event's cancel tells everyone registered (EVT-8); false for the event's own cancel of it, which tells them itself.
-     * @param  bool  $whateverTheRefund  Whether it is canceled though the refunds part refuses its refund, as the event's own cancel of it is (EVT-8); false for every other cancel, which that refusal undoes.
+     * @param  bool  $tellOfSessionCancel  Whether its person is told, where its session is canceled, as the session's cancel tells everyone registered (EVT-8); false for the session's own cancel of it, which tells them itself.
+     * @param  bool  $whateverTheRefund  Whether it is canceled though the refunds part refuses its refund, as the session's own cancel of it is (EVT-8); false for every other cancel, which that refusal undoes.
      *
      * @throws RegistrationRefused Where anything refuses, so nothing of the cancel is written.
      */
-    private function canceling(Registration $registration, ActedBy $by, bool $asAdmin, string $reason, bool $tellOfEventCancel = true, bool $whateverTheRefund = false): RegistrationCanceled
+    private function canceling(Registration $registration, ActedBy $by, bool $asAdmin, string $reason, bool $tellOfSessionCancel = true, bool $whateverTheRefund = false): RegistrationCanceled
     {
         $stored = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
         if ($stored->canceled_at !== null) {
             return new RegistrationCanceled($stored, $this->refundOf($stored));
         }
-        $event = Event::query()->whereKey($stored->event_id)->firstOrFail();
-        $terms = $this->terms->of([$stored], [$event->id => $event])[$stored->id];
+        $session = Session::query()->whereKey($stored->session_id)->firstOrFail();
+        $terms = $this->terms->of([$stored], [$session->id => $session])[$stored->id];
         $now = $this->days->now();
         if (! $asAdmin && ! $terms->personMayCancelAt($now)) {
             throw new RegistrationRefused(new Refusal(RefusalCode::RegistrationClosed, 'This event has started, so the registration can no longer be canceled here. Please ask an admin.', 'A person cancels their own registration until the event starts.'));
@@ -1077,8 +1077,8 @@ final readonly class Registrations
             }
         }
         $this->markCanceled($stored, $by, $reason, $terms);
-        // After the full-refund deadline, an event that keeps the materials fee gives back the seat alone, less the cancellation fee (EVT-7).
-        $giving = MaterialsFeeKept::at($this->events->rulesOf($event), $terms, $now)
+        // After the full-refund deadline, a session that keeps the materials fee gives back the seat alone, less the cancellation fee (EVT-7).
+        $giving = MaterialsFeeKept::at($this->sessions->rulesOf($session), $terms, $now)
             ? array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $line->type !== InvoiceLineType::MaterialsFee))
             : $lines;
         $refund = $asAdmin
@@ -1089,7 +1089,7 @@ final readonly class Registrations
             $stored->save();
         }
         $this->voidOwed($stored, 'The registration was canceled.', $asAdmin ? $by : ActedBy::system());
-        if ($tellOfEventCancel && $event->canceled_at !== null) {
+        if ($tellOfSessionCancel && $session->canceled_at !== null) {
             $this->jobs->dispatch(new SendRegistrationNotice(RegistrationNotices::CANCELED, $stored->public_id));
         }
 
@@ -1098,19 +1098,19 @@ final readonly class Registrations
 
     /**
      * Give back what is left of what was paid for a registration canceled already, inside the transaction
-     * of the event's cancel of it: everything, less what went back already, so nothing is given twice.
+     * of the session's cancel of it: everything, less what went back already, so nothing is given twice.
      * Where something is given back, its person is told, since their own cancel was made without knowing
-     * of the event's. One canceled at or after the moment the event was is told of everything given back,
+     * of the session's. One canceled at or after the moment the session was is told of everything given back,
      * once, as its own cancel's notice would tell it. One canceled before is told of this refund alone, as
-     * the rest of what was paid, under a cause of its own, since nothing told it of the event's cancel
+     * the rest of what was paid, under a cause of its own, since nothing told it of the session's cancel
      * before. The registration keeps the refund its own cancel ordered, and names this one only where
      * that cancel ordered none. Where the refunds part refuses, nothing goes back, nobody is told, and what
      * is left waits for the treasurer ({@see RefundsNotMade}).
      *
      * @param  Registration  $stored  The registration, canceled, its row locked.
-     * @param  bool  $before  Whether it was canceled before the moment its event was.
+     * @param  bool  $before  Whether it was canceled before the moment its session was.
      * @param  ActedBy  $by  Who orders the refund; the system where no person stands behind it.
-     * @param  string  $reason  Why the event was canceled.
+     * @param  string  $reason  Why the session was canceled.
      */
     private function madeWhole(Registration $stored, bool $before, ActedBy $by, string $reason): RegistrationCanceled
     {
@@ -1222,7 +1222,7 @@ final readonly class Registrations
      * What a refusal of a cancel that would cancel linked registrations tells its caller: which go with
      * it, and that confirming cancels them all. A person is told of their own; an admin of the person's.
      *
-     * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string, link: string}>  $linked  The linked registrations, as the refusal carries them; never empty where it is asked.
+     * @param  list<array{id: string, sessionId: string, sessionTitle: string, startsOn: string, link: string}>  $linked  The linked registrations, as the refusal carries them; never empty where it is asked.
      * @param  bool  $asAdmin  Whether an admin cancels.
      */
     private static function linkedWords(array $linked, bool $asAdmin): string
@@ -1232,8 +1232,8 @@ final readonly class Registrations
             $day = $one['startsOn'] === '' ? '' : ' on '.(new \DateTimeImmutable($one['startsOn']))->format('l, F j');
 
             return $one['link'] === RegistrationLink::RestsOnThis->value
-                ? "{$whose} registration for {$one['eventTitle']}{$day}"
-                : "{$whose} seat in {$one['eventTitle']}{$day}, which this class needs";
+                ? "{$whose} registration for {$one['sessionTitle']}{$day}"
+                : "{$whose} seat in {$one['sessionTitle']}{$day}, which this class needs";
         }, $linked);
         $last = array_pop($phrases) ?? '';
         $list = $phrases === [] ? $last : implode(', ', $phrases).' and '.$last;
@@ -1259,7 +1259,7 @@ final readonly class Registrations
      * @param  int  $percent  The share, in whole percent.
      * @param  ActedBy  $by  Who cancels; the system where no person stands behind it.
      * @param  string  $reason  Why.
-     * @param  bool  $whateverTheRefund  Whether a refusal leaves the cancel standing, for the event's own cancel.
+     * @param  bool  $whateverTheRefund  Whether a refusal leaves the cancel standing, for the session's own cancel.
      * @return ?RefundOrder Null where nothing goes back.
      *
      * @throws RegistrationRefused Where the refunds part refuses, unless it is whatever the refund.
@@ -1298,7 +1298,7 @@ final readonly class Registrations
         try {
             return $this->connections->connection()->transaction($ordering);
         } catch (RegistrationRefused $refused) {
-            $this->log->warning('A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer', ['eventRegistrationId' => $registration->public_id, 'code' => $refused->refusal->code->value]);
+            $this->log->warning('A registration of a canceled event was canceled and its refund could not be made; the payment waits for the treasurer', ['registrationId' => $registration->public_id, 'code' => $refused->refusal->code->value]);
 
             return null;
         }
@@ -1336,7 +1336,7 @@ final readonly class Registrations
     }
 
     /**
-     * The event's share of what one source has left of a registration's lines (EVT-7): worked once, on all
+     * The session's share of what one source has left of a registration's lines (EVT-7): worked once, on all
      * the source has left of the lines together, rounded up to the minor unit in the member's favor (PAY-38),
      * and divided among the lines by what each has left, so that the parts add up to it and no line gives
      * back more than it has left. The units left over by the division go first to the line with the most
@@ -1370,7 +1370,7 @@ final readonly class Registrations
     }
 
     /**
-     * The share of a cancel, by the event's terms, as {@see giveBackOwn()} asks it of each source.
+     * The share of a cancel, by the session's terms, as {@see giveBackOwn()} asks it of each source.
      *
      * @param  list<InvoiceLine>  $lines  The registration's lines.
      * @param  int  $percent  The share, in whole percent, from 0 to 100.
@@ -1457,7 +1457,7 @@ final readonly class Registrations
         if ($confirmed instanceof Refusal) {
             throw new RegistrationRefused($confirmed);
         }
-        $this->log->info('Refund ordered for a registration', ['eventRegistrationId' => $registration->public_id, 'refundOrderId' => $confirmed->public_id]);
+        $this->log->info('Refund ordered for a registration', ['registrationId' => $registration->public_id, 'refundOrderId' => $confirmed->public_id]);
 
         return $confirmed;
     }
@@ -1482,7 +1482,7 @@ final readonly class Registrations
      * Write a registration canceled, which frees its seat, and announce it. Beside the moment it was
      * canceled is written, once, the moment its full refund ran to then, or that moment itself where its
      * full refund had no end, so whether it came in time is judged by the terms it was made under whatever
-     * the event does afterwards (EVT-8). Nothing of that is written while its column's migration is pending.
+     * the session does afterwards (EVT-8). Nothing of that is written while its column's migration is pending.
      *
      * @param  Registration  $registration  The registration, its row locked or its charge's.
      * @param  ActedBy  $by  Who canceled it.
@@ -1494,7 +1494,7 @@ final readonly class Registrations
         $now = CarbonImmutable::instance($this->days->now());
         $registration->fill([
             'canceled_at' => $now,
-            ...$this->keyColumns->columns($by, 'event_registrations', 'canceled'),
+            ...$this->keyColumns->columns($by, 'registrations', 'canceled'),
             'cancel_reason' => mb_substr($reason, 0, 500),
             ...($this->fullRefundColumn->isThere() ? ['full_refund_until' => CarbonImmutable::instance($terms->fullRefundUntil)] : []),
         ]);
@@ -1515,7 +1515,7 @@ final readonly class Registrations
         if ($lines === []) {
             return;
         }
-        $this->voidLines($lines, $reason, $by, ['eventRegistrationId' => $registration->public_id]);
+        $this->voidLines($lines, $reason, $by, ['registrationId' => $registration->public_id]);
     }
 
     /**
@@ -1558,8 +1558,8 @@ final readonly class Registrations
     private function about(Registration $registration): array
     {
         return [
-            'eventRegistrationId' => $registration->public_id,
-            'eventId' => (string) Event::query()->whereKey($registration->event_id)->value('public_id'),
+            'registrationId' => $registration->public_id,
+            'sessionId' => (string) Session::query()->whereKey($registration->session_id)->value('public_id'),
             'personId' => (string) Person::query()->whereKey($registration->person_id)->value('public_id'),
         ];
     }
@@ -1577,12 +1577,12 @@ final readonly class Registrations
     }
 
     /**
-     * An event's title as a line or a charge repeats it.
+     * A session's title as a line or a charge repeats it.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function title(Event $event): string
+    private function title(Session $session): string
     {
-        return mb_substr($this->events->rulesOf($event)->title, 0, self::TITLE_LENGTH);
+        return mb_substr($this->sessions->rulesOf($session)->title, 0, self::TITLE_LENGTH);
     }
 }

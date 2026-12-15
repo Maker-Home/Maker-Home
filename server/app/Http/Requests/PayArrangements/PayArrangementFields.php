@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * What the input of setting a course's and a class's pay arrangement shares (docs/design.md INS-3): its
+ * What the input of setting a program's and a session's pay arrangement shares (docs/design.md INS-3): its
  * type and what that type needs, and nothing it does not, which the rules cannot state and the check after
  * them holds.
  */
@@ -24,7 +24,7 @@ final class PayArrangementFields
     public const string TYPE_WORDS = 'How the instructors are paid. Each type takes the fields it needs and no other, or the call is refused with invalidArgument naming the field: flat takes amount; hourly takes amount and hours; perAttendee takes amount; feePercent takes percent and materialsFeeCounts; none takes nothing.';
 
     /** What the amount says. */
-    public const string AMOUNT_WORDS = 'The amount, for flat, hourly and perAttendee alone: for the class, for each hour, or for each person who showed up.';
+    public const string AMOUNT_WORDS = 'The amount, for flat, hourly and perAttendee alone: for the session, for each hour, or for each person who showed up.';
 
     /** What the amount's currency says. */
     public const string CURRENCY_WORDS = 'An ISO 4217 currency code: the organization\'s own, or the call is refused with currencyRefused.';
@@ -33,7 +33,7 @@ final class PayArrangementFields
     public const string HOURS_WORDS = 'For hourly alone: whether the hours counted are those scheduled or those really taught.';
 
     /** What the percent says. */
-    public const string PERCENT_WORDS = 'For feePercent alone: the whole percent of the class fees really collected, after refunds.';
+    public const string PERCENT_WORDS = 'For feePercent alone: the whole percent of the session fees really collected, after refunds.';
 
     /** What `materialsFeeCounts` says. */
     public const string MATERIALS_WORDS = 'For feePercent alone: whether the materials fee is counted in the fees.';

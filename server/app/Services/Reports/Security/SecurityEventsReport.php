@@ -28,7 +28,7 @@ use App\Support\Reports\ReportRowValues;
  * refusals in one report, with the other types beside them.
  *
  * A security event is one source's refusals of one type in one window, counted as they happen
- * ({@see SecurityEvents}); one whose last count fell in the period is counted in it whole. The events are
+ * ({@see SecurityEvents}); one whose last count fell in the period is counted in it whole. The sessions are
  * kept for the days the setting `securityEventKeepDays` gives after they were last counted, so a period
  * older than that counts what is left. A row is about a type and names no subject, so it holds no
  * personal data; it is read in one statement and stores nothing. It is compared with the period before.

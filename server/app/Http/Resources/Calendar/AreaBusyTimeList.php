@@ -8,7 +8,7 @@ use App\Support\Contract\MayBeLeftOut;
 
 /**
  * One page of the times areas are taken by private uses (docs/design.md EVT-26, API-5): one item for each
- * area a private event that starts on a day of the span asked books, in the order of its start.
+ * area a private session that starts on a day of the span asked books, in the order of its start.
  */
 final readonly class AreaBusyTimeList
 {

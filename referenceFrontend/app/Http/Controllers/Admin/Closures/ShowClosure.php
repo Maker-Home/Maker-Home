@@ -6,11 +6,11 @@ namespace App\Http\Controllers\Admin\Closures;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\ClosureState;
-use App\ApiClient\EventState;
 use App\ApiClient\Refusal;
+use App\ApiClient\SessionState;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\Closures\ClosurePermission;
-use App\Services\Admin\Closures\PeriodEvents;
+use App\Services\Admin\Closures\PeriodSessions;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Lists\OpenedFrom;
@@ -26,7 +26,7 @@ use Illuminate\Http\Response;
  * `GET /admin/closures/{closureId}`: one closure (readClosure, docs/design.md EVT-27, ADM-1), a record's page
  * with no field of its own under the record head: its facts, who declared it where the answer gives a name, a
  * link to its announcement, and, once lifted, when, by whom and a link to the reopening announcement, each
- * link drawn disabled where the person may not read announcements; the events of its period as they now
+ * link drawn disabled where the person may not read announcements; the sessions of its period as they now
  * stand, published or canceled, each a link to its page; and, while it is not lifted, Lift the closure where
  * Save would stand, a link to the act's page ({@see ShowLiftClosure}), drawn disabled where the person may not
  * lift it ({@see ClosurePermission}). Opened from the list of closures, whose address its link carries
@@ -42,9 +42,9 @@ final readonly class ShowClosure
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  PeriodEvents  $periodEvents  The events of its period.
+     * @param  PeriodSessions  $periodEvents  The sessions of its period.
      * @param  AdminResponses  $responses  The page when the API refuses.
-     * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
+     * @param  RefusalsForPeople  $refusals  Makes the sessions' refusal fit to show.
      * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list's address, for Back alone.
@@ -53,7 +53,7 @@ final readonly class ShowClosure
     public function __construct(
         private CurrentPerson $access,
         private ApiPool $pool,
-        private PeriodEvents $periodEvents,
+        private PeriodSessions $periodEvents,
         private AdminResponses $responses,
         private RefusalsForPeople $refusals,
         private ClosurePermission $permission,
@@ -79,15 +79,15 @@ final readonly class ShowClosure
         if ($closure instanceof Refusal) {
             return $this->responses->refusedPage($closure, 'readClosure', self::TITLE);
         }
-        $unlisted = $this->responses->unlessRoleRefusal('readEventNeighbors');
-        $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
+        $unlisted = $this->responses->unlessRoleRefusal('readSessionNeighbors');
+        $sessions = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [SessionState::Published, SessionState::Canceled]);
 
         return new Response($this->views->make('admin.closures.show', [
             'closure' => $closure,
-            'events' => is_array($events) ? $events : [],
+            'sessions' => is_array($sessions) ? $sessions : [],
             'eventsRefusal' => match (true) {
-                $events instanceof ShownRefusal => $events,
-                $events instanceof Refusal => $this->refusals->forPerson($events, 'listEvents'),
+                $sessions instanceof ShownRefusal => $sessions,
+                $sessions instanceof Refusal => $this->refusals->forPerson($sessions, 'listSessions'),
                 default => null,
             },
             'liftable' => $closure->state !== ClosureState::Lifted,

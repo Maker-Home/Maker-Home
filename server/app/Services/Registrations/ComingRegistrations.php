@@ -12,7 +12,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The coming registrations (docs/design.md ADM-1): a registration that is not canceled, for an
- * event that is not canceled, that has not ended. This is the one place that says what
+ * session that is not canceled, that has not ended. This is the one place that says what
  * a coming registration is: the list of people keeps to those who have, or have not, one by it.
  */
 final readonly class ComingRegistrations
@@ -33,17 +33,17 @@ final readonly class ComingRegistrations
 
         return Registration::query()
             ->whereNull('canceled_at')
-            ->whereExists(static function (QueryBuilder $event) use ($now): void {
-                $event->selectRaw('1')->from('events')->whereColumn('events.id', 'event_registrations.event_id')->whereNull('events.canceled_at')->where('events.ends_at', '>', $now);
+            ->whereExists(static function (QueryBuilder $session) use ($now): void {
+                $session->selectRaw('1')->from('sessions')->whereColumn('sessions.id', 'registrations.session_id')->whereNull('sessions.canceled_at')->where('sessions.ends_at', '>', $now);
             });
     }
 
     /**
-     * The row keys of the people who hold a coming registration now (`event_registrations.person_id`), for
+     * The row keys of the people who hold a coming registration now (`registrations.person_id`), for
      * a list to keep to or leave out.
      */
     public function holders(): QueryBuilder
     {
-        return $this->query()->select('event_registrations.person_id')->toBase();
+        return $this->query()->select('registrations.person_id')->toBase();
     }
 }

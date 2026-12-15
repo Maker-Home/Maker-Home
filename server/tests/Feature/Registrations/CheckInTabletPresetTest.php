@@ -31,7 +31,7 @@ final class CheckInTabletPresetTest extends CheckInTabletTestCase
         $preset = HardwareType::CheckInTablet->permissions();
         $atClass = static fn (Permission $permission): bool => in_array(Relationship::Instructor, $permission->mine()?->builtInRelationships() ?? [], true);
 
-        $this->assertSame([Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate], array_values(array_filter($preset, $atClass)), 'Three of the preset\'s keys have a mine twin an instructor of the class holds.');
+        $this->assertSame([Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate], array_values(array_filter($preset, $atClass)), 'Three of the preset\'s keys have a mine twin an instructor of the class holds.');
         foreach ($preset as $permission) {
             $this->assertSame(! $atClass($permission), $permissions->checkRecord($caller, $permission, $at['event']) === true, "{$permission->value} before the tablet is pointed.");
         }

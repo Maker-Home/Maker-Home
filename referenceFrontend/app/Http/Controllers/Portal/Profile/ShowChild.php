@@ -77,7 +77,7 @@ final readonly class ShowChild
      * @param  PortalResponses  $responses  The page when the child is not theirs or the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements, as the card shows it.
-     * @param  UrlGenerator  $urls  The page that signs for the child, a refresher course's page, and the guardian's own profile.
+     * @param  UrlGenerator  $urls  The page that signs for the child, a refresher program's page, and the guardian's own profile.
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a certification was revoked, in the organization's time.
      */

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Http\Resources\Registrations\RegistrationMatch;
-use App\Models\Events\Event;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Support\Access\AccessWords;
 use App\Support\Api\Caller;
 
@@ -49,25 +49,25 @@ final readonly class RegistrationSearch
      * The matches for what was typed.
      *
      * @param  Caller  $caller  Who is searching.
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  string  $typed  What was typed, three characters or more once folded and trimmed.
      * @return list<RegistrationMatch> At most {@see MOST}, by name, then by registration.
      */
-    public function matching(Caller $caller, Event $event, string $typed): array
+    public function matching(Caller $caller, Session $session, string $typed): array
     {
         $words = self::words($typed);
         $pattern = '% '.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $words).'%';
         $folded = sprintf(self::FOLDED, 'people.display_name');
         $found = Registration::query()
-            ->join('people', 'people.id', '=', 'event_registrations.person_id')
-            ->where('event_registrations.event_id', $event->id)
-            ->whereNotNull('event_registrations.confirmed_at')
-            ->whereNull('event_registrations.canceled_at')
+            ->join('people', 'people.id', '=', 'registrations.person_id')
+            ->where('registrations.session_id', $session->id)
+            ->whereNotNull('registrations.confirmed_at')
+            ->whereNull('registrations.canceled_at')
             ->whereRaw("(' ' || {$folded}) LIKE ".sprintf(self::FOLDED, '?'), [$pattern])
             ->orderBy('people.display_name')
-            ->orderBy('event_registrations.id')
-            ->get(['event_registrations.*', 'people.display_name as person_display_name']);
-        $given = array_slice($this->authorization->shown($caller, $event, array_values($found->all())), 0, self::MOST);
+            ->orderBy('registrations.id')
+            ->get(['registrations.*', 'people.display_name as person_display_name']);
+        $given = array_slice($this->authorization->shown($caller, $session, array_values($found->all())), 0, self::MOST);
 
         return array_map(static fn (Registration $registration): RegistrationMatch => new RegistrationMatch(
             $registration->publicId(),

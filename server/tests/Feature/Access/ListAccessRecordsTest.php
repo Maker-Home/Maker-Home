@@ -331,7 +331,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         foreach (['an auditor alone' => $auditor, 'an admin who may read the access record' => $everything] as $who => $caller) {
             $response = $this->callOperation('GET', '/api/v1/auditEntries?recordType=accessRecord&recordId='.$record->public_id, headers: $caller['headers'])->assertStatus(200);
             $changes = array_column((array) $response->json('items.0.changes'), null, 'field');
-            foreach (['personId', 'areaId', 'toolId', 'classPassId'] as $field) {
+            foreach (['personId', 'areaId', 'toolId', 'sessionPassId'] as $field) {
                 $this->assertSame(['sensitive', null, null], [$changes[$field]['auditClass'] ?? null, $changes[$field]['before'] ?? null, $changes[$field]['after'] ?? null], "{$field} to {$who}.");
             }
             $this->assertSame(true, $changes['allowed']['after'] ?? null, 'The answer is ordinary.');

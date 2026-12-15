@@ -8,8 +8,8 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
+use App\Models\Programs\Program;
 use App\Services\Audit\MigrationWindow;
 use App\Support\Permissions\GrantLimit;
 use App\Support\RateLimits\RateLimitSettings;
@@ -25,10 +25,10 @@ use Symfony\Component\HttpFoundation\Response;
  * only an admin who manages agreements makes it one. Each write is called by each type of caller on four
  * documents: one the steward's certification carries, one in the menu, one that must be signed, and one that goes
  * with no certification, and on one that goes with certifications of two areas. The callers are a steward of the
- * certification's area, a steward limited to the course that grants it, a holder of a certification that carries
- * the permission within that course, a steward of another area, a steward whose powers have lapsed, an admin who
+ * certification's area, a steward limited to the program that grants it, a holder of a certification that carries
+ * the permission within that program, a steward of another area, a steward whose powers have lapsed, an admin who
  * manages documents, a member, a key with each permission and a personal token of the area's steward. The
- * permission to manage a certification may be limited to an area alone, so a holding limited to a course, a
+ * permission to manage a certification may be limited to an area alone, so a holding limited to a program, a
  * role's or a certification's, gives it nowhere and writes nothing. Each cell holds the status, the code and the
  * permission named.
  *
@@ -113,15 +113,15 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
     }
 
     /**
-     * The certifications a document is tied to: one managed from an area and granted by a course, and one managed
+     * The certifications a document is tied to: one managed from an area and granted by a program, and one managed
      * from a second area.
      *
      * @return array{0: Certification, 1: Certification}
      */
     private function scene(): array
     {
-        $course = $this->course();
-        $ours = $this->certificationIn($this->newArea(), $course);
+        $program = $this->program();
+        $ours = $this->certificationIn($this->newArea(), $program);
         $theirs = $this->certificationIn($this->newArea());
 
         return [$ours, $theirs];
@@ -132,17 +132,17 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
      * powers have lapsed, whether it manages documents, whether it manages the certification of the steward's
      * area, and whether it manages some certification, so passes the step of an operation of documents.
      *
-     * @param  Certification  $ours  The certification of the steward's area, granted by a course.
+     * @param  Certification  $ours  The certification of the steward's area, granted by a program.
      * @param  Certification  $theirs  The certification of another area.
      * @return array<string, array{headers: array<string, string>, writes: list<string>, lapsed: bool, managesDocuments: bool, managesOurs: bool, managesSome: bool}>
      */
     private function callers(Certification $ours, Certification $theirs): array
     {
         $area = (string) DB::table('areas')->where('id', $ours->area_id)->value('public_id');
-        $course = $this->stored(Course::class)->whereKey($ours->course_id)->sole();
+        $program = $this->stored(Program::class)->whereKey($ours->program_id)->sole();
         [$steward, $asSteward] = $this->stewardOf(HoldingLimitType::Area, $area);
-        [, $asCourseSteward] = $this->refusedStewardOfCourse($course->public_id);
-        [, $asCarried] = $this->carriedWithin($course);
+        [, $asProgramSteward] = $this->refusedStewardOfProgram($program->public_id);
+        [, $asCarried] = $this->carriedWithin($program);
         [, $asElsewhere] = $this->stewardOf(HoldingLimitType::Area, $this->newArea()->public_id);
         $lapsed = $this->callers->signedIn(null, null, false);
         $this->grantWithin($lapsed['person'], [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView], new GrantLimit(HoldingLimitType::Area, $area));
@@ -154,9 +154,9 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
         return [
             'steward' => $caller($asSteward, ['ours'], false, true, true),
             'stewardPersonalToken' => $caller($this->signedInWithPersonalToken(person: $steward)[1], ['ours'], false, true, true),
-            // Managing a certification is limited to an area alone (PRM-5): the holding limited to a course is refused, and its person manages nothing.
-            'courseSteward' => $caller($asCourseSteward, [], false, false, false),
-            'carriedWithinCourse' => $caller($asCarried, [], false, false, false),
+            // Managing a certification is limited to an area alone (PRM-5): the holding limited to a program is refused, and its person manages nothing.
+            'programSteward' => $caller($asProgramSteward, [], false, false, false),
+            'carriedWithinProgram' => $caller($asCarried, [], false, false, false),
             'stewardElsewhere' => $caller($asElsewhere, [], false, false, true),
             'lapsedSteward' => $caller($lapsed['headers'], [], false, false, true, true),
             'documentsManager' => $caller($asManager, $every, true, false, false),

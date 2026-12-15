@@ -52,8 +52,8 @@ final readonly class PersonFields
                     if ($answered->onlyWhere !== null && ($state[Str::camel($answered->onlyWhere)] ?? null) !== true) {
                         continue;
                     }
-                    $class = $answered->visibilityClass();
-                    $classes[$class->value] = $class;
+                    $session = $answered->visibilityClass();
+                    $classes[$session->value] = $session;
                 }
 
                 return array_values($classes);

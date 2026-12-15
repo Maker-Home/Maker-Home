@@ -15,9 +15,9 @@ use App\Services\TeachingOffers\TeacherNeededWarning;
 final class SendTeacherNeededWarning extends QueuedJob
 {
     /**
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      */
-    public function __construct(public readonly string $eventId) {}
+    public function __construct(public readonly string $sessionId) {}
 
     /**
      * Send it.
@@ -26,6 +26,6 @@ final class SendTeacherNeededWarning extends QueuedJob
      */
     public function handle(TeacherNeededWarning $warning): void
     {
-        $warning->send($this->eventId);
+        $warning->send($this->sessionId);
     }
 }

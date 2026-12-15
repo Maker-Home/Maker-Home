@@ -26,8 +26,8 @@ final class HomeAnnouncementsTest extends TestCase
         parent::setUp();
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/organization', 200, A::organization())
-            ->always('GET', '/api/v1/eventCategories', 200, A::list([]))
-            ->always('GET', '/api/v1/events', 200, A::list([]))
+            ->always('GET', '/api/v1/categories', 200, A::list([]))
+            ->always('GET', '/api/v1/sessions', 200, A::list([]))
             ->always('GET', '/api/v1/areaBusyTimes', 200, A::list([]))
             ->always('GET', '/api/v1/mailingLists', 200, A::list([]));
         $this->app->instance(ApiTransport::class, $this->api);

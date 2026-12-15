@@ -37,8 +37,8 @@ final class ChallengeCoverageTest extends TestCase
             'donate.give' => 'public/donate/show.blade.php',
             'donate.checkouts' => 'public/donate/purchase.blade.php',
             'join.checkouts' => 'public/join/purchase.blade.php',
-            'events.purchase' => 'public/events/nonmemberSide.blade.php',
-            'events.purchaseCheckout' => 'public/events/nonmemberSide.blade.php',
+            'sessions.purchase' => 'public/sessions/nonmemberSide.blade.php',
+            'sessions.purchaseCheckout' => 'public/sessions/nonmemberSide.blade.php',
             'waitlistLinks.take' => 'public/waitlist/show.blade.php',
             'optionPayment.checkouts' => 'public/registrations/optionPayment.blade.php',
         ],
@@ -115,7 +115,7 @@ final class ChallengeCoverageTest extends TestCase
                 $controller = (string) file_get_contents((string) (new \ReflectionClass($class))->getFileName());
                 $drawn = (string) file_get_contents(resource_path('views/'.$view));
 
-                $this->assertMatchesRegularExpression('/ChallengePages::answer\(\$request\)|PurchaseCheckouts \$checkouts|PayForEventPurchase \$pay/', $controller, $name.' passes the answer on.');
+                $this->assertMatchesRegularExpression('/ChallengePages::answer\(\$request\)|PurchaseCheckouts \$checkouts|PayForSessionPurchase \$pay/', $controller, $name.' passes the answer on.');
                 $this->assertStringContainsString("route('".$name."'", $drawn, $view.' draws the press of '.$name.'.');
                 $this->assertStringContainsString('<x-feature::signIn.challenge', $drawn, $view.' draws the check for '.$request.'.');
             }
@@ -126,7 +126,7 @@ final class ChallengeCoverageTest extends TestCase
     {
         $starters = [];
         foreach ($this->sources() as $path => $source) {
-            if (str_starts_with($path, 'app/Http/Controllers/') && preg_match('/PurchaseCheckouts \$checkouts|PayForEventPurchase \$pay/', $source) === 1) {
+            if (str_starts_with($path, 'app/Http/Controllers/') && preg_match('/PurchaseCheckouts \$checkouts|PayForSessionPurchase \$pay/', $source) === 1) {
                 $starters[] = 'App\\'.str_replace('/', '\\', substr($path, 4, -4));
             }
         }

@@ -18,7 +18,7 @@ use App\Support\Refusal;
 
 /**
  * Read a signature request (docs/design.md AGR-6): where it stands, the agreement it asks, whom it is for
- * and who signs, and the class. The page a person opens by scanning the code reads it first.
+ * and who signs, and the session. The page a person opens by scanning the code reads it first.
  *
  * Anyone may read it with the code's secret, in the query: its id alone is answered as a request that does
  * not exist, and a wrong secret is written as a refused credential against the caller's address, and its
@@ -26,9 +26,9 @@ use App\Support\Refusal;
  * whose token the emailed link was exchanged for reads that one request with no secret, and any other
  * request is answered as one that does not exist, which is not written as a refused credential and is
  * counted once, as a failure of the class by the rate limit step (SEC-32). A caller who reads the
- * class's roster reads it with no secret, and is also given how it was sent, who made it, when, and when it
+ * session's roster reads it with no secret, and is also given how it was sent, who made it, when, and when it
  * was signed; for a request made for a person at onboarding, so does a caller who records paper signatures
- * for that person (MEM-22). A request made for a person has no class.
+ * for that person (MEM-22). A request made for a person has no session.
  */
 final readonly class ReadSignatureRequest
 {
@@ -83,9 +83,9 @@ final readonly class ReadSignatureRequest
      */
     private function staffReads(Caller $caller, SignatureRequest $request): bool
     {
-        $event = $this->requests->eventOf($request);
-        if ($event !== null) {
-            return $this->permissions->checkRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event) === true;
+        $session = $this->requests->sessionOf($request);
+        if ($session !== null) {
+            return $this->permissions->checkRecord($caller, [Permission::EventsRosterView, Permission::EventsRosterMineView], $session) === true;
         }
         $subject = $this->requests->subjectOf($request);
 

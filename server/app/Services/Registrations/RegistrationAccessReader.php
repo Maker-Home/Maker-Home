@@ -6,31 +6,31 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Models\Events\Event;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Models\Registrations\ClassPass;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SessionPass;
+use App\Models\Sessions\Session;
 use App\Services\Access\AccessDecision;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Access\RegistrationAccess;
-use App\Support\Events\BookedArea;
-use App\Support\Events\EventAccess;
-use App\Support\Events\TimeSpan;
 use App\Support\Ledger\LineFigures;
 use App\Support\PublicId;
+use App\Support\Sessions\BookedArea;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\TimeSpan;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
  * The registrations as the access part reads them (docs/design.md EVT-33 to EVT-37, P5, P6): for a scan,
- * the registration a class pass is for, or the registrations of a person whose window could hold the
- * moment, each with its moments, its class's access, its class's start and end with its areas, the people
+ * the registration a session pass is for, or the registrations of a person whose window could hold the
+ * moment, each with its moments, its session's access, its session's start and end with its areas, the people
  * named to teach the class as they stand at the scan, and when one of those people checked it in, read in a
- * fixed number of statements; and for an event's access record, the passes of its registrations and the registration
+ * fixed number of statements; and for a session's access record, the passes of its registrations and the registration
  * each pass is for. A registration's address is proven by the press of the button in its confirmation,
  * where the purchase that made it was started by a person signed in, or where the person or their
  * guardian registered signed in, and by nothing else: a registration an admin made for a person is
@@ -41,23 +41,23 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final readonly class RegistrationAccessReader implements AccessRegistrations
 {
     /**
-     * @param  EventRepository  $events  The events, what they open and the areas they book.
+     * @param  SessionRepository  $sessions  The sessions, what they open and the areas they book.
      * @param  LedgerReader  $ledger  What was paid of a registration's lines and given back.
-     * @param  EventInstructors  $instructors  Who teaches each class.
+     * @param  SessionInstructors  $instructors  Who teaches each class.
      */
-    public function __construct(private EventRepository $events, private LedgerReader $ledger, private EventInstructors $instructors) {}
+    public function __construct(private SessionRepository $sessions, private LedgerReader $ledger, private SessionInstructors $instructors) {}
 
     /**
-     * The registration a class pass is for, whatever state it is in.
+     * The registration a session pass is for, whatever state it is in.
      *
-     * @param  int  $classPassKey  The pass's row key.
+     * @param  int  $sessionPassKey  The pass's row key.
      * @return ?RegistrationAccess Null where no pass has that key.
      */
     #[\Override]
-    public function findByClassPass(int $classPassKey): ?RegistrationAccess
+    public function findBySessionPass(int $sessionPassKey): ?RegistrationAccess
     {
         $registration = Registration::query()
-            ->whereIn('id', static fn (QueryBuilder $passes): QueryBuilder => $passes->select('event_registration_id')->from((new ClassPass)->getTable())->where('id', $classPassKey))
+            ->whereIn('id', static fn (QueryBuilder $passes): QueryBuilder => $passes->select('registration_id')->from((new SessionPass)->getTable())->where('id', $sessionPassKey))
             ->first();
 
         return $registration === null ? null : ($this->accessOf([$registration])[0] ?? null);
@@ -75,13 +75,13 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     public function listConfirmed(Person $person, \DateTimeImmutable $at): array
     {
         $utc = $at->setTimezone(new \DateTimeZone('UTC'));
-        $latestStart = $utc->modify('+'.EventAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
-        $earliestEnd = $utc->modify('-'.EventAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
+        $latestStart = $utc->modify('+'.SessionAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
+        $earliestEnd = $utc->modify('-'.SessionAccess::MOST_WINDOW_SECONDS.' seconds')->format('Y-m-d H:i:s.uP');
         $registrations = Registration::query()
             ->where('person_id', $person->id)
             ->whereNotNull('confirmed_at')
             ->whereNull('canceled_at')
-            ->whereIn('event_id', static fn (QueryBuilder $events): QueryBuilder => $events->select('id')->from((new Event)->getTable())->whereNull('canceled_at')
+            ->whereIn('session_id', static fn (QueryBuilder $sessions): QueryBuilder => $sessions->select('id')->from((new Session)->getTable())->whereNull('canceled_at')
                 ->where('starts_at', '<=', $latestStart)->where('ends_at', '>=', $earliestEnd))
             ->orderBy('id')
             ->get()->all();
@@ -90,38 +90,38 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     }
 
     /**
-     * The row keys of every class pass issued for a registration of an event, replaced ones among them.
+     * The row keys of every session pass issued for a registration of a session, replaced ones among them.
      *
-     * @param  int  $eventKey  The event's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @return list<int>
      */
     #[\Override]
-    public function listClassPassKeys(int $eventKey): array
+    public function listSessionPassKeys(int $sessionKey): array
     {
-        return array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), ClassPass::query()
-            ->whereIn('event_registration_id', static fn (QueryBuilder $registrations): QueryBuilder => $registrations->select('id')->from((new Registration)->getTable())->where('event_id', $eventKey))
+        return array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), SessionPass::query()
+            ->whereIn('registration_id', static fn (QueryBuilder $registrations): QueryBuilder => $registrations->select('id')->from((new Registration)->getTable())->where('session_id', $sessionKey))
             ->orderBy('id')->pluck('id')->all()));
     }
 
     /**
-     * The registration each of some class passes is for, by its id, in one read.
+     * The registration each of some session passes is for, by its id, in one read.
      *
-     * @param  list<int>  $classPassKeys  The passes' row keys.
+     * @param  list<int>  $sessionPassKeys  The passes' row keys.
      * @return array<int, PublicId> By the pass's row key; a key of no pass is left out.
      */
     #[\Override]
-    public function getRegistrationIdsByClassPass(array $classPassKeys): array
+    public function getRegistrationIdsBySessionPass(array $sessionPassKeys): array
     {
-        if ($classPassKeys === []) {
+        if ($sessionPassKeys === []) {
             return [];
         }
         $registrations = (new Registration)->getTable();
-        $passes = (new ClassPass)->getTable();
+        $passes = (new SessionPass)->getTable();
         $found = [];
-        foreach (ClassPass::query()->join($registrations, "{$registrations}.id", '=', "{$passes}.event_registration_id")
-            ->whereIn("{$passes}.id", array_values(array_unique($classPassKeys)))
-            ->get(["{$passes}.id as pass_key", "{$registrations}.public_id as registration_id"]) as $row) {
-            $id = PublicId::fromText((string) $row->getAttribute('registration_id'));
+        foreach (SessionPass::query()->join($registrations, "{$registrations}.id", '=', "{$passes}.registration_id")
+            ->whereIn("{$passes}.id", array_values(array_unique($sessionPassKeys)))
+            ->get(["{$passes}.id as pass_key", "{$registrations}.public_id as registration_public_id"]) as $row) {
+            $id = PublicId::fromText((string) $row->getAttribute('registration_public_id'));
             if ($id instanceof PublicId) {
                 $found[(int) $row->getAttribute('pass_key')] = $id;
             }
@@ -137,43 +137,43 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
      * in one beside the rest.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return list<RegistrationAccess> In the order given; one whose event is not on file is left out.
+     * @return list<RegistrationAccess> In the order given; one whose session is not on file is left out.
      */
     private function accessOf(array $registrations): array
     {
         if ($registrations === []) {
             return [];
         }
-        $events = $this->events->byKeys(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))));
+        $sessions = $this->sessions->byKeys(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))));
         $byKey = [];
-        foreach ($events as $event) {
-            $byKey[$event->id] = $event;
+        foreach ($sessions as $session) {
+            $byKey[$session->id] = $session;
         }
-        $access = $this->events->accessOf($events);
-        $areas = $this->events->areasOf($events);
+        $access = $this->sessions->accessOf($sessions);
+        $areas = $this->sessions->areasOf($sessions);
         $purchaseKeys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->purchase_id, $registrations), static fn (?int $key): bool => $key !== null)));
         $signedIn = $purchaseKeys === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all()));
         $refunded = $this->refundedOf($registrations);
-        $teachers = $this->instructors->of($events);
+        $teachers = $this->instructors->of($sessions);
         $checkedIn = self::checkedInBy($registrations);
         $resources = [];
         foreach ($registrations as $registration) {
-            $event = $byKey[$registration->event_id] ?? null;
-            if ($event === null) {
+            $session = $byKey[$registration->session_id] ?? null;
+            if ($session === null) {
                 continue;
             }
-            $instructors = $teachers[$event->id] ?? [];
-            $span = new TimeSpan($event->starts_at->toDateTimeImmutable(), $event->ends_at->toDateTimeImmutable());
+            $instructors = $teachers[$session->id] ?? [];
+            $span = new TimeSpan($session->starts_at->toDateTimeImmutable(), $session->ends_at->toDateTimeImmutable());
             // Its areas, each with the span it is held for, which the decider reads by the place's chain (EVT-25).
-            $heldParts = array_map(static fn (BookedArea $area): array => ['areaKey' => $area->areaKey, 'span' => $area->spanIn($span)], $areas[$event->id] ?? []);
+            $heldParts = array_map(static fn (BookedArea $area): array => ['areaKey' => $area->areaKey, 'span' => $area->spanIn($span)], $areas[$session->id] ?? []);
             $found = $checkedIn[$registration->id] ?? null;
             $resources[] = new RegistrationAccess(
                 $registration->id,
                 $registration->state(),
-                $event->canceled_at !== null,
+                $session->canceled_at !== null,
                 isset($refunded[$registration->id]),
                 self::addressProven($registration, $signedIn),
-                $access[$event->id],
+                $access[$session->id],
                 $span,
                 $instructors,
                 $found !== null && in_array($found[0], array_map(static fn (Person $person): int => $person->id, $instructors), true) ? $found[1] : null,
@@ -194,11 +194,11 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     private static function checkedInBy(array $registrations): array
     {
         $checkedIn = [];
-        foreach (EventCheckIn::query()->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))
+        foreach (CheckIn::query()->whereIn('registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))
             ->whereNotNull('checked_in_at')->whereNotNull('checked_in_by_person_id')
-            ->get(['event_registration_id', 'checked_in_by_person_id', 'checked_in_at']) as $checkIn) {
+            ->get(['registration_id', 'checked_in_by_person_id', 'checked_in_at']) as $checkIn) {
             if ($checkIn->checked_in_by_person_id !== null && $checkIn->checked_in_at !== null) {
-                $checkedIn[$checkIn->event_registration_id] = [$checkIn->checked_in_by_person_id, $checkIn->checked_in_at->toDateTimeImmutable()];
+                $checkedIn[$checkIn->registration_id] = [$checkIn->checked_in_by_person_id, $checkIn->checked_in_at->toDateTimeImmutable()];
             }
         }
 

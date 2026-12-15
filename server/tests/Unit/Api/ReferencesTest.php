@@ -32,13 +32,13 @@ final class ReferencesTest extends TestCase
         'pluginSettingChoice' => 'outside',
         // A private field of the person's own app data, of the class profile, which a reference never carries.
         'appDataClient' => 'classed',
-        // A category or a course: a reference names one type of record.
-        'calendarNamed' => 'two types',
+        // A category or a program: a reference names one type of record.
+        'sessionNamed' => 'two types',
         // The item of the list of categories anyone reads: the record itself, not a mention in another.
-        'eventCategoryHeading' => 'the record',
+        'categoryHeading' => 'the record',
         // A record of any type a list holds, by its id or by its key, named as the list shows it.
         'listNeighbor' => 'any type',
-        // A plan, a role, a certification or an event a set of people names.
+        // A plan, a role, a certification or a session a set of people names.
         'peopleSetRecord' => 'any type',
         // A record of any type that retiring an area would move.
         'retirementItem' => 'any type',

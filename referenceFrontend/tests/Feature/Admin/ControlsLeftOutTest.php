@@ -14,10 +14,10 @@ final class ControlsLeftOutTest extends AdminScreenTestCase
     /** The page drawn for a person who holds every permission. */
     private const string EVERYTHING = <<<'HTML'
         <main>
-            <a href="/admin/courses/new" data-testid="newCourse">New course</a>
-            <form method="post" action="/admin/courses/1/delete" data-testid="deleteCourse"><button type="submit" data-testid="deleteCourseButton">Delete</button></form>
-            <section data-testid="payCard"><a href="/admin/courses/1/pay" data-testid="editPay">Edit</a></section>
-            <p data-testid="summary">A course.</p>
+            <a href="/admin/programs/new" data-testid="newProgram">New program</a>
+            <form method="post" action="/admin/programs/1/delete" data-testid="deleteProgram"><button type="submit" data-testid="deleteProgramButton">Delete</button></form>
+            <section data-testid="payCard"><a href="/admin/programs/1/pay" data-testid="editPay">Edit</a></section>
+            <p data-testid="summary">A program.</p>
         </main>
         HTML;
 
@@ -25,8 +25,8 @@ final class ControlsLeftOutTest extends AdminScreenTestCase
     {
         $fewer = <<<'HTML'
             <main>
-                <button type="button" disabled title="You do not have permission for this." data-testid="newCourse">New course</button>
-                <form method="post" action="/admin/courses/1/delete" data-testid="deleteCourse"><button type="button" disabled data-testid="deleteCourseButton">Delete</button></form>
+                <button type="button" disabled title="You do not have permission for this." data-testid="newProgram">New program</button>
+                <form method="post" action="/admin/programs/1/delete" data-testid="deleteProgram"><button type="button" disabled data-testid="deleteProgramButton">Delete</button></form>
             </main>
             HTML;
 
@@ -35,8 +35,8 @@ final class ControlsLeftOutTest extends AdminScreenTestCase
 
     public function test_a_page_that_leaves_a_control_out_names_it(): void
     {
-        $fewer = '<main><button type="button" disabled data-testid="deleteCourseButton">Delete</button></main>';
+        $fewer = '<main><button type="button" disabled data-testid="deleteProgramButton">Delete</button></main>';
 
-        $this->assertSame(['newCourse', 'deleteCourse', 'editPay'], self::controlsLeftOut(self::EVERYTHING, $fewer));
+        $this->assertSame(['newProgram', 'deleteProgram', 'editPay'], self::controlsLeftOut(self::EVERYTHING, $fewer));
     }
 }

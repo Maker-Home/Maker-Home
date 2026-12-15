@@ -16,7 +16,7 @@ use App\Support\Contract\References;
  * joined lists it is of, the requirement, as its holder's answer names it, what it comes from, the certification or
  * an area, and whether the person meets it now, worked out from their records at each read. Nothing of the record
  * behind it is given, and whether it is met is not given to an onboarding tool's caller who may not act on its step
- * and reads the person only through a course.
+ * and reads the person only through a program.
  */
 final readonly class PersonRequirement
 {
@@ -26,7 +26,7 @@ final readonly class PersonRequirement
      * @param  RequirementType  $type  What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.
      * @param  ?DocumentSummary  $document  The agreement, at the version it stands at; null for any other type.
      * @param  ?CredentialAccepts  $accepts  Which credential meets it: an access card assigned to the person, a badge they enrolled that has been scanned and accepted, or either; null for any other type.
-     * @param  ?bool  $met  Whether the person meets it now; null where the read is the onboarding tool's and its caller, who reaches the person only through a course, may not act on this requirement's step.
+     * @param  ?bool  $met  Whether the person meets it now; null where the read is the onboarding tool's and its caller, who reaches the person only through a program, may not act on this requirement's step.
      * @param  RequirementFrom  $from  What it comes from: the certification, or the area that lists it.
      */
     public function __construct(

@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * A signature (docs/design.md AGR-2, AGR-8, CNT-7): the person it is for, the version of the document that
  * must be signed that was signed, where and when,
  * the name as signed, and, for a child, the guardian who signed, and the signature request it was given
- * through at a class's check-in (AGR-6), where it was, and, at a check-in tablet, the type of credential
+ * through at a session's check-in (AGR-6), where it was, and, at a check-in tablet, the type of credential
  * shown and who had pointed the tablet, each copied once at signing (HW-11). The text signed is the document version's,
  * kept as it was. A signature is evidence: it is never changed and never removed, a person's other details
  * deleted included (SEC-5, D147); a merge alone moves the people it names. Written only through
@@ -46,8 +46,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property AgreementSigningPlace $place
  * @property string $name_as_signed
  * @property CarbonImmutable $signed_at
- * @property bool $signed_by_guardian_not_on_record Whether a parent or guardian not on record signed it for a person under 18, in the name as signed, through a signature request at a class's check-in; false for every other.
- * @property ?int $signature_request_id The signature request it was given through, at a class's check-in; null for one given any other way.
+ * @property bool $signed_by_guardian_not_on_record Whether a parent or guardian not on record signed it for a person under 18, in the name as signed, through a signature request at a session's check-in; false for every other.
+ * @property ?int $signature_request_id The signature request it was given through, at a session's check-in; null for one given any other way.
  * @property ?AccessCredentialType $credential_type At a check-in tablet, the type of credential the person's check-in was made by, never its code; null where none was shown, and at every other place.
  * @property ?int $pointed_by_person_id At a check-in tablet, who had pointed it at the class at the moment of signing; null where nobody on record had, and at every other place.
  * @property CarbonImmutable $created_at

@@ -15,9 +15,9 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What the documents a course and a certification carry cost a list (docs/design.md CNT-7, CNT-2, API-25): a
+ * What the documents a program and a certification carry cost a list (docs/design.md CNT-7, CNT-2, API-25): a
  * steward's list of documents, each written by them through a certification of an area inside theirs, and the
- * lists of courses and of certifications that carry documents for two audiences, cost the same statements for 3
+ * lists of programs and of certifications that carry documents for two audiences, cost the same statements for 3
  * records as for 30.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
@@ -40,7 +40,7 @@ final class CarriedDocumentCostsTest extends AttachedDocumentsTestCase
         $write = function (int $count) use ($inside, $title, &$ours): void {
             for ($made = 0; $made < $count; $made++) {
                 $document = $this->procedure(title: $title);
-                $this->carriedBy($this->certificationIn($inside, $this->course()), [$document]);
+                $this->carriedBy($this->certificationIn($inside, $this->program()), [$document]);
                 $ours[] = $document->public_id;
             }
         };
@@ -60,41 +60,41 @@ final class CarriedDocumentCostsTest extends AttachedDocumentsTestCase
         $this->assertSame($three, $thirty);
     }
 
-    public function test_a_list_of_courses_and_one_of_certifications_with_documents_cost_the_same_for_three_as_for_thirty(): void
+    public function test_a_list_of_programs_and_one_of_certifications_with_documents_cost_the_same_for_three_as_for_thirty(): void
     {
         $audience = $this->certificationIn(null);
         [, $member] = $this->memberSignedIn(fn (): mixed => $this->fixture->inGoodStanding());
         [, $viewer] = $this->signedIn([Permission::CertificationsCertificationView]);
-        // The database holds other tests' courses and certifications, which carry other documents: this test's own
+        // The database holds other tests' programs and certifications, which carry other documents: this test's own
         // carry a tag of its own in their names, and each list is searched for it, so its pages hold these alone.
         $tag = 'carried'.bin2hex(random_bytes(4));
         $ours = [];
         $make = function (int $count) use ($audience, $tag, &$ours): void {
             for ($made = 0; $made < $count; $made++) {
                 $documents = [$this->procedure(), $this->procedure(self::holdersOf($audience)), $this->procedure(new PeopleSetChoice(PeopleSetKey::GoodStanding))];
-                $course = $this->course($tag);
-                $this->carriedByCourse($course, $documents);
-                $ours[] = $course->public_id;
+                $program = $this->program($tag);
+                $this->carriedByProgram($program, $documents);
+                $ours[] = $program->public_id;
                 $this->carriedBy($this->certificationIn(null, stem: $tag), $documents);
             }
         };
-        $courses = fn (int $count): TestResponse => $this->callOperation('GET', '/api/v1/courses?limit=50&search='.$tag, headers: $member)->assertStatus(200)->assertJsonCount($count, 'items');
+        $programs = fn (int $count): TestResponse => $this->callOperation('GET', '/api/v1/programs?limit=50&search='.$tag, headers: $member)->assertStatus(200)->assertJsonCount($count, 'items');
         $certifications = fn (int $count): TestResponse => $this->callOperation('GET', '/api/v1/certifications?limit=50&search='.$tag, headers: $viewer)->assertStatus(200)->assertJsonCount($count, 'items');
         $make(3);
-        $courses(3);
+        $programs(3);
         $certifications(3);
-        $threeCourses = $this->statementsOf(static fn (): TestResponse => $courses(3));
+        $threePrograms = $this->statementsOf(static fn (): TestResponse => $programs(3));
         $threeCertifications = $this->statementsOf(static fn (): TestResponse => $certifications(3));
         $make(27);
-        $thirtyCourses = $this->statementsOf(static fn (): TestResponse => $courses(30));
+        $thirtyPrograms = $this->statementsOf(static fn (): TestResponse => $programs(30));
         $thirtyCertifications = $this->statementsOf(static fn (): TestResponse => $certifications(30));
 
-        $this->assertSame($threeCourses, $thirtyCourses, 'The list of courses.');
+        $this->assertSame($threePrograms, $thirtyPrograms, 'The list of programs.');
         $this->assertSame($threeCertifications, $thirtyCertifications, 'The list of certifications.');
-        $listed = (array) $courses(30)->json('items');
-        $this->assertEqualsCanonicalizing($ours, array_map(static fn (mixed $course): mixed => is_array($course) ? $course['id'] ?? null : null, $listed));
-        $given = array_map(static fn (mixed $course): int => is_array($course) && is_array($course['documents'] ?? null) ? count($course['documents']) : -1, $listed);
-        $this->assertSame(array_fill(0, 30, 2), $given, 'A member reads the documents for everyone and for members of each course.');
+        $listed = (array) $programs(30)->json('items');
+        $this->assertEqualsCanonicalizing($ours, array_map(static fn (mixed $program): mixed => is_array($program) ? $program['id'] ?? null : null, $listed));
+        $given = array_map(static fn (mixed $program): int => is_array($program) && is_array($program['documents'] ?? null) ? count($program['documents']) : -1, $listed);
+        $this->assertSame(array_fill(0, 30, 2), $given, 'A member reads the documents for everyone and for members of each program.');
     }
 
     /**

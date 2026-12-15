@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/payments/reimbursements/new`, from Billing, and `GET /portal/teaching/{eventId}/reimbursements/new`,
+ * `GET /portal/payments/reimbursements/new`, from Billing, and `GET /portal/teaching/{sessionId}/reimbursements/new`,
  * from a class's card: Ask for a reimbursement, the one form a person asks to be paid back for something they
  * bought for the organization with (docs/design.md PAY-74, PAY-78, POR-12), a page of its own made for a phone
  * that opens in the modal: Amount, in the organization's currency, What for, Paid out or Credit, and the receipt,
@@ -40,7 +40,7 @@ final readonly class ShowAskReimbursement
      * @param  OrganizationTime  $organization  The organization's currency.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press asks once.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
-     * @param  Session  $session  What the last sending of the form left.
+     * @param  Session  $sessionStore  What the last sending of the form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -50,7 +50,7 @@ final readonly class ShowAskReimbursement
         private OrganizationTime $organization,
         private IdempotencyKeys $keys,
         private UrlGenerator $urls,
-        private Session $session,
+        private Session $sessionStore,
         private Factory $views,
     ) {}
 
@@ -58,27 +58,27 @@ final readonly class ShowAskReimbursement
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  ?string  $eventId  The class it is asked on, from a card's path; null from Billing.
+     * @param  ?string  $sessionId  The class it is asked on, from a card's path; null from Billing.
      */
-    public function __invoke(Request $request, ?string $eventId = null): Response
+    public function __invoke(Request $request, ?string $sessionId = null): Response
     {
         $this->access->token();
-        $event = $eventId === null ? null : $this->pool->readEvent($eventId)->answer();
-        if ($event instanceof Refusal) {
-            return $this->responses->refusedPage($event, 'readEvent', self::TITLE);
+        $session = $sessionId === null ? null : $this->pool->readSession($sessionId)->answer();
+        if ($session instanceof Refusal) {
+            return $this->responses->refusedPage($session, 'readSession', self::TITLE);
         }
         // Where the organization's currency cannot be read, the form says so and its Send request is drawn disabled.
         $currency = $this->organization->currency();
 
         return new Response($this->views->make('portal.reimbursements.ask', [
-            'event' => $event,
+            'session' => $session,
             'title' => self::TITLE,
             'currency' => $currency instanceof ShownRefusal ? '' : $currency,
             'currencyRefused' => $currency instanceof ShownRefusal ? $currency : null,
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
             'form' => AskReimbursement::FORM,
-            'action' => $event === null ? $this->urls->route('portal.payments.reimbursements.send') : $this->urls->route('portal.teaching.reimbursements.send', ['eventId' => $event->id]),
-            'back' => $event === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
+            'action' => $session === null ? $this->urls->route('portal.payments.reimbursements.send') : $this->urls->route('portal.teaching.reimbursements.send', ['sessionId' => $session->id]),
+            'back' => $session === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.session', ['sessionId' => $session->id]),
             'idempotencyKey' => $this->keys->forForm($request, AskReimbursement::FORM),
         ])->render());
     }

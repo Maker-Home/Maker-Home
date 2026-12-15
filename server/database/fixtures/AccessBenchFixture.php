@@ -16,9 +16,9 @@ use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
-use App\Enums\Events\AgeLine;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\People\ContactPointType;
+use App\Enums\Sessions\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
 use App\Models\Memberships\Membership;
@@ -64,7 +64,7 @@ use Illuminate\Database\ConnectionInterface;
  * person, each but the member under 16 with one access card of a known number ({@see CARDS}). Each is
  * reached at the bench by their card, or by their badge once they enroll a phone, as any member is.
  * `mh db load-samples` makes them. The bench reader reads every type of credential, the access card
- * included, so the reader's team can try the sample cards as well as the badges and class passes; it is
+ * included, so the reader's team can try the sample cards as well as the badges and session passes; it is
  * given them as it is added, so what an admin sets later is kept. Every other reader starts from the codes
  * a camera or a 2D scanner reads.
  *
@@ -196,7 +196,7 @@ final readonly class AccessBenchFixture
     /**
      * The building's network of a development site: loopback and every private range, of both versions.
      */
-    public const array BUILDING_NETWORK = ['127.0.0.0/8', '::1', '192.0.2.1/8', '192.0.2.1/12', '192.0.2.1/16', 'fc00::/7'];
+    public const array BUILDING_NETWORK = ['127.0.0.0/8', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fc00::/7'];
 
     /** The sample site, the one area at the top, which every other sample area is inside. */
     public const string SITE = SampleSetWords::SITE;

@@ -15,7 +15,7 @@ use App\Support\Kit\NoPermission;
  * Billing is the payer's billing, closed to a caller who may not see a person's account, and, where the
  * caller may open it, flagged "Overdue" while the person's balance has an amount past its due day. Access
  * is what lets the person in and onto machines (their certifications, access cards and badge, and the way
- * to their scans), closed to a caller who may see none of them. Events is the events the person registered
+ * to their scans), closed to a caller who may see none of them. Events is the sessions the person registered
  * for and their no-shows, closed to a caller who may read neither; its id stays registrations. Messages is
  * the messages sent to the person and the channels that reach them, closed where the read gave the caller
  * neither: the contact points, of the profile class, nor the chat accounts untied by hand, which the read
@@ -72,7 +72,7 @@ final readonly class PersonSections
     private const array ACCESS_OPERATIONS = ['listPersonCertificationHoldings', 'listAccessCards', 'listBadgeEnrollments', 'listAccessRecords'];
 
     /** The reads of what the Events section shows: the caller may open it where they may make either. */
-    private const array REGISTRATIONS_OPERATIONS = ['listPersonEventRegistrations', 'listPersonNoShows'];
+    private const array REGISTRATIONS_OPERATIONS = ['listPersonRegistrations', 'listPersonNoShows'];
 
     /** The read of what the Violations section shows: the caller may open it where their role lets them make it. */
     private const string VIOLATIONS_OPERATION = 'listPersonViolations';

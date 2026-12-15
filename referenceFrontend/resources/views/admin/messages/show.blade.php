@@ -6,7 +6,7 @@
     then its text as plain text, line breaks kept (.mh-message-text), or "Not kept." where the message keeps no
     content. A message of a registration's thread ($thread) shows the whole conversation under the heading
     Conversation, each message with its writer, what they were to the registration, its text and when
-    (<x-feature::events.message-thread>), or the refusal of the thread where the person may not read it. Close goes back to
+    (<x-feature::sessions.message-thread>), or the refusal of the thread where the person may not read it. Close goes back to
     the page it was opened from.
 --}}
 @use('App\Support\Admin\MessageWords')
@@ -49,7 +49,7 @@
             @if ($thread instanceof ShownRefusal)
                 <x-refusal :refusal="$thread" />
             @else
-                <x-feature::events.message-thread :rows="$thread" roles />
+                <x-feature::sessions.message-thread :rows="$thread" roles />
             @endif
         @endif
     </x-modal-page>

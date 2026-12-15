@@ -11,12 +11,12 @@ use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Credit;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Sessions\Session;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\Audit\AuditReference;
 use App\Support\Memberships\Money;
@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The person who asked.
- * @property ?int $event_id The class it was asked on; null for one asked from Billing.
+ * @property ?int $session_id The class it was asked on; null for one asked from Billing.
  * @property int $amount What was asked, in minor units, above nothing.
  * @property string $currency
  * @property string $description What it was for, as typed.
@@ -58,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('reimbursement_requests')]
-#[Fillable(['person_id', 'event_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name'])]
+#[Fillable(['person_id', 'session_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name'])]
 final class ReimbursementRequest extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -105,7 +105,7 @@ final class ReimbursementRequest extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'session_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -122,7 +122,7 @@ final class ReimbursementRequest extends Model implements AuditedRecord, RecordO
     {
         return [
             'person_id' => AuditReference::toOwner(Person::class),
-            'event_id' => AuditReference::toRecord(Event::class),
+            'session_id' => AuditReference::toRecord(Session::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'earning_id' => AuditReference::toRecord(PersonEarning::class),
@@ -168,7 +168,7 @@ final class ReimbursementRequest extends Model implements AuditedRecord, RecordO
     {
         return [
             'person_id' => 'integer',
-            'event_id' => 'integer',
+            'session_id' => 'integer',
             'amount' => 'integer',
             'ended_at' => 'immutable_datetime',
             'ended_as' => ReimbursementRequestEnd::class,

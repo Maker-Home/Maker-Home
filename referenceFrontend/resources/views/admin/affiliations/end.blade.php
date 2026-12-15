@@ -6,7 +6,7 @@
 --}}
 @use('App\Http\Controllers\Admin\Affiliations\EndAffiliation')
 @php
-    $list = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
+    $list = \App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request());
     $title = 'End '.$affiliation->affiliationType->name;
 @endphp
 <x-layouts.admin :title="$title" width="reading">

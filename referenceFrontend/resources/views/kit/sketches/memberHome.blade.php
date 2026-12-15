@@ -12,7 +12,7 @@
         <x-button variant="primary" small :href="$here">Keep membership</x-button>
     </div>
 </x-alert>
-<x-calendar :events="$events" :today="$today" id="sketchHomeCalendar" testid="sketchHomeCalendar" views>
+<x-calendar :sessions="$sessions" :today="$today" id="sketchHomeCalendar" testid="sketchHomeCalendar" views>
     <x-slot:first>
         <x-feature::badge.badge-tile :href="$badgePage" />
         <x-card title="To finish" id="sketchToFinishTitle" testid="sketchToFinish" flush>

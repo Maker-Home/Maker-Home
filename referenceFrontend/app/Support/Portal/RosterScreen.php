@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\CalendarEvent;
-use App\Support\Events\RosterLine;
+use App\ApiClient\Session;
+use App\Support\Sessions\RosterLine;
 
 /**
  * The screen of one roster type (docs/design.md EVT-1, POR-12): how the class's page for its instructor
@@ -21,11 +21,11 @@ interface RosterScreen
      * onboarding, with whether the person may open them and whether they are onboarded, or null for none;
      * and `onboarded`, whether the row's line says the person is onboarded.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  RosterLine  $line  The person.
      * @return array{onboard: ?array{href: string, permitted: bool, onboarded: bool}, onboarded: bool}
      */
-    public function row(CalendarEvent $event, RosterLine $line): array;
+    public function row(Session $session, RosterLine $line): array;
 
     /**
      * The words of Submit attendance's box, which count what is about to be submitted.

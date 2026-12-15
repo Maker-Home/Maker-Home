@@ -32,7 +32,7 @@ final readonly class SinglePermission
      * Whether a holding limited to one record of a type gives it: a certification within an area gives
      * only what can be limited to an area.
      *
-     * @param  string  $type  The type of record, as the catalogue names it (`area`, `course`, `mailingList`).
+     * @param  string  $type  The type of record, as the catalogue names it (`area`, `program`, `mailingList`).
      */
     public function mayBeLimitedTo(string $type): bool
     {

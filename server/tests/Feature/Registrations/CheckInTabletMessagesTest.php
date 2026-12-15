@@ -16,7 +16,7 @@ final class CheckInTabletMessagesTest extends CheckInTabletTestCase
 {
     public function test_no_preset_holds_a_permission_of_the_messages(): void
     {
-        $messages = [Permission::EventsEventRegistrationMessageView, Permission::EventsEventRegistrationMessageCreate, Permission::EventsEventRegistrationMessageMineView, Permission::EventsEventRegistrationMessageMineCreate];
+        $messages = [Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageCreate, Permission::EventsRegistrationMessageMineView, Permission::EventsRegistrationMessageMineCreate];
 
         foreach (HardwareType::cases() as $type) {
             $this->assertSame([], array_values(array_filter($type->permissions(), static fn (Permission $permission): bool => in_array($permission, $messages, true))), $type->value);
@@ -25,26 +25,26 @@ final class CheckInTabletMessagesTest extends CheckInTabletTestCase
 
     public function test_a_pointed_tablet_reads_no_thread_and_its_rows_carry_no_count_of_messages(): void
     {
-        $event = $this->twoPriceClass(0, 0, 0);
+        $session = $this->twoPriceClass(0, 0, 0);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $person = $this->member(null);
-        $registration = $this->registered($event, $person);
+        $registration = $this->registered($session, $person);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $tablet = $this->hardwareOf();
-        $this->point($event, $tablet['hardware']->public_id, $asTeacher)->assertStatus(200);
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/messages', ['text' => 'A question for the class.'], [...$asTeacher, 'Idempotency-Key' => 'message-'.$this->unknownId()->value])->assertStatus(201);
+        $this->point($session, $tablet['hardware']->public_id, $asTeacher)->assertStatus(200);
+        $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => 'A question for the class.'], [...$asTeacher, 'Idempotency-Key' => 'message-'.$this->unknownId()->value])->assertStatus(201);
         $asTablet = $this->asHardware($tablet);
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'/messages', headers: $asTablet)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'?include=messages', headers: $asTablet)->assertJsonMissingPath('included.messages');
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'/messages', headers: $asTablet)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'?include=messages', headers: $asTablet)->assertJsonMissingPath('included.messages');
         // A tablet's preset reads no roster, so no list of rows it reads carries a count of messages.
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $asTablet)->assertStatus(403);
-        $found = (array) $this->search($event, $this->tailOf($person), $asTablet)->assertStatus(200)->json('items');
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $asTablet)->assertStatus(403);
+        $found = (array) $this->search($session, $this->tailOf($person), $asTablet)->assertStatus(200)->json('items');
         $this->assertNotSame([], $found, 'The tablet finds the person at the class it is pointed at.');
         $this->assertSame([[], []], [array_column($found, 'messageCount'), array_column($found, 'lastMessageAt')], 'Its rows carry no count of messages.');
-        $rows = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $asTeacher)->assertStatus(200)->json('items');
+        $rows = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $asTeacher)->assertStatus(200)->json('items');
         $this->assertSame(1, $rows[0]['messageCount'] ?? null, 'An instructor of the class reads the count.');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'/messages', headers: $asTeacher)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'/messages', headers: $asTeacher)->assertStatus(200)->assertJsonCount(1, 'items');
     }
 }

@@ -24,7 +24,7 @@ use App\Support\Refusal;
  * otherwise. A purchase is reached by its secret, so it is always the buyer's own.
  *
  * Anyone may call it with the purchase's secret: a purchase is reached by its secret and by nobody's
- * permission. It asks the checkout guard, counted by the caller's address, the email typed and the event
+ * permission. It asks the checkout guard, counted by the caller's address, the email typed and the session
  * the purchase is for; a buyer signed in and buying for themselves is counted as themselves alone. A caller
  * who is somebody, a person signed in, a personal token or a key calling for itself, is never asked a
  * challenge. The card

@@ -6,7 +6,7 @@ namespace Tests\Feature\Closures;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\Closures\Closure;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Registrations\Registration;
@@ -73,15 +73,15 @@ final class KeyClosureTest extends ClosuresTestCase
     public function test_a_class_a_keys_closure_cancels_is_refunded_once_for_each_registration_in_the_keys_name(): void
     {
         $this->freezeTime();
-        $event = $this->membersClass(seats: 4, price: 2500, days: 3);
+        $session = $this->membersClass(seats: 4, price: 2500, days: 3);
         $first = $this->member();
         $second = $this->member();
-        $registrations = [$this->registrations->registered($event, $first)->registrations[0], $this->registrations->registered($event, $second)->registrations[0]];
+        $registrations = [$this->registrations->registered($session, $first)->registrations[0], $this->registrations->registered($session, $second)->registrations[0]];
         $this->work();
         $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
-        $this->declareClosure($this->closureBody([[$event, 'cancel']]), KeysAlone::headers($made))->assertStatus(201);
-        $this->cancelRegistrationsOf($event->public_id, $made->key->public_id);
+        $this->declareClosure($this->closureBody([[$session, 'cancel']]), KeysAlone::headers($made))->assertStatus(201);
+        $this->cancelRegistrationsOf($session->public_id, $made->key->public_id);
 
         foreach ($registrations as $registration) {
             $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
@@ -93,20 +93,20 @@ final class KeyClosureTest extends ClosuresTestCase
     }
 
     /**
-     * Run the registrations part's listener on the cancel hook of an event, read from the outbox, as a
+     * Run the registrations part's listener on the cancel hook of a session, read from the outbox, as a
      * worker does, and check that it names the key.
      *
-     * @param  string  $eventId  The event's public id.
+     * @param  string  $sessionId  The session's public id.
      * @param  string  $keyId  The key's public id the hook names.
      */
-    private function cancelRegistrationsOf(string $eventId, string $keyId): void
+    private function cancelRegistrationsOf(string $sessionId, string $keyId): void
     {
-        $row = DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$eventId])->sole();
+        $row = DB::table('hook_outbox')->where('name', HookName::SessionCanceled->value)->whereRaw("ids->>'sessionId' = ?", [$sessionId])->sole();
         $outbox = $this->app->make(HookOutbox::class);
         $found = DB::transaction(static fn (): ?array => $outbox->lockForFanOut((string) $row->public_id));
         $this->assertIsArray($found);
         $this->assertSame([null, $keyId], [$found['hook']->causedByPersonId, $found['hook']->causedByIntegrationKeyId]);
-        $listener = $this->app->make(CancelRegistrationsOfCanceledEvent::class);
+        $listener = $this->app->make(CancelRegistrationsOfCanceledSession::class);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hookListener'), static function () use ($listener, $found): bool {
             $listener->handle($found['hook']);
             $listener->handle($found['hook']);

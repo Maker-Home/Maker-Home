@@ -8,7 +8,7 @@ use App\Contracts\CallerIdentifier;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Registrations\SignatureRequestNotices;
@@ -40,7 +40,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
 
         $read = $this->read((string) $made->json('id'), null, $token)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
 
         $signed = $this->signByToken((string) $made->json('id'), $token)->assertStatus(200)->assertJsonPath('status', 'signed');
         $signed->assertJsonMissingPath('addressHint')->assertJsonMissingPath('createdAt');
@@ -58,7 +58,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
     {
         $second = $this->member(null);
         $at = $this->arrivedWaiting(others: [$second]);
-        $secondRegistration = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $second->id)->sole();
+        $secondRegistration = $this->stored(Registration::class)->where('session_id', $at['event']->id)->where('person_id', $second->id)->sole();
         $secondCheckIn = (string) $this->checkIn($at['event'], $secondRegistration, $at['as'])->assertStatus(201)->json('id');
         $mine = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $theirs = $this->email($secondCheckIn, $at['as'])->assertStatus(201);
@@ -76,8 +76,8 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('signature_request_id', $this->stored(SignatureRequest::class)->whereIn('public_id', [$theirs->json('id'), $code->json('id')])->pluck('id'))->count());
 
         $this->answered($this->callOperation('GET', '/api/v1/people/'.$at['person']->public_id, headers: $token), 403, 'readPerson')->assertJsonPath('error.code', 'scopeExcludes');
-        $this->answered($this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/signatureRequests', headers: $token), 403, 'listEventSignatureRequests')->assertJsonPath('error.code', 'scopeExcludes');
-        $this->answered($this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/registrations', headers: $token), 403, 'the roster')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->answered($this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $token), 403, 'listSessionSignatureRequests')->assertJsonPath('error.code', 'scopeExcludes');
+        $this->answered($this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/registrations', headers: $token), 403, 'the roster')->assertJsonPath('error.code', 'scopeExcludes');
         $this->read((string) $mine->json('id'), null, $token)->assertStatus(200);
     }
 
@@ -87,7 +87,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         $secret = $this->secretOf($this->mailTo($at['person']->id));
         $token = $this->exchanged($secret);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/submitAttendance', headers: $at['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$at['event']->public_id.'/submitAttendance', headers: $at['as'])->assertStatus(200);
 
         $this->assertSame('ended', $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->json('status'));
         $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops.');
@@ -105,11 +105,11 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $before = $at['registration']->fresh()?->getAttributes();
         $mails = count($this->notifier->sent);
 
-        $this->callOperationFromRead('DELETE', '/api/v1/eventCheckIns/'.$at['checkInId'], headers: $at['as'])->assertStatus(204)->assertNoContent();
+        $this->callOperationFromRead('DELETE', '/api/v1/checkIns/'.$at['checkInId'], headers: $at['as'])->assertStatus(204)->assertNoContent();
 
-        $this->assertSame(0, $this->stored(EventCheckIn::class)->where('public_id', $at['checkInId'])->count(), 'The check-in is undone.');
+        $this->assertSame(0, $this->stored(CheckIn::class)->where('public_id', $at['checkInId'])->count(), 'The check-in is undone.');
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
-        $this->assertNull($request->event_check_in_id, 'The request is kept and names no check-in.');
+        $this->assertNull($request->check_in_id, 'The request is kept and names no check-in.');
         $this->assertLessThanOrEqual(CarbonImmutable::now()->getTimestamp(), $request->expires_at->getTimestamp(), 'It has run out.');
         $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops.');
         $this->assertNotSame(200, $this->signByToken((string) $made->json('id'), $token)->getStatusCode());

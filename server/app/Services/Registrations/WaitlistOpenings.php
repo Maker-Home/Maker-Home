@@ -6,22 +6,22 @@ namespace App\Services\Registrations;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\WaitlistMode;
-use App\Models\Events\Event;
-use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
-use App\Services\Events\WaitlistModes;
+use App\Enums\Sessions\WaitlistMode;
+use App\Models\Registrations\SessionWaitlistEntry;
+use App\Models\Sessions\Session;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Events\PricingLevelDetails;
-use App\Support\Events\SeatsTaken;
-use App\Support\Events\WaitlistSettings;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\WaitlistModes;
 use App\Support\Refusal;
+use App\Support\Sessions\PricingLevelDetails;
+use App\Support\Sessions\SeatsTaken;
+use App\Support\Sessions\WaitlistSettings;
 
 /**
- * A seat open at an event whose waiting list tells everyone, or at one of its pricing levels where it waits
+ * A seat open at a session whose waiting list tells everyone, or at one of its pricing levels where it waits
  * by level (docs/design.md EVT-31, EVT-43): for the setting's
- * minutes after it opened it is for the people waiting alone, never past the event's start,
+ * minutes after it opened it is for the people waiting alone, never past the session's start,
  * and with nobody waiting there is no such time. The moment it opened is the first moment a place waiting
  * was told of it, which the places keep, since nothing else on record says when a seat came free; before
  * anyone is told, the seat opened now. It writes nothing.
@@ -30,56 +30,56 @@ final readonly class WaitlistOpenings
 {
     /**
      * @param  SeatsTaken  $seats  The seats taken, the waitlist's among them.
-     * @param  EventRepository  $events  An event's limit.
-     * @param  WaitlistModes  $modes  The way an event's waiting list works.
+     * @param  SessionRepository  $sessions  A session's limit.
+     * @param  WaitlistModes  $modes  The way a session's waiting list works.
      * @param  SettingsReader  $settings  The minutes a seat is for those waiting alone.
      * @param  MembershipDays  $days  The time now.
-     * @param  EventDays  $eventDays  The organization's time of a moment.
+     * @param  SessionDays  $sessionDays  The organization's time of a moment.
      */
     public function __construct(
         private SeatsTaken $seats,
-        private EventRepository $events,
+        private SessionRepository $sessions,
         private WaitlistModes $modes,
         private SettingsReader $settings,
         private MembershipDays $days,
-        private EventDays $eventDays,
+        private SessionDays $sessionDays,
     ) {}
 
     /**
-     * The seats free at an event, or of one of its pricing levels where it limits its seats by them, every
+     * The seats free at a session, or of one of its pricing levels where it limits its seats by them, every
      * counter of the seats taken counted; null where it has no limit, or the level no number.
      *
-     * @param  Event  $event  The event.
-     * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the event's one list.
+     * @param  Session  $session  The session.
+     * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the session's one list.
      */
-    public function free(Event $event, ?PricingLevelDetails $level = null): ?int
+    public function free(Session $session, ?PricingLevelDetails $level = null): ?int
     {
         if ($level !== null) {
-            return $level->limit === null ? null : $level->limit - ($this->seats->ofLevels([$event->id])[$event->id][$level->key] ?? 0);
+            return $level->limit === null ? null : $level->limit - ($this->seats->ofLevels([$session->id])[$session->id][$level->key] ?? 0);
         }
-        $limit = $this->events->rulesOf($event)->seats;
+        $limit = $this->sessions->rulesOf($session)->seats;
 
-        return $limit === null ? null : $limit - ($this->seats->of([$event->id])[$event->id] ?? 0);
+        return $limit === null ? null : $limit - ($this->seats->of([$session->id])[$session->id] ?? 0);
     }
 
     /**
-     * Until when the seats open at an event are for its people waiting alone; null where they are open to
+     * Until when the seats open at a session are for its people waiting alone; null where they are open to
      * anyone, or where none is open, nobody waits, or its waiting list offers in turn.
      *
-     * @param  Event  $event  The event.
-     * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the event's one list.
+     * @param  Session  $session  The session.
+     * @param  ?PricingLevelDetails  $level  The level whose list is asked; null for the session's one list.
      */
-    public function reservedUntil(Event $event, ?PricingLevelDetails $level = null): ?\DateTimeImmutable
+    public function reservedUntil(Session $session, ?PricingLevelDetails $level = null): ?\DateTimeImmutable
     {
         $minutes = $this->settings->integer(WaitlistSettings::WINDOW_MINUTES);
-        if ($minutes <= 0 || $this->modes->of($event) !== WaitlistMode::Everyone) {
+        if ($minutes <= 0 || $this->modes->of($session) !== WaitlistMode::Everyone) {
             return null;
         }
-        $free = $this->free($event, $level);
+        $free = $this->free($session, $level);
         if ($free === null || $free <= 0) {
             return null;
         }
-        $waiting = EventWaitlistEntry::query()->where('event_id', $event->id)->whereNull('ended_at')->where('pricing_level_id', $level?->key);
+        $waiting = SessionWaitlistEntry::query()->where('session_id', $session->id)->whereNull('ended_at')->where('pricing_level_id', $level?->key);
         if (! $waiting->exists()) {
             return null;
         }
@@ -87,8 +87,8 @@ final readonly class WaitlistOpenings
         $told = $waiting->min('opening_told_at');
         $opened = $told === null ? $now : new \DateTimeImmutable((string) $told);
         $until = $opened->modify('+'.$minutes.' minutes');
-        if ($event->starts_at->toDateTimeImmutable() < $until) {
-            $until = $event->starts_at->toDateTimeImmutable();
+        if ($session->starts_at->toDateTimeImmutable() < $until) {
+            $until = $session->starts_at->toDateTimeImmutable();
         }
 
         return $until > $now ? $until : null;
@@ -96,24 +96,24 @@ final readonly class WaitlistOpenings
 
     /**
      * The refusal of seats of some pricing levels taken within the time a seat of a level's list is for the
-     * places waiting for it, by someone not waiting for that level (EVT-31); null where the event waits for
+     * places waiting for it, by someone not waiting for that level (EVT-31); null where the session waits for
      * no level, or each seat may be taken.
      *
-     * @param  Event  $event  The event, locked.
-     * @param  ?EventWaitlistEntry  $standing  The place the one who takes them holds; null for none.
+     * @param  Session  $session  The session, locked.
+     * @param  ?SessionWaitlistEntry  $standing  The place the one who takes them holds; null for none.
      * @param  list<PricingLevelDetails>  $levels  The level of each seat taken.
-     * @return ?Refusal `eventFull`, saying until when the seat is for the waiting list.
+     * @return ?Refusal `sessionFull`, saying until when the seat is for the waiting list.
      */
-    public function levelsRefusal(Event $event, ?EventWaitlistEntry $standing, array $levels): ?Refusal
+    public function levelsRefusal(Session $session, ?SessionWaitlistEntry $standing, array $levels): ?Refusal
     {
-        if (! $this->events->rulesOf($event)->limitedByLevels()) {
+        if (! $this->sessions->rulesOf($session)->limitedByLevels()) {
             return null;
         }
         $asked = [];
         foreach ($levels as $level) {
             if ($level->limit !== null && ! isset($asked[$level->key])) {
                 $asked[$level->key] = true;
-                $refusal = $this->refusal($event, $standing?->pricing_level_id === $level->key, $level);
+                $refusal = $this->refusal($session, $standing?->pricing_level_id === $level->key, $level);
                 if ($refusal !== null) {
                     return $refusal;
                 }
@@ -128,21 +128,21 @@ final readonly class WaitlistOpenings
      * Asked of a person's own registering and of a purchase of seats; an admin's registering of a person
      * is not held by it.
      *
-     * @param  Event  $event  The event, locked.
+     * @param  Session  $session  The session, locked.
      * @param  bool  $waiting  Whether the one who takes it holds a place waiting on its list.
-     * @param  ?PricingLevelDetails  $level  The level whose list the seat is for; null for the event's one list.
-     * @return ?Refusal `eventFull`, saying until when the seat is for the waiting list.
+     * @param  ?PricingLevelDetails  $level  The level whose list the seat is for; null for the session's one list.
+     * @return ?Refusal `sessionFull`, saying until when the seat is for the waiting list.
      */
-    public function refusal(Event $event, bool $waiting, ?PricingLevelDetails $level = null): ?Refusal
+    public function refusal(Session $session, bool $waiting, ?PricingLevelDetails $level = null): ?Refusal
     {
-        $until = $waiting ? null : $this->reservedUntil($event, $level);
+        $until = $waiting ? null : $this->reservedUntil($session, $level);
         if ($until === null) {
             return null;
         }
-        $local = $this->eventDays->local($until);
-        $same = $local->format('Y-m-d') === $this->eventDays->local($this->days->now())->format('Y-m-d');
+        $local = $this->sessionDays->local($until);
+        $same = $local->format('Y-m-d') === $this->sessionDays->local($this->days->now())->format('Y-m-d');
         $words = 'A seat is open for the waiting list until '.$local->format($same ? 'g:i a' : 'l j F \a\t g:i a').'.';
 
-        return new Refusal(RefusalCode::EventFull, $words, 'The seats open are for the places waiting until '.$until->format(\DateTimeInterface::ATOM).'.');
+        return new Refusal(RefusalCode::SessionFull, $words, 'The seats open are for the places waiting until '.$until->format(\DateTimeInterface::ATOM).'.');
     }
 }

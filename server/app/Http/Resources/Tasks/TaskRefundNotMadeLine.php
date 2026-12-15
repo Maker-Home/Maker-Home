@@ -9,7 +9,7 @@ use App\Support\Memberships\Money as Amount;
 use App\Support\PublicId;
 
 /**
- * One invoice line of a refund for a canceled event that was not made, as the API gives it on a payment's
+ * One invoice line of a refund for a canceled session that was not made, as the API gives it on a payment's
  * task of the treasurer's task list (docs/design.md EVT-8, QUE-2): the line, and what is owed back on it, which
  * a refund from the task gives back of that line.
  */

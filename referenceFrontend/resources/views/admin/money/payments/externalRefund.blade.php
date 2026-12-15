@@ -36,7 +36,7 @@
                 <input type="hidden" name="{{ RefundOfItem::FIELD }}[{{ $itemLineId }}]" value="{{ $itemLineOwed }}">
             @endforeach
         @endif
-        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount refunded, in '.$upTo->currency" width="short" :value="$fromItem === null ? '' : MoneyAmount::typed($fromItem['owed']->amount, $upTo->currency)" required :hint="$fromItem === null ? 'At most '.MoneyWords::money($upTo).'. What the payment left as credit is refunded first, then what it paid.' : 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event.'" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount refunded, in '.$upTo->currency" width="short" :value="$fromItem === null ? '' : MoneyAmount::typed($fromItem['owed']->amount, $upTo->currency)" required :hint="$fromItem === null ? 'At most '.MoneyWords::money($upTo).'. What the payment left as credit is refunded first, then what it paid.' : 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled session.'" autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" width="short" value="" required />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required />
         @if ($disputes !== [])

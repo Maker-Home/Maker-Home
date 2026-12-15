@@ -6,19 +6,19 @@ namespace App\Http\Requests\InstructorApplications;
 
 use App\Enums\InstructorApplications\InstructorApplicationStatus;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Courses\CourseFields;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\Programs\ProgramFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing instructor applications (docs/design.md EVT-41): only those for one course, or of
+ * The input of listing instructor applications (docs/design.md EVT-41): only those for one program, or of
  * one status, a page at a time.
  */
-#[Describes('Only the applications for this course, by its id.', field: 'courseId')]
+#[Describes('Only the applications for this program, by its id.', field: 'programId')]
 #[Describes('Only the applications of this status.', field: 'status')]
-#[Filter('courseId', reads: 'course')]
+#[Filter('programId', reads: 'program')]
 #[Filter('status')]
 final class ListInstructorApplicationsRequest extends ApiRequest
 {
@@ -33,18 +33,18 @@ final class ListInstructorApplicationsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'courseId' => ['sometimes', 'string', CourseFields::ID_PATTERN],
+            'programId' => ['sometimes', 'string', ProgramFields::ID_PATTERN],
             'status' => ['sometimes', Rule::enum(InstructorApplicationStatus::class)],
             ...$this->pageRules(),
         ];
     }
 
     /**
-     * The course whose applications are asked for; null for any.
+     * The program whose applications are asked for; null for any.
      */
-    public function courseId(): ?string
+    public function programId(): ?string
     {
-        $id = $this->validated('courseId');
+        $id = $this->validated('programId');
 
         return is_string($id) ? $id : null;
     }

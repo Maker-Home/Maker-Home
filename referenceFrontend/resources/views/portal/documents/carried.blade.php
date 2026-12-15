@@ -1,5 +1,5 @@
 {{--
-    The documents a course or a certification carries, as another record presents them to the reader
+    The documents a program or a certification carries, as another record presents them to the reader
     (docs/design.md CNT-7): a class's page, a registration, a holding of a certification, and the
     instructor's card and the admin's attendance page. Each is a link to the document's own page in the
     portal (portal.documents.show) by its title, a document that is a link is drawn as one: its title opens
@@ -10,15 +10,15 @@
     Given $documents, the list of App\ApiClient\DocumentSummary; $testid, what names the list for the
     tests; and $layout: `list` (the default), one line for each, under the heading $heading where one is
     given, with a link "Sign it before the class" beside each the server names as still this reader's to
-    sign ($toSign, App\Services\Events\EventToSign, by document id, with the page that signs it), or
+    sign ($toSign, App\Services\Sessions\SessionDocumentsToSign, by document id, with the page that signs it), or
     "Sign it" where the class has started ($started), and nothing beside one they have signed or one the
-    server names nothing of; on an event's panel ($inPanel) the link opens in the modal and redraws the
-    member's side and the documents (ShowEvent::SIGNED), and elsewhere it is a link to the page;
+    server names nothing of; on a session's panel ($inPanel) the link opens in the modal and redraws the
+    member's side and the documents (ShowSession::SIGNED), and elsewhere it is a link to the page;
     `lines`, one small line for each, with no heading, as under a certification; or `inline`, one line of
     text, "Documents: {title}, {title}", for a page's head to place.
 
-    $links, where the place is a class's, are the links the class lists of its own (App\ApiClient\EventLink,
-    EVT-11), as the server gave them to this reader: each drawn after the course's documents, in the same
+    $links, where the place is a class's, are the links the class lists of its own (App\ApiClient\SessionLink,
+    EVT-11), as the server gave them to this reader: each drawn after the program's documents, in the same
     list and the same way, by its title opening its address in a new tab with the host beside it
     (<x-external-link>), each named `{$testid}ClassLink`. Null or empty where the server gave none, as to a
     reader not registered, and then nothing of them is drawn: a class with neither draws nothing at all.
@@ -39,7 +39,7 @@
 @endphp
 @if ($documents !== [] || $links !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\EventLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
+        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\SessionLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
@@ -61,7 +61,7 @@
                         @if (isset($signs[$document->id]))
                             <span class="text-secondary">·</span>
                             @if ($inPanel)
-                                <a href="{{ $signs[$document->id] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Events\ShowEvent::SIGNED }}" data-testid="{{ $testid }}Sign">{{ $started ? 'Sign it' : 'Sign it before the class' }}<span class="visually-hidden"> {{ $document->title }}</span></a>
+                                <a href="{{ $signs[$document->id] }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Public\Sessions\ShowSession::SIGNED }}" data-testid="{{ $testid }}Sign">{{ $started ? 'Sign it' : 'Sign it before the class' }}<span class="visually-hidden"> {{ $document->title }}</span></a>
                             @else
                                 <a href="{{ $signs[$document->id] }}" data-testid="{{ $testid }}Sign">{{ $started ? 'Sign it' : 'Sign it before the class' }}<span class="visually-hidden"> {{ $document->title }}</span></a>
                             @endif

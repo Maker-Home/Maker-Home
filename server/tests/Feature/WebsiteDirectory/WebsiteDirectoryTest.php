@@ -65,8 +65,8 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $entry = $this->callOperation('GET', '/api/v1/websiteDirectoryListings/'.$listed->public_id, headers: $as)->assertStatus(200);
 
         $this->assertSame('no-store', $entry->headers->get('Cache-Control'));
-        $this->assertSame(['personId', 'etag', 'name', 'photoUrl', 'fields', 'completedCourses'], array_keys((array) $entry->json()));
-        $entry->assertJsonPath('name', $listed->display_name)->assertJsonPath('photoUrl', null)->assertJsonPath('completedCourses', [])
+        $this->assertSame(['personId', 'etag', 'name', 'photoUrl', 'fields', 'completedPrograms'], array_keys((array) $entry->json()));
+        $entry->assertJsonPath('name', $listed->display_name)->assertJsonPath('photoUrl', null)->assertJsonPath('completedPrograms', [])
             ->assertJsonPath('fields', [['fieldKey' => $skills->key, 'name' => 'A sample field', 'type' => 'text', 'value' => 'Laser cutting']]);
         $email = $this->stored(ContactPoint::class)->where('person_id', $listed->id)->where('type', ContactPointType::Email->value)->value('value');
         $this->assertIsString($email);
@@ -81,7 +81,7 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $this->assertSame('no-store', $photo->headers->get('Cache-Control'));
     }
 
-    public function test_a_row_of_a_search_carries_no_email_address_and_leaves_out_the_courses_completed(): void
+    public function test_a_row_of_a_search_carries_no_email_address_and_leaves_out_the_programs_completed(): void
     {
         [, $as] = $this->member();
         [$listed] = $this->member();

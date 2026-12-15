@@ -87,7 +87,7 @@ final class StubBindingsTest extends TestCase
     public function test_the_default_checkout_guard_pauses_every_checkout_and_notes_nothing(): void
     {
         $guard = new PausedCheckoutGuard;
-        $public = new CheckoutAttempt('203.0.113.9', 'payer@example.org', null, 'sampleEvent');
+        $public = new CheckoutAttempt('203.0.113.9', 'payer@example.org', null, 'sampleSession');
         $signedIn = new CheckoutAttempt('203.0.113.9', payerPersonId: 'samplePayer');
 
         $this->assertRefused(RefusalCode::CheckoutPaused, $guard->checkStart($public, null));
@@ -99,7 +99,7 @@ final class StubBindingsTest extends TestCase
     public function test_the_fake_checkout_guard_starts_open_and_keeps_who_tried_and_how_it_ended(): void
     {
         $guard = new FakeCheckoutGuard;
-        $public = new CheckoutAttempt('203.0.113.9', 'payer@example.org', 'sampleLink', 'sampleEvent');
+        $public = new CheckoutAttempt('203.0.113.9', 'payer@example.org', 'sampleLink', 'sampleSession');
         $signedIn = new CheckoutAttempt('203.0.113.9', payerPersonId: 'samplePayer');
 
         $this->assertTrue($guard->checkStart($public, null));

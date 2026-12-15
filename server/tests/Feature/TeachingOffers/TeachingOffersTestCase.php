@@ -6,16 +6,16 @@ namespace Tests\Feature\TeachingOffers;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\Calendar\ListEventsRequest;
+use App\Http\Requests\Calendar\ListSessionsRequest;
 use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\DeclineTeachingOfferRequest;
 use App\Http\Requests\TeachingOffers\ListTeachingOffersRequest;
 use App\Http\Requests\TeachingOffers\OfferToTeachRequest;
 use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Services\Certifications\CertificationHoldings;
 use App\Support\ActedBy;
@@ -26,18 +26,18 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\ClassDemand\ClassDemandTestCase;
+use Tests\Feature\Demand\DemandTestCase;
 
 /**
- * What the tests of offers to teach share (docs/design.md EVT-18): a course over the threshold with no
- * class coming, a class coming with no instructor, a person on a course's list of instructors with a
+ * What the tests of offers to teach share (docs/design.md EVT-18): a program over the threshold with no
+ * class coming, a class coming with no instructor, a person on a program's list of instructors with a
  * second factor live, offering through the operation, an admin who runs events, and a hook as the
  * notifications part is given it.
  */
-abstract class TeachingOffersTestCase extends ClassDemandTestCase
+abstract class TeachingOffersTestCase extends DemandTestCase
 {
     /** The form requests the operations called here bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListEventsRequest::class];
+    private const array FORM_REQUESTS = [OfferToTeachRequest::class, ListTeachingOffersRequest::class, AcceptTeachingOfferRequest::class, DeclineTeachingOfferRequest::class, WithdrawTeachingOfferRequest::class, ListSessionsRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.
@@ -60,16 +60,16 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
     }
 
     /**
-     * A course that needs a teacher: three people asked for it, and no class of it is coming.
+     * A program that needs a teacher: three people asked for it, and no session of it is coming.
      */
-    protected function neededCourse(): Course
+    protected function neededProgram(): Program
     {
-        $course = $this->demandCourse();
+        $program = $this->demandProgram();
         for ($asked = 0; $asked < 3; $asked++) {
-            $this->asked($course);
+            $this->asked($program);
         }
 
-        return $course;
+        return $program;
     }
 
     /**
@@ -138,13 +138,13 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
     }
 
     /**
-     * An admin who runs events, reads, accepts and declines every offer, and the header that names them.
+     * An admin who runs sessions, reads, accepts and declines every offer, and the header that names them.
      *
      * @return array{0: Person, 1: array<string, string>}
      */
-    protected function eventsAdmin(): array
+    protected function sessionsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferAccept, Permission::EventsTeachingOfferDecline, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCourseView, Permission::EventsDemandView]);
+        return $this->signedIn([Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferAccept, Permission::EventsTeachingOfferDecline, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsProgramView, Permission::EventsDemandView]);
     }
 
     /**
@@ -203,27 +203,27 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
     }
 
     /**
-     * An event as stored now, by its public id.
+     * A session as stored now, by its public id.
      *
      * @param  string  $id  Its public id.
      */
-    protected function eventOf(string $id): Event
+    protected function sessionOf(string $id): Session
     {
-        $event = $this->stored(Event::class)->where('public_id', $id)->sole();
-        $this->assertInstanceOf(Event::class, $event);
+        $session = $this->stored(Session::class)->where('public_id', $id)->sole();
+        $this->assertInstanceOf(Session::class, $session);
 
-        return $event;
+        return $session;
     }
 
     /**
-     * End a person's holding of a course's certification for its teachers, which takes them off its list.
+     * End a person's holding of a program's certification for its teachers, which takes them off its list.
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @param  int  $personKey  The person's row key.
      */
-    protected function revokeInstructor(int $courseKey, int $personKey): void
+    protected function revokeInstructor(int $programKey, int $personKey): void
     {
-        $certification = $this->stored(Course::class)->whereKey($courseKey)->value('instructor_certification_id');
+        $certification = $this->stored(Program::class)->whereKey($programKey)->value('instructor_certification_id');
         $holding = $this->stored(CertificationHolding::class)->where('certification_id', $certification)->where('person_id', $personKey)->whereNull('revoked_at')->sole();
         $this->assertInstanceOf(CertificationHolding::class, $holding);
         $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Unsafe at the machine.');

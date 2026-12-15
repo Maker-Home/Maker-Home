@@ -38,12 +38,12 @@ final class NoShowRecordsTest extends NoShowsTestCase
         $start = CarbonImmutable::now()->addHour()->startOfSecond();
         $this->approved($person, $first, $start, $start->addDays(30));
         $this->assertSame([], $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->subSecond()));
-        $this->assertSame($first->id, $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start)[$person->id]->event_registration_id);
+        $this->assertSame($first->id, $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start)[$person->id]->registration_id);
         $this->assertSame([], $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->addDays(30)), 'Its end counts as over.');
 
         $this->approved($person, $second, $start->addDays(1), $start->addDays(60));
 
-        $this->assertSame($second->id, $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->addDays(2))[$person->id]->event_registration_id);
+        $this->assertSame($second->id, $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->addDays(2))[$person->id]->registration_id);
     }
 
     public function test_each_setting_is_checked_as_it_is_written(): void
@@ -62,13 +62,13 @@ final class NoShowRecordsTest extends NoShowsTestCase
     {
         $merged = $this->member();
         $kept = $this->member();
-        $classes = [$this->aClass(3), $this->aClass(10)];
-        foreach ($classes as $class) {
-            $this->registered($class, $merged);
-            $this->registered($class, $kept);
+        $sessions = [$this->aClass(3), $this->aClass(10)];
+        foreach ($sessions as $session) {
+            $this->registered($session, $merged);
+            $this->registered($session, $kept);
         }
-        foreach ($classes as $class) {
-            $this->submit($class);
+        foreach ($sessions as $session) {
+            $this->submit($session);
         }
         $acknowledged = $this->stored(Registration::class)->where('person_id', $kept->id)->orderBy('id')->firstOrFail();
         DB::transaction(static function () use ($acknowledged, $merged): void {
@@ -92,25 +92,25 @@ final class NoShowRecordsTest extends NoShowsTestCase
     public function test_while_the_migration_is_pending_attendance_is_submitted_and_nobody_has_a_no_show_a_block_or_a_move(): void
     {
         $person = $this->member();
-        $class = $this->aClass(3);
-        $this->registered($class, $person);
+        $session = $this->aClass(3);
+        $this->registered($session, $person);
         $other = $this->member();
-        $this->travelTo($class->starts_at);
+        $this->travelTo($session->starts_at);
         $admin = $this->admin();
 
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
                 DB::statement('DROP TABLE registration_blocks');
-                DB::statement('ALTER TABLE event_registrations DROP COLUMN no_show_acknowledged_at, DROP COLUMN no_show_acknowledged_by_person_id, DROP COLUMN no_show_excused_at, DROP COLUMN no_show_excused_by_person_id, DROP COLUMN no_show_excuse_reason');
+                DB::statement('ALTER TABLE registrations DROP COLUMN no_show_acknowledged_at, DROP COLUMN no_show_acknowledged_by_person_id, DROP COLUMN no_show_excused_at, DROP COLUMN no_show_excused_by_person_id, DROP COLUMN no_show_excuse_reason');
             });
             $this->swap(NoShowsTable::class, new NoShowsTable($this->app->make(ConnectionResolverInterface::class)));
             foreach ([NoShows::class, RegistrationBlocks::class, NoShowSettling::class, NoShowReferenceHolder::class] as $holdsTable) {
                 $this->app->forgetInstance($holdsTable);
             }
 
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $admin)->assertStatus(200);
-            $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
+            $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $admin)->assertStatus(200);
+            $this->app->make(NoShowSettling::class)->settle($session->public_id, null);
 
             $this->assertSame([$person->id => []], $this->app->make(NoShows::class)->getByPerson([$person]));
             $this->assertNull($this->app->make(NoShows::class)->findWarning($person));
@@ -135,7 +135,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
         DB::transaction(static function () use ($person, $registration, $start, $end, $admin): void {
             (new RegistrationBlock([
                 'person_id' => $person->id,
-                'event_registration_id' => $registration->id,
+                'registration_id' => $registration->id,
                 'state' => RegistrationBlockState::Approved,
                 'decided_by_person_id' => $admin->id,
                 'decided_at' => CarbonImmutable::now(),

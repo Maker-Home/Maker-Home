@@ -6,13 +6,13 @@ namespace App\Services\InstructorPay;
 
 use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Enums\InstructorPay\PersonEarningType;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\InstructorPay\PersonPayment;
 use App\Models\InstructorPay\PersonPaymentLine;
 use App\Models\InstructorPay\PersonPaymentVoid;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -59,12 +59,12 @@ final readonly class PersonEarningReader
      * One page of lines, the oldest first.
      *
      * @param  ?string  $personId  The instructor's public id; null for every one.
-     * @param  ?string  $eventId  The class's public id; null for every one.
+     * @param  ?string  $sessionId  The session's public id; null for every one.
      * @param  ?PersonEarningStatus  $status  Their status; null for every one.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<PersonEarning>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?string $personId, ?string $eventId, ?PersonEarningStatus $status, PageRequest $page): Page|Refusal
+    public function page(?string $personId, ?string $sessionId, ?PersonEarningStatus $status, PageRequest $page): Page|Refusal
     {
         if (! $this->tables->earningsAreThere()) {
             return Page::empty($page);
@@ -73,8 +73,8 @@ final readonly class PersonEarningReader
         if ($personId !== null) {
             $query->whereIn('person_earnings.person_id', Person::query()->where('public_id', $personId)->select('id'));
         }
-        if ($eventId !== null) {
-            $query->whereIn('person_earnings.event_id', Event::query()->where('public_id', $eventId)->select('id'));
+        if ($sessionId !== null) {
+            $query->whereIn('person_earnings.session_id', Session::query()->where('public_id', $sessionId)->select('id'));
         }
         if ($status !== null) {
             $this->ofStatus($query, $status);

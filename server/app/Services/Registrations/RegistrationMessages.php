@@ -9,18 +9,18 @@ use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Registrations\RegistrationMessageArrivedBy;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
+use App\Enums\Sessions\RegistrationState;
 use App\Jobs\Registrations\SendRegistrationMessageNotice;
-use App\Models\Events\Event;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventInstructors;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -47,14 +47,14 @@ use Psr\Log\LoggerInterface;
  *
  * The person's side writes while the registration is confirmed, its class names an instructor, and the class's
  * time for messages has not passed: the organization's number of days after it ends
- * ({@see EventInstructors::messagesEndAt()}). An instructor writes and reads by the reach the permission
- * function gives the two message permissions, until that same moment, whatever the class's attendance. A
- * general event has no instructor, so nobody writes about it. Whether a person may write now, and how many
+ * ({@see SessionInstructors::messagesEndAt()}). An instructor writes and reads by the reach the permission
+ * function gives the two message permissions, until that same moment, whatever the session's attendance. A
+ * session that names no instructor has nobody to write to, so nobody writes about it. Whether a person may write now, and how many
  * messages a registration has, are worked out when asked and never stored.
  *
  * Two limits hold, on the portal and on a reply alike, counted from the rows written under the lock of the
  * class's event, so two messages at once cannot pass either: a person's number an hour,
- * `rateLimitRegistrationMessagePerHour`, and a class's, all writers together, `eventMessagesPerEventPerHour`.
+ * `rateLimitRegistrationMessagePerHour`, and a class's, all writers together, `sessionMessagesPerSessionPerHour`.
  * A message written by a person is counted at the door as well ({@see MadeLimit}).
  *
  * Who is told is decided when its notice is sent ({@see RegistrationMessageNotices}), by a job pushed in the
@@ -69,8 +69,8 @@ final readonly class RegistrationMessages implements MessageOriginReader
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default connection is asked at each call.
-     * @param  EventInstructors  $instructors  Who is named on a class, and when its time for messages ends.
-     * @param  EventDays  $days  The moment now, and a moment on the organization's calendar.
+     * @param  SessionInstructors  $instructors  Who is named on a class, and when its time for messages ends.
+     * @param  SessionDays  $days  The moment now, and a moment on the organization's calendar.
      * @param  SettingsReader  $settings  The limits.
      * @param  MadeLimit  $made  Counts a person's message at the door.
      * @param  Dispatcher  $jobs  Pushes the notice of a message.
@@ -80,8 +80,8 @@ final readonly class RegistrationMessages implements MessageOriginReader
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventInstructors $instructors,
-        private EventDays $days,
+        private SessionInstructors $instructors,
+        private SessionDays $days,
         private SettingsReader $settings,
         private MadeLimit $made,
         private Dispatcher $jobs,
@@ -92,28 +92,27 @@ final readonly class RegistrationMessages implements MessageOriginReader
 
     /**
      * Whether the person's side may write about each of some registrations now, and until when: confirmed, of a
-     * class that names an instructor, and not past the class's time for messages. Read in three statements for
+     * class that names an instructor, and not past the session's time for messages. Read in three statements for
      * them all.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @param  array<int, Event>  $events  Their events, by row key.
+     * @param  array<int, Session>  $sessions  Their sessions, by row key.
      * @return array<int, MessageWindow> By the registration's row key.
      */
-    public function windowsOf(array $registrations, array $events): array
+    public function windowsOf(array $registrations, array $sessions): array
     {
-        $classes = array_values(array_filter($events, static fn (Event $event): bool => $event->course_id !== null));
-        $named = $classes === [] ? [] : $this->instructors->of($classes);
+        $named = $sessions === [] ? [] : $this->instructors->of(array_values($sessions));
         $now = $this->days->now();
         $windows = [];
         foreach ($registrations as $registration) {
-            $event = $events[$registration->event_id] ?? null;
-            if ($event === null || $event->course_id === null) {
+            $session = $sessions[$registration->session_id] ?? null;
+            if ($session === null) {
                 $windows[$registration->id] = new MessageWindow(false, null);
 
                 continue;
             }
-            $until = $this->until($event);
-            $open = $registration->state() === RegistrationState::Confirmed && ($named[$event->id] ?? []) !== [] && $now < $until;
+            $until = $this->until($session);
+            $open = $registration->state() === RegistrationState::Confirmed && ($named[$session->id] ?? []) !== [] && $now < $until;
             $windows[$registration->id] = new MessageWindow($open, $until);
         }
 
@@ -132,7 +131,7 @@ final readonly class RegistrationMessages implements MessageOriginReader
      * @param  int  $attachmentsDropped  How many attachments a reply carried, none of which is kept.
      * @return RegistrationMessage|Refusal|RefusalResponse The message. A refusal: `registrationNotValid` for a
      *                                                     registration not confirmed; `messagingClosed` for a
-     *                                                     general event, a class that names no instructor, or
+     *                                                     session that names no instructor, or
      *                                                     one whose time for messages has passed;
      *                                                     `overLimit`, with `Retry-After`, for a writer or a class
      *                                                     over its number in the hour.
@@ -141,13 +140,13 @@ final readonly class RegistrationMessages implements MessageOriginReader
     {
         return $this->connections->connection()->transaction(function () use ($registration, $by, $as, $text, $arrivedBy, $inReplyTo, $attachmentsDropped): RegistrationMessage|Refusal|RefusalResponse {
             // The class's event is locked first, so two messages at once are counted one after the other.
-            $event = Event::query()->whereKey($registration->event_id)->lockForUpdate()->firstOrFail();
+            $session = Session::query()->whereKey($registration->session_id)->lockForUpdate()->firstOrFail();
             $locked = Registration::query()->whereKey($registration->id)->firstOrFail();
-            $closed = $this->closed($locked, $event);
+            $closed = $this->closed($locked, $session);
             if ($closed !== null) {
                 return $closed;
             }
-            $over = $this->overLimit($event, $by);
+            $over = $this->overLimit($session, $by);
             if ($over !== null) {
                 return $over;
             }
@@ -165,7 +164,7 @@ final readonly class RegistrationMessages implements MessageOriginReader
                 $this->made->countMade(RateLimitClass::RegistrationMessage, $by->person->publicId());
             }
             $this->jobs->dispatch(new SendRegistrationMessageNotice($message->public_id));
-            $this->log->info('A message was written about a registration', ['registrationMessageId' => $message->public_id, 'eventRegistrationId' => $locked->public_id, 'writtenAs' => $as->value, 'arrivedBy' => $arrivedBy->value]);
+            $this->log->info('A message was written about a registration', ['registrationMessageId' => $message->public_id, 'registrationId' => $locked->public_id, 'writtenAs' => $as->value, 'arrivedBy' => $arrivedBy->value]);
 
             return $message;
         });
@@ -183,13 +182,13 @@ final readonly class RegistrationMessages implements MessageOriginReader
      * @param  RegistrationMessageWrittenAs  $as  An instructor, or an admin.
      * @param  string  $text  Its words, 1 to 4,000 characters, already checked.
      */
-    public function writeClassMessage(Registration $registration, ActedBy $by, RegistrationMessageWrittenAs $as, string $text): RegistrationMessage
+    public function writeSessionMessage(Registration $registration, ActedBy $by, RegistrationMessageWrittenAs $as, string $text): RegistrationMessage
     {
         $message = new RegistrationMessage([
             'registration_id' => $registration->id,
             ...$this->keyColumns->columns($by, 'registration_messages', 'written'),
             'written_as' => $as,
-            'arrived_by' => RegistrationMessageArrivedBy::ClassMessage,
+            'arrived_by' => RegistrationMessageArrivedBy::SessionMessage,
             'in_reply_to_message_id' => null,
             'text' => $text,
             'attachments_dropped' => 0,
@@ -282,9 +281,9 @@ final readonly class RegistrationMessages implements MessageOriginReader
             return [];
         }
         $writers = [];
-        $rows = RegistrationMessage::query()->join('event_registrations', 'event_registrations.id', '=', 'registration_messages.registration_id')
+        $rows = RegistrationMessage::query()->join('registrations', 'registrations.id', '=', 'registration_messages.registration_id')
             ->whereIn('registration_messages.public_id', array_values(array_unique($origins)))
-            ->select(['registration_messages.public_id', 'registration_messages.written_by_person_id', 'registration_messages.written_by_integration_key_id', 'event_registrations.public_id as registration_public_id'])
+            ->select(['registration_messages.public_id', 'registration_messages.written_by_person_id', 'registration_messages.written_by_integration_key_id', 'registrations.public_id as registration_public_id'])
             ->toBase()->get();
         foreach ($rows as $row) {
             $person = $row->written_by_person_id;
@@ -310,26 +309,23 @@ final readonly class RegistrationMessages implements MessageOriginReader
     }
 
     /**
-     * Why nobody may write about a registration now, or null: not confirmed, a general event, no instructor
-     * named, or the class's time for messages passed.
+     * Why nobody may write about a registration now, or null: not confirmed, no instructor named, or the
+     * session's time for messages passed.
      *
-     * @param  Registration  $registration  The registration, read under its event's lock.
-     * @param  Event  $event  Its event.
+     * @param  Registration  $registration  The registration, read under its session's lock.
+     * @param  Session  $session  Its session.
      */
-    private function closed(Registration $registration, Event $event): ?Refusal
+    private function closed(Registration $registration, Session $session): ?Refusal
     {
         if ($registration->state() !== RegistrationState::Confirmed) {
             return new Refusal(RefusalCode::RegistrationNotValid, "You can't write about a registration that is not confirmed.", 'Messages are written about a confirmed registration alone.');
         }
-        if ($event->course_id === null) {
-            return new Refusal(RefusalCode::MessagingClosed, "You can't write to an instructor about this event. It has none.", 'A general event has no instructor.');
+        if (($this->instructors->of([$session])[$session->id] ?? []) === []) {
+            return new Refusal(RefusalCode::MessagingClosed, "You can't write about this session until an instructor is named for it.", 'The session names no instructor.');
         }
-        if (($this->instructors->of([$event])[$event->id] ?? []) === []) {
-            return new Refusal(RefusalCode::MessagingClosed, "You can't write about this class until an instructor is named for it.", 'The class names no instructor.');
-        }
-        $until = $this->until($event);
+        $until = $this->until($session);
         if ($this->days->now() >= $until) {
-            return new Refusal(RefusalCode::MessagingClosed, "You can't write about this class any more. Messages closed on {$this->days->local($until)->format('l, F j')}.", 'The class\'s time for messages has passed (eventMessageDaysAfterEnd).');
+            return new Refusal(RefusalCode::MessagingClosed, "You can't write about this class any more. Messages closed on {$this->days->local($until)->format('l, F j')}.", 'The class\'s time for messages has passed (sessionMessageDaysAfterEnd).');
         }
 
         return null;
@@ -339,24 +335,24 @@ final readonly class RegistrationMessages implements MessageOriginReader
      * The refusal of a writer or a class over its number in the hour, with the seconds until the oldest
      * message of the hour ages out of it; null while under both.
      *
-     * @param  Event  $event  The class, locked.
+     * @param  Session  $session  The class, locked.
      * @param  ActedBy  $by  Who writes.
      */
-    private function overLimit(Event $event, ActedBy $by): ?RefusalResponse
+    private function overLimit(Session $session, ActedBy $by): ?RefusalResponse
     {
         $now = CarbonImmutable::instance($this->days->now());
         $since = $now->subSeconds(self::HOUR);
-        // Message the class is held by its own operation's limit, and counts toward neither number.
-        $counted = static fn (): Builder => RegistrationMessage::query()->where('arrived_by', '<>', RegistrationMessageArrivedBy::ClassMessage->value)->where('created_at', '>', $since);
-        $ofClass = $counted()->whereIn('registration_id', Registration::query()->where('event_id', $event->id)->select('id'));
+        // Message the session is held by its own operation's limit, and counts toward neither number.
+        $counted = static fn (): Builder => RegistrationMessage::query()->where('arrived_by', '<>', RegistrationMessageArrivedBy::SessionMessage->value)->where('created_at', '>', $since);
+        $ofSession = $counted()->whereIn('registration_id', Registration::query()->where('session_id', $session->id)->select('id'));
         $writer = $by->key === null ? ['written_by_person_id', $by->person?->id] : ['written_by_integration_key_id', $by->key->id];
         $limits = [
             [$counted()->where($writer[0], $writer[1]), $this->mostByWriter(), false],
-            [$ofClass, $this->mostByClass(), true],
+            [$ofSession, $this->mostByClass(), true],
         ];
-        foreach ($limits as [$query, $most, $ofTheClass]) {
+        foreach ($limits as [$query, $most, $ofTheSession]) {
             $written = $query->orderBy('created_at')->pluck('created_at')->map(static fn (mixed $at): CarbonImmutable => CarbonImmutable::parse((string) $at))->all();
-            $over = self::pastTheHour(array_values($written), $most, $ofTheClass, $now, fn (\DateTimeInterface $moment): \DateTimeImmutable => $this->days->local($moment));
+            $over = self::pastTheHour(array_values($written), $most, $ofTheSession, $now, fn (\DateTimeInterface $moment): \DateTimeImmutable => $this->days->local($moment));
             if ($over !== null) {
                 return $over;
             }
@@ -366,13 +362,13 @@ final readonly class RegistrationMessages implements MessageOriginReader
     }
 
     /**
-     * When a class's time for messages ends: its end and the organization's number of days.
+     * When a session's time for messages ends: its end and the organization's number of days.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private function until(Event $event): \DateTimeImmutable
+    private function until(Session $session): \DateTimeImmutable
     {
-        return $this->instructors->messagesEndAt($event->ends_at);
+        return $this->instructors->messagesEndAt($session->ends_at);
     }
 
     /**
@@ -393,23 +389,23 @@ final readonly class RegistrationMessages implements MessageOriginReader
 
     /**
      * The refusal of a message past a number in the hour, with the seconds until the oldest message of the hour
-     * that counts ages out of it; null while under it. The practice class answers by it too (docs/design.md EVT-48).
+     * that counts ages out of it; null while under it. The practice session answers by it too (docs/design.md EVT-48).
      *
      * @param  list<\DateTimeImmutable>  $written  When each message of the hour was written, the oldest first.
      * @param  int  $most  The number in the hour.
-     * @param  bool  $ofTheClass  Whether the number is the class's; otherwise the writer's.
+     * @param  bool  $ofTheSession  Whether the number is the class's; otherwise the writer's.
      * @param  \DateTimeImmutable  $now  Now.
      * @param  \Closure(\DateTimeInterface): \DateTimeImmutable  $local  A moment where the organization is.
      */
-    public static function pastTheHour(array $written, int $most, bool $ofTheClass, \DateTimeImmutable $now, \Closure $local): ?RefusalResponse
+    public static function pastTheHour(array $written, int $most, bool $ofTheSession, \DateTimeImmutable $now, \Closure $local): ?RefusalResponse
     {
         if (count($written) < $most) {
             return null;
         }
         // Room is made as the oldest of the hour's messages ages out of it.
         $until = $written[count($written) - $most]->modify('+'.self::HOUR.' seconds');
-        $words = $ofTheClass ? "You can't send more messages about this class until %s." : "You can't send more messages until %s.";
-        $why = $ofTheClass ? 'The class had the most messages in an hour (eventMessagesPerEventPerHour).' : 'The writer wrote the most messages in an hour (rateLimitRegistrationMessagePerHour).';
+        $words = $ofTheSession ? "You can't send more messages about this class until %s." : "You can't send more messages until %s.";
+        $why = $ofTheSession ? 'The class had the most messages in an hour (sessionMessagesPerSessionPerHour).' : 'The writer wrote the most messages in an hour (rateLimitRegistrationMessagePerHour).';
 
         return new RefusalResponse(
             new Refusal(StandardRefusals::overLimit()->code, sprintf($words, $local($until)->format('g:i a')), $why.' Retry-After gives the seconds to wait.'),

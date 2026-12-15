@@ -352,7 +352,7 @@ final readonly class HardwareService
     }
 
     /**
-     * End an admin's unlock of a piece now (HW-16), and nothing else: an event that holds its place unlocked
+     * End an admin's unlock of a piece now (HW-16), and nothing else: a session that holds its place unlocked
      * still does. A piece with no unlock that holds is left as it is. The caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.

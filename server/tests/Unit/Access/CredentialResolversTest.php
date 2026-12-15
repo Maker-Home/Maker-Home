@@ -91,14 +91,14 @@ final class CredentialResolversTest extends TestCase
         $this->assertSame($codeHolder->value, $registry->resolve(self::TEXT, $this->at, AccessCredentialType::cases())?->personId->value);
         $this->assertSame($cardHolder->value, $registry->resolve(self::TEXT, $this->at, [AccessCredentialType::AccessCard])?->personId->value, 'The first among the types read.');
         $this->assertNull($registry->resolve('0004213377', $this->at, AccessCredentialType::codes()), 'A card where only codes are read is nobody\'s.');
-        $this->assertNull($registry->resolve(self::TEXT, $this->at, [AccessCredentialType::ClassPass]), 'Somebody\'s of a type not read is nobody\'s.');
+        $this->assertNull($registry->resolve(self::TEXT, $this->at, [AccessCredentialType::SessionPass]), 'Somebody\'s of a type not read is nobody\'s.');
         $this->assertNull($registry->resolve(self::TEXT, $this->at, []), 'Nothing read, nobody\'s.');
         $this->assertSame([6, 6], [$codes->timesAsked(), $cards->timesAsked()], 'Both resolvers were asked every time, whichever types were read.');
     }
 
     public function test_the_codes_are_every_type_but_the_access_card_in_the_order_of_the_cases(): void
     {
-        $this->assertSame([AccessCredentialType::Badge, AccessCredentialType::ClassPass], AccessCredentialType::codes());
+        $this->assertSame([AccessCredentialType::Badge, AccessCredentialType::SessionPass], AccessCredentialType::codes());
         $this->assertSame([AccessCredentialType::Badge, AccessCredentialType::AccessCard], AccessCredentialType::inOrder([AccessCredentialType::AccessCard, AccessCredentialType::Badge, AccessCredentialType::AccessCard]));
     }
 
@@ -199,7 +199,7 @@ final class CredentialResolversTest extends TestCase
             $this->app->make(CredentialResolvers::class)->types(),
             'What the parts added at boot is kept, a type for every case.',
         );
-        $this->assertSame(['badge', 'classPass', 'accessCard'], array_map(static fn (AccessCredentialType $type): string => $type->value, $this->app->make(CredentialResolvers::class)->types()), 'A reader recognizes three types of credential and no other.');
+        $this->assertSame(['badge', 'sessionPass', 'accessCard'], array_map(static fn (AccessCredentialType $type): string => $type->value, $this->app->make(CredentialResolvers::class)->types()), 'A reader recognizes three types of credential and no other.');
 
         $this->expectException(\LogicException::class);
         $this->app->make(CredentialResolvers::class)->add(AccessCredentialType::Badge, static fn (): CredentialResolver => new FakeCredentialResolver);

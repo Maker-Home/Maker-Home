@@ -14,11 +14,11 @@ use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\UnderAreaLimit;
-use App\Models\Events\Event;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Services\Hardware\HardwareSecretSettings;
 use App\Services\Hardware\HardwareService;
@@ -51,8 +51,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * order of their cases, which its type starts it from and an admin sets. A credential of another type
  * shown to it is nobody's.
  *
- * A check-in tablet is pointed at one event, by a person or an integration key, or at nothing (HW-11):
- * the pointing is the act and is kept, and whether it reaches the event now is read from the event's window
+ * A check-in tablet is pointed at one session, by a person or an integration key, or at nothing (HW-11):
+ * the pointing is the act and is kept, and whether it reaches the session now is read from the session's window
  * at each call and stored nowhere.
  *
  * It may be ordered to run a release of its type (HW-15): the release, when and by whom it was ordered, the
@@ -76,7 +76,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?list<string> $credential_types The value of each type of credential it reads, one or more, in the order of their cases; null only on a piece read while the migration that adds it is pending.
  * @property ?array<string, int|string|bool|null> $settings Its settings, every name its type states, by name (HW-17), a secret as true where it is set; null while none was ever set, when each is at the value it starts from.
  * @property ?string $encrypted_settings The text of each secret setting that is set, by name, as JSON encrypted under the keyring; null while none is set.
- * @property ?int $pointed_event_id The event a check-in tablet was pointed at; null while it is pointed at nothing. What it reaches now is worked out from it and the event's window (HW-11).
+ * @property ?int $pointed_session_id The session a check-in tablet was pointed at; null while it is pointed at nothing. What it reaches now is worked out from it and the session's window (HW-11).
  * @property ?CarbonImmutable $pointed_at When it was pointed there; null while it is pointed at nothing.
  * @property ?int $pointed_by_person_id Who pointed it there; null where an integration key did, or it is pointed at nothing.
  * @property ?int $pointed_by_integration_key_id The integration key that pointed it there, where a key called alone; null otherwise.
@@ -101,7 +101,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Table('hardware')]
 #[Hidden(['encrypted_settings'])]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'screen_url', 'credential_types', 'settings', 'encrypted_settings', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'screen_url', 'credential_types', 'settings', 'encrypted_settings', 'pointed_session_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'unlock_ends_at', 'unlock_started_at', 'unlock_started_by_person_id', 'unlock_started_by_integration_key_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
@@ -129,7 +129,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
             'credential_types' => AuditClass::Ordinary,
             'settings' => AuditClass::Ordinary,
             'encrypted_settings' => AuditClass::Secret,
-            'pointed_event_id' => AuditClass::Ordinary,
+            'pointed_session_id' => AuditClass::Ordinary,
             'pointed_at' => AuditClass::Ordinary,
             'pointed_by_person_id' => AuditClass::Ordinary,
             'pointed_by_integration_key_id' => AuditClass::Ordinary,
@@ -163,7 +163,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
         return [
             'added_by_person_id' => AuditReference::toRecord(Person::class),
             'added_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
-            'pointed_event_id' => AuditReference::toRecord(Event::class),
+            'pointed_session_id' => AuditReference::toRecord(Session::class),
             'pointed_by_person_id' => AuditReference::toRecord(Person::class),
             'pointed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'added_for_area_id' => AuditReference::toRecord(Area::class),
@@ -346,7 +346,7 @@ final class Hardware extends Model implements AuditedRecord, LimitedRecord, Refe
         return [
             'added_by_person_id' => 'integer',
             'added_by_integration_key_id' => 'integer',
-            'pointed_event_id' => 'integer',
+            'pointed_session_id' => 'integer',
             'pointed_by_person_id' => 'integer',
             'pointed_by_integration_key_id' => 'integer',
             'added_for_area_id' => 'integer',

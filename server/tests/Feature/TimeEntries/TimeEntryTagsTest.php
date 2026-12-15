@@ -28,12 +28,12 @@ final class TimeEntryTagsTest extends TimeEntriesTestCase
         [, $as] = $this->treasurer();
 
         $this->assertStaleRefusedAndCurrentTakenAsSent(['correctTimeEntry' => function (): array {
-            [$class, $teacher] = $this->taughtClass();
+            [$session, $teacher] = $this->taughtClass();
 
             return [
                 'method' => 'POST',
-                'uri' => '/api/v1/events/'.$class->public_id.'/timeEntries/'.$teacher->public_id.'/correct',
-                'body' => ['startedAt' => self::iso($class->starts_at), 'stoppedAt' => self::iso($class->ends_at), 'reason' => 'From the sign-in sheet.'],
+                'uri' => '/api/v1/sessions/'.$session->public_id.'/timeEntries/'.$teacher->public_id.'/correct',
+                'body' => ['startedAt' => self::iso($session->starts_at), 'stoppedAt' => self::iso($session->ends_at), 'reason' => 'From the sign-in sheet.'],
                 'meanwhile' => function () use ($teacher): void {
                     DB::transaction(function () use ($teacher): void {
                         $person = $this->stored(Person::class)->whereKey($teacher->id)->firstOrFail();
@@ -41,7 +41,7 @@ final class TimeEntryTagsTest extends TimeEntriesTestCase
                         $person->save();
                     });
                 },
-                'stored' => static fn (): array => DB::table('event_time_entries')->where('event_id', $class->id)->where('person_id', $teacher->id)->get()->map(static fn (object $row): array => (array) $row)->all(),
+                'stored' => static fn (): array => DB::table('time_entries')->where('session_id', $session->id)->where('person_id', $teacher->id)->get()->map(static fn (object $row): array => (array) $row)->all(),
             ];
         }], $as);
     }

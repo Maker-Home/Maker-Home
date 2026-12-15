@@ -19,8 +19,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * that have stopped counting, each group in the server's order, by the certification's name. Every state
  * and day is the answer's own: where a holding stands is its `state`, the day it ends its `validUntil`,
  * the day it was revoked its revocation's. Where the state says it may be renewed now, due for renewal or
- * expired and still within the time it can be renewed, and the certification has a refresher course, the
- * line links that course's page. Under one that counts and carries permissions, as its
+ * expired and still within the time it can be renewed, and the certification has a refresher program, the
+ * line links that program's page. Under one that counts and carries permissions, as its
  * `carriedPermissions` says, the line says what stops with it (CERT-8): "When it expires you also lose:",
  * then each permission to a line by the short words the server gives, as the server's own warning lists
  * them; nothing where the server gives no `carriedPermissions`, as it gives a guardian none. Under one that counts and that roles the person holds need,
@@ -36,8 +36,8 @@ final readonly class CertificationLines
      *
      * @param  CertificationHoldingList  $holdings  The person's holdings, as the server lists them.
      * @param  \DateTimeZone  $zone  The organization's time zone, for the day a holding was revoked.
-     * @param  UrlGenerator  $urls  The course's page in the portal.
-     * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, course: string}, loses: ?list<string>, roles: list<string>, documents: list<DocumentSummary>}>
+     * @param  UrlGenerator  $urls  The program's page in the portal.
+     * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, program: string}, loses: ?list<string>, roles: list<string>, documents: list<DocumentSummary>}>
      */
     public static function of(CertificationHoldingList $holdings, \DateTimeZone $zone, UrlGenerator $urls): array
     {
@@ -53,8 +53,8 @@ final readonly class CertificationLines
                 'counts' => $counts,
                 'when' => self::when($holding, $state, $zone),
                 'renew' => $renewable && $refresher !== null ? [
-                    'href' => $urls->route('portal.classes.course', ['courseId' => $refresher->course->id], false),
-                    'course' => $refresher->course->name,
+                    'href' => $urls->route('portal.classes.program', ['programId' => $refresher->program->id], false),
+                    'program' => $refresher->program->name,
                 ] : null,
                 'loses' => $counts && ($holding->carriedPermissions ?? []) !== [] ? self::loses($holding->carriedPermissions ?? []) : null,
                 'documents' => $holding->documents,

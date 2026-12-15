@@ -38,17 +38,17 @@ final class TeachingTimeTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(18, 30);
         $this->travelTo($this->now);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
     }
 
     /**
@@ -61,7 +61,7 @@ final class TeachingTimeTest extends PortalTestCase
     private function scriptClass(array $fields = [], bool $later = false): void
     {
         $starts = $this->now->setTime($later ? 19 : 18, 0);
-        $event = C::event(self::CLASS_WORD, 'Woodshop basics', $starts, [
+        $session = C::session(self::CLASS_WORD, 'Woodshop basics', $starts, [
             'etag' => '"r502ef5f692655682e655f5aeb538d443"',
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
@@ -69,9 +69,9 @@ final class TeachingTimeTest extends PortalTestCase
             'registeredCount' => 0,
         ]);
         $id = A::id(self::CLASS_WORD);
-        $this->api->respond('GET', '/api/v1/events/'.$id, 200, ['etag' => '"r1ceb136216c974621ca23960a727ffed"', ...$event, ...$fields]);
-        $this->api->respond('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id, 200, ['etag' => '"r1ceb136216c974621ca23960a727ffed"', ...$session, ...$fields]);
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
     }
 
     /**
@@ -88,7 +88,7 @@ final class TeachingTimeTest extends PortalTestCase
 
         return [
             'etag' => '"r984ecfacf580a45093dc867ce98fc688"',
-            'eventId' => A::id(self::CLASS_WORD), 'instructor' => ['id' => $personId, 'etag' => '"r7950cb73e05fd1e057596a15fbfaa29b"', 'name' => 'Sample Member'],
+            'sessionId' => A::id(self::CLASS_WORD), 'instructor' => ['id' => $personId, 'etag' => '"r7950cb73e05fd1e057596a15fbfaa29b"', 'name' => 'Sample Member'],
             'scheduledStartsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'scheduledEndsAt' => $this->now->setTime(20, 0)->format(C::MOMENT),
             'startedAt' => $at($started), 'stoppedAt' => $at($stopped), 'correction' => null,
         ];
@@ -101,7 +101,7 @@ final class TeachingTimeTest extends PortalTestCase
      */
     private function scriptEntries(array $entries): void
     {
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list($entries));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list($entries));
     }
 
     /**
@@ -203,14 +203,14 @@ final class TeachingTimeTest extends PortalTestCase
 
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="teachingTime"', false)->assertDontSeeText('Start class');
 
-        $calls = $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries');
+        $calls = $this->api->callsTo('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries');
         $this->assertCount(1, $calls);
     }
 
     public function test_each_press_calls_its_operation_for_this_person_and_this_class_and_comes_back_to_the_card(): void
     {
         foreach (['start' => ['18:02', null], 'end' => ['18:02', '20:05']] as $press => [$started, $stopped]) {
-            $path = '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/'.$press;
+            $path = '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/'.$press;
             $this->api->respond('POST', $path, 200, $this->entry($this->personId, $started, $stopped));
 
             $this->from(self::card())->put(self::card().'/'.$press)->assertRedirect(self::card());
@@ -221,7 +221,7 @@ final class TeachingTimeTest extends PortalTestCase
 
     public function test_start_class_in_place_redraws_the_top_with_the_time_and_offers_end_class(): void
     {
-        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start', 200, $this->entry($this->personId, '18:02', null));
+        $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start', 200, $this->entry($this->personId, '18:02', null));
         $this->scriptClass([], true);
         $this->scriptEntries([$this->entry($this->personId, '18:02', null)]);
 
@@ -237,7 +237,7 @@ final class TeachingTimeTest extends PortalTestCase
 
     public function test_end_class_in_place_redraws_the_top_with_both_times(): void
     {
-        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/end', 200, $this->entry($this->personId, '18:02', '20:05'));
+        $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/end', 200, $this->entry($this->personId, '18:02', '20:05'));
         $this->scriptClass([], true);
         $this->scriptEntries([$this->entry($this->personId, '18:02', '20:05')]);
 
@@ -254,7 +254,7 @@ final class TeachingTimeTest extends PortalTestCase
     {
         $this->scriptClass();
         $this->scriptEntries([$this->entry($this->personId, null, null)]);
-        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start', 422, A::refusal('notTeachingTime', 'You can\'t start this class until the day it is on.'));
+        $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start', 422, A::refusal('notTeachingTime', 'You can\'t start this class until the day it is on.'));
 
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());
 
@@ -264,7 +264,7 @@ final class TeachingTimeTest extends PortalTestCase
 
     public function test_a_press_refused_for_the_second_factor_goes_back_to_the_card_with_the_dialog(): void
     {
-        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start', 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, ['state' => 'ask', 'ways' => ['authenticatorCode'], 'passkeyOptions' => null, 'elsewhere' => false]);
 
         $this->from(self::card())->put(self::card().'/start')->assertRedirect(self::card());

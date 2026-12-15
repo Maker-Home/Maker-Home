@@ -15,7 +15,7 @@ use Tests\Support\SecondFactor\SoftwareAuthenticator;
 /**
  * Nothing secret is kept along the way (docs/design.md LOG-3, SEC-19, API-13): a passkey's answer, and
  * the recovery codes answered once beside the passkey, are in no log line, no audit entry, no security
- * event, no hook's or job's row and no entry of the browser's session, whether the call is right, wrong,
+ * session, no hook's or job's row and no entry of the browser's session, whether the call is right, wrong,
  * or fails on a collaborator that throws; and the failure, reported with its arguments and with debug on,
  * shows neither.
  */

@@ -3,7 +3,7 @@
     name: a line that says what joining asks, with signing only where it asks an agreement
     ($asksAgreements), and what comes after, then one card for each plan, its name,
     its price and how often as money is written, what it grants where it is limited (public.join.planLimits),
-    when its first term starts where it names a course (public.join.planFirstTerm), how many people it covers where it covers more than one,
+    when its first term starts where it names a program (public.join.planFirstTerm), how many people it covers where it covers more than one,
     its description as text with its line breaks, and one button that chooses it. A plan that needs an admin's approval says
     how to apply instead, and draws no button. With none to show, one sentence says to ask an admin.
     $referralCode, the code of a member's referral link where referrals are offered, rides on each plan's

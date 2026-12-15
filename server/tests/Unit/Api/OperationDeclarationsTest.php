@@ -101,7 +101,7 @@ final class OperationDeclarationsTest extends TestCase
         $ownRecords = $operations->read($this->route($own));
         $byRoleAlone = $operations->read($this->route([CheckPermission::byPath(resource: 'person'), ...$rest]));
 
-        $this->assertTrue($limited->asksForEveryRecord(), 'A holding of members.identityCheck.create may be limited to a course.');
+        $this->assertTrue($limited->asksForEveryRecord(), 'A holding of members.identityCheck.create may be limited to a program.');
         $this->assertSame([Permission::MembersSignInMineCreate, true, false], [$ownRecords->permission, $ownRecords->ownRecordsOnly, $ownRecords->asksForEveryRecord()]);
         $this->assertFalse($byRoleAlone->asksForEveryRecord(), 'No relationship gives it and no holding of it is limited, so the step for the operation has asked already.');
         $this->assertSame([], array_values(array_filter($this->problems($own), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'own'))));
@@ -159,7 +159,7 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertContains('declares a target to count, caller, and its rate limit class integration counts none', $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration), CountTarget::caller()]));
         $this->assertContains('counts its limit by the field name, which its form request does not declare', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::field('name')]));
         $this->assertContains('counts its limit by the field address, which its form request does not declare', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::typedAddress('address')]));
-        $this->assertContains("counts its limit by the path's parameter eventId, which its path does not have", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('eventId')]));
+        $this->assertContains("counts its limit by the path's parameter sessionId, which its path does not have", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::pathRecord('sessionId')]));
         $this->assertContains("declares a target to count that is not a field, a path's parameter or the caller: everyone", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::class.':everyone']));
         $this->assertContains("declares a target to count that is not a field, a path's parameter or the caller: field", $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::class.':field']));
         $this->assertContains('declares CountTarget twice', $this->problems([...$rest, RateLimit::using(RateLimitClass::Admin), CountTarget::caller(), CountTarget::caller()]));

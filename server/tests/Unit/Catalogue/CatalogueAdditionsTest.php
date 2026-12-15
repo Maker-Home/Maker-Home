@@ -145,7 +145,7 @@ final class CatalogueAdditionsTest extends TestCase
 
     public function test_the_scope_of_a_link_or_a_hand_over_carries_no_roles_reaches_nobody_else_and_gives_no_reauthentication(): void
     {
-        $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::ManageRegistrationLink, TokenScope::ConfirmRegistrationAddressLink, TokenScope::WaitlistEntryLink, TokenScope::MembershipInvitationLink, TokenScope::SignatureRequestLink, TokenScope::NoShowAppealLink, TokenScope::ClassReviewLink, TokenScope::HandOver];
+        $narrow = [TokenScope::PayLink, TokenScope::ConfirmSubscriptionLink, TokenScope::SubscriptionsLink, TokenScope::ManageRegistrationLink, TokenScope::ConfirmRegistrationAddressLink, TokenScope::WaitlistEntryLink, TokenScope::MembershipInvitationLink, TokenScope::SignatureRequestLink, TokenScope::NoShowAppealLink, TokenScope::SessionReviewLink, TokenScope::HandOver];
         foreach ($narrow as $scope) {
             $this->assertFalse($scope->carriesRoles(), $scope->value);
             $this->assertFalse($scope->isAuthorizedForOthers(), $scope->value);
@@ -173,7 +173,7 @@ final class CatalogueAdditionsTest extends TestCase
 
     public function test_every_working_table_but_the_frameworks_own_is_written_through_the_store(): void
     {
-        $framework = ['migrations', 'jobs', 'failed_jobs', 'cache', 'cache_locks', 'sessions', 'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes'];
+        $framework = ['migrations', 'jobs', 'failed_jobs', 'cache', 'cache_locks', 'laravel_sessions', 'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes'];
         foreach (WorkingTable::cases() as $table) {
             $writer = in_array($table->value, $framework, true) ? WorkingTableWriter::Framework : WorkingTableWriter::Store;
             $this->assertSame($writer, $table->writer(), $table->value);

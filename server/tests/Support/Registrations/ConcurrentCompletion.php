@@ -21,7 +21,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own that marks a registration completed as an instructor of its class, at the moment a
- * submission of the class's attendance is under way, for the tests of things sent together. Started as
+ * submission of the session's attendance is under way, for the tests of things sent together. Started as
  * `php -r` with the run's environment; once booted it says `ready` and the id of its database session,
  * waits at the gate, a session lock the test holds, then marks the registration and prints `marked`, or
  * the refusal's code.

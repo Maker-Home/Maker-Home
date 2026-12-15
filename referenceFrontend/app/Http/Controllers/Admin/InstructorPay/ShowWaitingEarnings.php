@@ -95,11 +95,11 @@ final readonly class ShowWaitingEarnings
         foreach ($listed->items as $line) {
             $read[$line->id] = $line;
             // A line that waits is of pay, which always names its class; a reimbursement is approved as written.
-            if ($line->event === null) {
+            if ($line->session === null) {
                 continue;
             }
-            $groups[$line->event->id] ??= ['event' => $line->event, 'lines' => []];
-            $groups[$line->event->id]['lines'][] = $line;
+            $groups[$line->session->id] ??= ['session' => $line->session, 'lines' => []];
+            $groups[$line->session->id]['lines'][] = $line;
         }
 
         return new Response($this->views->make('admin.instructorPay.waiting', [
@@ -127,14 +127,14 @@ final readonly class ShowWaitingEarnings
     {
         $classes = [];
         foreach ($lines as $line) {
-            if ($line->type === PersonEarningType::Correction && $line->corrects !== null && $line->event !== null && ! isset($read[$line->corrects])) {
-                $classes[$line->event->id] = true;
+            if ($line->type === PersonEarningType::Correction && $line->corrects !== null && $line->session !== null && ! isset($read[$line->corrects])) {
+                $classes[$line->session->id] = true;
             }
         }
         // Each class's lines, asked together.
         $asked = [];
-        foreach (array_keys($classes) as $eventId) {
-            $asked[] = $this->pool->listAllPersonEarnings(eventId: (string) $eventId, limit: self::CLASS_LINES);
+        foreach (array_keys($classes) as $sessionId) {
+            $asked[] = $this->pool->listAllPersonEarnings(sessionId: (string) $sessionId, limit: self::CLASS_LINES);
         }
         foreach ($asked as $one) {
             $ofClass = $one->answer();

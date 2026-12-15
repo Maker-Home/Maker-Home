@@ -11,9 +11,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\Api\Areas\ChangeArea;
 use App\Http\Controllers\Api\Areas\SetAreaAgeLines;
 use App\Http\Controllers\Api\Certifications\ChangeCertification;
-use App\Http\Controllers\Api\Courses\ChangeCourse;
-use App\Http\Controllers\Api\Events\ChangeEvent;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
+use App\Http\Controllers\Api\Programs\ChangeProgram;
+use App\Http\Controllers\Api\Sessions\ChangeSession;
 use App\Http\Controllers\Api\Tools\ChangeTool;
 use App\Models\Areas\Area;
 use App\Support\Api\Caller;
@@ -29,9 +29,9 @@ use Illuminate\Routing\Router;
  * nobody does through retiring what they could not do by itself. Each type of thing that moves asks what
  * the operation that moves one of it by hand declares, read from that operation's own route and never
  * copied: an area inside what changing an area declares, a tool what changing a tool declares, a piece of
- * hardware what locating it declares, a coming event held there and the access of an event what changing an
- * event declares, the access of a course what
- * changing a course declares, a certification what changing a certification declares, and the age lines
+ * hardware what locating it declares, a coming session held there and the access of a session what changing an
+ * session declares, the access of a program what
+ * changing a program declares, a certification what changing a certification declares, and the age lines
  * the area that takes it is given what setting an area's age lines declares. Its permission is asked of
  * each record that moves and of the area that takes them, the age lines' of that area alone, and its
  * reauthentication is asked once where any of that type moves. A permission the caller lacks for any of
@@ -71,9 +71,9 @@ final readonly class RetireMoves
                 [ChangeArea::class, $contents->areas],
                 [ChangeTool::class, $contents->tools],
                 [SetHardwareLocation::class, $contents->hardware],
-                [ChangeEvent::class, $contents->comingEvents],
-                [ChangeEvent::class, $contents->eventAccess],
-                [ChangeCourse::class, $contents->courseAccess],
+                [ChangeSession::class, $contents->comingSessions],
+                [ChangeSession::class, $contents->sessionAccess],
+                [ChangeProgram::class, $contents->programAccess],
                 [ChangeCertification::class, $contents->certifications],
             ];
             foreach ($types as [$controller, $moving]) {

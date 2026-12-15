@@ -4,51 +4,51 @@ declare(strict_types=1);
 
 namespace App\Services\TeachingOffers;
 
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
-use App\Services\ClassDemand\ClassDemand;
-use App\Services\ClassRequests\ClassRequestReader;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
+use App\Services\Demand\Demand;
+use App\Services\SessionRequests\SessionRequestReader;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The one place where it is worked out whether a course or a class needs a teacher (docs/design.md EVT-18,
+ * The one place where it is worked out whether a program or a class needs a teacher (docs/design.md EVT-18,
  * W-51, P6), so an offer, the lists' filters, the queue and the job that announces it all ask the same
  * rule, and nothing of it is stored.
  *
- * A course needs a teacher while it is not retired, the people who want it are at or over the threshold
- * and no class of it is coming, as {@see ClassDemand} decides it. A class needs a teacher while it is a
- * coming class of a course, as {@see ClassRequestReader::comingClasses()} decides it, and nobody is named
+ * A program needs a teacher while it is not retired, the people who want it are at or over the threshold
+ * and no session of it is coming, as {@see Demand} decides it. A class needs a teacher while it is a
+ * coming class of a program, as {@see SessionRequestReader::comingClasses()} decides it, and nobody is named
  * to teach it.
  */
 final readonly class TeacherNeeds
 {
     /**
-     * @param  ClassDemand  $demand  Whether a course needs a teacher.
-     * @param  ClassRequestReader  $classes  The coming classes.
+     * @param  Demand  $demand  Whether a program needs a teacher.
+     * @param  SessionRequestReader  $sessionRequests  The coming sessiones.
      */
     public function __construct(
-        private ClassDemand $demand,
-        private ClassRequestReader $classes,
+        private Demand $demand,
+        private SessionRequestReader $sessionRequests,
     ) {}
 
     /**
-     * Whether a course needs a teacher now.
+     * Whether a program needs a teacher now.
      *
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      */
-    public function courseNeedsOne(Course $course): bool
+    public function programNeedsOne(Program $program): bool
     {
-        return $course->retired_at === null && ($this->demand->of([$course])[$course->id] ?? null)?->needsTeacher === true;
+        return $program->retired_at === null && ($this->demand->of([$program])[$program->id] ?? null)?->needsTeacher === true;
     }
 
     /**
-     * The courses that need a teacher, by name, with since when.
+     * The programs that need a teacher, by name, with since when.
      *
-     * @param  ?string  $publicId  Only the course of this id; null for every one.
-     * @return list<array{course: Course, since: \DateTimeImmutable}>
+     * @param  ?string  $publicId  Only the program of this id; null for every one.
+     * @return list<array{program: Program, since: \DateTimeImmutable}>
      */
-    public function courses(?string $publicId = null): array
+    public function programs(?string $publicId = null): array
     {
         return $this->demand->needingTeacher($publicId);
     }
@@ -56,22 +56,22 @@ final readonly class TeacherNeeds
     /**
      * Whether a class needs a teacher now.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    public function classNeedsOne(Event $event): bool
+    public function classNeedsOne(Session $session): bool
     {
-        return $this->classes()->where('events.id', $event->id)->exists();
+        return $this->classes()->where('sessions.id', $session->id)->exists();
     }
 
     /**
      * The classes that need a teacher, as a query a list can also narrow by.
      *
-     * @return Builder<Event>
+     * @return Builder<Session>
      */
     public function classes(): Builder
     {
-        return $this->classes->comingClasses()->whereNotExists(static function (QueryBuilder $named): void {
-            $named->selectRaw('1')->from('event_instructors')->whereColumn('event_instructors.event_id', 'events.id');
+        return $this->sessionRequests->comingClasses()->whereNotExists(static function (QueryBuilder $named): void {
+            $named->selectRaw('1')->from('session_instructors')->whereColumn('session_instructors.session_id', 'sessions.id');
         });
     }
 
@@ -79,22 +79,22 @@ final readonly class TeacherNeeds
      * Narrow a query of events to the classes that need a teacher, or to the events that do not, in the
      * query itself so that its pages stay whole.
      *
-     * @param  QueryBuilder  $events  A query over `events`.
+     * @param  QueryBuilder  $sessions  A query over `events`.
      * @param  bool  $needsTeacher  Only those that need one, or only those that do not.
      */
-    public function narrowEvents(QueryBuilder $events, bool $needsTeacher): void
+    public function narrowSessions(QueryBuilder $sessions, bool $needsTeacher): void
     {
-        $needing = $this->classes()->select('events.id')->toBase();
-        $needsTeacher ? $events->whereIn('events.id', $needing) : $events->whereNotIn('events.id', $needing);
+        $needing = $this->classes()->select('sessions.id')->toBase();
+        $needsTeacher ? $sessions->whereIn('sessions.id', $needing) : $sessions->whereNotIn('sessions.id', $needing);
     }
 
     /**
-     * When a class starts.
+     * When a session starts.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    public function firstStart(Event $event): \DateTimeImmutable
+    public function firstStart(Session $session): \DateTimeImmutable
     {
-        return $event->starts_at->toDateTimeImmutable();
+        return $session->starts_at->toDateTimeImmutable();
     }
 }

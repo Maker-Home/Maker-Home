@@ -48,7 +48,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The two reports of system and security (docs/design.md REP-4, SEC-7, SEC-28, PRM-8): the refusals and
- * limits counted in a period, each type and rate limit class with its refusals added up over the events
+ * limits counted in a period, each type and rate limit class with its refusals added up over the sessions
  * last counted in the period and the sources they came from, naming no subject; and every role given that
  * counts now, then every one stopped by training (PRM-7), with its person, what it is limited to, whether
  * it counts, the training it needs and since when, the day a holding due to stop stops and the training
@@ -60,7 +60,7 @@ use Tests\Support\FakeActorContext;
  * is refused it.
  *
  * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's
- * events are this test's alone; holdings are looked for by their person's id.
+ * sessions are this test's alone; holdings are looked for by their person's id.
  */
 final class SecurityReportsTest extends ReportsTestCase
 {
@@ -136,7 +136,7 @@ final class SecurityReportsTest extends ReportsTestCase
             'certification' => null,
             'limitedTo' => 'Area',
             'area' => $area->name,
-            'course' => null,
+            'program' => null,
             'mailingList' => null,
             'status' => 'Counts',
             'training' => null,
@@ -365,7 +365,7 @@ final class SecurityReportsTest extends ReportsTestCase
             'certification' => $everywhere->name,
             'limitedTo' => null,
             'area' => null,
-            'course' => null,
+            'program' => null,
             'mailingList' => null,
             'status' => 'Counts',
             'training' => null,

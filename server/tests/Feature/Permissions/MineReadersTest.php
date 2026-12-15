@@ -11,14 +11,14 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\AccessCards\AccessCard;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\AccessCards\AccessCards;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
+use App\Services\Programs\ProgramInstructors;
 use App\Services\SecondFactor\SecondFactorService;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
 use App\Support\Refusal;
@@ -52,12 +52,12 @@ final class MineReadersTest extends RegistrationsTestCase
 
     public function test_a_field_shown_with_a_permission_is_given_to_the_instructor_of_the_class_whose_roster_it_is(): void
     {
-        $event = $this->classOf();
-        $this->registrations->byAdmin($event, $this->people->person(), $this->people->person());
+        $session = $this->classOf();
+        $this->registrations->byAdmin($session, $this->people->person(), $this->people->person());
         [$instructor, $asInstructor] = $this->holding([]);
-        $this->teach($event, [$instructor]);
+        $this->teach($session, [$instructor]);
 
-        $items = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $asInstructor)->assertStatus(200)->json('items');
+        $items = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $asInstructor)->assertStatus(200)->json('items');
 
         $this->assertCount(1, $items);
         $this->assertArrayHasKey('emailHint', $items[0]);
@@ -75,12 +75,12 @@ final class MineReadersTest extends RegistrationsTestCase
 
     public function test_a_report_of_people_gives_an_instructor_their_students_and_nobody_else(): void
     {
-        $event = $this->classOf();
+        $session = $this->classOf();
         $student = $this->people->person();
-        $this->registrations->byAdmin($event, $student, $this->people->person());
+        $this->registrations->byAdmin($session, $student, $this->people->person());
         $this->people->person();
         [$instructor, $asInstructor] = $this->holding([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView]);
-        $this->teach($event, [$instructor]);
+        $this->teach($session, [$instructor]);
 
         $rows = (array) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $asInstructor)->assertStatus(202)->json('result.rows');
 
@@ -182,27 +182,27 @@ final class MineReadersTest extends RegistrationsTestCase
     }
 
     /**
-     * A class of a course.
+     * A session of a program.
      */
-    private function classOf(): Event
+    private function classOf(): Session
     {
-        $course = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
+        $program = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(0));
 
-        return $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at(10));
+        return $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at(10));
     }
 
     /**
-     * Make people instructors of a class and its course.
+     * Make people instructors of a class and its program.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<Person>  $people  The instructors.
      */
-    private function teach(Event $event, array $people): void
+    private function teach(Session $session, array $people): void
     {
-        $course = $this->stored(Course::class)->whereKey($event->course_id)->sole();
+        $program = $this->stored(Program::class)->whereKey($session->program_id)->sole();
         foreach ($people as $person) {
-            $this->app->make(CourseInstructors::class)->add(null, $course, $person);
+            $this->app->make(ProgramInstructors::class)->add(null, $program, $person);
         }
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, $people));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, $people));
     }
 }

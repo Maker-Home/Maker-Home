@@ -10,7 +10,7 @@ namespace App\Enums;
  */
 enum CertificationGrantMethod: string
 {
-    /** Completing a class of the course that grants it. */
+    /** Completing a class of the program that grants it. */
     case ClassCompleted = 'class';
 
     /** An admin granted it by hand, with a note. */

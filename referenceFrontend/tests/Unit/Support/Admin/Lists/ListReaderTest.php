@@ -49,11 +49,11 @@ final class ListReaderTest extends TestCase
     public function test_a_filter_offered_only_beside_another_is_dropped_without_it_and_kept_with_it(): void
     {
         $list = new ListDeclaration('admin.things.index', 'listThings', filters: [
-            ListFilter::record('course', 'Course', null),
-            ListFilter::yesOrNo('courseCompleted', 'Completed it')->onlyWith('course', 'Choose a course first.'),
+            ListFilter::record('program', 'Program', null),
+            ListFilter::yesOrNo('programCompleted', 'Completed it')->onlyWith('program', 'Choose a program first.'),
         ]);
 
-        $this->assertSame([], ListReader::read($list, ['courseCompleted' => 'yes'])->values);
-        $this->assertSame(['course' => 'CourseCourseCourseCou01', 'courseCompleted' => 'yes'], ListReader::read($list, ['courseCompleted' => 'yes', 'course' => 'CourseCourseCourseCou01'])->values);
+        $this->assertSame([], ListReader::read($list, ['programCompleted' => 'yes'])->values);
+        $this->assertSame(['program' => 'ProgramProgramProgramCou01', 'programCompleted' => 'yes'], ListReader::read($list, ['programCompleted' => 'yes', 'program' => 'ProgramProgramProgramCou01'])->values);
     }
 }

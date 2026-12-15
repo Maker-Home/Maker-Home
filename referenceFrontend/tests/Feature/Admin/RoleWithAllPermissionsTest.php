@@ -28,7 +28,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $boxes = self::permissionBoxes((string) $page->getContent());
         $this->assertTrue($boxes['system.globalAdmin']['checked']);
         $this->assertNull($boxes['system.globalAdmin']['withheld']);
-        foreach (['members.person.view', 'events.event.publish', 'system.setting.edit'] as $key) {
+        foreach (['members.person.view', 'events.session.publish', 'system.setting.edit'] as $key) {
             $this->assertTrue($boxes[$key]['checked'], $key);
             $this->assertNotNull($boxes[$key]['withheld'], $key);
         }

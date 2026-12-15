@@ -88,6 +88,6 @@ final class ReimbursementWords
      */
     public static function about(ReimbursementRequest $request): string
     {
-        return $request->event === null ? $request->description : $request->description.', '.$request->event->name;
+        return $request->session === null ? $request->description : $request->description.', '.$request->session->name;
     }
 }

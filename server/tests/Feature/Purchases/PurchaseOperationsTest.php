@@ -49,7 +49,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $started->secret, 'extra' => true])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
         $this->read($started)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('id', $id)->assertJsonPath('state', 'open')->assertJsonPath('type', 'eventRegistration')
+            ->assertJsonPath('id', $id)->assertJsonPath('state', 'open')->assertJsonPath('type', 'registration')
             ->assertJsonPath('subject.type', 'event')->assertJsonPath('quantity', 1)->assertJsonPath('price.total.amount', 900)
             ->assertJsonPath('discountCodeApplied', false)->assertJsonPath('checkoutId', null)->assertJsonPath('made', []);
         $this->assertNull($this->stand($started)->canceled_at, 'A wrong secret changed nothing.');
@@ -147,7 +147,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     {
         $guard = new FakeCheckoutGuard;
         $this->swap(CheckoutGuard::class, $guard);
-        $this->type->eventId = 'anEventOfTheTest';
+        $this->type->sessionId = 'anSessionOfTheTest';
         $email = 'guarded-'.bin2hex(random_bytes(5)).'@example.org';
         $typed = $this->purchases->made([400], email: $email);
         [$member, $as] = $this->signedIn();
@@ -157,7 +157,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
         $this->startCheckout($own, [], $as)->assertStatus(201);
 
         $this->assertSame($email, $guard->attempts[0]->email);
-        $this->assertSame('anEventOfTheTest', $guard->attempts[0]->eventId);
+        $this->assertSame('anSessionOfTheTest', $guard->attempts[0]->sessionId);
         $this->assertNull($guard->attempts[0]->payerPersonId);
         $this->assertSame($member->public_id, $guard->attempts[1]->payerPersonId, 'A buyer signed in buying for themselves is counted as themselves.');
         $this->startCheckout($own)->assertStatus(201);

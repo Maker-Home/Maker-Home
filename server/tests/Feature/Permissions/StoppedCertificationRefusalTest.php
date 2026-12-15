@@ -74,7 +74,7 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $start = now()->toImmutable();
         $never = $this->people->person();
         $other = $this->people->person();
-        $this->grantTo($other, $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit], validityDays: self::VALIDITY_DAYS));
+        $this->grantTo($other, $this->carrying([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit], validityDays: self::VALIDITY_DAYS));
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
 
         $this->assertWords(self::STANDARD, $never);

@@ -6,25 +6,25 @@ namespace App\Http\Requests\Reimbursements;
 
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use App\Support\Contract\QueryBoolean;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing every reimbursement request (docs/design.md PAY-76, PAY-78): one person's, one class's,
+ * The input of listing every reimbursement request (docs/design.md PAY-76, PAY-78): one person's, one session's,
  * those of one way, or those standing some ways, where asked, and the page.
  */
 #[Describes('Only the requests of this person. An id that names nobody lists nothing.', field: 'personId')]
-#[Describes('Only the requests on this class. An id that names no class lists nothing.', field: 'eventId')]
+#[Describes('Only the requests on this session. An id that names no session lists nothing.', field: 'sessionId')]
 #[Describes('Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.', field: 'state')]
 #[Describes('Only the requests paid back this way: as approved once approved, and as asked before.', field: 'method')]
-#[Describes('`true` for only the requests that name a class, as Instructor pay reads them, `false` for only those that name none. Left out for both.', field: 'onClass')]
+#[Describes('`true` for only the requests that name a session, as Instructor pay reads them, `false` for only those that name none. Left out for both.', field: 'onSession')]
 #[Filter('personId', reads: 'person')]
-#[Filter('onClass', reads: 'event')]
-#[Filter('eventId', reads: 'event')]
+#[Filter('onSession', reads: 'session')]
+#[Filter('sessionId', reads: 'session')]
 #[Filter('method')]
 #[Filter('state')]
 final class ListReimbursementRequestsRequest extends ApiRequest
@@ -41,10 +41,10 @@ final class ListReimbursementRequestsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'personId' => ['sometimes', 'string', EventFields::ID_PATTERN],
-            'eventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'personId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
+            'sessionId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'method' => ['sometimes', Rule::enum(ReimbursementMethod::class)],
-            'onClass' => ['sometimes', new QueryBoolean],
+            'onSession' => ['sometimes', new QueryBoolean],
             ...$this->stateRules(),
             ...$this->pageRules(),
         ];
@@ -63,9 +63,9 @@ final class ListReimbursementRequestsRequest extends ApiRequest
     /**
      * The class asked for; null where none was sent.
      */
-    public function eventId(): ?string
+    public function sessionId(): ?string
     {
-        $value = $this->validated('eventId');
+        $value = $this->validated('sessionId');
 
         return is_string($value) ? $value : null;
     }
@@ -81,11 +81,11 @@ final class ListReimbursementRequestsRequest extends ApiRequest
     }
 
     /**
-     * Only the requests that name a class, or only those that name none; null for both.
+     * Only the requests that name a session, or only those that name none; null for both.
      */
-    public function onClass(): ?bool
+    public function onSession(): ?bool
     {
-        $value = $this->validated('onClass');
+        $value = $this->validated('onSession');
 
         return match (true) {
             $value === true || $value === 'true' => true,

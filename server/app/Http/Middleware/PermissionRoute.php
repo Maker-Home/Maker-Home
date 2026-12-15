@@ -17,7 +17,7 @@ use App\Support\Permissions\RoutePermission;
  * rule ({@see RoutePermission}).
  *
  * A route never holds it: each form's static method returns the string the route's middleware list holds
- * ({@see self::middleware()}), and the readers parse it back. That string is this middleware's class, a colon,
+ * ({@see self::middleware()}), and the readers parse it back. That string is this middleware's session, a colon,
  * and its parts joined by commas: the form's word first, then each part as `name=value`, a list's values joined
  * by `|`, and a pair of a path's parameter and a relationship written `parameter:relationship`. The first part
  * is a form's word and never a key, which is how {@see CheckPermission::handle()} tells it from the declarations

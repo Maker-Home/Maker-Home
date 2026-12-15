@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/noShows/registrations/{eventRegistrationId}/excuse`: Excuse, from the box of a no-show's
+ * `PUT /admin/noShows/registrations/{registrationId}/excuse`: Excuse, from the box of a no-show's
  * row on a block's page or a person's page, or from an appeal's page (`excuseNoShow`, docs/design.md
  * EVT-21, EVT-22), with its reason. The page it was sent from then says "No-show excused" once, or on an
  * appeal's page that the appeal is granted by it; a refusal is shown at its top in the server's words. It
@@ -40,24 +40,24 @@ final readonly class ExcuseNoShow
      * Send it.
      *
      * @param  Request  $request  The form's request, with the page it was sent from.
-     * @param  string  $eventRegistrationId  The no-show's registration.
+     * @param  string  $registrationId  The no-show's registration.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, null);
         if ($this->access->knownNotPermitted('excuseNoShow')) {
-            return $this->outcome->notPermitted($request, NoShowForms::excuse($eventRegistrationId), $backTo);
+            return $this->outcome->notPermitted($request, NoShowForms::excuse($registrationId), $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
+            return $this->outcome->untagged($request, 'excuseNoShow', NoShowForms::excuse($registrationId), $backTo);
         }
         $reason = FormInput::text($request, 'reason');
         $excused = $reason === ''
             ? NoShowForms::noReason()
-            : $this->api->excuseNoShow($eventRegistrationId, new ExcuseNoShowRequest($reason), $etag);
+            : $this->api->excuseNoShow($registrationId, new ExcuseNoShowRequest($reason), $etag);
         if ($excused instanceof Refusal) {
-            return $this->outcome->refused($request, $excused, 'excuseNoShow', NoShowForms::excuse($eventRegistrationId), $backTo);
+            return $this->outcome->refused($request, $excused, 'excuseNoShow', NoShowForms::excuse($registrationId), $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, NoShowForms::grantsAppeal($request) ? ShowAppeal::WHOLE : NoShowHistory::PART);

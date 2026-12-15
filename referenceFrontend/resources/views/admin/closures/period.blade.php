@@ -2,7 +2,7 @@
     The first page that declares a closure (App\Services\Admin\Closures\ClosurePages, EVT-27): From and
     Until, each a date and a time in the organization's time zone, and the reason, from $draft. $faults
     holds the refusal of the period, drawn above the form and on each field it names. Continue sends it to
-    the events of the period, with the announcement and the choices already made. It is a step of a flow,
+    the sessions of the period, with the announcement and the choices already made. It is a step of a flow,
     so its form is a page of its own.
 --}}
 @use('App\Services\Admin\Closures\ClosurePages')
@@ -13,7 +13,7 @@
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal->withoutFields(ClosureDraft::PERIOD_FIELDS)" />
     @endif
-    <form method="post" action="{{ route('admin.closures.events') }}" class="card" data-testid="closurePeriod" data-mh-page>
+    <form method="post" action="{{ route('admin.closures.sessions') }}" class="card" data-testid="closurePeriod" data-mh-page>
         @csrf
         <div class="card-body">
             <x-field-row>
@@ -24,8 +24,8 @@
             @foreach ($draft->announcement->hidden(false) as $field)
                 <input type="hidden" name="{{ $field['name'] }}" value="{{ $field['value'] }}">
             @endforeach
-            @foreach ($draft->choices as $eventId => $choice)
-                <input type="hidden" name="{{ ClosureDraft::CHOICES }}[{{ $eventId }}]" value="{{ $choice }}">
+            @foreach ($draft->choices as $sessionId => $choice)
+                <input type="hidden" name="{{ ClosureDraft::CHOICES }}[{{ $sessionId }}]" value="{{ $choice }}">
             @endforeach
         </div>
         <div class="card-footer">

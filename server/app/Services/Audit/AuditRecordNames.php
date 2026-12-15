@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * The names the audit trail gives the records it names by id (docs/design.md AUD-7): a person's display name,
- * a key's name, an event's title, read from the records as they stand when the trail is read. The entries
+ * a key's name, a session's title, read from the records as they stand when the trail is read. The entries
  * themselves keep ids alone and never change (AUD-1, AUD-6).
  *
  * Each part registers its own models in its service provider: a model that is {@see Referable} is named by

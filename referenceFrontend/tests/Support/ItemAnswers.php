@@ -113,7 +113,7 @@ final class ItemAnswers
     public static function plan(string $word, string $name): array
     {
         return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'price' => self::money(2500), 'term' => 'monthly', 'peopleCovered' => 1, 'gracePeriodSeconds' => 14 * 86400,
-            'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
+            'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
     }
 
     /**
@@ -152,8 +152,8 @@ final class ItemAnswers
     public static function certification(string $word, string $name, ?string $retiredAt = null): array
     {
         return ['id' => A::id($word), 'etag' => '"re02f687e672d832ab93a10a88ae55fe3"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

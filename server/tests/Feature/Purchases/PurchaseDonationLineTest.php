@@ -23,7 +23,7 @@ use Database\Fixtures\ItemFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\Registrations\EventPurchasesTestCase;
+use Tests\Feature\Registrations\SessionPurchasesTestCase;
 
 /**
  * A donation line added to a purchase of a class seat (docs/design.md PAY-18, POR-20): it goes toward a
@@ -32,7 +32,7 @@ use Tests\Feature\Registrations\EventPurchasesTestCase;
  * line, whose record is the item, and its receipt follows the payment. A donation item's price is asked of
  * the price quote by that price's id.
  */
-final class PurchaseDonationLineTest extends EventPurchasesTestCase
+final class PurchaseDonationLineTest extends SessionPurchasesTestCase
 {
     /** The form requests these tests bind besides the base's, forgotten after each call. */
     private const array FORM_REQUESTS = [SetPurchaseDonationRequest::class, StartItemPurchaseRequest::class, QuotePriceRequest::class];
@@ -71,8 +71,8 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
 
     public function test_a_donation_line_toward_a_chosen_item_is_added_to_a_seat_and_the_total_grows_by_it(): void
     {
-        $event = $this->openClass(nonmember: 4000);
-        $started = $this->buy($event, $this->nonmember())->assertStatus(201);
+        $session = $this->openClass(nonmember: 4000);
+        $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         [$id, $secret] = [(string) $started->json('purchase.id'), (string) $started->json('secret')];
         $snacks = $this->items->donation(once: null, monthly: null);
         $toward = $this->oncePrice($snacks);
@@ -99,8 +99,8 @@ final class PurchaseDonationLineTest extends EventPurchasesTestCase
     {
         // The test makes more refusals from one caller than the failure limit allows.
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::PublicWriting), 1000);
-        $event = $this->openClass();
-        $started = $this->buy($event, $this->nonmember())->assertStatus(201);
+        $session = $this->openClass();
+        $started = $this->buy($session, $this->nonmember())->assertStatus(201);
         [$id, $secret] = [(string) $started->json('purchase.id'), (string) $started->json('secret')];
         $chosen = $this->items->donation(once: null, monthly: null);
         $fixed = $this->items->donation(once: 500);

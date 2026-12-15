@@ -14,8 +14,8 @@ use App\Support\Refusal;
 
 /**
  * List the sets of people a computed mailing list may be (docs/design.md MSG-3): each set some part answers but
- * those a document's audience alone may be ({@see PeopleSetKey::readsWithDocument()}) and those events alone follow
- * ({@see PeopleSetKey::eventsAlone()}), in the catalogue's order,
+ * those a document's audience alone may be ({@see PeopleSetKey::readsWithDocument()}) and those sessions alone follow
+ * ({@see PeopleSetKey::sessionsAlone()}), in the catalogue's order,
  * with the type of record it is chosen with and what it is in words. Held whole and paged by the shared
  * pager.
  */
@@ -39,7 +39,7 @@ final readonly class ListPeopleSets
     public function __invoke(PagedListRequest $request): Page|Refusal
     {
         $page = $request->page();
-        $keys = array_values(array_filter($this->sets->keys(), static fn (PeopleSetKey $key): bool => ! $key->readsWithDocument() && ! in_array($key, PeopleSetKey::eventsAlone(), true)));
+        $keys = array_values(array_filter($this->sets->keys(), static fn (PeopleSetKey $key): bool => ! $key->readsWithDocument() && ! in_array($key, PeopleSetKey::sessionsAlone(), true)));
         $sliced = $this->pager->slice($keys, $page, static fn (PeopleSetKey $set): string => $set->value, boundTo: 'peopleSets');
         if ($sliced instanceof Refusal) {
             return $sliced;

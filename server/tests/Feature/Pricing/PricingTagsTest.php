@@ -97,7 +97,7 @@ final class PricingTagsTest extends ItemsTestCase
         $code = $this->pricing->shareCode();
         $read = '/api/v1/discountCodes/'.$code->public_id;
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->assertJsonPath('uses', 0);
-        $order = new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value);
+        $order = new ClaimingOrder(ClaimingOrderType::SessionRegistration, 'sampleOrder'.$this->ids->next()->value);
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($code->code, $this->people->person(), $order, $this->fixture->day(0))));
 
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);

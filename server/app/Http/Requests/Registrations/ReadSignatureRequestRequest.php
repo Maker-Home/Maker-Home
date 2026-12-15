@@ -9,9 +9,9 @@ use App\Support\Contract\Describes;
 
 /**
  * The input of reading a signature request: a code's secret, in the query (docs/design.md AGR-6). A caller
- * with the emailed link's token, or who reads the class's roster, sends none.
+ * with the emailed link's token, or who reads the session's roster, sends none.
  */
-#[Describes('The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the class\'s roster.', field: 'secret')]
+#[Describes('The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the session\'s roster.', field: 'secret')]
 final class ReadSignatureRequestRequest extends ApiRequest
 {
     /** The most characters a secret has. */

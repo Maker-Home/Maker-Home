@@ -8,20 +8,20 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
-use App\Services\Events\EventRepository;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
+use App\Services\Sessions\SessionRepository;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,7 +32,7 @@ use Tests\Feature\Areas\AreasTestCase;
  * SEC-59, PRM-5): unlockHardware keeps the unlock on the piece's record with who made it, and the one
  * decider answers it to the piece's own read at a door and at a tool, where its first read writes the
  * access record's entry naming who unlocked it, which its list answers, a person to a caller who may see
- * their name and a key to a caller who may see integration keys; lockHardware ends it and nothing else, so an event that
+ * their name and a key to a caller who may see integration keys; lockHardware ends it and nothing else, so a session that
  * holds the place still does; a piece that cannot be unlocked is refused with its reason, and the answer
  * says the same reason; moving, revoking and retiring end it; each change is announced as
  * `hardware.changed`; the operations ask their permissions, unlock a reauthentication and lock none, a
@@ -75,7 +75,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $this->current($reader['key'])->assertStatus(200);
         $entries = $this->unlockEntries($this->keyOf($reader['id']));
         $this->assertCount(1, $entries, 'The first read writes the one entry, a later one none.');
-        $this->assertSame([null, $this->areaKey($door), null, DB::table('people')->where('public_id', $admin['personId'])->value('id'), null], [$entries[0]->tool_id, $entries[0]->area_id, $entries[0]->event_id, $entries[0]->unlocked_by_person_id, $entries[0]->person_id]);
+        $this->assertSame([null, $this->areaKey($door), null, DB::table('people')->where('public_id', $admin['personId'])->value('id'), null], [$entries[0]->tool_id, $entries[0]->area_id, $entries[0]->session_id, $entries[0]->unlocked_by_person_id, $entries[0]->person_id]);
 
         $this->travel(3600)->seconds();
         $this->assertNull($this->current($reader['key'])->json('hardware.unlockedUntil'), 'At its end it is locked.');
@@ -101,7 +101,7 @@ final class HardwareUnlockTest extends AreasTestCase
         $admin = $this->manager();
         $door = $this->area($admin['headers']);
         $reader = $this->readerAt($admin['headers'], 'area', $door);
-        $event = $this->eventAt($door, CarbonImmutable::now()->subMinutes(5), 1800);
+        $session = $this->sessionAt($door, CarbonImmutable::now()->subMinutes(5), 1800);
         $this->unlock($reader['id'], 7200, $admin['headers'])->assertStatus(200);
         $this->assertMoment(CarbonImmutable::now()->addHours(2), $this->current($reader['key'])->json('hardware.unlockedUntil'), 'The two spans run as one.');
 
@@ -109,7 +109,7 @@ final class HardwareUnlockTest extends AreasTestCase
 
         $this->assertNull($locked->json('unlock'));
         $this->assertMoment(CarbonImmutable::now()->addMinutes(25), $locked->json('unlockedUntil'), 'The event still holds the door.');
-        $this->assertSame($event->public_id, $locked->json('unlockedFor.id'));
+        $this->assertSame($session->public_id, $locked->json('unlockedFor.id'));
         $this->assertMoment(CarbonImmutable::now()->addMinutes(25), $this->current($reader['key'])->json('hardware.unlockedUntil'));
         $entries = $this->hardwareEntries($reader['id'], 'updated');
         $this->lock($reader['id'], $admin['headers'])->assertStatus(200);
@@ -254,7 +254,7 @@ final class HardwareUnlockTest extends AreasTestCase
 
         $this->assertRespondsAsDeclared($named);
         $this->assertSame([$entry->public_id], array_column($named->json('items'), 'id'));
-        $this->assertSame([$admin['personId'], null, null, null], [$named->json('items.0.unlockedBy.id'), $named->json('items.0.unlockedByIntegrationKey'), $named->json('items.0.event'), $named->json('items.0.person')]);
+        $this->assertSame([$admin['personId'], null, null, null], [$named->json('items.0.unlockedBy.id'), $named->json('items.0.unlockedByIntegrationKey'), $named->json('items.0.session'), $named->json('items.0.person')]);
         $this->assertMoment(CarbonImmutable::now()->addMinutes(10), $named->json('items.0.unlockedUntil'));
 
         $other = $this->callOperation('GET', $list, headers: $this->manager()['headers'])->assertStatus(200);
@@ -322,19 +322,19 @@ final class HardwareUnlockTest extends AreasTestCase
     }
 
     /**
-     * An event that keeps a door unlocked for so long from a moment.
+     * A session that keeps a door unlocked for so long from a moment.
      *
      * @param  string  $doorId  The door's id.
      * @param  CarbonImmutable  $opens  When the window opens.
      * @param  int  $seconds  How long.
      */
-    private function eventAt(string $doorId, CarbonImmutable $opens, int $seconds): Event
+    private function sessionAt(string $doorId, CarbonImmutable $opens, int $seconds): Session
     {
-        $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['private' => false, 'registration' => EventRegistration::None], publish: true);
+        $session = $this->app->make(SessionFixture::class)->event('Door night', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['private' => false, 'registration' => SessionRegistration::None], publish: true);
         $door = $this->areaKey($doorId);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$door], [], 900, 900, false, [$door => $seconds])));
 
-        return $event;
+        return $session;
     }
 
     /**

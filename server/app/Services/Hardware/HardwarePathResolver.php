@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Hardware;
 
 use App\Contracts\PathRecordResolver;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
-use App\Support\Hardware\HardwareAtEvent;
+use App\Models\Sessions\Session;
+use App\Support\Hardware\HardwareAtSession;
 
 /**
  * Resolves `hardwareId` in a path (docs/design.md SEC-10, D38, HW-11): a piece of hardware by its public id,
  * retired or not, so a retired piece can still be read. An id that names no piece is not found. Under an
- * event the path named before it, the piece is resolved as a record of that event ({@see HardwareAtEvent}),
- * and only a piece that is not retired and of a type that is pointed at an event is found there: any other
+ * session the path named before it, the piece is resolved as a record of that session ({@see HardwareAtSession}),
+ * and only a piece that is not retired and of a type that is pointed at a session is found there: any other
  * is not found, exactly as an id that names nothing.
  */
 final readonly class HardwarePathResolver implements PathRecordResolver
@@ -27,21 +27,21 @@ final readonly class HardwarePathResolver implements PathRecordResolver
      * The piece an id names.
      *
      * @param  string  $value  The path segment.
-     * @param  array<string, object>  $resolvedBefore  The event, under `eventId`, where the path names one first.
+     * @param  array<string, object>  $resolvedBefore  The session, under `sessionId`, where the path names one first.
      */
     #[\Override]
-    public function resolve(string $value, array $resolvedBefore): Hardware|HardwareAtEvent|null
+    public function resolve(string $value, array $resolvedBefore): Hardware|HardwareAtSession|null
     {
         if (preg_match('/^[0-9A-Za-z]{22}$/', $value) !== 1) {
             return null;
         }
         $piece = $this->hardware->find($value);
-        $event = $resolvedBefore['eventId'] ?? null;
-        if (! $event instanceof Event) {
+        $session = $resolvedBefore['sessionId'] ?? null;
+        if (! $session instanceof Session) {
             return $piece;
         }
 
-        return $piece === null || $piece->retired_at !== null || ! $piece->typeOf()->isPointedAtEvent() ? null : new HardwareAtEvent($piece, $event);
+        return $piece === null || $piece->retired_at !== null || ! $piece->typeOf()->isPointedAtSession() ? null : new HardwareAtSession($piece, $session);
     }
 
     /**

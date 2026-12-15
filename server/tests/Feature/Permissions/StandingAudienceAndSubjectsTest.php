@@ -152,12 +152,12 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $keyId = $this->ids->next();
         $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => []]));
 
-        $this->assertTrue($answers->checkRecord($this->callerOf($lapsed), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone));
-        $this->assertTrue($answers->checkRecord($this->callerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A person with no membership is signed in all the same.');
-        $this->assertTrue($answers->checkRecord($this->personalTokenCallerOf($nobody), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A personal token reads it as the calendar answers such a token.');
-        $this->assertNotTrue($answers->checkRecord($this->callerOf($nobody, TokenScope::PayLink), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A link\'s token is for its one record.');
-        $this->assertNotTrue($this->getAuthorizer()->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), [Permission::EventsCourseView, Permission::EventsCourseMineView], $forEveryone), 'A key has nobody to be.');
-        $this->assertRefused('permissionMissing', $answers->checkOperation($this->callerOf($nobody), Permission::EventsCourseInstructorView), 'Who teaches a course is no relationship\'s.');
+        $this->assertTrue($answers->checkRecord($this->callerOf($lapsed), [Permission::EventsProgramView, Permission::EventsProgramMineView], $forEveryone));
+        $this->assertTrue($answers->checkRecord($this->callerOf($nobody), [Permission::EventsProgramView, Permission::EventsProgramMineView], $forEveryone), 'A person with no membership is signed in all the same.');
+        $this->assertTrue($answers->checkRecord($this->personalTokenCallerOf($nobody), [Permission::EventsProgramView, Permission::EventsProgramMineView], $forEveryone), 'A personal token reads it as the calendar answers such a token.');
+        $this->assertNotTrue($answers->checkRecord($this->callerOf($nobody, TokenScope::PayLink), [Permission::EventsProgramView, Permission::EventsProgramMineView], $forEveryone), 'A link\'s token is for its one record.');
+        $this->assertNotTrue($this->getAuthorizer()->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), [Permission::EventsProgramView, Permission::EventsProgramMineView], $forEveryone), 'A key has nobody to be.');
+        $this->assertRefused('permissionMissing', $answers->checkOperation($this->callerOf($nobody), Permission::EventsProgramInstructorView), 'Who teaches a program is no relationship\'s.');
     }
 
     public function test_the_list_of_a_person_s_permissions_names_what_they_hold_by_standing(): void
@@ -168,7 +168,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$grace->public_id.'/permissions?limit=200', headers: $this->signedIn($grace))->assertStatus(200)->json('items');
         $this->assertSame([
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'grantedInGoodStanding' => true],
-            ['permission' => Permission::EventsEventAreaView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'grantedInGoodStanding' => true],
+            ['permission' => Permission::EventsSessionAreaView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'grantedInGoodStanding' => true],
             ['permission' => Permission::MembersPersonReferralMineView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'grantedInGoodStanding' => true],
             ['permission' => Permission::MembersReferralCodeMineEdit->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'grantedInGoodStanding' => true],
         ], ApiTestCase::withoutTags($items), 'A member in grace may see the tools and the areas a class names, and refer new members, with no role.');

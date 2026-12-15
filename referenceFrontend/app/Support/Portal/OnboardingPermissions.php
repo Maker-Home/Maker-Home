@@ -8,15 +8,15 @@ use App\Services\Admin\CurrentPerson;
 
 /**
  * The calls the steps of onboarding make (docs/design.md MEM-22): recording an ID check, setting the
- * private photo, setting a student's fields their course lists, assigning an access card and granting a
+ * private photo, setting a student's fields their program lists, assigning an access card and granting a
  * certification. Orientation in the home's Utilities card (POR-22), the tool's first page and the Onboard
- * of a class of an Onboarding course are open to a person who may make any of them, however limited, as
+ * of a class of an Onboarding program are open to a person who may make any of them, however limited, as
  * the read of who is calling lists their permissions; each step still asks its own.
  */
 final readonly class OnboardingPermissions
 {
     /** The calls the steps make, by their ids. */
-    public const array STEPS = ['recordIdentityCheck', 'setPersonPrivatePhoto', 'setPersonCourseFields', 'assignAccessCard', self::GRANT];
+    public const array STEPS = ['recordIdentityCheck', 'setPersonPrivatePhoto', 'setPersonProgramFields', 'assignAccessCard', self::GRANT];
 
     /** The call of the step that grants a certification, which acts on what the tool grants, not on the person. */
     private const string GRANT = 'grantCertification';

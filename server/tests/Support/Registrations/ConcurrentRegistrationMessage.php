@@ -34,25 +34,25 @@ final class ConcurrentRegistrationMessage
      * The `php -r` code that starts one.
      *
      * @param  string  $registrationId  The public id of the registration, whose person writes.
-     * @param  int  $perEvent  The most messages about the class's registrations in an hour.
+     * @param  int  $perSession  The most messages about the session's registrations in an hour.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $registrationId, int $perEvent, string $gate): string
+    public static function command(string $registrationId, int $perSession, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.var_export($registrationId, true).', '.$perEvent.', '.var_export($gate, true).');';
+            .'\\'.self::class.'::run('.var_export($registrationId, true).', '.$perSession.', '.var_export($gate, true).');';
     }
 
     /**
      * Boot the application, wait at the gate and write.
      *
      * @param  string  $registrationId  The registration's public id.
-     * @param  int  $perEvent  The most messages about the class's registrations in an hour.
+     * @param  int  $perSession  The most messages about the session's registrations in an hour.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $registrationId, int $perEvent, string $gate): void
+    public static function run(string $registrationId, int $perSession, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -61,7 +61,7 @@ final class ConcurrentRegistrationMessage
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::MESSAGES_PER_EVENT_PER_HOUR] = $perEvent;
+        $settings[RegistrationSettings::MESSAGES_PER_EVENT_PER_HOUR] = $perSession;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $registration = (new Registration)->newQuery()->where('public_id', $registrationId)->first() ?? throw new \RuntimeException('No such registration.');

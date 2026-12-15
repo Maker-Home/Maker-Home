@@ -1,6 +1,6 @@
 {{--
-    The group Store items of a course's and of a general event's page (EVT-45, SVC-13;
-    App\Http\Controllers\Admin\Courses\ShowCourse, App\Http\Controllers\Admin\Events\ShowEvent): the Store
+    The group Store items of a program's and of a session's page (EVT-45, SVC-13;
+    App\Http\Controllers\Admin\Programs\ShowProgram, App\Http\Controllers\Admin\Sessions\ShowSession): the Store
     items the record lists, which go in the same save as its other fields, as a line of pills
     (<x-pills-field>): each item listed a pill with its remove mark, in the record's order, marked where the
     Store does not show it, "None" while there is none, and "+ Add a store item", which searches the Store's

@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * the four before it (`year`; any other value is this year). Then the person's lines
  * (`listPersonPersonEarnings`), a page at a time in the server's order, each with its class, what it
  * was worked from, its amount and its status; the classes they taught in the year
- * (`listPersonTaughtEvents`), each with its scheduled times and, for a class paid by the hours
+ * (`listPersonTaughtSessions`), each with its scheduled times and, for a class paid by the hours
  * taught, the times they recorded, and what the class's lines earned, are approved and are paid; and their
  * payments (`listPersonPersonPayments`); and their reimbursement requests (`listPersonReimbursementRequests`,
  * PAY-78), each with its class, leading to the class's card, the amount, what it was for, where it stands and
@@ -125,7 +125,7 @@ final readonly class ShowPay
         $cursor = FormInput::query($request, self::CURSOR);
         $askedFigures = $this->pool->readPersonInstructorPay($personId, $year);
         $askedEarnings = $this->pool->listPersonPersonEarnings($personId, null, $cursor, self::PAGE, returnTotalSize: true);
-        $askedTaught = $this->pool->listPersonTaughtEvents($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE, returnTotalSize: true);
+        $askedTaught = $this->pool->listPersonTaughtSessions($personId, $year, FormInput::query($request, self::TAUGHT_CURSOR), self::PAGE, returnTotalSize: true);
         $askedPayments = $this->pool->listPersonPersonPayments($personId, FormInput::query($request, self::PAYMENTS_CURSOR), self::PAGE, returnTotalSize: true);
         $askedRequests = $this->pool->listPersonReimbursementRequests($personId, cursor: FormInput::query($request, self::REIMBURSEMENTS_CURSOR), limit: self::PAGE, returnTotalSize: true);
         $figures = $askedFigures->answer();
@@ -149,7 +149,7 @@ final readonly class ShowPay
             'read' => $read,
             'earningsRefused' => $earnings instanceof Refusal ? $this->refusals->forPerson($earnings, 'listPersonPersonEarnings') : null,
             'taught' => $taught instanceof Refusal ? null : $taught,
-            'taughtRefused' => $taught instanceof Refusal ? $this->refusals->forPerson($taught, 'listPersonTaughtEvents') : null,
+            'taughtRefused' => $taught instanceof Refusal ? $this->refusals->forPerson($taught, 'listPersonTaughtSessions') : null,
             'payments' => $payments instanceof Refusal ? null : $payments,
             'paymentsRefused' => $payments instanceof Refusal ? $this->refusals->forPerson($payments, 'listPersonPersonPayments') : null,
             'requests' => $requests instanceof Refusal ? null : $requests,

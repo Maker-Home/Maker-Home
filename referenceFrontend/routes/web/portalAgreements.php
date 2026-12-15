@@ -4,7 +4,7 @@
  * The page that signs an agreement, behind the sign-in door
  * (App\Http\Controllers\Portal\Agreements\ShowSignAgreement), and its form
  * (App\Http\Controllers\Portal\Agreements\SignAgreement): the whole text, and the name typed to sign it.
- * An event's panel and the profile open it, and it comes back to the one it was opened from. Beside
+ * A session's panel and the profile open it, and it comes back to the one it was opened from. Beside
  * them, the page that reads an agreement the person signed, opened from the profile
  * (App\Http\Controllers\Portal\Agreements\ShowSignedAgreement): the text of the version signed. And the
  * page on which a parent or guardian signs their part of a child's agreement

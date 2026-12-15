@@ -166,7 +166,7 @@ final readonly class ListBars
         $pills = [];
         $more = [];
         $elsewhere = [];
-        // Filters that choose among the same records (a course registered for, completed, not completed) read them once for the bar,
+        // Filters that choose among the same records (a program registered for, completed, not completed) read them once for the bar,
         // and only where the address sets one of them, to name its value; the others' pills fetch them when opened.
         $readFor = [];
         foreach ($list->filters as $filter) {

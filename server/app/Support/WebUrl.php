@@ -11,7 +11,7 @@ use Uri\WhatWg\Url;
 
 /**
  * The one rule for a web address a person is sent to by a link (docs/design.md CNT-7): a document that is a
- * link, and an event's links. An address is read by the parser the browsers follow, the WHATWG URL standard, so
+ * link, and a session's links. An address is read by the parser the browsers follow, the WHATWG URL standard, so
  * the host checked here is the host a browser goes to: a backslash is a slash to a browser, and to this reader
  * too. It is taken only where it parses, its scheme is http or https, it names a host, it carries no user name and
  * no password, and it is at most {@see MAX} characters, as sent and as kept. It is kept and answered as the parser

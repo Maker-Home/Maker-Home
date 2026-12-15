@@ -112,8 +112,8 @@ final readonly class ReferenceMenu
     {
         return match ($sketch) {
             KitSketch::VisitorHome => 'Visitor\'s home',
-            KitSketch::VisitorPanel => 'Visitor\'s event panel',
-            KitSketch::MemberPanel => 'Member\'s event panel',
+            KitSketch::VisitorPanel => 'Visitor\'s session panel',
+            KitSketch::MemberPanel => 'Member\'s session panel',
             KitSketch::MemberHome => 'Member\'s home',
             KitSketch::Badge => 'Badge page',
         };

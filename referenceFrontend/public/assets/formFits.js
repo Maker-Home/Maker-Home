@@ -3,10 +3,11 @@
 // its type takes. An element marked data-mh-shown-when="name:value other" is hidden while a radio button
 // of that name in its form is chosen with a value not listed, and shown while none is chosen or the one
 // chosen is listed. A select of that name is read as a radio button is, its chosen option's value being
-// the one chosen: no price or seat typed for a class, whose course states them. A check box of that name
+// the one chosen: no price or seat typed for a class, whose program states them. A check box of that name
 // is read as a radio button is too: ticked, it is chosen with its value; unticked, it is chosen with no
 // value, so an element shown for its value is hidden: no day to sign again by while nobody is asked to
-// sign again. Where several check boxes share the name, as a list of doors does, those whose values are
+// sign again. A combobox's picked value (data-mh-combobox-value, assets/combobox.js) is read as a select
+// is: the program picked on New session unfolds a new program's fields where it is New program…. Where several check boxes share the name, as a list of doors does, those whose values are
 // listed are read, and the element is shown while any of them is ticked: a door's line is shown only while
 // that door is ticked, and a certification's days of renewal only while one of its ways of renewal is
 // ticked. The server draws each such element as it should stand, hidden or not, through <x-fits>
@@ -183,6 +184,7 @@
         const chosen = fields.find((field) =>
             (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
             || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
+            || (field instanceof HTMLInputElement && field.type === 'hidden' && field.hasAttribute('data-mh-combobox-value') && field.name === name)
             || (field instanceof HTMLSelectElement && field.name === name));
         const value = chosen instanceof HTMLInputElement && chosen.type === 'checkbox' && !chosen.checked ? '' : chosen?.value;
 

@@ -111,8 +111,8 @@
                                             <span class="d-block text-secondary small" data-testid="itemSourceRollLastWrite">Last written <x-moment :at="$row->sourceRoll->lastWrite->at" />: {{ TaskListWords::sourceRollWrite($row->sourceRoll->lastWrite) }}</span>
                                         @endif
                                     @endif
-                                    @if ($row->eventListing !== null)
-                                        <span class="d-block text-secondary small" data-testid="itemEventListing">{{ TaskListWords::eventListing($row->eventListing) }}</span>
+                                    @if ($row->sessionListing !== null)
+                                        <span class="d-block text-secondary small" data-testid="itemEventListing">{{ TaskListWords::eventListing($row->sessionListing) }}</span>
                                     @endif
                                     @if ($row->unitToClear !== null)
                                         <span class="d-block text-secondary small" data-testid="itemUnitToClear">{{ TaskListWords::unitToClear($row->unitToClear) }}</span>

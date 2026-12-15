@@ -9,11 +9,11 @@
     It is one section, Closure, so the head draws no links. Its Details card: From, Until, Status, Reason,
     Declared by where the answer gives a name, Announcement, and, once lifted, Lifted, Lifted by and Reopening
     announcement, each announcement a link to its page drawn disabled where the person may not read it; and
-    its Events card: $events, the events of its period as they now stand, each a link to its page with its
+    its Sessions card: $sessions, the sessions of its period as they now stand, each a link to its page with its
     state, or $eventsRefusal where they could not be listed.
 --}}
 @use('App\Support\Admin\Closures\ClosureWords')
-@use('App\Support\Admin\Events\EventWords')
+@use('App\Support\Admin\Sessions\SessionWords')
 @php
     $title = 'Closure: '.$closure->reason;
     $tone = ClosureWords::stateTone($closure->state);
@@ -35,18 +35,18 @@
 
     <div class="mh-record">
         <x-record-section id="closureSection" title="Closure" testid="sectionClosure">
-            <x-card title="Events" id="closureEvents" testid="closureEvents" :flush="$events !== []" :level="3">
+            <x-card title="Sessions" id="closureSessions" testid="closureSessions" :flush="$sessions !== []" :level="3">
                 @if ($eventsRefusal !== null)
                     <x-refusal :refusal="$eventsRefusal" />
-                @elseif ($events === [])
-                    <x-empty icon="calendar-event" testid="noPeriodEvents">No events in this period</x-empty>
+                @elseif ($sessions === [])
+                    <x-empty icon="calendar-event" testid="noPeriodEvents">No sessions in this period</x-empty>
                 @else
-                    <x-table label="Events in this period" :headings="['Event', 'When', 'Status']">
-                        @foreach ($events as $event)
+                    <x-table label="Sessions in this period" :headings="['Session', 'When', 'Status']">
+                        @foreach ($sessions as $session)
                             <tr data-testid="periodEvent">
-                                <td><a href="{{ route('admin.events.show', ['eventId' => $event->id()]) }}">{{ $event->title() }}</a></td>
-                                <td><x-moment :at="$event->event->startsAt" /></td>
-                                <td><x-status :tone="EventWords::stateTone($event->event->state)">{{ EventWords::state($event->event->state) }}</x-status></td>
+                                <td><a href="{{ route('admin.sessions.show', ['sessionId' => $session->id()]) }}">{{ $session->title() }}</a></td>
+                                <td><x-moment :at="$session->session->startsAt" /></td>
+                                <td><x-status :tone="SessionWords::stateTone($session->session->state)">{{ SessionWords::state($session->session->state) }}</x-status></td>
                             </tr>
                         @endforeach
                     </x-table>

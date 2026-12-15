@@ -1,21 +1,21 @@
 {{--
     The visitor's Classes page (App\Http\Controllers\Public\Classes\ShowClasses), in the public layout, with
     a sign-in that comes back to the person's own Classes page. The kit's head, its title and under it how
-    many classes there are ($count, each course once). Then one part (ShowClasses::LIST), which a view, the
+    many classes there are ($count, each program once). Then one part (ShowClasses::LIST), which a view, the
     search and a chip each redraw in place:
 
     - the bar: Views, All classes or Coming up (<x-dropdown>), and the search by name, a GET form that keeps
       the view and the group. It is drawn with the list bar's classes and not by <x-list-bar>, which reads a
       person's saved views, since a visitor has none;
     - the chips (<x-chips>): All, then one for each group;
-    - each group, A to Z and "Other classes" last, its heading with how many it holds and its courses as
-      tiles in the kit's grid (<x-feature::events.course-tile>), each a link to the course's own page; a group with nothing coming says so under its heading;
-    - the fold at the end, "Courses looking for an instructor", a <details> that opens with script off, with
+    - each group, A to Z and "Other classes" last, its heading with how many it holds and its programs as
+      tiles in the kit's grid (<x-feature::sessions.program-tile>), each a link to the program's own page; a group with nothing coming says so under its heading;
+    - the fold at the end, "Programs looking for an instructor", a <details> that opens with script off, with
       its line, the one button Interested in teaching, which signs the visitor in and comes back to the
-      member's form (EVT-41), and each course as a compact row: its picture small, its name and its groups.
+      member's form (EVT-41), and each program as a compact row: its picture small, its name and its groups.
 
     Where nothing is to show, "No classes to show"; with the search, a view or a group set and nothing found,
-    "No results." with Show all classes; where the courses cannot be read ($unavailable), that they cannot be
+    "No results." with Show all classes; where the programs cannot be read ($unavailable), that they cannot be
     shown now, with the server's words where it gave some.
 --}}
 @use('App\Enums\ButtonVariant')
@@ -74,7 +74,7 @@
                     @else
                         <x-grid class="mh-classes__grid">
                             @foreach ($group['cards'] as $card)
-                                <x-feature::events.course-tile :card="$card" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
+                                <x-feature::sessions.program-tile :card="$card" :lazy="$loop->parent->index > 0 || $loop->index > 3" />
                             @endforeach
                         </x-grid>
                     @endif
@@ -83,7 +83,7 @@
             @if ($fold !== [])
                 <details class="card mh-classes__fold" data-testid="classesFold">
                     <summary class="mh-classes__fold-head">
-                        <span class="mh-classes__fold-title">Courses looking for an instructor ({{ SystemWords::number(count($fold)) }})</span>
+                        <span class="mh-classes__fold-title">Programs looking for an instructor ({{ SystemWords::number(count($fold)) }})</span>
                         <span class="text-secondary">Not scheduled until someone can teach them</span>
                     </summary>
                     <div class="mh-classes__fold-teach">
@@ -93,7 +93,7 @@
                         @foreach ($fold as $card)
                             <li class="mh-classes__fold-row" data-testid="classesFoldRow">
                                 <span class="mh-classes__fold-picture">
-                                    <x-picture :picture="$card->picture" public lazy icon="calendar-event" tile-class="mh-course-tile__placeholder" />
+                                    <x-picture :picture="$card->picture" public lazy icon="calendar-event" tile-class="mh-program-tile__placeholder" />
                                 </span>
                                 <span class="mh-classes__fold-words">
                                     <a href="{{ $card->href }}" data-mh-page>{{ $card->name }}</a>

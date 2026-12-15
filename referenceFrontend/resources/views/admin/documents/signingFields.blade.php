@@ -36,7 +36,7 @@
     }
     $requiredWords = [
         'membership' => ['Membership', 'Joining asks it before paying. A membership that begins tomorrow or later stays pending until it is signed.'],
-        'events' => ['Classes and events', 'Every class and event in the building asks it at registration and check-in. An online event asks none.'],
+        'events' => ['Classes and events', 'Every class and event in the building asks it at registration and check-in. An online session asks none.'],
         'access' => ['Entering the building and using tools', 'Every door and tool asks it. A shop that needs more lists its own on its area.'],
     ];
     $tickOpen = $agreement ? $clearOpen : $setOpen;

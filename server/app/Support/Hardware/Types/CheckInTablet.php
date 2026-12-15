@@ -15,9 +15,9 @@ use App\Support\HardwareReleases\ReleaseDetails;
 
 /**
  * A check-in tablet left at a class's room or at an entrance (docs/design.md HW-11, HW-12, EVT-9): an
- * instructor points it at their own class, and until the class's window ends its key checks people in there
+ * instructor points it at their own class, and until the session's window ends its key checks people in there
  * by a scan or a typed name. Pointed or not, its key makes a signature request for the person who shows a
- * badge or a class pass. It never reads the roster or takes attendance.
+ * badge or a session pass. It never reads the roster or takes attendance.
  */
 final readonly class CheckInTablet implements HardwareTypeDefinition
 {
@@ -29,7 +29,7 @@ final readonly class CheckInTablet implements HardwareTypeDefinition
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate];
+        return [Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate];
     }
 
     /**
@@ -93,10 +93,10 @@ final readonly class CheckInTablet implements HardwareTypeDefinition
     }
 
     /**
-     * Whether a piece is pointed at one event.
+     * Whether a piece is pointed at one session.
      */
     #[\Override]
-    public function isPointedAtEvent(): bool
+    public function isPointedAtSession(): bool
     {
         return true;
     }

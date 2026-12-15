@@ -1,6 +1,6 @@
 {{--
     The code a person scans to pay for a dearer option on their own phone
-    (App\Http\Controllers\Portal\Registrations\ShowOptionPaymentCode, EVT-44, W-134), as an event walk-in
+    (App\Http\Controllers\Portal\Registrations\ShowOptionPaymentCode, EVT-44, W-134), as a session walk-in
     pays (EVT-40): what to do ($words), then the kit's code panel holding the address the code opens
     ($address), which public/assets/portal/walkIn.js draws as a QR code, or "Turn on scripts to show the
     code." with script off, and Done back to the page the change was made from ($back).

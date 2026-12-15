@@ -5,19 +5,19 @@ declare(strict_types=1);
 namespace App\Services\Reimbursements;
 
 use App\Contracts\Capabilities\SettingChoice;
-use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
+use App\Contracts\Sessions\Teaching;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Files\FileRefusalReason;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditVoid;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
@@ -84,22 +84,22 @@ final readonly class ReimbursementRequests
      * Ask for a reimbursement, with its receipts, all in one transaction.
      *
      * @param  Person  $person  The person who asks, for themselves.
-     * @param  ?string  $eventId  The public id of the class it is asked on, which names the person as an instructor; null for none.
+     * @param  ?string  $sessionId  The public id of the class it is asked on, which names the person as an instructor; null for none.
      * @param  Money  $amount  What is asked, above nothing, in the organization's currency.
      * @param  string  $description  What it was for.
      * @param  ReimbursementMethod  $method  The way the person asks to be paid back.
      * @param  list<\SplFileObject>  $receipts  One to three pictures of the receipt.
-     * @return ReimbursementRequest|Refusal A refusal with code `unknownReference` naming `eventId` for a class that
+     * @return ReimbursementRequest|Refusal A refusal with code `unknownReference` naming `sessionId` for a class that
      *                                      is not there or does not name the person as an instructor; `fileRefused` naming the
      *                                      receipt at fault, for a file of another type, too large, too wide or
      *                                      tall, or empty; or `unavailable` when no storage plugin can take a file
      *                                      now; nothing is kept.
      */
-    public function create(Person $person, ?string $eventId, Money $amount, string $description, ReimbursementMethod $method, array $receipts): ReimbursementRequest|Refusal
+    public function create(Person $person, ?string $sessionId, Money $amount, string $description, ReimbursementMethod $method, array $receipts): ReimbursementRequest|Refusal
     {
-        $event = $eventId === null ? null : Event::query()->where('public_id', $eventId)->first();
-        if ($eventId !== null && ($event === null || ! $this->teaching->isNamedInstructor($person->id, $event->id))) {
-            return new Refusal(RefusalCode::UnknownReference, 'You can name only a class you teach.', 'The class named does not name the person as an instructor.', ['eventId' => 'Name a class you teach, or none.']);
+        $session = $sessionId === null ? null : Session::query()->where('public_id', $sessionId)->first();
+        if ($sessionId !== null && ($session === null || ! $this->teaching->isNamedInstructor($person->id, $session->id))) {
+            return new Refusal(RefusalCode::UnknownReference, 'You can name only a class you teach.', 'The class named does not name the person as an instructor.', ['sessionId' => 'Name a class you teach, or none.']);
         }
         $sizes = [];
         foreach ($receipts as $index => $receipt) {
@@ -111,10 +111,10 @@ final readonly class ReimbursementRequests
             $sizes[$index] = $measured ?? [1, 1];
         }
         try {
-            return $this->connections->connection()->transaction(function () use ($person, $event, $amount, $description, $method, $receipts, $sizes): ReimbursementRequest {
+            return $this->connections->connection()->transaction(function () use ($person, $session, $amount, $description, $method, $receipts, $sizes): ReimbursementRequest {
                 $request = new ReimbursementRequest([
                     'person_id' => $person->id,
-                    'event_id' => $event?->id,
+                    'session_id' => $session?->id,
                     'amount' => $amount->amount,
                     'currency' => $amount->currency,
                     'description' => $description,
@@ -137,8 +137,8 @@ final readonly class ReimbursementRequests
                         throw new ReimbursementRefused($kept);
                     }
                 }
-                $this->announce(HookName::ReimbursementRequestCreated, $request, $person->public_id, $event?->public_id);
-                $this->log->info('A person asked for a reimbursement', ['reimbursementRequestId' => $request->public_id, 'eventId' => $event?->public_id, 'method' => $method->value]);
+                $this->announce(HookName::ReimbursementRequestCreated, $request, $person->public_id, $session?->public_id);
+                $this->log->info('A person asked for a reimbursement', ['reimbursementRequestId' => $request->public_id, 'sessionId' => $session?->public_id, 'method' => $method->value]);
 
                 return $request;
             });
@@ -373,12 +373,12 @@ final readonly class ReimbursementRequests
      */
     private function announceEnd(HookName $hook, ReimbursementRequest $request, array $details = []): void
     {
-        $eventId = $request->event_id === null ? null : Event::query()->whereKey($request->event_id)->value('public_id');
+        $sessionId = $request->session_id === null ? null : Session::query()->whereKey($request->session_id)->value('public_id');
         $this->announce(
             $hook,
             $request,
             (string) Person::query()->whereKey($request->person_id)->value('public_id'),
-            is_string($eventId) ? $eventId : null,
+            is_string($sessionId) ? $sessionId : null,
             $details,
         );
     }
@@ -389,15 +389,15 @@ final readonly class ReimbursementRequests
      * @param  HookName  $hook  The hook.
      * @param  ReimbursementRequest  $request  The request.
      * @param  string  $personId  The public id of the person who asked.
-     * @param  ?string  $eventId  The class's public id; null for a request that names none.
+     * @param  ?string  $sessionId  The session's public id; null for a request that names none.
      * @param  array<string, string>  $details  Plain facts the hook carries beside the ids.
      */
-    private function announce(HookName $hook, ReimbursementRequest $request, string $personId, ?string $eventId, array $details = []): void
+    private function announce(HookName $hook, ReimbursementRequest $request, string $personId, ?string $sessionId, array $details = []): void
     {
         $this->hooks->announce($hook, [
             'reimbursementRequestId' => $request->public_id,
             'personId' => $personId,
-            ...($eventId === null ? [] : ['eventId' => $eventId]),
+            ...($sessionId === null ? [] : ['sessionId' => $sessionId]),
             ...$details,
         ]);
     }

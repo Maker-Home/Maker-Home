@@ -15,7 +15,7 @@ use App\Support\Pricing\TaxClassInPath;
 /**
  * A tax class as the tax table's read gives it, built again under the locks setting a class takes
  * ({@see TaxTable::lockClassToSet()}), for the check of a write's `If-Match` (docs/design.md API-26, PAY-66):
- * the class's lock on its key, then its row, then what {@see ReadTaxTable} answers of it. A key no class has
+ * the session's lock on its key, then its row, then what {@see ReadTaxTable} answers of it. A key no class has
  * yet names no record a caller drew, so setting it makes one and is asked no tag; nor is a caller without the
  * permission the read declares ({@see ReadPermission}).
  */
@@ -39,7 +39,7 @@ final readonly class TaxClassResource implements PathRecordResource
      * @param  ResolvedPath  $path  The path's records, the key among them.
      * @param  Caller  $caller  Who is calling.
      *
-     * @throws \RuntimeException When another request setting the same class holds it past the wait.
+     * @throws \RuntimeException When another request setting the same session holds it past the wait.
      */
     #[\Override]
     public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaxClass

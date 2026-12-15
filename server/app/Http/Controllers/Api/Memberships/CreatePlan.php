@@ -34,8 +34,8 @@ final readonly class CreatePlan
      * @return Plan|Refusal A refusal with code `invalidArgument` naming `price` for a price below nothing, the
      *                      period's field at fault under `hours`, or `areaIds` for more than twenty-five areas
      *                      or one given twice; or `unknownReference` naming `areaIds.<its place>` for an id
-     *                      that is no area or a retired one, or naming `firstTermStartsAfterCourseId` for an id
-     *                      that is no course or a retired one; or `courseGrantsNothing` for a course that grants no
+     *                      that is no area or a retired one, or naming `firstTermStartsAfterProgramId` for an id
+     *                      that is no program or a retired one; or `programGrantsNothing` for a program that grants no
      *                      certification (MEM-24). No plan is made.
      */
     public function __invoke(CreatePlanRequest $request): Plan|Refusal

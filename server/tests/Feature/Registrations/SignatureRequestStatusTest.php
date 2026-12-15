@@ -6,15 +6,15 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Models\Events\Event;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Registrations\Registrations;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Registrations\RegistrationCanceled;
 use Carbon\CarbonImmutable;
@@ -22,8 +22,8 @@ use Carbon\CarbonImmutable;
 /**
  * Where a signature request stands (docs/design.md AGR-6), worked out each time and never stored: each
  * cause of `ended` ends it, so nobody signs through it. Its maker taken off the class or suspended, or an
- * admin's role ended; a signature given another way; the class's attendance submitted, or the class
- * canceled; the registration canceled; the end of the class's day; and the clock. A registration not
+ * admin's role ended; a signature given another way; the session's attendance submitted, or the class
+ * canceled; the registration canceled; the end of the session's day; and the clock. A registration not
  * confirmed, or a class on another day, gets no request, and a canceled registration is checked in by
  * no signature.
  */
@@ -33,7 +33,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($at['event'], [$this->people->withSignIn()]));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($at['event'], [$this->people->withSignIn()]));
         $this->assertSame('ended', $this->statusOf($made), 'Taken off the class.');
 
         $suspended = $this->arrivedWaiting();
@@ -46,7 +46,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     public function test_an_admins_role_ended_ends_theirs(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $made = $this->press($at['checkInId'], $as)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($made));
 
@@ -72,13 +72,13 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$at['event']->public_id.'/submitAttendance', headers: $at['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$at['event']->public_id.'/submitAttendance', headers: $at['as'])->assertStatus(200);
         $this->assertSame('ended', $this->statusOf($made), 'Submitted.');
 
         $canceled = $this->arrivedWaiting();
-        [, $admin] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
         $code = $this->press($canceled['checkInId'], $admin)->assertStatus(201);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($this->stored(Session::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
         $this->assertSame('ended', $this->statusOf($code), 'Canceled.');
     }
 
@@ -117,7 +117,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
     public function test_a_request_is_made_only_on_its_classes_day_and_ends_with_it(): void
     {
         $at = $this->arrivedWaiting();
-        $days = $this->app->make(EventDays::class);
+        $days = $this->app->make(SessionDays::class);
         $this->travelTo($at['event']->starts_at->addDay());
         [, $as] = $this->signedIn(person: $at['teacher']);
         $this->answered($this->press($at['checkInId'], $as), 409, 'a code on a later day')->assertJsonPath('error.code', 'notWaiting');

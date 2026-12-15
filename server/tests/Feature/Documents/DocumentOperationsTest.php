@@ -40,7 +40,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $response = $this->callOperation('POST', '/api/v1/documents', ['title' => 'Workshop rules', 'body' => "# Before you start\r\n\r\n- Sign in.", 'audience' => ['set' => 'goodStanding']], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'etag', 'title', 'version', 'changedAt', 'audience', 'inMenu', 'signing', 'retiredAt', 'yours', 'audienceInUse', 'linkUrl', 'bodyFormat', 'body', 'pdf', 'files', 'courses', 'certifications'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'title', 'version', 'changedAt', 'audience', 'inMenu', 'signing', 'retiredAt', 'yours', 'audienceInUse', 'linkUrl', 'bodyFormat', 'body', 'pdf', 'files', 'programs', 'certifications'], array_keys((array) $response->json()));
         $response->assertJsonPath('title', 'Workshop rules')->assertJsonPath('body', "# Before you start\n\n- Sign in.")
             ->assertJsonPath('audience', ['set' => 'goodStanding', 'record' => null])->assertJsonPath('inMenu', true)->assertJsonPath('version', 1)->assertJsonPath('retiredAt', null)->assertJsonPath('files', [])
             ->assertJsonPath('yours.mayChange', true)->assertJsonPath('audienceInUse', true);
@@ -85,7 +85,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $this->assertSame(2, $this->rowsOf('document_versions', $document->id));
     }
 
-    public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_the_instructors_or_a_course_s_completers(): void
+    public function test_a_document_is_for_the_holders_of_a_certification_and_never_for_an_event_s_registrants_the_instructors_or_a_program_s_completers(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
         $certification = DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails('Certification '.$this->unknownId()->value, '', null, null, 0, 0, [RenewalMethod::Grant], null, null)));
@@ -93,7 +93,7 @@ final class DocumentOperationsTest extends DocumentsTestCase
         $made = fn (array $audience): TestResponse => $this->callOperation('POST', '/api/v1/documents', [...$body, 'audience' => $audience], [...$as, 'Idempotency-Key' => 'document-'.$this->unknownId()->value]);
         $unknown = $made(['set' => 'nobodyAtAll'])->assertStatus(400);
 
-        foreach (['eventRegistrants' => ['set' => 'eventRegistrants', 'recordId' => $this->unknownId()->value], 'instructors' => ['set' => 'instructors'], 'completedCourse' => ['set' => 'completedCourse', 'recordId' => $this->unknownId()->value]] as $set => $audience) {
+        foreach (['sessionRegistrants' => ['set' => 'sessionRegistrants', 'recordId' => $this->unknownId()->value], 'instructors' => ['set' => 'instructors'], 'completedProgram' => ['set' => 'completedProgram', 'recordId' => $this->unknownId()->value]] as $set => $audience) {
             $refused = $made($audience)->assertStatus(400);
             $this->assertSame([$unknown->json('error.code'), ['audience.set']], [$refused->json('error.code'), array_keys((array) $refused->json('error.fields'))], "A document is refused {$set} as a set not known.");
         }

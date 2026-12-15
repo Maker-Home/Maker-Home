@@ -10,7 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\EarningFigures;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -36,11 +36,11 @@ final readonly class ClassPayReport implements WholeReport
     private const array TOTALED = ['tookIn', 'earned', 'reimbursed', 'left'];
 
     /**
-     * @param  InstructorPayReportClasses  $classes  The classes and their lines.
+     * @param  InstructorPayReportSessions  $sessions  The classes and their lines.
      * @param  EarningFigures  $figures  The fees, as the part works them out.
      */
     public function __construct(
-        private InstructorPayReportClasses $classes,
+        private InstructorPayReportSessions $sessions,
         private EarningFigures $figures,
     ) {}
 
@@ -109,7 +109,7 @@ final readonly class ClassPayReport implements WholeReport
     {
         return [
             new ReportColumn('class', 'Class', ReportColumnType::Text),
-            new ReportColumn('course', 'Course', ReportColumnType::Text),
+            new ReportColumn('program', 'Program', ReportColumnType::Text),
             new ReportColumn('tookIn', 'Took in', ReportColumnType::Money, totaled: true),
             new ReportColumn('earned', 'Earned', ReportColumnType::Money, totaled: true),
             new ReportColumn('reimbursed', 'Reimbursed', ReportColumnType::Money, totaled: true),
@@ -215,37 +215,37 @@ final readonly class ClassPayReport implements WholeReport
      */
     private function found(ReportQuery $query): array
     {
-        $events = $this->classes->submittedIn($query);
-        if ($events === []) {
+        $sessions = $this->sessions->submittedIn($query);
+        if ($sessions === []) {
             return [];
         }
-        $keys = array_map(static fn (Event $event): int => $event->id, $events);
-        $tookIn = $this->figures->feesCollected($events, true, $query->at);
-        $currency = $this->classes->currency();
+        $keys = array_map(static fn (Session $session): int => $session->id, $sessions);
+        $tookIn = $this->figures->feesCollected($sessions, true, $query->at);
+        $currency = $this->sessions->currency();
         $earned = [];
         $reimbursed = [];
-        foreach ($this->classes->lines($keys, $query) as $line) {
-            if ($line->event_id === null) {
+        foreach ($this->sessions->lines($keys, $query) as $line) {
+            if ($line->session_id === null) {
                 continue;
             }
             if ($line->type === PersonEarningType::Reimbursement) {
-                $reimbursed[$line->event_id][$line->currency] = ($reimbursed[$line->event_id][$line->currency] ?? 0) + $line->amount;
+                $reimbursed[$line->session_id][$line->currency] = ($reimbursed[$line->session_id][$line->currency] ?? 0) + $line->amount;
             } else {
-                $earned[$line->event_id][$line->currency] = ($earned[$line->event_id][$line->currency] ?? 0) + $line->amount;
+                $earned[$line->session_id][$line->currency] = ($earned[$line->session_id][$line->currency] ?? 0) + $line->amount;
             }
         }
-        $names = $this->classes->names($events);
+        $names = $this->sessions->names($sessions);
         $rows = [];
-        foreach ($events as $event) {
-            $byCurrency = $earned[$event->id] ?? [$currency => 0];
-            $backByCurrency = $reimbursed[$event->id] ?? [$currency => 0];
+        foreach ($sessions as $session) {
+            $byCurrency = $earned[$session->id] ?? [$currency => 0];
+            $backByCurrency = $reimbursed[$session->id] ?? [$currency => 0];
             $sameCurrency = array_keys($byCurrency) === [$currency] && array_keys($backByCurrency) === [$currency];
-            $took = new Money($tookIn[$event->id] ?? 0, $currency);
+            $took = new Money($tookIn[$session->id] ?? 0, $currency);
             $pay = new Money($byCurrency[$currency] ?? 0, $currency);
             $back = new Money($backByCurrency[$currency] ?? 0, $currency);
             $rows[] = new ReportRowValues(null, [
-                'class' => $names[$event->id][0],
-                'course' => $names[$event->id][1],
+                'class' => $names[$session->id][0],
+                'program' => $names[$session->id][1],
                 'tookIn' => $took,
                 'earned' => $sameCurrency ? $pay : null,
                 'reimbursed' => $sameCurrency ? $back : null,

@@ -13,7 +13,7 @@ use App\ApiClient\RegistrationNoShow;
  * How a person's own registration says they came (docs/design.md POR-8, EVT-9, EVT-10, EVT-21): "Checked
  * in 6:02 PM", "Completed" or "Did not complete", and "No-show", each only where the registration answers it; a no-show an admin
  * excused reads "Excused" in its place. The admin's list of
- * an event's registrations says the same words of each ({@see self::ofRegistrant()}).
+ * a session's registrations says the same words of each ({@see self::ofRegistrant()}).
  */
 final class AttendanceWords
 {
@@ -48,7 +48,7 @@ final class AttendanceWords
 
     /**
      * What a no-show of the person's own says: "No-show", or "Excused" where an admin excused it. The
-     * panel of the missed class says the same of the event's `yours.registration.noShow`.
+     * panel of the missed class says the same of the session's `yours.registration.noShow`.
      *
      * @param  RegistrationNoShow  $noShow  The no-show.
      */
@@ -58,11 +58,11 @@ final class AttendanceWords
     }
 
     /**
-     * The same words of a registration as an event's list of registrations answers it: "Checked in
+     * The same words of a registration as a session's list of registrations answers it: "Checked in
      * 6:02 PM", "Completed" or "Did not complete", and "No-show", in that order. Where the person attended with no time of a
      * check-in answered, "Checked in" stands alone.
      *
-     * @param  Registrant  $registrant  The registration, as the event's list answers it.
+     * @param  Registrant  $registrant  The registration, as the session's list answers it.
      * @param  \DateTimeZone  $zone  The organization's time zone, in which the time is told.
      * @return list<string>
      */

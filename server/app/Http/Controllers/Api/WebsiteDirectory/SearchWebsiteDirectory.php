@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * a key, and their
  * searches are counted against them as well as against where they come from, so the website directory cannot be
  * harvested (DIR-2). A person the website directory does not show is in no page, and no count is given. A page
- * may be short and still have a next cursor. A row leaves out the courses completed, which the read of
+ * may be short and still have a next cursor. A row leaves out the programs completed, which the read of
  * the entry gives.
  */
 final readonly class SearchWebsiteDirectory

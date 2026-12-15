@@ -642,6 +642,6 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
      */
     private static function message(): array
     {
-        return ['id' => A::id('message'), 'etag' => '"r00fa115761ef91eef9b169f8e6189cf6"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null];
+        return ['id' => A::id('message'), 'etag' => '"r00fa115761ef91eef9b169f8e6189cf6"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'registrationId' => null, 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null];
     }
 }

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Enums\Events\EventPlaceType;
-use App\Support\Events\BookedAreaInput;
-use App\Support\Events\EventPlaceInput;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Support\Sessions\BookedAreaInput;
+use App\Support\Sessions\SessionPlaceInput;
 
 /**
- * A place in areas as a fixture names it (docs/design.md EVT-25): the areas an event books for the whole
- * event, given to the event it is made with.
+ * A place in areas as a fixture names it (docs/design.md EVT-25): the areas a session books for the whole
+ * session, given to the session it is made with.
  */
 final readonly class AreaPlace
 {
@@ -22,13 +22,13 @@ final readonly class AreaPlace
     /**
      * The place as the events part takes it.
      */
-    public function place(): EventPlaceInput
+    public function place(): SessionPlaceInput
     {
-        return new EventPlaceInput(EventPlaceType::Area);
+        return new SessionPlaceInput(SessionPlaceType::Area);
     }
 
     /**
-     * The areas, each for the whole event, as an event is sent with them.
+     * The areas, each for the whole session, as a session is sent with them.
      *
      * @return list<BookedAreaInput>
      */

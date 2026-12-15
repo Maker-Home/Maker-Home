@@ -11,16 +11,16 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Reimbursements\ReimbursementReceipt as ReceiptResource;
 use App\Http\Resources\Reimbursements\ReimbursementRequest as ReimbursementRequestResource;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementReceipt;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
+use App\Services\Sessions\SessionRules;
 use App\Support\Files\PictureUrls;
 
 /**
@@ -37,7 +37,7 @@ final readonly class ReimbursementRequestResources
      * @param  PersonEarningReader  $earnings  Whether a request's line is paid.
      * @param  LedgerReader  $ledger  What is left of a request's credit.
      * @param  ReimbursementReceipts  $receipts  The receipts.
-     * @param  EventRules  $rules  What each class is called.
+     * @param  SessionRules  $rules  What each class is called.
      * @param  IntegrationKeyService  $keys  The key that ended a request.
      * @param  PictureUrls  $addresses  The URL of each receipt.
      */
@@ -46,7 +46,7 @@ final readonly class ReimbursementRequestResources
         private PersonEarningReader $earnings,
         private LedgerReader $ledger,
         private ReimbursementReceipts $receipts,
-        private EventRules $rules,
+        private SessionRules $rules,
         private IntegrationKeyService $keys,
         private PictureUrls $addresses,
     ) {}
@@ -73,13 +73,13 @@ final readonly class ReimbursementRequestResources
             return [];
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (ReimbursementRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id');
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->event_id, $requests), static fn (?int $key): bool => $key !== null))))->get()->all());
+        $sessions = array_values(Session::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->session_id, $requests), static fn (?int $key): bool => $key !== null))))->get()->all());
         $byKey = [];
-        foreach ($events as $event) {
-            $byKey[$event->id] = $event;
+        foreach ($sessions as $session) {
+            $byKey[$session->id] = $session;
         }
         $titles = [];
-        foreach ($this->rules->of($events) as $key => $set) {
+        foreach ($this->rules->of($sessions) as $key => $set) {
             $titles[$key] = $set->title;
         }
         $earningKeys = array_values(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->earning_id, $requests), static fn (?int $key): bool => $key !== null));
@@ -116,7 +116,7 @@ final readonly class ReimbursementRequestResources
             return new ReimbursementRequestResource(
                 $requestId,
                 Reference::of($person),
-                $request->event_id === null ? null : Reference::byId($byKey[$request->event_id]->publicId(), $titles[$request->event_id] ?? ''),
+                $request->session_id === null ? null : Reference::byId($byKey[$request->session_id]->publicId(), $titles[$request->session_id] ?? ''),
                 Money::of($request->money()),
                 $request->description,
                 $request->approvedMethod() ?? $request->method,

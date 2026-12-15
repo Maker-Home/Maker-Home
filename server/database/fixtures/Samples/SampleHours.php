@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\ClassRequests\Weekday;
+use App\Enums\SessionRequests\Weekday;
 use App\Support\Hours\WeeklyHours;
 
 /**

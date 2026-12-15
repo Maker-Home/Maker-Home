@@ -1,6 +1,6 @@
 {{--
     A discount code typed on a purchase's own page (docs/design.md PAY-17, R622), on the join page and on
-    an event's held seats. Not applied: the field "Discount code", one line of at most 40 characters that
+    a session's held seats. Not applied: the field "Discount code", one line of at most 40 characters that
     the browser neither fills nor keeps, and a small soft button, "Apply". Applied: "Discount code applied"
     and a small soft button, "Remove". Each is a form that acts in place (public/assets/parts.js): it sends
     to `action`, a PUT or a DELETE, and its answer redraws the parts `target` names, which hold the price,

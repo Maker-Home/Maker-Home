@@ -87,7 +87,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function appeal(Registration $registration, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowAppeals', ['reason' => self::REASON], $key === null ? $as : [...$as, 'Idempotency-Key' => $key]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/noShowAppeals', ['reason' => self::REASON], $key === null ? $as : [...$as, 'Idempotency-Key' => $key]);
     }
 
     /**
@@ -122,7 +122,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function appealOf(Registration $registration): NoShowAppeal
     {
-        return $this->stored(NoShowAppeal::class)->where('event_registration_id', $registration->id)->sole();
+        return $this->stored(NoShowAppeal::class)->where('registration_id', $registration->id)->sole();
     }
 
     /**

@@ -11,7 +11,7 @@ use App\Support\Contract\Example;
 /**
  * Where a record stands in a list it was opened from (docs/design.md ADM-1, R526): the record before it
  * and the record after it under the list's own filter and order, its place and the list's total, worked
- * out afresh as the list stands now, so each moves with the clock for a list that keeps events until they
+ * out afresh as the list stands now, so each moves with the clock for a list that keeps sessions until they
  * are over. The one answer of every list that offers stepping through.
  */
 #[Example(['previous' => ['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'], 'next' => null, 'place' => 7, 'totalSize' => 142, 'totalSizeIsMore' => false, 'inList' => true])]

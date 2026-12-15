@@ -12,7 +12,7 @@ final readonly class CorrectPersonEarningRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CorrectPersonEarningRequestAmount  $amount  The figure the instructor is to have for the class, in all: not a difference. Nothing is allowed.
+     * @param  CorrectPersonEarningRequestAmount  $amount  The figure the instructor is to have for the session, in all: not a difference. Nothing is allowed.
      * @param  string  $reason  Why, in the treasurer's words.
      */
     public function __construct(

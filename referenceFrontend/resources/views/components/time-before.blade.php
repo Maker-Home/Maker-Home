@@ -7,24 +7,28 @@
     marks; `form`, `faults`, `label`, `hint`, `noPermission`, `disabled`, `hideLabel` and `testid` are
     <x-field>'s. The unit is named to a screen reader with the label's words. `placeholder` is the amount's
     grey words where no hours are given.
-    `after` is a word drawn after the unit, as "before".
+    `after` is a word drawn after the unit, as "before". `group`, where given, is the group of the form it
+    stands in, sent as `<group>[<field>][amount]`, as the session's own terms stand apart from a new
+    program's on New session; a refusal still marks it by `field`.
 
         <x-time-before :form="$form" :faults="$faults" field="cancelHoursBefore" label="Cancel for a full refund until" :hours="48" />
 --}}
-@props(['form' => null, 'field', 'label', 'hours' => null, 'hint' => null, 'faults' => null, 'noPermission' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => false, 'placeholder' => null, 'after' => null])
+@props(['form' => null, 'field', 'label', 'hours' => null, 'hint' => null, 'faults' => null, 'noPermission' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => false, 'placeholder' => null, 'after' => null, 'group' => null])
 @php
     $faults ??= \App\Support\Admin\FormFaults::fromSession(app(\Illuminate\Contracts\Session\Session::class));
     $drawn = \App\Support\Kit\TimeBefore::drawn($hours);
     $redrawn = $form !== null && $faults->form === $form;
-    $typedUnit = $redrawn ? old($field.'.'.\App\Support\Kit\TimeBefore::UNIT) : null;
+    $dotted = ($group !== null ? $group.'.' : '').$field;
+    $sentAs = $group !== null ? $group.'['.$field.']' : $field;
+    $typedUnit = $redrawn ? old($dotted.'.'.\App\Support\Kit\TimeBefore::UNIT) : null;
     $unit = is_string($typedUnit) && isset(\App\Support\Kit\TimeBefore::UNITS[$typedUnit]) ? $typedUnit : $drawn[\App\Support\Kit\TimeBefore::UNIT];
-    $baseId = ($form !== null ? $form.'-' : '').$field;
+    $baseId = ($form !== null ? $form.'-' : '').($group !== null ? $group.'-' : '').$field;
 @endphp
-<x-field :form="$form" :faults="$faults" :field="$field.'.'.\App\Support\Kit\TimeBefore::AMOUNT" :name="$field.'['.\App\Support\Kit\TimeBefore::AMOUNT.']'" :id="$baseId" :api-field="$field"
+<x-field :form="$form" :faults="$faults" :field="$dotted.'.'.\App\Support\Kit\TimeBefore::AMOUNT" :name="$sentAs.'['.\App\Support\Kit\TimeBefore::AMOUNT.']'" :id="$baseId" :api-field="$field"
          :label="$label" type="number" width="medium" min="0" inputmode="numeric" :value="$drawn[\App\Support\Kit\TimeBefore::AMOUNT]" :hint="$hint"
          :no-permission="$noPermission" :disabled="$disabled" :testid="$testid" :hide-label="$hideLabel" :placeholder="$placeholder">
     <x-slot:suffix>
-        <select class="form-select mh-time-before__unit" name="{{ $field }}[{{ \App\Support\Kit\TimeBefore::UNIT }}]" id="{{ $baseId }}-unit" aria-label="{{ $label }}: unit"@if ($testid !== null) data-testid="{{ $testid }}-unit"@endif @disabled($noPermission || $disabled)>
+        <select class="form-select mh-time-before__unit" name="{{ $sentAs }}[{{ \App\Support\Kit\TimeBefore::UNIT }}]" id="{{ $baseId }}-unit" aria-label="{{ $label }}: unit"@if ($testid !== null) data-testid="{{ $testid }}-unit"@endif @disabled($noPermission || $disabled)>
             @foreach (\App\Support\Kit\TimeBefore::UNITS as $unitValue => $unitWords)
                 <option value="{{ $unitValue }}" @selected($unitValue === $unit)>{{ $unitWords }}</option>
             @endforeach

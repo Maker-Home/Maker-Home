@@ -24,27 +24,27 @@ use Tests\ApiTestCase;
 
 /**
  * The events role's task list of instructor applications (docs/design.md EVT-41, QUE-2, QUE-3, SEC-10): each
- * open application is an item about its person, since it was made, oldest first, naming the course; it
+ * open application is an item about its person, since it was made, oldest first, naming the program; it
  * leaves when it is accepted, declined or withdrawn, with nothing stored to say it is there. A holder who
  * may not see the person's name is not given the item.
  */
 final class InstructorApplicationTaskListTest extends InstructorApplicationsTestCase
 {
-    public function test_an_open_application_is_an_item_naming_the_course_until_it_is_accepted_declined_or_withdrawn(): void
+    public function test_an_open_application_is_an_item_naming_the_program_until_it_is_accepted_declined_or_withdrawn(): void
     {
         $declaration = $this->declaration();
         $this->assertSame(['Instructor applications', ['Events']], [$declaration->name, $declaration->startingRoles]);
-        [$accepted, $person, , $course] = $this->opened();
+        [$accepted, $person, , $program] = $this->opened();
         [$declined] = $this->opened();
         [$withdrawn, , $asWithdrawing] = $this->opened();
-        [, $admin] = $this->eventsAdmin();
+        [, $admin] = $this->sessionsAdmin();
         $holder = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView]);
         $notNaming = $this->holder(self::everyPermissionOf([Area::Events]));
 
         $items = $this->items($holder);
         $this->assertSame(['type' => 'instructorApplication', 'id' => $accepted], ApiTestCase::withoutTags($items[$accepted]['record']));
         $this->assertSame(['id' => $person->public_id, 'name' => $person->display_name], ApiTestCase::withoutTags($items[$accepted]['person']));
-        $this->assertSame(['courseName' => $course->name], ApiTestCase::withoutTags($items[$accepted]['instructorApplication']));
+        $this->assertSame(['programName' => $program->name], ApiTestCase::withoutTags($items[$accepted]['instructorApplication']));
         $this->assertSame([$accepted, $declined, $withdrawn], array_values(array_intersect(array_keys($items), [$accepted, $declined, $withdrawn])), 'Oldest first.');
         $this->assertArrayHasKey($accepted, $this->items($notNaming), 'A holder of the list who may not see people is given the item by the task list\'s permission.');
 

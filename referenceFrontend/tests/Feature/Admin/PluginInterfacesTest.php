@@ -38,7 +38,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
             'id="objects"', 'id="object-PaymentCharge"', 'Result', 'id="object-PaymentChargeRequest"', 'Request', '<code>amount</code>', '<code>Money</code>', 'Yes',
             'id="pluginContext"', 'id="interface-pluginContext"',
         ], false);
-        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="noAbilities"'), 'What every plugin implements and the event publisher, which have no abilities here, say so; the payment interface lists its own.');
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="noAbilities"'), 'What every plugin implements and the session publisher, which have no abilities here, say so; the payment interface lists its own.');
         $this->assertStringNotContainsString('style=', (string) $page->getContent());
     }
 
@@ -114,7 +114,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
                     ['key' => 'chargesPaymentMethods', 'etag' => '"r00000000000000000000000000000a01"', 'summary' => 'It charges a saved method.', 'interface' => null],
                     ['key' => 'reportsSettlements', 'etag' => '"r00000000000000000000000000000a02"', 'summary' => 'It reports payouts.', 'interface' => 'App\\Contracts\\Capabilities\\SettlementReports'],
                 ], null, 'Tests\\Support\\Integrations\\FakePaymentPlugin', 'Tests\\Support\\Integrations\\Conformance\\PaymentInterfaceConformance', ['section 8.2', 'PAY-1']),
-                $interface('eventPublisherInterface', 'EventPublisherInterface', 'capability', '1', 'events', 'Lists an event elsewhere.', []),
+                $interface('sessionPublisherInterface', 'EventPublisherInterface', 'capability', '1', 'events', 'Lists a session elsewhere.', []),
                 $interface('webhookReceiver', 'WebhookReceiver', 'receiver', '3', 'integrations', 'Receives calls.', [], [], 'the manifest\'s webhook'),
                 $interface('pluginContext', 'PluginContext', 'context', null, 'integrations', 'What the core hands a plugin.', []),
             ],

@@ -1,6 +1,6 @@
 {{--
     The scan panel of a roster (docs/design.md POR-12, EVT-9), for the teaching card and the kit's live
-    sample: <x-feature::events.scan-panel> with the camera's picture in its view, the one form a code read is sent by,
+    sample: <x-feature::sessions.scan-panel> with the camera's picture in its view, the one form a code read is sent by,
     and the line public/assets/portal/scan.js shows in the panel's answer line where the camera cannot be
     opened.
     It is drawn hidden: the script shows it where the browser can open a camera, so with script off or
@@ -22,19 +22,19 @@
     is answered in place (public/assets/parts.js), and the script keeps the camera across it.
 --}}
 @use('App\Enums\ScanTone')
-@use('App\Services\Events\RosterActions')
+@use('App\Services\Sessions\RosterActions')
 @php
     $kit ??= false;
 @endphp
 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" data-mh-tour-target="scanPanel" hidden>
-    <x-feature::events.scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
+    <x-feature::sessions.scan-panel id="scan" testid="scanPanel" :answer="$scan['answer']" :tone="$scan['tone']">
         <video playsinline muted data-mh-scan-video></video>
         @if (($scan['offer'] ?? null) !== null)
             <x-slot:offer><x-button variant="soft" testid="scanWalkIn" form="{{ $scan['offer'] }}" data-mh-tour-target="addWalkIn">Add a walk-in</x-button></x-slot:offer>
         @elseif ($scan['early'] ?? false)
             <x-slot:offer><x-button variant="primary" testid="scanEarly" form="{{ RosterActions::EARLY_FORM }}">Check in</x-button></x-slot:offer>
         @endif
-    </x-feature::events.scan-panel>
+    </x-feature::sessions.scan-panel>
     @if ($kit)
         <form method="post" action="{{ $scan['action'] }}" id="scanForm" hidden data-mh-target="{{ \App\Http\Controllers\Kit\ShowRosterParts::SCAN }}">
             @csrf
@@ -42,7 +42,7 @@
         </form>
         <form method="post" action="{{ $scan['action'] }}" id="{{ RosterActions::EARLY_FORM }}" hidden data-mh-target="{{ \App\Http\Controllers\Kit\ShowRosterParts::SCAN }}">
             @csrf
-            <input type="hidden" name="{{ \App\Services\Events\EarlyCheckIns::FIELD }}" value="1">
+            <input type="hidden" name="{{ \App\Services\Sessions\EarlyCheckIns::FIELD }}" value="1">
         </form>
     @else
         <form method="post" action="{{ $scan['action'] }}" id="scanForm" hidden data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::SCAN }}">
@@ -51,7 +51,7 @@
         </form>
         <form method="post" action="{{ $scan['action'] }}" id="{{ RosterActions::EARLY_FORM }}" hidden data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::SCAN }}">
             @csrf
-            <input type="hidden" name="{{ \App\Services\Events\EarlyCheckIns::FIELD }}" value="1">
+            <input type="hidden" name="{{ \App\Services\Sessions\EarlyCheckIns::FIELD }}" value="1">
         </form>
     @endif
     <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Check in by name below.</template>

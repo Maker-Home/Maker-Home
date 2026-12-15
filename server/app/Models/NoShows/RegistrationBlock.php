@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id Who it blocks.
- * @property int $event_registration_id The no-show that called for it.
+ * @property int $registration_id The no-show that called for it.
  * @property RegistrationBlockState $state
  * @property ?int $decided_by_person_id Who decided it; null while it is pending, and where the system withdrew it.
  * @property ?int $decided_by_integration_key_id The integration key that decided it, where a key called alone; null otherwise.
@@ -54,7 +54,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('registration_blocks')]
-#[Fillable(['person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'end_announced_at'])]
+#[Fillable(['person_id', 'registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'decline_reason', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'end_announced_at'])]
 final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -74,7 +74,7 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_announced_at', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'registration_id', 'state', 'decided_by_person_id', 'decided_by_integration_key_id', 'decided_at', 'days', 'starts_at', 'ends_at', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_announced_at', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['decline_reason'] = AuditClass::Sensitive;
@@ -93,7 +93,7 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'event_registration_id' => AuditReference::toRecord(Registration::class),
+            'registration_id' => AuditReference::toRecord(Registration::class),
             'decided_by_person_id' => AuditReference::toRecord(Person::class),
             'decided_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
@@ -156,7 +156,7 @@ final class RegistrationBlock extends Model implements AuditedRecord, RecordOfPe
     {
         return [
             'person_id' => 'integer',
-            'event_registration_id' => 'integer',
+            'registration_id' => 'integer',
             'state' => RegistrationBlockState::class,
             'decided_by_person_id' => 'integer',
             'decided_by_integration_key_id' => 'integer',

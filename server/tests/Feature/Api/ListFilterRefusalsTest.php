@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceType;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Services\Certifications\Certifications;
 use App\Support\Certifications\CertificationDetails;
-use App\Support\Events\EventPlaceInput;
-use Database\Fixtures\CourseFixture;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use App\Support\Sessions\SessionPlaceInput;
+use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\ItemFixture;
 use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MailingListFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\ProgramFixture;
+use Database\Fixtures\SessionFixture;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Reports\ReportsTestCase;
 
@@ -47,8 +47,8 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         'listLegacySubscriptions' => 'It fills each page with the subscriptions the caller may be given, reading on past those whose person they may not see, so neither a page nor its cursor tells how many a filter keeps beside them.',
     ];
 
-    /** The filters that name a course whose certifications' holdings their permission shows. */
-    private const array OF_A_GRANTING_COURSE = ['completedCourseId', 'notCompletedCourseId'];
+    /** The filters that name a program whose certifications' holdings their permission shows. */
+    private const array OF_A_GRANTING_PROGRAM = ['completedProgramId', 'notCompletedProgramId'];
 
     #[Group('slow')]
     public function test_each_filter_and_order_that_asks_a_permission_is_refused_to_a_key_without_it_naming_it(): void
@@ -93,9 +93,9 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                 }
                 $key = $this->key(array_map(static fn (string $permission): Permission => Permission::from($permission), $held));
                 $query = [$one['query'] => $one['value']];
-                if (in_array($one['query'], self::OF_A_GRANTING_COURSE, true)) {
-                    // Asked of a course that grants a certification, whose holdings the permission shows.
-                    $query[$one['query']] = $this->grantingCourse();
+                if (in_array($one['query'], self::OF_A_GRANTING_PROGRAM, true)) {
+                    // Asked of a program that grants a certification, whose holdings the permission shows.
+                    $query[$one['query']] = $this->grantingProgram();
                 }
                 $response = $this->callOperation('GET', $uri.'?'.http_build_query($query), null, $key);
                 if ($uri !== $path && in_array($response->getStatusCode(), [403, 404], true)) {
@@ -122,7 +122,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         $this->assertContains('listAccessRecords toolId', $checked);
         $this->assertContains('listItemWaitlistEntries state', $checked);
         $this->assertContains('listRecurringItems expiringBefore', $checked);
-        $this->assertContains('listEvents firstOfRunId', $checked);
+        $this->assertContains('listSessions firstOfRunId', $checked);
         $this->assertContains('readPersonNeighbors savedMethod', $checked, 'A neighbors read whose record the key reaches refuses the filter itself.');
         $this->assertNotContains('listPeople sort=legalName', $unreached);
         $this->assertSame(array_keys(self::DROPPED_BEFORE_PAGING), array_values($letOff), 'Each list let off has a filter the contract says asks a permission.');
@@ -205,20 +205,20 @@ final class ListFilterRefusalsTest extends ReportsTestCase
             'mailingListId' => $this->app->make(MailingListFixture::class)->subscribed(false)->public_id,
             // An announcement needs its broadcast; an id that names none is answered as the step for records answers it.
             'announcementId' => $this->ids->next()->value,
-            'courseId' => $this->app->make(CourseFixture::class)->forMembers()->public_id,
-            'eventId' => $this->app->make(EventFixture::class)->event('An event a test gives', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A bench a test gives'), now()->addDays(3)->toDateTimeImmutable(), publish: false)->public_id,
+            'programId' => $this->app->make(ProgramFixture::class)->forMembers()->public_id,
+            'sessionId' => $this->app->make(SessionFixture::class)->event('An event a test gives', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'A bench a test gives'), now()->addDays(3)->toDateTimeImmutable(), publish: false)->public_id,
             default => self::fail("No record is made for the path's {$match[1]}: name how one is made."),
         }, $path);
     }
 
     /**
-     * The id of a course that grants a certification of its own.
+     * The id of a program that grants a certification of its own.
      */
-    private function grantingCourse(): string
+    private function grantingProgram(): string
     {
-        $course = $this->app->make(CourseFixture::class)->forMembers();
-        $this->app->make(Certifications::class)->create(new CertificationDetails('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
+        $program = $this->app->make(ProgramFixture::class)->forMembers();
+        $this->app->make(Certifications::class)->create(new CertificationDetails('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $program, null));
 
-        return $course->public_id;
+        return $program->public_id;
     }
 }

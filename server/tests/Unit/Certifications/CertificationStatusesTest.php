@@ -133,8 +133,8 @@ final class CertificationStatusesTest extends TestCase
             'validity_applies_from' => $appliesFrom,
             'renewal_opens_days' => $opens,
             'renewable_days_after_expiry' => $after,
-            'renews_by_refresher_course' => false,
-            'renews_by_course' => false,
+            'renews_by_refresher_program' => false,
+            'renews_by_program' => false,
             'renews_by_grant' => true,
         ]);
     }

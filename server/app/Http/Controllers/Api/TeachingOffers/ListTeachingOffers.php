@@ -11,7 +11,7 @@ use App\Support\Refusal;
 
 /**
  * List every offer to teach (docs/design.md EVT-18), newest first: the admins' list of offers, for those
- * who run events. A course or a class named by none on record lists nothing.
+ * who run events. A program or a session named by none on record lists nothing.
  */
 final readonly class ListTeachingOffers
 {
@@ -28,6 +28,6 @@ final readonly class ListTeachingOffers
      */
     public function __invoke(ListTeachingOffersRequest $request): TeachingOfferList|Refusal
     {
-        return $this->lists->page(null, $request->courseId(), $request->eventId(), $request->status(), $request->page());
+        return $this->lists->page(null, $request->programId(), $request->sessionId(), $request->status(), $request->page());
     }
 }

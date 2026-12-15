@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Refusal;
@@ -15,12 +15,12 @@ use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
 /**
- * Registrations for events for tests and samples (docs/codingStandards.md, Tests), built through the
+ * Registrations for sessions for tests and samples (docs/codingStandards.md, Tests), built through the
  * registrations part's own service as an operation would build them, never by writing rows: a person's
  * own registration, with children along, an admin's, and a cancel.
  *
  * The caller sets who is acting, the organization's currency, the setting that names the agreement where an
- * event asks it, and, for a registration that charges, the registrar's saved method.
+ * session asks it, and, for a registration that charges, the registrar's saved method.
  */
 final readonly class RegistrationFixture
 {
@@ -32,43 +32,43 @@ final readonly class RegistrationFixture
     /**
      * A person registered by themselves, or by the registrar given, with any children along.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  Who is registered.
      * @param  list<Person>  $children  Children registered along with them.
      * @param  ?Person  $registrar  Who registers; the person when null.
      *
      * @throws \LogicException When the part refuses it.
      */
-    public function registered(Event $event, Person $person, array $children = [], ?Person $registrar = null): RegistrationsMade
+    public function registered(Session $session, Person $person, array $children = [], ?Person $registrar = null): RegistrationsMade
     {
-        return self::accepted($this->registrations->register(new RegistrationAsk($event, $person, $children, $registrar ?? $person)));
+        return self::accepted($this->registrations->register(new RegistrationAsk($session, $person, $children, $registrar ?? $person)));
     }
 
     /**
      * What registering a person by themselves answers, a refusal included.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  Who is registered.
      * @param  list<Person>  $children  Children registered along with them.
      */
-    public function attempt(Event $event, Person $person, array $children = []): RegistrationsMade|Refusal
+    public function attempt(Session $session, Person $person, array $children = []): RegistrationsMade|Refusal
     {
-        return $this->registrations->register(new RegistrationAsk($event, $person, $children, $person));
+        return $this->registrations->register(new RegistrationAsk($session, $person, $children, $person));
     }
 
     /**
      * A person an admin registered, at no charge or with an invoice left to pay.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  Who is registered.
      * @param  Person  $admin  The admin.
      * @param  bool  $withoutCharge  Whether at no charge.
      *
      * @throws \LogicException When the part refuses it.
      */
-    public function byAdmin(Event $event, Person $person, Person $admin, bool $withoutCharge = true): Registration
+    public function byAdmin(Session $session, Person $person, Person $admin, bool $withoutCharge = true): Registration
     {
-        return self::accepted($this->registrations->register(new RegistrationAsk($event, $person, [], $admin, adminReason: 'A sample registration by an admin.', withoutCharge: $withoutCharge)))->registrations[0];
+        return self::accepted($this->registrations->register(new RegistrationAsk($session, $person, [], $admin, adminReason: 'A sample registration by an admin.', withoutCharge: $withoutCharge)))->registrations[0];
     }
 
     /**

@@ -12,7 +12,7 @@ use App\Services\Memberships\PlanService;
 /**
  * What the input of the memberships operations shares: what a public id, a currency code and a day are,
  * how many people a plan covers at most, what a plan's description is, and the areas a plan grants and
- * the course its first term starts after (docs/design.md MEM-3, MEM-24), which making a plan and changing
+ * the program its first term starts after (docs/design.md MEM-3, MEM-24), which making a plan and changing
  * one take alike.
  */
 final class PlanFields
@@ -23,11 +23,11 @@ final class PlanFields
     /** The words of one area the plan grants. */
     public const string AREA_ID_WORDS = 'An area\'s id.';
 
-    /** The field of the course a plan's first term starts after. */
-    public const string FIRST_TERM_COURSE_FIELD = PlanService::FIRST_TERM_COURSE_FIELD;
+    /** The field of the program a plan's first term starts after. */
+    public const string FIRST_TERM_PROGRAM_FIELD = PlanService::FIRST_TERM_PROGRAM_FIELD;
 
-    /** The words of the course a plan's first term starts after. */
-    public const string FIRST_TERM_COURSE_WORDS = 'The course a new member\'s first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no course, or a retired course the plan does not name already, is refused with unknownReference, and a course that grants no certification with courseGrantsNothing.';
+    /** The words of the program a plan's first term starts after. */
+    public const string FIRST_TERM_PROGRAM_WORDS = 'The program a new member\'s first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no program, or a retired program the plan does not name already, is refused with unknownReference, and a program that grants no certification with programGrantsNothing.';
 
     /** A public id. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
@@ -62,33 +62,33 @@ final class PlanFields
     }
 
     /**
-     * The rules of the course a plan's first term starts after.
+     * The rules of the program a plan's first term starts after.
      *
      * @return array<string, list<mixed>>
      */
-    public static function firstTermCourseRules(): array
+    public static function firstTermProgramRules(): array
     {
-        return [self::FIRST_TERM_COURSE_FIELD => ['sometimes', 'nullable', 'string', self::ID_PATTERN]];
+        return [self::FIRST_TERM_PROGRAM_FIELD => ['sometimes', 'nullable', 'string', self::ID_PATTERN]];
     }
 
     /**
-     * Whether the course a plan's first term starts after was sent, to a course or to none.
+     * Whether the program a plan's first term starts after was sent, to a program or to none.
      *
-     * @param  ApiRequest  $request  The request, validated by {@see firstTermCourseRules()}.
+     * @param  ApiRequest  $request  The request, validated by {@see firstTermProgramRules()}.
      */
-    public static function sendsFirstTermCourse(ApiRequest $request): bool
+    public static function sendsFirstTermProgram(ApiRequest $request): bool
     {
-        return array_key_exists(self::FIRST_TERM_COURSE_FIELD, $request->validated());
+        return array_key_exists(self::FIRST_TERM_PROGRAM_FIELD, $request->validated());
     }
 
     /**
-     * The id of the course a plan's first term starts after, as sent; null for none, or where it was not sent.
+     * The id of the program a plan's first term starts after, as sent; null for none, or where it was not sent.
      *
-     * @param  ApiRequest  $request  The request, validated by {@see firstTermCourseRules()}.
+     * @param  ApiRequest  $request  The request, validated by {@see firstTermProgramRules()}.
      */
-    public static function firstTermCourseId(ApiRequest $request): ?string
+    public static function firstTermProgramId(ApiRequest $request): ?string
     {
-        $id = $request->validated(self::FIRST_TERM_COURSE_FIELD);
+        $id = $request->validated(self::FIRST_TERM_PROGRAM_FIELD);
 
         return is_string($id) ? $id : null;
     }

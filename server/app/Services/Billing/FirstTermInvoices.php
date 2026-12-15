@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
-use App\Contracts\Courses\CourseStudents;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
+use App\Contracts\Programs\ProgramStudents;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -25,7 +25,7 @@ use Psr\Log\LoggerInterface;
 /**
  * The invoice for the first term of a membership an admin assigned to be paid (docs/design.md MEM-11,
  * PAY-13, D309, MEM-24): one `membershipTerm` line for a whole term of the plan from its first day, or, where
- * the plan names a course its first term starts after and the holder has not completed it, from its first day
+ * the plan names a program its first term starts after and the holder has not completed it, from its first day
  * with no last day, the limit on the start counting from that day; at the plan's
  * price as the price quote prices it, due that day and raised to whoever pays for the membership. The
  * payer's credit is spent on it, and no charge is ordered, so the payer is told of what is left to pay
@@ -44,14 +44,14 @@ final readonly class FirstTermInvoices
      * @param  Ledger  $ledger  Raises the invoice and spends the payer's credit on it.
      * @param  LoggerInterface  $log  The log.
      * @param  FirstTerms  $terms  The first term the plan bills.
-     * @param  CourseStudents  $students  Whether the holder has completed the plan's course.
+     * @param  ProgramStudents  $students  Whether the holder has completed the plan's program.
      */
     public function __construct(
         private PriceQuotes $quotes,
         private Ledger $ledger,
         private LoggerInterface $log,
         private FirstTerms $terms,
-        private CourseStudents $students,
+        private ProgramStudents $students,
     ) {}
 
     /**
@@ -67,7 +67,7 @@ final readonly class FirstTermInvoices
      */
     public function raise(Membership $membership, Plan $plan, Person $payer, string $firstDay): Invoice|Refusal
     {
-        $waits = $plan->first_term_course_id !== null && ! ($this->students->listCompleted($plan->first_term_course_id, [$membership->person_id])[$membership->person_id] ?? false);
+        $waits = $plan->first_term_program_id !== null && ! ($this->students->listCompleted($plan->first_term_program_id, [$membership->person_id])[$membership->person_id] ?? false);
         $term = $this->terms->firstTerm($plan, $firstDay, $waits);
         $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, $this->terms->words($plan, $term), $plan->price(), $term);
         $priced = $this->quotes->quote(new PriceRequest([$item], $firstDay, $payer->public_id));

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay\Reports;
 
-use App\Contracts\Events\ClassTimes;
 use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Sessions\TaughtTimes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\InstructorPay\PaidHours;
@@ -14,9 +14,9 @@ use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\InstructorPay\PersonEarningReader;
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
  * arrangement the class kept, its hours, the people registered, who showed up and who
  * passed, the fees collected, what the instructor's lines of pay came to by their status at the period's
  * end, and what their `reimbursement` lines came to, apart, since a reimbursement is not earnings (PAY-79). The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
- * taught as the class times answer them ({@see ClassTimes}), and each line's status by the part's reader
+ * taught as the class times answer them ({@see TaughtTimes}), and each line's status by the part's reader
  * ({@see PersonEarningReader::statusesAt()}). A row for each class with its arrangement is how the
  * earnings by arrangement are given. It asks the permission that reads instructor pay and names each
  * instructor, so it holds personal data; a row tells what its instructor earned, of the class `money`.
@@ -45,17 +45,17 @@ final readonly class InstructorActivityReport implements ReportDefinition
     private const array TOTALED = ['earned', 'approved', 'paid', 'owed', 'reimbursed'];
 
     /**
-     * @param  InstructorPayReportClasses  $classes  The classes and their lines.
+     * @param  InstructorPayReportSessions  $sessions  The classes and their lines.
      * @param  PayArrangementReader  $arrangements  What each class kept, and who it kept.
      * @param  EarningFigures  $figures  The head count and the fees, as the part works them out.
-     * @param  ClassTimes  $times  The hours each instructor taught.
+     * @param  TaughtTimes  $times  The hours each instructor taught.
      * @param  PersonEarningReader  $earnings  Each line's status at a moment.
      */
     public function __construct(
-        private InstructorPayReportClasses $classes,
+        private InstructorPayReportSessions $sessions,
         private PayArrangementReader $arrangements,
         private EarningFigures $figures,
-        private ClassTimes $times,
+        private TaughtTimes $times,
         private PersonEarningReader $earnings,
     ) {}
 
@@ -246,30 +246,30 @@ final readonly class InstructorActivityReport implements ReportDefinition
      */
     private function found(ReportQuery $query): array
     {
-        $events = $this->classes->submittedIn($query);
-        if ($events === []) {
+        $sessions = $this->sessions->submittedIn($query);
+        if ($sessions === []) {
             return [];
         }
-        $keys = array_map(static fn (Event $event): int => $event->id, $events);
-        $inForce = $this->arrangements->inForceOfEvents($events);
-        $lines = $this->classes->lines($keys, $query);
+        $keys = array_map(static fn (Session $session): int => $session->id, $sessions);
+        $inForce = $this->arrangements->inForceOfSessions($sessions);
+        $lines = $this->sessions->lines($keys, $query);
         $statuses = $this->earnings->statusesAt(array_map(static fn (PersonEarning $line): int => $line->id, $lines), $query->at, $query->to);
         $teachers = [];
-        foreach ($inForce as $eventKey => [, , $shares]) {
+        foreach ($inForce as $sessionKey => [, , $shares]) {
             foreach ($shares as [$person]) {
-                $teachers[$eventKey][$person->id] = true;
+                $teachers[$sessionKey][$person->id] = true;
             }
         }
         $sums = [];
         foreach ($lines as $line) {
-            if ($line->event_id === null) {
+            if ($line->session_id === null) {
                 continue;
             }
-            $teachers[$line->event_id][$line->person_id] = true;
-            $sum = $sums[$line->event_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
+            $teachers[$line->session_id][$line->person_id] = true;
+            $sum = $sums[$line->session_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
             if ($line->type === PersonEarningType::Reimbursement) {
                 $sum['reimbursed'] += $line->amount;
-                $sums[$line->event_id][$line->person_id][$line->currency] = $sum;
+                $sums[$line->session_id][$line->person_id][$line->currency] = $sum;
 
                 continue;
             }
@@ -284,59 +284,59 @@ final readonly class InstructorActivityReport implements ReportDefinition
             if ($status === PersonEarningStatus::Approved) {
                 $sum['owed'] += $line->amount;
             }
-            $sums[$line->event_id][$line->person_id][$line->currency] = $sum;
+            $sums[$line->session_id][$line->person_id][$line->currency] = $sum;
         }
-        $people = $this->classes->people(array_merge([], ...array_map(static fn (array $byPerson): array => array_keys($byPerson), array_values($teachers))));
-        $names = $this->classes->names($events);
+        $people = $this->sessions->people(array_merge([], ...array_map(static fn (array $byPerson): array => array_keys($byPerson), array_values($teachers))));
+        $names = $this->sessions->names($sessions);
         $timed = [];
-        foreach ($events as $event) {
-            $terms = $inForce[$event->id][0];
+        foreach ($sessions as $session) {
+            $terms = $inForce[$session->id][0];
             if ($terms?->type === PayArrangementType::Hourly && $terms->hours === PaidHours::Taught) {
-                $timed[$event->id] = array_keys($teachers[$event->id] ?? []);
+                $timed[$session->id] = array_keys($teachers[$session->id] ?? []);
             }
         }
         $taught = $this->times->getSecondsTaughtByClass($timed);
-        $heads = $this->figures->headCounts($events, $query->at);
+        $heads = $this->figures->headCounts($sessions, $query->at);
         [$withMaterials, $without] = [[], []];
-        foreach ($events as $event) {
-            $terms = $inForce[$event->id][0];
+        foreach ($sessions as $session) {
+            $terms = $inForce[$session->id][0];
             if ($terms?->type === PayArrangementType::FeePercent && $terms->materialsFeeCounts === true) {
-                $withMaterials[] = $event;
+                $withMaterials[] = $session;
             } else {
-                $without[] = $event;
+                $without[] = $session;
             }
         }
         $fees = $this->figures->feesCollected($withMaterials, true, $query->at) + $this->figures->feesCollected($without, false, $query->at);
         $registered = $this->registered($keys, $query);
         $passed = $this->passed($keys, $query);
-        $currency = $this->classes->currency();
+        $currency = $this->sessions->currency();
 
         $found = [];
-        foreach ($events as $event) {
-            $terms = $inForce[$event->id][0];
-            $scheduled = max(0, $event->ends_at->getTimestamp() - $event->starts_at->getTimestamp());
-            foreach (array_keys($teachers[$event->id] ?? []) as $personKey) {
+        foreach ($sessions as $session) {
+            $terms = $inForce[$session->id][0];
+            $scheduled = max(0, $session->ends_at->getTimestamp() - $session->starts_at->getTimestamp());
+            foreach (array_keys($teachers[$session->id] ?? []) as $personKey) {
                 $person = $people[$personKey] ?? null;
                 if ($person === null) {
                     continue;
                 }
-                $byCurrency = $sums[$event->id][$personKey] ?? [$terms?->amount->currency ?? $currency => ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0]];
+                $byCurrency = $sums[$session->id][$personKey] ?? [$terms?->amount->currency ?? $currency => ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0]];
                 foreach ($byCurrency as $lineCurrency => $sum) {
                     $cells = [
                         'instructor' => $person->display_name,
-                        'class' => $names[$event->id][0],
+                        'class' => $names[$session->id][0],
                         'arrangement' => InstructorPayReportWords::arrangement($terms),
                         'hoursScheduled' => InstructorPayReportWords::hours($scheduled),
-                        'hoursTaught' => isset($taught[$event->id][$personKey]) ? InstructorPayReportWords::hours($taught[$event->id][$personKey]) : null,
-                        'registered' => $registered[$event->id] ?? 0,
-                        'showedUp' => $heads[$event->id] ?? 0,
-                        'passed' => $passed[$event->id] ?? 0,
-                        'feesCollected' => new Money($fees[$event->id] ?? 0, $currency),
+                        'hoursTaught' => isset($taught[$session->id][$personKey]) ? InstructorPayReportWords::hours($taught[$session->id][$personKey]) : null,
+                        'registered' => $registered[$session->id] ?? 0,
+                        'showedUp' => $heads[$session->id] ?? 0,
+                        'passed' => $passed[$session->id] ?? 0,
+                        'feesCollected' => new Money($fees[$session->id] ?? 0, $currency),
                     ];
                     foreach (self::TOTALED as $column) {
                         $cells[$column] = new Money($sum[$column], (string) $lineCurrency);
                     }
-                    $found[] = [[$person->display_name, $person->id, $names[$event->id][0], $event->id, (string) $lineCurrency], new ReportRowValues($person->publicId(), $cells)];
+                    $found[] = [[$person->display_name, $person->id, $names[$session->id][0], $session->id, (string) $lineCurrency], new ReportRowValues($person->publicId(), $cells)];
                 }
             }
         }
@@ -349,20 +349,20 @@ final readonly class InstructorActivityReport implements ReportDefinition
      * The people with a seat confirmed and not canceled at the query's moment of each of some classes,
      * each once, with the most guests their seats bring, in one statement.
      *
-     * @param  list<int>  $eventKeys  The classes' row keys.
+     * @param  list<int>  $sessionKeys  The classes' row keys.
      * @param  ReportQuery  $query  The moment.
      * @return array<int, int> By the classes' row keys; a class with none is left out.
      */
-    private function registered(array $eventKeys, ReportQuery $query): array
+    private function registered(array $sessionKeys, ReportQuery $query): array
     {
         $at = $query->atText();
-        $rows = Registration::query()->whereIn('event_id', $eventKeys)->where('confirmed_at', '<=', $at)
+        $rows = Registration::query()->whereIn('session_id', $sessionKeys)->where('confirmed_at', '<=', $at)
             ->where(static fn (Builder $open): Builder => $open->whereNull('canceled_at')->orWhere('canceled_at', '>', $at))
-            ->groupBy('event_id', 'person_id')->selectRaw('event_id, person_id, max(guest_count) as guests')->toBase()->get()->all();
+            ->groupBy('session_id', 'person_id')->selectRaw('session_id, person_id, max(guest_count) as guests')->toBase()->get()->all();
         $counts = [];
         foreach ($rows as $row) {
-            /** @var object{event_id: int|string, person_id: int|string, guests: int|string|null} $row */
-            $counts[(int) $row->event_id] = ($counts[(int) $row->event_id] ?? 0) + 1 + (int) $row->guests;
+            /** @var object{session_id: int|string, person_id: int|string, guests: int|string|null} $row */
+            $counts[(int) $row->session_id] = ($counts[(int) $row->session_id] ?? 0) + 1 + (int) $row->guests;
         }
 
         return $counts;
@@ -372,18 +372,18 @@ final readonly class InstructorActivityReport implements ReportDefinition
      * The people whose registration was marked completed by the query's moment of each of some classes,
      * each once, in one statement.
      *
-     * @param  list<int>  $eventKeys  The classes' row keys.
+     * @param  list<int>  $sessionKeys  The classes' row keys.
      * @param  ReportQuery  $query  The moment.
      * @return array<int, int> By the classes' row keys; a class with none is left out.
      */
-    private function passed(array $eventKeys, ReportQuery $query): array
+    private function passed(array $sessionKeys, ReportQuery $query): array
     {
-        $rows = Registration::query()->whereIn('event_id', $eventKeys)->where('completed_at', '<=', $query->atText())
-            ->groupBy('event_id')->selectRaw('event_id, count(distinct person_id) as people')->toBase()->get()->all();
+        $rows = Registration::query()->whereIn('session_id', $sessionKeys)->where('completed_at', '<=', $query->atText())
+            ->groupBy('session_id')->selectRaw('session_id, count(distinct person_id) as people')->toBase()->get()->all();
         $counts = [];
         foreach ($rows as $row) {
-            /** @var object{event_id: int|string, people: int|string} $row */
-            $counts[(int) $row->event_id] = (int) $row->people;
+            /** @var object{session_id: int|string, people: int|string} $row */
+            $counts[(int) $row->session_id] = (int) $row->people;
         }
 
         return $counts;

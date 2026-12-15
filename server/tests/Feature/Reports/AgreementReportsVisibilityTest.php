@@ -22,7 +22,7 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         'agreementStatus' => [],
         'agreementSignatures' => ['period' => true],
         'agreementSignaturesExpiring' => [],
-        'agreementsUnsignedForEvents' => [],
+        'agreementsUnsignedForSessions' => [],
     ];
 
     /** Each report's own permission. */
@@ -30,12 +30,12 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         'agreementStatus' => 'members.agreementSignature.view', 'members.agreementSignature.mine.view',
         'agreementSignatures' => 'members.agreementSignature.view', 'members.agreementSignature.mine.view',
         'agreementSignaturesExpiring' => 'members.agreementSignature.view', 'members.agreementSignature.mine.view',
-        'agreementsUnsignedForEvents' => 'events.eventRegistration.view',
+        'agreementsUnsignedForSessions' => 'events.registration.view',
     ];
 
     public function test_each_report_is_refused_without_the_permission_to_run_reports_and_without_its_own(): void
     {
-        [, $noReports] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView]);
+        [, $noReports] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView]);
         $keyWithout = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView, Permission::ReportsReportRunExportPersonalData]);
         [, $personWithout] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonView]);
 
@@ -45,8 +45,8 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $keyWithout)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', self::PERMISSIONS[$report]);
         }
-        $this->callOperation('POST', '/api/v1/reports/agreementsUnsignedForEvents/runs', [], $personWithout)
-            ->assertStatus(403)->assertJsonPath('error.permission', 'events.eventRegistration.view');
+        $this->callOperation('POST', '/api/v1/reports/agreementsUnsignedForSessions/runs', [], $personWithout)
+            ->assertStatus(403)->assertJsonPath('error.permission', 'events.registration.view');
     }
 
     public function test_a_caller_who_reads_their_own_agreements_is_given_their_own_row_and_a_guardian_their_childs_too(): void
@@ -113,7 +113,7 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         $agreement = $this->agreement();
         $person = $this->people->person();
         $this->signed($agreement, $person);
-        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
+        $key = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersAgreementSignatureView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
         $parameters = ['documentId' => $agreement->public_id];
 
         foreach (array_keys(self::REPORTS) as $report) {

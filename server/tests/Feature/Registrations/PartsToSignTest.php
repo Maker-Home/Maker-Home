@@ -24,9 +24,9 @@ final class PartsToSignTest extends SignatureRequestsTestCase
 {
     public function test_the_roster_and_each_check_in_say_which_part_is_still_to_sign(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $this->newAgreement();
         $neither = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
         ['guardian' => $guardian, 'minor' => $guardianOnly] = $this->people->guardianAndMinor(15);
@@ -43,17 +43,17 @@ final class PartsToSignTest extends SignatureRequestsTestCase
         ];
         $registrations = [];
         foreach ($expected as [$person]) {
-            $registrations[$person->id] = $this->registered($event, $person);
+            $registrations[$person->id] = $this->registered($session, $person);
         }
-        $this->travelTo($event->starts_at);
+        $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach ($expected as [$person, $parts, $isCurrent, $signers]) {
-            $checkIn = $this->checkIn($event, $registrations[$person->id], $as)->assertStatus(201);
+            $checkIn = $this->checkIn($session, $registrations[$person->id], $as)->assertStatus(201);
             $this->assertSame($isCurrent ? [] : [[$parts, $signers]], self::parts((array) $checkIn->json('toSign')));
         }
-        $roster = $this->byPerson((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'));
-        $checkIns = $this->byPerson((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $as)->assertStatus(200)->json('items'));
+        $roster = $this->byPerson((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'));
+        $checkIns = $this->byPerson((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkIns', headers: $as)->assertStatus(200)->json('items'));
         foreach ($expected as [$person, $parts, $isCurrent, $signers]) {
             $this->assertSame($isCurrent ? [] : [[$parts, $signers]], self::parts((array) $roster[$person->public_id]['toSign']));
             $this->assertSame($isCurrent ? [] : [[$parts, $signers]], self::parts((array) $checkIns[$person->public_id]['toSign']));
@@ -62,42 +62,42 @@ final class PartsToSignTest extends SignatureRequestsTestCase
 
     public function test_nothing_is_left_for_a_class_that_asks_nothing(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3));
+        $session = $this->sessionWithAgeLines([], $this->at(3));
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $person = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
-        $registration = $this->registered($event, $person);
-        $this->travelTo($event->starts_at);
+        $registration = $this->registered($session, $person);
+        $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('toSign', []);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.toSign', []);
+        $this->checkIn($session, $registration, $as)->assertStatus(201)->assertJsonPath('toSign', []);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.toSign', []);
     }
 
     public function test_the_roster_reads_it_in_the_same_statements_for_one_person_and_for_four(): void
     {
-        $alone = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
-        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $alone = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $this->newAgreement();
         $one = [$this->registered($alone, $this->noAge())];
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
         $this->signAgreement($minor);
         $unsaid = [$this->noAge(), $this->noAge()];
         foreach ([...$unsaid, $minor, $this->member(null)] as $person) {
-            $this->registered($event, $person);
+            $this->registered($session, $person);
         }
-        $four = array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
+        $four = array_values($this->stored(Registration::class)->where('session_id', $session->id)->orderBy('id')->get()->all());
         $resources = $this->app->make(RegistrationResources::class);
-        $resources->registrants($event, $four);
+        $resources->registrants($session, $four);
 
-        $this->assertSame($this->ofTheAgreements(static fn (): mixed => $resources->registrants($alone, $one)), $this->ofTheAgreements(static fn (): mixed => $resources->registrants($event, $four)));
+        $this->assertSame($this->ofTheAgreements(static fn (): mixed => $resources->registrants($alone, $one)), $this->ofTheAgreements(static fn (): mixed => $resources->registrants($session, $four)));
         $ages = [];
         DB::listen(static function (QueryExecuted $query) use (&$ages): void {
             if (str_contains($query->sql, 'added_as_age_band')) {
                 $ages[] = $query->bindings;
             }
         });
-        $resources->registrants($event, $four);
+        $resources->registrants($session, $four);
         $keys = array_map(static fn (Person $person): int => $person->id, $unsaid);
         $this->assertNotSame([], array_filter($ages, static fn (array $bindings): bool => array_diff($keys, $bindings) === []), 'The ages are read for the whole page together.');
     }

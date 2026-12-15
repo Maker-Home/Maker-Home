@@ -25,7 +25,7 @@ use Illuminate\Log\Context\Repository as Context;
 /**
  * The browser stage's fixture address, `POST /stage/fixtures/{fixture}/{method}` (docs/codingStandards.md,
  * Browser tests): a spec builds what it needs through production code, by running one method of a
- * fixture class ({@see FixtureCaller}). It is not an operation of the API and is in no contract: its
+ * fixture session ({@see FixtureCaller}). It is not an operation of the API and is in no contract: its
  * route exists in the testing environment alone (App\Providers\StageServiceProvider), and where it is
  * reached in any other, it answers not found and runs nothing.
  *

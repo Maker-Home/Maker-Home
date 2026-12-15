@@ -24,10 +24,10 @@ use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\Actor;
 use App\Support\Database\DatabaseFailure;
 use App\Support\Imports\ImportedInvoice;
-use App\Support\Imports\ImportEventsRead;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportOutlines;
 use App\Support\Imports\ImportRunRecord;
+use App\Support\Imports\ImportSessionsRead;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\ImportTimeLimit;
 use App\Support\Imports\ReadPause;
@@ -45,9 +45,9 @@ use Psr\Log\LoggerInterface;
  * Works one import run (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22, MIG-29, R86): it knows no product.
  * It first reads, through the registry's guard, every record of each type the mirror holds that the
  * source declares it reads (people, and the households they name; then memberships; then, for a whole
- * run, the groups people are in and the source's plans; then invoices and payments; then, for a whole run, events), a page at a time and outside any transaction, keeping one record for each source id. Only
+ * run, the groups people are in and the source's plans; then invoices and payments; then, for a whole run, sessions), a page at a time and outside any transaction, keeping one record for each source id. Only
  * then does it place them, through {@see PeopleImport}, {@see PlanImport} and {@see MembershipImport}, {@see ImportedLegacySubscriptions},
- * {@see ImportedCertifications}, {@see ImportedSignatures}, {@see EventImport}, {@see MoneyImport} and, last, {@see ImportedTerms},
+ * {@see ImportedCertifications}, {@see ImportedSignatures}, {@see SessionImport}, {@see MoneyImport} and, last, {@see ImportedTerms},
  * and end the run with its counts, what it could not place and its comparison; a run that wrote and made
  * plans or certifications then tells the Membership role ({@see ImportRecordsMadeNotices}). So the calls to
  * the source, which are paced and take minutes, hold no transaction and no lock on a record.
@@ -67,7 +67,7 @@ use Psr\Log\LoggerInterface;
  * start worked out, the start of the newest finished run that wrote what it read less
  * {@see CHANGED_SINCE_MARGIN}: the people and memberships changed since, the invoices and payments made
  * since, then each payer named among those documents, as a person, as memberships and, where placed here,
- * by every document whole, and the groups and the events as a full run reads them. It places what it read
+ * by every document whole, and the groups and the sessions as a full run reads them. It places what it read
  * as a full run does but for what needs the whole source: it changes no payer of a household it knows,
  * rebuilds the past terms only of a payer whose documents it read whole, reads no payment company's record,
  * lists nothing as gone and makes no comparison.
@@ -82,12 +82,12 @@ use Psr\Log\LoggerInterface;
  * a payer not placed here are listed from theirs. So the first bring of a large source takes several runs,
  * and a run that finds nothing new reads no document in full.
  *
- * Events are read the same way, after the money, by a whole run alone and only once a link can name an
- * event: from a source that gives outlines, every event as an outline, then in full, by the source's ids,
- * {@see FULL_READ_EVENTS} at a time, those that need it ({@see EventImport::toReadInFull()}): the ones not
+ * Sessions are read the same way, after the money, by a whole run alone and only once a link can name an
+ * session: from a source that gives outlines, every session as an outline, then in full, by the source's ids,
+ * {@see FULL_READ_EVENTS} at a time, those that need it ({@see SessionImport::toReadInFull()}): the ones not
  * ended first, by their start, then the ended ones, newest first; the first group always, and the next ones
  * while the run is inside {@see FULL_READ_SHARE} of its time limit. An outline that gives no end is never
- * read in full. A source that gives no outline is read for every event in full.
+ * read in full. A source that gives no outline is read for every session in full.
  *
  * The pages of a type are read to their end however many there are: a source that gives a cursor it gave
  * before in the same read is endless, and the run fails. A page the source refuses as unavailable is asked
@@ -132,7 +132,7 @@ final readonly class ImportEngine
     /** How many payers' documents are read in full at a time, from a source that gives outlines. */
     public const int FULL_READ_PAYERS = 25;
 
-    /** How many events are read in full at a time, from a source that gives outlines. */
+    /** How many sessions are read in full at a time, from a source that gives outlines. */
     public const int FULL_READ_EVENTS = 25;
 
     /** How many times a page the source refused as unavailable is asked for again before the run fails. */
@@ -159,7 +159,7 @@ final readonly class ImportEngine
      * @param  ImportedLegacySubscriptions  $legacySubscriptions  Records the subscriptions the people's records name.
      * @param  ImportedCertifications  $certifications  Grants the certifications the people's groups stand for.
      * @param  ImportedSignatures  $signatures  Records the signatures the people's records name.
-     * @param  EventImport  $events  Places events.
+     * @param  SessionImport  $sessionImport  Places sessions.
      * @param  HouseholdRepository  $households  The household of a person refreshed, whose payer's records come too.
      * @param  ImportedDocuments  $documents  What was read in full before, from a source that gives outlines.
      * @param  ReadPause  $pause  The wait before a page refused as unavailable is asked for again.
@@ -184,7 +184,7 @@ final readonly class ImportEngine
         private ImportedChatAccounts $chatAccounts,
         private ImportedLegacySubscriptions $legacySubscriptions,
         private ImportedCertifications $certifications,
-        private EventImport $events,
+        private SessionImport $sessionImport,
         private ImportedSignatures $signatures,
         private HouseholdRepository $households,
         private ImportedDocuments $documents,
@@ -278,18 +278,18 @@ final readonly class ImportEngine
         $failure = null;
         try {
             $time = new ImportTimeLimit($this->clock, $began, $this->runs->runSeconds(), $this->runs->callSeconds());
-            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $providerPayments, $termsOutlines, $plans] = $run->incremental() && $run->personId === null
+            [$only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $sessions, $providerPayments, $termsOutlines, $plans] = $run->incremental() && $run->personId === null
                 ? $this->readChanges($run, $plugin, $plugin->recordId, $source, $time, $tally)
                 : $this->read($run, $plugin, $plugin->recordId, $source, $time, $tally);
             if ($run->dryRun) {
                 $this->connections->connection()->beginTransaction();
                 try {
-                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $providerPayments, $termsOutlines, $plans, $tally);
+                    $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $sessions, $providerPayments, $termsOutlines, $plans, $tally);
                 } finally {
                     $this->connections->connection()->rollBack();
                 }
             } else {
-                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $events, $providerPayments, $termsOutlines, $plans, $tally);
+                $comparison = $this->place($run, $plugin, $plugin->recordId, $only, $people, $memberships, $invoices, $payments, $paymentsWhole, $outlines, $groups, $sessions, $providerPayments, $termsOutlines, $plans, $tally);
             }
         } catch (RunOutOfTime $late) {
             $failure = $late->getMessage();
@@ -317,7 +317,7 @@ final readonly class ImportEngine
      * people; the memberships; the invoices and the payments read in full, each null where the source reads
      * none; whether every payment was read, which a full run always does; for a whole run of a source that
      * gives outlines, the outlines, or null; for a whole run of a source that reads groups, its groups, or
-     * none; for a whole run of a source that reads events, what was read of them, or null; for a whole run
+     * none; for a whole run of a source that reads sessions, what was read of them, or null; for a whole run
      * of a source that reads memberships, the payment company's record of the legacy subscriptions'
      * payments ({@see ImportedTerms::readProviderPayments()}), or null; the outlines again, which say whose
      * past terms wait; and for a whole run of a source that reads plans, its plans, or none.
@@ -328,7 +328,7 @@ final readonly class ImportEngine
      * @param  ImportSourceInterface  $source  Its source, guarded.
      * @param  ImportTimeLimit  $time  The run's time limit.
      * @param  ImportTally  $tally  What the run has done: why the source left its groups unread, where it says.
-     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportEventsRead, 9: ?array<int, array<string, array<string, string>>|string>, 10: ?ImportOutlines, 11: list<ImportedRecord>}
+     * @return array{0: ?list<string>, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: bool, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportSessionsRead, 9: ?array<int, array<string, array<string, string>>|string>, 10: ?ImportOutlines, 11: list<ImportedRecord>}
      *
      * @throws SourceRefused When the source refuses a read, or a refresh names a person not from it.
      * @throws RunOutOfTime When the run comes near its time limit.
@@ -364,7 +364,7 @@ final readonly class ImportEngine
         if ($only === null && $plugin->can(ImportSourceAbility::ReadsOutlines) && $this->documents->ready()) {
             [$invoices, $payments, $outlines] = $this->readByOutlines($plugin, $pluginId, $source, $memberships, $started, $time);
 
-            return [null, $people, $memberships, $invoices, $payments, true, $outlines, $groups, $this->readEvents($plugin, $pluginId, $source, $started, $time), $this->listProviderPayments($plugin, $time), $outlines, $plans];
+            return [null, $people, $memberships, $invoices, $payments, true, $outlines, $groups, $this->readSessions($plugin, $pluginId, $source, $started, $time), $this->listProviderPayments($plugin, $time), $outlines, $plans];
         }
 
         // A person's invoices and payments are their own: a refresh reads those of the person refreshed alone.
@@ -373,9 +373,9 @@ final readonly class ImportEngine
         $invoices = $plugin->can(ImportType::Invoices->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Invoices, $only), $ofPayers)) : null;
         $payments = $plugin->can(ImportType::Payments->ability()) ? array_values(array_filter($this->every($time, $source, ImportType::Payments, $only), $ofPayers)) : null;
 
-        $events = $only === null ? $this->readEvents($plugin, $pluginId, $source, $started, $time) : null;
+        $sessions = $only === null ? $this->readSessions($plugin, $pluginId, $source, $started, $time) : null;
 
-        return [$only, $people, $memberships, $invoices, $payments, true, null, $groups, $events, $only === null ? $this->listProviderPayments($plugin, $time) : null, null, $plans];
+        return [$only, $people, $memberships, $invoices, $payments, true, null, $groups, $sessions, $only === null ? $this->listProviderPayments($plugin, $time) : null, null, $plans];
     }
 
     /**
@@ -386,7 +386,7 @@ final readonly class ImportEngine
      * memberships changed since, and those of each payer named among the documents; the documents of each
      * of those payers placed here, whole, a group at a time, with no share of the time limit set aside, so
      * a run that cannot read them all runs out of time and fails and the next reads them again from the
-     * same moment; and the events as {@see readEvents()} reads them, from the outlines changed since. No
+     * same moment; and the sessions as {@see readSessions()} reads them, from the outlines changed since. No
      * payment company's record is read. Where what is read in full is not kept ({@see ImportedDocuments}),
      * the documents made since are read in full and no payer is read whole, so no past terms are rebuilt.
      * The moment is sent only to a source that reads what changed since one; another is read whole, so an
@@ -399,7 +399,7 @@ final readonly class ImportEngine
      * @param  ImportSourceInterface  $source  Its source, guarded.
      * @param  ImportTimeLimit  $time  The run's time limit.
      * @param  ImportTally  $tally  What the run has done: why the source left its groups unread, where it says.
-     * @return array{0: null, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: false, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportEventsRead, 9: null, 10: ImportOutlines, 11: list<ImportedRecord>}
+     * @return array{0: null, 1: list<ImportedRecord>, 2: list<ImportedRecord>, 3: ?list<ImportedRecord>, 4: ?list<ImportedRecord>, 5: false, 6: ?ImportOutlines, 7: list<ImportedRecord>, 8: ?ImportSessionsRead, 9: null, 10: ImportOutlines, 11: list<ImportedRecord>}
      *
      * @throws SourceRefused When the source refuses a read.
      * @throws RunOutOfTime When the run comes near its time limit.
@@ -469,7 +469,7 @@ final readonly class ImportEngine
             false,
             $outlined ? $outlines : null,
             $groups,
-            $this->readEvents($plugin, $pluginId, $source, $started, $time, $since),
+            $this->readSessions($plugin, $pluginId, $source, $started, $time, $since),
             null,
             $outlines,
             $plans,
@@ -567,11 +567,11 @@ final readonly class ImportEngine
     }
 
     /**
-     * Read a source's events, for a whole run, once a link can name an event: from a source that gives
-     * outlines, every event as an outline, then in full those that need it, in the order
-     * {@see EventImport::toReadInFull()} gives them, {@see FULL_READ_EVENTS} at a time, the first group
+     * Read a source's events, for a whole run, once a link can name a session: from a source that gives
+     * outlines, every session as an outline, then in full those that need it, in the order
+     * {@see SessionImport::toReadInFull()} gives them, {@see FULL_READ_EVENTS} at a time, the first group
      * always and the next ones while the run is inside {@see FULL_READ_SHARE} of its time limit; from one
-     * that gives none, every event in full. Null where the source reads no events or a link cannot name one.
+     * that gives none, every session in full. Null where the source reads no sessions or a link cannot name one.
      *
      * @param  InstalledPlugin  $plugin  The source, as installed.
      * @param  int  $pluginId  Its plugin record.
@@ -579,14 +579,14 @@ final readonly class ImportEngine
      * @param  \DateTimeImmutable  $started  When the run began to read.
      * @param  ImportTimeLimit  $time  The run's time limit.
      * @param  ?\DateTimeImmutable  $since  For an incremental run, the moment the outlines are asked for changes since,
-     *                                      which a source may answer whole; null for every event.
+     *                                      which a source may answer whole; null for every session.
      *
      * @throws SourceRefused When the source refuses a read.
      * @throws RunOutOfTime When the run comes near its time limit.
      */
-    private function readEvents(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, \DateTimeImmutable $started, ImportTimeLimit $time, ?\DateTimeImmutable $since = null): ?ImportEventsRead
+    private function readSessions(InstalledPlugin $plugin, int $pluginId, ImportSourceInterface $source, \DateTimeImmutable $started, ImportTimeLimit $time, ?\DateTimeImmutable $since = null): ?ImportSessionsRead
     {
-        if (! $plugin->can(ImportType::Events->ability()) || ! $this->events->ready()) {
+        if (! $plugin->can(ImportType::Events->ability()) || ! $this->sessionImport->ready()) {
             return null;
         }
         if (! $plugin->can(ImportSourceAbility::ReadsOutlines) || ! $this->documents->ready()) {
@@ -596,10 +596,10 @@ final readonly class ImportEngine
                 $full[$record->externalId] = $record;
             }
 
-            return new ImportEventsRead($whole, $full, [], false, $started);
+            return new ImportSessionsRead($whole, $full, [], false, $started);
         }
         $listed = $this->every($time, $source, ImportType::Events, null, $since, true);
-        $wanted = $this->events->toReadInFull($pluginId, $listed, $started);
+        $wanted = $this->sessionImport->toReadInFull($pluginId, $listed, $started);
         $share = $this->runs->runSeconds() * self::FULL_READ_SHARE;
         $full = [];
         $waiting = array_fill_keys($wanted, true);
@@ -617,7 +617,7 @@ final readonly class ImportEngine
         }
         $this->log->info('An import run read events in full', ['pluginId' => $pluginId, 'read' => count($full), 'left' => count($waiting)]);
 
-        return new ImportEventsRead($listed, $full, $waiting, true, $started);
+        return new ImportSessionsRead($listed, $full, $waiting, true, $started);
     }
 
     /**
@@ -781,14 +781,14 @@ final readonly class ImportEngine
      * @param  bool  $paymentsWhole  Whether every payment was read, not only those changed since a moment.
      * @param  ?ImportOutlines  $outlines  The outlines of a whole run of a source that gives them; null otherwise.
      * @param  list<ImportedRecord>  $groups  The source's groups, for a whole run of a source that reads them; empty otherwise.
-     * @param  ?ImportEventsRead  $events  What was read of the source's events, for a whole run of a source that reads them; null otherwise.
+     * @param  ?ImportSessionsRead  $sessions  What was read of the source's events, for a whole run of a source that reads them; null otherwise.
      * @param  ?array<int, array<string, array<string, string>>|string>  $providerPayments  The payment company's record of the legacy subscriptions' payments, for a whole run; null otherwise.
      * @param  ?ImportOutlines  $termsOutlines  The outlines that say whose past terms wait; null where every invoice of the payers read was.
      * @param  list<ImportedRecord>  $plans  The source's plans, where it reads them and the run is not a refresh; empty otherwise.
      * @param  ImportTally  $tally  What the run does.
      * @return list<array{measure: string, source: int, here: int}> The comparison; none for an incremental run.
      */
-    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, array $groups, ?ImportEventsRead $events, ?array $providerPayments, ?ImportOutlines $termsOutlines, array $plans, ImportTally $tally): array
+    private function place(ImportRunRecord $run, InstalledPlugin $plugin, int $pluginId, ?array $only, array $people, array $memberships, ?array $invoices, ?array $payments, bool $paymentsWhole, ?ImportOutlines $outlines, array $groups, ?ImportSessionsRead $sessions, ?array $providerPayments, ?ImportOutlines $termsOutlines, array $plans, ImportTally $tally): array
     {
         // What needs the whole source read: an incremental run, like a refresh, reads only part of it (MIG-6).
         $wholeSource = $only === null && ! $run->incremental();
@@ -817,8 +817,8 @@ final readonly class ImportEngine
                 $tally->difference(ImportTally::GROUP_TYPE, '', $unread);
             }
         }
-        if ($events !== null) {
-            $this->events->placeAll($pluginId, $plugin->name(), $events, $tally);
+        if ($sessions !== null) {
+            $this->sessionImport->placeAll($pluginId, $plugin->name(), $sessions, $tally);
         }
 
         $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);

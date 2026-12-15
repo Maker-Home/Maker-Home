@@ -12,10 +12,10 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\PublicId;
 
 /**
- * The money of one registration on the roster of an event, given only to a caller who may see its person's
+ * The money of one registration on the roster of a session, given only to a caller who may see its person's
  * money, as a registration's price is (docs/design.md EVT-8, SEC-10): what was paid for it and is not
- * refunded yet, for one canceled with its event or after it, and the payment it is owed on, where the
- * treasurer refunds it. A caller who may not see the person's money, as an instructor with only the class,
+ * refunded yet, for one canceled with its session or after it, and the payment it is owed on, where the
+ * treasurer refunds it. A caller who may not see the person's money, as an instructor with only the session,
  * is given none of it.
  */
 final readonly class RegistrantMoney implements PersonRecordResource

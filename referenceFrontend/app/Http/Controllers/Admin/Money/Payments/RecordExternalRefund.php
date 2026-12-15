@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
  * marked on its field and nothing is sent. The API asks a recent reauthentication, so the dialog may be
  * drawn over the form's page.
  *
- * Opened from a task of the treasurer's list for a refund of a canceled event that was not made, it
+ * Opened from a task of the treasurer's list for a refund of a canceled session that was not made, it
  * sends the amount as the item's lines alone ({@see RefundOfItem}), so it never comes off a live
  * registration's line of the same payment. Saved there, the browser goes back to the list, as the
  * request's Referer from this frontend says ({@see RefererPage}), so the modal closes and the list's tasks

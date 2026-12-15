@@ -49,9 +49,9 @@ final class DevBarTest extends TestCase
     {
         parent::setUp();
         $this->api = (new ScriptedApi)
-            ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/categories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
-            ->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/sessions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/areaBusyTimes', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/organization', 200, self::ORGANIZATION);
@@ -63,7 +63,7 @@ final class DevBarTest extends TestCase
         });
         Route::middleware('web')->get('/aSignedInPage', function (): string {
             $this->app->make(ApiClient::class)->readOrganization();
-            $this->app->make(ApiClient::class)->listEvents(from: '2030-01-01T00:00:00Z', limit: 5);
+            $this->app->make(ApiClient::class)->listSessions(from: '2030-01-01T00:00:00Z', limit: 5);
 
             return Blade::render('<x-layouts.page title="A page">A page</x-layouts.page>');
         });
@@ -78,16 +78,16 @@ final class DevBarTest extends TestCase
 
         $bar = self::bar($html);
         $made = count($this->api->calls);
-        $this->assertGreaterThanOrEqual(2, $made, 'The page read the organization and the events.');
+        $this->assertGreaterThanOrEqual(2, $made, 'The page read the organization and the sessions.');
         $this->assertSame($made, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
         $this->assertStringContainsString($made.' calls to the member system,', $bar);
         $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
         $this->assertStringContainsString('GET /api/v1/organization', $bar);
         $this->assertStringContainsString('Response 200', $bar);
-        $events = $this->api->callsTo('GET', '/api/v1/events')[0];
-        $this->assertNotSame([], $events['query'], 'The calendar\'s call carries a query.');
-        $this->assertStringContainsString('GET /api/v1/events?'.implode('&amp;', array_keys($events['query'])), $bar, 'A query is shown by its names.');
-        foreach ($events['query'] as $value) {
+        $sessions = $this->api->callsTo('GET', '/api/v1/sessions')[0];
+        $this->assertNotSame([], $sessions['query'], 'The calendar\'s call carries a query.');
+        $this->assertStringContainsString('GET /api/v1/sessions?'.implode('&amp;', array_keys($sessions['query'])), $bar, 'A query is shown by its names.');
+        foreach ($sessions['query'] as $value) {
             $this->assertStringNotContainsString('='.urlencode($value), $bar);
             $this->assertStringNotContainsString('>'.$value.'<', $bar, 'No query value is shown.');
         }
@@ -159,16 +159,16 @@ final class DevBarTest extends TestCase
         $this->assertSame($pool, $this->app->make(ApiPool::class), 'The request has one pool.');
 
         $organization = $pool->readOrganization();
-        $pool->listEventCategories();
+        $pool->listCategories();
         $pool->send();
         $mailingLists = $pool->listMailingLists()->answer();
         $this->app->make(ApiClient::class)->listAnnouncements();
 
         $this->assertInstanceOf(Organization::class, $organization->answer());
         $this->assertInstanceOf(MailingListViewList::class, $mailingLists);
-        $this->assertSame([['readOrganization', 'listEventCategories'], ['listMailingLists']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'listCategories'], ['listMailingLists']], $this->api->sentTogether);
         $calls = $this->app->make(ApiCallLog::class)->made();
-        $this->assertSame(['readOrganization', 'listEventCategories', 'listMailingLists', 'listAnnouncements'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $calls));
+        $this->assertSame(['readOrganization', 'listCategories', 'listMailingLists', 'listAnnouncements'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $calls));
         $bar = Blade::render('<x-feature::shell.dev-bar />');
         $this->assertSame(2, substr_count($bar, 'Sent with 1 other'));
         $this->assertSame(1, substr_count($bar, 'Sent alone'), 'A call sent from the pool by its answer, alone, is marked.');

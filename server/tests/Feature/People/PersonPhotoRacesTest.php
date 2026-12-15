@@ -58,18 +58,18 @@ final class PersonPhotoRacesTest extends RegistrationsTestCase
     public function test_a_photo_beside_a_registration_of_the_same_person_takes_turns(): void
     {
         for ($round = 0; $round < self::ROUNDS; $round++) {
-            $event = $this->membersClass(seats: 4, price: 2500);
+            $session = $this->membersClass(seats: 4, price: 2500);
             $member = $this->member();
-            $session = $this->sessionOf($member);
+            $signInSession = $this->sessionOf($member);
 
             [$photo, $registered] = $this->meet(
-                ['photo', [$member->public_id, $member->public_id, $session, $this->storageRoot, $this->storageId]],
-                ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, '%s'),
+                ['photo', [$member->public_id, $member->public_id, $signInSession, $this->storageRoot, $this->storageId]],
+                ConcurrentRegistration::command($member->public_id, $session->public_id, self::CURRENCY, $this->folders->root, '%s'),
             );
 
             $this->assertSame(['kept', 'registered'], [$photo, $registered]);
             $this->assertSame(1, $this->stored(PersonPhoto::class)->where('person_id', $member->id)->count());
-            $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count());
+            $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->count());
         }
     }
 

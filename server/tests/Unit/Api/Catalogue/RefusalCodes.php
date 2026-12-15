@@ -162,21 +162,21 @@ final class RefusalCodes
         'pluginSwitchedOff' => 409,
         // The events part.
         'areaClash' => 409,
-        'eventCanceled' => 409,
-        'eventEnded' => 409,
+        'sessionCanceled' => 409,
+        'sessionEnded' => 409,
         'announcementEnded' => 409,
-        'eventIncomplete' => 422,
+        'sessionIncomplete' => 422,
         'ageBandUnknown' => 422,
         'privateNotPublished' => 422,
-        'setOnTheCourse' => 422,
-        'courseFixed' => 422,
-        'notCourseInstructor' => 422,
+        'programFixed' => 422,
+        'notProgramInstructor' => 422,
+        'notAClass' => 422,
         // The registrations part.
-        'eventFull' => 409,
+        'sessionFull' => 409,
         'pricingLevelSoldOut' => 409,
         'pricingLevelChangeClosed' => 409,
         'pricingLevelChangeNotAllowed' => 409,
-        'eventNotFull' => 409,
+        'sessionNotFull' => 409,
         'registrationClosed' => 409,
         'alreadyRegistered' => 409,
         'paymentUnderWay' => 409,
@@ -190,7 +190,7 @@ final class RefusalCodes
         'attendanceTaken' => 409,
         'notRegistered' => 422,
         'credentialNotAccepted' => 422,
-        'eventNotStarted' => 422,
+        'sessionNotStarted' => 422,
         'registrationNotHere' => 422,
         'passNotIssued' => 422,
         'walkInCodeRefused' => 422,
@@ -244,8 +244,8 @@ final class RefusalCodes
         // The badges part.
         'badgeEnrollmentLimitReached' => 422,
         'publicKeyTaken' => 409,
-        // The class requests part.
-        'classScheduled' => 409,
+        // The session requests part.
+        'sessionScheduled' => 409,
         'alreadyRequested' => 409,
         // The teaching offers part.
         'teacherNotNeeded' => 409,
@@ -266,10 +266,10 @@ final class RefusalCodes
         'notANoShow' => 422,
         'appealClosed' => 409,
 
-        // The class reviews part.
+        // The session reviews part.
         'alreadyAnswered' => 409,
         'reviewClosed' => 422,
-        'classReviewPictureLimitReached' => 422,
+        'reviewPictureLimitReached' => 422,
 
         // The time entries part.
         'notTeachingTime' => 422,
@@ -278,7 +278,7 @@ final class RefusalCodes
         'certificationHeld' => 409,
         'renewalMethodNotAllowed' => 422,
         'certificationInUse' => 422,
-        'courseGrantsNothing' => 422,
+        'programGrantsNothing' => 422,
         'certificationRequired' => 422,
         'requirementsNotMet' => 422,
 

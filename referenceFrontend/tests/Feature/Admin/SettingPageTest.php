@@ -124,9 +124,9 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
         $this->respond('GET', '/api/v1/settings/organizationReasonsToJoin', 200, self::setting('organizationReasonsToJoin', "Tools for members.\nClasses <b>every</b> week."));
-        $this->respond('GET', '/api/v1/settings/organizationAboutTeaching', 200, self::setting('organizationAboutTeaching', "Members teach the classes.\nPick a course below."));
+        $this->respond('GET', '/api/v1/settings/organizationAboutTeaching', 200, self::setting('organizationAboutTeaching', "Members teach the classes.\nPick a program below."));
         $this->respond('GET', '/api/v1/settings/organizationPostalAddress', 200, self::setting('organizationPostalAddress', "12 Example Street\nSpringfield"));
-        $this->respond('GET', '/api/v1/settings/classDemandCountsExpiring', 200, self::setting('classDemandCountsExpiring', false, type: 'boolean'));
+        $this->respond('GET', '/api/v1/settings/demandCountsExpiring', 200, self::setting('demandCountsExpiring', false, type: 'boolean'));
 
         $reasons = $this->get('/admin/settings/organizationReasonsToJoin')->assertOk()
             ->assertSeeTextInOrder(['Reasons to join', 'Shown to a person who is not signed in and opens something for members.', 'New value']);
@@ -134,9 +134,9 @@ final class SettingPageTest extends SystemScreenTestCase
             ->assertDontSee('<b>every</b>', false);
         $this->get('/admin/settings/organizationAboutTeaching')->assertOk()
             ->assertSeeTextInOrder(['About teaching', 'Shown on the Classes page to a member who teaches nothing.', 'New value'])
-            ->assertSee(">Members teach the classes.\nPick a course below.</textarea>", false);
+            ->assertSee(">Members teach the classes.\nPick a program below.</textarea>", false);
         $this->get('/admin/settings/organizationPostalAddress')->assertOk()->assertSee(">12 Example Street\nSpringfield</textarea>", false);
-        $this->get('/admin/settings/classDemandCountsExpiring')->assertOk()
+        $this->get('/admin/settings/demandCountsExpiring')->assertOk()
             ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'New value']);
     }
 
@@ -221,12 +221,12 @@ final class SettingPageTest extends SystemScreenTestCase
         $questions = [['key' => 'overall', 'text' => 'Overall, how was the class?', 'type' => 'scale'], ['key' => 'comments', 'text' => 'What stood out?', 'type' => 'text']];
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
-        $this->respond('GET', '/api/v1/settings/classReviewQuestions', 200, self::setting('classReviewQuestions', $questions, type: 'structured'));
-        $this->respond('GET', '/api/v1/settings/classReviewQuestions', 200, self::setting('classReviewQuestions', $questions, type: 'structured'));
-        $this->respond('PUT', '/api/v1/settings/classReviewQuestions', 200, [...self::setting('classReviewQuestions', $questions, type: 'structured'), 'etag' => self::SAVED_TAG]);
-        $this->refuse('PUT', '/api/v1/settings/classReviewQuestions', 400, 'invalidArgument', 'Check the value.', ['value' => 'Question 1\'s key is used by another question.']);
+        $this->respond('GET', '/api/v1/settings/reviewQuestions', 200, self::setting('reviewQuestions', $questions, type: 'structured'));
+        $this->respond('GET', '/api/v1/settings/reviewQuestions', 200, self::setting('reviewQuestions', $questions, type: 'structured'));
+        $this->respond('PUT', '/api/v1/settings/reviewQuestions', 200, [...self::setting('reviewQuestions', $questions, type: 'structured'), 'etag' => self::SAVED_TAG]);
+        $this->refuse('PUT', '/api/v1/settings/reviewQuestions', 400, 'invalidArgument', 'Check the value.', ['value' => 'Question 1\'s key is used by another question.']);
 
-        $html = (string) $this->get('/admin/settings/classReviewQuestions')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/settings/reviewQuestions')->assertOk()->getContent();
         $form = InPlace::part($html, ShowSetting::FORM_PART);
         $this->assertStringNotContainsString('name="value"', $form, 'No field of JSON.');
         $this->assertSame(3, substr_count($form, 'data-testid="settingRow"'), 'Its two rows, and the empty row Add copies.');
@@ -235,14 +235,14 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertStringContainsString('data-mh-repeater-most="10"', $form);
 
         $rows = [['key' => 'comments', 'text' => 'What stood out?', 'type' => 'text', 'position' => '2'], ['key' => '', 'text' => '', 'type' => '', 'position' => ''], ['key' => 'overall', 'text' => 'Overall?', 'type' => 'scale', 'position' => '1']];
-        $this->patch('/admin/settings/classReviewQuestions', ['type' => 'structured', 'rows' => $rows, 'drawnValue' => (string) json_encode($questions), 'etag' => self::TAG])
-            ->assertRedirect('http://localhost/admin/settings/classReviewQuestions');
-        $this->patch('/admin/settings/classReviewQuestions', ['type' => 'structured', 'rows' => [...$rows, ['key' => 'overall', 'text' => 'Again', 'type' => 'scale', 'position' => '3']], 'drawnValue' => (string) json_encode($questions), 'etag' => self::TAG]);
+        $this->patch('/admin/settings/reviewQuestions', ['type' => 'structured', 'rows' => $rows, 'drawnValue' => (string) json_encode($questions), 'etag' => self::TAG])
+            ->assertRedirect('http://localhost/admin/settings/reviewQuestions');
+        $this->patch('/admin/settings/reviewQuestions', ['type' => 'structured', 'rows' => [...$rows, ['key' => 'overall', 'text' => 'Again', 'type' => 'scale', 'position' => '3']], 'drawnValue' => (string) json_encode($questions), 'etag' => self::TAG]);
 
-        $put = $this->sent('PUT', '/api/v1/settings/classReviewQuestions');
+        $put = $this->sent('PUT', '/api/v1/settings/reviewQuestions');
         $this->assertSame('{"value":[{"key":"overall","text":"Overall?","type":"scale"},{"key":"comments","text":"What stood out?","type":"text"}]}', $put[0]->body(), 'In the order of their positions, the empty row left out.');
         $this->assertSame(self::TAG, $put[0]->header('If-Match')[0] ?? null);
-        $refused = InPlace::part((string) $this->get('/admin/settings/classReviewQuestions')->assertOk()->getContent(), ShowSetting::FORM_PART);
+        $refused = InPlace::part((string) $this->get('/admin/settings/reviewQuestions')->assertOk()->getContent(), ShowSetting::FORM_PART);
         $this->assertStringContainsString('Question 1\'s key is used by another question.', $refused);
         $this->assertSame(5, substr_count($refused, 'data-testid="settingRow"'), 'The four rows sent are drawn again, with the empty row Add copies.');
     }

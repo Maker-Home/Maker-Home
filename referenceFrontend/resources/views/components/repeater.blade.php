@@ -27,7 +27,7 @@
     one's, and its `name` is the dotted path of its rows (`groups.0.items`), which the buttons send.
 
     `columns`, given, draws the list as a table where each row is a line of cells under one head row (a
-    course's pricing levels): the headings in order, each mapped to its column's width, `text` (the room
+    program's pricing levels): the headings in order, each mapped to its column's width, `text` (the room
     left), `money` (a price) or `count` (a small number). The component adds the last column, for Remove,
     whose heading a screen reader alone reads. Each row is a <tbody>; the row's view draws its <tr> elements,
     each cell a <td> holding its fields, writes `remove`, Remove's own cell, as the last cell of its first
@@ -36,7 +36,7 @@
     each row stands as a small bordered card, every field on its own line with its label. Not given, each
     row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
     A `foot` slot, given with `columns`, is drawn as the table's <tfoot>, under every row, its cells the
-    view's own (a course's total seats); public/assets/repeater.js adds a row above it.
+    view's own (a program's total seats); public/assets/repeater.js adds a row above it.
 --}}
 @props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null])
 @php

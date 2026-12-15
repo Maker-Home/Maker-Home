@@ -9,7 +9,7 @@ namespace App\Enums\Purchases;
  */
 enum PurchaseSubjectType: string
 {
-    /** An event, whose seats it buys. */
+    /** A session, whose seats it buys. */
     case Event = 'event';
 
     /** A plan, whose membership it buys. */

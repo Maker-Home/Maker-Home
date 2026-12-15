@@ -22,7 +22,7 @@ interface PeopleSet
      * Whether a person is in the set at a moment.
      *
      * @param  Person  $person  The person.
-     * @param  ?string  $recordId  The public id of the record the set names (a plan, a role, a certification, an event); null for a set that names none.
+     * @param  ?string  $recordId  The public id of the record the set names (a plan, a role, a certification, a session); null for a set that names none.
      * @param  \DateTimeImmutable  $at  The moment.
      */
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool;
@@ -40,14 +40,14 @@ interface PeopleSet
      * Everyone in the set now, in the order they were first recorded. A person merged into another is
      * never listed: the person kept is.
      *
-     * @param  ?string  $recordId  The public id of the record the set names (a plan, a role, a certification, an event); null for a set that names none.
+     * @param  ?string  $recordId  The public id of the record the set names (a plan, a role, a certification, a session); null for a set that names none.
      * @return list<Person>
      */
     public function listPeople(?string $recordId): array;
 
     /**
      * The names of the records some ids name, as a person reads them: a plan's, a role's or a
-     * certification's name, an event's title. Read in a fixed number of statements however many are
+     * certification's name, a session's title. Read in a fixed number of statements however many are
      * asked. A set that names no record answers none.
      *
      * @param  list<string>  $recordIds  The records' public ids.

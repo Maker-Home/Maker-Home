@@ -17,8 +17,8 @@ use Tests\Support\CalendarAnswers as C;
  * answers; then what is read in turn as the page is drawn. The card Yours asks for the person's own
  * list in the second round, beside the calendar's, for every person, and the Admin card asks for no task list
  * where the server could only answer that the second factor is needed. The calendar's list draws the
- * times areas are taken by private events, as its month and week do (EVT-26), so the second round asks
- * listAreaBusyTimes beside the events it draws them among. A change that adds a call to the home, or
+ * times areas are taken by private sessions, as its month and week do (EVT-26), so the second round asks
+ * listAreaBusyTimes beside the sessions it draws them among. A change that adds a call to the home, or
  * moves one between rounds, fails here.
  */
 final class HomeCallsTest extends PortalTestCase
@@ -32,23 +32,23 @@ final class HomeCallsTest extends PortalTestCase
      */
     public static function people(): array
     {
-        $first = ['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listEventCategories', 'readPerson'];
-        $second = ['listEvents', 'listAreaBusyTimes', 'listEvents'];
+        $first = ['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listCategories', 'readPerson'];
+        $second = ['listSessions', 'listAreaBusyTimes', 'listSessions'];
         $firstCalls = [
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
             'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,status',
             'GET /api/v1/announcements limit,status',
-            'GET /api/v1/eventCategories limit',
+            'GET /api/v1/categories limit',
             'GET /api/v1/people/'.A::id('signedIn').' include',
-            'GET /api/v1/events coming,from,limit,until',
+            'GET /api/v1/sessions coming,from,limit,until',
             'GET /api/v1/areaBusyTimes from,limit,until',
-            'GET /api/v1/events coming,from,limit,mine,until',
+            'GET /api/v1/sessions coming,from,limit,mine,until',
         ];
 
         return [
             'a plain member' => ['member', [$first, $second], $firstCalls],
-            'an instructor' => ['instructor', [$first, [...$second, 'listEvents']], [...$firstCalls, 'GET /api/v1/events from,instructorId,limit,until']],
+            'an instructor' => ['instructor', [$first, [...$second, 'listSessions']], [...$firstCalls, 'GET /api/v1/sessions from,instructorId,limit,until']],
             'an admin whose powers are live' => ['adminLive', [$first, $second], $firstCalls],
             'an admin whose powers are not live' => ['adminLapsed', [$first, $second], $firstCalls],
         ];
@@ -80,7 +80,7 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal?view=month')->assertOk()->getContent();
 
-        $this->assertSame(['listEvents', 'listAreaBusyTimes', 'listEvents'], $this->api->sentTogether[1]);
+        $this->assertSame(['listSessions', 'listAreaBusyTimes', 'listSessions'], $this->api->sentTogether[1]);
         $this->assertCount(2, $this->api->sentTogether);
         $this->assertStringContainsString('data-testid="yoursCard"', $html);
     }
@@ -91,7 +91,7 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame(['listEvents', 'listAreaBusyTimes', 'listEvents'], $this->api->sentTogether[1]);
+        $this->assertSame(['listSessions', 'listAreaBusyTimes', 'listSessions'], $this->api->sentTogether[1]);
         $this->assertStringContainsString('The calendar could not be read just now.', $html);
         $this->assertStringContainsString('data-testid="yoursCard"', $html);
         $this->assertStringContainsString('Coming class', $html);
@@ -107,7 +107,7 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame([['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listEventCategories', 'readPerson'], ['listEvents', 'listAreaBusyTimes', 'listEvents']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'listPersonRecoveryCases', 'listAnnouncements', 'listCategories', 'readPerson'], ['listSessions', 'listAreaBusyTimes', 'listSessions']], $this->api->sentTogether);
         $this->assertStringContainsString('Coming class', $html);
     }
 
@@ -117,23 +117,23 @@ final class HomeCallsTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertSame(['listEvents', 'listAreaBusyTimes', 'listEvents'], $this->api->sentTogether[1]);
+        $this->assertSame(['listSessions', 'listAreaBusyTimes', 'listSessions'], $this->api->sentTogether[1]);
         $this->assertCount(2, $this->api->sentTogether);
-        $this->assertCount(1, array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => ($call['query']['mine'] ?? null) === 'true'));
+        $this->assertCount(1, array_filter($this->api->callsTo('GET', '/api/v1/sessions'), static fn (array $call): bool => ($call['query']['mine'] ?? null) === 'true'));
         $this->assertCount(9, $this->api->calls, 'The token, five reads, then three: none read alone after them.');
         $this->assertStringNotContainsString('data-testid="yoursCard"', $html);
     }
 
     /**
-     * Sign in one of the four people, with a calendar that holds two events they are registered for and,
+     * Sign in one of the four people, with a calendar that holds two sessions they are registered for and,
      * for the instructor, a class they teach today.
      *
      * @param  string  $who  `member`, `instructor`, `adminLive` or `adminLapsed`.
-     * @param  bool  $registered  Whether the person is registered for the two events, which the calendar
+     * @param  bool  $registered  Whether the person is registered for the two sessions, which the calendar
      *                            and their own list then hold.
      * @param  bool  $limited  For an admin, whether their one role is held within a limit.
      * @param  bool  $calendarRefused  Whether the calendar's read is refused, the person's own list then
-     *                                 answering the two events.
+     *                                 answering the two sessions.
      */
     private function signInAs(string $who, bool $registered = true, bool $limited = false, bool $calendarRefused = false): void
     {
@@ -150,23 +150,23 @@ final class HomeCallsTest extends PortalTestCase
         );
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = static fn (string $word, string $state): array => ['registration' => C::yoursRegistration(A::id($word), state: $state), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
-        $events = [
-            C::event('comingEvent', 'Coming class', $starts, ['priceFor' => 'member', 'yours' => $yours('coming', 'confirmed')]),
-            C::event('paidEvent', 'Paid class', $starts->modify('+1 day'), ['priceFor' => 'member', 'yours' => $yours('paid', 'awaitingPayment')]),
+        $sessions = [
+            C::session('comingEvent', 'Coming class', $starts, ['priceFor' => 'member', 'yours' => $yours('coming', 'confirmed')]),
+            C::session('paidEvent', 'Paid class', $starts->modify('+1 day'), ['priceFor' => 'member', 'yours' => $yours('paid', 'awaitingPayment')]),
         ];
         if ($who === 'instructor') {
-            $events[] = C::event('taughtEvent', 'Taught class', (new \DateTimeImmutable('today 23:00', new \DateTimeZone('UTC'))), [
+            $sessions[] = C::session('taughtEvent', 'Taught class', (new \DateTimeImmutable('today 23:00', new \DateTimeZone('UTC'))), [
                 'priceFor' => 'member',
                 'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
                 'instructors' => [['id' => A::id('signedIn'), 'etag' => '"r0ad600f284e24ff14fdd05e69b2a7859"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ]);
         }
         if ($calendarRefused) {
-            $this->api->respond('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The calendar could not be read just now.'));
+            $this->api->respond('GET', '/api/v1/sessions', 503, A::refusal('unavailable', 'The calendar could not be read just now.'));
         } else {
-            $this->api->respond('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
+            $this->api->respond('GET', '/api/v1/sessions', 200, A::list($registered ? $sessions : []));
         }
-        $this->api->respond('GET', '/api/v1/events', 200, A::list($registered ? $events : []));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list($registered ? $sessions : []));
     }
 
     /**

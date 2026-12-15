@@ -14,7 +14,7 @@ final readonly class PricingLevelChangeOption
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $pricingLevelId  The level, one of those its event offers.
+     * @param  string  $pricingLevelId  The level, one of those its session offers.
      * @param  Money|null  $cost  What the change costs, paid before it takes effect; null for nothing.
      * @param  Money|null  $givenBack  What the change gives back; null for nothing.
      * @param  bool  $soldOut  Whether the level's number is reached, so it cannot be chosen now.

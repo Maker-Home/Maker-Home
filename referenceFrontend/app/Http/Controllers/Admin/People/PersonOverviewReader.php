@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationState;
-use App\ApiClient\Course;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\ImportRun;
 use App\ApiClient\MembershipList;
@@ -15,6 +14,7 @@ use App\ApiClient\Person;
 use App\ApiClient\PersonalTokenList;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonRequirementList;
+use App\ApiClient\Program;
 use App\ApiClient\RecurringItemList;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
@@ -94,8 +94,8 @@ final class PersonOverviewReader implements PooledReader
     /** @var ?PendingCall<PersonRequirementList> What entering requires, read as the onboarding tool reads it; null where it was not asked. */
     private ?PendingCall $entering = null;
 
-    /** @var array<string, PendingCall<Course>> The course of each coming registration, by the course's id. */
-    private array $comingCourses = [];
+    /** @var array<string, PendingCall<Program>> The program of each coming registration, by the program's id. */
+    private array $comingPrograms = [];
 
     /**
      * @param  PersonPageRecord  $record  The person, read in the page's first round.
@@ -133,7 +133,7 @@ final class PersonOverviewReader implements PooledReader
         $this->refreshRunId = FormInput::query($request, ShowPerson::REFRESH_RUN);
         $this->asked = false;
         $this->memberships = $this->photo = $this->privatePhoto = $this->refreshRun = $this->entering = null;
-        $this->comingCourses = [];
+        $this->comingPrograms = [];
         $this->photoShown = $this->privatePhotoShown = false;
         $this->askedSignIns = null;
         $this->askedPowers = null;
@@ -176,12 +176,12 @@ final class PersonOverviewReader implements PooledReader
         }
         if ($person->included?->certificationHoldings !== null && $this->access->mayCall('listPersonRequirements')) {
             $this->entering = $this->pool->listPersonRequirements($person->id);
-            // readCourse is public; what this card draws of a course is read for a holder of what readCourseNeighbors asks, the permission to read every course.
-            if ($this->access->mayCall('readCourseNeighbors')) {
+            // readProgram is public; what this card draws of a program is read for a holder of what readProgramNeighbors asks, the permission to read every program.
+            if ($this->access->mayCall('readProgramNeighbors')) {
                 foreach (self::coming($person) as $registration) {
-                    $courseId = $registration->course?->id;
-                    if ($courseId !== null && ! isset($this->comingCourses[$courseId])) {
-                        $this->comingCourses[$courseId] = $this->pool->readCourse($courseId);
+                    $programId = $registration->program?->id;
+                    if ($programId !== null && ! isset($this->comingPrograms[$programId])) {
+                        $this->comingPrograms[$programId] = $this->pool->readProgram($programId);
                     }
                 }
             }
@@ -191,11 +191,11 @@ final class PersonOverviewReader implements PooledReader
     /**
      * Where the person stands with the orientation, the certifications entering requires, for the Getting
      * started card (ADM-2, MEM-22): `completed` where they hold each of them, current or due for renewal;
-     * `registered` where a coming registration of theirs is for a class of a course that grants one, with
+     * `registered` where a coming registration of theirs is for a class of a program that grants one, with
      * the class and when it starts; `none` otherwise. Null where the line is left out: what entering requires
      * was not read or was refused, the person's certifications were not given, or entering requires none.
      *
-     * @return ?array{state: 'completed'|'registered'|'none', event: ?string, startsAt: ?\DateTimeImmutable}
+     * @return ?array{state: 'completed'|'registered'|'none', session: ?string, startsAt: ?\DateTimeImmutable}
      */
     public function orientation(): ?array
     {
@@ -214,23 +214,23 @@ final class PersonOverviewReader implements PooledReader
         }
         $required = array_map(static fn (Reference $certification): string => $certification->id, $entering->certifications);
         if (array_diff($required, array_keys($held)) === []) {
-            return ['state' => 'completed', 'event' => null, 'startsAt' => null];
+            return ['state' => 'completed', 'session' => null, 'startsAt' => null];
         }
         foreach (array_reverse(self::coming($person)) as $registration) {
-            $asked = $registration->course === null ? null : ($this->comingCourses[$registration->course->id] ?? null);
-            $course = $asked?->answer();
-            $grants = $course instanceof Course ? array_map(static fn (Reference $certification): string => $certification->id, $course->grantedCertifications) : [];
+            $asked = $registration->program === null ? null : ($this->comingPrograms[$registration->program->id] ?? null);
+            $program = $asked?->answer();
+            $grants = $program instanceof Program ? array_map(static fn (Reference $certification): string => $certification->id, $program->grantedCertifications ?? []) : [];
             if (array_intersect($grants, $required) !== []) {
-                return ['state' => 'registered', 'event' => $registration->event->name, 'startsAt' => $registration->eventStartsAt];
+                return ['state' => 'registered', 'session' => $registration->session->name, 'startsAt' => $registration->sessionStartsAt];
             }
         }
 
-        return ['state' => 'none', 'event' => null, 'startsAt' => null];
+        return ['state' => 'none', 'session' => null, 'startsAt' => null];
     }
 
     /**
      * The person's registrations, as their read included them, that are not canceled and whose class is still
-     * to start, for a class of a course; the newest made first.
+     * to start, for a class of a program; the newest made first.
      *
      * @param  Person  $person  The person.
      * @return list<Registration>
@@ -239,8 +239,8 @@ final class PersonOverviewReader implements PooledReader
     {
         $now = new \DateTimeImmutable;
 
-        return array_values(array_filter($person->included?->eventRegistrations->items ?? [], static fn (Registration $registration): bool => $registration->course !== null
-            && $registration->eventStartsAt > $now
+        return array_values(array_filter($person->included?->registrations->items ?? [], static fn (Registration $registration): bool => $registration->program !== null
+            && $registration->sessionStartsAt > $now
             && ($registration->state instanceof RegistrationState ? $registration->state : RegistrationState::tryFrom($registration->state)) !== RegistrationState::Canceled));
     }
 
@@ -267,7 +267,7 @@ final class PersonOverviewReader implements PooledReader
      * What the Overview's cards draw from these reads, by the names its view takes: each read's answer, or
      * its refusal fit to show; null where the card is not drawn.
      *
-     * @return array{memberships: MembershipList|ShownRefusal|null, recurringItems: RecurringItemList|ShownRefusal|null, personPhoto: string|false|ShownRefusal|null, privatePhoto: string|false|ShownRefusal|null, signIns: ?array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}, powers: ?list<array{title: string, given: ?RoleGrant, powers: string, lastUsedAt: ?\DateTimeImmutable}>, refreshRun: ImportRun|ShownRefusal|null, orientation: ?array{state: 'completed'|'registered'|'none', event: ?string, startsAt: ?\DateTimeImmutable}}
+     * @return array{memberships: MembershipList|ShownRefusal|null, recurringItems: RecurringItemList|ShownRefusal|null, personPhoto: string|false|ShownRefusal|null, privatePhoto: string|false|ShownRefusal|null, signIns: ?array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}, powers: ?list<array{title: string, given: ?RoleGrant, powers: string, lastUsedAt: ?\DateTimeImmutable}>, refreshRun: ImportRun|ShownRefusal|null, orientation: ?array{state: 'completed'|'registered'|'none', session: ?string, startsAt: ?\DateTimeImmutable}}
      */
     public function shown(): array
     {

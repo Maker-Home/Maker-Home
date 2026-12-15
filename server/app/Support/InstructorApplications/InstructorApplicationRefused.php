@@ -8,7 +8,7 @@ use App\Support\Refusal;
 
 /**
  * A refusal part way through accepting an instructor application (docs/design.md EVT-41), thrown so the
- * whole transaction is undone, the certification made for the course among it, and caught to answer the
+ * whole transaction is undone, the certification made for the program among it, and caught to answer the
  * refusal.
  */
 final class InstructorApplicationRefused extends \RuntimeException

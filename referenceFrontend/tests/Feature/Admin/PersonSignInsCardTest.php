@@ -99,9 +99,9 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
         $this->api->respond('GET', self::TOKENS, 200, A::list([]));
         $presses = [
-            ['/admin/sessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), 'Session ended'],
-            ['/admin/sessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), 'Token revoked'],
-            ['/admin/sessions/people/'.self::OTHER, 'They are signed out everywhere.'],
+            ['/admin/signInSessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), 'Session ended'],
+            ['/admin/signInSessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), 'Token revoked'],
+            ['/admin/signInSessions/people/'.self::OTHER, 'They are signed out everywhere.'],
         ];
 
         $cards = [];
@@ -129,7 +129,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->respond('GET', self::SESSIONS, 200, A::list([]));
         $this->api->respond('GET', self::TOKENS, 200, A::list([A::personalToken('script', 'Calendar script')]));
 
-        $this->call('DELETE', '/admin/sessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
+        $this->call('DELETE', '/admin/signInSessions/people/'.self::OTHER.'/personalTokens/'.A::id('script'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
         $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent(), ShowPerson::SIGN_INS);
 
         $this->assertStringContainsString('Too many requests. Try again in a minute.', $card);
@@ -144,7 +144,7 @@ final class PersonSignInsCardTest extends AdminTestCase
         $this->api->respond('GET', self::SESSIONS, 200, A::list([A::signInSession('laptop', 'A browser on a laptop')]));
         $this->api->respond('GET', self::TOKENS, 200, A::list([]));
 
-        $this->call('DELETE', '/admin/sessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
+        $this->call('DELETE', '/admin/signInSessions/people/'.self::OTHER.'/signInSessions/'.A::id('phone'), [], [], [], InPlace::pressed(ShowPerson::SIGN_INS, 'http://localhost'.self::PAGE));
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SIGN_INS))->assertOk()->getContent();
         $card = InPlace::part($html, ShowPerson::SIGN_INS);
 

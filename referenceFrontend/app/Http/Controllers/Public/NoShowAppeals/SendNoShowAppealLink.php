@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /noShowAppeals/{eventRegistrationId}`: Send appeal on the page a no-show's appeal link opens
+ * `POST /noShowAppeals/{registrationId}`: Send appeal on the page a no-show's appeal link opens
  * (docs/design.md EVT-22, SEC-32, `appealNoShow`), with the link's token, the reason and the form's
  * idempotency key, so a second press appeals once. The appeal spends the link, so once it is sent the
  * token is forgotten and this browser's session keeps that it was sent, for the page. A refusal goes back
@@ -70,31 +70,31 @@ final readonly class SendNoShowAppealLink
      * Send it.
      *
      * @param  Request  $request  The form: the reason and its idempotency key.
-     * @param  string  $eventRegistrationId  The no-show's registration the link is for.
+     * @param  string  $registrationId  The no-show's registration the link is for.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
-        $page = $this->urls->route('noShowAppealLinks.show', ['eventRegistrationId' => $eventRegistrationId], false);
+        $page = $this->urls->route('noShowAppealLinks.show', ['registrationId' => $registrationId], false);
         $type = SinglePurposeLinkType::NoShowAppeal->value;
-        $token = $this->tokens->tokenFor($eventRegistrationId, $type, $this->clock->now()->getTimestamp());
+        $token = $this->tokens->tokenFor($registrationId, $type, $this->clock->now()->getTimestamp());
         if ($token === null) {
             return $this->outcome->showKept($page);
         }
         $reason = FormInput::text($request, 'reason');
         $appealed = $reason === ''
             ? NoShowForms::noReason()
-            : $this->links->client($token)->appealNoShow($eventRegistrationId, new AppealNoShowRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
+            : $this->links->client($token)->appealNoShow($registrationId, new AppealNoShowRequest($reason), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($appealed instanceof Refusal) {
             if (self::spent($appealed)) {
-                $this->tokens->forget($eventRegistrationId, $type);
+                $this->tokens->forget($registrationId, $type);
 
                 return $this->outcome->showKept($this->urls->route('noShowAppealLinks.notWorking', [], false));
             }
 
             return $this->outcome->refusedShown($request, $this->refusals->forPerson($appealed, 'appealNoShow'), ShowNoShowAppealLink::FORM, $page);
         }
-        $this->tokens->forget($eventRegistrationId, $type);
-        $this->session->put(ShowNoShowAppealLink::SENT, $eventRegistrationId);
+        $this->tokens->forget($registrationId, $type);
+        $this->session->put(ShowNoShowAppealLink::SENT, $registrationId);
 
         return $this->outcome->showKept($page);
     }

@@ -29,7 +29,7 @@ use Tests\Support\StaticSettings;
  * scheduler has stopped ticking, and when a job has waited on the queue with no worker taking it; the log
  * says which.
  *
- * The run's database keeps the scheduler runs and the jobs every other class left, so a test sets the
+ * The run's database keeps the scheduler runs and the jobs every other session left, so a test sets the
  * clock against them: before all of them for a queue with nothing overdue, after all of them for a
  * scheduler that has gone quiet.
  */
@@ -185,7 +185,7 @@ final class ReadHealthTest extends SystemTestCase
     public function test_a_killed_long_workers_claim_on_its_own_connection_is_judged_by_that_connections_hand_on_time(): void
     {
         AuditTestTables::ensure();
-        // The other classes' runs left waiting on the long queue are not due before a day from now.
+        // The other sessiones' runs left waiting on the long queue are not due before a day from now.
         $this->beforeEverything();
         $limit = 1800;
         DB::transaction(fn (): mixed => $this->app->make(Dispatcher::class)->dispatch(new RunImport('h4Tq9ZsLw2RxK7nVb5McJr', $limit)));

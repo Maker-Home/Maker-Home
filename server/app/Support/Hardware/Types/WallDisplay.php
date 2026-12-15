@@ -91,10 +91,10 @@ final readonly class WallDisplay implements HardwareTypeDefinition
     }
 
     /**
-     * Whether a piece is pointed at one event.
+     * Whether a piece is pointed at one session.
      */
     #[\Override]
-    public function isPointedAtEvent(): bool
+    public function isPointedAtSession(): bool
     {
         return false;
     }
@@ -107,7 +107,7 @@ final readonly class WallDisplay implements HardwareTypeDefinition
     #[\Override]
     public function layouts(): array
     {
-        return [HardwareLayout::WhosHere, HardwareLayout::UpcomingEvents, HardwareLayout::WhosHereAndUpcomingEvents, HardwareLayout::SignAgreement];
+        return [HardwareLayout::WhosHere, HardwareLayout::UpcomingSessions, HardwareLayout::WhosHereAndUpcomingSessions, HardwareLayout::SignAgreement];
     }
 
     /**

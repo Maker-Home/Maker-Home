@@ -6,25 +6,25 @@ namespace App\Services\NoShows;
 
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Events\Attendance;
+use App\Enums\Sessions\Attendance;
 use App\Enums\WorkingTable;
 use App\Jobs\NoShows\SendNoShowNotice;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Audit\WorkingStore;
-use App\Services\Events\EventDays;
 use App\Services\Registrations\AttendanceReader;
+use App\Services\Sessions\SessionDays;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Settling the ladder of the people a class's no-shows changed for (docs/design.md EVT-21), as the job
+ * Settling the ladder of the people a session's no-shows changed for (docs/design.md EVT-21), as the job
  * pushed when its attendance is submitted, or when a check-in of one registration changes after that,
  * asks. Each person is settled in a transaction of their own ({@see NoShowLadder::settle()}), and where
  * their registration is a no-show that counts, the same transaction announces `noShow.recorded`, with the
- * registration's, the event's and the person's ids and the step, and pushes its notice
+ * registration's, the session's and the person's ids and the step, and pushes its notice
  * ({@see SendNoShowNotice}), once for a registration: the same transaction claims it in
  * `no_show_announcements` first, so a run tried again after it failed part way, a check-in changed again
  * and a repeat settling announce nothing more. Nothing is done while the migration of the no-shows'
@@ -45,7 +45,7 @@ final readonly class NoShowSettling
      * @param  NoShowsTable  $table  Whether the no-shows' records are there yet.
      * @param  WorkingStore  $store  The claims of the no-shows announced.
      * @param  NoShowAnnouncementsTable  $claims  Whether the claims are there yet.
-     * @param  EventDays  $days  The moment a claim is written.
+     * @param  SessionDays  $days  The moment a claim is written.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -56,22 +56,22 @@ final readonly class NoShowSettling
         private NoShowsTable $table,
         private WorkingStore $store,
         private NoShowAnnouncementsTable $claims,
-        private EventDays $days,
+        private SessionDays $days,
     ) {}
 
     /**
      * Settle the person of one registration of a class, or of each of its no-shows.
      *
-     * @param  string  $eventId  The public id of the class.
+     * @param  string  $sessionId  The public id of the class.
      * @param  ?string  $registrationId  The public id of the one registration; null for each no-show of the class.
      */
-    public function settle(string $eventId, ?string $registrationId): void
+    public function settle(string $sessionId, ?string $registrationId): void
     {
-        $event = Event::query()->where('public_id', $eventId)->first();
-        if ($event === null || ! $this->table->isThere()) {
+        $session = Session::query()->where('public_id', $sessionId)->first();
+        if ($session === null || ! $this->table->isThere()) {
             return;
         }
-        $query = Registration::query()->where('event_id', $event->id)->orderBy('id');
+        $query = Registration::query()->where('session_id', $session->id)->orderBy('id');
         if ($registrationId !== null) {
             $query->where('public_id', $registrationId);
         }
@@ -86,7 +86,7 @@ final readonly class NoShowSettling
         }
         ksort($byPerson);
         foreach ($byPerson as $personKey => $theirs) {
-            $this->connections->connection()->transaction(function () use ($personKey, $theirs, $event): void {
+            $this->connections->connection()->transaction(function () use ($personKey, $theirs, $session): void {
                 $person = Person::query()->whereKey($personKey)->first();
                 if ($person === null) {
                     return;
@@ -102,8 +102,8 @@ final readonly class NoShowSettling
                         continue;
                     }
                     $this->hooks->announce(HookName::NoShowRecorded, [
-                        'eventRegistrationId' => $registration->public_id,
-                        'eventId' => $event->public_id,
+                        'registrationId' => $registration->public_id,
+                        'sessionId' => $session->public_id,
                         'personId' => $person->public_id,
                         'step' => $step,
                     ]);
@@ -127,7 +127,7 @@ final readonly class NoShowSettling
 
         return $this->store->statement(
             WorkingTable::NoShowAnnouncements,
-            'INSERT INTO no_show_announcements (event_registration_id, announced_at) VALUES (?, ?::timestamptz) ON CONFLICT DO NOTHING',
+            'INSERT INTO no_show_announcements (registration_id, announced_at) VALUES (?, ?::timestamptz) ON CONFLICT DO NOTHING',
             [$registration->id, CarbonImmutable::instance($this->days->now())->utc()->format(self::MOMENT_FORMAT)],
         ) === 1;
     }

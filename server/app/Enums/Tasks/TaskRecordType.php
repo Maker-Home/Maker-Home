@@ -67,29 +67,29 @@ enum TaskRecordType: string
 
     // The registrations part.
 
-    /** A registration for an event, read at `/eventRegistrations/{id}` (CERT-5). */
+    /** A registration for a session, read at `/registrations/{id}` (CERT-5). */
     case Registration = 'registration';
 
-    /** An event, read at `/events/{id}`, whose attendance is due (EVT-24). */
+    /** A session, read at `/sessions/{id}`, whose attendance is due (EVT-24). */
     case Event = 'event';
 
-    // The class change requests part.
+    // The session change requests part.
 
-    /** A request to move or cancel a class, read at `/eventChangeRequests` (EVT-11). */
-    case EventChangeRequest = 'eventChangeRequest';
+    /** A request to move or cancel a session, read at `/sessionChangeRequests` (EVT-11). */
+    case SessionChangeRequest = 'sessionChangeRequest';
 
     // The no-shows part.
 
-    /** A block from registering for missed classes, read at `/registrationBlocks/{id}` (EVT-21). */
+    /** A block from registering for missed sessions, read at `/registrationBlocks/{id}` (EVT-21). */
     case RegistrationBlock = 'registrationBlock';
 
     /** An appeal of a no-show, read at `/noShowAppeals/{id}` (EVT-22). */
     case NoShowAppeal = 'noShowAppeal';
 
-    // The class demand part.
+    // The session demand part.
 
-    /** A course, read at `/courses/{id}`, that needs a teacher or is not meeting demand (EVT-20, REP-10). */
-    case Course = 'course';
+    /** A program, read at `/programs/{id}`, that needs a teacher or has unmet demand (EVT-20, REP-10). */
+    case Program = 'program';
 
     // The teaching offers part.
 
@@ -103,16 +103,16 @@ enum TaskRecordType: string
 
     // The instructor pay part.
 
-    /** A line of what an instructor earned for a class, read in `/personEarnings` (INS-5). */
+    /** A line of what an instructor earned for a session, read in `/personEarnings` (INS-5). */
     case PersonEarning = 'personEarning';
 
     /** A reimbursement request that waits, or is approved paid out and owed, read at `/reimbursementRequests/{reimbursementRequestId}` (PAY-76). */
     case ReimbursementRequest = 'reimbursementRequest';
 
-    // The event listings part.
+    // The session listings part.
 
-    /** A listing of an event at a place it is posted to, marked posted at `/events/{eventId}/listings/{publisherId}/markPosted` (EVT-38). */
-    case EventListing = 'eventListing';
+    /** A listing of a session at a place it is posted to, marked posted at `/sessions/{sessionId}/listings/{publisherId}/markPosted` (EVT-38). */
+    case SessionListing = 'sessionListing';
 
     // The feedback part.
 

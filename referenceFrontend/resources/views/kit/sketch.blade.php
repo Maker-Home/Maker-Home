@@ -10,7 +10,7 @@
 
     $sketch is the sketch (App\Enums\KitSketch), $home the address of the visitor's home, $memberHome the
     member's and $badgePage the badge page's, $here this page's, $today now in the organization's time
-    zone and $events the calendar's lines.
+    zone and $sessions the calendar's lines.
 --}}
 @if ($sketch === \App\Enums\KitSketch::Badge)
     @include('kit.sketches.badge')

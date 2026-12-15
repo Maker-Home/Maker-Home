@@ -69,7 +69,7 @@ use App\Support\Documents\DocumentText;
  * covers, not given for a bundle with no limit; and whether an admin approves an application (yes or no
  * each).
  *
- * A record of events: its title; its description, Markdown of the subset a document's text is written in
+ * A record of sessions: its title; its description, Markdown of the subset a document's text is written in
  * ({@see DocumentText::MARKDOWN}), with no file and no picture; its place, the words
  * of where it is; who it is for, as {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or
  * {@see AUDIENCE_ADMINS}; a member's price and a nonmember's, each a whole number of minor units of the
@@ -79,9 +79,9 @@ use App\Support\Documents\DocumentText;
  * host, as the source's id for a person, under {@see instructorField()}, and each registration under
  * {@see registrationField()}: its id, the source's id for its person, the guests it brings (a whole number,
  * 0 or more, none where not given), and whether it was canceled (a yes or no, not canceled where not given),
- * each from 0 with no gap, a registration's id marking each. An outline of an event, as the source's list
+ * each from 0 with no gap, a registration's id marking each. An outline of a session, as the source's list
  * shows it, carries all of these but its description, and with them how many are registered and how many
- * were checked in. A record of an event in full carries all of them.
+ * were checked in. A record of a session in full carries all of them.
  * Which price of the source is which is the source's to say: the import takes the two as given.
  */
 final readonly class ImportFields
@@ -245,46 +245,46 @@ final readonly class ImportFields
     /** Every name of a record of plans. */
     public const array PLANS = [self::NAME, self::DESCRIPTION, self::PLAN_PRICE, self::CURRENCY, self::PLAN_TERM, self::PLAN_TERM_ASSUMED, self::PLAN_RENEWS_FROM_JOIN, self::PEOPLE_COVERED, self::NEEDS_APPROVAL];
 
-    /** An event's title. */
+    /** A session's title. */
     public const string TITLE = 'title';
 
-    /** An event's description, plain text. */
+    /** A session's description, plain text. */
     public const string DESCRIPTION = 'description';
 
-    /** The words of where an event is. */
+    /** The words of where a session is. */
     public const string PLACE = 'place';
 
-    /** Who an event is for: {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or {@see AUDIENCE_ADMINS}. */
+    /** Who a session is for: {@see AUDIENCE_EVERYONE}, {@see AUDIENCE_MEMBERS} or {@see AUDIENCE_ADMINS}. */
     public const string AUDIENCE = 'audience';
 
-    /** An event for everyone. */
+    /** A session for everyone. */
     public const string AUDIENCE_EVERYONE = 'everyone';
 
-    /** An event for members. */
+    /** A session for members. */
     public const string AUDIENCE_MEMBERS = 'members';
 
-    /** An event the source shows to its admins alone. */
+    /** A session the source shows to its admins alone. */
     public const string AUDIENCE_ADMINS = 'admins';
 
-    /** A member's price of an event, in minor units, 0 for free. */
+    /** A member's price of a session, in minor units, 0 for free. */
     public const string MEMBER_PRICE = 'memberPrice';
 
-    /** A nonmember's price of an event, in minor units, 0 for free. */
+    /** A nonmember's price of a session, in minor units, 0 for free. */
     public const string NONMEMBER_PRICE = 'nonmemberPrice';
 
-    /** An event's seat limit, a whole number above zero. */
+    /** A session's seat limit, a whole number above zero. */
     public const string SEAT_LIMIT = 'seatLimit';
 
-    /** An event's own first moment, its start, with an offset. */
+    /** A session's own first moment, its start, with an offset. */
     public const string STARTS_AT = 'startsAt';
 
-    /** An event's own last moment, its end, with an offset. */
+    /** A session's own last moment, its end, with an offset. */
     public const string ENDS_AT = 'endsAt';
 
-    /** On an outline of an event, how many are registered. */
+    /** On an outline of a session, how many are registered. */
     public const string REGISTRATION_COUNT = 'registrationCount';
 
-    /** On an outline of an event, how many were checked in. */
+    /** On an outline of a session, how many were checked in. */
     public const string CHECKED_IN_COUNT = 'checkedInCount';
 
     /** A registration's id at the source, under {@see registrationField()}. */
@@ -299,10 +299,10 @@ final readonly class ImportFields
     /** Whether a registration was canceled, a yes or no, under {@see registrationField()}. */
     public const string REGISTRATION_CANCELED = 'canceled';
 
-    /** Every name of a record of events that is not a tag's, a host's or a registration's. */
+    /** Every name of a record of sessions that is not a tag's, a host's or a registration's. */
     public const array EVENTS = [self::TITLE, self::DESCRIPTION, self::PLACE, self::AUDIENCE, self::MEMBER_PRICE, self::NONMEMBER_PRICE, self::SEAT_LIMIT, self::STARTS_AT, self::ENDS_AT, self::REGISTRATION_COUNT, self::CHECKED_IN_COUNT];
 
-    /** Every name a registration of an event may carry, under {@see registrationField()}. */
+    /** Every name a registration of a session may carry, under {@see registrationField()}. */
     public const array EVENT_REGISTRATIONS = [self::REGISTRATION_ID, self::REGISTRATION_PERSON, self::REGISTRATION_GUESTS, self::REGISTRATION_CANCELED];
 
     /** The most lines, taxes on a line, or invoices a payment pays, that a record is read for. */
@@ -479,7 +479,7 @@ final readonly class ImportFields
     }
 
     /**
-     * The name of the field that holds an event's tag: `tags.<n>`.
+     * The name of the field that holds a session's tag: `tags.<n>`.
      *
      * @param  int  $index  Its place among them, from 0.
      */
@@ -499,7 +499,7 @@ final readonly class ImportFields
     }
 
     /**
-     * The name of a field of a registration of an event: `registrations.<n>.<name>`.
+     * The name of a field of a registration of a session: `registrations.<n>.<name>`.
      *
      * @param  int  $index  The registration, from 0.
      * @param  string  $name  One of {@see EVENT_REGISTRATIONS}.

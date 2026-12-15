@@ -9,26 +9,26 @@ use App\Support\Ledger\DueItem;
 use App\Support\Memberships\Money;
 
 /**
- * What one seat at an event is billed, before tax and any discount (docs/design.md EVT-3, EVT-5, EVT-40,
+ * What one seat at a session is billed, before tax and any discount (docs/design.md EVT-3, EVT-5, EVT-40,
  * PAY-67, EVT-43): the seat of a pricing level at the price the person pays, and the level's materials fee
  * beside it where it has one, each with the tax class the level sets it apart in, and each line's words
- * naming the level where the event offers several. Every line of a seat or a
+ * naming the level where the session offers several. Every line of a seat or a
  * materials fee billed for an event is built here, so each names its class: both ways of registering bill
- * a seat's lines from it, the price quote's entries for an event's seat and materials ask it for theirs,
- * and the read of an event walk-in code asks the price quote of the same lines ({@see items()}), so what it
+ * a seat's lines from it, the price quote's entries for a session's seat and materials ask it for theirs,
+ * and the read of a walk-in code asks the price quote of the same lines ({@see items()}), so what it
  * answers is what is charged. It works out no tax: the price quote's tax rule taxes each line by its class.
  */
 final readonly class SeatCharge
 {
     /**
-     * @param  ?Money  $seat  The seat's price; null where the event states none.
+     * @param  ?Money  $seat  The seat's price; null where the session states none.
      * @param  ?Money  $materialsFee  The materials fee billed with the seat; null where there is none or it is nothing.
      * @param  ?string  $seatTaxClassKey  The tax class the seat's line is set apart in; null for the class of
      *                                    the type `classSeat`.
      * @param  ?string  $materialsFeeTaxClassKey  The tax class the materials fee's line is set apart in; null
      *                                            for the class of the type `materialsFee`.
      * @param  ?string  $levelName  The name of the pricing level the seat is of, which each line's words carry
-     *                              where the event offers several (EVT-43); null where it offers one.
+     *                              where the session offers several (EVT-43); null where it offers one.
      */
     public function __construct(
         public ?Money $seat,
@@ -68,11 +68,11 @@ final readonly class SeatCharge
     }
 
     /**
-     * The things to bill for the seat: the seat, at nothing where the event states no price, and the
+     * The things to bill for the seat: the seat, at nothing where the session states no price, and the
      * materials fee beside it where there is one.
      *
      * @param  string  $forId  The public id the lines are for.
-     * @param  string  $title  The event's title, as a line's words give it.
+     * @param  string  $title  The session's title, as a line's words give it.
      * @param  Money  $nothing  Nothing, in the currency the seat is billed in, for a seat with no price.
      * @param  ?string  $personId  The public id of the person the seat is for, whoever pays, by whom a
      *                             discount for an affiliation is judged; null for the payer.
@@ -93,7 +93,7 @@ final readonly class SeatCharge
      * The seat's line, in the seat's class.
      *
      * @param  string  $forId  The public id the line is for.
-     * @param  string  $title  The event's title, as the line's words give it.
+     * @param  string  $title  The session's title, as the line's words give it.
      * @param  Money  $price  What the seat is billed at.
      * @param  ?string  $personId  The public id of the person the seat is for; null for the payer.
      */
@@ -106,7 +106,7 @@ final readonly class SeatCharge
      * The materials fee's line, in the fee's class; null where the seat is billed no fee.
      *
      * @param  string  $forId  The public id the line is for.
-     * @param  string  $title  The event's title, as the line's words give it.
+     * @param  string  $title  The session's title, as the line's words give it.
      * @param  ?string  $personId  The public id of the person the seat is for; null for the payer.
      */
     public function materialsItem(string $forId, string $title, ?string $personId): ?DueItem
@@ -115,7 +115,7 @@ final readonly class SeatCharge
     }
 
     /**
-     * What a line's words add for the level: its name, where the event offers several.
+     * What a line's words add for the level: its name, where the session offers several.
      */
     private function ofLevel(): string
     {

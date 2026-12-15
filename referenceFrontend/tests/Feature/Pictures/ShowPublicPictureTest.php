@@ -16,10 +16,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * The public address of an event's, a course's and an item's picture, the API's own path under the frontend's
+ * The public address of a program's and an item's picture, the API's own path under the frontend's
  * address (docs/design.md SEC-62, EVT-38, SVC-1). It serves nobody in particular: whoever's browser asks, signed
  * in as an admin or not, the API is called with no person's token and the answer starts no session and sets no
- * cookie; an item's picture is kept a year by anyone, an event's or a course's by the browser alone. A draft's
+ * cookie; an item's picture is kept a year by anyone, a program's by the browser alone. A draft's
  * picture, which the server gives an admin alone, is not found there and is found through the pictures' one
  * address by the admin's own credentials. The frontend's own transport is used whole, over a faked HTTP client,
  * so the test reads the Authorization header each call really sent.
@@ -40,8 +40,8 @@ final class ShowPublicPictureTest extends TestCase
             $notFound = Http::response(A::refusal('notFound', 'There is no such picture.'), 404);
 
             return match (true) {
-                $path === '/api/v1/events/'.A::id('fair').'/pictures/'.A::id('fairPic'), $path === '/api/v1/items/'.A::id('shelf').'/pictures/'.A::id('shelfPic') => $picture,
-                $path === '/api/v1/events/'.A::id('draft').'/pictures/'.A::id('draftPic') => $sent->hasHeader('Authorization', 'Bearer '.self::ADMIN_TOKEN) ? $picture : $notFound,
+                $path === '/api/v1/programs/'.A::id('fair').'/pictures/'.A::id('fairPic'), $path === '/api/v1/items/'.A::id('shelf').'/pictures/'.A::id('shelfPic') => $picture,
+                $path === '/api/v1/programs/'.A::id('draft').'/pictures/'.A::id('draftPic') => $sent->hasHeader('Authorization', 'Bearer '.self::ADMIN_TOKEN) ? $picture : $notFound,
                 default => $notFound,
             };
         });
@@ -70,11 +70,11 @@ final class ShowPublicPictureTest extends TestCase
         $this->assertSame([], $response->headers->getCookies(), 'The answer starts no session and sets no cookie.');
     }
 
-    public function test_the_public_address_reads_as_nobody_sets_no_cookie_and_keeps_an_items_picture_public_and_an_events_private(): void
+    public function test_the_public_address_reads_as_nobody_sets_no_cookie_and_keeps_an_items_picture_public_and_a_programs_private(): void
     {
-        $this->assertPicture($this->get('/events/'.A::id('fair').'/pictures/'.A::id('fairPic')), ShowPublicPicture::KEPT_PRIVATE);
+        $this->assertPicture($this->get('/programs/'.A::id('fair').'/pictures/'.A::id('fairPic')), ShowPublicPicture::KEPT_PRIVATE);
         $this->signInAsAdmin();
-        $this->assertPicture($this->get('/events/'.A::id('fair').'/pictures/'.A::id('fairPic')), ShowPublicPicture::KEPT_PRIVATE);
+        $this->assertPicture($this->get('/programs/'.A::id('fair').'/pictures/'.A::id('fairPic')), ShowPublicPicture::KEPT_PRIVATE);
         $this->assertPicture($this->get('/items/'.A::id('shelf').'/pictures/'.A::id('shelfPic')), ShowPublicPicture::KEPT_PUBLIC);
 
         Http::assertSentCount(3);
@@ -85,12 +85,12 @@ final class ShowPublicPictureTest extends TestCase
     {
         $this->signInAsAdmin();
 
-        $refused = $this->get('/events/'.A::id('draft').'/pictures/'.A::id('draftPic'))->assertNotFound();
+        $refused = $this->get('/programs/'.A::id('draft').'/pictures/'.A::id('draftPic'))->assertNotFound();
         $this->assertSame('', $refused->getContent());
         $this->assertTrue($refused->headers->hasCacheControlDirective('no-store'));
-        $this->get('/photos/events/'.A::id('draft').'/pictures/'.A::id('draftPic'))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get('/photos/programs/'.A::id('draft').'/pictures/'.A::id('draftPic'))->assertOk()->assertHeader('Content-Type', 'image/png');
 
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/api/v1/events/'.A::id('draft').'/pictures/'.A::id('draftPic')) && ! $sent->hasHeader('Authorization'));
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/api/v1/events/'.A::id('draft').'/pictures/'.A::id('draftPic')) && $sent->hasHeader('Authorization', 'Bearer '.self::ADMIN_TOKEN));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/api/v1/programs/'.A::id('draft').'/pictures/'.A::id('draftPic')) && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/api/v1/programs/'.A::id('draft').'/pictures/'.A::id('draftPic')) && $sent->hasHeader('Authorization', 'Bearer '.self::ADMIN_TOKEN));
     }
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Middleware\RespondToModal;
-use App\Services\Events\CheckInTabletsCard;
+use App\Services\Sessions\CheckInTabletsCard;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Hardware\TabletWords;
 use App\Support\SignIn\TokenGrant;
@@ -35,20 +35,20 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/timeEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/walkInCodes', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/signatureRequests', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/signatureRequests', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
-        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id, 200, C::session(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"ra3b51e5e9ae6fff93742d7e6369dc3c1"', 'name' => 'Sample Member', 'photoUrl' => null]],
         ]));
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
@@ -69,12 +69,12 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
 
     public function test_where_the_server_says_the_person_may_not_point_one_the_card_draws_point_a_tablet_disabled(): void
     {
-        $this->api->respond('GET', self::tablets(), 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->respond('GET', self::tablets(), 404, A::refusal('notFound', 'There is no such session.'));
 
         $card = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), CheckInTabletsCard::PART);
 
         InPlace::assertDisabledIn($card, 'pointTablet', TabletWords::CANT_POINT);
-        $this->assertStringNotContainsString('There is no such event.', $card);
+        $this->assertStringNotContainsString('There is no such session.', $card);
     }
 
     public function test_point_here_and_release_redraw_the_card_in_place(): void
@@ -108,6 +108,6 @@ final class TeachingCheckInTabletsTest extends PortalTestCase
      */
     private static function tablets(): string
     {
-        return '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets';
+        return '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets';
     }
 }

@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\DB;
  * changes it and deletes it, and the trail says who; a new validity period takes effect today; a deleted
  * one is kept and takes no change. An area's steward defines and keeps those managed from their own area
  * and every area inside it, and is answered for any other as for one that does not exist; one managed from
- * no area is a system admin's. An instructor for one course sees those the course grants or refreshes. A
- * field the operation does not declare, a blank name and a course that does not exist are refused, and a
+ * no area is a system admin's. An instructor for one program sees those the program grants or refreshes. A
+ * field the operation does not declare, a blank name and a program that does not exist are refused, and a
  * repeat with the same idempotency key defines one.
  */
 final class CertificationOperationsTest extends CertificationsTestCase
@@ -25,21 +25,21 @@ final class CertificationOperationsTest extends CertificationsTestCase
     {
         $admin = $this->keeper();
         $areaId = $this->area($admin['headers']);
-        $courseId = $this->course();
+        $programId = $this->program();
 
-        $made = $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Sample saw', 'areaId' => $areaId, 'validityDays' => 365, 'courseId' => $courseId, 'renewalMethods' => ['grant', 'refresherCourse']], $admin['headers']);
+        $made = $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Sample saw', 'areaId' => $areaId, 'validityDays' => 365, 'programId' => $programId, 'renewalMethods' => ['grant', 'refresherProgram']], $admin['headers']);
 
-        $made->assertStatus(201)->assertJsonPath('name', 'Sample saw')->assertJsonPath('area.id', $areaId)->assertJsonPath('course.id', $courseId)
-            ->assertJsonPath('refresherCourse', null)->assertJsonPath('description', '')->assertJsonPath('renewalOpensDays', 60)->assertJsonPath('renewableDaysAfterExpiry', 90)
-            ->assertJsonPath('renewalMethods', ['refresherCourse', 'grant'])->assertJsonPath('validityAppliesFrom', null)->assertJsonPath('retiredAt', null);
+        $made->assertStatus(201)->assertJsonPath('name', 'Sample saw')->assertJsonPath('area.id', $areaId)->assertJsonPath('program.id', $programId)
+            ->assertJsonPath('refresherProgram', null)->assertJsonPath('description', '')->assertJsonPath('renewalOpensDays', 60)->assertJsonPath('renewableDaysAfterExpiry', 90)
+            ->assertJsonPath('renewalMethods', ['refresherProgram', 'grant'])->assertJsonPath('validityAppliesFrom', null)->assertJsonPath('retiredAt', null);
         $this->assertSame('no-store', $made->headers->get('Cache-Control'));
         $id = (string) $made->json('id');
         $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('validityDays', 365);
         $entry = DB::table('audit_entries')->where('record_type', 'certification')->where('record_public_id', $id)->sole();
         $this->assertSame([$admin['person']->public_id, 'createCertification', 'created'], [$entry->actor_person_id, $entry->operation_id, $entry->action]);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['description' => 'The guard and the push sticks.', 'refresherCourseId' => $courseId, 'areaId' => null], $admin['headers'])
-            ->assertStatus(200)->assertJsonPath('description', 'The guard and the push sticks.')->assertJsonPath('refresherCourse.id', $courseId)
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, ['description' => 'The guard and the push sticks.', 'refresherProgramId' => $programId, 'areaId' => null], $admin['headers'])
+            ->assertStatus(200)->assertJsonPath('description', 'The guard and the push sticks.')->assertJsonPath('refresherProgram.id', $programId)
             ->assertJsonPath('area', null)->assertJsonPath('name', 'Sample saw')->assertJsonPath('validityAppliesFrom', null);
         $deleted = $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, headers: $admin['headers']);
         $deleted->assertStatus(200);
@@ -89,14 +89,14 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $this->assertContains($theirs, $this->everyId($admin['headers']));
     }
 
-    public function test_an_instructor_for_a_course_sees_what_it_grants_or_refreshes_and_defines_nothing(): void
+    public function test_an_instructor_for_a_program_sees_what_it_grants_or_refreshes_and_defines_nothing(): void
     {
         $admin = $this->keeper();
-        $course = $this->course();
-        $granted = $this->certification($admin['headers'], ['courseId' => $course]);
-        $refreshed = $this->certification($admin['headers'], ['refresherCourseId' => $course]);
-        $other = $this->certification($admin['headers'], ['courseId' => $this->course()]);
-        $instructor = $this->limited(HoldingLimitType::Course, $course, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
+        $program = $this->program();
+        $granted = $this->certification($admin['headers'], ['programId' => $program]);
+        $refreshed = $this->certification($admin['headers'], ['refresherProgramId' => $program]);
+        $other = $this->certification($admin['headers'], ['programId' => $this->program()]);
+        $instructor = $this->limited(HoldingLimitType::Program, $program, [Permission::CertificationsCertificationView, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
 
         $this->assertEqualsCanonicalizing([$granted, $refreshed], $this->ids($this->callOperation('GET', '/api/v1/certifications?limit=200', headers: $instructor['headers'])));
         $this->callOperation('GET', '/api/v1/certifications/'.$refreshed, headers: $instructor['headers'])->assertStatus(200);
@@ -115,7 +115,7 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $this->callOperation('GET', '/api/v1/certifications')->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
 
-    public function test_an_undeclared_field_a_blank_name_and_a_course_that_does_not_exist_are_refused_and_a_repeat_defines_one(): void
+    public function test_an_undeclared_field_a_blank_name_and_a_program_that_does_not_exist_are_refused_and_a_repeat_defines_one(): void
     {
         $admin = $this->keeper();
         $id = $this->certification($admin['headers']);
@@ -127,7 +127,7 @@ final class CertificationOperationsTest extends CertificationsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$id, [], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'renewalMethods' => ['grant', 'grant']], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields']]);
         $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'validityDays' => 0], $admin['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['validityDays']]]);
-        $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'courseId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['courseId']]]);
+        $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Bandsaw', 'programId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['programId']]]);
         $first = $this->callOperation('POST', '/api/v1/certifications', ['name' => $name], $headers);
         $second = $this->callOperation('POST', '/api/v1/certifications', ['name' => $name], $headers);
 

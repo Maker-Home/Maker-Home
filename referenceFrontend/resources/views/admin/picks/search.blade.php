@@ -6,7 +6,7 @@
     its name is a link that, with script off, leads back to the form with it added (admin.picks.add). With
     script off the page is reached from the line's add control with the form's typing kept ($line names
     the line, $back the form's page): Search keeps both, and Cancel leads back to the form as it was
-    typed. $within is the record the set is within (a course, for its instructors), kept in the address
+    typed. $within is the record the set is within (a program, for its instructors), kept in the address
     the box asks, and $none the words where nothing was typed and nothing is found, or null for the kit's.
     $whyOff is the kit's sentence where the person may not see the set: the box is drawn disabled
     with it, and no rows. $refusal a refused list in the server's words.

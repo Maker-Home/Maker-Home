@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Support\People\MaskedEmail;
 
 /**
- * Where a link to sign what an event asks would go, as the instructor's card shows it (docs/design.md AGR-6,
+ * Where a link to sign what a session asks would go, as the instructor's card shows it (docs/design.md AGR-6,
  * AGR-8, EVT-11): the address a person's own messages go to, in part, and whether a person under 18 has a
  * parent or guardian on record with an address, who is sent the link as well. Worked out from the record
  * each time, never stored.

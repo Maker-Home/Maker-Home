@@ -7,14 +7,14 @@ namespace Database\Fixtures\Samples;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
-use App\Enums\Events\AgeLine;
 use App\Enums\Permissions\GrantedWithin;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
+use App\Enums\Sessions\AgeLine;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Services\Access\PlaceAgeLines;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
@@ -22,9 +22,9 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationPermissions;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
-use App\Services\Courses\CourseCertifications;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
+use App\Services\Programs\ProgramCertifications;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationDetails;
@@ -36,7 +36,7 @@ use Database\Fixtures\AccessBenchFixture;
 /**
  * The sample set's certifications (docs/design.md CERT-1, CERT-4, CERT-6, CERT-7, CERT-9): one for the
  * orientation and one for each of the shops' machines, each in the sample area the machine
- * stands in, or from none, with the courses that grant and refresh them; and holdings of them, granted
+ * stands in, or from none, with the programs that grant and refresh them; and holdings of them, granted
  * by hand through the walk, so that today some are current, some due for renewal, some expired, some
  * lapsed, one renewed early and one revoked. The orientation's own list asks an access card alone, and the
  * site lists the liability waiver and the ID check, so each holder is given what they lack of its joined list
@@ -45,11 +45,11 @@ use Database\Fixtures\AccessBenchFixture;
  *
  * The sample areas are the access bench's, made here where they are not there yet. The certifications are
  * known by their names: once the first, the orientation, is there, a load makes none and grants nothing.
- * The orientation is granted by the sample orientation course, whose instructors see every member who has
+ * The orientation is granted by the sample orientation program, whose instructors see every member who has
  * not completed it (EVT-1).
  *
- * At the end of each load, one adult member who holds no role ({@see GUIDE}) is on the orientation course's
- * instructors, added as the samples add one, and its instructor certification carries, within the course,
+ * At the end of each load, one adult member who holds no role ({@see GUIDE}) is on the orientation program's
+ * instructors, added as the samples add one, and its instructor certification carries, within the program,
  * what a guide does for the members they see (PRM-5, CERT-11), set as a system admin sets it: certifications
  * at edit, for the grant, and recording and reading a person's ID checks. Nothing of members by level,
  * agreements, documents or cards, and nothing everywhere. A second load finds both as they are and
@@ -60,20 +60,20 @@ final readonly class CertificationSamples implements SampleChapter
     /**
      * Each certification, by its key: its name, its description, the sample area it belongs to or
      * none, its validity period in days or none, the days before the end renewal opens, the days after it
-     * that it can be renewed, the ways it renews, the course that grants it and the one that refreshes it
-     * by their keys in {@see SampleSetWords::COURSES} or none, and whether
+     * that it can be renewed, the ways it renews, the program that grants it and the one that refreshes it
+     * by their keys in {@see SampleSetWords::PROGRAMS} or none, and whether
      * it was deleted.
      *
      * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool}>
      */
     public const array CERTIFICATIONS = [
-        'orientation' => ['Member orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, false],
-        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, false],
+        'orientation' => ['Member orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_PROGRAM, null, false],
+        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Program, RenewalMethod::Grant], 'woodshopSafety', null, false],
         'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, false],
-        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false],
-        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherCourse, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', false],
+        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Program], 'jointerPlanerBandsaw', null, false],
+        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherProgram, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', false],
         'migWelder' => ['MIG welder', 'Setting up the MIG welder, the screens and the gloves, and laying a bead on steel.', 'Welding shop', 365, 60, 90, [RenewalMethod::Grant], 'migWelding', null, false],
-        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Course, RenewalMethod::Grant], 'lathe101', null, false],
+        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Program, RenewalMethod::Grant], 'lathe101', null, false],
         'printer' => ['3D printer', 'Slicing a model, loading filament and starting a print on the shared printers.', 'Electronics lab', null, 60, 90, [], 'printerOrientation', null, false],
         'embroidery' => ['Embroidery machine', 'Threading the multi-needle embroidery machine, hooping and running a design.', 'Textiles', null, 60, 90, [], 'embroidery', null, false],
         'resinPrinter' => ['Resin printer', 'Gloves, resin handling and the wash and cure station. Renewed each month.', 'Electronics lab', 30, 7, 7, [RenewalMethod::Grant], null, null, false],
@@ -165,7 +165,7 @@ final readonly class CertificationSamples implements SampleChapter
     ];
 
     /**
-     * What a sample course requires before registering, by its key in {@see SampleSetWords::COURSES}: the
+     * What a sample program requires before registering, by its key in {@see SampleSetWords::PROGRAMS}: the
      * jointer, planer and bandsaw class asks the wood shop safety that the woodshop safety class grants
      * (CERT-5).
      *
@@ -175,22 +175,22 @@ final readonly class CertificationSamples implements SampleChapter
         'jointerPlanerBandsaw' => ['woodSafety'],
     ];
 
-    /** The sample course whose instructors onboard new members, by its key in {@see SampleSetWords::COURSES}. */
-    public const string ORIENTATION_COURSE = 'newMemberOrientation';
+    /** The sample program whose instructors onboard new members, by its key in {@see SampleSetWords::PROGRAMS}. */
+    public const string ORIENTATION_PROGRAM = 'newMemberOrientation';
 
     /** The roster number of the sample guide: an adult member in good standing who signs in and holds no role. */
     public const int GUIDE = 72;
 
     /**
-     * The permissions the orientation course's instructor certification holds within the course: reading the
-     * course's certification and its holdings and granting what the course grants, recording and reading a
-     * person's ID checks, and setting the fields the course lists for its students.
+     * The permissions the orientation program's instructor certification holds within the program: reading the
+     * program's certification and its holdings and granting what the program grants, recording and reading a
+     * person's ID checks, and setting the fields the program lists for its students.
      */
     public const array GUIDE_PERMISSIONS = [
         Permission::CertificationsCertificationView,
         Permission::CertificationsCertificationHoldingView,
         Permission::CertificationsCertificationHoldingCreate,
-        Permission::MembersCourseFieldEdit,
+        Permission::MembersProgramFieldEdit,
         Permission::MembersIdentityCheckCreate,
         Permission::MembersIdentityCheckView,
     ];
@@ -205,31 +205,31 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet.
      * @param  Areas  $areas  Takes a sample area for update.
      * @param  SampleAreas  $sampleAreas  Finds each sample area by its name, wherever it now stands.
-     * @param  Courses  $courses  Finds each sample course.
+     * @param  Programs  $programs  Finds each sample program.
      * @param  Certifications  $certifications  Finds and makes the certifications.
      * @param  CertificationHoldings  $holdings  Grants and revokes them.
      * @param  PlaceRequirements  $requirements  Puts them on the sample places.
      * @param  Tools  $tools  Finds each sample tool by its name.
-     * @param  CourseCertifications  $courseCertifications  Puts what a sample course requires on it.
+     * @param  ProgramCertifications  $programCertifications  Puts what a sample program requires on it.
      * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
      * @param  PlaceAgeLines  $ageLines  Puts the age lines on the sample tools.
-     * @param  CourseInstructors  $courseInstructors  Puts the sample guide on the orientation course's instructors.
-     * @param  CertificationPermissions  $permissions  Sets what that course's instructor certification carries.
+     * @param  ProgramInstructors  $programInstructors  Puts the sample guide on the orientation program's instructors.
+     * @param  CertificationPermissions  $permissions  Sets what that program's instructor certification carries.
      * @param  CertificationSources  $sources  What the orientation's instructor certification carries apart, read before it is set again.
      */
     public function __construct(
         private AccessBenchFixture $bench,
         private Areas $areas,
         private SampleAreas $sampleAreas,
-        private Courses $courses,
+        private Programs $programs,
         private Certifications $certifications,
         private CertificationHoldings $holdings,
         private PlaceRequirements $requirements,
         private Tools $tools,
-        private CourseCertifications $courseCertifications,
+        private ProgramCertifications $programCertifications,
         private SampleRequirements $sampleRequirements,
         private PlaceAgeLines $ageLines,
-        private CourseInstructors $courseInstructors,
+        private ProgramInstructors $programInstructors,
         private CertificationPermissions $permissions,
         private CertificationSources $sources,
     ) {}
@@ -270,7 +270,7 @@ final readonly class CertificationSamples implements SampleChapter
         $this->bench->places();
         $made = 0;
         $byKey = [];
-        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $deleted]) {
+        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $programKey, $refresherKey, $deleted]) {
             $area = $areaName === null ? null : $this->sampleAreas->named($areaName);
             $certification = $this->certifications->create(new CertificationDetails(
                 $name,
@@ -280,8 +280,8 @@ final readonly class CertificationSamples implements SampleChapter
                 $opens,
                 $after,
                 $methods,
-                $this->course($context, $courseKey),
-                $this->course($context, $refresherKey),
+                $this->program($context, $programKey),
+                $this->program($context, $refresherKey),
                 requirements: self::ownRequirements($key),
             ));
             if ($deleted) {
@@ -309,9 +309,9 @@ final readonly class CertificationSamples implements SampleChapter
 
     /**
      * Put the sample requirements on the sample places, the sample age lines on the sample tools, and the
-     * requirements on the sample course that requires one.
+     * requirements on the sample program that requires one.
      *
-     * @param  SampleContext  $context  The load, whose courses a requirement names.
+     * @param  SampleContext  $context  The load, whose programs a requirement names.
      * @param  array<string, Certification>  $byKey  The certifications made, by their key in {@see Certifications}.
      *
      * @throws \LogicException When a setting is refused, which the samples never ask.
@@ -332,10 +332,10 @@ final readonly class CertificationSamples implements SampleChapter
             }
             self::accepted($this->ageLines->setForTool($tool, $given));
         }
-        foreach (self::REQUIRED_BEFORE as $courseKey => $lines) {
-            $course = $this->course($context, $courseKey);
-            if ($course !== null) {
-                $this->courseCertifications->setRequired($course, array_map(static fn (string $key): Certification => $byKey[$key] ?? throw new \LogicException("No sample certification {$key}."), $lines));
+        foreach (self::REQUIRED_BEFORE as $programKey => $lines) {
+            $program = $this->program($context, $programKey);
+            if ($program !== null) {
+                $this->programCertifications->setRequired($program, array_map(static fn (string $key): Certification => $byKey[$key] ?? throw new \LogicException("No sample certification {$key}."), $lines));
             }
         }
     }
@@ -493,7 +493,7 @@ final readonly class CertificationSamples implements SampleChapter
     /**
      * Grant each trained member what they have never held of their list, so that a database loaded before
      * they were trained has them too and its tool sessions are made at the next load; then put the sample
-     * guide on the orientation course's instructors and set what its instructor certification carries,
+     * guide on the orientation program's instructors and set what its instructor certification carries,
      * where either is not so yet. Nothing else here follows the clock: where each holding stands is worked
      * out when asked.
      *
@@ -519,7 +519,7 @@ final readonly class CertificationSamples implements SampleChapter
     }
 
     /**
-     * Put the sample guide on the orientation course's instructors and set what its instructor
+     * Put the sample guide on the orientation program's instructors and set what its instructor
      * certification carries, where an earlier load has not.
      *
      * @param  SampleContext  $context  The load.
@@ -528,23 +528,23 @@ final readonly class CertificationSamples implements SampleChapter
      */
     private function guide(SampleContext $context): int
     {
-        $course = $this->course($context, self::ORIENTATION_COURSE);
+        $program = $this->program($context, self::ORIENTATION_PROGRAM);
         $guide = $context->people[self::GUIDE] ?? null;
-        if ($course === null || ! $guide instanceof Person) {
+        if ($program === null || ! $guide instanceof Person) {
             return 0;
         }
-        $added = $this->courseInstructors->add(null, $course, $guide);
+        $added = $this->programInstructors->add(null, $program, $guide);
         if ($added instanceof Refusal) {
-            throw new \LogicException("The sample orientation course refused its guide: {$added->devMessage}");
+            throw new \LogicException("The sample orientation program refused its guide: {$added->devMessage}");
         }
-        $course->refresh();
-        $certification = $course->instructor_certification_id === null ? null : ($this->certifications->byKeys([$course->instructor_certification_id])[$course->instructor_certification_id] ?? null);
-        // A certification set by an earlier load, before it carried setting a course's fields, is set again.
+        $program->refresh();
+        $certification = $program->instructor_certification_id === null ? null : ($this->certifications->byKeys([$program->instructor_certification_id])[$program->instructor_certification_id] ?? null);
+        // A certification set by an earlier load, before it carried setting a program's fields, is set again.
         $carried = $certification === null ? 0 : count(array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $this->sources->heldOfEach([$certification->id])[$certification->id] ?? []), array_map(static fn (Permission $permission): string => $permission->value, self::GUIDE_PERMISSIONS)));
         if ($certification === null || $certification->retired_at !== null || ($this->permissions->carries($certification) && $carried === count(self::GUIDE_PERMISSIONS))) {
             return 0;
         }
-        $set = $this->permissions->set($certification, new CertificationPermissionSet(self::GUIDE_PERMISSIONS, GrantedWithin::Course), ActedBy::person($context->admin()));
+        $set = $this->permissions->set($certification, new CertificationPermissionSet(self::GUIDE_PERMISSIONS, GrantedWithin::Program), ActedBy::person($context->admin()));
         if ($set instanceof Refusal) {
             throw new \LogicException("The sample guide's certification refused what it carries: {$set->devMessage}");
         }
@@ -638,15 +638,15 @@ final readonly class CertificationSamples implements SampleChapter
     }
 
     /**
-     * A sample course by its key; null for none, or one not there.
+     * A sample program by its key; null for none, or one not there.
      *
      * @param  SampleContext  $context  The load.
-     * @param  ?string  $key  Its key in {@see SampleSetWords::COURSES}; null for none.
+     * @param  ?string  $key  Its key in {@see SampleSetWords::PROGRAMS}; null for none.
      */
-    private function course(SampleContext $context, ?string $key): ?Course
+    private function program(SampleContext $context, ?string $key): ?Program
     {
-        $details = $key === null ? null : ($context->courses[$key] ?? null);
+        $details = $key === null ? null : ($context->programs[$key] ?? null);
 
-        return $details === null ? null : $this->courses->record($details->id);
+        return $details === null ? null : $this->programs->record($details->id);
     }
 }

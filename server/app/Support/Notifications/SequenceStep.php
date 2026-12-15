@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  *
  * A step is due a number of days after the sequence started, or, in a sequence anchored to a day of its
  * record, a number of days before that day, one of the two and never both: a reminder timed from the
- * record's own day, as a calendar's reminder is set some time before its event starts. As a structured
+ * record's own day, as a calendar's reminder is set some time before its session starts. As a structured
  * setting holds it: `{"afterDays": 3, "notification": "a.key", "channels": ["email", "text"]}`, or
  * `{"beforeDays": 7, ...}` in place of `afterDays`.
  */

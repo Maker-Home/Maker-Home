@@ -11,7 +11,7 @@ enum CheckoutGuardThreshold: string
 {
     /**
      * The number of declines or of starts for one source: its own checkouts are refused until the window
-     * passes, and nobody else's. A payment method and an event are only listed at it.
+     * passes, and nobody else's. A payment method and a session are only listed at it.
      */
     case OwnNumber = 'ownNumber';
 

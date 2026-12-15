@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\PathRecordResolver;
-use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\SessionWaitlistEntry;
 
 /**
- * Resolves `eventWaitlistEntryId` in a path to its place on a waitlist (docs/design.md SEC-10): one the
+ * Resolves `sessionWaitlistEntryId` in a path to its place on a waitlist (docs/design.md SEC-10): one the
  * caller may not reach is then answered as one that names nothing.
  */
 final readonly class WaitlistPathResolver implements PathRecordResolver
@@ -25,7 +25,7 @@ final readonly class WaitlistPathResolver implements PathRecordResolver
      * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
      */
     #[\Override]
-    public function resolve(string $value, array $resolvedBefore): ?EventWaitlistEntry
+    public function resolve(string $value, array $resolvedBefore): ?SessionWaitlistEntry
     {
         return $this->reader->find($value);
     }

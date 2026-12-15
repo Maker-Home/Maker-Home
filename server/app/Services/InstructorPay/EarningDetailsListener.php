@@ -7,16 +7,16 @@ namespace App\Services\InstructorPay;
 use App\Contracts\ChangedRecordsListener;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Jobs\InstructorPay\WorkOutPersonEarnings;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\RefundLine;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
-use App\Models\TimeEntries\EventTimeEntry;
+use App\Models\Sessions\Session;
+use App\Models\TimeEntries\TimeEntry;
 use App\Services\Audit\AuditReader;
 use App\Services\Audit\MigrationWindow;
 use App\Support\Audit\ChangedRecord;
@@ -28,7 +28,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * instructors' figures are worked from may have moved in, and pushes one job,
  * {@see WorkOutPersonEarnings}, in that transaction, naming them. So the job exists if and only if the
  * change did, and the registrations part, the class times and the ledger are not changed for it. The facts
- * are: a payment, a refund or a credit given back of a class's seat or materials fee; a time recorded or
+ * are: a payment, a refund or a credit given back of a session's seat or materials fee; a time recorded or
  * corrected; a check-in made, changed or removed, which is how an admin changes a mark or a guest count;
  * the class itself changed, as when its start or its end moves; and the arrangement set the one time after
  * the submission. A check-in removed is found by the registration it was made for, as the trail keeps it. Nothing is asked while a migration runs, or while
@@ -64,23 +64,23 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
         foreach ($records as $record) {
             $ids[$record->type][] = $record->publicId;
         }
-        $eventKeys = [
+        $sessionKeys = [
             ...$this->byColumn(SubmittedPayArrangement::class, $ids[(new SubmittedPayArrangement)->getAuditRecordType()] ?? []),
             ...$this->byColumn(SubmittedPayShare::class, $ids[(new SubmittedPayShare)->getAuditRecordType()] ?? []),
-            ...$this->byColumn(EventTimeEntry::class, $ids[(new EventTimeEntry)->getAuditRecordType()] ?? []),
-            ...$this->ofCheckIns($ids[(new EventCheckIn)->getAuditRecordType()] ?? []),
-            ...$this->byColumn(Event::class, $ids[(new Event)->getAuditRecordType()] ?? [], 'id'),
+            ...$this->byColumn(TimeEntry::class, $ids[(new TimeEntry)->getAuditRecordType()] ?? []),
+            ...$this->ofCheckIns($ids[(new CheckIn)->getAuditRecordType()] ?? []),
+            ...$this->byColumn(Session::class, $ids[(new Session)->getAuditRecordType()] ?? [], 'id'),
             ...$this->ofLines([
                 ...$this->lineKeys(PaymentAllocation::class, 'invoice_line_id', $ids[(new PaymentAllocation)->getAuditRecordType()] ?? []),
                 ...$this->lineKeys(RefundLine::class, 'invoice_line_id', $ids[(new RefundLine)->getAuditRecordType()] ?? []),
                 ...$this->lineKeys(Credit::class, 'given_back_of_line_id', $ids[(new Credit)->getAuditRecordType()] ?? []),
             ]),
         ];
-        if ($eventKeys === []) {
+        if ($sessionKeys === []) {
             return;
         }
-        $submitted = array_values(array_map(strval(...), Event::query()->whereKey(array_values(array_unique($eventKeys)))->whereNotNull('attendance_submitted_at')
-            ->whereIn('id', SubmittedPayArrangement::query()->select('event_id'))->orderBy('id')->pluck('public_id')->all()));
+        $submitted = array_values(array_map(strval(...), Session::query()->whereKey(array_values(array_unique($sessionKeys)))->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', SubmittedPayArrangement::query()->select('session_id'))->orderBy('id')->pluck('public_id')->all()));
         if ($submitted !== []) {
             $this->jobs->dispatch(new WorkOutPersonEarnings($submitted));
         }
@@ -89,12 +89,12 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
     /**
      * The classes of some records of what a class kept, of some time entries, or some classes themselves.
      *
-     * @param  class-string<SubmittedPayArrangement|SubmittedPayShare|EventTimeEntry|Event>  $model  The type of record.
+     * @param  class-string<SubmittedPayArrangement|SubmittedPayShare|TimeEntry|Session>  $model  The type of record.
      * @param  list<string>  $publicIds  Their public ids.
-     * @param  string  $column  The column that names the class: `event_id`, or `id` for a class itself.
+     * @param  string  $column  The column that names the class: `session_id`, or `id` for a class itself.
      * @return list<int> The classes' row keys.
      */
-    private function byColumn(string $model, array $publicIds, string $column = 'event_id'): array
+    private function byColumn(string $model, array $publicIds, string $column = 'session_id'): array
     {
         return $publicIds === [] ? [] : array_values(array_map(intval(...), $model::query()->whereIn('public_id', $publicIds)->pluck($column)->all()));
     }
@@ -110,16 +110,16 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
         if ($publicIds === []) {
             return [];
         }
-        $found = EventCheckIn::query()->whereIn('public_id', $publicIds)->get(['public_id', 'event_registration_id'])->all();
-        $registrationKeys = array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $found);
-        $gone = array_values(array_diff($publicIds, array_map(static fn (EventCheckIn $checkIn): string => $checkIn->public_id, $found)));
-        $goneRegistrations = array_values($this->trail->referredWhenMade((new EventCheckIn)->getAuditRecordType(), 'eventRegistrationId', $gone));
+        $found = CheckIn::query()->whereIn('public_id', $publicIds)->get(['public_id', 'registration_id'])->all();
+        $registrationKeys = array_map(static fn (CheckIn $checkIn): int => $checkIn->registration_id, $found);
+        $gone = array_values(array_diff($publicIds, array_map(static fn (CheckIn $checkIn): string => $checkIn->public_id, $found)));
+        $goneRegistrations = array_values($this->trail->referredWhenMade((new CheckIn)->getAuditRecordType(), 'registrationId', $gone));
         $query = Registration::query()->whereKey($registrationKeys);
         if ($goneRegistrations !== []) {
             $query->orWhereIn('public_id', $goneRegistrations);
         }
 
-        return array_values(array_map(intval(...), $query->pluck('event_id')->all()));
+        return array_values(array_map(intval(...), $query->pluck('session_id')->all()));
     }
 
     /**
@@ -154,8 +154,8 @@ final readonly class EarningDetailsListener implements ChangedRecordsListener
         }
 
         return [
-            ...array_values(array_map(intval(...), Event::query()->whereIn('public_id', $records)->pluck('id')->all())),
-            ...array_values(array_map(intval(...), Registration::query()->whereIn('public_id', $records)->pluck('event_id')->all())),
+            ...array_values(array_map(intval(...), Session::query()->whereIn('public_id', $records)->pluck('id')->all())),
+            ...array_values(array_map(intval(...), Registration::query()->whereIn('public_id', $records)->pluck('session_id')->all())),
         ];
     }
 }

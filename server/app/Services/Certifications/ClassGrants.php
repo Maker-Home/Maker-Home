@@ -19,8 +19,8 @@ use App\Support\Refusal;
 use App\Support\Requirements\RequirementWords;
 
 /**
- * The certifications part's answer to a class's attendance ({@see ClassCertifications}; docs/design.md
- * CERT-3, CERT-7): what a course grants and refreshes, and the grant of each, made through
+ * The certifications part's answer to a session's attendance ({@see ClassCertifications}; docs/design.md
+ * CERT-3, CERT-7): what a program grants and refreshes, and the grant of each, made through
  * {@see CertificationHoldings} as every grant is, by the method of completing a class and with the class
  * as its source. The certification's row is taken for update first, as a grant by hand takes it. Whom a
  * certification is not granted to for want of a requirement is answered by the grant's own question
@@ -38,27 +38,27 @@ final readonly class ClassGrants implements ClassCertifications
     ) {}
 
     /**
-     * The certifications a course grants.
+     * The certifications a program grants.
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @return list<ClassCertification>
      */
     #[\Override]
-    public function listGrantedByCourse(int $courseKey): array
+    public function listGrantedByProgram(int $programKey): array
     {
-        return self::answers(array_values(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all()));
+        return self::answers(array_values(Certification::query()->where('program_id', $programKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all()));
     }
 
     /**
-     * The certifications a course refreshes.
+     * The certifications a program refreshes.
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @return list<ClassCertification>
      */
     #[\Override]
-    public function listRefreshedByCourse(int $courseKey): array
+    public function listRefreshedByProgram(int $programKey): array
     {
-        return self::answers(array_values(Certification::query()->where('refresher_course_id', $courseKey)->where('renews_by_refresher_course', true)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all()));
+        return self::answers(array_values(Certification::query()->where('refresher_program_id', $programKey)->where('renews_by_refresher_program', true)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all()));
     }
 
     /**
@@ -80,60 +80,60 @@ final readonly class ClassGrants implements ClassCertifications
 
     /**
      * Grant a certification for a class completed. For a person who holds it, due for renewal or expired,
-     * the grant is a renewal by retaking its course, made only where the certification says it is renewed
+     * the grant is a renewal by retaking its program, made only where the certification says it is renewed
      * so (CERT-7); a person whose holding lapsed earns it again.
      *
      * @param  Person  $person  Who completed it.
      * @param  int  $certificationKey  The certification's row key.
-     * @param  int  $eventKey  The class's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @param  ActedBy  $by  Who grants it: a person or an integration key.
      * @return true|Refusal A refusal: `certificationHeld`; `renewalMethodNotAllowed` for a renewal of one
-     *                      not renewed by its course; `notFound` for one deleted; `ownRecord` or
+     *                      not renewed by its program; `notFound` for one deleted; `ownRecord` or
      *                      `permissionNotHeld` for one that carries permissions `$by` may not grant.
      */
     #[\Override]
-    public function grantForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): true|Refusal
+    public function grantForClass(Person $person, int $certificationKey, int $sessionKey, ActedBy $by): true|Refusal
     {
         $certification = Certification::query()->whereKey($certificationKey)->lockForUpdate()->first();
         if ($certification === null || $certification->retired_at !== null) {
             return StandardRefusals::notFound();
         }
-        if (! $certification->renews_by_course && in_array($this->stateOf($person, $certification), [CertificationState::DueForRenewal, CertificationState::Expired], true)) {
-            return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by taking its course again.', 'The certification is not renewed by its course, and the person holds it to renew.');
+        if (! $certification->renews_by_program && in_array($this->stateOf($person, $certification), [CertificationState::DueForRenewal, CertificationState::Expired], true)) {
+            return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by taking its program again.', 'The certification is not renewed by its program, and the person holds it to renew.');
         }
-        $granted = $this->holdings->grant($person, $certification, GrantMethod::ClassCompleted, $by, null, $eventKey);
+        $granted = $this->holdings->grant($person, $certification, GrantMethod::SessionCompleted, $by, null, $sessionKey);
 
         return $granted instanceof Refusal ? $granted : true;
     }
 
     /**
-     * Renew a certification by its refresher course, where there is something to renew.
+     * Renew a certification by its refresher program, where there is something to renew.
      *
      * @param  Person  $person  Who completed the refresher.
      * @param  int  $certificationKey  The certification's row key.
-     * @param  int  $eventKey  The class's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @param  ActedBy  $by  Who renews it: a person or an integration key.
      */
     #[\Override]
-    public function renewForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): bool
+    public function renewForClass(Person $person, int $certificationKey, int $sessionKey, ActedBy $by): bool
     {
         $certification = Certification::query()->whereKey($certificationKey)->lockForUpdate()->first();
-        if ($certification === null || $certification->retired_at !== null || ! $certification->renews_by_refresher_course) {
+        if ($certification === null || $certification->retired_at !== null || ! $certification->renews_by_refresher_program) {
             return false;
         }
         if (! in_array($this->stateOf($person, $certification), [CertificationState::DueForRenewal, CertificationState::Expired], true)) {
             return false;
         }
 
-        return ! $this->holdings->grant($person, $certification, GrantMethod::ClassCompleted, $by, null, $eventKey) instanceof Refusal;
+        return ! $this->holdings->grant($person, $certification, GrantMethod::SessionCompleted, $by, null, $sessionKey) instanceof Refusal;
     }
 
     /**
-     * The refusal of a mark of a person completed in a class whose course grants certifications whose
+     * The refusal of a mark of a person completed in a class whose program grants certifications whose
      * requirements they do not meet, naming each with what is missing.
      *
      * @param  Person  $person  Who would be marked.
-     * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
+     * @param  list<int>  $certificationKeys  The row keys of the certifications the class's program grants.
      * @return ?Refusal A refusal with code `requirementsNotMet`.
      */
     #[\Override]
@@ -156,26 +156,26 @@ final readonly class ClassGrants implements ClassCertifications
         return new Refusal(
             RefusalCode::RequirementsNotMet,
             'You can\'t mark this person completed until they have: '.RequirementWords::listed(array_values($missing)).'.',
-            'The class\'s course grants a certification whose requirements the person does not meet.',
+            'The class\'s program grants a certification whose requirements the person does not meet.',
             certifications: $described,
         );
     }
 
     /**
-     * Of some people on the roster of a class of a course, those who do not meet a requirement of a
-     * certification the course grants (CERT-15).
+     * Of some people on the roster of a session of a program, those who do not meet a requirement of a
+     * certification the program grants (CERT-15).
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @param  list<int>  $personKeys  The people's row keys.
      * @return list<int> The row keys of those lacking a requirement, in the order given.
      */
     #[\Override]
-    public function listLackingRequirements(int $courseKey, array $personKeys): array
+    public function listLackingRequirements(int $programKey, array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
         }
-        $granted = array_values(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
+        $granted = array_values(Certification::query()->where('program_id', $programKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
         if ($granted === []) {
             return [];
         }

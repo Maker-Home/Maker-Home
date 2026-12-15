@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /registrations/{eventRegistrationId}/addressConfirmation`: the press on the page the button in a
+ * `POST /registrations/{registrationId}/addressConfirmation`: the press on the page the button in a
  * registration's confirmation opens (docs/design.md EVT-4, SEC-32, `confirmRegistrationAddress`). With the
  * link's token, the server marks the address proven on every registration of the same purchase, and says
  * what it did with the account: gave the address as a sign-in address, moved the registrations to the
@@ -59,16 +59,16 @@ final readonly class ConfirmAddress
      * Confirm the address.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventRegistrationId  The registration the link is for.
+     * @param  string  $registrationId  The registration the link is for.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
-        $page = $this->urls->route('registrationLinks.address', ['eventRegistrationId' => $eventRegistrationId], false);
-        $token = $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ConfirmRegistrationAddress->value, $this->clock->now()->getTimestamp());
+        $page = $this->urls->route('registrationLinks.address', ['registrationId' => $registrationId], false);
+        $token = $this->tokens->tokenFor($registrationId, SinglePurposeLinkType::ConfirmRegistrationAddress->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::LinkRefused->value, ShowConfirmAddress::OPEN_AGAIN), ShowConfirmAddress::FORM, $page, []);
         }
-        $confirmed = $this->links->client($token)->confirmRegistrationAddress($eventRegistrationId);
+        $confirmed = $this->links->client($token)->confirmRegistrationAddress($registrationId);
         if ($confirmed instanceof Refusal) {
             return $this->outcome->refused($request, $confirmed, 'confirmRegistrationAddress', ShowConfirmAddress::FORM, $page);
         }

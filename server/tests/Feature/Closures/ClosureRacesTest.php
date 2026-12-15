@@ -6,15 +6,15 @@ namespace Tests\Feature\Closures;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Closures\ConcurrentClosureDeclaration;
 
 /**
- * Two closures declared at once over the same event (docs/design.md EVT-27, EVT-8): each in a process of
- * its own, released together from a gate. One declares and cancels the event, and posts its announcement;
- * the other finds it canceled and is refused, so the event is canceled once, its people refunded once, and
+ * Two closures declared at once over the same session (docs/design.md EVT-27, EVT-8): each in a process of
+ * its own, released together from a gate. One declares and cancels the session, and posts its announcement;
+ * the other finds it canceled and is refused, so the session is canceled once, its people refunded once, and
  * one announcement posted.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
@@ -24,22 +24,22 @@ final class ClosureRacesTest extends ClosuresTestCase
 {
     public function test_two_declarations_at_once_over_one_event_cancel_it_once(): void
     {
-        $event = $this->aClass(5);
+        $session = $this->aClass(5);
         [$first] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift]);
         [$second] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift]);
         $gate = 'test.gate:closure-'.bin2hex(random_bytes(4));
-        $this->declaredElsewhere([$event->public_id]);
+        $this->declaredElsewhere([$session->public_id]);
 
         $responses = $this->runTogether($gate, [
-            ConcurrentClosureDeclaration::command([$event->public_id], $first->public_id, $gate),
-            ConcurrentClosureDeclaration::command([$event->public_id], $second->public_id, $gate),
+            ConcurrentClosureDeclaration::command([$session->public_id], $first->public_id, $gate),
+            ConcurrentClosureDeclaration::command([$session->public_id], $second->public_id, $gate),
         ]);
 
         sort($responses);
         $this->assertSame(['declared', 'unknownReference'], $responses);
-        $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'The event is canceled once.');
-        $this->assertSame(1, DB::table('announcements')->where('title', ConcurrentClosureDeclaration::title([$event->public_id]))->count(), 'One announcement is posted.');
+        $this->assertNotNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::SessionCanceled->value)->whereRaw("ids->>'sessionId' = ?", [$session->public_id])->count(), 'The event is canceled once.');
+        $this->assertSame(1, DB::table('announcements')->where('title', ConcurrentClosureDeclaration::title([$session->public_id]))->count(), 'One announcement is posted.');
     }
 
     /**

@@ -46,7 +46,6 @@ use App\Services\Certifications\CertificationSources;
 use App\Services\Certifications\CertificationsSearchSource;
 use App\Services\Certifications\CertificationStatuses;
 use App\Services\Certifications\ClassGrants;
-use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Services\Certifications\GrantedCertificationReader;
 use App\Services\Certifications\HandGrants;
 use App\Services\Certifications\HolderOfCertificationHook;
@@ -55,9 +54,10 @@ use App\Services\Certifications\OnboardingReads;
 use App\Services\Certifications\PermissionsChangedToSystemAdmins;
 use App\Services\Certifications\PermissionsColumns;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
+use App\Services\Certifications\ProgramChannelRemovalColumn;
 use App\Services\Certifications\RequirementOverrides;
-use App\Services\Courses\Courses;
 use App\Services\Includes\RecordIncludes;
+use App\Services\Programs\Programs;
 use App\Services\Requirements\Requirements;
 use App\Services\Requirements\RequirementsMet;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -81,20 +81,20 @@ use Illuminate\Support\ServiceProvider;
  * each holding stands, worked out from its grants.
  *
  * It answers another part that keeps a list of one certification's holders through
- * {@see CertificationRepository}, as a course keeps its instructors (CERT-11). It resolves the path
- * parameters `certificationId` and `certificationHoldingId`; answers which records a holding may be limited to as a course, since a limit to a course is what reaches the certifications a
- * course grants or refreshes; registers its holder of references to people, so a merge moves a person's
+ * {@see CertificationRepository}, as a program keeps its instructors (CERT-11). It resolves the path
+ * parameters `certificationId` and `certificationHoldingId`; answers which records a holding may be limited to as a program, since a limit to a program is what reaches the certifications a
+ * program grants or refreshes; registers its holder of references to people, so a merge moves a person's
  * holdings; adds the include `certificationHoldings` to a person's read; gives the certification lines of a person's activity; declares the notices of a grant, a
  * revocation, renewal opening, the end coming soon and the end passed; and schedules the daily job that
  * announces those three moments, at nine in the morning in the organization's time zone. It answers what
- * a class's attendance asks of certifications ({@see ClassCertifications}) with {@see ClassGrants}. Its
+ * a session's attendance asks of certifications ({@see ClassCertifications}) with {@see ClassGrants}. Its
  * operations are in `routes/api/certifications.php`.
  */
 final class CertificationsServiceProvider extends ServiceProvider
 {
     /**
-     * Answer another part that keeps a list of a certification's holders, such as a course's instructors,
-     * what a class's attendance asks of certifications, what another part reads of the certifications a
+     * Answer another part that keeps a list of a certification's holders, such as a program's instructors,
+     * what a session's attendance asks of certifications, what another part reads of the certifications a
      * person holds, and what the holdings that count give as a source of permissions; and keep one answer
      * of whether a certification says it requires an identity check yet, and of whether it keeps what it
      * carries yet, for the process.
@@ -112,7 +112,7 @@ final class CertificationsServiceProvider extends ServiceProvider
                 $app->call([$sources, '__construct']);
             }));
         $this->app->singleton(CertificationGrantSources::class, CertificationSources::class);
-        $this->app->singleton(CourseChannelRemovalColumn::class);
+        $this->app->singleton(ProgramChannelRemovalColumn::class);
         $this->app->singleton(PermissionsColumns::class);
         $this->app->singleton(CarriedPermissionGrants::class);
         $this->app->singleton(CertificationActivitySource::class);
@@ -155,7 +155,7 @@ final class CertificationsServiceProvider extends ServiceProvider
         $paths->registerResource('certificationId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'certificationId', Certification::class, ReadCertification::class, fn (Certification $certification, Caller $caller): CertificationResource => $this->app->make(CertificationResources::class)->certification($certification, $caller, true)));
         $paths->registerResource('certificationHoldingId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'certificationHoldingId', CertificationHolding::class, ReadCertificationHolding::class, fn (CertificationHolding $holding, Caller $caller): HoldingResource => $this->app->make(CertificationResources::class)->holding($holding, $caller)));
         $this->app->make(RecordNames::class)->add('certificationId', fn (string $id): ?string => $this->app->make(Certifications::class)->record($id)?->name);
-        $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::Course, fn (string $id): bool => $this->app->make(Courses::class)->record($id) !== null);
+        $this->app->make(GrantLimitRecords::class)->add(HoldingLimitType::Program, fn (string $id): bool => $this->app->make(Programs::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));
         $this->app->make(RecordIncludes::class)->add(PersonInclude::CertificationHoldings, fn (): RecordInclude => $this->app->make(PersonCertificationHoldingsInclude::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Certification, fn (): ActivitySource => $this->app->make(CertificationActivitySource::class));

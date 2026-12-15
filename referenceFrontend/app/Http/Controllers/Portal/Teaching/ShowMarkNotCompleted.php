@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\Services\Admin\CurrentPerson;
-use App\Services\Events\RosterCompletion;
+use App\Services\Sessions\RosterCompletion;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/teaching/{eventId}/registrations/{eventRegistrationId}/didNotComplete`:
+ * `GET /portal/teaching/{sessionId}/registrations/{registrationId}/didNotComplete`:
  * Did not complete on a class's roster (docs/design.md POR-12, EVT-10), which the person's sheet opens: the
  * note for whoever teaches them next ({@see RosterCompletion::notCompletedPage()}). It is sent to
  * {@see MarkNotCompleted}.
@@ -34,22 +34,22 @@ final readonly class ShowMarkNotCompleted
      * The page.
      *
      * @param  Request  $request  The page's request, with what the last sending of its form left.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $sessionId  The class.
+     * @param  string  $registrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class.
      */
-    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $sessionId, string $registrationId): Response
     {
         $this->access->token();
-        $at = ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId];
+        $at = ['sessionId' => $sessionId, 'registrationId' => $registrationId];
 
         return $this->completion->notCompletedPage(
             $request,
-            $eventId,
-            $eventRegistrationId,
+            $sessionId,
+            $registrationId,
             $this->urls->route('portal.teaching.notCompleted', $at),
-            $this->urls->route('portal.teaching.class', ['eventId' => $eventId]),
+            $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]),
             'layouts.portal',
         );
     }

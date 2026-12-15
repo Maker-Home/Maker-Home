@@ -44,6 +44,14 @@
 // system's search) offers no list: after the pause and from the fewest letters it asks parts.js to draw that
 // part again in place from the source (mh:read with ids), by POST, and sets the page's address to the source's
 // for the words once drawn. Its Search stays, and redraws the part in place too.
+//
+// A combobox that holds a value and names parts of its page (data-mh-combobox-redraws, their ids, with the
+// address of its page, data-mh-combobox-redraw-at, and the name its value goes under there,
+// data-mh-combobox-redraw-key) asks parts.js, at each pick and each Clear, to draw those parts again in place
+// from that address with the value picked, or with none once cleared (mh:read with ids, by GET), so what
+// follows the pick on the page, as the facts of a program picked, is drawn for it; nothing else of the form
+// is drawn again, so what was typed stays. With script off the page is drawn again for the pick by its own
+// button.
 'use strict';
 
 (() => {
@@ -438,6 +446,8 @@
         }
         empty(box);
         say(box, '');
+        // The value is a choice of its form, so the parts that follow it (assets/formFits.js) follow it too.
+        parts.value.dispatchEvent(new Event('change', { bubbles: true }));
         box.dispatchEvent(new CustomEvent('mh:rows-changed', { bubbles: true }));
     };
 
@@ -482,6 +492,7 @@
         empty(box);
         say(box, '');
         if (held) {
+            parts.value?.dispatchEvent(new Event('change', { bubbles: true }));
             box.dispatchEvent(new CustomEvent('mh:rows-changed', { bubbles: true }));
         }
     };
@@ -676,6 +687,29 @@
                 show(other, false);
             }
         }
+    });
+
+    document.addEventListener('change', (event) => {
+        const value = event.target instanceof HTMLInputElement && event.target.hasAttribute('data-mh-combobox-value') ? event.target : null;
+        const box = value === null ? null : value.closest('[data-mh-combobox][data-mh-combobox-redraws]');
+        if (!(box instanceof HTMLElement)) {
+            return;
+        }
+        const ids = (box.getAttribute('data-mh-combobox-redraws') || '').split(' ').filter((id) => id !== '');
+        const at = box.getAttribute('data-mh-combobox-redraw-at') || '';
+        const key = box.getAttribute('data-mh-combobox-redraw-key') || '';
+        if (ids.length === 0 || at === '' || key === '') {
+            return;
+        }
+        const address = new URL(at, window.location.href);
+        if (value.value === '') {
+            address.searchParams.delete(key);
+        } else {
+            address.searchParams.set(key, value.value);
+        }
+        document.dispatchEvent(new CustomEvent('mh:read', {
+            detail: { address: address.href, method: 'GET', ids, taken: false, answer: () => {} },
+        }));
     });
 
     document.addEventListener('focusout', (event) => {

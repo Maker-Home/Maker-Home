@@ -14,16 +14,16 @@ final readonly class DeclareClosureRequest
      *
      * @param  \DateTimeImmutable  $startsAt  When the closure starts.
      * @param  \DateTimeImmutable  $endsAt  When it ends: after its start, in the future, and at most 366 days after its start. A period that began before now and ends later is taken.
-     * @param  string  $reason  Why, as everyone registered for an event it cancels reads it.
+     * @param  string  $reason  Why, as everyone registered for a session it cancels reads it.
      * @param  ClosureAnnouncementInput  $announcement  The closure's announcement, posted with it as postAnnouncement posts one: shown from the declaration until the closure ends, and sent where it is ticked.
-     * @param  list<DeclareClosureRequestEvents>  $events  The events of the period the board names, each once. An event of the period that is not named is kept as it is.
+     * @param  list<DeclareClosureRequestSessions>  $sessions  The sessions of the period the board names, each once. A session of the period that is not named is kept as it is.
      */
     public function __construct(
         public \DateTimeImmutable $startsAt,
         public \DateTimeImmutable $endsAt,
         public string $reason,
         public ClosureAnnouncementInput $announcement,
-        public array $events,
+        public array $sessions,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class DeclareClosureRequest
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             announcement: ClosureAnnouncementInput::fromArray(Decode::asObject(Decode::field($data, 'announcement'))),
-            events: array_map(static fn (mixed $item): DeclareClosureRequestEvents => DeclareClosureRequestEvents::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'events'))),
+            sessions: array_map(static fn (mixed $item): DeclareClosureRequestSessions => DeclareClosureRequestSessions::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'sessions'))),
         );
     }
 
@@ -56,7 +56,7 @@ final readonly class DeclareClosureRequest
         $fields['endsAt'] = Decode::moment($this->endsAt);
         $fields['reason'] = $this->reason;
         $fields['announcement'] = $this->announcement->toArray();
-        $fields['events'] = array_map(static fn (DeclareClosureRequestEvents $item): array => $item->toArray(), $this->events);
+        $fields['sessions'] = array_map(static fn (DeclareClosureRequestSessions $item): array => $item->toArray(), $this->sessions);
 
         return $fields;
     }

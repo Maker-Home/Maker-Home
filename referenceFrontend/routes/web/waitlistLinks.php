@@ -18,12 +18,12 @@ use App\Http\Controllers\Public\Waitlist\ShowWaitlistPlace;
 use App\Http\Controllers\Public\Waitlist\TakeOfferedSeat;
 use Illuminate\Support\Facades\Route;
 
-$id = ['eventWaitlistEntryId' => '[A-Za-z0-9]{22,64}'];
+$id = ['sessionWaitlistEntryId' => '[A-Za-z0-9]{22,64}'];
 
 Route::prefix('waitlist')->name('waitlistLinks.')->group(function () use ($id): void {
     Route::get('/open', OpenWaitlistLink::class)->name('open');
     Route::get('/notWorking', ShowWaitlistLinkNotWorking::class)->name('notWorking');
-    Route::get('/{eventWaitlistEntryId}', ShowWaitlistPlace::class)->where($id)->name('show');
-    Route::delete('/{eventWaitlistEntryId}', LeaveWaitlistPlace::class)->where($id)->name('leave');
-    Route::post('/{eventWaitlistEntryId}/purchases', TakeOfferedSeat::class)->where($id)->name('take');
+    Route::get('/{sessionWaitlistEntryId}', ShowWaitlistPlace::class)->where($id)->name('show');
+    Route::delete('/{sessionWaitlistEntryId}', LeaveWaitlistPlace::class)->where($id)->name('leave');
+    Route::post('/{sessionWaitlistEntryId}/purchases', TakeOfferedSeat::class)->where($id)->name('take');
 });

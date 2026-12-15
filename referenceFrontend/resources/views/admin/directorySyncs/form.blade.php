@@ -1,12 +1,12 @@
 {{--
     Add a directory sync (App\Http\Controllers\Admin\DirectorySyncs\ShowDirectorySyncForm, SLK-4, D317), a new
     record's page that is its form: the record head (<x-record-head>, the part #directorySyncNewHead) with Back
-    alone ($steps: to the Directory sync page, or to the page it was opened from, as a course's), Sync where Save
+    alone ($steps: to the Directory sync page, or to the page it was opened from, as a program's), Sync where Save
     stands, and no More and no Discard; its button can be pressed from the start. Where the person may not
     add one ($saveWhyOff) the fields and Sync are drawn disabled with the kit's words. It is one section, so the head
     draws no links. Directory is admin.directorySyncs.fields: one of $sets with the record a part names chosen
     from $records, what was typed put back after a refusal. Where its address fixes the part ($fixed, from DirectorySyncInput::fixed()),
-    Directory is one line, "Course directory: Laser cutting", and the set and its record are hidden fields with
+    Directory is one line, "Program directory: Laser cutting", and the set and its record are hidden fields with
     the mark that the form was sent fixed; a fixed part the form would not offer is refused above the usual
     choices. Chat service is a radio for each of $services (the chat services that sync channels) where there
     are several, the first chosen until one is typed, or one line with the service as a hidden field where
@@ -46,7 +46,7 @@
     $chosenSet = $typed ? (string) old(MailingListInput::SET, '') : '';
     $chosenRecords = $typed ? collect(PeopleSetRecordType::cases())->mapWithKeys(static fn (PeopleSetRecordType $type): array => [MailingListInput::recordField($type) => (string) old(MailingListInput::recordField($type), '')])->all() : [];
     $several = count($services) > 1;
-    $within = is_array($fixed) && $fixed['set'] === PeopleSetKey::CompletedCourse->value ? DirectorySyncWords::WITHIN_COURSE : DirectorySyncWords::WITHIN;
+    $within = is_array($fixed) && $fixed['set'] === PeopleSetKey::CompletedProgram->value ? DirectorySyncWords::WITHIN_PROGRAM : DirectorySyncWords::WITHIN;
 @endphp
 <x-layouts.admin :title="DirectorySyncWords::ADD">
     <x-slot:scripts>

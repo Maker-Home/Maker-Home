@@ -57,7 +57,7 @@ final class MoneyArithmeticAllowlist
      */
     public const array NOT_MONEY = [
         'server/app/Support/Billing/BillingDay.php  BillingDay::monthsAfter' => 'Months counted into years and months of a calendar.',
-        'server/app/Support/Registrations/ClassPassText.php  ClassPassText::base62' => 'A number written in base 62 for a class pass\'s text.',
+        'server/app/Support/Registrations/SessionPassText.php  SessionPassText::base62' => 'A number written in base 62 for a session pass\'s text.',
         'server/app/Support/Memberships/GracePeriods.php  GracePeriods::daysOf' => 'Seconds counted in whole days.',
         'server/app/Services/Registrations/SignatureRequestEmails.php  SignatureRequestEmails::personOverLimit' => 'The seconds until a limit on emails lifts, rounded up.',
         'server/app/Services/Registrations/SignatureRequestEmails.php  SignatureRequestEmails::withinLimits' => 'The seconds until a limit on emails lifts, rounded up.',

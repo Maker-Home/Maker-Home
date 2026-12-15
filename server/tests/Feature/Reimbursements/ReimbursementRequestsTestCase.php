@@ -11,9 +11,9 @@ use App\Http\Requests\Reimbursements\DeclineReimbursementRequestRequest;
 use App\Http\Requests\Reimbursements\ListPersonReimbursementRequestsRequest;
 use App\Http\Requests\Reimbursements\ListReimbursementRequestsRequest;
 use App\Http\Requests\Reimbursements\VoidReimbursementRequestRequest;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
+use App\Models\Sessions\Session;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\InstructorPay\PersonPaymentsTestCase;
@@ -73,36 +73,36 @@ abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
     #[\Override]
     protected function treasurer(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyReimbursementRequestView, Permission::MoneyReimbursementRequestApprove, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
+        return $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyReimbursementRequestView, Permission::MoneyReimbursementRequestApprove, Permission::EventsProgramView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
     }
 
     /**
      * A class taught by one person, paid a flat fee, not submitted.
      *
-     * @return array{0: Event, 1: Person} The class and its instructor.
+     * @return array{0: Session, 1: Person} The class and its instructor.
      */
     protected function teachingClass(): array
     {
-        $event = $this->aClass();
+        $session = $this->aClass();
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
+        $this->teach($session, [$teacher]);
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
 
-        return [$event, $teacher];
+        return [$session, $teacher];
     }
 
     /**
      * Ask for a reimbursement for oneself, naming a class where one is given, paid out unless the fields say
      * otherwise, with a new key unless one is given.
      *
-     * @param  ?Event  $event  The class; null for an ask from Billing that names none.
+     * @param  ?Session  $session  The class; null for an ask from Billing that names none.
      * @param  Person  $person  Who asks.
      * @param  array<string, mixed>  $fields  Fields that stand in for the usual ones.
      * @param  ?string  $key  The idempotency key; a new one when null, none when empty.
      * @param  ?array<string, string>  $as  The caller's headers; the person's own when null.
      * @return TestResponse<Response>
      */
-    protected function ask(?Event $event, Person $person, array $fields = [], ?string $key = null, ?array $as = null): TestResponse
+    protected function ask(?Session $session, Person $person, array $fields = [], ?string $key = null, ?array $as = null): TestResponse
     {
         $as ??= $this->signedIn(person: $person)[1];
         $key ??= $this->unknownId()->value;
@@ -110,7 +110,7 @@ abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
             'amount' => $this->amount(4250),
             'description' => 'Plywood and glue for the students',
             'method' => 'paidOut',
-            ...($event === null ? [] : ['eventId' => $event->public_id]),
+            ...($session === null ? [] : ['sessionId' => $session->public_id]),
             'receiptsBase64' => [base64_encode(self::png())],
             ...$fields,
         ];
@@ -121,14 +121,14 @@ abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
     /**
      * Ask, and answer the request made.
      *
-     * @param  ?Event  $event  The class; null for none.
+     * @param  ?Session  $session  The class; null for none.
      * @param  Person  $person  Who asks.
      * @param  int  $amount  What is asked, in minor units.
      * @param  string  $method  The way asked for.
      */
-    protected function asked(?Event $event, Person $person, int $amount = 4250, string $method = 'paidOut'): ReimbursementRequest
+    protected function asked(?Session $session, Person $person, int $amount = 4250, string $method = 'paidOut'): ReimbursementRequest
     {
-        $id = (string) $this->ask($event, $person, ['amount' => $this->amount($amount), 'method' => $method])->assertStatus(201)->json('id');
+        $id = (string) $this->ask($session, $person, ['amount' => $this->amount($amount), 'method' => $method])->assertStatus(201)->json('id');
 
         return $this->request($id);
     }

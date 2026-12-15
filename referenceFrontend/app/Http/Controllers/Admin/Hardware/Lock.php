@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/hardware/{hardwareId}/unlock`: end an admin's unlock of a piece now (`lockHardware`,
- * docs/design.md HW-16). It ends that unlock and nothing else: where an event still holds the place
+ * docs/design.md HW-16). It ends that unlock and nothing else: where a session still holds the place
  * unlocked, the notice says so, and until when. It asks the person for no reauthentication.
  */
 final readonly class Lock

@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  * of certifications under the list's own search and filters, by name. The certifications on either side are
  * those beside it on the list's own pages, each named by its name as the list's row names it; every type of
  * caller the list answers steps through it, across a page; one the filters keep out holds its place; a caller
- * whose role is limited to an area, or to a course, steps through the certifications the list gives them
+ * whose role is limited to an area, or to a program, steps through the certifications the list gives them
  * alone; every caller the list refuses is refused in the same words and counted the same; the path's
  * certification is refused as reading it refuses it, and an unknown one is answered as reading it is; and the
  * call takes the list's search and filters and nothing else.
@@ -91,26 +91,26 @@ final class ReadCertificationNeighborsTest extends CertificationsTestCase
         $this->assertSame([$first, $last, false, null, 2], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('inList'), $placed->json('place'), $placed->json('totalSize')], 'A certification the search keeps out keeps its place by its name.');
     }
 
-    public function test_a_caller_whose_role_is_limited_to_an_area_or_a_course_steps_through_what_the_list_gives_them_alone(): void
+    public function test_a_caller_whose_role_is_limited_to_an_area_or_a_program_steps_through_what_the_list_gives_them_alone(): void
     {
         $keeper = $this->keeper();
         $shop = $this->area($keeper['headers']);
         $inside = $this->area($keeper['headers'], $shop);
         $elsewhere = $this->area($keeper['headers']);
-        $course = $this->course();
+        $program = $this->program();
         $word = $this->word();
         $ours = $this->certification($keeper['headers'], ['name' => "{$word} A", 'areaId' => $shop]);
         $theirs = $this->certification($keeper['headers'], ['name' => "{$word} B", 'areaId' => $elsewhere]);
         $nobodys = $this->certification($keeper['headers'], ['name' => "{$word} C"]);
         $oursInside = $this->certification($keeper['headers'], ['name' => "{$word} D", 'areaId' => $inside]);
-        $taught = $this->certification($keeper['headers'], ['name' => "{$word} E", 'courseId' => $course]);
+        $taught = $this->certification($keeper['headers'], ['name' => "{$word} E", 'programId' => $program]);
         $search = '?search='.$word;
         $steward = $this->limited(HoldingLimitType::Area, $shop);
-        $instructor = $this->limited(HoldingLimitType::Course, $course);
+        $instructor = $this->limited(HoldingLimitType::Program, $program);
 
         $walked = $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $steward['headers'], [$ours, $oursInside], 'a steward of the area');
         $this->assertEqualsCanonicalizing([$ours, $oursInside], $walked, 'The steward steps through the certifications of their area and the areas inside it alone, in the list\'s order by area.');
-        $this->assertSame([$taught], $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $instructor['headers'], [$taught], 'an instructor of the course'));
+        $this->assertSame([$taught], $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $instructor['headers'], [$taught], 'an instructor of the program'));
         $everyone = $this->assertStepsAsListed('/api/v1/certifications'.$search, fn (string $id): string => $this->path($id).$search, $keeper['headers'], [$ours, $theirs, $nobodys, $oursInside, $taught], 'a keeper');
         $this->assertSame($nobodys, $everyone[0], 'The whole organization\'s come first.');
         $this->assertEqualsCanonicalizing([$ours, $theirs, $nobodys, $oursInside, $taught], $everyone);

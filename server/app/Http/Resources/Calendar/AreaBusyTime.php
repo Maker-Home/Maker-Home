@@ -8,9 +8,9 @@ use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
 /**
- * A time an area is taken by a private use, which a calendar shows as taken, with nothing of the event
+ * A time an area is taken by a private use, which a calendar shows as taken, with nothing of the session
  * (docs/design.md EVT-26): the area, by its id and name, and the start and end it is held for, moments in UTC,
- * with the day it starts on where the organization is. It names no event, course or person.
+ * with the day it starts on where the organization is. It names no session, program or person.
  */
 final readonly class AreaBusyTime
 {

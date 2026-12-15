@@ -39,7 +39,7 @@ use Illuminate\Database\ConnectionInterface;
 
 /**
  * The chapter of the sample set that leaves work in the task lists an admin opens from the home page
- * (docs/design.md QUE-1 to QUE-4), each item made as the part itself makes one when the real event comes:
+ * (docs/design.md QUE-1 to QUE-4), each item made as the part itself makes one when the real session comes:
  *
  * - Expired services (SVC-4, SVC-6, SVC-15): lockers given by the sample admin without charge as the walk
  *   begins, and never paid for again, so each has expired with its unit held; and lockers brought as an import
@@ -300,7 +300,7 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
 
     /**
      * Count a run of wrong passwords against one subject, as many as the alert asks, where the security
-     * events task list shows none of them now.
+     * sessions task list shows none of them now.
      *
      * @param  SampleContext  $context  The load.
      * @param  SecurityEventType  $type  The type of refusal.

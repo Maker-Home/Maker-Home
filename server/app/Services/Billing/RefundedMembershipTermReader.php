@@ -20,7 +20,7 @@ use App\Services\PaymentReports\RefundedTerms;
  * back, by voids alone or by voids and refunds together ({@see LedgerReader::givenBackWhole()}). Standing
  * takes the span of each such term off, the same way whichever gave the money back. A term given back in
  * part keeps its span, as does a term refunded whole with the day left where it was. A first term that waited
- * for a course has no last day on its line, and is given back with none, so the span its payment recorded with
+ * for a program has no last day on its line, and is given back with none, so the span its payment recorded with
  * no end is the one taken off (MEM-24). Each line counts once,
  * and nothing is stored: it is worked out each time it is asked.
  */

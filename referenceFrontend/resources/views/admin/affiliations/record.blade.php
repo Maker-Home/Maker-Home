@@ -10,7 +10,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = RecordAffiliation::FORM;
-    $list = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
+    $list = \App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request());
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page operation="recordAffiliation" :title="$title" id="recordAffiliation" testid="recordAffiliationForm" save="Record"

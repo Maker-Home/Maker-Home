@@ -36,17 +36,17 @@ final class PersonPowersCardTest extends AdminTestCase
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view', 'members.personList.view', 'members.secondFactor.reset'])]));
         $this->api->respond('GET', '/api/v1/certifications/'.A::id('guide'), 200, [
             'id' => A::id('guide'), 'etag' => self::PERSON_TAG, 'name' => 'Orientation instructor', 'description' => '', 'area' => null, 'validityDays' => 365, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => ['members.person.view', 'certifications.certification.edit'], 'permissionsWithin' => 'course', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => ['members.person.view', 'certifications.certification.edit'], 'permissionsWithin' => 'program', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
         $this->api->respond('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
 
         $page->assertSeeInOrder(['Roles', 'Membership (role)', 'Members 3 of 84', 'Last used',
-            'Orientation instructor (certification, counts until '.MembershipWords::day($until).')', 'Members 1 of 84, Certifications 1 of 8, within its course', 'Never used']);
+            'Orientation instructor (certification, counts until '.MembershipWords::day($until).')', 'Members 1 of 84, Certifications 1 of 8, within its program', 'Never used']);
         $page->assertDontSee('Laser engraver (certification')->assertDontSee('Old steward (certification');
-        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The holdings come with the person, in the one call.');
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The holdings come with the person, in the one call.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('guide')));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('laser')), 'One that carries nothing is not read.');
     }

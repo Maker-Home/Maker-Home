@@ -20,7 +20,7 @@ use App\Models\Memberships\Plan;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\Board\BoardSummaryReport;
-use App\Support\ClassDemand\ClassDemandSettings;
+use App\Support\Demand\DemandSettings;
 use App\Support\Memberships\NewMembership;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\ClassDemand\ClassDemandTestCase;
+use Tests\Feature\Demand\DemandTestCase;
 
 /**
  * The board summary (docs/design.md REP-4, REP-1, REP-2, REP-9, REP-10), run through the engine as a client
@@ -37,17 +37,17 @@ use Tests\Feature\ClassDemand\ClassDemandTestCase;
  * before, each figure the figure its own report gives for the same days; the joins, departures and net
  * change by the one decider of standing; a period before today read as it stood then; a figure of money or
  * of classes empty for a reader without that section's permission for every record, and a line that names
- * a course or an account left out for them; and a steward kept
+ * a program or an account left out for them; and a steward kept
  * to one area refused. A test that reads the money and the classes of a
  * period moves the clock to a month of its own years ago, so those days hold only what it wrote.
  *
  * Its tests take seconds, so are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
  */
-final class BoardSummaryReportTest extends ClassDemandTestCase
+final class BoardSummaryReportTest extends DemandTestCase
 {
     /** What a reader of every section holds. */
-    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyRecoveryCaseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsDemandView];
+    private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyRecoveryCaseView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsDemandView];
 
     /** @var list<string> The months the tests of the run started in, `Y-m`. */
     private static array $months = [];
@@ -56,14 +56,14 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     public function test_each_section_gives_the_figures_of_its_own_report_for_the_period_and_the_period_before(): void
     {
         $first = $this->startAfresh();
-        $this->settings->set(ClassDemandSettings::CLASSES, 1);
-        $this->settings->set(ClassDemandSettings::CLASSES_WAITING, 1);
+        $this->settings->set(DemandSettings::CLASSES, 1);
+        $this->settings->set(DemandSettings::CLASSES_WAITING, 1);
         $plan = $this->fixture->plan();
         $this->fixture->inGoodStanding($plan);
         $this->ledgerRows->pay($this->ledgerRows->invoice($this->people->person(), [2500], InvoiceLineType::Donation, forId: $this->unknownId()->value));
         $this->openCase(1000);
-        $course = $this->demandCourse();
-        $this->filledClass($course, 24 * 12, 1);
+        $program = $this->demandProgram();
+        $this->filledClass($program, 24 * 12, 1);
         $this->travel(11)->days();
         $this->ledgerRows->pay($this->ledgerRows->invoice($this->people->person(), [4000], InvoiceLineType::Donation, forId: $this->unknownId()->value));
         $this->openCase(700);
@@ -91,7 +91,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
         foreach (['Events held', 'Events canceled', 'Registrations', 'Checked in', 'No-shows'] as $line) {
             $this->assertSame([$activity[0][$line], $activity[1][$line]], $board['Classes'][$line], $line);
         }
-        $this->assertSame([1, 0], $board['Classes'][BoardSummaryReport::NOT_MEETING_DEMAND.$course->name], 'Its last class began with a place waiting by the end of the period, and had not started by the end of the one before.');
+        $this->assertSame([1, 0], $board['Classes'][BoardSummaryReport::UNMET_DEMAND.$program->name], 'Its last class began with a place waiting by the end of the period, and had not started by the end of the one before.');
     }
 
     #[Group('slow')]
@@ -120,11 +120,11 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
         $this->ledgerRows->pay($this->ledgerRows->invoice($this->people->person(), [2500], InvoiceLineType::Donation, forId: $this->unknownId()->value));
         $today = $this->app->make(MembershipDays::class)->today();
         $period = ['from' => $today, 'to' => $today];
-        [, $noPayments] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $noEvents = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
+        [, $noPayments] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        $noSessions = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView]);
 
         $withoutPayments = $this->cellsOf($this->runBoard($period, $noPayments));
-        $withoutEvents = $this->cellsOf($this->runBoard($period, $noEvents));
+        $withoutEvents = $this->cellsOf($this->runBoard($period, $noSessions));
 
         $income = array_values(array_filter($withoutPayments, static fn (array $cells): bool => $cells['section'] === 'Income'));
         $this->assertNotSame([], $income);
@@ -137,12 +137,12 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     }
 
     #[Group('slow')]
-    public function test_a_reader_without_the_events_and_money_permissions_is_told_no_course_and_no_account(): void
+    public function test_a_reader_without_the_events_and_money_permissions_is_told_no_program_and_no_account(): void
     {
-        $this->settings->set(ClassDemandSettings::CLASSES, 1);
-        $this->settings->set(ClassDemandSettings::CLASSES_WAITING, 1);
-        $course = $this->demandCourse();
-        $this->filledClass($course, 24, 1);
+        $this->settings->set(DemandSettings::CLASSES, 1);
+        $this->settings->set(DemandSettings::CLASSES_WAITING, 1);
+        $program = $this->demandProgram();
+        $this->filledClass($program, 24, 1);
         $this->travel(30)->hours();
         $this->ledgerRows->pay($this->ledgerRows->invoice($this->people->person(), [2500], InvoiceLineType::Donation, forId: $this->unknownId()->value));
         $today = $this->app->make(MembershipDays::class)->today();
@@ -155,10 +155,10 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
         $shown = $this->lines($this->runBoard($period, $with));
 
         $this->assertSame(['Total'], array_keys($told['Income'] ?? []), 'Only the fixed line is given, its figures empty.');
-        $this->assertSame([], array_filter(array_keys($told['Classes']), static fn (string $line): bool => str_starts_with($line, BoardSummaryReport::NOT_MEETING_DEMAND)));
+        $this->assertSame([], array_filter(array_keys($told['Classes']), static fn (string $line): bool => str_starts_with($line, BoardSummaryReport::UNMET_DEMAND)));
         $this->assertArrayHasKey('Events held', $told['Classes']);
         $this->assertNotSame(['Total'], array_keys($shown['Income']));
-        $this->assertArrayHasKey(BoardSummaryReport::NOT_MEETING_DEMAND.$course->name, $shown['Classes']);
+        $this->assertArrayHasKey(BoardSummaryReport::UNMET_DEMAND.$program->name, $shown['Classes']);
     }
 
     public function test_a_steward_kept_to_one_area_is_refused(): void
@@ -306,7 +306,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     }
 
     /**
-     * What the event activity of a period counts, as the board's lines name it.
+     * What the session activity of a period counts, as the board's lines name it.
      *
      * @param  array{from: string, to: string}  $days  The period.
      * @param  array<string, string>  $headers  Who runs it.
@@ -315,7 +315,7 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
     private function activityOf(array $days, array $headers): array
     {
         $figures = ['Events held' => 0, 'Events canceled' => 0, 'Registrations' => 0, 'Checked in' => 0, 'No-shows' => 0];
-        foreach ($this->rowsOf('eventActivity', $days, $headers) as $cells) {
+        foreach ($this->rowsOf('sessionActivity', $days, $headers) as $cells) {
             $figures[$cells['status'] === 'canceled' ? 'Events canceled' : 'Events held']++;
             $figures['Registrations'] += (int) $cells['registrations'];
             $figures['Checked in'] += (int) $cells['checkedIn'];

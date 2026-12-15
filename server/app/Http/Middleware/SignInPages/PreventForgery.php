@@ -14,7 +14,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
  * never enough (Laravel's default, left as it is). It sends no cookie of its own, so the browser
  * session's cookie is the one cookie the pages set, and every form carries the secret in its `_token`
  * field instead. Laravel leaves the check out under its own test tools; a test that proves it
- * extends this class to make it there too.
+ * extends this session to make it there too.
  */
 class PreventForgery extends PreventRequestForgery
 {

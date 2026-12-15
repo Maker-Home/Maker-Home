@@ -7,19 +7,19 @@ namespace Tests\Support\Areas;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\EventPlaceType;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Services\Areas\Areas;
-use App\Services\Events\EventRepository;
 use App\Services\Hardware\HardwareService;
 use App\Services\Places\NamedPlaces;
+use App\Services\Sessions\SessionRepository;
 use App\Services\Tools\Tools;
 use App\Support\Api\PlainHttp;
 use App\Support\Areas\AreaChange;
-use App\Support\Events\BookedAreaInput;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
-use App\Support\Events\EventSchedule;
 use App\Support\Refusal;
+use App\Support\Sessions\BookedAreaInput;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
+use App\Support\Sessions\SessionSchedule;
 use App\Support\Tools\ToolChange;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Contracts\Events\Dispatcher;
@@ -38,8 +38,8 @@ use Tests\Support\FakeActorContext;
  * `listed` on a line of its own and waits at the gate, a session lock the test holds, before it moves
  * anything. `moveTool`, `moveHardware` and `moveArea` say `ready` once booted, then move one tool, one
  * piece of hardware or one area to another area as changing a tool, setting a piece's location and
- * changing an area's parent do; `moveEvent` holds one event in another area, its times kept, as changing
- * an event's areas and place does; `setEventAccess` gives one event an access that opens one area,
+ * changing an area's parent do; `moveSession` holds one session in another area, its times kept, as changing
+ * a session's areas and place does; `setSessionAccess` gives one session an access that opens one area,
  * the area taken for update as it is read, as the places of an access sent are read
  * ({@see NamedPlaces::area()}). Each prints `done` or the code of its refusal.
  *
@@ -52,9 +52,9 @@ final class ConcurrentAreaRetire
     /**
      * The `php -r` code that starts one process.
      *
-     * @param  string  $act  `retire`, `moveTool`, `moveHardware`, `moveArea`, `moveEvent` or `setEventAccess`.
+     * @param  string  $act  `retire`, `moveTool`, `moveHardware`, `moveArea`, `moveSession` or `setSessionAccess`.
      * @param  string  $gate  The session lock a retiring waits at once it has listed what moves.
-     * @param  string  $recordId  The area retired, or the tool, piece, area or event moved.
+     * @param  string  $recordId  The area retired, or the tool, piece, area or session moved.
      * @param  string  $toId  The area that takes what is inside, or the new area of what is moved.
      */
     public static function command(string $act, string $gate, string $recordId, string $toId): string
@@ -65,9 +65,9 @@ final class ConcurrentAreaRetire
     /**
      * Boot the application and do the act.
      *
-     * @param  string  $act  `retire`, `moveTool`, `moveHardware`, `moveArea`, `moveEvent` or `setEventAccess`.
+     * @param  string  $act  `retire`, `moveTool`, `moveHardware`, `moveArea`, `moveSession` or `setSessionAccess`.
      * @param  string  $gate  The session lock a retiring waits at.
-     * @param  string  $recordId  The area retired, or the tool, piece, area or event moved.
+     * @param  string  $recordId  The area retired, or the tool, piece, area or session moved.
      * @param  string  $toId  The area that takes what is inside, or the new area of what is moved.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or a record is not on file.
@@ -101,24 +101,24 @@ final class ConcurrentAreaRetire
 
                 return $hardware->setLocation($piece, $to);
             });
-        } elseif ($act === 'moveEvent') {
-            $events = $app->make(EventRepository::class);
-            $event = $events->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
+        } elseif ($act === 'moveSession') {
+            $sessions = $app->make(SessionRepository::class);
+            $session = $sessions->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);
-            $done = $events->schedule($event, new EventSchedule(null, null, [new BookedAreaInput($toId)], new EventPlaceInput(EventPlaceType::Area), 'Moved.'));
-        } elseif ($act === 'setEventAccess') {
-            $events = $app->make(EventRepository::class);
-            $event = $events->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
+            $done = $sessions->schedule($session, new SessionSchedule(null, null, [new BookedAreaInput($toId)], new SessionPlaceInput(SessionPlaceType::Area), 'Moved.'));
+        } elseif ($act === 'setSessionAccess') {
+            $sessions = $app->make(SessionRepository::class);
+            $session = $sessions->find($recordId) ?? throw new \RuntimeException('The event is not on file.');
             fwrite(STDOUT, "ready\n");
             fflush(STDOUT);
-            $done = $connection->transaction(static function () use ($areas, $events, $event, $toId): object {
+            $done = $connection->transaction(static function () use ($areas, $sessions, $session, $toId): object {
                 $area = $areas->inUseForUpdate($toId);
                 if ($area === null) {
                     return new Refusal(RefusalCode::UnknownReference, 'There is no such area.', 'No area that is not retired has that id.');
                 }
 
-                return $events->setAccess($event, new EventAccess([$area->id], [], 900, 900, false));
+                return $sessions->setAccess($session, new SessionAccess([$area->id], [], 900, 900, false));
             });
         } elseif ($act === 'moveArea') {
             $moved = $areas->record($recordId) ?? throw new \RuntimeException('The area is not on file.');

@@ -25,9 +25,9 @@ use App\Support\Refusal;
  * certification's page reads it, filtered to that certification, to show its holders, and an admin
  * filters it by state to find those due for renewal or expired. An area's steward is given the holdings of
  * the certifications of their area alone, and an instructor for their own classes those their
- * course grants or refreshes. An admin keeps it to the holdings of certifications that carry permissions,
+ * program grants or refreshes. An admin keeps it to the holdings of certifications that carry permissions,
  * each with what it carries and its last use, for the report of every admin's sources (PRM-8). Its rows are the holdings the caller reaches, cut in the list's own query by
- * the caller's limits: under a course limit, only the holdings of that course's students (PRM-5).
+ * the caller's limits: under a program limit, only the holdings of that program's students (PRM-5).
  */
 final readonly class ListCertificationHoldings
 {
@@ -37,7 +37,7 @@ final readonly class ListCertificationHoldings
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  Authorizer  $permissions  Whether a caller with no limit holds the permission for every record.
      * @param  CertificationResources  $resources  Each row.
-     * @param  ListAuthorization  $rows  The holdings the caller reaches, a course limit's students among them.
+     * @param  ListAuthorization  $rows  The holdings the caller reaches, a program limit's students among them.
      * @param  CertificationSources  $sources  Which certifications carry permissions.
      */
     public function __construct(
@@ -64,7 +64,7 @@ final readonly class ListCertificationHoldings
     {
         $caller = Caller::of($request);
         $authorization = $this->limits->getAuthorization($caller, Permission::CertificationsCertificationHoldingView);
-        if ($authorization !== null && $authorization->areaKeys === [] && $authorization->courseKeys === []) {
+        if ($authorization !== null && $authorization->areaKeys === [] && $authorization->programKeys === []) {
             $every = $this->permissions->checkAllRecords($caller, Permission::CertificationsCertificationHoldingView);
             if ($every instanceof Refusal) {
                 return $every;

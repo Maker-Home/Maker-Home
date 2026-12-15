@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Picks\SearchCourseInstructors;
+use App\Http\Controllers\Admin\Picks\SearchProgramInstructors;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -32,7 +32,7 @@ final class PickSearchesTest extends AdminScreenTestCase
 
     public function test_a_person_who_may_not_list_the_certifications_is_told_so_and_nothing_is_asked(): void
     {
-        $this->signInHolding([PermissionKey::EventsCourseView->value]);
+        $this->signInHolding([PermissionKey::EventsProgramView->value]);
 
         $this->get('/admin/picks/certifications?search=laser')->assertOk()->assertSee('<div class="form-hint" id="pickFind-hint">'.NoPermission::WORDS.'</div>', false);
 
@@ -41,8 +41,8 @@ final class PickSearchesTest extends AdminScreenTestCase
 
     public function test_the_categories_are_matched_by_name(): void
     {
-        $this->signInHolding([PermissionKey::EventsCourseView->value]);
-        $this->api->respond('GET', '/api/v1/eventCategories', 200, A::list([['id' => A::id('wood'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking', 'comingEventCount' => 0], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing', 'comingEventCount' => 0]]));
+        $this->signInHolding([PermissionKey::EventsProgramView->value]);
+        $this->api->respond('GET', '/api/v1/categories', 200, A::list([['id' => A::id('wood'), 'etag' => '"r29e41192719c6c5380eaa09518bf1645"', 'name' => 'Woodworking', 'comingSessionCount' => 0], ['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing', 'comingSessionCount' => 0]]));
 
         $html = (string) $this->get('/admin/picks/categories?search=WOOD')->assertOk()->getContent();
 
@@ -52,7 +52,7 @@ final class PickSearchesTest extends AdminScreenTestCase
 
     public function test_the_agreements_are_the_documents_that_sign_matched_by_title(): void
     {
-        $this->signInHolding([PermissionKey::EventsCourseView->value, PermissionKey::MessagesDocumentView->value]);
+        $this->signInHolding([PermissionKey::EventsProgramView->value, PermissionKey::MessagesDocumentView->value]);
         $signing = ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false];
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::document('rules', 'Shop rules', $signing), self::document('consent', 'Laser consent', $signing), self::document('gone', 'Old rules', $signing, A::MOMENT)]));
 
@@ -145,23 +145,23 @@ final class PickSearchesTest extends AdminScreenTestCase
         $this->assertSame('sam', $this->api->callsTo('GET', '/api/v1/people')[0]['query']['search'] ?? null, 'The roll is searched by the words typed.');
     }
 
-    public function test_a_course_s_instructors_are_searched_among_that_course_s_alone_and_a_course_with_none_says_so(): void
+    public function test_a_program_s_instructors_are_searched_among_that_program_s_alone_and_a_program_with_none_says_so(): void
     {
-        $this->signInHolding(['events.courseInstructor.view']);
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([
+        $this->signInHolding(['events.programInstructor.view']);
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program').'/instructors', 200, A::list([
             ['etag' => '"rb503266f8d13b65ea9ec4150e02e54cb"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true],
             ['etag' => '"r7891c37ecae50b56d02402d1089c57ec"', 'person' => A::personSummary('dana', 'Dana Example'), 'active' => true],
         ]));
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('empty').'/instructors', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('empty').'/instructors', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/picks/courseInstructors?within='.A::id('course').'&search=blake')->assertOk()->getContent();
-        $none = (string) $this->get('/admin/picks/courseInstructors?within='.A::id('empty'))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/picks/programInstructors?within='.A::id('program').'&search=blake')->assertOk()->getContent();
+        $none = (string) $this->get('/admin/picks/programInstructors?within='.A::id('empty'))->assertOk()->getContent();
 
         $this->assertStringContainsString('data-id="'.A::id('blake').'" data-name="Blake Example"', $html);
         $this->assertStringNotContainsString('Dana Example', $html);
-        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/courseInstructors?within='.A::id('course').'"', $html, 'The box asks the same course\'s instructors.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Nobody but the course\'s instructors is searched.');
-        $this->assertStringContainsString(SearchCourseInstructors::NONE, $none);
+        $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/programInstructors?within='.A::id('program').'"', $html, 'The box asks the same program\'s instructors.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'), 'Nobody but the program\'s instructors is searched.');
+        $this->assertStringContainsString(SearchProgramInstructors::NONE, $none);
     }
 
     /**
@@ -195,8 +195,8 @@ final class PickSearchesTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"rdb35383489b214fdd142d4b73de3f302"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

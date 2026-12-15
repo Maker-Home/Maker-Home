@@ -26,7 +26,7 @@ final readonly class PersonIncluded
         public ?SignInSessionList $signInSessions,
         public ?PersonalTokenList $personalTokens,
         public ?BadgeEnrollmentList $badgeEnrollments,
-        public ?RegistrationList $eventRegistrations,
+        public ?RegistrationList $registrations,
         public ?PersonNoShowList $noShows,
     ) {}
 
@@ -51,7 +51,7 @@ final readonly class PersonIncluded
             signInSessions: ($data['signInSessions'] ?? null) === null ? null : SignInSessionList::fromArray(Decode::asObject($data['signInSessions'] ?? null)),
             personalTokens: ($data['personalTokens'] ?? null) === null ? null : PersonalTokenList::fromArray(Decode::asObject($data['personalTokens'] ?? null)),
             badgeEnrollments: ($data['badgeEnrollments'] ?? null) === null ? null : BadgeEnrollmentList::fromArray(Decode::asObject($data['badgeEnrollments'] ?? null)),
-            eventRegistrations: ($data['eventRegistrations'] ?? null) === null ? null : RegistrationList::fromArray(Decode::asObject($data['eventRegistrations'] ?? null)),
+            registrations: ($data['registrations'] ?? null) === null ? null : RegistrationList::fromArray(Decode::asObject($data['registrations'] ?? null)),
             noShows: ($data['noShows'] ?? null) === null ? null : PersonNoShowList::fromArray(Decode::asObject($data['noShows'] ?? null)),
         );
     }
@@ -75,7 +75,7 @@ final readonly class PersonIncluded
         $fields['signInSessions'] = $this->signInSessions === null ? null : $this->signInSessions->toArray();
         $fields['personalTokens'] = $this->personalTokens === null ? null : $this->personalTokens->toArray();
         $fields['badgeEnrollments'] = $this->badgeEnrollments === null ? null : $this->badgeEnrollments->toArray();
-        $fields['eventRegistrations'] = $this->eventRegistrations === null ? null : $this->eventRegistrations->toArray();
+        $fields['registrations'] = $this->registrations === null ? null : $this->registrations->toArray();
         $fields['noShows'] = $this->noShows === null ? null : $this->noShows->toArray();
 
         return $fields;

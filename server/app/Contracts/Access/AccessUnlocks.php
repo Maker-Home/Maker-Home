@@ -10,8 +10,8 @@ use App\Support\Access\UnlockCandidate;
 use App\Support\Api\Caller;
 
 /**
- * What the access part reads of events for a door or a tool kept unlocked by itself (docs/design.md EVT-39,
- * HW-7, P5): the spans that might hold a moment, those that might begin or end inside a window, and the events an access record's unlock entries name. The events part
+ * What the access part reads of sessions for a door or a tool kept unlocked by itself (docs/design.md EVT-39,
+ * HW-7, P5): the spans that might hold a moment, those that might begin or end inside a window, and the sessions an access record's unlock entries name. The events part
  * implements it. It answers facts as they stand and decides nothing: whether a door is unlocked, and until
  * when, is {@see AccessDecision}'s alone. It writes nothing.
  */
@@ -21,20 +21,20 @@ interface AccessUnlocks
     public const int MERGE_HORIZON_SECONDS = 86400;
 
     /**
-     * Every candidate span at some areas and tools for a moment, in one statement: each event, whatever its
+     * Every candidate span at some areas and tools for a moment, in one statement: each session, whatever its
      * state, whose access names one of the places with a set time, whose window opens no later
      * than {@see MERGE_HORIZON_SECONDS} after the moment, and whose opening plus the time stored is after it.
      *
      * @param  list<int>  $areaKeys  The areas, by row key.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  list<int>  $toolKeys  The tools, by row key.
-     * @return list<UnlockCandidate> The areas' first, then the tools', each in the order of the places' row keys, then the windows' openings, then the events' row keys.
+     * @return list<UnlockCandidate> The areas' first, then the tools', each in the order of the places' row keys, then the windows' openings, then the sessions' row keys.
      */
     public function listCandidatesAt(array $areaKeys, \DateTimeImmutable $at, array $toolKeys = []): array;
 
     /**
      * Every candidate span at any area or tool that might begin, end or join another inside a window: each
-     * event, whatever its state, whose access names a place with a set time, whose window
+     * session, whatever its state, whose access names a place with a set time, whose window
      * opens before the window's end and {@see MERGE_HORIZON_SECONDS} after it, and whose opening plus the
      * time stored is after the window's start.
      *
@@ -45,12 +45,12 @@ interface AccessUnlocks
     public function listCandidatesBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array;
 
     /**
-     * The summary of each of some events that the caller may read as the read of an event decides it, in a
-     * fixed number of statements: a draft or a private event only to a caller who reads every event.
+     * The summary of each of some sessions that the caller may read as the read of a session decides it, in a
+     * fixed number of statements: a draft or a private session only to a caller who reads every session.
      *
-     * @param  list<int>  $eventKeys  The events, by row key.
+     * @param  list<int>  $sessionKeys  The sessions, by row key.
      * @param  Caller  $caller  Who is asking.
-     * @return array<int, Reference> By the event's row key; one the caller may not read, or not on file, is left out.
+     * @return array<int, Reference> By the session's row key; one the caller may not read, or not on file, is left out.
      */
-    public function listSummaries(array $eventKeys, Caller $caller): array;
+    public function listSummaries(array $sessionKeys, Caller $caller): array;
 }

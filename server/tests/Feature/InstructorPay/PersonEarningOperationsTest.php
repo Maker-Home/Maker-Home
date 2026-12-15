@@ -10,12 +10,12 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Tasks\ChangeTaskListRequest;
 use App\Http\Requests\Tasks\ListTasksRequest;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\InstructorPayTaskList;
 use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\Permissions\RoleGrantService;
@@ -40,7 +40,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 {
     public function test_a_person_reads_their_own_lines_alone_and_another_instructor_of_the_class_none_of_theirs(): void
     {
-        [$event, [$first, $second]] = $this->paidClass(2);
+        [$session, [$first, $second]] = $this->paidClass(2);
         [, $mine] = $this->signedIn(person: $first);
 
         $own = $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/personEarnings', headers: $mine)->assertStatus(200);
@@ -48,7 +48,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $this->assertStringContainsString('no-store', (string) $own->headers->get('Cache-Control'));
         $this->callOperation('GET', '/api/v1/people/'.$second->public_id.'/personEarnings', headers: $mine)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/personEarnings', headers: $mine)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id, headers: $mine)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id, headers: $mine)->assertStatus(403);
         [, $member] = $this->signedIn(person: $this->member(null));
         $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/personEarnings', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $token] = $this->signedInWithPersonalToken(person: $first);
@@ -58,13 +58,13 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
     public function test_a_role_that_sees_money_lists_every_line_and_approves_none(): void
     {
-        [$event, [$first]] = $this->paidClass(2);
+        [$session, [$first]] = $this->paidClass(2);
         [, $viewer] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $line = $this->earningsOf($event)[$first->id][0];
+        $line = $this->earningsOf($session)[$first->id][0];
 
-        $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id.'&status=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
-        $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id.'&status=approved', headers: $viewer)->assertStatus(200)->assertJsonCount(0, 'items');
-        $this->callOperation('GET', '/api/v1/personEarnings?personId='.$first->public_id.'&eventId='.$event->public_id, headers: $viewer)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id.'&status=waiting', headers: $viewer)->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id.'&status=approved', headers: $viewer)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?personId='.$first->public_id.'&sessionId='.$session->public_id, headers: $viewer)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/personEarnings?colour=red', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->approve($line, $viewer)->assertStatus(403);
         $this->setTo($line, 100, $viewer)->assertStatus(403);
@@ -73,20 +73,20 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
     public function test_a_key_lists_with_the_view_permission_and_approves_nothing(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
+        [$session, [$first]] = $this->paidClass(1);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN))->assertStatus(201);
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
-        $line = $this->earningsOf($event)[$first->id][0];
+        $line = $this->earningsOf($session)[$first->id][0];
 
-        $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id, headers: $key)->assertStatus(200)->assertJsonCount(1, 'items');
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id, headers: $key)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->approve($line, $key)->assertStatus(403);
     }
 
     public function test_the_treasurer_approves_once_and_the_task_stays_approved(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
+        [$session, [$first]] = $this->paidClass(1);
         [$treasurer, $as] = $this->treasurer();
-        $line = $this->earningsOf($event)[$first->id][0];
+        $line = $this->earningsOf($session)[$first->id][0];
         $taskList = $this->app->make(InstructorPayTaskList::class);
         $this->assertNotNull($taskList->find($line->publicId()), 'A line that waits is in the list.');
         $this->assertSame($first->id, $taskList->find($line->publicId())->person?->id);
@@ -105,9 +105,9 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
     public function test_approving_and_changing_ask_a_recent_reauthentication(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
+        [$session, [$first]] = $this->paidClass(1);
         [, $as] = $this->treasurer();
-        $line = $this->earningsOf($event)[$first->id][0];
+        $line = $this->earningsOf($session)[$first->id][0];
         $this->reauthentications->given = false;
 
         $this->approve($line, $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
@@ -115,14 +115,14 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
         $this->reauthentications->given = true;
         $this->assertFalse($this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->exists());
-        $this->assertSame(1, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count());
+        $this->assertSame(1, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
     }
 
     public function test_the_treasurer_sets_a_figure_as_one_correction_approved_as_it_is_made_and_a_repeat_makes_it_once(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
+        [$session, [$first]] = $this->paidClass(1);
         [$treasurer, $as] = $this->treasurer();
-        $line = $this->earningsOf($event)[$first->id][0];
+        $line = $this->earningsOf($session)[$first->id][0];
         $key = 'change-'.$this->unknownId()->value;
 
         $made = $this->setTo($line, 3500, $as, $key)->assertStatus(201)
@@ -131,33 +131,33 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $again = $this->setTo($line, 3500, $as, $key)->assertStatus(201);
 
         $this->assertSame($made->json('id'), $again->json('id'));
-        $this->assertSame(2, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count(), 'Made once.');
+        $this->assertSame(2, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count(), 'Made once.');
         $this->freshKeyForEachWrite = false;
         $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(3500), 'reason' => 'The second hour was cut short.'], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->freshKeyForEachWrite = true;
-        $this->assertSame(2, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count(), 'Without a key, nothing is written.');
+        $this->assertSame(2, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count(), 'Without a key, nothing is written.');
         $correction = $this->stored(PersonEarning::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame($treasurer->id, $correction->made_by_person_id);
-        $this->assertSame([$first->id => 3500], $this->totalsOf($event));
+        $this->assertSame([$first->id => 3500], $this->totalsOf($session));
 
         $same = $this->setTo($correction, 3500, $as)->assertStatus(201)->assertJsonPath('amount.amount', 0)->assertJsonPath('status', 'approved')->assertJsonPath('reason', 'The second hour was cut short.');
         $this->assertNotSame($correction->public_id, $same->json('id'), 'A figure equal to the total is kept as set, as a line of nothing.');
-        $this->assertSame(3, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count());
+        $this->assertSame(3, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
         $below = $this->setTo($line, -1, $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertArrayHasKey('amount.amount', (array) $below->json('error.fields'), 'A figure below nothing is refused.');
         $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => ['amount' => 100, 'currency' => 'EUR'], 'reason' => 'Other money.'], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => 'Bonus.', 'approved' => false], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
         $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount(100), 'reason' => ''], [...$as, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(400);
-        $this->assertSame(3, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count());
+        $this->assertSame(3, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
     }
 
     public function test_a_treasurer_who_teaches_approves_and_changes_their_own_lines(): void
     {
         $treasurer = $this->people->withSignIn();
-        [$event] = $this->paidClass(1, $treasurer);
+        [$session] = $this->paidClass(1, $treasurer);
         [, $as] = $this->treasurer($treasurer);
-        $line = $this->earningsOf($event)[$treasurer->id][0];
+        $line = $this->earningsOf($session)[$treasurer->id][0];
 
         $this->approve($line, $as)->assertStatus(200)->assertJsonPath('status', 'approved');
         $this->setTo($line, 700, $as)->assertStatus(201)->assertJsonPath('person.id', $treasurer->public_id);
@@ -165,23 +165,23 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
     public function test_a_treasurers_personal_token_reads_the_lines_the_treasurer_reads(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
-        $line = $this->earningsOf($event)[$first->id][0];
+        [$session, [$first]] = $this->paidClass(1);
+        $line = $this->earningsOf($session)[$first->id][0];
         [$treasurer] = $this->treasurer();
         [, $token] = $this->signedInWithPersonalToken(person: $treasurer);
 
         $this->callOperation('GET', '/api/v1/people/'.$treasurer->public_id.'/personEarnings', headers: $token)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$first->public_id.'/personEarnings', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id, headers: $token)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id, headers: $token)->assertStatus(200);
 
         $this->assertFalse($this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->exists());
-        $this->assertSame(1, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count());
+        $this->assertSame(1, $this->stored(PersonEarning::class)->where('session_id', $session->id)->count());
     }
 
     public function test_the_task_lists_item_of_a_line_is_given_only_to_a_role_that_sees_money(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
-        $line = $this->earningsOf($event)[$first->id][0];
+        [$session, [$first]] = $this->paidClass(1);
+        $line = $this->earningsOf($session)[$first->id][0];
         [$blind, $blindAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         [$seer, $seerAs] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView]);
@@ -203,9 +203,9 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
     public function test_a_line_and_an_approval_are_never_changed_or_removed(): void
     {
-        [$event, [$first]] = $this->paidClass(1);
+        [$session, [$first]] = $this->paidClass(1);
         [, $as] = $this->treasurer();
-        $line = $this->earningsOf($event)[$first->id][0];
+        $line = $this->earningsOf($session)[$first->id][0];
         $this->approve($line, $as)->assertStatus(200);
         $approval = $this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->sole();
         $writes = [
@@ -233,8 +233,8 @@ final class PersonEarningOperationsTest extends EarningsTestCase
         $two = [];
         $ten = [];
         foreach ([1, 2, 3, 4, 5] as $index) {
-            [$event] = $this->paidClass(2);
-            $lines = array_values($this->stored(PersonEarning::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
+            [$session] = $this->paidClass(2);
+            $lines = array_values($this->stored(PersonEarning::class)->where('session_id', $session->id)->orderBy('id')->get()->all());
             array_push($ten, ...$lines);
             if ($index === 1) {
                 $two = $lines;
@@ -251,20 +251,20 @@ final class PersonEarningOperationsTest extends EarningsTestCase
      *
      * @param  int  $teachers  How many teach it.
      * @param  ?Person  $one  One who teaches it; new people for the rest.
-     * @return array{0: Event, 1: list<Person>}
+     * @return array{0: Session, 1: list<Person>}
      */
     private function paidClass(int $teachers, ?Person $one = null): array
     {
-        $event = $this->aClass();
+        $session = $this->aClass();
         $people = $one === null ? [] : [$one];
         while (count($people) < $teachers) {
             $people[] = $this->people->withSignIn();
         }
-        $this->teach($event, $people);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
-        $this->submitLast($event, $people[0]);
+        $this->teach($session, $people);
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
+        $this->submitLast($session, $people[0]);
 
-        return [$event, $this->teachingOrder($event)];
+        return [$session, $this->teachingOrder($session)];
     }
 
     /**

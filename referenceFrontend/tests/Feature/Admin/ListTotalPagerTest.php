@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\ApiClient\EventCategoryHeading;
-use App\ApiClient\EventCategoryHeadingList;
+use App\ApiClient\CategoryHeading;
+use App\ApiClient\CategoryHeadingList;
 use Illuminate\Http\Request;
 use Tests\TestCase;
 
@@ -84,10 +84,10 @@ final class ListTotalPagerTest extends TestCase
     /**
      * The pager drawn for the list, with the attributes given.
      *
-     * @param  EventCategoryHeadingList  $list  The list's answer.
+     * @param  CategoryHeadingList  $list  The list's answer.
      * @param  string  $attributes  The pager's other attributes.
      */
-    private function pager(EventCategoryHeadingList $list, string $attributes): string
+    private function pager(CategoryHeadingList $list, string $attributes): string
     {
         return (string) $this->blade('<x-pager :list="$list" '.$attributes.' />', ['list' => $list, 'none' => null]);
     }
@@ -100,13 +100,13 @@ final class ListTotalPagerTest extends TestCase
      * @param  ?bool  $totalSizeIsMore  Whether the count stopped at its ceiling.
      * @param  ?string  $previousCursor  The page before's cursor; null on the first page.
      */
-    private static function list(int $shown, ?int $totalSize, ?bool $totalSizeIsMore, ?string $previousCursor = null): EventCategoryHeadingList
+    private static function list(int $shown, ?int $totalSize, ?bool $totalSizeIsMore, ?string $previousCursor = null): CategoryHeadingList
     {
         $items = [];
         for ($i = 0; $i < $shown; $i++) {
-            $items[] = new EventCategoryHeading('c'.$i, '"rbf691e80ac9e5e2d4ef95dad0fcce7fa"', 'Category '.$i, 0);
+            $items[] = new CategoryHeading('c'.$i, '"rbf691e80ac9e5e2d4ef95dad0fcce7fa"', 'Category '.$i, 0);
         }
 
-        return new EventCategoryHeadingList($items, null, $previousCursor, $totalSize, $totalSizeIsMore);
+        return new CategoryHeadingList($items, null, $previousCursor, $totalSize, $totalSizeIsMore);
     }
 }

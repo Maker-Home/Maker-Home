@@ -8,10 +8,10 @@ use App\Contracts\Authorizer;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Models\Areas\Area;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
-use App\Services\Events\EventRepository;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PlainHttp;
@@ -208,43 +208,43 @@ abstract class TestCase extends LaravelTestCase
     }
 
     /**
-     * Times as a body sends them, given the event's own area, its calendar place's, for the whole event
+     * Times as a body sends them, given the session's own area, its calendar place's, for the whole session
      * where they name none (EVT-25).
      *
-     * @param  Event  $event  The event, in an area.
+     * @param  Session  $session  The session, in an area.
      * @param  array<string, mixed>  $times  The times as sent: `startsAt`, `endsAt` and `areas`, each where sent.
      * @return array<string, mixed>
      */
-    protected function inEventArea(Event $event, array $times): array
+    protected function inSessionArea(Session $session, array $times): array
     {
-        return array_key_exists('areas', $times) ? $times : [...$times, 'areas' => [['areaId' => $this->firstAreaId($event)]]];
+        return array_key_exists('areas', $times) ? $times : [...$times, 'areas' => [['areaId' => $this->firstAreaId($session)]]];
     }
 
     /**
-     * The public id of the area an event's calendar place names, as stored: the first area it books (EVT-25).
+     * The public id of the area a session's calendar place names, as stored: the first area it books (EVT-25).
      *
-     * @param  Event  $event  The event, in an area.
+     * @param  Session  $session  The session, in an area.
      *
      * @throws \LogicException When it names none.
      */
-    protected function firstAreaId(Event $event): string
+    protected function firstAreaId(Session $session): string
     {
-        $key = $this->firstAreaKey($event) ?? throw new \LogicException('The event names no area.');
+        $key = $this->firstAreaKey($session) ?? throw new \LogicException('The event names no area.');
 
         return (string) (new Area)->newQuery()->whereKey($key)->value('public_id');
     }
 
     /**
-     * The row key of the area an event's calendar place names, as stored: the first area it books (EVT-25);
-     * null for an event in no area, or none named yet.
+     * The row key of the area a session's calendar place names, as stored: the first area it books (EVT-25);
+     * null for a session in no area, or none named yet.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    protected function firstAreaKey(Event $event): ?int
+    protected function firstAreaKey(Session $session): ?int
     {
-        $stored = (new Event)->newQuery()->whereKey($event->id)->firstOrFail();
+        $stored = (new Session)->newQuery()->whereKey($session->id)->firstOrFail();
 
-        return $this->app->make(EventRepository::class)->firstAreasOf([$stored])[$stored->id] ?? null;
+        return $this->app->make(SessionRepository::class)->firstAreasOf([$stored])[$stored->id] ?? null;
     }
 
     /**
@@ -280,7 +280,7 @@ abstract class TestCase extends LaravelTestCase
         /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
         $console = $this->app->make(Kernel::class);
         // As artisan itself does, before anything makes artisan: a command a test runs, or registers and
-        // then runs, starts with the events a real run has.
+        // then runs, starts with the sessions a real run has.
         $console->rerouteSymfonyCommandEvents();
 
         if ($this->usesDatabase() && TestRun::current()->claimMigration()) {
@@ -378,7 +378,7 @@ abstract class TestCase extends LaravelTestCase
         $output = new BufferedOutput;
         /** @var ConsoleKernel $console The application's own kernel, which the contract names. */
         $console = $this->app->make(Kernel::class);
-        // As artisan itself does, so a command run here starts with the events a real run has.
+        // As artisan itself does, so a command run here starts with the sessions a real run has.
         $exitCode = $console->rerouteSymfonyCommandEvents()->handle($input, $output);
 
         return [$exitCode, $output->fetch()];

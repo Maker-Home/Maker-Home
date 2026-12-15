@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\Events\EventChangeRequestList;
+use App\Http\Controllers\Admin\Sessions\SessionChangeRequestList;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
@@ -26,7 +26,7 @@ final class ListRegistryTest extends AdminScreenTestCase
     public function test_a_route_holds_its_lists_by_their_operation_and_a_record_page_steps_through_the_one_it_names(): void
     {
         $lists = new ListRegistry($this->app->make(Router::class));
-        $holders = new ListDeclaration('admin.store.show', 'listRecurringItems', EventChangeRequestList::class, 'recurringItemList', filters: [
+        $holders = new ListDeclaration('admin.store.show', 'listRecurringItems', SessionChangeRequestList::class, 'recurringItemList', filters: [
             ListFilter::record('itemId', 'Item', null)->setElsewhere(),
             ListFilter::choice('state', 'Status', ['active' => 'Active']),
         ], routeParameters: ['itemId']);

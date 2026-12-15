@@ -240,7 +240,7 @@ final readonly class ToolSessionSamples implements SampleChapter
             'checked_at' => $at,
             'tool_id' => $tool->id,
             'area_id' => null,
-            'class_pass_id' => null,
+            'session_pass_id' => null,
             'agreements_not_asked' => false,
         ]);
         $record->save();

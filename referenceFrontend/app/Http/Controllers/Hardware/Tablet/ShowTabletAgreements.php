@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/tablet/{eventId}/agreements`: "Sign an agreement" at a check-in tablet pointed at a
+ * `GET /hardware/tablet/{sessionId}/agreements`: "Sign an agreement" at a check-in tablet pointed at a
  * class (docs/design.md HW-11, HW-12, AGR-5), for a person who is not there for the class: the tablet's
  * own screen ({@see ShowTablet::signScreen()}), with "Back to {class}" under the scan, which goes to the
  * class's screen, and which the page sends by itself after {@see IDLE_SECONDS} with nothing typed,
@@ -41,9 +41,9 @@ final readonly class ShowTabletAgreements
     /**
      * The page.
      *
-     * @param  string  $eventId  The class, from the path.
+     * @param  string  $sessionId  The class, from the path.
      */
-    public function __invoke(string $eventId): Response|RedirectResponse
+    public function __invoke(string $sessionId): Response|RedirectResponse
     {
         $this->signing->dropRunOut();
         $api = $this->state->client();
@@ -54,10 +54,10 @@ final readonly class ShowTabletAgreements
         if ($current instanceof RedirectResponse) {
             return $current;
         }
-        if (! $current instanceof Refusal && $current->hardware?->pointedAt?->eventId !== $eventId) {
+        if (! $current instanceof Refusal && $current->hardware?->pointedAt?->sessionId !== $sessionId) {
             return new RedirectResponse($this->urls->route('hardware.tablet'), 303);
         }
 
-        return $this->screen->signScreen($api, $current, $eventId, $current instanceof Refusal ? null : $current->hardware->pointedAt->title);
+        return $this->screen->signScreen($api, $current, $sessionId, $current instanceof Refusal ? null : $current->hardware->pointedAt->title);
     }
 }

@@ -51,8 +51,8 @@ final class RequirementAnswers
     public static function orientation(): array
     {
         return ['id' => A::id(self::ORIENTATION), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

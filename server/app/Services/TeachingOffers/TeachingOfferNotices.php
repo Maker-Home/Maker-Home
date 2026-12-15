@@ -17,27 +17,27 @@ use App\Support\Permissions\StartingRoles;
 
 /**
  * The notices of a teacher being needed and of offers to teach (docs/design.md EVT-18, W-51, NTF-1, NTF-5):
- * each of a course's instructors is told when the course begins to need a teacher, with how many people
- * want it, and when a class of it is coming with no instructor, and each is posted, with the same facts, to
+ * each of a program's instructors is told when the program begins to need a teacher, with how many people
+ * want it, and when a session of it is coming with no instructor, and each is posted, with the same facts, to
  * the channels an admin chose (SLK-5, SLK-8), with the link to the Teaching page and no person's name; the
  * events role is told of each new offer; the instructor is told when their offer is accepted, with the
  * class, or declined, with the reason. The
  * notice to the events role of a class still without an instructor close to its start is
- * {@see TeacherNeededWarning}'s. None names a person who asked for a course, or carries a secret.
+ * {@see TeacherNeededWarning}'s. None names a person who asked for a program, or carries a secret.
  */
 final readonly class TeachingOfferNotices
 {
-    /** A course needs a teacher, told to its instructors. */
-    public const string COURSE_NEEDS_TEACHER = 'course.teacherNeeded';
+    /** A program needs a teacher, told to its instructors. */
+    public const string PROGRAM_NEEDS_TEACHER = 'program.teacherNeeded';
 
-    /** A class has no instructor, told to its course's instructors. */
-    public const string CLASS_NEEDS_TEACHER = 'event.teacherNeeded';
+    /** A class has no instructor, told to its program's instructors. */
+    public const string CLASS_NEEDS_TEACHER = 'session.teacherNeeded';
 
-    /** A course needs a teacher, posted to a channel. */
-    public const string COURSE_NEEDS_TEACHER_TO_CHANNEL = 'course.teacherNeededToChannel';
+    /** A program needs a teacher, posted to a channel. */
+    public const string PROGRAM_NEEDS_TEACHER_TO_CHANNEL = 'program.teacherNeededToChannel';
 
     /** A class has no instructor, posted to a channel. */
-    public const string CLASS_NEEDS_TEACHER_TO_CHANNEL = 'event.teacherNeededToChannel';
+    public const string CLASS_NEEDS_TEACHER_TO_CHANNEL = 'session.teacherNeededToChannel';
 
     /** An instructor offered to teach, told to the events role. */
     public const string OFFERED = 'teachingOffer.created';
@@ -51,7 +51,7 @@ final readonly class TeachingOfferNotices
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
         ...NoticeValues::SAMPLES,
-        TeacherNeededValues::COURSE => 'Sample course',
+        TeacherNeededValues::PROGRAM => 'Sample program',
         TeacherNeededValues::WANTED => '4',
         TeacherNeededValues::CLASS_TITLE => 'Sample class',
         TeacherNeededValues::DAY => 'Saturday, May 4, 2030',
@@ -70,10 +70,10 @@ final readonly class TeachingOfferNotices
     public static function entries(): array
     {
         return [
-            self::toInstructor(self::COURSE_NEEDS_TEACHER, HookName::CourseTeacherNeeded, InstructorsOfTeacherNeeded::class, true, '{course} needs a teacher', '{wanted} people want {course}, and no class of it is scheduled. You are one of its instructors. Offer to teach it, with the dates you can: {link}'),
-            self::toInstructor(self::CLASS_NEEDS_TEACHER, HookName::EventTeacherNeeded, InstructorsOfTeacherNeeded::class, true, '{class} needs a teacher', '{class} on {day} has no instructor. You are one of the instructors of {course}. Offer to teach it: {link}'),
-            self::toChannel(self::COURSE_NEEDS_TEACHER_TO_CHANNEL, HookName::CourseTeacherNeeded, '{course} needs a teacher: {wanted} people want it and no class of it is scheduled. Instructors of {course} can offer to teach: {link}'),
-            self::toChannel(self::CLASS_NEEDS_TEACHER_TO_CHANNEL, HookName::EventTeacherNeeded, '{class} on {day} has no instructor yet. Instructors of {course} can offer to teach it: {link}'),
+            self::toInstructor(self::PROGRAM_NEEDS_TEACHER, HookName::ProgramTeacherNeeded, InstructorsOfTeacherNeeded::class, true, '{program} needs a teacher', '{wanted} people want {program}, and no class of it is scheduled. You are one of its instructors. Offer to teach it, with the dates you can: {link}'),
+            self::toInstructor(self::CLASS_NEEDS_TEACHER, HookName::SessionTeacherNeeded, InstructorsOfTeacherNeeded::class, true, '{class} needs a teacher', '{class} on {day} has no instructor. You are one of the instructors of {program}. Offer to teach it: {link}'),
+            self::toChannel(self::PROGRAM_NEEDS_TEACHER_TO_CHANNEL, HookName::ProgramTeacherNeeded, '{program} needs a teacher: {wanted} people want it and no class of it is scheduled. Instructors of {program} can offer to teach: {link}'),
+            self::toChannel(self::CLASS_NEEDS_TEACHER_TO_CHANNEL, HookName::SessionTeacherNeeded, '{class} on {day} has no instructor yet. Instructors of {program} can offer to teach it: {link}'),
             new NotificationEntry(
                 key: self::OFFERED,
                 hook: HookName::TeachingOfferCreated,
@@ -87,12 +87,12 @@ final readonly class TeachingOfferNotices
                     Wording::long('{person} offered to teach', 'Hello {name}. {person} offered to teach at {organization}. Find it among the offers to teach: {record}'),
                     Wording::short('{person} offered to teach. Find it among the offers to teach: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample course (h4Tq9ZsLw2RxK7nVb5McJp)'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample program (h4Tq9ZsLw2RxK7nVb5McJp)'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
                 namesRecord: 'teachingOfferId',
             ),
-            self::toInstructor(self::ACCEPTED, HookName::TeachingOfferAccepted, InstructorOfTeachingOffer::class, false, 'Your offer to teach {course} was accepted', 'Hello {name}. Your offer to teach {course} was accepted. You teach {class}, starting {start}.'),
-            self::toInstructor(self::DECLINED, HookName::TeachingOfferDeclined, InstructorOfTeachingOffer::class, false, 'Your offer to teach {course} was declined', 'Hello {name}. Your offer to teach {course} was declined. {reason}'),
+            self::toInstructor(self::ACCEPTED, HookName::TeachingOfferAccepted, InstructorOfTeachingOffer::class, false, 'Your offer to teach {program} was accepted', 'Hello {name}. Your offer to teach {program} was accepted. You teach {class}, starting {start}.'),
+            self::toInstructor(self::DECLINED, HookName::TeachingOfferDeclined, InstructorOfTeachingOffer::class, false, 'Your offer to teach {program} was declined', 'Hello {name}. Your offer to teach {program} was declined. {reason}'),
         ];
     }
 

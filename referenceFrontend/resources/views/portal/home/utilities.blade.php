@@ -10,9 +10,9 @@
       page exists, that is once the route `portal.badge` is defined.
     - Orientation opens onboarding (MEM-22), for a person who holds any of the permissions its steps act
       with (App\Support\Portal\OnboardingPermissions); else it is drawn disabled with the kit's sentence.
-    - Roster opens a class's roster (POR-12), for an instructor (App\Services\Portal\TeachingClasses::offered());
+    - Roster opens a class's roster (POR-12), for an instructor (App\Services\Portal\TeachingSessions::offered());
       else it is drawn disabled, "For instructors". Where the person teaches exactly one class today, read in
-      one call made only for a person who teaches (App\Services\Portal\TeachingClasses::today()), it is a
+      one call made only for a person who teaches (App\Services\Portal\TeachingSessions::today()), it is a
       link to that class's roster; otherwise it opens, in the kit's modal, which roster to open
       (App\Http\Controllers\Portal\Teaching\ShowRosterChooser), which saves nothing, so it names no part
       under it (data-mh-page).
@@ -24,9 +24,9 @@
 @php
     $utilitiesBadge = \Illuminate\Support\Facades\Route::has('portal.badge');
     $utilitiesOnboards = \App\Support\Portal\OnboardingPermissions::canCallAny(app(\App\Services\Admin\CurrentPerson::class));
-    $utilitiesTeaches = \App\Services\Portal\TeachingClasses::offered($utilitiesPerson);
+    $utilitiesTeaches = \App\Services\Portal\TeachingSessions::offered($utilitiesPerson);
     $utilitiesWork = $utilitiesOnboards || $utilitiesTeaches;
-    $utilitiesToday = \App\Services\Portal\TeachingClasses::teaches($utilitiesPerson) ? app(\App\Services\Portal\TeachingClasses::class)->today() : [];
+    $utilitiesToday = \App\Services\Portal\TeachingSessions::teaches($utilitiesPerson) ? app(\App\Services\Portal\TeachingSessions::class)->today() : [];
     $utilitiesOnly = is_array($utilitiesToday) && count($utilitiesToday) === 1 ? $utilitiesToday[0] : null;
 @endphp
 @if ($utilitiesBadge || $utilitiesWork)

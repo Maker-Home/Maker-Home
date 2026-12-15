@@ -1,6 +1,6 @@
 {{--
     Send a new pass, on one registration of the person's page of registrations (portal.registrations.index,
-    EVT-33): drawn only where the server says the registration has a working class pass and is not canceled
+    EVT-33): drawn only where the server says the registration has a working session pass and is not canceled
     ($passKeys holds the key of each such box, its own, by the registration's id), behind an "are you sure"
     box that says the pass they have now stops working. It acts in place, redrawing what is coming up and
     the past and canceled ones (ShowRegistrations::CANCELED). Once the server has taken it the row says the
@@ -15,7 +15,7 @@
             <p class="mb-0" data-testid="newPassSent">{{ ReissuePass::DONE }}</p>
         @else
             <x-confirm-action :id="'newPass'.$registrationId" testid="newPassBox" label="Send a new pass" title="Send a new pass?" confirm="Send" tone="primary" small
-                              :action="route('portal.registrations.reissuePass', ['eventRegistrationId' => $registrationId])"
+                              :action="route('portal.registrations.reissuePass', ['registrationId' => $registrationId])"
                               :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::CANCELED">
                 <x-slot:fields>
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $passKeys[$registrationId] }}">

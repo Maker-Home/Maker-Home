@@ -15,13 +15,13 @@ final readonly class MessageWriter
      * @param  ?int  $personKey  The row key of the person who wrote it under their own name; null for none.
      * @param  ?int  $integrationKeyKey  The row key of the integration key that wrote it; null for none.
      * @param  ?string  $sender  The words shown as its sender where it names nobody; null otherwise.
-     * @param  ?string  $eventRegistrationId  The public id of the registration whose thread it is of; null for none.
+     * @param  ?string  $registrationId  The public id of the registration whose thread it is of; null for none.
      */
     public function __construct(
         public ?int $personKey,
         public ?int $integrationKeyKey,
         public ?string $sender,
-        public ?string $eventRegistrationId,
+        public ?string $registrationId,
     ) {}
 
     /**

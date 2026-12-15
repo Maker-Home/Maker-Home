@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Portal;
 
-use App\ApiClient\CalendarEvent;
-use App\Services\Events\RosterActions;
-use App\Support\Events\RosterLine;
+use App\ApiClient\Session;
+use App\Services\Sessions\RosterActions;
 use App\Support\Portal\RosterScreen;
+use App\Support\Sessions\RosterLine;
 
 /**
  * The standard roster's screen (docs/design.md POR-12, EVT-9): the card as it is, its rows given nothing
@@ -18,12 +18,12 @@ final readonly class StandardRosterScreen implements RosterScreen
     /**
      * Nothing beyond the card's own row.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  RosterLine  $line  The person.
      * @return array{onboard: null, onboarded: false}
      */
     #[\Override]
-    public function row(CalendarEvent $event, RosterLine $line): array
+    public function row(Session $session, RosterLine $line): array
     {
         return ['onboard' => null, 'onboarded' => false];
     }

@@ -30,11 +30,11 @@ final class CheckInTabletTypeTest extends TestCase
     public function test_its_shape_is_checking_in_and_making_a_signature_request(): void
     {
         $type = HardwareType::CheckInTablet;
-        $both = [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate];
+        $both = [Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate];
 
         $this->assertSame($both, $type->permissions());
-        $this->assertNotContains(Permission::EventsEventRosterView, $type->permissions());
-        $this->assertNotContains(Permission::EventsEventAttendanceEdit, $type->permissions());
+        $this->assertNotContains(Permission::EventsRosterView, $type->permissions());
+        $this->assertNotContains(Permission::EventsAttendanceEdit, $type->permissions());
         $this->assertSame([HardwareLocationType::Area], $type->locationTypes());
         $this->assertSame($both, $type->preset()->permissions);
         $this->assertSame(60, $type->preset()->heartbeatIntervalSeconds);
@@ -50,21 +50,21 @@ final class CheckInTabletTypeTest extends TestCase
         $this->assertSame([Area::Events, true, []], [$permission->area(), $permission->isGrantable(), TokenChoice::builtInRelationshipsOf($permission)]);
         $this->assertSame([false, false, []], [$permission->grantedInGoodStanding(), $permission->isGrantedOnlyWithinLimit(), $permission->mayBeLimitedTo()]);
         $this->assertSame('Make a tablet\'s signature request', $permission->words());
-        $this->assertStringStartsWith('Make a signature request for the person who shows a badge or a class pass at a check-in tablet', $permission->meaning());
+        $this->assertStringStartsWith('Make a signature request for the person who shows a badge or a session pass at a check-in tablet', $permission->meaning());
         $this->assertNotContains(Permission::EventsSignatureRequestCreate, HardwareType::Reader->givenAtMaking());
         $this->assertContains(Permission::EventsSignatureRequestCreate, HardwareType::WallDisplay->givenAtMaking(), 'A wall display is given it for its Sign an agreement screen, and holds it only while that is its screen (HW-9).');
     }
 
     public function test_the_tablet_alone_is_pointed_at_an_event(): void
     {
-        $pointed = array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->isPointedAtEvent()));
+        $pointed = array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->isPointedAtSession()));
 
         $this->assertSame([HardwareType::CheckInTablet], $pointed);
     }
 
     public function test_a_tablets_key_holds_what_it_was_given_and_keeps_its_type(): void
     {
-        $given = [Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate, Permission::EventsEventRosterView];
+        $given = [Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate, Permission::EventsSignatureRequestCreate, Permission::EventsRosterView];
 
         $working = KeyStatus::of(IntegrationKeyState::Working, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
         $revoked = KeyStatus::of(IntegrationKeyState::Revoked, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
@@ -77,11 +77,11 @@ final class CheckInTabletTypeTest extends TestCase
     public function test_a_holding_says_where_it_holds(): void
     {
         $everywhere = KeyGrant::everyRecord([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd]);
-        $atOne = KeyGrant::atOneEvent([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView], 7);
-        $idle = KeyGrant::atOneEvent([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView], null);
+        $atOne = KeyGrant::atOneSession([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView], 7);
+        $idle = KeyGrant::atOneSession([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView], null);
 
-        $this->assertSame([true, null], [$everywhere->everyRecord, $everywhere->eventKey]);
-        $this->assertSame([false, 7], [$atOne->everyRecord, $atOne->eventKey]);
-        $this->assertSame([false, null], [$idle->everyRecord, $idle->eventKey]);
+        $this->assertSame([true, null], [$everywhere->everyRecord, $everywhere->sessionKey]);
+        $this->assertSame([false, 7], [$atOne->everyRecord, $atOne->sessionKey]);
+        $this->assertSame([false, null], [$idle->everyRecord, $idle->sessionKey]);
     }
 }

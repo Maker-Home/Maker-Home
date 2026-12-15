@@ -6,12 +6,12 @@ namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
-use App\Enums\Events\EventAudience;
 use App\Enums\InstructorPay\PayArrangementType;
-use App\Models\Events\Event;
+use App\Enums\Sessions\ProgramAudience;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PayArrangements;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
@@ -50,10 +50,10 @@ final readonly class AdminScreensFixture
      * @param  TaskListDeclarations  $taskLists  The task lists there are.
      * @param  TaskListSettings  $taskListSettings  Gives a task list to the role.
      * @param  ConnectionInterface  $database  The transaction a task list is changed in.
-     * @param  AreaFixture  $areas  The class's area.
-     * @param  EventCategoryFixture  $categories  The class's category.
-     * @param  CourseFixture  $courses  The class's course.
-     * @param  EventFixture  $events  Makes the class.
+     * @param  AreaFixture  $areas  The session's area.
+     * @param  CategoryFixture  $categories  The class's category.
+     * @param  ProgramFixture  $programs  The class's program.
+     * @param  SessionFixture  $sessions  Makes the class.
      * @param  PayArrangements  $arrangements  Sets how its instructors are paid.
      * @param  AttendanceSubmissions  $submissions  Submits its attendance.
      * @param  SampleClock  $sampleClock  Moves the clock back while the class is made and taught.
@@ -70,9 +70,9 @@ final readonly class AdminScreensFixture
         private TaskListSettings $taskListSettings,
         private ConnectionInterface $database,
         private AreaFixture $areas,
-        private EventCategoryFixture $categories,
-        private CourseFixture $courses,
-        private EventFixture $events,
+        private CategoryFixture $categories,
+        private ProgramFixture $programs,
+        private SessionFixture $sessions,
         private PayArrangements $arrangements,
         private AttendanceSubmissions $submissions,
         private SampleClock $sampleClock,
@@ -151,7 +151,7 @@ final readonly class AdminScreensFixture
      * taught two days back, its attendance submitted half an hour after it started by the first of them:
      * so a line of each instructor's pay, of 2500, waits for approval.
      *
-     * @return array{event: Event, first: Person, second: Person}
+     * @return array{event: Session, first: Person, second: Person}
      *
      * @throws \LogicException When the arrangement or the submission is refused, which only a broken install can cause.
      */
@@ -163,14 +163,14 @@ final readonly class AdminScreensFixture
         $start = $back->modify('+1 hour');
         $this->sampleClock->moveTo($back);
         try {
-            $course = $this->courses->forMembers();
-            $event = $this->events->event('Pay sample class', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->public_id, 'audience' => EventAudience::Members], 60, true, [$first, $second]);
-            $set = $this->arrangements->setForEvent($event, new PayTerms(PayArrangementType::Flat, $this->events->money(5000)), null);
+            $program = $this->programs->forMembers();
+            $session = $this->sessions->event('Pay sample class', [$this->categories->category()], SessionFixture::area($this->areas->area()), $start, ['programId' => $program->public_id, 'audience' => ProgramAudience::Members], 60, true, [$first, $second]);
+            $set = $this->arrangements->setForSession($session, new PayTerms(PayArrangementType::Flat, $this->sessions->money(5000)), null);
             if ($set instanceof Refusal) {
                 throw new \LogicException("The class's arrangement was refused: {$set->devMessage}");
             }
             $this->sampleClock->moveTo($start->modify('+30 minutes'));
-            $submitted = $this->submissions->submit($event, ActedBy::person($first));
+            $submitted = $this->submissions->submit($session, ActedBy::person($first));
             if ($submitted instanceof Refusal) {
                 throw new \LogicException("The class's attendance was refused: {$submitted->devMessage}");
             }

@@ -8,12 +8,12 @@ import (
 	"time"
 )
 
-// The most a screen reads: names on the roster, events on the calendar, and the largest page a list
+// The most a screen reads: names on the roster, sessions on the calendar, and the largest page a list
 // of the API gives.
 const (
-	MostNames   = 500
-	MostEvents  = 100
-	largestPage = 200
+	MostNames    = 500
+	MostSessions = 100
+	largestPage  = 200
 )
 
 // Presence is one person on the roster, as the who's here screen draws them: their name, and the address
@@ -66,8 +66,8 @@ func (c *Client) Presences(ctx context.Context) ([]Presence, error) {
 	return people, nil
 }
 
-// Event is the part of an event on the calendar that the upcoming events screen uses.
-type Event struct {
+// Session is the part of a session on the calendar that the upcoming sessions screen uses.
+type Session struct {
 	Title    string
 	Members  bool
 	Canceled bool
@@ -78,14 +78,14 @@ type Event struct {
 	Day string
 }
 
-// Events reads the calendar for the days from and until, Y-m-d, coming only: listEvents (GET
-// /api/v1/events), following nextCursor, up to MostEvents events in all. An event whose start or end
+// Sessions reads the calendar for the days from and until, Y-m-d, coming only: listSessions (GET
+// /api/v1/sessions), following nextCursor, up to MostSessions sessions in all. A session whose start or end
 // cannot be read is left out.
-func (c *Client) Events(ctx context.Context, from, until string) ([]Event, error) {
-	var events []Event
+func (c *Client) Sessions(ctx context.Context, from, until string) ([]Session, error) {
+	var sessions []Session
 	cursor := ""
-	for len(events) < MostEvents {
-		query := url.Values{"from": {from}, "until": {until}, "coming": {"true"}, "limit": {strconv.Itoa(MostEvents - len(events))}}
+	for len(sessions) < MostSessions {
+		query := url.Values{"from": {from}, "until": {until}, "coming": {"true"}, "limit": {strconv.Itoa(MostSessions - len(sessions))}}
 		if cursor != "" {
 			query.Set("cursor", cursor)
 		}
@@ -102,11 +102,11 @@ func (c *Client) Events(ctx context.Context, from, until string) ([]Event, error
 			} `json:"items"`
 			NextCursor *string `json:"nextCursor"`
 		}
-		if err := c.get(ctx, pathEvents, query, listLimit, &page); err != nil {
+		if err := c.get(ctx, pathSessions, query, listLimit, &page); err != nil {
 			return nil, err
 		}
 		for _, item := range page.Items {
-			if len(events) == MostEvents {
+			if len(sessions) == MostSessions {
 				break
 			}
 			starts, err := time.Parse(time.RFC3339, item.StartsAt)
@@ -117,14 +117,14 @@ func (c *Client) Events(ctx context.Context, from, until string) ([]Event, error
 			if err != nil {
 				continue
 			}
-			events = append(events, Event{Title: Clean(item.Title), Members: item.WhoCanCome.Audience == "members", Canceled: item.Cancellation != nil, StartsAt: starts, EndsAt: ends, Day: Clean(item.StartsOn)})
+			sessions = append(sessions, Session{Title: Clean(item.Title), Members: item.WhoCanCome.Audience == "members", Canceled: item.Cancellation != nil, StartsAt: starts, EndsAt: ends, Day: Clean(item.StartsOn)})
 		}
 		if len(page.Items) == 0 || page.NextCursor == nil || *page.NextCursor == "" {
 			break
 		}
 		cursor = *page.NextCursor
 	}
-	return events, nil
+	return sessions, nil
 }
 
 // MostAnnouncements is the most announcements the screen shows at once.

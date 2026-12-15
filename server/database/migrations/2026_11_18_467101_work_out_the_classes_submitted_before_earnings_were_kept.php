@@ -37,9 +37,10 @@ return new class extends Migration implements HasDeferredSteps
     {
         return [
             DeferredStep::closure('Work out what the instructors earned for classes submitted before earnings were kept', static function (ConnectionInterface $connection): void {
-                $ids = array_values(array_map(strval(...), $connection->table('events')->whereNotNull('attendance_submitted_at')
-                    ->whereIn('id', $connection->table('event_submitted_pay_arrangements')->select('event_id'))
-                    ->whereNotIn('id', $connection->table('person_earnings')->select('event_id'))
+                // A step deferred runs after every migration, so it reads the tables as they are named then.
+                $ids = array_values(array_map(strval(...), $connection->table('sessions')->whereNotNull('attendance_submitted_at')
+                    ->whereIn('id', $connection->table('session_submitted_pay_arrangements')->select('session_id'))
+                    ->whereNotIn('id', $connection->table('person_earnings')->select('session_id'))
                     ->orderBy('id')->pluck('public_id')->all()));
                 $jobs = app(Dispatcher::class);
                 foreach (array_chunk($ids, self::CLASSES_PER_JOB) as $chunk) {

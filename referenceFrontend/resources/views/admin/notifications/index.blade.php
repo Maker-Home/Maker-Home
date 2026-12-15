@@ -1,6 +1,6 @@
 {{--
     The catalogue of notifications (App\Http\Controllers\Admin\Notifications\ShowNotifications), a page at
-    a time, as a table that stacks on a phone. A notification and the event that triggers it are named in
+    a time, as a table that stacks on a phone. A notification and the session that triggers it are named in
     words, as the notification's own page names them, and never by their keys. Each opens the
     notification's page with the list's address ($from), so the page steps through the list.
 --}}

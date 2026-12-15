@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/certifications`: the Create of a new certification's page (docs/design.md CERT-1, CERT-6,
  * CERT-15, createCertification, D317), and on to the new certification's page. A figure left empty is the
- * operation's own default; a validity left empty is one that never expires. The area and the courses are sent
+ * operation's own default; a validity left empty is one that never expires. The area and the programs are sent
  * only where the page drew their choice, its requirements whole where it drew them
  * ({@see CertificationInput}), and the documents it carries, in their order, where any was chosen
  * ({@see CarriedDocuments}). Once it is made, what it carries and where it reaches are set
@@ -108,7 +108,7 @@ final readonly class CreateCertification
             $figures['renewalOpensDays'] ?? Omitted::Field,
             $figures['renewableDaysAfterExpiry'] ?? Omitted::Field,
             CertificationInput::methods($request),
-            removesFromCourseChannel: FormInput::ticked($request, 'removesFromCourseChannel'),
+            removesFromProgramChannel: FormInput::ticked($request, 'removesFromProgramChannel'),
             requirements: $requirements,
             documentIds: CarriedDocuments::toSend($request) ?? Omitted::Field,
         ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));

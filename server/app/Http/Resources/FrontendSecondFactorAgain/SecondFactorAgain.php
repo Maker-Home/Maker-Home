@@ -16,7 +16,7 @@ final readonly class SecondFactorAgain
     /**
      * @param  SecondFactorAgainState  $state  `ask`: the person gives their second factor again, by one of
      *                                         the `ways`. `setUpDue`: the person holds a role or teaches a
-     *                                         class and has no second factor, so they set one up, which brings
+     *                                         session and has no second factor, so they set one up, which brings
      *                                         the powers back.
      * @param  list<AuthenticationWay>  $ways  The ways the person can give it at this frontend's address, for `ask`;
      *                                         empty for `setUpDue`, and for `ask` where the person's only factors

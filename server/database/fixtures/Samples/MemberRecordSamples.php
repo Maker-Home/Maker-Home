@@ -8,21 +8,21 @@ use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Notifications\AdminMessageSentAs;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Events\Event;
-use App\Models\Events\EventInstructor;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\Notifications\AdminMessage;
 use App\Models\People\Person;
-use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
+use App\Models\Registrations\WalkInCode;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionInstructor;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Notifications\AdminMessages;
-use App\Services\Registrations\EventWalkInCodes;
 use App\Services\Registrations\RegistrationMessages;
+use App\Services\Registrations\WalkInCodes;
 use App\Support\ActedBy;
-use App\Support\Registrations\MadeEventWalkInCode;
+use App\Support\Registrations\MadeWalkInCode;
 
 /**
  * A chapter of the sample set, made at the real now through each part as a person would: the records of a
@@ -32,7 +32,7 @@ use App\Support\Registrations\MadeEventWalkInCode;
  * document a person shows (MEM-18), and has been written two messages by the sample admin from their page,
  * one sent as the organization's general sender and one under the admin's own name, which the Messages
  * section lists once the task list is worked (ADM-2, MSG-8); and the sample member who teaches the class after next
- * ({@see InstructorSamples}) has made three walk-in codes for the first class they teach that takes them,
+ * ({@see InstructorSamples}) has made three walk-in codes for the first session they teach that takes them,
  * one after another, as an instructor does at the door when a code runs out (EVT-40), and has been asked a
  * question by a student of a class of theirs, in its registration's thread (EVT-46). A person who has three
  * already is given no more, one written to already is written no more, and a class's thread written in already
@@ -67,14 +67,14 @@ final readonly class MemberRecordSamples implements SampleChapter
     /**
      * @param  BadgeEnrollments  $badges  Enrolls each phone.
      * @param  IdentityChecks  $checks  Records each ID check.
-     * @param  EventWalkInCodes  $walkInCodes  Makes each walk-in code.
+     * @param  WalkInCodes  $walkInCodes  Makes each walk-in code.
      * @param  AdminMessages  $adminMessages  Writes the sample admin's messages.
      * @param  RegistrationMessages  $registrationMessages  Writes the student's question.
      */
     public function __construct(
         private BadgeEnrollments $badges,
         private IdentityChecks $checks,
-        private EventWalkInCodes $walkInCodes,
+        private WalkInCodes $walkInCodes,
         private AdminMessages $adminMessages,
         private RegistrationMessages $registrationMessages,
     ) {}
@@ -193,7 +193,7 @@ final readonly class MemberRecordSamples implements SampleChapter
     }
 
     /**
-     * Have a student of the first class of the teacher's that takes a message ask the teacher a question in its
+     * Have a student of the first session of the teacher's that takes a message ask the teacher a question in its
      * registration's thread, where no student of the teacher's has written yet.
      *
      * @param  Person  $teacher  The instructor.
@@ -201,8 +201,8 @@ final readonly class MemberRecordSamples implements SampleChapter
      */
     private function asked(Person $teacher): int
     {
-        $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
-        $registrations = (new Registration)->newQuery()->whereIn('event_id', $taught)->where('person_id', '<>', $teacher->id)->orderBy('id');
+        $taught = (new SessionInstructor)->newQuery()->where('person_id', $teacher->id)->select('session_id');
+        $registrations = (new Registration)->newQuery()->whereIn('session_id', $taught)->where('person_id', '<>', $teacher->id)->orderBy('id');
         if ((new RegistrationMessage)->newQuery()->whereIn('registration_id', (clone $registrations)->select('id'))->exists()) {
             return 0;
         }
@@ -217,7 +217,7 @@ final readonly class MemberRecordSamples implements SampleChapter
     }
 
     /**
-     * Make the teacher's walk-in codes for the first class of theirs, by when it was made, that takes one,
+     * Make the teacher's walk-in codes for the first session of theirs, by when it was made, that takes one,
      * where they have made none yet.
      *
      * @param  Person  $teacher  The instructor.
@@ -225,14 +225,14 @@ final readonly class MemberRecordSamples implements SampleChapter
      */
     private function walkInCodes(Person $teacher): int
     {
-        if ((new EventWalkInCode)->newQuery()->where('made_by_person_id', $teacher->id)->exists()) {
+        if ((new WalkInCode)->newQuery()->where('made_by_person_id', $teacher->id)->exists()) {
             return 0;
         }
-        $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
-        foreach ((new Event)->newQuery()->whereIn('id', $taught)->whereNull('canceled_at')->whereNull('attendance_submitted_at')->orderBy('id')->get() as $event) {
+        $taught = (new SessionInstructor)->newQuery()->where('person_id', $teacher->id)->select('session_id');
+        foreach ((new Session)->newQuery()->whereIn('id', $taught)->whereNull('canceled_at')->whereNull('attendance_submitted_at')->orderBy('id')->get() as $session) {
             $made = 0;
             for ($code = 0; $code < self::EACH; $code++) {
-                $made += $this->walkInCodes->make($event, $teacher) instanceof MadeEventWalkInCode ? 1 : 0;
+                $made += $this->walkInCodes->make($session, $teacher) instanceof MadeWalkInCode ? 1 : 0;
             }
             if ($made > 0) {
                 return $made;

@@ -29,7 +29,7 @@ final class KitRosterTest extends TestCase
 
     public function test_a_row_not_here_yet_names_the_person_with_one_button_check_in_and_more(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" check-in="/roster/checkIn" more="/roster/person" key="aSampleKey" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/roster/checkIn" more="/roster/person" key="aSampleKey" />');
 
         $this->assertSeeInOrderIn($html, [
             '<li class="mh-roster__row" data-testid="rosterRow">',
@@ -52,14 +52,14 @@ final class KitRosterTest extends TestCase
 
     public function test_a_row_without_a_key_carries_none(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" check-in="/roster/checkIn" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/roster/checkIn" />');
 
         $this->assertStringNotContainsString(IdempotencyKeys::FIELD, $html);
     }
 
     public function test_the_line_of_a_person_not_here_says_their_guests_not_signed_yet_and_a_no_show_and_check_in_stays(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :guests="3" :signed="false" :no-show="true" check-in="/a" more="/m" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :guests="3" :signed="false" :no-show="true" check-in="/a" more="/m" />');
 
         $this->assertSeeInOrderIn($html, [
             '<span class="mh-roster__line" data-testid="rosterRowState">', '<span>with 3 guests</span>',
@@ -67,12 +67,12 @@ final class KitRosterTest extends TestCase
             '<span class="mh-roster__mark mh-roster__mark--absent"><svg', 'No-show</span>',
             'data-testid="rosterRowCheckIn"', 'Check in',
         ]);
-        $this->assertStringContainsString('with 1 guest</span>', (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :guests="1" check-in="/a" />'));
+        $this->assertStringContainsString('with 1 guest</span>', (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :guests="1" check-in="/a" />'));
     }
 
     public function test_a_person_waiting_to_sign_says_so_and_what_to_tell_them_with_nothing_to_press_but_more(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :signed="false" :arrived="true" check-in="/a" completion="/c" more="/m" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :signed="false" :arrived="true" check-in="/a" completion="/c" more="/m" />');
 
         $this->assertSeeInOrderIn($html, [
             '<li class="mh-roster__row mh-roster__row--waiting" data-testid="rosterRow">',
@@ -86,7 +86,7 @@ final class KitRosterTest extends TestCase
 
     public function test_a_person_who_arrived_with_nothing_left_to_sign_is_offered_check_in_and_no_signing(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :arrived="true" check-in="/a" key="k" :signing="[\'action\' => \'/s\', \'key\' => \'\', \'permitted\' => true]" more="/m" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :arrived="true" check-in="/a" key="k" :signing="[\'action\' => \'/s\', \'key\' => \'\', \'permitted\' => true]" more="/m" />');
 
         $this->assertSeeInOrderIn($html, ['<li class="mh-roster__row" data-testid="rosterRow">', 'action="/a"', 'data-testid="rosterRowCheckIn"', 'Check in']);
         $this->assertStringNotContainsString('Show code to sign', $html);
@@ -97,7 +97,7 @@ final class KitRosterTest extends TestCase
     {
         $at = $this->arrived();
         $shown = $at->setTimezone(new \DateTimeZone(self::ZONE))->format('g:i');
-        $html = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :guests="3" :guests-present="2" :checked-in-at="$at" :late="true" :left-early="true" check-in="/a" more="/m" />', ['at' => $at]);
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :guests="3" :guests-present="2" :checked-in-at="$at" :late="true" :left-early="true" check-in="/a" more="/m" />', ['at' => $at]);
 
         $this->assertSeeInOrderIn($html, [
             '<span class="mh-roster__line" data-testid="rosterRowState">',
@@ -108,16 +108,16 @@ final class KitRosterTest extends TestCase
             'data-testid="rosterRowMore"',
         ]);
         $this->assertStringNotContainsString('<form', $html, 'A person here has no button but More.');
-        $this->assertStringContainsString('3 guests here', (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :guests="3" :guests-present="3" :checked-in-at="$at" />', ['at' => $this->arrived()]));
+        $this->assertStringContainsString('3 guests here', (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :guests="3" :guests-present="3" :checked-in-at="$at" />', ['at' => $this->arrived()]));
     }
 
     public function test_where_the_page_offers_it_mark_completed_is_the_button_of_a_person_here_and_completed_is_pressed_and_undoes(): void
     {
         $at = ['at' => $this->arrived()];
-        $mark = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :checked-in-at="$at" completion="/c" more="/m" />', $at);
-        $done = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :checked-in-at="$at" :completed="true" completion="/c" more="/m" />', $at);
-        $form = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :checked-in-at="$at" completion="/c" completion-form="/c/form" more="/m" />', $at);
-        $notHere = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" check-in="/a" completion="/c" />');
+        $mark = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :checked-in-at="$at" completion="/c" more="/m" />', $at);
+        $done = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :checked-in-at="$at" :completed="true" completion="/c" more="/m" />', $at);
+        $form = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :checked-in-at="$at" completion="/c" completion-form="/c/form" more="/m" />', $at);
+        $notHere = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/a" completion="/c" />');
 
         $this->assertSeeInOrderIn($mark, ['<span class="mh-roster__line" data-testid="rosterRowState">', '<time', '<form method="post" action="/c" class="mh-roster__form" data-testid="rosterRowCompletion" data-mh-target="'.ShowTeachingCard::ROSTER.'">', 'value="PUT"', '<button type="submit" class="btn btn-outline-primary" data-mh-tour-target="markCompleted">Mark completed<span class="visually-hidden"> for Sample Person</span></button>']);
         $this->assertStringNotContainsString('data-testid="rosterRowTime"', $mark, 'With a button on the right, the time is in the line.');
@@ -129,8 +129,8 @@ final class KitRosterTest extends TestCase
     public function test_marks_that_can_no_longer_be_changed_are_words_with_completed_on_the_right_and_no_button_and_no_more(): void
     {
         $at = ['at' => $this->arrived()];
-        $done = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :checked-in-at="$at" :completed="true" :late="true" :editable="false" check-in="/a" completion="/c" more="/m" />', $at);
-        $absent = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" :no-show="true" :editable="false" check-in="/a" completion="/c" more="/m" />');
+        $done = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :checked-in-at="$at" :completed="true" :late="true" :editable="false" check-in="/a" completion="/c" more="/m" />', $at);
+        $absent = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" :no-show="true" :editable="false" check-in="/a" completion="/c" more="/m" />');
 
         $this->assertSeeInOrderIn($done, ['<time', '<span class="mh-roster__mark">Late</span>', '<span class="mh-roster__mark mh-roster__mark--done" data-testid="rosterRowCompleted"><svg', 'Completed</span>']);
         $this->assertStringContainsString('No-show</span>', $absent);
@@ -143,8 +143,8 @@ final class KitRosterTest extends TestCase
 
     public function test_a_photo_stands_before_the_name_with_its_size_and_nothing_stands_in_its_place_without_one(): void
     {
-        $with = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" photo="/photo" :photo-width="96" :photo-height="96" check-in="/a" />');
-        $without = (string) $this->blade('<x-feature::events.roster.row name="Sample Person" check-in="/a" />');
+        $with = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" photo="/photo" :photo-width="96" :photo-height="96" check-in="/a" />');
+        $without = (string) $this->blade('<x-feature::sessions.roster.row name="Sample Person" check-in="/a" />');
 
         $this->assertSeeInOrderIn($with, ['<li class="mh-roster__row mh-roster__row--photo"', '<img class="mh-roster__photo" src="/photo"', 'width="96"', 'height="96"', 'alt="" loading="lazy" data-testid="rosterRowPhoto">', 'Sample Person']);
         $this->assertStringNotContainsString('<img', $without);
@@ -152,7 +152,7 @@ final class KitRosterTest extends TestCase
 
     public function test_a_name_is_escaped_wherever_the_row_writes_it(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.row name="<b>Sample</b>" check-in="/a" more="/m" />');
+        $html = (string) $this->blade('<x-feature::sessions.roster.row name="<b>Sample</b>" check-in="/a" more="/m" />');
 
         $this->assertStringNotContainsString('<b>', $html);
         $this->assertSame(3, substr_count($html, '&lt;b&gt;Sample&lt;/b&gt;'));
@@ -160,8 +160,8 @@ final class KitRosterTest extends TestCase
 
     public function test_the_roster_is_a_list_named_for_a_screen_reader_and_a_group_stands_under_its_heading_with_its_count(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster label="Registered for a sample class"><x-feature::events.roster.row name="Sample Person" check-in="/a" /></x-feature::events.roster>');
-        $group = (string) $this->blade('<x-feature::events.roster heading="Not here yet" :count="2" testid="notHereYet"><x-feature::events.roster.row name="Sample Person" check-in="/a" /></x-feature::events.roster>');
+        $html = (string) $this->blade('<x-feature::sessions.roster label="Registered for a sample class"><x-feature::sessions.roster.row name="Sample Person" check-in="/a" /></x-feature::sessions.roster>');
+        $group = (string) $this->blade('<x-feature::sessions.roster heading="Not here yet" :count="2" testid="notHereYet"><x-feature::sessions.roster.row name="Sample Person" check-in="/a" /></x-feature::sessions.roster>');
 
         $this->assertMatchesRegularExpression('#^<ul class="mh-roster" aria-label="Registered for a sample class" data-testid="roster">\s*<li class="mh-roster__row"#', trim($html));
         $this->assertSeeInOrderIn($group, ['<section class="mh-roster-group" aria-labelledby="notHereYetHeading" data-testid="notHereYetGroup" data-mh-tour-target="notHereYetGroup">', '<h2 class="mh-roster-group__heading" id="notHereYetHeading">Not here yet (2)</h2>', '<ul class="mh-roster" aria-labelledby="notHereYetHeading" data-testid="notHereYet">', 'Sample Person']);
@@ -169,7 +169,7 @@ final class KitRosterTest extends TestCase
 
     public function test_the_sheet_draws_its_marks_the_guests_with_fewer_and_more_and_each_act_as_a_full_width_form_carrying_where_it_came_from(): void
     {
-        $html = (string) $this->blade('<x-feature::events.roster.sheet name="Sample Person" line="Checked in 9:52." back="/roster" :guests="$guests" :acts="$acts" />', [
+        $html = (string) $this->blade('<x-feature::sessions.roster.sheet name="Sample Person" line="Checked in 9:52." back="/roster" :guests="$guests" :acts="$acts" />', [
             'guests' => ['present' => 3, 'of' => 3, 'action' => '/checkIn'],
             'acts' => [
                 ['words' => 'Late', 'action' => '/checkIn', 'method' => 'PATCH', 'fields' => ['late' => '0'], 'testid' => 'Late', 'pressed' => true],
@@ -202,7 +202,7 @@ final class KitRosterTest extends TestCase
 
     public function test_the_scan_panel_closed_is_its_wide_button_its_hidden_view_and_an_empty_live_line(): void
     {
-        $html = (string) $this->blade('<x-feature::events.scan-panel id="scan"><span>The view</span></x-feature::events.scan-panel>');
+        $html = (string) $this->blade('<x-feature::sessions.scan-panel id="scan"><span>The view</span></x-feature::sessions.scan-panel>');
 
         $this->assertSeeInOrderIn($html, [
             '<div class="mh-scan" data-testid="scanPanel">',
@@ -218,7 +218,7 @@ final class KitRosterTest extends TestCase
 
     public function test_the_scan_panel_open_shows_its_view_and_says_so(): void
     {
-        $html = (string) $this->blade('<x-feature::events.scan-panel id="scan" :open="true"><span>The view</span></x-feature::events.scan-panel>');
+        $html = (string) $this->blade('<x-feature::sessions.scan-panel id="scan" :open="true"><span>The view</span></x-feature::sessions.scan-panel>');
 
         $this->assertStringContainsString('aria-expanded="true"', $html);
         $this->assertMatchesRegularExpression('#<div class="mh-scan__view" id="scanView" data-testid="scanPanelView"\s*><span>The view</span></div>#', $html);
@@ -227,7 +227,7 @@ final class KitRosterTest extends TestCase
 
     public function test_the_scan_panel_naming_a_form_has_a_button_that_submits_it_and_no_view(): void
     {
-        $html = (string) $this->blade('<x-feature::events.scan-panel id="scan" form="pageScan"><span>The view</span></x-feature::events.scan-panel>');
+        $html = (string) $this->blade('<x-feature::sessions.scan-panel id="scan" form="pageScan"><span>The view</span></x-feature::sessions.scan-panel>');
 
         $this->assertStringContainsString('<button type="submit" class="btn btn-primary w-100 mh-scan__button" form="pageScan" data-testid="scanPanelButton">', $html);
         $this->assertStringNotContainsString('aria-expanded', $html);
@@ -238,7 +238,7 @@ final class KitRosterTest extends TestCase
     public function test_each_answer_is_drawn_in_its_tone_with_its_icon_and_its_word_before_the_servers_sentence(): void
     {
         foreach (['Accepted' => ['accepted', 'circle-check', 'Accepted'], 'Warning' => ['warning', 'alert-triangle', 'Warning'], 'Refused' => ['refused', 'circle-x', 'Not accepted']] as $case => [$class, $icon, $word]) {
-            $html = (string) $this->blade('<x-feature::events.scan-panel :open="true" answer="A sentence of the server\'s." :tone="\App\Enums\ScanTone::'.$case.'" />');
+            $html = (string) $this->blade('<x-feature::sessions.scan-panel :open="true" answer="A sentence of the server\'s." :tone="\App\Enums\ScanTone::'.$case.'" />');
 
             $this->assertSeeInOrderIn($html, [
                 '<p class="mh-scan__answer mh-scan__answer--'.$class.'" role="status" data-testid="scanPanelAnswer"><svg aria-hidden="true" focusable="false"',
@@ -250,8 +250,8 @@ final class KitRosterTest extends TestCase
 
     public function test_an_answer_with_no_tone_or_a_tone_with_no_answer_is_not_drawn(): void
     {
-        $noTone = (string) $this->blade('<x-feature::events.scan-panel answer="A sentence." />');
-        $noAnswer = (string) $this->blade('<x-feature::events.scan-panel :tone="\App\Enums\ScanTone::Refused" />');
+        $noTone = (string) $this->blade('<x-feature::sessions.scan-panel answer="A sentence." />');
+        $noAnswer = (string) $this->blade('<x-feature::sessions.scan-panel :tone="\App\Enums\ScanTone::Refused" />');
 
         $this->assertStringNotContainsString('A sentence.', $noTone);
         foreach ([$noTone, $noAnswer] as $html) {

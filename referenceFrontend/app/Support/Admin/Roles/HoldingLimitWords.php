@@ -10,9 +10,9 @@ use App\ApiClient\RoleGrantLimit;
 
 /**
  * What a list of holdings says of a holding's limit (docs/design.md PRM-5), the one place of these words:
- * "Limited to the area {name}", "Limited to the course {name}" or "Limited to the mailing list {name}",
+ * "Limited to the area {name}", "Limited to the program {name}" or "Limited to the mailing list {name}",
  * named from the records the page read ({@see LimitChoices}); where the record is not among them, "Limited
- * to one area", "one course" or "one mailing list". A holding with no limit has no line.
+ * to one area", "one program" or "one mailing list". A holding with no limit has no line.
  */
 final class HoldingLimitWords
 {
@@ -33,7 +33,7 @@ final class HoldingLimitWords
     }
 
     /**
-     * The words of a limit whose record is not among those read: "one area", "one course", "one mailing list".
+     * The words of a limit whose record is not among those read: "one area", "one program", "one mailing list".
      *
      * @param  RoleGrantLimit  $limit  The limit.
      */
@@ -51,7 +51,7 @@ final class HoldingLimitWords
     {
         return match ($limit->type) {
             HoldingLimitType::Area => 'area',
-            HoldingLimitType::Course => 'course',
+            HoldingLimitType::Program => 'program',
             HoldingLimitType::MailingList => 'mailing list',
             default => 'record',
         };

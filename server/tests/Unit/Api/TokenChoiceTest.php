@@ -26,10 +26,10 @@ final class TokenChoiceTest extends TestCase
         $read = self::token([TokenScope::EventsRead]);
         $change = self::token([TokenScope::EventsChange]);
 
-        $this->assertTrue(TokenChoice::admits($read, Permission::EventsEventRegistrationView, false));
-        $this->assertFalse(TokenChoice::admits($read, Permission::EventsEventRegistrationMineCreate, true));
-        $this->assertTrue(TokenChoice::admits($change, Permission::EventsEventRegistrationView, false), 'Changing includes reading.');
-        $this->assertTrue(TokenChoice::admits($change, Permission::EventsEventRegistrationMineCreate, true));
+        $this->assertTrue(TokenChoice::admits($read, Permission::EventsRegistrationView, false));
+        $this->assertFalse(TokenChoice::admits($read, Permission::EventsRegistrationMineCreate, true));
+        $this->assertTrue(TokenChoice::admits($change, Permission::EventsRegistrationView, false), 'Changing includes reading.');
+        $this->assertTrue(TokenChoice::admits($change, Permission::EventsRegistrationMineCreate, true));
         $this->assertFalse(TokenChoice::admits($change, Permission::MoneyInvoicePay, true));
         $this->assertFalse(TokenChoice::admits($change, Permission::MembersPersonView, false), 'Another area is not given.');
     }
@@ -48,7 +48,7 @@ final class TokenChoiceTest extends TestCase
         $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersImportRefreshView));
         $this->assertTrue(TokenChoice::needsRolePowers(Permission::SystemTaskMineResolve), 'Only a role held gives taskListRole.');
         $this->assertFalse(TokenChoice::needsRolePowers(Permission::AccessToolView), 'Good standing is the person\'s.');
-        $this->assertFalse(TokenChoice::needsRolePowers(Permission::EventsEventRegistrationMineCreate));
+        $this->assertFalse(TokenChoice::needsRolePowers(Permission::EventsRegistrationMineCreate));
     }
 
     public function test_a_caller_that_is_not_a_narrowed_token_is_held_to_the_scopes_declared_alone(): void

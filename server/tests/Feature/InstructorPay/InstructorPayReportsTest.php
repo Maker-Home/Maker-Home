@@ -8,12 +8,12 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PersonEarningType;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
@@ -37,7 +37,7 @@ use Tests\ApiTestCase;
  * number of statements that does not grow with the classes.
  *
  * The run's database keeps what every other test left, so each test reads the rows of its own
- * instructors, or of its own classes by their course's name, which is its own. Each class's attendance is
+ * instructors, or of its own classes by their program's name, which is its own. Each session's attendance is
  * submitted some days ahead, and the test then moves the clock past it before it reads a report.
  *
  * The tests that take more than two seconds each are in the group `slow`.
@@ -77,24 +77,24 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     #[Group('slow')]
     public function test_instructor_activity_gives_each_class_its_people_fees_and_lines_by_status_at_the_periods_end(): void
     {
-        $event = $this->membersClass(price: 2500, days: 3);
+        $session = $this->membersClass(price: 2500, days: 3);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($event);
-        $this->checkedIn($event, $seat);
-        $this->submitLast($event, $teacher);
+        $this->teach($session, [$teacher]);
+        $this->arrange($session, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+        $seat = $this->paidSeat($session);
+        $this->checkedIn($session, $seat);
+        $this->submitLast($session, $teacher);
         [$timed, [$timer]] = $this->taughtClass();
         $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
         $this->submitLast($timed, $timer);
         $this->later(5);
-        $from = $this->submittedOn($event);
-        $line = $this->earningsOf($event)[$teacher->id][0];
+        $from = $this->submittedOn($session);
+        $line = $this->earningsOf($session)[$teacher->id][0];
 
         $row = $this->cellsOf('instructorActivity', $from, $this->today(), [$teacher])[0];
         $this->assertSame([
-            'instructor' => $teacher->display_name, 'class' => $this->nameOf($event), 'arrangement' => 'feePercent',
-            'hoursScheduled' => '2.00', 'hoursTaught' => null, 'registered' => 1, 'showedUp' => 1, 'passed' => $this->completed($event),
+            'instructor' => $teacher->display_name, 'class' => $this->nameOf($session), 'arrangement' => 'feePercent',
+            'hoursScheduled' => '2.00', 'hoursTaught' => null, 'registered' => 1, 'showedUp' => 1, 'passed' => $this->completed($session),
         ], ApiTestCase::withoutTags(array_slice($row, 0, 8)));
         $this->assertSame([2500, 2500, 0, 0, 0], $this->amounts($row, ['feesCollected', 'earned', 'approved', 'paid', 'owed']));
         $this->assertSame(['hourly', '2.00'], [$this->cellsOf('instructorActivity', $from, $this->today(), [$timer])[0]['arrangement'], $this->cellsOf('instructorActivity', $from, $this->today(), [$timer])[0]['hoursTaught']], 'A class paid by the hours taught gives them; none was pressed, so the scheduled hours stand.');
@@ -111,17 +111,17 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     #[Group('slow')]
     public function test_class_pay_gives_what_a_class_took_in_and_left_and_a_refund_after_submission_moves_both(): void
     {
-        [$event, $teacher, $seat] = $this->feeClass();
+        [$session, $teacher, $seat] = $this->feeClass();
         $this->later(5);
-        $from = $this->submittedOn($event);
-        $course = $this->courseOf($event)->name;
-        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 2500, 'earned' => 2500, 'reimbursed' => 0, 'left' => 0], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
+        $from = $this->submittedOn($session);
+        $program = $this->programOf($session)->name;
+        $this->assertSame(['class' => $this->nameOf($session), 'program' => $program, 'tookIn' => 2500, 'earned' => 2500, 'reimbursed' => 0, 'left' => 0], ApiTestCase::withoutTags($this->classPayOf($session, $from, $this->today())));
 
         $this->later(1);
         $this->refund($this->paymentOf($seat), 1000);
-        $this->assertSame(['class' => $this->nameOf($event), 'course' => $course, 'tookIn' => 1500, 'earned' => 2500, 'reimbursed' => 0, 'left' => -1000], ApiTestCase::withoutTags($this->classPayOf($event, $from, $this->today())));
-        $this->assertSame(2500, $this->classPayOf($event, $from, $this->yesterday())['tookIn'], 'A period that ended before the refund keeps what was paid then.');
-        $this->assertSame([$teacher->id => 2500], $this->totalsOf($event));
+        $this->assertSame(['class' => $this->nameOf($session), 'program' => $program, 'tookIn' => 1500, 'earned' => 2500, 'reimbursed' => 0, 'left' => -1000], ApiTestCase::withoutTags($this->classPayOf($session, $from, $this->today())));
+        $this->assertSame(2500, $this->classPayOf($session, $from, $this->yesterday())['tookIn'], 'A period that ended before the refund keeps what was paid then.');
+        $this->assertSame([$teacher->id => 2500], $this->totalsOf($session));
     }
 
     public function test_paid_in_a_year_counts_payments_by_their_day_paid_and_leaves_out_another_year(): void
@@ -191,10 +191,10 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     public function test_a_line_in_a_second_currency_is_given_and_totaled_apart(): void
     {
         $teacher = $this->people->withSignIn();
-        [$event, $line] = $this->taughtLine($teacher, 5000);
+        [$session, $line] = $this->taughtLine($teacher, 5000);
         $this->later(5);
-        $other = $this->foreignLine($event, $line);
-        $from = $this->submittedOn($event);
+        $other = $this->foreignLine($session, $line);
+        $from = $this->submittedOn($session);
 
         $owed = $this->cellsOf('instructorPayOwed', $this->today(), $this->today(), [$teacher]);
         $this->assertEqualsCanonicalizing([[5000, $line->currency], [500, $other->currency]], array_map(static fn (array $cells): array => [$cells['amount']->amount, $cells['amount']->currency], $owed));
@@ -202,7 +202,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->assertSame(array_values(array_unique(array_map(static fn (Money $total): string => $total->currency, $totals))), array_map(static fn (Money $total): string => $total->currency, $totals), 'Each currency once.');
         $this->assertContains($other->currency, array_map(static fn (Money $total): string => $total->currency, $totals));
         $this->assertCount(2, $this->cellsOf('instructorActivity', $from, $this->today(), [$teacher]), 'A row in each currency.');
-        $this->assertSame([null, null], [$this->classPayRow($event, $from, $this->today())['earned'], $this->classPayRow($event, $from, $this->today())['left']], 'What was earned and left is not added across currencies.');
+        $this->assertSame([null, null], [$this->classPayRow($session, $from, $this->today())['earned'], $this->classPayRow($session, $from, $this->today())['left']], 'What was earned and left is not added across currencies.');
     }
 
     public function test_by_year_counts_a_payment_recorded_after_the_period_and_leaves_out_one_voided_since(): void
@@ -360,14 +360,14 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     /**
      * The row Class pay gives a class, as given.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  string  $from  The first day.
      * @param  string  $to  The last day.
      * @return array<string, mixed>
      */
-    private function classPayRow(Event $event, string $from, string $to): array
+    private function classPayRow(Session $session, string $from, string $to): array
     {
-        $name = $this->nameOf($event);
+        $name = $this->nameOf($session);
         foreach ($this->rowsOf('classPay', $from, $to) as $row) {
             if ($row->cells['class'] === $name) {
                 return $row->cells;
@@ -381,15 +381,15 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
      * An approved correction of the instructor's class in another currency than the line's, written past
      * the part's writer, which never makes one.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  PersonEarning  $line  The instructor's line of it.
      */
-    private function foreignLine(Event $event, PersonEarning $line): PersonEarning
+    private function foreignLine(Session $session, PersonEarning $line): PersonEarning
     {
         [$treasurer] = $this->treasurer();
 
-        return DB::transaction(static function () use ($event, $line, $treasurer): PersonEarning {
-            $other = new PersonEarning(['person_id' => $line->person_id, 'event_id' => $event->id, 'type' => PersonEarningType::Correction, 'amount' => 500, 'currency' => $line->currency === 'EUR' ? 'USD' : 'EUR', 'corrects_earning_id' => $line->id, 'reason' => 'A sample bonus.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
+        return DB::transaction(static function () use ($session, $line, $treasurer): PersonEarning {
+            $other = new PersonEarning(['person_id' => $line->person_id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction, 'amount' => 500, 'currency' => $line->currency === 'EUR' ? 'USD' : 'EUR', 'corrects_earning_id' => $line->id, 'reason' => 'A sample bonus.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
             $other->save();
             new PersonEarningApproval(['person_earning_id' => $other->id, 'approved_by_person_id' => $treasurer->id])->save();
 
@@ -468,33 +468,33 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     }
 
     /**
-     * The day a class's attendance was submitted.
+     * The day a session's attendance was submitted.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private function submittedOn(Event $event): string
+    private function submittedOn(Session $session): string
     {
-        return $this->day($this->fresh($event)->attendance_submitted_at ?? throw new \LogicException('Not submitted.'));
+        return $this->day($this->fresh($session)->attendance_submitted_at ?? throw new \LogicException('Not submitted.'));
     }
 
     /**
-     * The name a report gives a class: its course's, which is its own in these tests.
+     * The name a report gives a class: its program's, which is its own in these tests.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private function nameOf(Event $event): string
+    private function nameOf(Session $session): string
     {
-        return $this->fresh($event)->title ?? $this->courseOf($event)->name;
+        return $this->fresh($session)->title ?? $this->programOf($session)->name;
     }
 
     /**
      * How many people's registrations for a class are marked completed.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private function completed(Event $event): int
+    private function completed(Session $session): int
     {
-        return $this->stored(Registration::class)->where('event_id', $event->id)->whereNotNull('completed_at')->count();
+        return $this->stored(Registration::class)->where('session_id', $session->id)->whereNotNull('completed_at')->count();
     }
 
     /**
@@ -536,14 +536,14 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     /**
      * The row Class pay gives a class, its money as amounts.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  string  $from  The first day.
      * @param  string  $to  The last day.
      * @return array<string, mixed>
      */
-    private function classPayOf(Event $event, string $from, string $to): array
+    private function classPayOf(Session $session, string $from, string $to): array
     {
-        $name = $this->nameOf($event);
+        $name = $this->nameOf($session);
         foreach ($this->rowsOf('classPay', $from, $to) as $row) {
             if ($row->cells['class'] === $name) {
                 return [...$row->cells, ...array_combine(['tookIn', 'earned', 'reimbursed', 'left'], $this->amounts($row->cells, ['tookIn', 'earned', 'reimbursed', 'left']))];
@@ -556,14 +556,14 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     /**
      * To look at's rows about some classes or some instructors, each as its five cells.
      *
-     * @param  list<Event>  $events  The classes.
+     * @param  list<Session>  $sessions  The classes.
      * @param  list<Person>  $people  The instructors.
      * @param  array<string, string>  $parameters  Its parameters.
      * @return list<list<mixed>>
      */
-    private function checkRows(array $events, array $people, array $parameters = []): array
+    private function checkRows(array $sessions, array $people, array $parameters = []): array
     {
-        $names = array_map(fn (Event $event): string => $this->nameOf($event), $events);
+        $names = array_map(fn (Session $session): string => $this->nameOf($session), $sessions);
         $ids = array_map(static fn (Person $person): string => $person->public_id, $people);
         $rows = [];
         foreach ($this->rowsOf('instructorPayToCheck', $this->today(), $this->today(), $parameters) as $row) {
@@ -672,13 +672,13 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
      */
     private function someOfEach(): void
     {
-        $event = $this->membersClass(price: 2500, days: 3);
+        $session = $this->membersClass(price: 2500, days: 3);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($event);
-        $this->checkedIn($event, $seat);
-        $this->submitLast($event, $teacher);
+        $this->teach($session, [$teacher]);
+        $this->arrange($session, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+        $seat = $this->paidSeat($session);
+        $this->checkedIn($session, $seat);
+        $this->submitLast($session, $teacher);
         [$timed, [$timer]] = $this->taughtClass();
         $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
         $this->submitLast($timed, $timer);
@@ -686,7 +686,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
         $this->submitLast($unset, $unsetTeacher);
         $this->aClass(30);
         $this->travelTo(now()->addDays(4));
-        $line = $this->earningsOf($event)[$teacher->id][0];
+        $line = $this->earningsOf($session)[$teacher->id][0];
         $this->approveLine($line);
         [, $as] = $this->treasurer();
         $this->record($teacher, [$line], $as)->assertStatus(201);

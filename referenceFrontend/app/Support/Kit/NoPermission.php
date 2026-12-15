@@ -9,7 +9,7 @@ namespace App\Support\Kit;
  * place of being left out (docs/codingStandards.md, Pages): one sentence, the same on every page, as the
  * menu's entries, the tabs, `<x-permitted-action>` and `<x-field>` draw it.
  *
- *     NoPermission::tabs(['admin.classDemand.offers' => 'listTeachingOffers'], $mayCall)
+ *     NoPermission::tabs(['admin.demand.offers' => 'listTeachingOffers'], $mayCall)
  */
 final readonly class NoPermission
 {

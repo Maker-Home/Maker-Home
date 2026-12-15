@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\TeachingOffers;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\TeachingOffers\TeachingOfferAcceptance;
@@ -13,17 +13,17 @@ use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of accepting an offer to teach (docs/design.md EVT-18, EVT-25): for an offer for a course, the
- * start of the draft class made of it, its end, the areas it is held in and whether a double booking of
- * one is saved; for an offer for a class, nothing.
+ * The input of accepting an offer to teach (docs/design.md EVT-18, EVT-25): for an offer for a program, the
+ * start of the draft session made of it, its end, the areas it is held in and whether a double booking of
+ * one is saved; for an offer for a session, nothing.
  */
-#[Describes('For an offer for a course, when the class made of it starts, often one of the starts offered. Needed for an offer for a course, and refused for one for a class: either is answered as invalidArgument.', field: 'startsAt')]
-#[Describes('When it ends, after it starts. Left out, the start and the course\'s length.', field: 'endsAt', checkedBeyondRules: true)]
-#[Describes('The areas the class books, in order, one or more; the first is the class\'s place on the calendar. Each is held for its part, or for the whole class, and one at a time an area is held by another event is refused with areaClash, unless allowDoubleBooking is true. Left out, the class has no place yet.', field: 'areas')]
+#[Describes('For an offer for a program, when the session made of it starts, often one of the starts offered. Needed for an offer for a program, and refused for one for a session: either is answered as invalidArgument.', field: 'startsAt')]
+#[Describes('When it ends, after it starts. Left out, the start and the program\'s length.', field: 'endsAt', checkedBeyondRules: true)]
+#[Describes('The areas the session books, in order, one or more; the first is the session\'s place on the calendar. Each is held for its part, or for the whole session, and one at a time an area is held by another session is refused with areaClash, unless allowDoubleBooking is true. Left out, the session has no place yet.', field: 'areas')]
 #[Describes('The area, not retired.', field: 'areas.*.areaId')]
-#[Describes(EventFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
-#[Describes(EventFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
-#[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
+#[Describes(SessionFields::AREA_STARTS_WORDS, field: 'areas.*.startsAt')]
+#[Describes(SessionFields::AREA_ENDS_WORDS, field: 'areas.*.endsAt')]
+#[Describes(SessionFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
 #[Example(['startsAt' => '2030-05-04T18:00:00Z', 'endsAt' => '2030-05-04T21:00:00Z', 'areas' => [['areaId' => 'Ar4tLb9WpY8sHdKq7mZx2N']]])]
 final class AcceptTeachingOfferRequest extends ApiRequest
 {
@@ -39,10 +39,10 @@ final class AcceptTeachingOfferRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'startsAt' => ['sometimes', 'string', EventFields::MOMENT_FORMATS],
-            'endsAt' => ['sometimes', 'string', EventFields::MOMENT_FORMATS],
-            ...EventFields::areaRules('areas'),
-            ...EventFields::doubleBookingRules(),
+            'startsAt' => ['sometimes', 'string', SessionFields::MOMENT_FORMATS],
+            'endsAt' => ['sometimes', 'string', SessionFields::MOMENT_FORMATS],
+            ...SessionFields::areaRules('areas'),
+            ...SessionFields::doubleBookingRules(),
         ];
     }
 
@@ -80,8 +80,8 @@ final class AcceptTeachingOfferRequest extends ApiRequest
             array_values(array_filter(self::FIELDS, fn (string $field): bool => $this->has($field))),
             $moment('startsAt'),
             $moment('endsAt'),
-            is_array($this->validated('areas')) ? EventFields::areas($this->validated('areas')) : null,
-            EventFields::allowDoubleBooking($this),
+            is_array($this->validated('areas')) ? SessionFields::areas($this->validated('areas')) : null,
+            SessionFields::allowDoubleBooking($this),
         );
     }
 }

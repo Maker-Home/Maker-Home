@@ -51,7 +51,7 @@ use Tests\Support\TableText;
 final class CardAtReaderTest extends AccessCardsTestCase
 {
     /** What a reader that reads every type is told it reads. */
-    private const array EVERY_TYPE = ['badge', 'classPass', 'accessCard'];
+    private const array EVERY_TYPE = ['badge', 'sessionPass', 'accessCard'];
 
     /** @var array{person: Person, headers: array<string, string>, grant: mixed} */
     private array $keeper;
@@ -184,7 +184,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $number = $this->newNumber();
         $this->cardOf($member, $number);
         $callers = [
-            'a reader that reads codes alone' => $this->cardReader(['badge', 'classPass'])['headers'],
+            'a reader that reads codes alone' => $this->cardReader(['badge', 'sessionPass'])['headers'],
             'a reader that reads badges alone' => $this->cardReader(['badge'])['headers'],
             'a reader added with no list' => $this->setUpReader($this->keeper['headers'])['headers'],
             'a key made for no hardware' => $this->reader(),
@@ -246,7 +246,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
         $code = $phone->code($member->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1);
         $cardsAlone = $this->cardReader(['accessCard'])['headers'];
-        $codes = $this->cardReader(['badge', 'classPass'])['headers'];
+        $codes = $this->cardReader(['badge', 'sessionPass'])['headers'];
         $uses = DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $enrollment->id)->count();
 
         $this->assertSame([false, 'credentialUnknown'], [$this->check($code, $cardsAlone)->json('allowed'), $this->check($code, $cardsAlone)->json('reason')]);

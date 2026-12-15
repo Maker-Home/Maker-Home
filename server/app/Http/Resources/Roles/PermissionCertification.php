@@ -21,7 +21,7 @@ final readonly class PermissionCertification
     /**
      * @param  PublicId  $certificationId  The certification's id.
      * @param  ?string  $name  Its name; null for a caller who may not see the person's holding of it.
-     * @param  GrantedWithin  $within  Where it gives the permission: everywhere, within its area, or within its course.
+     * @param  GrantedWithin  $within  Where it gives the permission: everywhere, within its area, or within its program.
      * @param  ?string  $countsUntil  The last day the person's holding counts, the last day it is due for renewal; null where it never expires.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the person last did something this holding allowed; null when never.
      */

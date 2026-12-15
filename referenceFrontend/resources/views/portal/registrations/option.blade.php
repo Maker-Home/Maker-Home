@@ -3,7 +3,7 @@
     that changes a registration's option, its pricing level, which a person's registrations, an admin's list of
     who is registered and an instructor's card open in the modal ($place says which). $registration is the
     registration as its read answers it, with each other option it may change to and what a change to it costs
-    or gives back now; $event names the options. Each other option is a choice with its name, its line and what
+    or gives back now; $session names the options. Each other option is a choice with its name, its line and what
     it costs or gives back (App\Support\Portal\OptionChangeWords::money()), a sold-out one drawn disabled and
     marked sold out. Where an option costs more, $payWith offers how it is paid: a person's saved card or
     another card, or an admin's charge of the payer's saved card, drawn disabled with why where they may not,
@@ -22,17 +22,17 @@
         $why = $notNow ?? (($registration->pricingLevelChanges ?? []) === [] ? OptionChangeWords::NOT_ALLOWED : null);
     @endphp
     <x-modal-page :title="OptionChangeWords::TITLE" id="changeOption" testid="changeOptionForm" :save="OptionChangeWords::LABEL"
-                      :back="$back" :action="route('portal.registrations.changeOption', ['eventRegistrationId' => $registration->id])" :refusal="$faults->refusalFor(ChangePricingLevel::FORM)"
+                      :back="$back" :action="route('portal.registrations.changeOption', ['registrationId' => $registration->id])" :refusal="$faults->refusalFor(ChangePricingLevel::FORM)"
                       :etag="\App\Support\Admin\RecordTags::forForm(request(), ChangePricingLevel::FORM, $registration->etag)" :save-disabled="$why">
             @if ($why !== null)
                 <p data-testid="changeOptionNotNow">{{ $why }}</p>
             @endif
-            <p data-testid="changeOptionNow">{{ $event->title }}. Now: {{ $registration->pricingLevel?->name ?? 'Option' }}.</p>
+            <p data-testid="changeOptionNow">{{ $session->title }}. Now: {{ $registration->pricingLevel?->name ?? 'Option' }}.</p>
             @php
                 $options = [];
                 $hints = [];
                 foreach ($registration->pricingLevelChanges ?? [] as $option) {
-                    $options[$option->pricingLevelId] = OptionChangeWords::name($event, $option->pricingLevelId);
+                    $options[$option->pricingLevelId] = OptionChangeWords::name($session, $option->pricingLevelId);
                     $hints[$option->pricingLevelId] = $option->soldOut ? OptionChangeWords::SOLD_OUT : OptionChangeWords::money($option);
                 }
                 $soldOut = array_values(array_map(static fn (\App\ApiClient\PricingLevelChangeOption $option): string => $option->pricingLevelId, array_filter($registration->pricingLevelChanges ?? [], static fn (\App\ApiClient\PricingLevelChangeOption $option): bool => $option->soldOut)));

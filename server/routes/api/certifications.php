@@ -5,7 +5,7 @@
  * CERT-13, PRM-5): the certifications as admins define them, who holds each and where each holding stands,
  * granting by hand and revoking. An area's steward keeps the certifications of their own area and
  * every area inside it, and an instructor for their own classes sees, grants and revokes those their
- * course grants or refreshes. What a certification carries is set by a system admin alone, as is how long
+ * program grants or refreshes. What a certification carries is set by a system admin alone, as is how long
  * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). A certification carries documents, and
  * its steward writes one for it (CNT-7), and names what a person must have before it is granted to them
  * (CERT-15). Loaded under /api/v1 in the api group.
@@ -70,7 +70,7 @@ Route::post('/certifications', [CreateCertification::class, '__invoke'])->middle
 ]);
 Route::get('/certifications/{certificationId}', [ReadCertification::class, '__invoke'])->middleware([CheckPermission::byPath(), ...$admin]);
 // A certification's place in the list of certifications, read as the list is, under its permission, its search and
-// its filters: one a caller limited to an area or a course does not reach is never a neighbor, and the one the path
+// its filters: one a caller limited to an area or a program does not reach is never a neighbor, and the one the path
 // names is refused as reading it is, as an id that names nothing is (ADM-1, PRM-5).
 Route::get('/certifications/{certificationId}/neighbors', [ReadCertificationNeighbors::class, '__invoke'])->middleware([CheckPermission::byPath(resource: 'certification'), ...$admin]);
 Route::patch('/certifications/{certificationId}', [ChangeCertification::class, '__invoke'])->middleware([

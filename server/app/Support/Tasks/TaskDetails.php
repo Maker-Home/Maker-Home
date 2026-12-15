@@ -13,13 +13,13 @@ use App\Support\PublicId;
  * about, the person it is about where it is about one, and since when the fact has held, with what leads
  * a person to where the matter is worked where the record alone does not: the counts a security event
  * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what an offer
- * to teach is for, the course an instructor application is for, what is owed back of a payment whose refund for a canceled event was not made, what a person
- * earning is, the event, the place and what is due of a listing to post by hand, and what
+ * to teach is for, the program an instructor application is for, what is owed back of a payment whose refund for a canceled session was not made, what a person
+ * earning is, the session, the place and what is due of a listing to post by hand, and what
  * the import source should show of a membership out of step with it, and the membership of a member whose first
- * term started at the limit without the course. It is computed when asked and never stored. The record's id is also the task's id within its task list,
+ * term started at the limit without the program. It is computed when asked and never stored. The record's id is also the task's id within its task list,
  * but on a task list that counts repeats, where the task is the group of occurrences of one fingerprint
  * ({@see FaultGroup}): there the record is the newest occurrence, the task's id is the group's, and the task
- * carries its title, the words that say what the fault or the event is.
+ * carries its title, the words that say what the fault or the session is.
  */
 final readonly class TaskDetails
 {
@@ -33,14 +33,14 @@ final readonly class TaskDetails
      * @param  bool  $staleBackup  Whether the task is the line the backup watch logged that the backup is stale.
      * @param  ?TeachingOfferDetails  $teachingOffer  What an offer to teach is for (EVT-18); null for any other task.
      * @param  ?InstructorApplicationDetails  $instructorApplication  What an instructor application is for (EVT-41); null for any other task.
-     * @param  ?RefundNotMadeDetails  $refundNotMade  What is owed back of a payment whose refund for a canceled event was not made (EVT-8); null for any other task.
+     * @param  ?RefundNotMadeDetails  $refundNotMade  What is owed back of a payment whose refund for a canceled session was not made (EVT-8); null for any other task.
      * @param  ?PersonEarningDetails  $personEarning  What a person earning is (INS-5, INS-6); null for any other task.
-     * @param  ?EventListingDetails  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other task.
+     * @param  ?SessionListingDetails  $sessionListing  The session, the place and what is due of a listing to post by hand (EVT-38); null for any other task.
      * @param  ?SourceRollDetails  $sourceRoll  What the import source should show of a membership out of step with it, and the two days compared (MIG-42); null for any other task.
      * @param  ?UnitToClearDetails  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other task.
-     * @param  ?string  $title  What the fault or the event is, for a task of a task list that counts repeats; null for any other task.
+     * @param  ?string  $title  What the fault or the session is, for a task of a task list that counts repeats; null for any other task.
      * @param  ?FaultGroup  $group  The group of occurrences the task is, on a task list that counts repeats; null for any other task.
-     * @param  ?FirstTermDetails  $firstTerm  The membership whose first term started at the limit, its plan, the course not completed and the day it started (MEM-24); null for any other task.
+     * @param  ?FirstTermDetails  $firstTerm  The membership whose first term started at the limit, its plan, the program not completed and the day it started (MEM-24); null for any other task.
      * @param  ?string  $logFingerprint  For a task of logged errors, the fingerprint the stored log keeps with its lines, by which they are listed; null for any other task, and for one of a line kept before lines had fingerprints.
      * @param  ?ViolationReviewDetails  $violationReview  What a task of Violations to review is about (VIO-5); null for any other task.
      * @param  ?ReimbursementRequestDetails  $reimbursementRequest  What a reimbursement request that waits, or is approved paid out and owed, is (PAY-76); null for any other task.
@@ -57,7 +57,7 @@ final readonly class TaskDetails
         public ?InstructorApplicationDetails $instructorApplication = null,
         public ?RefundNotMadeDetails $refundNotMade = null,
         public ?PersonEarningDetails $personEarning = null,
-        public ?EventListingDetails $eventListing = null,
+        public ?SessionListingDetails $sessionListing = null,
         public ?SourceRollDetails $sourceRoll = null,
         public ?UnitToClearDetails $unitToClear = null,
         public ?string $title = null,

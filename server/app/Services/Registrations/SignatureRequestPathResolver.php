@@ -9,7 +9,7 @@ use App\Models\Registrations\SignatureRequest;
 
 /**
  * Resolves `signatureRequestId` in a path to its signature request (docs/design.md AGR-6, SEC-10). Its id
- * alone is no credential: the read asks its secret, or that the caller reads the class's roster.
+ * alone is no credential: the read asks its secret, or that the caller reads the session's roster.
  */
 final readonly class SignatureRequestPathResolver implements PathRecordResolver
 {

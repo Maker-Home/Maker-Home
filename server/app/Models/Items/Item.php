@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  *                                         taxed class requires (PAY-72); null where nobody's was given.
  * @property bool $offered Whether it may be taken now.
  * @property bool $shown_in_store Whether the Store shows it (SVC-13): one not shown is on no page of the
- *                                Store, and is found only where a course or a general event lists it.
+ *                                Store, and is found only where a program lists it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */

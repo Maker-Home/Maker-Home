@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/registrations/{eventRegistrationId}/cancellation`: cancel one of the person's
+ * `POST /portal/registrations/{registrationId}/cancellation`: cancel one of the person's
  * registrations from their page of registrations (docs/design.md EVT-7, POR-8), and go back to it
  * ({@see Cancellations}). Each registration's box is a form of its own ({@see self::form()}), so its refusal,
  * and the idempotency key kept after an unsure one, are its own.
@@ -24,11 +24,11 @@ final readonly class CancelRegistration
     /**
      * The name of one registration's cancel box, as its refusal names it.
      *
-     * @param  string  $eventRegistrationId  The registration's id.
+     * @param  string  $registrationId  The registration's id.
      */
-    public static function form(string $eventRegistrationId): string
+    public static function form(string $registrationId): string
     {
-        return self::FORM.'-'.$eventRegistrationId;
+        return self::FORM.'-'.$registrationId;
     }
 
     /**
@@ -54,10 +54,10 @@ final readonly class CancelRegistration
      * Cancel.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $eventRegistrationId  The registration's id, from the path.
+     * @param  string  $registrationId  The registration's id, from the path.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
-        return $this->cancellations->cancel($request, $eventRegistrationId, self::form($eventRegistrationId), $this->urls->route('portal.registrations'));
+        return $this->cancellations->cancel($request, $registrationId, self::form($registrationId), $this->urls->route('portal.registrations'));
     }
 }

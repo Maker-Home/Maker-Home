@@ -137,7 +137,7 @@ final class SystemSettings
     /**
      * What the organization says of teaching there, in its own words (POR-12, EVT-41): plain text of a few
      * lines, each ended by a line feed, which a member who teaches nothing reads at the top of the Teaching
-     * page; empty while none is set, and the page then shows the courses that need teachers alone.
+     * page; empty while none is set, and the page then shows the programs that need teachers alone.
      */
     public const string ORGANIZATION_ABOUT_TEACHING = 'organizationAboutTeaching';
 

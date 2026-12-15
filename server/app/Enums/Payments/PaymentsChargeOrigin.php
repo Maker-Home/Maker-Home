@@ -29,9 +29,9 @@ enum PaymentsChargeOrigin: string
     /** An extra service taken or assigned for a charge (SVC-2). */
     case ItemTaken = 'itemTaken';
 
-    /** A registration for an event, paid from the saved method of the person who registered (EVT-3). */
-    case EventRegistration = 'eventRegistration';
+    /** A registration for a session, paid from the saved method of the person who registered (EVT-3). */
+    case SessionRegistration = 'registration';
 
     /** A change of a registration to a dearer pricing level, paid from the payer's saved method (EVT-44). */
-    case EventPricingLevelChange = 'eventPricingLevelChange';
+    case SessionPricingLevelChange = 'sessionPricingLevelChange';
 }

@@ -47,7 +47,7 @@ final readonly class ShowComponentGroup
         $samples = match ($shown) {
             KitGroup::Forms => ['refusal' => $this->samples->refusal()],
             KitGroup::Lists => ['bar' => $this->samples->listBar($here), 'today' => $this->samples->today()],
-            KitGroup::Calendar => ['today' => $this->samples->today(), 'events' => $this->samples->events($here), 'busyTimes' => $this->samples->busyTimes()],
+            KitGroup::Calendar => ['today' => $this->samples->today(), 'sessions' => $this->samples->sessions($here), 'busyTimes' => $this->samples->busyTimes()],
             KitGroup::Cards => $this->cards(),
             default => [],
         };

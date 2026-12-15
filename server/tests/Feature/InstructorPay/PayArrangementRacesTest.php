@@ -23,16 +23,16 @@ final class PayArrangementRacesTest extends InstructorPayTestCase
 {
     public function test_of_two_sets_at_once_of_a_class_submitted_with_none_set_one_is_taken(): void
     {
-        [$event, [$teacher]] = $this->taughtClass(2);
-        $this->submitAttendance($event, $teacher);
+        [$session, [$teacher]] = $this->taughtClass(2);
+        $this->submitAttendance($session, $teacher);
         $gate = 'test.gate:paySet-'.bin2hex(random_bytes(4));
 
-        $responses = $this->runTogether($gate, [ConcurrentPaySet::command($event->public_id, $gate), ConcurrentPaySet::command($event->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentPaySet::command($session->public_id, $gate), ConcurrentPaySet::command($session->public_id, $gate)]);
 
         sort($responses);
         $this->assertSame(['attendanceSubmitted', 'set'], $responses);
-        $this->assertSame('none', $this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->sole()->type);
-        $this->assertSame(2, $this->stored(SubmittedPayShare::class)->where('event_id', $event->id)->count(), 'Its shares are kept once.');
+        $this->assertSame('none', $this->stored(SubmittedPayArrangement::class)->where('session_id', $session->id)->sole()->type);
+        $this->assertSame(2, $this->stored(SubmittedPayShare::class)->where('session_id', $session->id)->count(), 'Its shares are kept once.');
     }
 
     /**

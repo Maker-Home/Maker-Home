@@ -10,8 +10,8 @@ use App\Support\Admin\PersonSections;
 use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PersonPageAnswers;
-use Tests\Support\CourseAnswers;
 use Tests\Support\PricingLevelAnswers;
+use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
@@ -58,7 +58,7 @@ final class PersonGettingStartedTest extends AdminTestCase
         $this->holding(...PermissionKey::cases());
         $startsAt = self::at('+3 days');
         $this->scriptPerson([], [], null, [], [self::registration($startsAt)]);
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('orientationCourse'), 200, CourseAnswers::course('orientationCourse', ['name' => 'New member orientation', 'grantedCertifications' => [R::summary()]]));
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('orientationProgram'), 200, ProgramAnswers::program('orientationProgram', ['name' => 'New member orientation', 'grantedCertifications' => [R::summary()]]));
 
         $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
 
@@ -104,8 +104,8 @@ final class PersonGettingStartedTest extends AdminTestCase
     {
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'memberships' => $memberships, 'signInAddress' => $signInAddress, 'secondFactorSetUp' => false, 'roles' => [],
-            'included' => ['agreements' => self::page($agreements), 'certificationHoldings' => self::page($holdings), 'eventRegistrations' => self::page($registrations)],
-            'includable' => ['agreements', 'certificationHoldings', 'eventRegistrations'], 'includeWaiting' => [],
+            'included' => ['agreements' => self::page($agreements), 'certificationHoldings' => self::page($holdings), 'registrations' => self::page($registrations)],
+            'includable' => ['agreements', 'certificationHoldings', 'registrations'], 'includeWaiting' => [],
         ]));
         $this->api->respond('GET', self::PERSON.'/requirements', 200, R::list(self::OTHER, [], [R::summary()]));
         $this->answerOtherSections(self::OTHER);
@@ -167,13 +167,13 @@ final class PersonGettingStartedTest extends AdminTestCase
         return [
             'id' => A::id('orientationHeld'), 'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'person' => ['id' => self::OTHER, 'etag' => '"r3e612094ce338f1d7a59f3db8b6a7924"', 'name' => 'Sample Person'], 'certification' => R::summary(),
             'state' => 'current', 'validFrom' => self::on('-1 year'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'documents' => [], 'lastGrant' => ['id' => A::id('orientationGrant'), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null, 'unmetRequirements' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id('orientationGrant'), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
         ];
     }
 
     /**
-     * A coming registration for a class of the orientation's course.
+     * A coming registration for a class of the orientation's program.
      *
      * @param  string  $startsAt  When the class starts.
      * @return array<string, mixed>
@@ -183,11 +183,11 @@ final class PersonGettingStartedTest extends AdminTestCase
         $person = ['id' => self::OTHER, 'etag' => '"r446e9351cdf2460d16339703b0a8097b"', 'name' => 'Sample Person'];
 
         return [
-            'id' => A::id('orientationSeat'), 'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'event' => ['id' => A::id('orientationNight'), 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => 'Orientation night'], 'eventStartsAt' => $startsAt, 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKey' => null,
+            'id' => A::id('orientationSeat'), 'etag' => '"reb040768a7d89d727da3fc72e58c0f1e"', 'session' => ['id' => A::id('orientationNight'), 'etag' => '"rbeedc563758bc719f91a3ee1c68d2007"', 'name' => 'Orientation night'], 'sessionStartsAt' => $startsAt, 'person' => $person, 'registeredBy' => $person, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => self::at('-1 day'), 'confirmedAt' => self::at('-1 day'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null,
-            'mayCancel' => true, 'mayCancelUntil' => $startsAt, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
-            'course' => ['id' => A::id('orientationCourse'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'New member orientation'],
+            'mayCancel' => true, 'mayCancelUntil' => $startsAt, 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'program' => ['id' => A::id('orientationProgram'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'New member orientation'],
         ];
     }
 }

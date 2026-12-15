@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  * walk-in code's read shows the holder's price; a parent's purchase for a child who holds the affiliation prices
  * the child's seat at the holder's price, and the parent's own at the list price. The totals are untaxed.
  */
-final class AffiliationDiscountRegistrationTest extends EventWalkInsTestCase
+final class AffiliationDiscountRegistrationTest extends WalkInsTestCase
 {
     private PricingFixture $pricing;
 
@@ -49,11 +49,11 @@ final class AffiliationDiscountRegistrationTest extends EventWalkInsTestCase
 
     public function test_a_holder_registers_at_the_holders_price_and_another_member_at_the_list_price(): void
     {
-        $event = $this->twoPriceClass(member: 3000, nonmember: 4500, materials: 800);
+        $session = $this->twoPriceClass(member: 3000, nonmember: 4500, materials: 800);
         $holder = $this->holding($this->member());
 
-        $this->registerWith($holder, $event, null)->assertStatus(201)->assertJsonPath('charge.amount.amount', 3040);
-        $this->registerWith($this->member(), $event, null)->assertStatus(201)->assertJsonPath('charge.amount.amount', 3800);
+        $this->registerWith($holder, $session, null)->assertStatus(201)->assertJsonPath('charge.amount.amount', 3040);
+        $this->registerWith($this->member(), $session, null)->assertStatus(201)->assertJsonPath('charge.amount.amount', 3800);
     }
 
     public function test_a_smaller_typed_code_leaves_the_holders_price_unclaimed_and_a_bigger_one_applies_and_is_claimed(): void
@@ -71,23 +71,23 @@ final class AffiliationDiscountRegistrationTest extends EventWalkInsTestCase
 
     public function test_a_walk_in_codes_read_shows_the_holders_price(): void
     {
-        $event = $this->twoPriceClass(member: 3000, materials: 800);
+        $session = $this->twoPriceClass(member: 3000, materials: 800);
         $holder = $this->holding($this->member());
-        $code = $this->code($event);
+        $code = $this->code($session);
 
-        $this->callOperation('GET', '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $holder)[1])
+        $this->callOperation('GET', '/api/v1/walkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']), headers: $this->signedIn(person: $holder)[1])
             ->assertStatus(200)->assertJsonPath('amountDue.amount', 3040);
     }
 
     public function test_a_parents_purchase_prices_a_holding_childs_seat_at_the_holders_price(): void
     {
-        $event = $this->openClass(seats: 4, member: 2500, nonmember: 2500);
+        $session = $this->openClass(seats: 4, member: 2500, nonmember: 2500);
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor();
         $this->holding($child);
         [, $as] = $this->signedIn(person: $guardian);
 
-        $forChild = $this->buy($event, ['attends' => false, 'attendeeIds' => [$child->public_id]], $as)->assertStatus(201);
-        $forParent = $this->buy($event, ['attends' => true], $as)->assertStatus(201);
+        $forChild = $this->buy($session, ['attends' => false, 'attendeeIds' => [$child->public_id]], $as)->assertStatus(201);
+        $forParent = $this->buy($session, ['attends' => true], $as)->assertStatus(201);
 
         $this->assertSame([2000, 2500], [$this->totalOf((string) $forChild->json('purchase.id')), $this->totalOf((string) $forParent->json('purchase.id'))]);
     }

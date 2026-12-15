@@ -16,11 +16,11 @@ use App\Services\Areas\Areas;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
 use App\Services\Certifications\CertificationStatuses;
-use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\GrantUses;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantReader;
+use App\Services\Programs\Programs;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Permissions\CertificationGrantSource;
@@ -35,7 +35,7 @@ use Tests\Support\Permissions\GrantedToRoles;
 
 /**
  * A permission held through a certification (docs/design.md PRM-1, PRM-3, PRM-5, CERT-2, CERT-6, CERT-9):
- * what a holding gives everywhere and within its area or its course, through the same answer a role's
+ * what a holding gives everywhere and within its area or its program, through the same answer a role's
  * does; that it gives while it counts, current or due for renewal, and stops at the next call once it is
  * expired, lapsed or revoked, or the certification is deleted, and gives again on renewal; that a limit
  * whose record is gone gives nothing; who holds a permission; the stamp of use; and that a certification
@@ -74,23 +74,23 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertSame([$areas->public_id], $answers->listLimitedRecordIds($caller, Permission::AccessAreaView, HoldingLimitType::Area));
     }
 
-    public function test_a_certification_within_its_course_reaches_what_its_course_grants_or_refreshes(): void
+    public function test_a_certification_within_its_program_reaches_what_its_program_grants_or_refreshes(): void
     {
-        $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($teachers);
-        $granted = $this->carrying([], course: $course);
-        $refreshed = $this->carrying([], refresher: $course);
-        $elsewhere = $this->carrying([], course: $this->courseTaughtBy(null));
+        $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($teachers);
+        $granted = $this->carrying([], program: $program);
+        $refreshed = $this->carrying([], refresher: $program);
+        $elsewhere = $this->carrying([], program: $this->programTaughtBy(null));
         [$holder] = $this->signedIn();
         $this->grantTo($holder, $teachers);
         $answers = $this->getAuthorizer();
         $caller = $this->callerNow($holder);
 
-        $this->assertTrue($answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $granted), 'What its course grants.');
-        $this->assertTrue($answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $refreshed), 'What its course refreshes.');
-        $this->assertRefusedWith('permissionMissing', $answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $elsewhere), 'What another course grants is refused to it.');
-        $this->assertRefusedWith('permissionMissing', $answers->checkOperation($caller, Permission::MembersPersonView), 'A permission that may not be limited to a course gives nothing within one.');
-        $this->assertSame([$course->public_id], $answers->listLimitedRecordIds($caller, Permission::CertificationsCertificationHoldingCreate, HoldingLimitType::Course));
+        $this->assertTrue($answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $granted), 'What its program grants.');
+        $this->assertTrue($answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $refreshed), 'What its program refreshes.');
+        $this->assertRefusedWith('permissionMissing', $answers->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $elsewhere), 'What another program grants is refused to it.');
+        $this->assertRefusedWith('permissionMissing', $answers->checkOperation($caller, Permission::MembersPersonView), 'A permission that may not be limited to a program gives nothing within one.');
+        $this->assertSame([$program->public_id], $answers->listLimitedRecordIds($caller, Permission::CertificationsCertificationHoldingCreate, HoldingLimitType::Program));
     }
 
     public function test_a_holding_gives_while_current_or_due_and_stops_at_the_next_call_once_expired_and_gives_again_on_renewal(): void
@@ -137,21 +137,21 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $area = $this->areaOf($areaDetails->id);
         $byArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area);
         $noArea = $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area);
-        $byCourse = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($byCourse);
+        $byProgram = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($byProgram);
         [$holder] = $this->signedIn();
-        foreach ([$byArea, $noArea, $byCourse] as $certification) {
+        foreach ([$byArea, $noArea, $byProgram] as $certification) {
             $this->grantTo($holder, $certification);
         }
         $this->assertNotSame([], $this->sources()->listGrants($byArea), 'Its area stands.');
-        $this->assertNotSame([], $this->sources()->listGrants($byCourse), 'Its course stands.');
+        $this->assertNotSame([], $this->sources()->listGrants($byProgram), 'Its program stands.');
 
         $fixture->retireStillNamed($areaDetails);
-        $this->app->make(Courses::class)->retire($course);
+        $this->app->make(Programs::class)->retire($program);
         $log = new MemoryLogger;
         $sources = $this->sources($log);
 
-        foreach (['the area retired' => $byArea, 'managed from no area' => $noArea, 'the course retired' => $byCourse] as $what => $certification) {
+        foreach (['the area retired' => $byArea, 'managed from no area' => $noArea, 'the program retired' => $byProgram] as $what => $certification) {
             $this->assertSame([], $sources->listGrants($certification->refresh()), "With {$what}, it gives nothing.");
         }
         $this->assertCount(3, array_filter($log->entries(), static fn (array $entry): bool => str_contains($entry['message'], 'whose record is gone')), 'Each is logged.');
@@ -260,8 +260,8 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         foreach (range(1, 4) as $n) {
             $this->grantTo($many, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
             $this->grantTo($many, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
-            $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
-            $this->courseTaughtBy($teachers);
+            $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Program);
+            $this->programTaughtBy($teachers);
             $this->grantTo($many, $teachers);
         }
         $this->grantTo($few, $teachers);

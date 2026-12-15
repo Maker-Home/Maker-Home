@@ -72,7 +72,7 @@ final readonly class PresentTerms
     public function linesHolding(Membership $membership, string $today): array
     {
         $applied = MembershipPlanChange::query()->select('public_id')->where('membership_id', $membership->id)->where('state', PlanChangeState::Applied->value);
-        // A first term that waited for a course has no last day on its line; its days are its span's (MEM-24).
+        // A first term that waited for a program has no last day on its line; its days are its span's (MEM-24).
         $lines = array_values(InvoiceLine::query()
             ->where(static fn (Builder $query): Builder => $query
                 ->where(static fn (Builder $term): Builder => $term->where('type', InvoiceLineType::MembershipTerm->value)->where('for_record', $membership->public_id))

@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Events\Event;
-use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\SessionWaitlistEntry;
+use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
-use Tests\Support\Registrations\ConcurrentEventPurchase;
+use Tests\Support\Registrations\ConcurrentSessionPurchase;
 use Tests\Support\Registrations\ConcurrentWaitlistAccept;
 use Tests\Support\Registrations\ConcurrentWaitlistRun;
 use Tests\Support\TestClock;
 
 /**
- * An event's waitlist met by things sent together (docs/design.md EVT-31, EVT-6): each in a process of its
+ * A session's waitlist met by things sent together (docs/design.md EVT-31, EVT-6): each in a process of its
  * own, released together from a gate. Of two places holding one seat offered to everyone at once, one
  * takes it and the other is told it is no longer held; and a visitor buying while the job offers the seat
  * is refused, since the seat is the waitlist's while anyone waits.
@@ -28,10 +28,10 @@ final class WaitlistRacesTest extends WaitlistTestCase
 {
     public function test_of_two_places_offered_one_seat_together_taking_it_at_once_one_holds_it(): void
     {
-        [$event, [$registration]] = $this->fullClass();
-        $this->closesSoon($event);
-        $first = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
-        $second = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
+        [$session, [$registration]] = $this->fullClass();
+        $this->closesSoon($session);
+        $first = (string) $this->join($session, $this->visitor())->assertStatus(201)->json('id');
+        $second = (string) $this->join($session, $this->visitor())->assertStatus(201)->json('id');
         $this->cancelOne($registration);
         $this->offerSeats();
         $this->assertTrue($this->entry($first)->offer_shared);
@@ -46,38 +46,38 @@ final class WaitlistRacesTest extends WaitlistTestCase
         $sorted = $responses;
         sort($sorted);
         $this->assertSame(['held', 'offerRanOut'], $sorted);
-        $this->assertSame(1, $this->stored(EventWaitlistEntry::class)->whereIn('public_id', [$first, $second])->where('ended_as', 'accepted')->count());
+        $this->assertSame(1, $this->stored(SessionWaitlistEntry::class)->whereIn('public_id', [$first, $second])->where('ended_as', 'accepted')->count());
     }
 
     public function test_a_visitor_buying_while_the_job_offers_the_seat_is_refused(): void
     {
-        [$event, [$registration]] = $this->fullClass();
+        [$session, [$registration]] = $this->fullClass();
         // The job runs in a process of its own, which reads the organization's settings and not this test's, so the
-        // event states its own way.
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waitlistMode' => 'inTurn'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
-        $id = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');
+        // session states its own way.
+        [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        $this->callOperationFromRead('PATCH', '/api/v1/sessions/'.$session->public_id, ['waitlistMode' => 'inTurn'], [...$admin, 'Idempotency-Key' => 'change-'.$this->unknownId()->value])->assertStatus(200);
+        $id = (string) $this->join($session, $this->visitor())->assertStatus(201)->json('id');
         $this->cancelOne($registration);
         $gate = 'test.gate:waitlistRun-'.bin2hex(random_bytes(4));
         $tail = bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
-            ConcurrentEventPurchase::command($event->public_id, "visitor-{$tail}@example.org", '192.0.2.30', self::CURRENCY, $gate),
+            ConcurrentSessionPurchase::command($session->public_id, "visitor-{$tail}@example.org", '192.0.2.30', self::CURRENCY, $gate),
             ConcurrentWaitlistRun::command(self::CURRENCY, $gate),
         ]);
 
-        $this->assertSame(['eventFull', 'ran'], $responses);
+        $this->assertSame(['sessionFull', 'ran'], $responses);
         $this->assertNotNull($this->entry($id)->offer_expires_at, 'The seat is offered to the place.');
     }
 
     /**
-     * Close the event's registration two hours from now, inside the time every place is offered together.
+     * Close the session's registration two hours from now, inside the time every place is offered together.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function closesSoon(Event $event): void
+    private function closesSoon(Session $session): void
     {
-        $this->closeRegistrationAt($event, CarbonImmutable::now()->addHours(2)->toDateTimeImmutable());
+        $this->closeRegistrationAt($session, CarbonImmutable::now()->addHours(2)->toDateTimeImmutable());
     }
 
     /**

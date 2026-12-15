@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Store;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
-use App\ApiClient\Course;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Item;
 use App\ApiClient\ItemWaitlistEntry;
 use App\ApiClient\ItemWaitlistEntryList;
 use App\ApiClient\PendingCall;
+use App\ApiClient\Program;
 use App\ApiClient\Refusal;
+use App\ApiClient\Session;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalRecurring;
@@ -22,7 +22,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\PortalRefusals;
 use App\Support\Portal\StoreWords;
-use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\Session\Session as SessionStore;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -46,14 +46,13 @@ use Illuminate\Http\Response;
  * which acts in place and redraws the card ({@see self::OFFERS}), its refusal drawn in its row. With no
  * offer, or the read refused, the card is not drawn.
  *
- * Kept to an event, `?eventId=`, or to a course, `?courseId=`, the page is the Store's items that go with that
- * event, class or course (docs/design.md EVT-45, SVC-13, W-135), from `listItems` with the same filter, in the
- * order listed, those the whole Store does not show among them, with a line that names the event, from its read
- * (`readEvent`), or the course, from its (`readCourse`), and a link back to the whole Store; neither card is drawn
- * there. No control draws either filter: it arrives in the address, from a registration's Store items or a link
- * an admin shares. A filter that names what the caller cannot read draws the list's refusal in the grids' place.
- * Given both, the list is kept to both and the line names the event. The whole Store leaves out an item it does
- * not show, which an admin who manages items is still given by the list. An address whose id is not one is the
+ * Kept to a program, `?programId=`, the page is the Store's items that program lists for every session of it
+ * (docs/design.md EVT-45, SVC-13, W-135), from `listItems` with the same filter, in the order listed, those the
+ * whole Store does not show among them, with a line that names the program, from its read (`readProgram`), and
+ * a link back to the whole Store; neither card is drawn there. No control draws the filter: it arrives in the
+ * address, from a registration's Store items or a link an admin shares. A filter that names what the caller
+ * cannot read draws the list's refusal in the grids' place. The whole Store leaves out an item it does not
+ * show, which an admin who manages items is still given by the list. An address whose id is not one is the
  * whole Store.
  */
 final readonly class ShowStore
@@ -79,11 +78,8 @@ final readonly class ShowStore
     /** The part that holds everything under the page's head, which the link back to the whole Store redraws. */
     public const string BODY = 'storeBody';
 
-    /** The field of the address that keeps the page to an event's items. */
-    public const string EVENT = 'eventId';
-
-    /** The field of the address that keeps the page to a course's items. */
-    public const string COURSE = 'courseId';
+    /** The field of the address that keeps the page to a program's items, which each session of it lists. */
+    public const string PROGRAM = 'programId';
 
     /** How many of the person's waitlist entries are read: one page, the most the API gives. */
     public const int ENTRIES_LIMIT = 200;
@@ -95,7 +91,7 @@ final readonly class ShowStore
      * @param  PortalResponses  $responses  The page when the API refuses who is calling.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key of each form of the card Offered to you.
-     * @param  Session  $session  What the last form left.
+     * @param  SessionStore  $sessionStore  What the last form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -105,7 +101,7 @@ final readonly class ShowStore
         private PortalResponses $responses,
         private RefusalsForPeople $refusals,
         private IdempotencyKeys $keys,
-        private Session $session,
+        private SessionStore $sessionStore,
         private Factory $views,
     ) {}
 
@@ -120,11 +116,10 @@ final readonly class ShowStore
         if (! $token instanceof CurrentToken) {
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::TITLE);
         }
-        $eventId = $this->idFrom($request, self::EVENT);
-        $courseId = $this->idFrom($request, self::COURSE);
-        $kept = $eventId !== null || $courseId !== null;
+        $programId = $this->idFrom($request, self::PROGRAM);
+        $kept = $programId !== null;
         // The items, the person's waitlist entries and their recurring items, together with the organization.
-        $askedItems = $this->pool->listItems(courseId: $courseId, eventId: $eventId, limit: self::LIST_LIMIT);
+        $askedItems = $this->pool->listItems(programId: $programId, limit: self::LIST_LIMIT);
         $askedEntries = $kept ? null : $this->pool->listPersonItemWaitlistEntries($token->person->id, limit: self::ENTRIES_LIMIT);
         if (! $kept) {
             $this->recurring->items();
@@ -132,7 +127,7 @@ final readonly class ShowStore
         $items = $askedItems->answer();
         // The whole Store leaves out what it does not show, which the list still gives an admin who manages items.
         $offered = $items instanceof Refusal ? [] : array_values(array_filter($items->items, static fn (Item $item): bool => StoreWords::offered($item) && ($kept || $item->shownInStore)));
-        $faults = FormFaults::fromSession($this->session);
+        $faults = FormFaults::fromSession($this->sessionStore);
 
         return new Response($this->views->make('portal.store.show', [
             'items' => array_values(array_filter($offered, static fn (Item $item): bool => ! $item->donation)),
@@ -140,8 +135,7 @@ final readonly class ShowStore
             'itemsRefused' => $items instanceof Refusal ? $this->refusals->forPerson($items, 'listItems') : null,
             'faults' => $faults,
             'offers' => $askedEntries === null ? null : $this->offers($request, $askedEntries, $faults),
-            'keptTo' => $kept ? $this->keptTo($eventId, $courseId, $items instanceof Refusal) : null,
-            'keptToCourse' => $eventId === null && $courseId !== null,
+            'keptTo' => $kept ? $this->keptTo($programId, $items instanceof Refusal) : null,
         ])->render());
     }
 
@@ -159,26 +153,20 @@ final readonly class ShowStore
     }
 
     /**
-     * The name of the event or course the page is kept to, from its read: '' where it could not be read, or
-     * where the list was refused, which says why in its own words.
+     * The name of the program the page is kept to, from its read: '' where it could not be read, or where
+     * the list was refused, which says why in its own words.
      *
-     * @param  ?string  $eventId  The event the page is kept to, which is named before a course.
-     * @param  ?string  $courseId  The course the page is kept to.
+     * @param  ?string  $programId  The program the page is kept to.
      * @param  bool  $refused  Whether the list was refused.
      */
-    private function keptTo(?string $eventId, ?string $courseId, bool $refused): string
+    private function keptTo(?string $programId, bool $refused): string
     {
-        if ($refused) {
+        if ($refused || $programId === null) {
             return '';
         }
-        if ($eventId !== null) {
-            $event = $this->pool->readEvent($eventId)->answer();
+        $program = $this->pool->readProgram($programId)->answer();
 
-            return $event instanceof CalendarEvent ? $event->title : '';
-        }
-        $course = $courseId === null ? null : $this->pool->readCourse($courseId)->answer();
-
-        return $course instanceof Course ? $course->name : '';
+        return $program instanceof Program ? $program->name : '';
     }
 
     /**

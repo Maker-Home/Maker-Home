@@ -30,7 +30,7 @@ interface MadeLimit
     public function countMade(RateLimitClass $class, PublicId $personId): void;
 
     /**
-     * Whether a person is past their number of things made in the class's window, counting nothing: for an
+     * Whether a person is past their number of things made in the session's window, counting nothing: for an
      * operation that makes what is counted on some calls alone, so the others are never refused for it.
      *
      * @param  RateLimitClass  $class  The class, which counts what is made by the person.

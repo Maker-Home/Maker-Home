@@ -1,0 +1,21 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Sessions;
+
+/**
+ * A link of a session as a caller sent it and it is kept (docs/design.md EVT-11): its title, and its web address
+ * as the browsers' parser writes it in ASCII.
+ */
+final readonly class SessionLinkInput
+{
+    /**
+     * @param  string  $title  What it is called, one line.
+     * @param  string  $url  The web address, read already as it is kept.
+     */
+    public function __construct(
+        public string $title,
+        public string $url,
+    ) {}
+}

@@ -8,8 +8,8 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SettingType;
 use App\Services\Settings\StoredSettings;
-use App\Support\Events\EventsSettings;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Sessions\SessionSettings;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +49,7 @@ final class ClearSettingTest extends SystemTestCase
     public function test_a_default_its_check_refuses_now_is_not_put_back_whichever_of_the_pair_is_cleared(): void
     {
         [$adminId, $as] = $this->person([Permission::SystemSettingView, Permission::SystemSettingDelete, Permission::SystemSettingEdit]);
-        $instructor = EventsSettings::INSTRUCTOR_DAYS_AFTER_END;
+        $instructor = SessionSettings::INSTRUCTOR_DAYS_AFTER_END;
         $due = RegistrationSettings::ATTENDANCE_DUE_DAYS;
         foreach ([$instructor, $due] as $name) {
             $this->permissions->authorizeSetting($adminId, $name);

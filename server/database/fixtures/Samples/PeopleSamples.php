@@ -158,7 +158,7 @@ final readonly class PeopleSamples implements SampleChapter
                 $context->roles[$role->starting_key] = $role;
             }
         }
-        $context->classes = (new SampleClasses)->assign($context);
+        $context->sessionsTaken = (new SampleSessions)->assign($context);
 
         return 0;
     }
@@ -255,9 +255,9 @@ final readonly class PeopleSamples implements SampleChapter
      */
     private function madeAt(SampleContext $context, SamplePerson $sample): \DateTimeImmutable
     {
-        $class = $context->classes[$sample->number] ?? null;
-        if ($class !== null && ! $sample->isCovered()) {
-            return SampleClasses::invoicedAt($context, $class)->modify('-1 minute');
+        $session = $context->sessionsTaken[$sample->number] ?? null;
+        if ($session !== null && ! $sample->isCovered()) {
+            return SampleSessions::invoicedAt($context, $session)->modify('-1 minute');
         }
 
         return $context->at($sample->joins);

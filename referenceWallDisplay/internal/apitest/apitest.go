@@ -30,8 +30,8 @@ type Refusal struct {
 	Location string
 }
 
-// Event is an event on the calendar.
-type Event struct {
+// Session is a session on the calendar.
+type Session struct {
 	Title    string
 	Members  bool
 	Canceled bool
@@ -66,7 +66,7 @@ type API struct {
 	WebPage string
 	Every   int
 	State   string
-	// Names is who is in the building, and Events the calendar.
+	// Names is who is in the building, and Sessions the calendar.
 	Names []string
 	// Photos is the photo the roster shows of a person, by their name, which the stand-in gives at the
 	// address of readPresencePhoto with the id PhotoID makes.
@@ -78,7 +78,7 @@ type API struct {
 	TimeZone string
 	// Announcements are the current announcements shown to everyone, each a title and a body.
 	Announcements [][2]string
-	Events        []Event
+	Sessions      []Session
 	// Refuse answers a path with a refusal in place of its answer.
 	Refuse map[string]Refusal
 	// Requests is every request it was sent.
@@ -157,8 +157,8 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		a.current(w)
 	case r.URL.Path == "/api/v1/presences":
 		a.presences(w, r.URL.Query())
-	case r.URL.Path == "/api/v1/events":
-		a.events(w, r.URL.Query())
+	case r.URL.Path == "/api/v1/sessions":
+		a.sessions(w, r.URL.Query())
 	case r.URL.Path == "/api/v1/announcements":
 		items := []map[string]any{}
 		for _, notice := range a.Announcements {
@@ -376,29 +376,29 @@ func (a *API) presences(w http.ResponseWriter, query url.Values) {
 	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Names))})
 }
 
-// events answers listEvents, as a visitor sees it.
-func (a *API) events(w http.ResponseWriter, query url.Values) {
+// sessions answers listSessions, as a visitor sees it.
+func (a *API) sessions(w http.ResponseWriter, query url.Values) {
 	if query.Get("from") == "" || query.Get("until") == "" || query.Get("coming") != "true" {
 		refuse(w, http.StatusBadRequest, "invalidArgument")
 		return
 	}
-	from, to, ok := page(w, query, len(a.Events))
+	from, to, ok := page(w, query, len(a.Sessions))
 	if !ok {
 		return
 	}
 	items := []map[string]any{}
-	for i, event := range a.Events[from:to] {
+	for i, session := range a.Sessions[from:to] {
 		audience := "everyone"
-		if event.Members {
+		if session.Members {
 			audience = "members"
 		}
-		item := map[string]any{"id": "ev" + strconv.Itoa(from+i), "title": event.Title, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "startsAt": event.StartsAt.UTC().Format(time.RFC3339), "endsAt": event.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "startsOn": event.Day, "whole": !event.Members}
-		if event.Canceled {
+		item := map[string]any{"id": "se" + strconv.Itoa(from+i), "etag": `"1"`, "title": session.Title, "type": "class", "program": map[string]any{"id": "pr" + strconv.Itoa(from+i), "etag": `"1"`, "name": session.Title}, "whoCanCome": map[string]any{"audience": audience, "ageLines": []any{}}, "startsAt": session.StartsAt.UTC().Format(time.RFC3339), "endsAt": session.StartsAt.Add(time.Hour).UTC().Format(time.RFC3339), "startsOn": session.Day, "whole": !session.Members}
+		if session.Canceled {
 			item["cancellation"] = map[string]string{"canceledAt": stamp(), "reason": "Canceled"}
 		}
 		items = append(items, item)
 	}
-	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Events))})
+	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Sessions))})
 }
 
 // answer writes a 200 with a JSON body.

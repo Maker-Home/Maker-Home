@@ -34,10 +34,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * settings is led to them. A task about a registration says its class, its first day and what it needs,
  * and leads to the registration ({@see NotEarnedItems}). A task about an instructor's request says what was
  * asked and the class with its first day, and leads to the request ({@see ChangeRequestItems}). A task
- * about an event whose attendance is due says the class, its first day and who teaches it, and leads to its
- * attendance page ({@see AttendanceDueItems}). A task of the task lists of class demand names its course, its
- * class or what an offer to teach is for ({@see ClassDemandItems}). A payment's task whose refund for a
- * canceled event was not made says why, with what is owed back, and offers the payment's own Refund (not for
+ * about a session whose attendance is due says the class, its first day and who teaches it, and leads to its
+ * attendance page ({@see AttendanceDueItems}). A task of the task lists of class demand names its program, its
+ * class or what an offer to teach is for ({@see DemandItems}). A payment's task whose refund for a
+ * canceled session was not made says why, with what is owed back, and offers the payment's own Refund (not for
  * one paid outside this site) and Record a refund made outside, each in a modal holding the amount owed and
  * the task's lines ({@see RefundOfItem}), drawn disabled for a person who may not refund. A refund made
  * outside, saved, redraws the tasks in place; a refund ordered leads on to the order's page, where it is
@@ -61,8 +61,8 @@ final readonly class ShowTaskList
      * @param  NotEarnedItems  $notEarned  What a task about a registration says, and where it leads.
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestItems  $changeRequests  What a task about an instructor's request says, and where it leads.
-     * @param  AttendanceDueItems  $attendanceDue  What a task about an event whose attendance is due says, and where it leads.
-     * @param  ClassDemandItems  $classDemand  What a task of the task lists of class demand says, and where it leads.
+     * @param  AttendanceDueItems  $attendanceDue  What a task about a session whose attendance is due says, and where it leads.
+     * @param  DemandItems  $classDemand  What a task of the task lists of class demand says, and where it leads.
      * @param  TasksList  $list  The list's calls to the API.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
@@ -75,7 +75,7 @@ final readonly class ShowTaskList
         private Factory $views,
         private ChangeRequestItems $changeRequests,
         private AttendanceDueItems $attendanceDue,
-        private ClassDemandItems $classDemand,
+        private DemandItems $classDemand,
         private TasksList $list,
         private ListRegistry $lists,
         private ListBars $bars,

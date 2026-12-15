@@ -19,10 +19,10 @@ use App\Support\Refusal;
 
 /**
  * Accept an offer to teach (docs/design.md EVT-18, W-51 step 4): an admin who manages events accepts an
- * offer from the admins' list. For a class, the instructor is put on it; for a course, a draft class of the
- * course is made at the start chosen, with the instructor on it, which the admin then publishes. The
- * instructor is told. The answer names the class. It is decided by a caller who also holds what making
- * the class or naming its instructor itself asks. An integration key given the permissions accepts one,
+ * offer from the admins' list. For a session, the instructor is put on it; for a program, a draft session of the
+ * program is made at the start chosen, with the instructor on it, which the admin then publishes. The
+ * instructor is told. The answer names the session. It is decided by a caller who also holds what making
+ * the session or naming its instructor itself asks. An integration key given the permissions accepts one,
  * and the offer records the key as who ended it (API-22); until the migration that keeps it has run, a key
  * is refused as unavailable.
  */
@@ -46,22 +46,22 @@ final readonly class AcceptTeachingOffer
     /**
      * Accept it.
      *
-     * @param  AcceptTeachingOfferRequest  $request  For an offer for a course, the class to make.
+     * @param  AcceptTeachingOfferRequest  $request  For an offer for a program, the class to make.
      * @param  TeachingOfferRecord  $teachingOfferId  The offer the path names.
      * @return TeachingOffer|Refusal A refusal: `permissionMissing` for a caller who may not manage events;
      *                               `offerEnded` for an offer ended already; `invalidArgument` for an
-     *                               offer for a course with no start, a field sent for an offer for a class,
+     *                               offer for a program with no start, a field sent for an offer for a class,
      *                               or a class with no end and no length to take it from;
      *                               `unknownReference` for an area not offered; `areaClash` for a start
      *                               at a time the area is held, unless a double booking is allowed;
-     *                               `notCourseInstructor` for an instructor taken off the course's list
-     *                               since; `eventCanceled` for a class canceled since; `unavailable`
+     *                               `notProgramInstructor` for an instructor taken off the program's list
+     *                               since; `sessionCanceled` for a class canceled since; `unavailable`
      *                               for a key while the update that keeps it has not run.
      */
     public function __invoke(AcceptTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->checkOperation($caller, Permission::EventsEventCreate);
+        $manages = $this->permissions->checkOperation($caller, Permission::EventsSessionCreate);
         if ($manages instanceof Refusal) {
             return $manages;
         }

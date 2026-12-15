@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Tests\Feature\Admin\Events\EventsScreenTestCase;
+use Tests\Feature\Admin\Sessions\SessionsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -28,18 +28,18 @@ use Tests\Support\InPlace;
  * through the list, and lifting through the act's page and its review. Every answer is scripted, from the test's clock, in a zone that is not UTC, so nothing is
  * declared, posted or sent anywhere.
  */
-final class ClosureScreensTest extends EventsScreenTestCase
+final class ClosureScreensTest extends SessionsScreenTestCase
 {
     /** The closures at the API. */
     private const string CLOSURES = '/api/v1/closures';
 
-    /** The events an admin lists over a span. */
-    private const string EVENTS = '/api/v1/events';
+    /** The sessions an admin lists over a span. */
+    private const string EVENTS = '/api/v1/sessions';
 
     /** An idempotency key as the check draws one. */
     private const string KEY = '0123456789abcdef0123456789abcdef';
 
-    /** The three events of the period. */
+    /** The three sessions of the period. */
     private const string FIRST = 'EventEventEventEvent0A';
 
     private const string SECOND = 'EventEventEventEvent0B';
@@ -81,7 +81,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * A published event, as listEvents answers it.
+     * A published session, as listSessions answers it.
      *
      * @param  string  $id  Its id.
      * @param  string  $title  Its title.
@@ -91,12 +91,13 @@ final class ClosureScreensTest extends EventsScreenTestCase
      * @param  string  $state  Its state.
      * @return array<string, mixed>
      */
-    private static function event(string $id, string $title, string $starts, int $registered, bool $instructor, string $state = 'published'): array
+    private static function sessionAnswer(string $id, string $title, string $starts, int $registered, bool $instructor, string $state = 'published'): array
     {
         $at = self::at($starts);
 
         return self::managed(['state' => $state, 'publishedAt' => self::at('-2 days')], [
             'id' => $id,
+            'etag' => '"r3f036c5e7876fdef69a08dce367ea00e"',
             'title' => $title,
             'startsAt' => $at, 'endsAt' => self::at($starts.' +2 hours'), 'startsOn' => substr($at, 0, 10),
             'registeredCount' => $registered,
@@ -105,17 +106,17 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The period's events, the list answers them every time: one outside the period, one draft, and
+     * The period's sessions, the list answers them every time: one outside the period, one draft, and
      * three published, out of order.
      */
     private function scriptPeriodEvents(): void
     {
         $this->api->fallback('GET', self::EVENTS, 200, A::list([
-            self::event(self::THIRD, 'Sample event three', '+4 days', 4, false),
-            self::event(self::FIRST, 'Sample event one', '+2 days', 3, true),
-            self::event('EventEventEventEvent0D', 'Sample event outside', '+9 days', 1, true),
-            self::event('EventEventEventEvent0E', 'Sample draft', '+3 days', 0, true, 'draft'),
-            self::event(self::SECOND, 'Sample event two', '+3 days', 5, true),
+            self::sessionAnswer(self::THIRD, 'Sample session three', '+4 days', 4, false),
+            self::sessionAnswer(self::FIRST, 'Sample session one', '+2 days', 3, true),
+            self::sessionAnswer('EventEventEventEvent0D', 'Sample session outside', '+9 days', 1, true),
+            self::sessionAnswer('EventEventEventEvent0E', 'Sample draft', '+3 days', 0, true, 'draft'),
+            self::sessionAnswer(self::SECOND, 'Sample session two', '+3 days', 5, true),
         ]));
     }
 
@@ -130,7 +131,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The announcement's fields as the events' page sends them: typed, everyone on the website, email and
+     * The announcement's fields as the sessions' page sends them: typed, everyone on the website, email and
      * one destination ticked.
      *
      * @return array<string, mixed>
@@ -193,7 +194,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The fields the events' page sends, with a mix of choices.
+     * The fields the sessions' page sends, with a mix of choices.
      *
      * @return array<string, mixed>
      */
@@ -247,12 +248,12 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_menu_does_not_offer_closures_without_the_permission(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', self::EVENTS, 200, A::list([]));
 
-        $page = $this->get('/admin/events');
+        $page = $this->get('/admin/sessions');
 
-        self::assertMenuOffers($page, 'Events/Classes');
+        self::assertMenuOffers($page, 'Sessions');
         self::assertMenuDisables($page, 'Closures');
     }
 
@@ -305,22 +306,22 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/closures/new');
 
         self::assertAdminPage($page);
-        $page->assertSee('action="http://localhost/admin/closures/new/events"', false);
+        $page->assertSee('action="http://localhost/admin/closures/new/sessions"', false);
         $page->assertSeeInOrder(['>From</label>', 'type="datetime-local"', 'name="startsAt"', '>Until</label>', 'type="datetime-local"', 'name="endsAt"', '>Reason</label>', '>Continue</button>'], false);
         $page->assertDontSee('>Announcement</label>', false)->assertDontSee('<textarea', false)->assertDontSee('data-mh-modal-body', false);
     }
 
     public function test_the_events_page_lists_the_periods_published_events_in_order_each_at_keep_and_carries_the_period(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
 
-        $page = $this->post('/admin/closures/new/events', self::period());
+        $page = $this->post('/admin/closures/new/sessions', self::period());
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Sample event one', self::shown(self::at('+2 days')), '>3<', 'Sample event two', '>5<', 'Sample event three', '>4<'], false);
-        $page->assertDontSee('Sample event outside')->assertDontSee('Sample draft');
+        $page->assertSeeInOrder(['Sample session one', self::shown(self::at('+2 days')), '>3<', 'Sample session two', '>5<', 'Sample session three', '>4<'], false);
+        $page->assertDontSee('Sample session outside')->assertDontSee('Sample draft');
         $html = (string) $page->getContent();
         foreach ([self::FIRST, self::SECOND, self::THIRD] as $id) {
             $this->assertMatchesRegularExpression('#name="choices\['.$id.'\]" value="keep" checked#', $html);
@@ -336,14 +337,14 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_events_page_draws_the_announcement_filled_from_the_period_and_the_reason_with_everyone_and_each_transports_ticks(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
 
-        $page = $this->post('/admin/closures/new/events', [...self::period(), 'title' => '', 'body' => '', 'websiteVisibility' => 'signedIn']);
+        $page = $this->post('/admin/closures/new/sessions', [...self::period(), 'title' => '', 'body' => '', 'websiteVisibility' => 'signedIn']);
 
         $html = (string) $page->assertOk()->getContent();
-        $page->assertSeeInOrder(['Sample event three', 'Announcement', '>Title</label>', '>Body</label>', 'Website', 'Everyone', 'Signed in only', 'Send to',
+        $page->assertSeeInOrder(['Sample session three', 'Announcement', '>Title</label>', '>Body</label>', 'Website', 'Everyone', 'Signed in only', 'Send to',
             'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts', 'Sample chat', '#general', 'Pinned destinations', '>Continue</button>'], false);
         $title = ClosureWords::closedTitle(self::shown(self::sentMoment('+1 day')), self::shown(self::sentMoment('+5 days')));
         $this->assertMatchesRegularExpression('#id="declareClosure-title" name="title"\s+value="'.preg_quote(e($title), '#').'"#', $html);
@@ -357,11 +358,11 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_set_all_button_keeps_what_was_typed_and_ticked_in_the_announcement(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
 
-        $html = (string) $this->post('/admin/closures/new/events', [...self::period(), ...self::announced(), 'all' => 'cancel'])->assertOk()->getContent();
+        $html = (string) $this->post('/admin/closures/new/sessions', [...self::period(), ...self::announced(), 'all' => 'cancel'])->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#name="choices\['.self::FIRST.'\]" value="cancel" checked#', $html);
         $this->assertStringContainsString('value="Closed for the storm"', $html);
@@ -373,11 +374,11 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_ask_the_instructor_is_not_offered_for_an_event_with_no_instructor(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
 
-        $html = (string) $this->post('/admin/closures/new/events', self::period())->getContent();
+        $html = (string) $this->post('/admin/closures/new/sessions', self::period())->getContent();
 
         $this->assertStringContainsString('name="choices['.self::FIRST.']" value="askInstructor"', $html);
         $this->assertStringNotContainsString('name="choices['.self::THIRD.']" value="askInstructor"', $html);
@@ -386,13 +387,13 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_three_buttons_set_every_row_and_ask_all_instructors_leaves_an_event_with_none_as_it_was(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
 
-        $canceled = (string) $this->post('/admin/closures/new/events', [...self::period(), 'all' => 'cancel'])->getContent();
-        $asked = (string) $this->post('/admin/closures/new/events', [...self::chosen(), 'all' => 'askInstructor'])->getContent();
-        $kept = (string) $this->post('/admin/closures/new/events', [...self::chosen(), 'all' => 'keep'])->getContent();
+        $canceled = (string) $this->post('/admin/closures/new/sessions', [...self::period(), 'all' => 'cancel'])->getContent();
+        $asked = (string) $this->post('/admin/closures/new/sessions', [...self::chosen(), 'all' => 'askInstructor'])->getContent();
+        $kept = (string) $this->post('/admin/closures/new/sessions', [...self::chosen(), 'all' => 'keep'])->getContent();
 
         foreach ([self::FIRST, self::SECOND, self::THIRD] as $id) {
             $this->assertMatchesRegularExpression('#name="choices\['.$id.'\]" value="cancel" checked#', $canceled);
@@ -405,19 +406,19 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_check_counts_the_choices_says_where_the_announcement_goes_and_carries_everything_with_a_key(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
 
         $page = $this->post('/admin/closures/new/review', self::chosen());
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['2 events canceled, 7 registrations canceled and refunded where owed', 'The instructors of 1 event are asked to decide',
+        $page->assertSeeInOrder(['2 sessions canceled, 7 registrations canceled and refunded where owed', 'The instructors of 1 session are asked to decide',
             'It is shown from now until '.self::shown(self::sentMoment('+5 days')).'.', 'It is shown on the website to everyone, visitors included.',
             'It is sent by email to every member in good standing.', 'It is posted to #general on Sample chat.',
             '>Announcement<', 'Closed for the storm', 'The space is closed.', 'Stay safe.', '>From<', self::shown(self::sentMoment('+1 day')), '>Until<', '>Reason<', 'A storm is coming.'], false);
         $page->assertDontSee('Every member is told');
         $page->assertSee('action="http://localhost/admin/closures"', false)->assertSee('>Declare the closure</button>', false);
-        $page->assertSee('formaction="http://localhost/admin/closures/new/events">Back</button>', false);
+        $page->assertSee('formaction="http://localhost/admin/closures/new/sessions">Back</button>', false);
         foreach (self::chosen()['choices'] as $id => $choice) {
             $page->assertSee('<input type="hidden" name="choices['.$id.']" value="'.$choice.'">', false);
         }
@@ -446,7 +447,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'endsAt' => self::sentMoment('+5 days'),
             'reason' => 'A storm is coming.',
             'announcement' => ['title' => 'Closed for the storm', 'body' => "The space is closed.\nStay safe.", 'websiteVisibility' => 'everyone', 'channels' => ['email'], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001']]],
-            'events' => [['eventId' => self::FIRST, 'action' => 'cancel'], ['eventId' => self::THIRD, 'action' => 'cancel']],
+            'sessions' => [['sessionId' => self::FIRST, 'action' => 'cancel'], ['sessionId' => self::THIRD, 'action' => 'cancel']],
         ], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->get('/admin/closures/'.A::id('closure'))->assertDontSee('data-testid="done"', false);
@@ -476,7 +477,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_check_keeps_the_key_it_sent_after_the_key_was_used_already_with_other_details(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
         $this->api->respond('POST', self::CLOSURES, 409, A::refusal('idempotencyKeyReused', 'That was already sent with different details.'));
 
@@ -504,22 +505,22 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_an_event_is_drawn_on_the_events_page_naming_the_event_by_its_title(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
-        $this->api->respond('POST', self::CLOSURES, 422, A::refusal('unknownReference', 'One of the events cannot be closed.', ['events.1.eventId' => 'That event is not in the period.']));
-        $this->api->respond('GET', self::EVENTS.'/'.self::SECOND, 200, self::event(self::SECOND, 'Sample event two', '+3 days', 5, true));
+        $this->api->respond('POST', self::CLOSURES, 422, A::refusal('unknownReference', 'One of the sessions cannot be closed.', ['sessions.1.sessionId' => 'That session is not in the period.']));
+        $this->api->respond('GET', self::EVENTS.'/'.self::SECOND, 200, self::sessionAnswer(self::SECOND, 'Sample session two', '+3 days', 5, true));
 
         $page = $this->post('/admin/closures', [...self::chosen(), IdempotencyKeys::FIELD => self::KEY]);
 
         self::assertAdminPage($page, 422);
-        $page->assertSee('data-testid="closureEvents"', false)->assertSee('One of the events cannot be closed.')->assertSee('Sample event two: That event is not in the period.');
+        $page->assertSee('data-testid="closureSessions"', false)->assertSee('One of the sessions cannot be closed.')->assertSee('Sample session two: That session is not in the period.');
         $this->assertMatchesRegularExpression('#name="choices\['.self::THIRD.'\]" value="cancel" checked#', (string) $page->getContent());
     }
 
     public function test_a_refusal_of_the_announcement_is_drawn_on_the_events_page_on_its_field_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
         $this->api->respond('POST', self::CLOSURES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', [
@@ -531,7 +532,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page, 400);
         $html = (string) $page->getContent();
-        $page->assertSee('data-testid="closureEvents"', false);
+        $page->assertSee('data-testid="closureSessions"', false);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="declareClosure-body".*A text carries the title and the body together, in at most 1600 characters\.#s', $html);
         $this->assertSame(1, substr_count($html, 'A text carries the title and the body together'), 'Said on Body alone.');
         $page->assertSeeInOrder(['Some of what was entered needs another look.', 'Choose a destination the chat service lists.', 'data-testid="closureAnnouncement"'], false);
@@ -556,13 +557,13 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * @param  list<PermissionKey>  $held  The permissions held beside reading closures and events.
+     * @param  list<PermissionKey>  $held  The permissions held beside reading closures and sessions.
      * @param  ?string  $words  What each control says where it is drawn disabled; null where it is enabled.
      */
     #[DataProvider('declarers')]
     public function test_declare_and_lift_are_enabled_with_both_permissions_and_drawn_disabled_with_the_closures_alone_or_neither(array $held, ?string $words): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, ...$held);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, ...$held);
         $this->api->fallback('GET', self::CLOSURES, 200, A::list([self::closure()]));
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->api->fallback('GET', self::EVENTS, 200, A::list([]));
@@ -585,11 +586,11 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_declared_closure_shows_its_facts_its_announcement_its_events_as_they_stand_and_lift_the_closure(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend, PermissionKey::MessagesBroadcastView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend, PermissionKey::MessagesBroadcastView);
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->api->respond('GET', self::EVENTS, 200, A::list([
-            self::event(self::FIRST, 'Sample event one', '+2 days', 3, true, 'canceled'),
-            self::event(self::SECOND, 'Sample event two', '+3 days', 5, true),
+            self::sessionAnswer(self::FIRST, 'Sample session one', '+2 days', 3, true, 'canceled'),
+            self::sessionAnswer(self::SECOND, 'Sample session two', '+3 days', 5, true),
         ]));
 
         $page = $this->get('/admin/closures/'.A::id('closure'));
@@ -605,13 +606,13 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A closure has no field, so no Save.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'Nor More, since it has one act.');
         $this->assertStringContainsString('Back to Closures', $head, 'Opened alone, Back leads to the list.');
-        $page->assertSeeInOrder(['href="http://localhost/admin/events/'.self::FIRST.'">Sample event one</a>', 'Canceled', 'href="http://localhost/admin/events/'.self::SECOND.'">Sample event two</a>', 'Published'], false);
+        $page->assertSeeInOrder(['href="http://localhost/admin/sessions/'.self::FIRST.'">Sample session one</a>', 'Canceled', 'href="http://localhost/admin/sessions/'.self::SECOND.'">Sample session two</a>', 'Published'], false);
         $page->assertDontSee('Lifted by')->assertDontSee('Reopening announcement')->assertDontSee('<textarea', false)->assertDontSee('name="'.IdempotencyKeys::FIELD.'"', false);
     }
 
     public function test_the_announcements_links_lead_to_them_for_a_person_who_may_not_read_broadcasts_since_an_announcements_read_is_public(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('-10 minutes'), 'reopeningAnnouncementId' => A::id('reopening')]));
         $this->api->respond('GET', self::EVENTS, 200, A::list([]));
 
@@ -624,17 +625,17 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_closure_of_200_days_reads_its_events_as_one_list_page_by_page_each_once(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure(fields: ['endsAt' => self::at('+201 days')]));
-        $this->api->respond('GET', self::EVENTS, 200, A::list([self::event(self::FIRST, 'Sample event one', '+2 days', 3, true)], 'nextPageOfEvents'));
-        $this->api->respond('GET', self::EVENTS, 200, A::list([self::event(self::SECOND, 'Sample event two', '+150 days', 5, true)]));
+        $this->api->respond('GET', self::EVENTS, 200, A::list([self::sessionAnswer(self::FIRST, 'Sample session one', '+2 days', 3, true)], 'nextPageOfEvents'));
+        $this->api->respond('GET', self::EVENTS, 200, A::list([self::sessionAnswer(self::SECOND, 'Sample session two', '+150 days', 5, true)]));
 
         $page = $this->get('/admin/closures/'.A::id('closure'));
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
         foreach ([self::FIRST, self::SECOND] as $id) {
-            $this->assertSame(1, substr_count($html, 'href="http://localhost/admin/events/'.$id.'"'), 'Each event is listed once.');
+            $this->assertSame(1, substr_count($html, 'href="http://localhost/admin/sessions/'.$id.'"'), 'Each session is listed once.');
         }
         $zone = new \DateTimeZone(self::ZONE);
         $span = [(new \DateTimeImmutable(self::at('+1 day')))->setTimezone($zone)->modify('-1 day')->format('Y-m-d'), (new \DateTimeImmutable(self::at('+201 days')))->setTimezone($zone)->format('Y-m-d')];
@@ -650,7 +651,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     public function test_the_events_card_draws_its_refusal_where_the_roles_powers_are_not_live_and_reads_no_event(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, [PermissionKey::EventsClosureView->value, PermissionKey::EventsEventView->value, PermissionKey::EventsEventPublisherView->value]));
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->signInSessionId, [PermissionKey::EventsClosureView->value, PermissionKey::EventsSessionView->value, PermissionKey::EventsSessionPublisherView->value]));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization(self::ZONE));
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
@@ -660,26 +661,26 @@ final class ClosureScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('A storm is coming.')->assertSee('data-code="secondFactorNeeded"', false)->assertSee('Verify with your second factor to use this role');
         $page->assertDontSee('data-testid="noPeriodEvents"', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::EVENTS), 'No event is read.');
+        $this->assertSame([], $this->api->callsTo('GET', self::EVENTS), 'No session is read.');
     }
 
     public function test_an_ended_closure_draws_lift_disabled_for_who_may_not_declare(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('ended', ['declaredBy' => null]));
         $this->api->respond('GET', self::EVENTS, 200, A::list([]));
 
         $page = $this->get('/admin/closures/'.A::id('closure'));
 
         self::assertAdminPage($page);
-        $page->assertSee('data-testid="state">Ended</span>', false)->assertSee('No events in this period');
+        $page->assertSee('data-testid="state">Ended</span>', false)->assertSee('No sessions in this period');
         $page->assertDontSee('Declared by')->assertDontSee('/reopening/new', false);
         self::assertControlDisabled($page, 'liftClosure');
     }
 
     public function test_a_lifted_closure_shows_when_by_whom_and_its_reopening_announcement_and_no_lift(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend, PermissionKey::MessagesBroadcastView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureCreate, PermissionKey::EventsClosureLift, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesAnnouncementCreate, PermissionKey::MessagesAnnouncementDelete, PermissionKey::MessagesAnnouncementEdit, PermissionKey::MessagesBroadcastCancelSend, PermissionKey::MessagesBroadcastView);
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', [
             'liftedAt' => self::at('-10 minutes'),
             'liftedBy' => A::personSummary('chair', 'Sample Chair'),
@@ -692,7 +693,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Lifted', '>Lifted<', self::shown(self::at('-10 minutes')), '>Lifted by<', 'Sample Chair',
             '>Reopening announcement<', 'href="http://localhost/admin/announcements/'.A::id('reopening').'" data-testid="openReopeningAnnouncement">Open the announcement</a>'], false);
-        $page->assertSee('No events in this period');
+        $page->assertSee('No sessions in this period');
         $page->assertDontSee('data-testid="liftClosure"', false)->assertDontSee('/reopening/new', false);
     }
 

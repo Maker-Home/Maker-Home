@@ -19,7 +19,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/roles/ageBands`: the age bands beside the permissions, read only (docs/design.md AGE-2,
  * AGE-3, PRM-9): where the setting `ageBands` draws the lines, and which permissions of the catalogue a
- * relationship that holds only under 18 gives. Each band shows the line a new device, area or course
+ * relationship that holds only under 18 gives. Each band shows the line a new device, area or program
  * starts at for it, the setting `ageBandDefaultLines`, alone where it gives none. The bands and their default
  * lines are changed on the settings screen, whose links are drawn disabled for a person the API says may
  * not read the settings. A refused read of either setting is shown in the bands' card alone.

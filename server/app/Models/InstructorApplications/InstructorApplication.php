@@ -10,10 +10,10 @@ use App\Enums\AuditClass;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Courses\Course;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Programs\Program;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An instructor application (docs/design.md EVT-41): a person asks to be evaluated to teach a course, with
+ * An instructor application (docs/design.md EVT-41): a person asks to be evaluated to teach a program, with
  * a few words on what they know of it, and how it ended, when, by whom and an admin's reason. Whether it is
  * open is worked out from how it ended, never stored apart. Written only through
  * {@see InstructorApplications}.
@@ -33,8 +33,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The person who applied.
- * @property int $course_id The course.
- * @property string $note What they know of the course, as typed.
+ * @property int $program_id The program.
+ * @property string $note What they know of the program, as typed.
  * @property ?CarbonImmutable $ended_at When it ended; null while it is open.
  * @property ?InstructorApplicationEnd $ended_as How it ended; null while it is open.
  * @property ?int $ended_by_person_id Who ended it; null while it is open, or for one ended by the system.
@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('instructor_applications')]
-#[Fillable(['person_id', 'course_id', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'])]
+#[Fillable(['person_id', 'program_id', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'])]
 final class InstructorApplication extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -63,7 +63,7 @@ final class InstructorApplication extends Model implements AuditedRecord, Record
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'course_id', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'program_id', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -80,7 +80,7 @@ final class InstructorApplication extends Model implements AuditedRecord, Record
     {
         return [
             'person_id' => AuditReference::toOwner(Person::class),
-            'course_id' => AuditReference::toRecord(Course::class),
+            'program_id' => AuditReference::toRecord(Program::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
@@ -124,7 +124,7 @@ final class InstructorApplication extends Model implements AuditedRecord, Record
     {
         return [
             'person_id' => 'integer',
-            'course_id' => 'integer',
+            'program_id' => 'integer',
             'ended_at' => 'immutable_datetime',
             'ended_as' => InstructorApplicationEnd::class,
             'ended_by_person_id' => 'integer',

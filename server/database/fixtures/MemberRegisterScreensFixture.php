@@ -11,27 +11,28 @@ use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Enums\Sessions\ProgramType;
 use App\Models\Areas\Area;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
-use App\Services\Courses\Courses;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Integrations\GuardedPaymentPlugin;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Programs\Programs;
 use App\Support\ActedBy;
-use App\Support\Courses\NewCourse;
 use App\Support\Documents\DocumentWriting;
-use App\Support\Events\CourseDetails;
-use App\Support\Events\PricingLevelInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\Programs\NewProgram;
 use App\Support\Refusal;
+use App\Support\Sessions\PricingLevelInput;
+use App\Support\Sessions\ProgramDetails;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
@@ -39,14 +40,14 @@ use Psr\Clock\ClockInterface;
  * What the browser specs of a member registering build on (docs/codingStandards.md, Browser tests;
  * docs/design.md EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the agreement, and a class
  * whose one seat is taken, each made through the events part's services from the clock, under placeholder
- * names, with an agreement of their own named as the one events ask; a class whose course carries an
+ * names, with an agreement of their own named as the one events ask; a class whose program carries an
  * agreement to sign and a handout, named with the caller's word (CNT-7, AGR-5); and a member in good
  * standing who signs in with a password and, where the development payment plugin is on the machine, as it
  * is on the browser stage, a saved card it gave through a checkout that charges nothing.
  *
- * Every call makes areas, a category, courses and an agreement of its own, so what one spec makes never meets
+ * Every call makes areas, a category, programs and an agreement of its own, so what one spec makes never meets
  * what another made. The setting that names the agreement is the one thing every call changes for all: the
- * stage's specs run one at a time. The caller sets who is acting, as with {@see EventFixture}.
+ * stage's specs run one at a time. The caller sets who is acting, as with {@see SessionFixture}.
  */
 final readonly class MemberRegisterScreensFixture
 {
@@ -55,10 +56,10 @@ final readonly class MemberRegisterScreensFixture
 
     /**
      * @param  AreaFixture  $areas  The areas.
-     * @param  EventCategoryFixture  $categories  The categories.
-     * @param  CourseFixture  $courses  The courses' shapes.
-     * @param  Courses  $coursesPart  Answers a course's facts.
-     * @param  EventFixture  $events  The events.
+     * @param  CategoryFixture  $categories  The categories.
+     * @param  ProgramFixture  $programs  The programs' shapes.
+     * @param  Programs  $programsPart  Answers a program's facts.
+     * @param  SessionFixture  $sessions  The sessions.
      * @param  SignInPagesFixture  $signIns  People who sign in.
      * @param  MembershipFixture  $memberships  A membership in good standing.
      * @param  RegistrationFixture  $registrations  The one who takes the full class's seat.
@@ -67,18 +68,18 @@ final readonly class MemberRegisterScreensFixture
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      * @param  PaymentMethods  $methods  Saves the member's card.
      * @param  ConnectionInterface  $database  The transactions the agreement and the plugin's state are made in.
-     * @param  ClockInterface  $clock  Now, from which every event is placed.
+     * @param  ClockInterface  $clock  Now, from which every session is placed.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
-     * @param  DocumentRepository  $documents  Makes the handout of the class whose course carries an agreement.
-     * @param  AttachedDocuments  $attached  Sets that course's list of documents.
+     * @param  DocumentRepository  $documents  Makes the handout of the class whose program carries an agreement.
+     * @param  AttachedDocuments  $attached  Sets that program's list of documents.
      * @param  SignedAgreementFixture  $signedAgreements  Lists the agreement on the area of the class that asks it.
      */
     public function __construct(
         private AreaFixture $areas,
-        private EventCategoryFixture $categories,
-        private CourseFixture $courses,
-        private Courses $coursesPart,
-        private EventFixture $events,
+        private CategoryFixture $categories,
+        private ProgramFixture $programs,
+        private Programs $programsPart,
+        private SessionFixture $sessions,
         private SignInPagesFixture $signIns,
         private MembershipFixture $memberships,
         private RegistrationFixture $registrations,
@@ -99,7 +100,7 @@ final readonly class MemberRegisterScreensFixture
      * and asks no agreement; a class for everyone at a member's price of 160 and a nonmember's of 220 that
      * asks the agreement; and a free class of one seat, taken by another member.
      *
-     * @return array{freeClass: Event, pricedClass: Event, fullClass: Event, placeAgreement: Document}
+     * @return array{freeClass: Session, pricedClass: Session, fullClass: Session, placeAgreement: Document}
      *
      * @throws \LogicException When a part refuses what is made.
      */
@@ -113,42 +114,42 @@ final readonly class MemberRegisterScreensFixture
         $placeAgreement = $this->database->transaction(fn (): Document => $this->agreementFixture->make('Liability release', "A sample release.\nYou take part at your own risk."));
         // The area of the class that asks the agreement lists it, so the class asks it (ACC-30, AGR-4).
         $this->signedAgreements->requireOn((new Area)->newQuery()->whereKey($other->key)->firstOrFail(), $placeAgreement);
-        $free = $this->getDetails($this->courses->withTwoPrices(0, 4000, 0, 8));
-        $priced = $this->getDetails($this->courses->withTwoPrices(16000, 22000, 0, 8));
-        $one = $this->getDetails($this->courses->withTwoPrices(0, 0, 0, 1));
-        $full = $this->events->event('Class of one seat', [$category], EventFixture::area($other), $day(3, 18), ['courseId' => $one->id]);
+        $free = $this->getDetails($this->programs->withTwoPrices(0, 4000, 0, 8));
+        $priced = $this->getDetails($this->programs->withTwoPrices(16000, 22000, 0, 8));
+        $one = $this->getDetails($this->programs->withTwoPrices(0, 0, 0, 1));
+        $full = $this->sessions->event('Class of one seat', [$category], SessionFixture::area($other), $day(3, 18), ['programId' => $one->id]);
         $this->registrations->registered($full, $this->signIns->withoutPassword()['person']);
 
         return [
-            'freeClass' => $this->events->event('Free sample class', [$category], EventFixture::area($area), $day(1, 18), ['courseId' => $free->id]),
-            'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::area($other), $day(2, 18), ['courseId' => $priced->id]),
+            'freeClass' => $this->sessions->event('Free sample class', [$category], SessionFixture::area($area), $day(1, 18), ['programId' => $free->id]),
+            'pricedClass' => $this->sessions->event('Priced sample class', [$category], SessionFixture::area($other), $day(2, 18), ['programId' => $priced->id]),
             'fullClass' => $full,
             'placeAgreement' => $placeAgreement,
         ];
     }
 
     /**
-     * A class whose course carries an agreement and a handout, for the spec courseAgreement: from tomorrow at
-     * 18:00, free for everyone and asking no agreement, in an area and a category of its own, of a course that
+     * A class whose program carries an agreement and a handout, for the spec programAgreement: from tomorrow at
+     * 18:00, free for everyone and asking no agreement, in an area and a category of its own, of a program that
      * carries, in this order, the agreement "{word} safety rules", which its classes ask to be signed, and
      * the handout "{word} handout", for members in good standing.
      *
      * @param  string  $word  The caller's own word, which names everything made.
-     * @return array{event: Event, agreement: Document, handout: Document}
+     * @return array{event: Session, agreement: Document, handout: Document}
      *
      * @throws \LogicException When a part refuses what is made.
      */
-    public function courseAgreementClass(string $word): array
+    public function programAgreementClass(string $word): array
     {
         $area = $this->areas->area("{$word} area");
         $category = $this->categories->category("{$word} classes");
-        $nothing = $this->events->money(0);
-        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', [new PricingLevelInput(null, null, null, $nothing, $nothing, null, null)], 7200, 8, []));
-        [$agreement, $handout] = $this->database->transaction(function () use ($word, $course): array {
+        $nothing = $this->sessions->money(0);
+        $program = $this->programs->program(new NewProgram("{$word} program", 'A sample class.', [new PricingLevelInput(null, null, null, $nothing, $nothing, null, null)], 7200, 8, [], ProgramType::ClassProgram));
+        [$agreement, $handout] = $this->database->transaction(function () use ($word, $program): array {
             $agreement = $this->agreementFixture->make("{$word} safety rules", "I will follow the sample safety rules.\n");
             $handout = $this->documents->create(new DocumentWriting("{$word} handout", "# What we cover\n\nThe sample machine and how to stop it.\n"), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::system());
-            if ($handout instanceof Refusal || $this->attached->setOnCourse($course, [$agreement, $handout]) instanceof Refusal) {
-                throw new \LogicException('The course\'s documents were refused.');
+            if ($handout instanceof Refusal || $this->attached->setOnProgram($program, [$agreement, $handout]) instanceof Refusal) {
+                throw new \LogicException('The program\'s documents were refused.');
             }
 
             return [$agreement, $handout];
@@ -156,7 +157,7 @@ final readonly class MemberRegisterScreensFixture
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+1 days');
 
         return [
-            'event' => $this->events->event("{$word} class", [$category], EventFixture::area($area), $start, ['courseId' => $this->getDetails($course)->id]),
+            'event' => $this->sessions->event("{$word} class", [$category], SessionFixture::area($area), $start, ['programId' => $this->getDetails($program)->id]),
             'agreement' => $agreement,
             'handout' => $handout,
         ];
@@ -196,7 +197,7 @@ final readonly class MemberRegisterScreensFixture
             return false;
         }
         $reference = 'screens-card-'.$person->public_id;
-        $nothing = $this->events->money(0);
+        $nothing = $this->sessions->money(0);
         $start = $handed->createCheckout(new PaymentCheckoutRequest($reference, 'key-'.$reference, $nothing, true, 'A saved card'));
         if (! $start instanceof PaymentCheckout) {
             return false;
@@ -232,14 +233,14 @@ final readonly class MemberRegisterScreensFixture
     }
 
     /**
-     * A course's facts, as the events part reads them.
+     * A program's facts, as the events part reads them.
      *
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      *
-     * @throws \LogicException When the course is not on record.
+     * @throws \LogicException When the program is not on record.
      */
-    private function getDetails(Course $course): CourseDetails
+    private function getDetails(Program $program): ProgramDetails
     {
-        return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
+        return $this->programsPart->find($program->public_id) ?? throw new \LogicException('The sample program is not on record.');
     }
 }

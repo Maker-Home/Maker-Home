@@ -44,7 +44,7 @@ enum BrokenReceiverFlaw: string
     /** A call to be asked back says its signature verified whenever it carries one, verified or not. */
     case SaysSignedForAnySignature = 'saysSignedForAnySignature';
 
-    /** Asking back refuses a call whose event was made long before the call arrived. */
+    /** Asking back refuses a call whose session was made long before the call arrived. */
     case AppliesAnAgeRule = 'appliesAnAgeRule';
 
     /** A refused call's reason holds a card's number. */

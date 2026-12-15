@@ -47,7 +47,7 @@
                 @endphp
                 <tr data-testid="noShowRow" @if ($isCurrent) class="table-active" aria-current="true" @endif>
                     <td>
-                        <a href="{{ route('admin.events.show', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a>
+                        <a href="{{ route('admin.sessions.show', ['sessionId' => $registration->session->id]) }}">{{ $registration->session->name }}</a>
                         @if ($isCurrent)
                             <span class="badge bg-primary-lt ms-1" data-testid="thisBlock">This block</span>
                         @endif
@@ -85,7 +85,7 @@
                         @if (! $excused)
                             <x-permitted-action operation="excuseNoShow" label="Excuse" testid="excuseNoShow" small>
                                 <x-confirm-action :id="'excuse-'.$tableId.'-'.$registration->id" testid="excuseNoShow" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
-                                                  :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])"
+                                                  :action="route('admin.noShows.excuse', ['registrationId' => $registration->id])"
                                                   :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART"
                                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\NoShows\NoShowForms::excuse($registration->id), $row->etag)">
                                     <x-slot:fields>
@@ -99,7 +99,7 @@
                         @else
                             <x-permitted-action operation="clearNoShowExcuse" label="Clear excuse" testid="clearExcuse" small>
                                 <x-confirm-action :id="'clearExcuse-'.$tableId.'-'.$registration->id" testid="clearExcuse" label="Clear excuse" small title="Clear the excuse?" confirm="Clear excuse" method="delete"
-                                                  :action="route('admin.noShows.excuse.clear', ['eventRegistrationId' => $registration->id])"
+                                                  :action="route('admin.noShows.excuse.clear', ['registrationId' => $registration->id])"
                                                   :target="\App\Http\Controllers\Admin\NoShows\NoShowHistory::PART"
                                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\NoShows\NoShowForms::clearExcuse($registration->id), $row->etag)">
                                     <x-slot:fields>
@@ -107,7 +107,7 @@
                                             <input type="hidden" name="{{ $field }}" value="{{ $value }}">
                                         @endforeach
                                     </x-slot:fields>
-                                    <p class="mb-0">{{ $registration->event->name }} counts as a no-show again.</p>
+                                    <p class="mb-0">{{ $registration->session->name }} counts as a no-show again.</p>
                                 </x-confirm-action>
                             </x-permitted-action>
                         @endif

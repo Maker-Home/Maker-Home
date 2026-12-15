@@ -162,7 +162,7 @@ final class TwoSessionEndsAtOnceTest extends ToolSessionsTestCase
      */
     private function endReasonsAnnounced(string $id): array
     {
-        return array_values(array_map(static fn (mixed $facts): mixed => (json_decode(is_string($facts) ? $facts : '', true) ?? [])['endReason'] ?? null, DB::table('hook_outbox')->where('name', HookName::SessionEnded->value)->where('ids->toolSessionId', $id)->orderBy('id')->pluck('details')->all()));
+        return array_values(array_map(static fn (mixed $facts): mixed => (json_decode(is_string($facts) ? $facts : '', true) ?? [])['endReason'] ?? null, DB::table('hook_outbox')->where('name', HookName::ToolSessionEnded->value)->where('ids->toolSessionId', $id)->orderBy('id')->pluck('details')->all()));
     }
 
     /**
@@ -172,7 +172,7 @@ final class TwoSessionEndsAtOnceTest extends ToolSessionsTestCase
      */
     private function endsAnnounced(string $id): int
     {
-        return DB::table('hook_outbox')->where('name', HookName::SessionEnded->value)->where('ids->toolSessionId', $id)->count();
+        return DB::table('hook_outbox')->where('name', HookName::ToolSessionEnded->value)->where('ids->toolSessionId', $id)->count();
     }
 
     /**

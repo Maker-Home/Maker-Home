@@ -5,35 +5,35 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Events\EventPriceFor;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
-use App\Models\Events\Event;
+use App\Enums\Sessions\SessionPriceFor;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\Imports\ImportedRegistrations;
 use App\Services\Imports\ImportLinks;
 use App\Services\Registrations\Registrations;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
-use App\Support\Events\EventInput;
-use App\Support\Events\SeatsTaken;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Registrations\RegistrationCanceled;
+use App\Support\Sessions\SeatsTaken;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The registrations a source holds for its events (docs/design.md MIG-2, MIG-3, MIG-6, EVT-6): each one of
- * an event read in full is brought as a real registration here, given at no charge with its reason,
+ * The registrations a source holds for its sessions (docs/design.md MIG-2, MIG-3, MIG-6, EVT-6): each one of
+ * a session read in full is brought as a real registration here, given at no charge with its reason,
  * confirmed, and linked; one whose person is not placed is listed and brought by a later run once they are;
  * one the source cancels is canceled here and, given live again, is left with that cause listed; one
- * canceled here is left and counted refused; an event changed here, or whose own change is refused, still
+ * canceled here is left and counted refused; a session changed here, or whose own change is refused, still
  * has its registrations brought, and one canceled here has none brought and leaves those linked; one whose guests
- * change has them brought up to date, and one the event's list no longer gives is listed as gone and left;
+ * change has them brought up to date, and one the session's list no longer gives is listed as gone and left;
  * a run again with nothing changed writes nothing; a dry run writes no registration; the comparison counts
  * the registrations, those made here and those checked in.
  */
@@ -41,31 +41,31 @@ final class ImportRegistrationsTest extends ImportsTestCase
 {
     public function test_each_registration_of_an_event_is_brought_at_no_charge_confirmed_and_linked(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [$first, $firstRef] = $this->linkedPerson($source);
         [$second, $secondRef] = $this->linkedPerson($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [
             ...self::registration(0, 're-1', $firstRef, 2),
             ...self::registration(1, 're-2', $secondRef),
         ]));
 
         $run = $this->importFrom($source);
 
-        $event = $this->broughtEvent($source, 'ev-1');
+        $session = $this->broughtSession($source, 'ev-1');
         $one = $this->broughtRegistration($source, 're-1');
-        $this->assertSame([$event->id, $first->id, $first->id, 0, null, true, Registrations::BROUGHT_REASON, 2, null, null], [
-            $one->event_id, $one->person_id, $one->registered_by_person_id, $one->price_amount, $one->invoice_id, $one->without_charge, $one->reason, $one->guest_count, $one->canceled_at, $one->completed_at,
+        $this->assertSame([$session->id, $first->id, $first->id, 0, null, true, Registrations::BROUGHT_REASON, 2, null, null], [
+            $one->session_id, $one->person_id, $one->registered_by_person_id, $one->price_amount, $one->invoice_id, $one->without_charge, $one->reason, $one->guest_count, $one->canceled_at, $one->completed_at,
         ]);
         $this->assertNotNull($one->confirmed_at, 'Confirmed at once.');
         $this->assertSame($second->id, $this->broughtRegistration($source, 're-2')->person_id);
-        $this->assertSame(3, $run->madeCount, 'The event and its two registrations.');
+        $this->assertSame(4, $run->madeCount, 'The session, the program of type event made for its title, and its two registrations.');
         $this->assertContains([ImportedRegistrations::COMPARED, 2, 2], $this->comparison($run), 'The source gives no count, so its registrations not canceled are counted.');
     }
 
     public function test_a_registration_whose_person_is_not_placed_is_listed_and_a_later_run_brings_it_once_they_are(): void
     {
-        $source = $this->eventSource();
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), self::registration(0, 're-1', 'pe-later')));
+        $source = $this->sessionSource();
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), self::registration(0, 're-1', 'pe-later')));
 
         $first = $this->importFrom($source);
 
@@ -81,13 +81,13 @@ final class ImportRegistrationsTest extends ImportsTestCase
 
     public function test_a_registration_canceled_at_the_source_is_canceled_here_by_the_system_and_frees_its_seat(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $reference] = $this->linkedPerson($source);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference, canceled: true)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference, canceled: true)));
 
         $run = $this->importFrom($source);
 
@@ -95,18 +95,18 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->assertNotNull($registration->canceled_at);
         $this->assertSame([Registrations::BROUGHT_CANCEL_REASON, null, null], [$registration->cancel_reason, $registration->canceled_by_person_id, $registration->refund_order_id]);
         $this->assertSame(1, $run->changedCount);
-        $this->assertSame(0, $this->seatsTaken($this->broughtEvent($source, 'ev-1')));
+        $this->assertSame(0, $this->seatsTaken($this->broughtSession($source, 'ev-1')));
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
         $again = $this->importFrom($source);
         $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_AT_SOURCE, null], $this->differencesOf($again), 'Given live again, it stays canceled, with the true cause, and every later run lists it so.');
     }
 
     public function test_a_registration_canceled_here_is_left_and_counted_refused(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $reference] = $this->linkedPerson($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference)));
         $this->importFrom($source);
         $admin = $this->people->person();
         $canceled = $this->app->make(Registrations::class)->cancel($this->broughtRegistration($source, 're-1'), ActedBy::person($admin), true, 'Asked to cancel at the desk.');
@@ -118,41 +118,43 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->assertSame(['Asked to cancel at the desk.', $admin->id], [$registration->cancel_reason, $registration->canceled_by_person_id]);
         $this->assertSame(1, $run->refusedCount);
         $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_HERE, null], $this->differencesOf($run));
-        $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $registration->event_id)->count(), 'Nothing is brought in its place.');
+        $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $registration->session_id)->count(), 'Nothing is brought in its place.');
     }
 
     public function test_an_event_changed_here_is_left_and_its_registrations_are_still_brought(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [$person, $reference] = $this->linkedPerson($source);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start));
         $this->importFrom($source);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->change($this->broughtEvent($source, 'ev-1'), new EventInput(['title'], title: 'Renamed here')));
+        $host = $this->people->person();
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($this->broughtSession($source, 'ev-1'), [$host]));
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
 
         $run = $this->importFrom($source);
 
-        $this->assertSame('Renamed here', $this->broughtEvent($source, 'ev-1')->title);
+        $session = $this->broughtSession($source, 'ev-1');
+        $this->assertSame([$host->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(SessionInstructors::class)->of([$session])[$session->id] ?? []), 'Its host named here stands.');
         $this->assertSame($person->id, $this->broughtRegistration($source, 're-1')->person_id, 'Its registration is brought.');
         $this->assertSame([1, 1], [$run->madeCount, $run->refusedCount], 'The registration made; the event changed here, refused.');
     }
 
     public function test_an_event_whose_change_is_refused_is_undone_alone_and_its_registrations_are_brought(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [$person, $reference] = $this->linkedPerson($source);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start));
         $this->importFrom($source);
-        $before = $this->broughtEvent($source, 'ev-1')->getAttributes();
+        $before = $this->broughtSession($source, 'ev-1')->getAttributes();
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start->addDay(), [ImportFields::TITLE => 'Renamed at the source', ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ...self::registration(0, 're-1', $reference)]));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start->addDay(), [ImportFields::TITLE => 'Renamed at the source', ImportFields::AUDIENCE => ImportFields::AUDIENCE_ADMINS, ...self::registration(0, 're-1', $reference)]));
 
         $run = $this->importFrom($source);
 
-        $this->assertSame($before, $this->broughtEvent($source, 'ev-1')->getAttributes(), 'Nothing of the event is written.');
+        $this->assertSame($before, $this->broughtSession($source, 'ev-1')->getAttributes(), 'Nothing of the event is written.');
         $this->assertSame($person->id, $this->broughtRegistration($source, 're-1')->person_id, 'Its registration is brought.');
         $this->assertSame([1, 1, 0], [$run->madeCount, $run->unchangedCount, $run->changedCount], 'The registration made; the event unchanged.');
         $this->assertCount(1, array_filter($this->differencesOf($run), static fn (array $line): bool => $line[1] === 'ev-1' && str_starts_with($line[2], 'It differs here, and is not changed: ')), 'The event\'s refusal is listed.');
@@ -160,16 +162,16 @@ final class ImportRegistrationsTest extends ImportsTestCase
 
     public function test_an_event_canceled_here_has_nothing_brought_and_its_brought_registrations_are_left(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $first] = $this->linkedPerson($source);
         [, $second] = $this->linkedPerson($source);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $first)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $first)));
         $this->importFrom($source);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->broughtEvent($source, 'ev-1'), 'Canceled here.'));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($this->broughtSession($source, 'ev-1'), 'Canceled here.'));
         $kept = $this->broughtRegistration($source, 're-1')->getAttributes();
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [...self::registration(0, 're-1', $first, 2), ...self::registration(1, 're-2', $second)]));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [...self::registration(0, 're-1', $first, 2), ...self::registration(1, 're-2', $second)]));
 
         $run = $this->importFrom($source);
 
@@ -181,14 +183,14 @@ final class ImportRegistrationsTest extends ImportsTestCase
 
     public function test_a_change_of_guests_at_the_source_brings_them_up_to_date_and_nothing_else(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $reference] = $this->linkedPerson($source);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference, 1)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference, 1)));
         $this->importFrom($source);
         $before = $this->broughtRegistration($source, 're-1')->getAttributes();
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-1', $reference, 3)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference, 3)));
 
         $run = $this->importFrom($source);
 
@@ -197,19 +199,19 @@ final class ImportRegistrationsTest extends ImportsTestCase
         unset($before['guest_count'], $before['updated_at'], $after['guest_count'], $after['updated_at']);
         $this->assertSame($before, $after, 'Nothing else changes.');
         $this->assertSame(1, $run->changedCount);
-        $this->assertSame(4, $this->seatsTaken($this->broughtEvent($source, 'ev-1')));
+        $this->assertSame(4, $this->seatsTaken($this->broughtSession($source, 'ev-1')));
     }
 
     public function test_a_registration_the_events_list_no_longer_gives_is_listed_as_gone_and_left(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [$person, $reference] = $this->linkedPerson($source);
         [, $other] = $this->linkedPerson($source);
         $start = $this->moment(5);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, [...self::registration(0, 're-1', $reference), ...self::registration(1, 're-2', $other)]));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [...self::registration(0, 're-1', $reference), ...self::registration(1, 're-2', $other)]));
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $start, self::registration(0, 're-2', $other)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-2', $other)));
 
         $run = $this->importFrom($source);
 
@@ -220,48 +222,48 @@ final class ImportRegistrationsTest extends ImportsTestCase
 
     public function test_a_run_again_with_nothing_changed_writes_nothing(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $reference] = $this->linkedPerson($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference, 1)));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference, 1)));
         $this->importFrom($source);
         $audits = $this->rows('audit_entries');
-        $registrations = $this->rows('event_registrations');
+        $registrations = $this->rows('registrations');
 
         $second = $this->importFrom($source);
 
-        $this->assertSame([$audits, $registrations], [$this->rows('audit_entries'), $this->rows('event_registrations')]);
+        $this->assertSame([$audits, $registrations], [$this->rows('audit_entries'), $this->rows('registrations')]);
         $this->assertSame([0, 0, 2], [$second->madeCount, $second->changedCount, $second->unchangedCount]);
     }
 
     public function test_a_dry_run_writes_no_registration_and_no_link(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $reference] = $this->linkedPerson($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference)));
-        $registrations = $this->rows('event_registrations');
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference)));
+        $registrations = $this->rows('registrations');
 
         $run = $this->importFrom($source, dryRun: true);
 
-        $this->assertSame($registrations, $this->rows('event_registrations'));
+        $this->assertSame($registrations, $this->rows('registrations'));
         $this->assertNull($this->registrationLink($source, 're-1'));
         $this->assertContains([ImportedRegistrations::COMPARED, 1, 1], $this->comparison($run), 'It compares what a real run would leave.');
     }
 
     public function test_the_comparison_counts_the_registrations_those_made_here_and_those_checked_in(): void
     {
-        $source = $this->eventSource();
+        $source = $this->sessionSource();
         [, $first] = $this->linkedPerson($source);
         [, $second] = $this->linkedPerson($source);
-        $this->held->hold($source->name(), self::eventRecord('ev-1', $this->moment(5), [
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [
             ImportFields::REGISTRATION_COUNT => 3,
             ImportFields::CHECKED_IN_COUNT => 2,
             ...self::registration(0, 're-1', $first),
             ...self::registration(1, 're-2', $second),
         ]));
         $this->importFrom($source);
-        $event = $this->broughtEvent($source, 'ev-1');
+        $session = $this->broughtSession($source, 'ev-1');
         $made = $this->people->person();
-        $this->registerHere($event, $made);
+        $this->registerHere($session, $made);
 
         $run = $this->importFrom($source);
 
@@ -272,14 +274,14 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * A source of the test's own that reads people, memberships and events, and gives outlines, whose
-     * events are general events.
+     * A source of the test's own that reads people, memberships and sessions, and gives outlines, whose
+     * sessions are events of type Event.
      */
-    private function eventSource(): InstalledPlugin
+    private function sessionSource(): InstalledPlugin
     {
         $source = $this->source(['readsEvents', 'readsOutlines']);
-        // The events' tag marks a general event, so none is a class.
-        $this->markGeneralEventTags($source, ['Imported Topic']);
+        // The events' tag marks an event of type Event, so none is a class.
+        $this->markEventTags($source, ['Imported Topic']);
 
         return $source;
     }
@@ -300,9 +302,9 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * The fields of one registration of an event.
+     * The fields of one registration of a session.
      *
-     * @param  int  $index  Its place in the event's list, from 0.
+     * @param  int  $index  Its place in the session's list, from 0.
      * @param  string  $externalId  The source's id for it.
      * @param  string  $personRef  The source's id for its person.
      * @param  int  $guests  Its guests.
@@ -320,13 +322,13 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * An event as a source holds it in full: for everyone, both prices, twelve seats, a tag, two hours long.
+     * A session as a source holds it in full: for everyone, both prices, twelve seats, a tag, two hours long.
      *
      * @param  string  $externalId  The source's id.
      * @param  CarbonImmutable  $start  Its start.
      * @param  array<string, string|int|bool>  $more  Fields that replace or add to these.
      */
-    private static function eventRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
+    private static function sessionRecord(string $externalId, CarbonImmutable $start, array $more = []): ImportedRecord
     {
         return new ImportedRecord(ImportType::Events, $externalId, [
             ImportFields::TITLE => "Sample Gathering {$externalId}",
@@ -344,20 +346,20 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * A registration made here for an event, at no charge, as an admin gives one: a row of its own, which no
+     * A registration made here for a session, at no charge, as an admin gives one: a row of its own, which no
      * link names.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  Who is registered.
      */
-    private function registerHere(Event $event, Person $person): void
+    private function registerHere(Session $session, Person $person): void
     {
         $registration = new Registration([
-            'event_id' => $event->id,
-            'pricing_level_id' => $this->app->make(EventRepository::class)->rulesOf($event)->first()->key,
+            'session_id' => $session->id,
+            'pricing_level_id' => $this->app->make(SessionRepository::class)->rulesOf($session)->first()->key,
             'person_id' => $person->id,
             'registered_by_person_id' => $person->id,
-            'price_for' => EventPriceFor::Member,
+            'price_for' => SessionPriceFor::Member,
             'price_amount' => 0,
             'price_currency' => 'USD',
             'without_charge' => true,
@@ -369,13 +371,13 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * The seats an event's registrations take.
+     * The seats a session's registrations take.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function seatsTaken(Event $event): int
+    private function seatsTaken(Session $session): int
     {
-        return $this->app->make(SeatsTaken::class)->of([$event->id])[$event->id];
+        return $this->app->make(SeatsTaken::class)->of([$session->id])[$session->id];
     }
 
     /**
@@ -389,16 +391,16 @@ final class ImportRegistrationsTest extends ImportsTestCase
     }
 
     /**
-     * The event a source's record was brought as.
+     * The session a source's record was brought as.
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  string  $externalId  The source's id for it.
      */
-    private function broughtEvent(InstalledPlugin $source, string $externalId): Event
+    private function broughtSession(InstalledPlugin $source, string $externalId): Session
     {
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Event->value)->where('source_reference', $externalId)->sole();
 
-        return $this->stored(Event::class)->whereKey($link->event_id)->sole();
+        return $this->stored(Session::class)->whereKey($link->session_id)->sole();
     }
 
     /**
@@ -423,7 +425,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $link = $this->registrationLink($source, $externalId);
         $this->assertNotNull($link);
 
-        return $this->stored(Registration::class)->whereKey($link->event_registration_id)->sole();
+        return $this->stored(Registration::class)->whereKey($link->registration_id)->sole();
     }
 
     /**

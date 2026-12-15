@@ -654,7 +654,7 @@ final readonly class Purchases
     }
 
     /**
-     * The checkout guard's attempt for paying a purchase: the caller's address, the email typed, the event
+     * The checkout guard's attempt for paying a purchase: the caller's address, the email typed, the session
      * it buys seats at, and, for a buyer signed in and buying for themselves, the buyer.
      *
      * @param  Purchase  $purchase  The purchase.
@@ -669,7 +669,7 @@ final readonly class Purchases
             $address,
             $facts->details?->email,
             null,
-            $this->types->of($purchase->type)->getEventId($facts),
+            $this->types->of($purchase->type)->getSessionId($facts),
             $buyerSignedIn ? $facts->buyer?->public_id : null,
         );
     }
@@ -896,7 +896,7 @@ final readonly class Purchases
 
     /**
      * The purchases open now, as {@see stateOf()} works it out, for a type's part to count what its open
-     * purchases hold, as the seats held at an event.
+     * purchases hold, as the seats held at a session.
      *
      * @return Builder<Purchase>
      */
@@ -907,7 +907,7 @@ final readonly class Purchases
 
     /**
      * The keyed digest a caller's address is kept as on a purchase, for a type's part to count what one
-     * address was given, as free seats at one event: of the address as every limit counts it, an IPv6
+     * address was given, as free seats at one session: of the address as every limit counts it, an IPv6
      * address by its /64, so one caller's many addresses are one. The address itself is never kept.
      *
      * @param  string  $callerAddress  The caller's address, as the caller-address function gave it, or as a limit counts it.

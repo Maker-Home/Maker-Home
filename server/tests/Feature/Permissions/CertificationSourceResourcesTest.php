@@ -31,8 +31,8 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
     {
         [$holder, $own] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $everywhere = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS);
-        $teaching = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($teaching);
+        $teaching = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($teaching);
         $this->grantTo($holder, $everywhere);
         $this->grantTo($holder, $teaching);
         $until = CarbonImmutable::createFromFormat('!Y-m-d', $this->app->make(MembershipDays::class)->today())?->addDays(self::VALIDITY_DAYS - 1)->format('Y-m-d');
@@ -44,8 +44,8 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
         $this->assertSame([], $both['limitedTo']);
         $within = $rows[Permission::CertificationsCertificationHoldingCreate->value];
         $this->assertSame([], $within['roles'], 'A permission only a certification gives has no roles.');
-        $this->assertSame([['certificationId' => $teaching->public_id, 'name' => $teaching->name, 'within' => 'course', 'countsUntil' => null, 'lastUsedAt' => null]], ApiTestCase::withoutTags($within['certifications']));
-        $this->assertSame([['type' => 'course', 'recordId' => $course->public_id]], ApiTestCase::withoutTags($within['limitedTo']), 'The course it is given within is in the limits.');
+        $this->assertSame([['certificationId' => $teaching->public_id, 'name' => $teaching->name, 'within' => 'program', 'countsUntil' => null, 'lastUsedAt' => null]], ApiTestCase::withoutTags($within['certifications']));
+        $this->assertSame([['type' => 'program', 'recordId' => $program->public_id]], ApiTestCase::withoutTags($within['limitedTo']), 'The program it is given within is in the limits.');
 
         $this->powers->live = true;
         $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
@@ -91,7 +91,7 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
     {
         [, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
         $holder = $this->people->person();
-        $carrying = $this->carrying([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
+        $carrying = $this->carrying([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $nothing = $this->carrying([]);
         $this->grantTo($holder, $carrying);
         $this->grantTo($holder, $nothing);
@@ -103,7 +103,7 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
         $carried = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission->value, $carriers[0]['carries'], true)));
         $this->assertSame(array_map(static fn (Permission $permission): string => $permission->value, $carried), $carriers[0]['carries'], 'In the catalogue\'s order.');
         $this->assertContains(Permission::MembersPersonListView->value, $carriers[0]['carries']);
-        $this->assertContains(Permission::EventsEventEdit->value, $carriers[0]['carries']);
+        $this->assertContains(Permission::EventsSessionEdit->value, $carriers[0]['carries']);
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s'), substr((string) $carriers[0]['lastUsedAt'], 0, 19));
         $none = $this->holdingsOf($holder, '&carriesPermissions=false', $as);
         $this->assertSame([$nothing->public_id], array_column(array_column($none, 'certification'), 'id'));
@@ -131,11 +131,11 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
                 $permission = match ($i % 3) {
                     0 => Permission::CertificationsCertificationHoldingCreate,
                     1 => Permission::MembersPersonListView,
-                    default => Permission::EventsEventEdit,
+                    default => Permission::EventsSessionEdit,
                 };
-                $pages[$count][] = $this->grantTo($holder, $this->carrying([$permission], $i % 3 === 0 ? PermissionsWithin::Course : null));
+                $pages[$count][] = $this->grantTo($holder, $this->carrying([$permission], $i % 3 === 0 ? PermissionsWithin::Program : null));
                 if ($i % 3 === 0) {
-                    $this->courseTaughtBy($pages[$count][$i]->certification);
+                    $this->programTaughtBy($pages[$count][$i]->certification);
                 }
                 $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), $permission));
             }

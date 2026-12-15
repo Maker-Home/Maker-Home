@@ -17,7 +17,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * A class's page for its instructor, by its roster type (docs/design.md EVT-1, POR-12, MEM-22, EVT-9), with
- * the client faked: the screen chosen by the event's `rosterType`, and the standard roster for a key with no
+ * the client faked: the screen chosen by the session's `rosterType`, and the standard roster for a key with no
  * screen and for none; on an Onboarding class the three groups, each row's line, button and More; Check in
  * in place, after which the row stands under Here with Onboard; Onboard disabled for a person who holds none
  * of the permissions the steps act with, and open to one who holds any; no Mark completed; no "Onboarded" anywhere where the server does not show it; and Submit's box.
@@ -37,16 +37,16 @@ final class TeachingOnboardingTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/signatureRequests', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/signatureRequests', 200, A::list([]));
         // The classes on today, where the card finds the practice class to offer its tour on.
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([C::practice($this->now->modify('-10 minutes'))]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([C::practice($this->now->modify('-10 minutes'))]));
     }
 
     /**
@@ -57,21 +57,21 @@ final class TeachingOnboardingTest extends PortalTestCase
     private function signInTeaching(array $permissions = self::ONBOARDS): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, $permissions, 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->signInSessionId, $permissions, 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
-     * The class, of the roster type given, as readEvent answers it to its instructor.
+     * The class, of the roster type given, as readSession answers it to its instructor.
      *
-     * @param  ?string  $rosterType  Its roster type in force; null where the event answers none.
+     * @param  ?string  $rosterType  Its roster type in force; null where the session answers none.
      * @param  string  $starts  When it starts today, as `H:i`.
      * @return array<string, mixed>
      */
     private function tour(?string $rosterType = 'onboarding', string $starts = '18:00'): array
     {
-        $event = C::event(self::CLASS_WORD, 'New member tour', $this->now->setTimeFromTimeString($starts), [
+        $session = C::session(self::CLASS_WORD, 'New member tour', $this->now->setTimeFromTimeString($starts), [
             'etag' => '"rc7d47662730401311da95934bf234b74"',
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
@@ -79,7 +79,7 @@ final class TeachingOnboardingTest extends PortalTestCase
             'registeredCount' => 4,
         ]);
 
-        return $rosterType === null ? $event : [...$event, 'rosterType' => $rosterType];
+        return $rosterType === null ? $session : [...$session, 'rosterType' => $rosterType];
     }
 
     /**
@@ -97,7 +97,7 @@ final class TeachingOnboardingTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"r4f9c153d4b7ab86b926fabfe35e84ff8"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
             'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
-            ...($onboarded === null ? [] : ['courseCompleted' => $onboarded]), ...$fields,
+            ...($onboarded === null ? [] : ['programCompleted' => $onboarded]), ...$fields,
         ];
     }
 
@@ -115,7 +115,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
         return [
             'id' => A::id($word.'C'),
-            'etag' => '"rf9b4373ec16080d623ab3b06b63de406"', 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name],
+            'etag' => '"rf9b4373ec16080d623ab3b06b63de406"', 'registrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r3b5cc76cc9747b1ef13be6ca73e66fc1"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
@@ -123,16 +123,16 @@ final class TeachingOnboardingTest extends PortalTestCase
     /**
      * Script the class's page: the class, its registrations and its check-ins.
      *
-     * @param  array<string, mixed>  $event  The class.
+     * @param  array<string, mixed>  $session  The class.
      * @param  list<array<string, mixed>>  $registrants  Its registrations.
      * @param  list<array<string, mixed>>  $checkIns  Its check-ins.
      */
-    private function scriptRoster(array $event, array $registrants, array $checkIns = []): void
+    private function scriptRoster(array $session, array $registrants, array $checkIns = []): void
     {
-        $id = (string) $event['id'];
-        $this->api->respond('GET', '/api/v1/events/'.$id, 200, $event);
-        $this->api->respond('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list($registrants));
-        $this->api->respond('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list($checkIns));
+        $id = (string) $session['id'];
+        $this->api->respond('GET', '/api/v1/sessions/'.$id, 200, $session);
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list($registrants));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list($checkIns));
     }
 
     /**
@@ -206,7 +206,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         }
         $drawn = static fn (string $page): string => (string) preg_replace('#name="idempotencyKey" value="[0-9a-f]+"#', 'name="idempotencyKey"', InPlace::part($page, 'cardRoster'));
         $this->assertSame($drawn($pages['standard']), $drawn($pages['notInstalled']), 'A type with no screen is the standard roster.');
-        $this->assertSame($drawn($pages['standard']), $drawn($pages['none']), 'So is an event that answers none.');
+        $this->assertSame($drawn($pages['standard']), $drawn($pages['none']), 'So is a session that answers none.');
     }
 
     public function test_the_onboarding_screen_groups_its_people_and_draws_each_rows_line_button_and_more(): void
@@ -273,7 +273,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     public function test_check_in_in_place_moves_the_row_under_here_with_onboard(): void
     {
         $this->signInTeaching();
-        $this->api->respond('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $this->checkIn('nia', 'Nia Notyet'));
+        $this->api->respond('POST', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns', 201, $this->checkIn('nia', 'Nia Notyet'));
         $this->scriptRoster($this->tour(), [self::registrant('nia', 'Nia Notyet', false, ['attendance' => 'attended'])], [$this->checkIn('nia', 'Nia Notyet')]);
 
         $this->call('POST', self::card().'/registrations/'.A::id('nia').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, self::card()))
@@ -317,7 +317,7 @@ final class TeachingOnboardingTest extends PortalTestCase
 
     public function test_onboard_is_open_to_a_person_who_holds_any_permission_a_step_acts_with(): void
     {
-        $this->signInTeaching(['members.courseField.edit']);
+        $this->signInTeaching(['members.programField.edit']);
         [$registrants, $checkIns] = $this->people();
         $this->scriptRoster($this->tour(), $registrants, $checkIns);
 
@@ -330,8 +330,8 @@ final class TeachingOnboardingTest extends PortalTestCase
     {
         $this->signInTeaching();
         [$registrants, $checkIns] = $this->people();
-        $event = [...$this->tour('onboarding', '09:00'), 'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Orientation']]];
-        $this->scriptRoster($event, $registrants, $checkIns);
+        $session = [...$this->tour('onboarding', '09:00'), 'grantedCertifications' => [['id' => A::id('router'), 'etag' => '"r1c8c46f3f6c11cec9de62690e0f5857b"', 'name' => 'Orientation']]];
+        $this->scriptRoster($session, $registrants, $checkIns);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
 

@@ -23,10 +23,10 @@ final class OnItsWayRacesTest extends OnItsWayTestCase
 {
     public function test_a_registration_made_while_its_earlier_seat_is_canceled_waits_for_the_cancel_and_is_refused(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $seat = $this->registrations->registered($earlier, $member)->registrations[0];
         $gate = 'test.gate:onItsWay-'.bin2hex(random_bytes(4));
@@ -39,8 +39,8 @@ final class OnItsWayRacesTest extends OnItsWayTestCase
 
         // Where a cancel of the earlier seat stands once it holds the registration's row, before it commits.
         $cancel->beginTransaction();
-        $cancel->prepare('SELECT id FROM event_registrations WHERE id = ? FOR UPDATE')->execute([$seat->id]);
-        $cancel->prepare('UPDATE event_registrations SET canceled_at = now() WHERE id = ?')->execute([$seat->id]);
+        $cancel->prepare('SELECT id FROM registrations WHERE id = ? FOR UPDATE')->execute([$seat->id]);
+        $cancel->prepare('UPDATE registrations SET canceled_at = now() WHERE id = ?')->execute([$seat->id]);
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
         $this->waitUntilBlocked($gatekeeper, $process);
         $cancel->commit();
@@ -51,7 +51,7 @@ final class OnItsWayRacesTest extends OnItsWayTestCase
         $this->assertSame(0, proc_close($process), "The process failed: {$answer} {$errors}");
 
         $this->assertSame('certificationRequired', $answer, 'The registration waited for the cancel and saw it.');
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $later->id)->count());
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $later->id)->count());
     }
 
     /**

@@ -79,7 +79,7 @@ final class ConcurrentCompletion
         $app->forgetInstance(PluginRegistry::class);
         $app->instance(PaymentsQueue::class, new PaymentsQueue($queue));
         $types = new PurchaseTypes;
-        $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType($app->make(PersonRepository::class), $app->make(NamedLock::class)));
+        $types->add(PurchaseType::SessionRegistration, static fn (): TestPurchaseType => new TestPurchaseType($app->make(PersonRepository::class), $app->make(NamedLock::class)));
         $app->instance(PurchaseTypes::class, $types);
         $checkouts = $app->make(Checkouts::class);
         $checkout = $checkouts->find($checkoutId) ?? throw new \RuntimeException('No such checkout.');

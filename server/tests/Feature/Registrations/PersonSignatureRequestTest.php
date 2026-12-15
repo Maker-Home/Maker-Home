@@ -48,13 +48,13 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
             $person = $this->people->withSignIn();
 
             $made = $this->pressFor($person, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $person->display_name)
-                ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event', null)->assertJsonPath('eventCheckInId', null)->assertJsonPath('delivery', 'code')
+                ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('session', null)->assertJsonPath('checkInId', null)->assertJsonPath('delivery', 'code')
                 ->assertJsonPath('agreement.documentId', $this->agreement->public_id)->assertJsonPath('agreement.title', 'Membership agreement')->assertJsonPath('createdBy.id', $admin->public_id);
             $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'), $name);
             $secret = (string) $made->json('secret');
             $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');
             $stored = $this->storedRequest($made);
-            $this->assertSame([null, $person->id, $this->agreement->id, $admin->id, 'code'], [$stored->event_check_in_id, $stored->person_id, $stored->document_id, $stored->made_by_person_id, $stored->delivery->value], $name);
+            $this->assertSame([null, $person->id, $this->agreement->id, $admin->id, 'code'], [$stored->check_in_id, $stored->person_id, $stored->document_id, $stored->made_by_person_id, $stored->delivery->value], $name);
             $this->assertNotSame($secret, $stored->secret_fingerprint);
             $this->assertEqualsWithDelta(600, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'Ten minutes.');
         }
@@ -99,10 +99,10 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $address = $this->addressOf($person);
 
-        $made = $this->emailFor($person, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('delivery', 'email')->assertJsonPath('event', null)
+        $made = $this->emailFor($person, $as)->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('delivery', 'email')->assertJsonPath('session', null)
             ->assertJsonPath('addressTyped', false)->assertJsonPath('addressHint', mb_substr($address, 0, 1).'•••@e•••.org')->assertJsonMissingPath('secret');
         $stored = $this->storedRequest($made);
-        $this->assertSame([$address, false, $person->id, null, null], [$stored->sent_to_address, $stored->address_typed, $stored->sent_to_person_id, $stored->secret_fingerprint, $stored->event_check_in_id]);
+        $this->assertSame([$address, false, $person->id, null, null], [$stored->sent_to_address, $stored->address_typed, $stored->sent_to_person_id, $stored->secret_fingerprint, $stored->check_in_id]);
         $this->assertEqualsWithDelta(86_400, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'The link type\'s lifetime.');
         $this->assertFalse(TableText::anyHolds(['jobs', 'hook_outbox'], $address), 'No job and no hook holds the address.');
 
@@ -224,16 +224,16 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
     {
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $made = $this->pressFor($person, $as)->assertStatus(201);
-        $public = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('event', null)->assertJsonPath('stillToSign', ['person']);
+        $public = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('session', null)->assertJsonPath('stillToSign', ['person']);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place'], array_keys((array) $public->json()), 'Nothing else is given.');
         $this->answered($this->read((string) $made->json('id'), 'wrong'.$made->json('secret')), 404, 'a wrong secret');
         $this->answered($this->read((string) $made->json('id'), null), 404, 'no secret from anyone');
 
         $link = $this->emailFor($person, $as)->assertStatus(201);
         $this->sendLinks();
         $token = $this->exchanged($this->secretOf($this->notifier->to(SignatureRequestNotices::PERSON_REQUESTED, $this->addressOf($person))[0]));
-        $this->read((string) $link->json('id'), null, $token)->assertStatus(200)->assertJsonPath('event', null)->assertJsonPath('forName', $person->display_name)->assertJsonMissingPath('createdBy');
+        $this->read((string) $link->json('id'), null, $token)->assertStatus(200)->assertJsonPath('session', null)->assertJsonPath('forName', $person->display_name)->assertJsonMissingPath('createdBy');
         $this->answered($this->read((string) $made->json('id'), null, $token), 404, 'another request by the link\'s token');
     }
 
@@ -244,7 +244,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $forPerson = $this->pressFor($person, $as)->assertStatus(201);
         $ofCheckIn = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         [, $paper] = $this->signedIn([Permission::MembersAgreementSignatureEdit, Permission::MembersPaperSignatureCreate, Permission::MembersSignatureRequestCreate, Permission::MembersSignatureRequestView, Permission::MembersPersonView]);
-        [, $roster] = $this->signedIn([Permission::EventsEventRosterView]);
+        [, $roster] = $this->signedIn([Permission::EventsRosterView]);
         [, $neither] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         foreach ([$forPerson, $ofCheckIn] as $made) {
@@ -252,7 +252,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
                 $this->read((string) $made->json('id'), (string) $made->json('secret'), $holder)->assertStatus(200)->assertJsonPath('delivery', 'code')->assertJsonPath('addressTyped', false)->assertJsonMissingPath('secret');
             }
             $plain = $this->read((string) $made->json('id'), (string) $made->json('secret'), $neither)->assertStatus(200);
-            foreach (['eventCheckInId', 'delivery', 'createdBy', 'createdAt', 'addressHint', 'addressTyped', 'signedAt'] as $field) {
+            foreach (['checkInId', 'delivery', 'createdBy', 'createdAt', 'addressHint', 'addressTyped', 'signedAt'] as $field) {
                 $plain->assertJsonMissingPath($field);
             }
         }
@@ -267,7 +267,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $hooks = DB::table('hook_outbox')->where('name', HookName::AgreementSigned->value)->count();
 
         $this->answered($this->signFor($made, ['documentId' => $this->placeAgreement->public_id]), 422, 'another agreement')->assertJsonPath('error.code', 'unknownReference');
-        $signed = $this->signFor($made)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('event', null);
+        $signed = $this->signFor($made)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('session', null);
         $this->assertStringContainsString('no-store', (string) $signed->headers->get('Cache-Control'));
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->sole();
         $this->assertSame([AgreementSigningPlace::Onboarding, $person->id, null, 'Sample Signer', false], [$signature->place, $signature->person_id, $signature->guardian_person_id, $signature->name_as_signed, $signature->signed_by_guardian_not_on_record]);

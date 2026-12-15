@@ -10,18 +10,18 @@ namespace App\Enums\Registrations;
  */
 enum RegistrationActivity: string
 {
-    /** The person was registered for a class or other event. */
+    /** The person was registered for a session. */
     case Registered = 'registered';
 
     /** A registration of theirs was canceled, which freed its seat. */
     case Canceled = 'canceled';
 
-    /** They were checked in at an event they were registered for. */
+    /** They were checked in at a session they were registered for. */
     case Attended = 'attended';
 
-    /** They were marked as having completed a class. */
+    /** They were marked as having completed a session. */
     case Completed = 'completed';
 
-    /** They missed a class they were registered for: a no-show, as the no-show policy works it out once its attendance is submitted. */
+    /** They missed a session they were registered for: a no-show, as the no-show policy works it out once its attendance is submitted. */
     case Missed = 'missed';
 }

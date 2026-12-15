@@ -22,7 +22,7 @@ final class PagesRefuseAHandleTest extends SignInPagesTestCase
         $frontends = $this->app->make(MarkedFrontends::class);
         $frontend = $frontends->make();
         $handle = $frontends->signedInHandle($frontend, $this->callers->signedIn()['session']);
-        $payload = DB::table('sessions')->where('id', $handle)->value('payload');
+        $payload = DB::table('laravel_sessions')->where('id', $handle)->value('payload');
         $this->cookie = $handle;
 
         $page = $this->browse('GET', '/signIn/security');
@@ -30,7 +30,7 @@ final class PagesRefuseAHandleTest extends SignInPagesTestCase
         $this->assertSame('/signIn', $this->pathOf($page), 'The pages send the browser to sign in.');
         $this->assertNotNull($this->cookie);
         $this->assertNotSame($handle, $this->cookie, 'The handle is never adopted as the pages\' session.');
-        $this->assertSame($payload, DB::table('sessions')->where('id', $handle)->value('payload'), 'The handle\'s session is left as it was.');
+        $this->assertSame($payload, DB::table('laravel_sessions')->where('id', $handle)->value('payload'), 'The handle\'s session is left as it was.');
     }
 
     public function test_a_signed_in_handle_sent_as_the_pages_cookie_gets_no_code_at_the_authorization_address(): void

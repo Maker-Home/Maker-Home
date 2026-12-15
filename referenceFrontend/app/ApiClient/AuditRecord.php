@@ -17,7 +17,7 @@ final readonly class AuditRecord
      * @param  string  $type  The type of record, such as person or membership.
      * @param  string|null  $id  The record's public id; null for a record that has none: a database migration.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string|null  $name  The record's name as it stands when the trail is read: a person's display name, an event's title, a plan's name, as a reference names it (API-4); for a database migration, the migration's name as the trail keeps it; for a personal token's sign-in session, the token's name. Null where the record is gone, or its type has no name.
+     * @param  string|null  $name  The record's name as it stands when the trail is read: a person's display name, a session's title, a plan's name, as a reference names it (API-4); for a database migration, the migration's name as the trail keeps it; for a personal token's sign-in session, the token's name. Null where the record is gone, or its type has no name.
      */
     public function __construct(
         public string $type,

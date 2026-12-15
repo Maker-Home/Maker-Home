@@ -146,7 +146,7 @@ enum RefusalCode: string
     case NotSchedulable = 'notSchedulable';
 
     /**
-     * Another holds what was asked for: a tablet in use at another class (HW-11), or hardware that already
+     * Another holds what was asked for: a tablet in use at another session (HW-11), or hardware that already
      * has a working key (HW-4).
      */
     case TakenByAnother = 'takenByAnother';
@@ -323,7 +323,7 @@ enum RefusalCode: string
     /** An agreement this needs has not been signed (MEM-4, MEM-12). */
     case AgreementNeeded = 'agreementNeeded';
 
-    /** The event takes no guests, or not that many: only one registered for here, with nothing to pay, no agreements asked, no certification required, and open to every age alone, takes them (R569). */
+    /** The session takes no guests, or not that many: only one registered for here, with nothing to pay, no agreements asked, no certification required, and open to every age alone, takes them (R569). */
     case GuestsNotAllowed = 'guestsNotAllowed';
 
     // The services part.
@@ -583,29 +583,29 @@ enum RefusalCode: string
      */
     case PluginSwitchedOff = 'pluginSwitchedOff';
 
-    // The events part.
+    // The sessions part.
 
     /**
-     * The area is held at that time by another event that is not canceled, a draft's or a private one's
-     * included. The message names that event and its time, and nothing was saved (EVT-25, R396).
+     * The area is held at that time by another session that is not canceled, a draft's or a private one's
+     * included. The message names that session and its time, and nothing was saved (EVT-25, R396).
      */
     case AreaClash = 'areaClash';
 
-    /** The event is canceled, so it is changed, moved, published or repeated no more (EVT-8). */
-    case EventCanceled = 'eventCanceled';
+    /** The session is canceled, so it is changed, moved, published or repeated no more (EVT-8). */
+    case SessionCanceled = 'sessionCanceled';
 
-    /** The event is over: it has ended, so it is moved, published or canceled no more (EVT-8). */
-    case EventEnded = 'eventEnded';
+    /** The session is over: it has ended, so it is moved, published or canceled no more (EVT-8). */
+    case SessionEnded = 'sessionEnded';
 
     /** The announcement has ended, by its end or by being retired, so it is changed no more (MSG-12). */
     case AnnouncementEnded = 'announcementEnded';
 
     /**
-     * The event lacks what publishing asks: an end still to come, a place, and, where people
-     * register here, its prices, a class's its course's. Or a course's change would clear a price that a
-     * published class of it, not over, needs. fields names each thing missing (EVT-1, EVT-5, EVT-8).
+     * The session lacks what publishing asks: an end still to come, a place, and, where people
+     * register here, its prices, a session's its program's. Or a program's change would clear a price that a
+     * published session of it, not over, needs. fields names each thing missing (EVT-1, EVT-5, EVT-8).
      */
-    case EventIncomplete = 'eventIncomplete';
+    case SessionIncomplete = 'sessionIncomplete';
 
     /**
      * An age line names an age that starts no age band as the bands are set now. fields names the line
@@ -614,57 +614,55 @@ enum RefusalCode: string
     case AgeBandUnknown = 'ageBandUnknown';
 
     /**
-     * A private event is never published, and a published event is never made private: it is canceled
+     * A private session is never published, and a published session is never made private: it is canceled
      * instead (EVT-26).
      */
     case PrivateNotPublished = 'privateNotPublished';
 
+    /** A session's program is named when it is made and changes only while it is not published or over (EVT-1). */
+    case ProgramFixed = 'programFixed';
+
+    /** A person named newly as an instructor of a session is not on its program's list of instructors. fields names each (EVT-11, CERT-11). */
+    case NotProgramInstructor = 'notProgramInstructor';
+
     /**
-     * What a class is, who can come and what it costs are its course's, so a class is never sent them: its
-     * title, its text, its categories, who can come, whether agreements are asked, its seats, its prices and its materials
-     * fee are changed on the course, and so is the tax class its seat and its materials fee are set apart
-     * in (PAY-67). fields names each sent (EVT-1, R570).
+     * The program is an event, so it has no instructors, pay arrangement, certifications or reviews: what a
+     * class alone has was sent for it, or asked of one of its sessions. fields names each sent (EVT-1).
      */
-    case SetOnTheCourse = 'setOnTheCourse';
-
-    /** An event's course is named when it is made and changes only while it is not published (EVT-1). */
-    case CourseFixed = 'courseFixed';
-
-    /** A person named newly as an instructor of a class is not on its course's list of instructors. fields names each (EVT-11, CERT-11). */
-    case NotCourseInstructor = 'notCourseInstructor';
+    case NotAClass = 'notAClass';
 
     // The registrations part.
 
-    /** Every seat of the event is taken, so nobody more can register (EVT-6). */
-    case EventFull = 'eventFull';
+    /** Every seat of the session is taken, so nobody more can register (EVT-6). */
+    case SessionFull = 'sessionFull';
 
-    /** The pricing level chosen has reached its number at the event, so nobody more registers as it; another level may still have room (EVT-43). */
+    /** The pricing level chosen has reached its number at the session, so nobody more registers as it; another level may still have room (EVT-43). */
     case PricingLevelSoldOut = 'pricingLevelSoldOut';
 
-    /** The time until which a person changes the pricing level of their own registration has passed: the event's number of hours before it starts (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
+    /** The time until which a person changes the pricing level of their own registration has passed: the session's number of hours before it starts (EVT-44). An admin or an instructor of the session still may, until attendance is submitted. */
     case PricingLevelChangeClosed = 'pricingLevelChangeClosed';
 
-    /** The event lets no person change the pricing level of their own registration (EVT-44). An admin or an instructor of the class still may, until attendance is submitted. */
+    /** The session lets no person change the pricing level of their own registration (EVT-44). An admin or an instructor of the session still may, until attendance is submitted. */
     case PricingLevelChangeNotAllowed = 'pricingLevelChangeNotAllowed';
 
-    /** The event has seats left for the caller, so they register instead of joining its waitlist (EVT-31). */
-    case EventNotFull = 'eventNotFull';
+    /** The session has seats left for the caller, so they register instead of joining its waitlist (EVT-31). */
+    case SessionNotFull = 'sessionNotFull';
 
-    /** Registration for the event has closed: it closes when the event starts, unless the event says sooner (EVT-3). */
+    /** Registration for the session has closed: it closes when the session starts, unless the session says sooner (EVT-3). */
     case RegistrationClosed = 'registrationClosed';
 
-    /** The person holds a registration for the event already, which has not been canceled (EVT-3). */
+    /** The person holds a registration for the session already, which has not been canceled (EVT-3). */
     case AlreadyRegistered = 'alreadyRegistered';
 
-    /** Nobody registers for the event here: it is one to just come to (EVT-28). */
+    /** Nobody registers for the session here: it is one to just come to (EVT-28). */
     case RegistrationNotHere = 'registrationNotHere';
 
-    /** The registration holds no class pass that works, so there is none to send again: a pass is given only with a seat priced as a nonmember's (EVT-33). */
+    /** The registration holds no session pass that works, so there is none to send again: a pass is given only with a seat priced as a nonmember's (EVT-33). */
     case PassNotIssued = 'passNotIssued';
 
     /**
-     * The event's line for the person's age band on the day it starts keeps them out, or their age is not
-     * known where the event asks it. The words say which, and what to do (AGE-4, AGE-6).
+     * The session's line for the person's age band on the day it starts keeps them out, or their age is not
+     * known where the session asks it. The words say which, and what to do (AGE-4, AGE-6).
      */
     case AgeLineExcludes = 'ageLineExcludes';
 
@@ -684,60 +682,59 @@ enum RefusalCode: string
     case CancelsLinked = 'cancelsLinked';
 
     /**
-     * The registration is not one to check in, or to mark, at that event, or to change the pricing level of:
-     * it is of another event, it is not confirmed (waiting, held unpaid or canceled), the event's
+     * The registration is not one to check in, or to mark, at that session, or to change the pricing level of:
+     * it is of another session, it is not confirmed (waiting, held unpaid or canceled), the session's
      * day has not come for a no-show mark, or it is earlier than a check-in is taken where the organization
      * refuses an early one outright. The words say which, and when it can be done (EVT-9).
      */
     case RegistrationNotValid = 'registrationNotValid';
 
     /**
-     * Nobody may write about the registration now (EVT-46): its class's time for messages has passed, a set
-     * number of days after it ends, it names no instructor, or it is a general event, which has
-     * none. The words say which.
+     * Nobody may write about the registration now (EVT-46): its session's time for messages has passed, a set
+     * number of days after it ends, or its session names no instructor. The words say which.
      */
     case MessagingClosed = 'messagingClosed';
 
     /**
-     * The person is checked in at that event already, so nothing changes. The refusal carries the
+     * The person is checked in at that session already, so nothing changes. The refusal carries the
      * check-in as it stands, with when they were checked in (EVT-9).
      */
     case AlreadyCheckedIn = 'alreadyCheckedIn';
 
     /**
-     * The class's attendance is submitted, so its marks are changed no more, but by an admin who manages
+     * The session's attendance is submitted, so its marks are changed no more, but by an admin who manages
      * events (EVT-10).
      */
     case AttendanceSubmitted = 'attendanceSubmitted';
 
-    /** The person is not checked in at the class, so they are not marked completed. Check them in first (EVT-10). */
+    /** The person is not checked in at the session, so they are not marked completed. Check them in first (EVT-10). */
     case NotCheckedIn = 'notCheckedIn';
 
-    /** The class has not started, so its attendance is not submitted yet (EVT-10). */
-    case EventNotStarted = 'eventNotStarted';
+    /** The session has not started, so its attendance is not submitted yet (EVT-10). */
+    case SessionNotStarted = 'sessionNotStarted';
 
     /** The registration is the caller's own, and only an admin who manages events marks a person's own completion (EVT-10). */
     case OwnRegistration = 'ownRegistration';
 
-    /** The event has people checked in or marked no-shows, so its start and end stay as they are (EVT-9). */
+    /** The session has people checked in or marked no-shows, so its start and end stay as they are (EVT-9). */
     case AttendanceTaken = 'attendanceTaken';
 
     /**
-     * The person whose code was scanned at a class's check-in is not registered for the class, so nobody
+     * The person whose code was scanned at a session's check-in is not registered for the session, so nobody
      * is checked in. The refusal names nobody, and carries `seatFree`, whether a seat is free for them to
      * register themselves (EVT-9, POR-12).
      */
     case NotRegistered = 'notRegistered';
 
     /**
-     * The code scanned at a class's check-in is not taken as anyone's: no code was found, it belongs to
+     * The code scanned at a session's check-in is not taken as anyone's: no code was found, it belongs to
      * nobody, or it does not work now. The refusal carries `reason`, which of those, and never says whose
      * the code is (EVT-9, POR-12).
      */
     case CredentialNotAccepted = 'credentialNotAccepted';
 
     /**
-     * The event walk-in code sent does not let the person in: it is wrong, it is another event's, or it no
+     * The walk-in code sent does not let the person in: it is wrong, it is another session's, or it no
      * longer works, having run out, been used or been replaced by a newer one. One answer whatever the
      * cause, and the instructor makes a new one (EVT-40).
      */
@@ -746,21 +743,21 @@ enum RefusalCode: string
     /**
      * What the call would charge is not the amount its caller was shown, `expectedTotal`: as where the price
      * changed after a read gave it, a renewal's prorated days moved on at midnight, room under the included
-     * units was taken meanwhile, or a guardian registers a child with an event walk-in code whose price is
-     * not theirs. Nothing is charged or written, and an event walk-in code stays open. The refusal carries
+     * units was taken meanwhile, or a guardian registers a child with a walk-in code whose price is
+     * not theirs. Nothing is charged or written, and a walk-in code stays open. The refusal carries
      * `total`, what the call would charge, so the new amount can be shown (EVT-40, PAY-16).
      */
     case PriceChanged = 'priceChanged';
 
     /**
-     * The person is not waiting to sign at a class's check-in, so no signature request is made for them:
-     * they are checked in already, or they are current in everything the event asks (AGR-6).
+     * The person is not waiting to sign at a session's check-in, so no signature request is made for them:
+     * they are checked in already, or they are current in everything the session asks (AGR-6).
      */
     case NotWaiting = 'notWaiting';
 
     /**
      * The signature request does not let the person sign: it ran out, was signed already, was replaced by
-     * a newer code, or the class or its maker no longer takes attendance. One answer whatever the cause,
+     * a newer code, or the session or its maker no longer takes attendance. One answer whatever the cause,
      * and the instructor makes a new one (AGR-6).
      */
     case SignatureRequestRefused = 'signatureRequestRefused';
@@ -780,27 +777,27 @@ enum RefusalCode: string
     case AlreadySigned = 'alreadySigned';
 
     /**
-     * The event starts later than the organization's minutes from now, so a check-in at it, or Start
-     * class, is not taken yet, and nothing changed. The words give the event's day and time, so a class
+     * The session starts later than the organization's minutes from now, so a check-in at it, or Start
+     * session, is not taken yet, and nothing changed. The words give the session's day and time, so a session
      * opened on the wrong day is caught. The refusal carries `opensAt`, from when it is taken without a word.
      * Send allowEarly to take it anyway.
      */
     case TooEarly = 'tooEarly';
 
-    // The class requests part.
+    // The session requests part.
 
-    /** A class of the course is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
-    case ClassScheduled = 'classScheduled';
+    /** A session of the program is coming, so the person registers for it or joins its waitlist instead of asking (EVT-17). */
+    case SessionScheduled = 'sessionScheduled';
 
-    /** The person has an open request for the course already (EVT-17). */
+    /** The person has an open request for the program already (EVT-17). */
     case AlreadyRequested = 'alreadyRequested';
 
     // The teaching offers part.
 
-    /** The course has no need of a teacher now, or the class has an instructor or is not coming (EVT-18). */
+    /** The program has no need of a teacher now, or the session has an instructor or is not coming (EVT-18). */
     case TeacherNotNeeded = 'teacherNotNeeded';
 
-    /** The instructor has an open offer for the course or the class already (EVT-18). */
+    /** The instructor has an open offer for the program or the session already (EVT-18). */
     case AlreadyOffered = 'alreadyOffered';
 
     /** The offer to teach was accepted, declined or withdrawn already (EVT-18). */
@@ -808,24 +805,24 @@ enum RefusalCode: string
 
     // The instructor applications part.
 
-    /** The person is on the course's list of instructors already, so they do not apply to teach it (EVT-41). */
+    /** The person is on the program's list of instructors already, so they do not apply to teach it (EVT-41). */
     case AlreadyInstructor = 'alreadyInstructor';
 
-    /** The person has an open application to teach the course already (EVT-41). */
+    /** The person has an open application to teach the program already (EVT-41). */
     case AlreadyApplied = 'alreadyApplied';
 
     /** The instructor application was accepted, declined or withdrawn already (EVT-41). */
     case ApplicationEnded = 'applicationEnded';
 
-    // The class change requests part.
+    // The session change requests part.
 
     /**
-     * The class has a request to move or cancel it waiting for an admin already, so a second is not made.
+     * The session has a request to move or cancel it waiting for an admin already, so a second is not made.
      * The refusal carries the pending one, by its id and type (EVT-11).
      */
     case ChangeRequestPending = 'changeRequestPending';
 
-    /** The request to move or cancel the class was approved, declined or withdrawn already (EVT-11). */
+    /** The request to move or cancel the session was approved, declined or withdrawn already (EVT-11). */
     case ChangeRequestDecided = 'changeRequestDecided';
 
     // The no-shows part.
@@ -838,7 +835,7 @@ enum RefusalCode: string
 
     /**
      * The person cannot register now, so they are not registered, and nothing they hold already is changed:
-     * a block for missed classes, or, to anyone but the person and an admin, anything else that keeps them
+     * a block for missed sessions, or, to anyone but the person and an admin, anything else that keeps them
      * from registering, said without why. The refusal carries `blockedUntil`, when it ends, where it has an
      * end, and names the person's field (EVT-21).
      */
@@ -859,26 +856,26 @@ enum RefusalCode: string
      */
     case AppealClosed = 'appealClosed';
 
-    // The class reviews part.
+    // The session reviews part.
 
-    /** The class review was answered already, and a review is answered once and never changed (EVT-47). */
+    /** The session review was answered already, and a review is answered once and never changed (EVT-47). */
     case AlreadyAnswered = 'alreadyAnswered';
 
     /**
-     * The class review is closed: the days a review stays open after it was asked have passed, so it is not
+     * The session review is closed: the days a review stays open after it was asked have passed, so it is not
      * answered and takes no picture (EVT-47).
      */
     case ReviewClosed = 'reviewClosed';
 
-    /** The class review has as many pictures as a review may have, five. Remove one first (EVT-47). */
-    case ClassReviewPictureLimitReached = 'classReviewPictureLimitReached';
+    /** The session review has as many pictures as a review may have, five. Remove one first (EVT-47). */
+    case ReviewPictureLimitReached = 'reviewPictureLimitReached';
 
     // The time entries part.
 
     /**
-     * Start class or End class was pressed for a class that is not timed, or outside the time a class's times are taken:
-     * Start class earlier than it is taken where the organization refuses an early one outright, End
-     * class before the start of the class's day, or either more than twelve hours after its scheduled
+     * Start session or End session was pressed for a session that is not timed, or outside the time a session's times are taken:
+     * Start session earlier than it is taken where the organization refuses an early one outright, End
+     * session before the start of the session's day, or either more than twelve hours after its scheduled
      * start. The message says which, and when it can be done; an admin who manages money corrects a time
      * after that (INS-2).
      */
@@ -990,7 +987,7 @@ enum RefusalCode: string
     /** The person holds a membership that has not ended, so they do not join again (MEM-4). */
     case AlreadyMember = 'alreadyMember';
 
-    /** The membership's first term starts when its holder completes the course its plan names, so its plan does not change until then (MEM-24). */
+    /** The membership's first term starts when its holder completes the program its plan names, so its plan does not change until then (MEM-24). */
     case TermNotStarted = 'termNotStarted';
 
     // The money fixes to the ledger.
@@ -1042,16 +1039,16 @@ enum RefusalCode: string
     /** The person holds this certification already, and its renewal has not opened yet. Grant it again once it is due for renewal (CERT-7). */
     case CertificationHeld = 'certificationHeld';
 
-    /** This certification is not renewed by a new grant: the person renews it by its refresher course or the course that grants it (CERT-7). */
+    /** This certification is not renewed by a new grant: the person renews it by its refresher program or the program that grants it (CERT-7). */
     case RenewalMethodNotAllowed = 'renewalMethodNotAllowed';
 
     /** A tool or an area still requires this certification, or an item still includes units with it, so it is not deleted. Remove it from what they require, or take it off the item's included units, first (CERT-2, SVC-11). */
     case CertificationInUse = 'certificationInUse';
 
-    /** The course grants no certification, so its instructors can't be shown the members who have not completed it: a course whose roster scope is `notCompleted` grants one at least. Choose what it grants first (EVT-1). */
-    case CourseGrantsNothing = 'courseGrantsNothing';
+    /** The program grants no certification, so its instructors can't be shown the members who have not completed it: a program whose roster scope is `notCompleted` grants one at least. Choose what it grants first (EVT-1). */
+    case ProgramGrantsNothing = 'programGrantsNothing';
 
-    /** The class requires a certification the person does not hold, current or due for renewal, so no seat is given. The refusal names each one lacking; completing the course that grants it gets it (CERT-5). */
+    /** The session requires a certification the person does not hold, current or due for renewal, so no seat is given. The refusal names each one lacking; completing the program that grants it gets it (CERT-5). */
     case CertificationRequired = 'certificationRequired';
 
     /** The person does not meet every requirement of the certification, those it takes from an area that marks it as required among them, so it is not granted. The refusal names each certification with what is missing (CERT-15). */
@@ -1312,21 +1309,21 @@ enum RefusalCode: string
             self::PluginSwitchedOff => RefusalType::Conflict,
             // The events part.
             self::AreaClash,
-            self::EventCanceled,
-            self::EventEnded,
+            self::SessionCanceled,
+            self::SessionEnded,
             self::AnnouncementEnded => RefusalType::Conflict,
-            self::EventIncomplete,
+            self::SessionIncomplete,
             self::AgeBandUnknown,
             self::PrivateNotPublished,
-            self::SetOnTheCourse,
-            self::CourseFixed,
-            self::NotCourseInstructor => RefusalType::Rule,
+            self::ProgramFixed,
+            self::NotProgramInstructor,
+            self::NotAClass => RefusalType::Rule,
             // The registrations part.
-            self::EventFull,
+            self::SessionFull,
             self::PricingLevelSoldOut,
             self::PricingLevelChangeClosed,
             self::PricingLevelChangeNotAllowed,
-            self::EventNotFull,
+            self::SessionNotFull,
             self::RegistrationClosed,
             self::AlreadyRegistered,
             self::PaymentUnderWay,
@@ -1343,7 +1340,7 @@ enum RefusalCode: string
             self::NotRegistered,
             self::CredentialNotAccepted,
             self::NotCheckedIn,
-            self::EventNotStarted,
+            self::SessionNotStarted,
             self::OwnRegistration,
             self::RegistrationNotHere,
             self::PassNotIssued,
@@ -1351,8 +1348,8 @@ enum RefusalCode: string
             self::SignatureRequestRefused,
             self::EmailNeeded,
             self::AgeLineExcludes => RefusalType::Rule,
-            // The class requests part.
-            self::ClassScheduled,
+            // The session requests part.
+            self::SessionScheduled,
             self::AlreadyRequested => RefusalType::Conflict,
             // The teaching offers part.
             self::TeacherNotNeeded,
@@ -1371,10 +1368,10 @@ enum RefusalCode: string
             self::EmailRefused,
             self::NotANoShow => RefusalType::Rule,
             self::AppealClosed => RefusalType::Conflict,
-            // The class reviews part.
+            // The session reviews part.
             self::AlreadyAnswered => RefusalType::Conflict,
             self::ReviewClosed,
-            self::ClassReviewPictureLimitReached => RefusalType::Rule,
+            self::ReviewPictureLimitReached => RefusalType::Rule,
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.
@@ -1426,7 +1423,7 @@ enum RefusalCode: string
             self::CertificationHeld => RefusalType::Conflict,
             self::RenewalMethodNotAllowed,
             self::CertificationInUse,
-            self::CourseGrantsNothing,
+            self::ProgramGrantsNothing,
             self::CertificationRequired,
             self::RequirementsNotMet => RefusalType::Rule,
             // The access cards part.

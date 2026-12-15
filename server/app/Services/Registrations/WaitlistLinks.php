@@ -8,13 +8,13 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
-use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\SessionWaitlistEntry;
 use App\Support\Refusal;
 use App\Support\SignIn\LinkSubject;
 use App\Support\System\SystemSettings;
 
 /**
- * The single-purpose link of a place on an event's waitlist (docs/design.md EVT-31, SEC-32): it reads that
+ * The single-purpose link of a place on a session's waitlist (docs/design.md EVT-31, SEC-32): it reads that
  * one place, leaves it, and takes a seat offered to it. It goes to the person, or to the address alone for
  * a place made without signing in, and works while the place waits or holds an offer. It opens a page of
  * the frontend with the secret in its query, never its path (LOG-3), and opening it changes nothing. A
@@ -39,9 +39,9 @@ final readonly class WaitlistLinks
     /**
      * The address of the link of a place, made now; null where no frontend's address is set.
      *
-     * @param  EventWaitlistEntry  $entry  The place.
+     * @param  SessionWaitlistEntry  $entry  The place.
      */
-    public function link(EventWaitlistEntry $entry): ?string
+    public function link(SessionWaitlistEntry $entry): ?string
     {
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($frontend === '') {

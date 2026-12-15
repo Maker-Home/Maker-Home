@@ -8,7 +8,7 @@
     what stands in the card's head beside its title: Add *thing*, which opens the form for a thing attached
     to the record in the modal (docs/codingStandards.md, Pages), drawn only where it holds something.
     `subtitle` is a line under the title, in the kit's muted words of a card's subtitle, drawn only where
-    one is given: what the card holds in a few words, as how many directory syncs a course has.
+    one is given: what the card holds in a few words, as how many directory syncs a program has.
 
     `plain` draws the card the public and the member's pages stand beside the calendar: the title inside
     the body with no rule under it, the slot (a sentence in it is drawn muted), and `actions`, a slot for

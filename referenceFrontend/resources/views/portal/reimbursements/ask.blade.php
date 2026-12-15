@@ -1,7 +1,7 @@
 {{--
     Ask for a reimbursement (App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement, PAY-74, PAY-78,
     POR-12), the one form a person asks with, from Billing or from a class's card, a page of its own made for a
-    phone (<x-modal-page>, sent as files). From a class's card ($event) its line names the class; from Billing it
+    phone (<x-modal-page>, sent as files). From a class's card ($session) its line names the class; from Billing it
     names none. Amount, in the organization's currency ($currency), What for, one line, How you're paid back,
     Paid out or Credit (<x-choices>, nothing chosen to start), and the receipt: Receipt, the kit's picture field
     that takes several pictures, one row to start, + Add a picture for each further page up to the most the API takes
@@ -24,11 +24,11 @@
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page operation="createReimbursementRequest" :relationships="[Relationship::Own]" :title="$title" id="askReimbursement" testid="askReimbursementForm" save="Send request" files
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form) ?? $currencyRefused" :when="$currencyRefused === null">
-        <x-slot:line>{{ $event === null ? 'Paid back for something you bought for the space, against the receipt.' : $event->title }}</x-slot:line>
+        <x-slot:line>{{ $session === null ? 'Paid back for something you bought for the space, against the receipt.' : $session->title }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $currency }}">
         <x-field :form="$form" :faults="$faults" field="amount" label="Amount" width="short" required inputmode="decimal" autocomplete="off" :api-field="$amountField" :hint="'What you paid, in '.$currency.'.'" testid="amount" />
-        <x-field :form="$form" :faults="$faults" field="description" label="What for" required maxlength="200" autocomplete="off" :hint="$event === null ? 'One short line, such as shop vacuum bags and filters.' : 'One short line, such as plywood and glue for the students.'" testid="description" />
+        <x-field :form="$form" :faults="$faults" field="description" label="What for" required maxlength="200" autocomplete="off" :hint="$session === null ? 'One short line, such as shop vacuum bags and filters.' : 'One short line, such as plywood and glue for the students.'" testid="description" />
         <x-choices class="mb-3" :name="AskReimbursement::METHOD" id="askReimbursementMethod" label="How you're paid back" required stacked :hide-label="false"
                    :choices="['paidOut' => 'Paid out', 'credit' => 'Credit']" :value="$chosenMethod"
                    :hint="'Paid out: the treasurer pays you by check, cash or transfer. Credit: it comes off your next purchase or dues.'"

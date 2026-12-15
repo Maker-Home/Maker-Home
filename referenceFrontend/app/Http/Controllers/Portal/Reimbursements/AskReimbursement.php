@@ -26,7 +26,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/payments/reimbursements`, from Billing, and `POST /portal/teaching/{eventId}/reimbursements`, from
+ * `POST /portal/payments/reimbursements`, from Billing, and `POST /portal/teaching/{sessionId}/reimbursements`, from
  * a class's card: Send request, from Ask for a reimbursement ({@see ShowAskReimbursement},
  * `createReimbursementRequest`, docs/design.md PAY-74): for the person signed in, the amount, read in the currency
  * the form carries, what it was for, the way, Paid out or Credit, the class where it is asked on one, and the
@@ -75,16 +75,16 @@ final readonly class AskReimbursement
      * Send it.
      *
      * @param  Request  $request  The form's request, with the pictures.
-     * @param  ?string  $eventId  The class it is asked on, from a card's path; null from Billing.
+     * @param  ?string  $sessionId  The class it is asked on, from a card's path; null from Billing.
      */
-    public function __invoke(Request $request, ?string $eventId = null): RedirectResponse
+    public function __invoke(Request $request, ?string $sessionId = null): RedirectResponse
     {
-        $backTo = $eventId === null ? $this->urls->route('portal.payments.reimbursements.new') : $this->urls->route('portal.teaching.reimbursements.new', ['eventId' => $eventId]);
+        $backTo = $sessionId === null ? $this->urls->route('portal.payments.reimbursements.new') : $this->urls->route('portal.teaching.reimbursements.new', ['sessionId' => $sessionId]);
         $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
         if ($rows !== null) {
             return $rows;
         }
-        $page = $eventId === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $page = $sessionId === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         $method = ReimbursementMethod::tryFrom(FormInput::text($request, self::METHOD));
         $currency = MoneyForms::currency($request);
         $typed = FormInput::filled($request, 'amount');
@@ -126,7 +126,7 @@ final readonly class AskReimbursement
         if ($faults !== [] || $amount === null || $method === null || $personId === null) {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, MoneyForms::NOT_SENT, $faults), self::FORM, $backTo, notKept: $notKept);
         }
-        $asked = $this->api->createReimbursementRequest($personId, new CreateReimbursementRequestRequest(new CreateReimbursementRequestRequestAmount($amount, $currency), $description, $method, $receipts, $eventId ?? Omitted::Field), FormInput::text($request, IdempotencyKeys::FIELD));
+        $asked = $this->api->createReimbursementRequest($personId, new CreateReimbursementRequestRequest(new CreateReimbursementRequestRequestAmount($amount, $currency), $description, $method, $receipts, $sessionId ?? Omitted::Field), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($asked instanceof Refusal && self::namesReceipts($asked)) {
             return $this->outcome->refusedShown($request, self::besideTheirFields(ShownRefusal::of($asked), $sentFrom), self::FORM, $backTo, notKept: $notKept);
         }

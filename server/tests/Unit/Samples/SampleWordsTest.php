@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The organization's words stay in one place ({@see SampleSetWords}): its name, the name of each area
- * events are held in that the access bench does not make, and each course's and event's title, stand in no file of the server's code, its tests outside the sample set's own
+ * sessions are held in that the access bench does not make, and each program's and session's title, stand in no file of the server's code, its tests outside the sample set's own
  * folders, its fixtures outside the sample set's folder, the reference frontend or the browser tests. Every
  * name the sample set finds its records by ({@see self::names()}) stands in none of them but the browser tests,
  * so a test takes the name from the sample set's constant and never makes a record a later load of the set refuses.
@@ -37,7 +37,7 @@ final class SampleWordsTest extends TestCase
     public function test_the_organizations_words_stand_in_no_other_file(): void
     {
         $root = dirname(__DIR__, 4);
-        $words = [SampleSetWords::ORGANIZATION['name'], SampleSetWords::RETIRED_AREA, ...array_values(array_diff(SampleSetWords::EVENT_AREAS, [SampleSetWords::BUILDING, ...array_keys(AccessBenchFixture::PLACES)])), ...array_column(SampleSetWords::COURSES, 0), ...array_column(SampleSetWords::EVENTS, 'title')];
+        $words = [SampleSetWords::ORGANIZATION['name'], SampleSetWords::RETIRED_AREA, ...array_values(array_diff(SampleSetWords::EVENT_AREAS, [SampleSetWords::BUILDING, ...array_keys(AccessBenchFixture::PLACES)])), ...array_column(SampleSetWords::PROGRAMS, 0), ...array_column(SampleSetWords::SESSIONS, 'title')];
         $names = self::names();
         $home = (string) file_get_contents($root.'/server/database/fixtures/Samples/SampleSetWords.php').(string) file_get_contents($root.'/server/database/fixtures/Samples/CertificationSamples.php');
         foreach ([...$words, ...$names] as $word) {

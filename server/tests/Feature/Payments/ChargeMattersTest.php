@@ -45,7 +45,7 @@ final class ChargeMattersTest extends PaymentsTestCase
     private const string MEMBERSHIP = 'members.membership.create';
 
     /** The permission of the matters of classes and events. */
-    private const string EVENTS = 'events.eventRegistration.create';
+    private const string EVENTS = 'events.registration.create';
 
     /** The treasurer's permission, for a line of no matter and in place of every matter. */
     private const string TREASURER = 'money.account.chargeDue';
@@ -255,7 +255,7 @@ final class ChargeMattersTest extends PaymentsTestCase
 
     /**
      * An invoice the system raised to a payer at its own price, with one line of each type, in order: the
-     * first 700, the next 900. One that begins with a membership's term is a joining's, with a class's seat a
+     * first 700, the next 900. One that begins with a membership's term is a joining's, with a session's seat a
      * registration's, and any other one raised by hand.
      *
      * @param  Person  $payer  The payer.

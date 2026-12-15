@@ -1,11 +1,11 @@
 {{--
     The calendar (docs/design.md section 5.1, EVT-2): the centre of the visitor's home and the member's,
-    and the whole of the events page. One component draws all three.
+    and the whole of the sessions page. One component draws all three.
 
     On a wide screen, the coming weeks as a list, with the month beside it; on a phone, a list by day,
     and no month. Above the list, chips that filter it by adding or dropping a word of the address
     (App\Support\Calendar\CalendarQuery): Everything, Classes, "No sign-up needed", Free and, for a person
-    signed in (`signedIn`), Mine, the events they are registered for, then one for each of the
+    signed in (`signedIn`), Mine, the sessions they are registered for, then one for each of the
     organization's categories, the most used first, as the feed orders them. The row is one line at any
     width, with the chips that do not fit behind More (<x-chips one-row>), the chosen one always on it.
     `views` offers List, Month and Week as three links. The
@@ -14,11 +14,11 @@
     `feed` is what App\Services\Calendar\CalendarFeed read for the page (App\Support\Calendar\CalendarShown):
     the lines as the server answered them for the address, already filtered by the server, the
     categories, and the link to the month after the list. Nothing here filters, counts or prices. Where it
-    is given, it stands for `events`, `categories`, `unavailable`, `more`, `today`, `query` and `page`,
+    is given, it stands for `sessions`, `categories`, `unavailable`, `more`, `today`, `query` and `page`,
     which the component page passes one by one, and for `busyTimes`, the times areas are taken by private
-    events (EVT-26), which the List, the Month and the Week draw as blocks that say "Private event". Where the server could not be read (`unavailable` is not
+    sessions (EVT-26), which the List, the Month and the Week draw as blocks that say "Private event". Where the server could not be read (`unavailable` is not
     null), the calendar says it cannot be shown now, with the server's words where it gave some, and never
-    that nothing is on. With neither an event nor a block on, it says "Nothing is on the calendar yet."; with a filter on and
+    that nothing is on. With neither a session nor a block on, it says "Nothing is on the calendar yet."; with a filter on and
     nothing matching, "No results." and "Show everything".
 
     The month marks each day on which a line starts. The line under the list, `more`, leads on
@@ -28,7 +28,7 @@
     at the top of the side column on a wide screen (a member's membership, what is left to finish); the
     slot stands below the calendar on a phone and under the month on a wide screen.
 
-    Each line is a link to the event's own page, a page of its own (public/events/show.blade.php).
+    Each line is a link to the session's own page, a page of its own (public/sessions/show.blade.php).
 
     Given a `feed`, the whole calendar is a part of its page (CalendarShown::WHOLE), and its own links,
     the chips, the views, the months' arrows, the month after the list and Show everything, redraw it in
@@ -45,12 +45,12 @@
     chosen on the calendar. It is inside the whole calendar, so a press that redraws it in place carries the
     category it now shows. Where the organization's read did not answer, the line is not drawn.
 --}}
-@props(['feed' => null, 'events' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false, 'busyTimes' => []])
+@props(['feed' => null, 'sessions' => [], 'categories' => [], 'unavailable' => null, 'more' => null, 'title' => 'Upcoming', 'id' => 'calendar', 'views' => false, 'today' => null, 'query' => null, 'page' => null, 'first' => null, 'testid' => 'calendar', 'signedIn' => false, 'feedLine' => false, 'busyTimes' => []])
 @inject('clock', 'Psr\Clock\ClockInterface')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     if ($feed instanceof \App\Support\Calendar\CalendarShown) {
-        $events = $feed->events;
+        $sessions = $feed->sessions;
         $categories = $feed->categories;
         $unavailable = $feed->unavailable;
         $more = $feed->more;
@@ -65,8 +65,8 @@
     $page ??= request()->url();
     $view = $views ? $query->view : \App\Enums\CalendarView::List;
     $daysOn = [];
-    foreach ($events as $event) {
-        $daysOn[$event->day()] = $event->day();
+    foreach ($sessions as $session) {
+        $daysOn[$session->day()] = $session->day();
     }
     $linkedDays = $daysOn;
     $month = \App\Support\Calendar\CalendarMonth::fromAddress($query->month, $today, array_values($daysOn));
@@ -105,11 +105,11 @@
             </x-empty>
         @else
             @if ($view === \App\Enums\CalendarView::Month)
-                <x-calendar.month :month="$month" :id="$id.'Month'" :events="$events" :busy-times="$busyTimes" big :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
+                <x-calendar.month :month="$month" :id="$id.'Month'" :sessions="$sessions" :busy-times="$busyTimes" big :step-target="\App\Support\Calendar\CalendarShown::WHOLE"
                     :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
             @endif
 
-            @if ($events === [] && $busyTimes === [])
+            @if ($sessions === [] && $busyTimes === [])
                 @if ($query->isFiltered())
                     <x-empty icon="calendar-event" testid="calendarEmpty">
                         No results.
@@ -119,9 +119,9 @@
                     <x-empty icon="calendar-event" testid="calendarEmpty">Nothing is on the calendar yet.</x-empty>
                 @endif
             @elseif ($view === \App\Enums\CalendarView::Week)
-                <x-calendar.list :events="$events" :busy-times="$busyTimes" :prefix="$id" :days="$month->currentWeek()" />
+                <x-calendar.list :sessions="$sessions" :busy-times="$busyTimes" :prefix="$id" :days="$month->currentWeek()" />
             @else
-                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :events="$events" :busy-times="$busyTimes" :prefix="$id" :pictures="$view === \App\Enums\CalendarView::List" />
+                <x-calendar.list :class="$view === \App\Enums\CalendarView::Month ? 'mh-calendar__phone-only' : ''" :sessions="$sessions" :busy-times="$busyTimes" :prefix="$id" :pictures="$view === \App\Enums\CalendarView::List" />
             @endif
             @if ($view === \App\Enums\CalendarView::List && $more !== null)
                 <p class="mh-calendar__more" data-testid="{{ $testid }}More"><a href="{{ $more['href'] }}" data-mh-target="{{ \App\Support\Calendar\CalendarShown::WHOLE }}">{{ $more['label'] }}</a></p>
@@ -133,7 +133,7 @@
     </div>
     @if ($view !== \App\Enums\CalendarView::Month)
         <div class="mh-calendar__month">
-            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays" :events="$events"
+            <x-calendar.month :month="$month" :id="$id.'Month'" :prefix="$id" :step-target="\App\Support\Calendar\CalendarShown::WHOLE" :linked="$linkedDays" :sessions="$sessions"
                 :previous-href="$query->inMonth($month->previous())->link($page)" :next-href="$query->inMonth($month->next())->link($page)" />
         </div>
     @endif

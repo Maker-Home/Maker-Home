@@ -6,12 +6,12 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PersonEarningType;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\InstructorPay\PersonPayment;
 use App\Models\InstructorPay\PersonPaymentLine;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PersonPaymentResources;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -103,8 +103,8 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
     public function test_lines_in_two_currencies_are_refused(): void
     {
         $teacher = $this->people->withSignIn();
-        [$event, $line] = $this->taughtLine($teacher);
-        $other = $this->foreignLine($event, $line);
+        [$session, $line] = $this->taughtLine($teacher);
+        $other = $this->foreignLine($session, $line);
         [, $as] = $this->treasurer();
 
         $this->assertFieldRefused($this->record($teacher, [$line, $other], $as), 'invalidArgument', 'earningIds');
@@ -270,15 +270,15 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
      * An approved correction of the instructor's class in another currency than the line's, written past the
      * part's writer, which never makes one.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  PersonEarning  $line  The instructor's line of it.
      */
-    private function foreignLine(Event $event, PersonEarning $line): PersonEarning
+    private function foreignLine(Session $session, PersonEarning $line): PersonEarning
     {
         [$treasurer] = $this->treasurer();
 
-        return DB::transaction(static function () use ($event, $line, $treasurer): PersonEarning {
-            $other = new PersonEarning(['person_id' => $line->person_id, 'event_id' => $event->id, 'type' => PersonEarningType::Correction, 'amount' => 500, 'currency' => $line->currency === 'EUR' ? 'USD' : 'EUR', 'corrects_earning_id' => $line->id, 'reason' => 'A sample bonus.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
+        return DB::transaction(static function () use ($session, $line, $treasurer): PersonEarning {
+            $other = new PersonEarning(['person_id' => $line->person_id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction, 'amount' => 500, 'currency' => $line->currency === 'EUR' ? 'USD' : 'EUR', 'corrects_earning_id' => $line->id, 'reason' => 'A sample bonus.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false]);
             $other->save();
             new PersonEarningApproval(['person_earning_id' => $other->id, 'approved_by_person_id' => $treasurer->id])->save();
 

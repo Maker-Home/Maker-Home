@@ -48,7 +48,7 @@ use Illuminate\Http\Response;
  * of its holdings ({@see CertificationHoldingList}) under the list's bar, read where the caller may see
  * holdings, with Grant in its head and Revoke on each row, each acting in place on that list alone and
  * leaving the form as typed (neither moves the certification's version tag). Its one act, Delete, stands in
- * More. Where the course that grants it has a directory sync the caller may see, Details names its
+ * More. Where the program that grants it has a directory sync the caller may see, Details names its
  * channel. Times are shown in the organization's time zone.
  */
 final readonly class ShowCertification
@@ -71,8 +71,8 @@ final readonly class ShowCertification
     /** What Back says where the page was not opened from the list. */
     public const string BACK_TO = 'Certifications';
 
-    /** The most directory syncs of the course that grants it that are named. */
-    private const int MOST_COURSE_SYNCS = 10;
+    /** The most directory syncs of the program that grants it that are named. */
+    private const int MOST_PROGRAM_SYNCS = 10;
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together, for the certification's neighbors.
@@ -141,17 +141,17 @@ final readonly class ShowCertification
         if ($certification instanceof Refusal) {
             return $this->pages->refusedPage($certification, 'readCertification', 'Certification');
         }
-        // Once the certification is given, together: its holders, the neighbors, its course's channels and what its fields offer.
+        // Once the certification is given, together: its holders, the neighbors, its program's channels and what its fields offer.
         $askedHolders = $query === null ? null : $this->holdings->ask($query);
         $steps = $this->stepping->ask($request, CertificationList::ROUTE, CertificationList::OPERATION, $certificationId, 'admin.certifications.show', 'certificationId');
-        $askedSyncs = $certification->course !== null && $this->access->mayCall('listDirectorySyncs')
-            ? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_SYNCS) : null;
+        $askedSyncs = $certification->program !== null && $this->access->mayCall('listDirectorySyncs')
+            ? $this->pool->listDirectorySyncs(PeopleSetKey::CompletedProgram, $certification->program->id, limit: self::MOST_PROGRAM_SYNCS) : null;
         $drawn = $this->screen->drawn($certification, $request);
         $this->pool->send();
         $listed = $askedHolders?->answer();
         $holders = $listed instanceof Refusal ? $this->refusals->forPerson($listed, 'listCertificationHoldings') : $listed;
         $syncs = $askedSyncs?->answer();
-        $courseChannels = $syncs === null || $syncs instanceof Refusal ? [] : array_map(DirectorySyncWords::channel(...), $syncs->items);
+        $programChannels = $syncs === null || $syncs instanceof Refusal ? [] : array_map(DirectorySyncWords::channel(...), $syncs->items);
         $deleted = $certification->retiredAt !== null;
 
         return new Response($this->views->make('admin.certifications.show', [
@@ -165,7 +165,7 @@ final readonly class ShowCertification
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             // The key the save of what it carries sends, kept where an answer's outcome was not known (API-4).
             'idempotencyKey' => $this->keys->forForm($request, CreateCertification::FORM),
-            'courseChannels' => $courseChannels,
+            'programChannels' => $programChannels,
             'holders' => $holders,
             'bar' => $bar,
             'cursor' => $query?->get(ListDeclaration::CURSOR),

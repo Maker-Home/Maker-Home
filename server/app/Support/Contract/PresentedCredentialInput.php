@@ -6,7 +6,7 @@ namespace App\Support\Contract;
 
 /**
  * An input field of an operation that carries a credential a person showed and a reader scanned
- * (docs/design.md LOG-3, ACC-8, R269): a badge's code, a class pass or a card's number.
+ * (docs/design.md LOG-3, ACC-8, R269): a badge's code, a session pass or a card's number.
  * `#[PresentedCredentialInput('credential')]` on the form request, once for each such field. The contract
  * marks the field as a secret, as it marks a {@see SecretInput}, and the generated client marks the body
  * that carries it sensitive; it is never logged, kept, put in an address or repeated back. It is apart

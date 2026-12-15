@@ -6,16 +6,16 @@ namespace App\Services\Closures;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
-use App\Enums\Events\EventState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
+use App\Enums\Sessions\SessionState;
 use App\Models\Closures\Closure;
-use App\Models\Events\Event;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRules;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -27,13 +27,13 @@ use App\Support\System\SystemSettings;
  * a notice of its own: the announcement posted with it does (MSG-12).
  *
  * The instructors of each event the board asked are told by a job pushed in the transaction that declared
- * it, naming the class, its day, the period and the reason, with the class's page on the member's side,
+ * it, naming the class, its day, the period and the reason, with the session's page on the member's side,
  * where they ask for it to be canceled; an admin decides (D107). It is sent once for its cause, and cannot
  * be switched off.
  */
 final readonly class ClosureNotices
 {
-    /** The instructors of an event the board asked to decide. */
+    /** The instructors of a session the board asked to decide. */
     public const string INSTRUCTOR_ASKED = 'events.closureInstructorAsked';
 
     /** The parameter that gives the closure's start. */
@@ -42,7 +42,7 @@ final readonly class ClosureNotices
     /** The parameter that gives the closure's end. */
     public const string UNTIL = 'until';
 
-    /** The path of a class's page on the member's side, under the frontend's address, before its id. */
+    /** The path of a session's page on the member's side, under the frontend's address, before its id. */
     public const string CLASS_PATH = '/portal/teaching/';
 
     /** How a moment is written in a notice. */
@@ -65,16 +65,16 @@ final readonly class ClosureNotices
 
     /**
      * @param  Notifier  $notifier  Sends the instructors' notice.
-     * @param  EventInstructors  $instructors  Who teaches each class.
-     * @param  EventRules  $rules  The class's title.
-     * @param  EventDays  $days  The organization's time of a moment.
+     * @param  SessionInstructors  $instructors  Who teaches each class.
+     * @param  SessionRules  $rules  The session's title.
+     * @param  SessionDays  $days  The organization's time of a moment.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      */
     public function __construct(
         private Notifier $notifier,
-        private EventInstructors $instructors,
-        private EventRules $rules,
-        private EventDays $days,
+        private SessionInstructors $instructors,
+        private SessionRules $rules,
+        private SessionDays $days,
         private SettingsReader $settings,
     ) {}
 
@@ -119,35 +119,35 @@ final readonly class ClosureNotices
     }
 
     /**
-     * Tell each instructor of one event the board asked to decide, while the closure is not lifted and the
-     * event is still published and not canceled. The cause names the closure and the event, so a job run
+     * Tell each instructor of one session the board asked to decide, while the closure is not lifted and the
+     * session is still published and not canceled. The cause names the closure and the session, so a job run
      * twice tells nobody twice.
      *
      * @param  string  $closureId  The closure's public id.
-     * @param  string  $eventId  The event's public id.
+     * @param  string  $sessionId  The session's public id.
      * @return int How many instructors it was handed to the notifier for.
      */
-    public function tellInstructors(string $closureId, string $eventId): int
+    public function tellInstructors(string $closureId, string $sessionId): int
     {
         $closure = Closure::query()->where('public_id', $closureId)->first();
-        $event = Event::query()->where('public_id', $eventId)->first();
-        if ($closure === null || $closure->lifted_at !== null || $event === null || $event->state() !== EventState::Published) {
+        $session = Session::query()->where('public_id', $sessionId)->first();
+        if ($closure === null || $closure->lifted_at !== null || $session === null || $session->state() !== SessionState::Published) {
             return 0;
         }
-        $people = $this->instructors->of([$event])[$event->id] ?? [];
+        $people = $this->instructors->of([$session])[$session->id] ?? [];
         if ($people === []) {
             return 0;
         }
         $values = [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
-            'class' => $this->rules->one($event)->title,
-            'day' => $this->days->local($event->starts_at)->format(self::DAY_WORDS),
+            'class' => $this->rules->one($session)->title,
+            'day' => $this->days->local($session->starts_at)->format(self::DAY_WORDS),
             'reason' => $closure->reason,
-            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::CLASS_PATH.$event->public_id,
+            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::CLASS_PATH.$session->public_id,
             ...$this->period($closure),
         ];
         foreach ($people as $person) {
-            $this->notifier->send(self::INSTRUCTOR_ASKED, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, ...$values]), self::INSTRUCTOR_ASKED.'.'.$closure->public_id.'.'.$event->public_id);
+            $this->notifier->send(self::INSTRUCTOR_ASKED, new NotificationTarget(Recipient::person($person), ['name' => $person->display_name, ...$values]), self::INSTRUCTOR_ASKED.'.'.$closure->public_id.'.'.$session->public_id);
         }
 
         return count($people);

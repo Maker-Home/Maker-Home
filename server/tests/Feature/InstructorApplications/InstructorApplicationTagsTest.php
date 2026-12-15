@@ -28,7 +28,7 @@ final class InstructorApplicationTagsTest extends InstructorApplicationsTestCase
 
     public function test_accepting_and_declining_are_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
-        [, $as] = $this->eventsAdmin();
+        [, $as] = $this->sessionsAdmin();
         $record = fn (): string => '/api/v1/instructorApplications/'.$this->opened()[0];
         $writes = [
             'acceptInstructorApplication' => ['record' => $record, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/accept', null, [...$headers, 'Idempotency-Key' => 'accept-'.$this->unknownId()->value]), 'meanwhile' => $this->renamed(...), 'stored' => $this->storedOf(...), 'row' => '/api/v1/instructorApplications'],
@@ -43,7 +43,7 @@ final class InstructorApplicationTagsTest extends InstructorApplicationsTestCase
     {
         [$person, $as] = $this->member();
         $writes = ['withdrawInstructorApplication' => [
-            'record' => fn (): string => '/api/v1/instructorApplications/'.$this->apply($person, ['courseId' => $this->neededCourse()->public_id, 'note' => 'I have used it for years.'], $as)->assertStatus(201)->json('id'),
+            'record' => fn (): string => '/api/v1/instructorApplications/'.$this->apply($person, ['programId' => $this->neededProgram()->public_id, 'note' => 'I have used it for years.'], $as)->assertStatus(201)->json('id'),
             'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers),
             'meanwhile' => $this->renamed(...),
             'stored' => $this->storedOf(...),

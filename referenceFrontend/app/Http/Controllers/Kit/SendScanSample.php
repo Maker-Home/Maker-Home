@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Kit;
 
 use App\Enums\ScanTone;
 use App\Services\Admin\FormOutcome;
-use App\Services\Events\EarlyCheckIns;
-use App\Services\Events\RosterActions;
+use App\Services\Sessions\EarlyCheckIns;
+use App\Services\Sessions\RosterActions;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;

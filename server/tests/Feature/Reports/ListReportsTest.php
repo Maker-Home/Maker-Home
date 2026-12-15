@@ -7,7 +7,7 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
-use App\Http\Requests\Calendar\ListEventsRequest;
+use App\Http\Requests\Calendar\ListSessionsRequest;
 use App\Http\Requests\Certifications\ListCertificationHoldingsRequest;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Requests\Invoices\ListInvoicesRequest;
@@ -165,11 +165,11 @@ final class ListReportsTest extends ReportsTestCase
     public function test_each_list_report_takes_exactly_its_lists_filters(): void
     {
         $definitions = $this->app->make(ReportDefinitions::class);
-        foreach (['invoiceList' => new ListInvoicesRequest, 'paymentList' => new ListPaymentsRequest, 'auditTrail' => new ListAuditEntriesRequest, 'toolList' => new ListToolsRequest, 'integrationKeyList' => new ListIntegrationKeysRequest, 'recurringItemList' => new ListRecurringItemsRequest, 'certificationHoldingList' => new ListCertificationHoldingsRequest, 'accessRecordList' => new ListAccessRecordsRequest, 'managedEventList' => new ListEventsRequest] as $key => $list) {
+        foreach (['invoiceList' => new ListInvoicesRequest, 'paymentList' => new ListPaymentsRequest, 'auditTrail' => new ListAuditEntriesRequest, 'toolList' => new ListToolsRequest, 'integrationKeyList' => new ListIntegrationKeysRequest, 'recurringItemList' => new ListRecurringItemsRequest, 'certificationHoldingList' => new ListCertificationHoldingsRequest, 'accessRecordList' => new ListAccessRecordsRequest, 'managedSessionList' => new ListSessionsRequest] as $key => $list) {
             $definition = $definitions->find($key);
             $this->assertNotNull($definition);
-            // The list of events' filter of the caller's own registrations is no report's: a run is for the organization.
-            $filters = array_values(array_diff(array_keys($list->rules()), ['cursor', 'limit', 'returnTotalSize', ...($key === 'managedEventList' ? ['mine'] : [])]));
+            // The list of sessions' filter of the caller's own registrations is no report's: a run is for the organization.
+            $filters = array_values(array_diff(array_keys($list->rules()), ['cursor', 'limit', 'returnTotalSize', ...($key === 'managedSessionList' ? ['mine'] : [])]));
             $this->assertSame($filters, array_map(static fn (ReportParameter $parameter): string => $parameter->name, $definition->parameters()), $key);
         }
     }

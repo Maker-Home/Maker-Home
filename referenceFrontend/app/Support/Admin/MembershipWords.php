@@ -76,25 +76,25 @@ final class MembershipWords
     }
 
     /**
-     * Under a plan whose first term starts after a course, on the join pages (MEM-24): that the membership
-     * starts when the course is completed, with the limit's days where one is set, and that the person takes
-     * classes and events as a member until then. Null for a plan that names no course.
+     * Under a plan whose first term starts after a program, on the join pages (MEM-24): that the membership
+     * starts when the program is completed, with the limit's days where one is set, and that the person takes
+     * classes and events as a member until then. Null for a plan that names no program.
      *
      * @param  Plan  $plan  The plan as the API answered it.
      * @param  ?int  $limitDays  The limit on the first term's start, as the organization's read gives it; null where none is set or it could not be read.
      */
     public static function planFirstTerm(Plan $plan, ?int $limitDays): ?string
     {
-        if ($plan->firstTermStartsAfterCourse === null) {
+        if ($plan->firstTermStartsAfterProgram === null) {
             return null;
         }
         $latest = $limitDays === null ? '' : ", or {$limitDays} days after you join at the latest";
 
-        return "Your membership starts when you complete {$plan->firstTermStartsAfterCourse->name}{$latest}. Until then you take classes and events as a member.";
+        return "Your membership starts when you complete {$plan->firstTermStartsAfterProgram->name}{$latest}. Until then you take classes and events as a member.";
     }
 
     /**
-     * When a membership whose first term waits for a course starts, for its member (MEM-24): `Your membership
+     * When a membership whose first term waits for a program starts, for its member (MEM-24): `Your membership
      * starts when you complete Orientation, or on 4 Nov 2026 at the latest.`, the day only where a limit is
      * set. Empty for one whose first term does not wait.
      *
@@ -102,18 +102,18 @@ final class MembershipWords
      */
     public static function firstTermStarts(Membership $membership): string
     {
-        $course = $membership->firstTermStartsAfterCourse;
+        $program = $membership->firstTermStartsAfterProgram;
         $latest = $membership->firstTermStartsBy === null ? null : self::day($membership->firstTermStartsBy);
-        if ($course === null) {
+        if ($program === null) {
             return $latest === null ? '' : "Your membership starts on {$latest} at the latest.";
         }
 
-        return "Your membership starts when you complete {$course->name}".($latest === null ? '.' : ", or on {$latest} at the latest.");
+        return "Your membership starts when you complete {$program->name}".($latest === null ? '.' : ", or on {$latest} at the latest.");
     }
 
     /**
      * A membership's paid-through day as an admin's cell shows it (MEM-24): `Pending until Orientation` for a
-     * first term that waits for a course, and the day otherwise.
+     * first term that waits for a program, and the day otherwise.
      *
      * @param  Membership  $membership  The membership as the API answered it.
      * @param  string  $none  What is shown for no day.
@@ -121,7 +121,7 @@ final class MembershipWords
     public static function paidThrough(Membership $membership, string $none = '—'): string
     {
         if (MembershipChoices::firstTermWaits($membership)) {
-            return 'Pending until '.($membership->firstTermStartsAfterCourse === null ? 'the first term starts' : $membership->firstTermStartsAfterCourse->name);
+            return 'Pending until '.($membership->firstTermStartsAfterProgram === null ? 'the first term starts' : $membership->firstTermStartsAfterProgram->name);
         }
 
         return self::day($membership->paidThrough, $none);
@@ -129,7 +129,7 @@ final class MembershipWords
 
     /**
      * The days a line pays for, as a line of an invoice or a bill says them: `4 Nov 2026 to 3 Dec 2026`, or
-     * `From 4 Nov 2026` for a membership's first term that waits for a course, whose last day is not fixed
+     * `From 4 Nov 2026` for a membership's first term that waits for a program, whose last day is not fixed
      * yet (MEM-24). Null for a line that pays for no days.
      *
      * @param  ?string  $startsOn  Its first day.

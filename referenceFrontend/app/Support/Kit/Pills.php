@@ -19,7 +19,7 @@ use Illuminate\Support\Arr;
  * With script off, a pill's remove mark and the line's add control are buttons of the form, which send it
  * with {@see FIELD} naming what was pressed: `remove <line> <id>` draws the form again without that pill,
  * and `add <line> <search>` keeps what was typed and opens the line's search page, `add <line> <search> <id>`
- * the search of the things within one record, as a course's instructors ({@see WITHIN})
+ * the search of the things within one record, as a program's instructors ({@see WITHIN})
  * ({@see FormOutcome::rowsChanged()}), each of whose results leads back to the form with the thing added
  * (App\Http\Controllers\Admin\Picks\AddPick).
  *
@@ -51,17 +51,17 @@ final readonly class Pills
         'categories' => '/admin/picks/categories',
         'agreements' => '/admin/picks/agreements',
         'places' => '/admin/picks/places',
-        'fields' => '/admin/picks/courseFields',
+        'fields' => '/admin/picks/programFields',
         'items' => '/admin/picks/storeItems',
         'lists' => '/admin/picks/mailingLists',
         'roles' => '/admin/picks/roles',
         'areas' => '/admin/picks/areas',
         'admins' => '/admin/picks/globalAdmins',
         'people' => '/admin/picks/people',
-        'instructors' => '/admin/picks/courseInstructors',
+        'instructors' => '/admin/picks/programInstructors',
     ];
 
-    /** The field of a search page's address that names the record it searches within (a course, for its instructors). */
+    /** The field of a search page's address that names the record it searches within (a program, for its instructors). */
     public const string WITHIN = 'within';
 
     /** The search page's field that names the line it was opened for, with script off. */

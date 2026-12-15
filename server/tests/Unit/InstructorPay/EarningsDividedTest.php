@@ -9,7 +9,7 @@ use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A class's earnings divided among its instructors by their percents (docs/design.md INS-3,
+ * A session's earnings divided among its instructors by their percents (docs/design.md INS-3,
  * {@see EarningFigures::divided()}): in proportion to the percents, whatever they total, and the parts
  * always add up to the whole, the units left over one each to the lowest row keys.
  */

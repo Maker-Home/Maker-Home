@@ -17,14 +17,14 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin's no-shows (docs/design.md EVT-21), in routes/web/adminNoShows.php. Its entry stands in the
- * Events group after Class demand, offered to a person who may read blocks from registering, and the
+ * Events group after Instructor pay, offered to a person who may read blocks from registering, and the
  * list of blocks registers its declaration ({@see BlockList}). Each page, and the No-shows card of a
  * person's page, is given what its last form left ({@see FormFaults}).
  */
 final class NoShowsAdminServiceProvider extends ServiceProvider
 {
-    /** Where No-shows stands in the Events group: after Class demand. */
-    public const int POSITION = 30;
+    /** Where No-shows stands in the Events group: after Instructor pay. */
+    public const int POSITION = 40;
 
     /**
      * Add No-shows to the menu, and its list to the registered lists.

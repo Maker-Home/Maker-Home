@@ -10,9 +10,9 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 
 /**
- * A check-in tablet, as a class's page lists it for pointing (docs/design.md HW-11): its name, whether it
- * reaches this class now and whether it is idle, and, to a caller who may see hardware, where it is
- * located and where it stands. It says nothing of another class a tablet reaches, only that it is not
+ * A check-in tablet, as a session's page lists it for pointing (docs/design.md HW-11): its name, whether it
+ * reaches this session now and whether it is idle, and, to a caller who may see hardware, where it is
+ * located and where it stands. It says nothing of another session a tablet reaches, only that it is not
  * idle.
  */
 final readonly class CheckInTablet
@@ -22,8 +22,8 @@ final readonly class CheckInTablet
      * @param  string  $name  What it is called.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere. Left out for a caller who may not see hardware.
      * @param  ?HardwareState  $status  Where it stands, as the Hardware page reads it. Derived. Left out for a caller who may not see hardware.
-     * @param  bool  $pointedHere  Whether it reaches this class now. Derived.
-     * @param  bool  $available  Whether it is idle, reaching no class now, so it can be pointed here. Derived.
+     * @param  bool  $pointedHere  Whether it reaches this session now. Derived.
+     * @param  bool  $available  Whether it is idle, reaching no session now, so it can be pointed here. Derived.
      */
     public function __construct(
         public PublicId $hardwareId,

@@ -10,9 +10,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Asks the database whether the instructor applications are kept yet (docs/design.md EVT-41), and keeps
  * the answer once it is yes: a migration is never taken back, so the table stays. Until the migration
- * that adds it has run, no application exists, so a course's answer gives the caller none open, the list
+ * that adds it has run, no application exists, so a program's answer gives the caller none open, the list
  * is empty and a merge moves nothing, and a server whose code is newer than its database still answers
- * its courses.
+ * its programs.
  */
 final class InstructorApplicationTables
 {

@@ -47,7 +47,7 @@ final class PermissionsComponentTest extends TestCase
         $html = $this->draw();
 
         $this->assertSeeInOrderIn($html, ['data-testid="p-people-view"', 'data-testid="p-people-create"', 'data-testid="p-people-edit"', 'data-testid="p-people-delete"', 'class="mh-perms__ticks"',
-            '>Set private photo</label>', '>Suspend</label>', '>Merge</label>', '>Course fields</label>', 'data-mh-perms-body']);
+            '>Set private photo</label>', '>Suspend</label>', '>Merge</label>', '>Program fields</label>', 'data-mh-perms-body']);
         $this->assertStringNotContainsString('Suspend: Stops', $html, 'No sentence is written out under the ticks.');
         $this->assertStringContainsString('<button type="button" class="form-help mh-perms__info-mark" aria-label="About Suspend" aria-describedby="p-people-tick-suspend-about" aria-expanded="false" data-mh-perms-info-mark data-testid="p-people-tick-suspend-aboutMark">i</button>', $html);
         $this->assertStringContainsString('<span class="mh-perms__hint" role="tooltip" id="p-people-tick-suspend-about" data-testid="p-people-tick-suspend-about">Stops a person&#039;s access at once, and gives it back.</span>', $html, 'The sentence is the mark\'s hint and its accessible description.');
@@ -158,7 +158,7 @@ final class PermissionsComponentTest extends TestCase
             '<span class="mh-perms__place-name">Edit</span>', '>Edit people</label>',
             '<span class="mh-perms__place-name">Delete</span>', 'Removes a guardian from a person.', '>Remove a guardian</label>',
             '<span class="mh-perms__place-name">Suspend</span>', '>Suspend a person</label>', '>Reinstate a person</label>',
-            '<span class="mh-perms__place-name">Course fields</span>', 'Can be limited to a course',
+            '<span class="mh-perms__place-name">Program fields</span>', 'Can be limited to a program',
             '<span class="mh-perms__place-name">Identify</span>', '>Identify a person by a scan</label>',
         ]);
     }
@@ -175,7 +175,7 @@ final class PermissionsComponentTest extends TestCase
             'The payer · An adult of the household: View the record · View memberships',
         ], array_map(static fn (BuiltInLine $line): string => $line->text(), $people->lines));
         $this->assertSeeInOrderIn($html, ['data-testid="pRow-people"', 'data-testid="pBuiltIn-people"', 'Built in', 'The payer · An adult of the household:</span> View the record · View memberships', 'data-testid="pRow-recurringItems"']);
-        $this->assertSeeInOrderIn($html, ['data-testid="pBuiltIn-courses"', '<h4 class="mh-perms__built-in-group">Courses</h4>', 'An instructor of the course, for their own row:</span> Mark a course instructor active or not']);
+        $this->assertSeeInOrderIn($html, ['data-testid="pBuiltIn-programs"', '<h4 class="mh-perms__built-in-group">Programs</h4>', 'An instructor of the program, for their own row:</span> Mark a program instructor active or not']);
         $this->assertStringContainsString('<details class="mh-perms__advanced" data-mh-perms-advanced data-testid="pAdvanced">', $html);
         $this->assertStringNotContainsString('data-mh-perms-advanced', $this->draw());
         $this->assertStringNotContainsString('<input', substr($html, (int) strpos($html, 'data-testid="pBuiltIn-people"'), 600));
@@ -191,7 +191,7 @@ final class PermissionsComponentTest extends TestCase
 
     public function test_every_input_sends_a_key_labelled_by_that_keys_words(): void
     {
-        foreach ([$this->draw(['given' => ['members.person.edit'], 'holds' => ['members.person.view']]), $this->draw(['limitedTo' => 'course'])] as $html) {
+        foreach ([$this->draw(['given' => ['members.person.edit'], 'holds' => ['members.person.view']]), $this->draw(['limitedTo' => 'program'])] as $html) {
             $checked = $this->assertInputsAreKeys($html, $this->catalogue()['permissions']);
 
             $this->assertSame(16, $checked);
@@ -230,7 +230,7 @@ final class PermissionsComponentTest extends TestCase
 
         $this->assertSame(2, substr_count($html, '<h2 class="mh-perms__area">'));
         $this->assertStringContainsString('<h3 class="mh-perms__also-title">Also</h3>', $html);
-        $this->assertStringContainsString('<h3 class="mh-perms__built-in-group">Courses</h3>', $html);
+        $this->assertStringContainsString('<h3 class="mh-perms__built-in-group">Programs</h3>', $html);
         $this->assertStringNotContainsString('data-mh-perms-card-set', $html, 'A screen that sets nothing has no All or None.');
     }
 
@@ -277,7 +277,7 @@ final class PermissionsComponentTest extends TestCase
         $catalogue['permissions']['members.broken.view'] = ['area' => 'members'];
         $grid = PermissionGrid::read($catalogue['permissions'], $catalogue['permissionRows'], $catalogue['relationships'], $catalogue['tags'], $catalogue['areas'], $this->log);
 
-        $this->assertSame(['setPrivatePhoto', 'suspend', 'merge', 'courseFields', 'identify'], array_map(static fn (GridBox $tick): string => $tick->name, $grid->cards()[0]->rows[0]->ticks));
+        $this->assertSame(['setPrivatePhoto', 'suspend', 'merge', 'programFields', 'identify'], array_map(static fn (GridBox $tick): string => $tick->name, $grid->cards()[0]->rows[0]->ticks));
         $this->assertSame(13, $grid->cards()[0]->total());
         $this->assertNull($grid->permission('members.broken.view'));
         $this->assertCount(4, $this->log->messages('warning'));
@@ -402,13 +402,13 @@ final class PermissionsComponentTest extends TestCase
             'members.person.suspend' => $on('Suspend a person', 'people', 'suspend', true),
             'members.person.reinstate' => $on('Reinstate a person', 'people', 'suspend', true),
             'members.person.merge' => $on('Merge two people', 'people', 'merge', true),
-            'members.courseField.edit' => $on('Edit a course\'s fields for its students', 'people', 'courseFields', true, ['mayBeLimitedTo' => ['course']]),
+            'members.programField.edit' => $on('Edit a program\'s fields for its students', 'people', 'programFields', true, ['mayBeLimitedTo' => ['program']]),
             'members.recurringItem.view' => $on('View recurring items', 'recurringItems', 'view', more: ['mayBeLimitedTo' => ['area']]),
             'members.recurringItemHistory.view' => $on('View the history of recurring items', 'recurringItems', 'view'),
             'members.person.mine.view' => $builtIn('View the record', 'people', ['own', 'guardian', 'payer', 'householdAdult']),
             'members.person.mine.edit' => $builtIn('Edit the record', 'people', ['own', 'guardian']),
             'members.membership.mine.view' => $builtIn('View memberships', 'people', ['householdAdult', 'own', 'payer']),
-            'members.courseInstructor.mine.edit' => $builtIn('Mark a course instructor active or not', 'courses', [['forEach' => ['courseId' => 'courseInstructor', 'personId' => 'own'], 'title' => 'An instructor of the course, for their own row']]),
+            'members.programInstructor.mine.edit' => $builtIn('Mark a program instructor active or not', 'programs', [['forEach' => ['programId' => 'programInstructor', 'personId' => 'own'], 'title' => 'An instructor of the program, for their own row']]),
             'system.globalAdmin' => ['etag' => '"r72f578ae3dc59c22404cdfcfe0fd4dc4"', 'area' => 'system', 'group' => 'roles', 'words' => 'All permissions', 'meaning' => 'All permissions', 'sentence' => 'Everything, and anything added later.'],
             'system.callerAddress.state' => ['etag' => '"r72f578ae3dc59c22404cdfcfe0fd4dc4"', 'area' => 'system', 'group' => 'clients', 'resource' => 'callerAddress', 'words' => 'State a caller\'s address', 'meaning' => 'State a caller\'s address'],
             'system.signIn.pass' => ['etag' => '"r72f578ae3dc59c22404cdfcfe0fd4dc4"', 'area' => 'system', 'group' => 'clients', 'resource' => 'signIn', 'words' => 'Pass on what a person typed to sign in', 'meaning' => 'Pass on what a person typed to sign in'],
@@ -427,7 +427,7 @@ final class PermissionsComponentTest extends TestCase
                     ['name' => 'setPrivatePhoto', 'label' => 'Set private photo', 'permissions' => ['members.privatePhoto.edit']],
                     ['name' => 'suspend', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Stops a person\'s access at once, and gives it back.'],
                     ['name' => 'merge', 'label' => 'Merge', 'permissions' => ['members.person.merge']],
-                    ['name' => 'courseFields', 'label' => 'Course fields', 'permissions' => ['members.courseField.edit']],
+                    ['name' => 'programFields', 'label' => 'Program fields', 'permissions' => ['members.programField.edit']],
                     ['name' => 'identify', 'label' => 'Identify', 'permissions' => ['members.person.identify']],
                 ]],
                 ['name' => 'recurringItems', 'title' => 'Recurring items', 'area' => 'members', 'group' => 'recurringItems', 'cells' => [], 'ticks' => []],
@@ -441,7 +441,7 @@ final class PermissionsComponentTest extends TestCase
             'tags' => [
                 ['name' => 'people', 'area' => 'members', 'title' => 'People'],
                 ['name' => 'recurringItems', 'area' => 'members', 'title' => 'Recurring items'],
-                ['name' => 'courses', 'area' => 'members', 'title' => 'Courses'],
+                ['name' => 'programs', 'area' => 'members', 'title' => 'Programs'],
                 ['name' => 'roles', 'area' => 'system', 'title' => 'Roles'],
                 ['name' => 'clients', 'area' => 'system', 'title' => 'Client apps'],
             ],

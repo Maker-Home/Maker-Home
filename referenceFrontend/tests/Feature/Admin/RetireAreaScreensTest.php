@@ -15,8 +15,8 @@ use Tests\Support\InPlace;
 /**
  * Deleting an area with what uses it (docs/design.md ACC-29), with the client faked: Delete on an area's
  * page opens its dialog, which names what moves as the API's preview gives it, each part with how many more
- * the person can't see, names the events and courses whose door kept unlocked is turned off, says how many
- * people are told of the move, says that past events keep the area, and asks "Move what is inside to", offering
+ * the person can't see, names the sessions and programs whose door kept unlocked is turned off, says how many
+ * people are told of the move, says that past sessions keep the area, and asks "Move what is inside to", offering
  * the areas that may take it and never the area itself or one inside it; the press sends `moveTo`, acts in
  * place and draws the area deleted; a refusal is drawn in the dialog in the API's words; a double booking
  * is drawn with Delete anyway, which sends it allowed; an area nothing uses is asked nothing more; a retire that asks a reauthentication goes through the dialog and
@@ -37,13 +37,13 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
             'areas' => self::part(['room' => 'Wood room']),
             'tools' => self::part(['saw' => 'Track saw']),
             'hardware' => self::part(['door' => 'Shop door reader']),
-            'comingEvents' => ['total' => 2, 'items' => [['id' => A::id('night'), 'etag' => '"r1"', 'name' => 'Open shop night', 'startsAt' => PlaceScreensTest::moment()]]],
-            'eventAccess' => self::part(['fair' => 'Maker fair']),
-            'courseAccess' => self::part(['lathe' => 'Lathe basics']),
+            'comingSessions' => ['total' => 2, 'items' => [['id' => A::id('night'), 'etag' => '"r1"', 'name' => 'Open shop night', 'startsAt' => PlaceScreensTest::moment()]]],
+            'sessionAccess' => self::part(['fair' => 'Maker fair']),
+            'programAccess' => self::part(['lathe' => 'Lathe basics']),
             'certifications' => self::part(['saws' => 'Saw sign-off'], 3),
-            'eventUnlocksTurnedOff' => self::part(['fair' => 'Maker fair'], 2),
-            'courseUnlocksTurnedOff' => self::part(['lathe' => 'Lathe basics']),
-            'notifiedEvents' => 2,
+            'sessionUnlocksTurnedOff' => self::part(['fair' => 'Maker fair'], 2),
+            'programUnlocksTurnedOff' => self::part(['lathe' => 'Lathe basics']),
+            'notifiedSessions' => 2,
             'notifiedPeople' => 14,
         ], [['fromAge' => 18, 'line' => 'notAtAll']]));
         $seen = A::list([PlaceScreensTest::area('main', 'Main building'), $wood, PlaceScreensTest::area('room', 'Wood room', parent: 'wood'), PlaceScreensTest::area('annex', 'Annex', parent: 'main')]);
@@ -56,10 +56,10 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($dialog);
         $dialog->assertSeeInOrder(['Delete Wood shop', 'It is kept in the history and can no longer be used.', 'These move to the area you choose:', 'Area: Wood room, with everything inside it', 'Tool: Track saw', 'Hardware: Shop door reader',
-            'Event: Open shop night, ', 'and 1 more you can&#039;t see', 'Access of the event Maker fair', 'Access of the course Lathe basics', 'Certification managed here: Saw sign-off', 'and 2 more you can&#039;t see',
-            'Keeping the door unlocked is turned off for:', 'Event: Maker fair', 'and 1 more you can&#039;t see', 'Course: Lathe basics', 'Turn it on again on the event or course after the delete.',
-            '14 people registered for 2 of these events are told of the move, and may cancel for a full refund.',
-            'Past events keep this area as where they were held.', 'Move what is inside to'], false);
+            'Event: Open shop night, ', 'and 1 more you can&#039;t see', 'Access of the session Maker fair', 'Access of the program Lathe basics', 'Certification managed here: Saw sign-off', 'and 2 more you can&#039;t see',
+            'Keeping the door unlocked is turned off for:', 'Event: Maker fair', 'and 1 more you can&#039;t see', 'Program: Lathe basics', 'Turn it on again on the session or program after the delete.',
+            '14 people registered for 2 of these sessions are told of the move, and may cancel for a full refund.',
+            'Past sessions keep this area as where they were held.', 'Move what is inside to'], false);
         $dialog->assertSee('data-testid="movesAgeLine"', false)->assertSee('Age rules, where the area you choose is less strict: ');
         preg_match_all('/<option value="([^"]*)"/', (string) $dialog->getContent(), $offered);
         $this->assertSame(['', A::id('annex')], $offered[1], 'Only an area the person may manage, never the area itself or one inside it.');
@@ -120,7 +120,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + $shed);
         $this->api->respond('GET', '/api/v1/areas/'.$id.'/retirementPreview', 200, self::preview([], [['fromAge' => 18, 'line' => 'notAtAll']], false));
 
-        $this->get('/admin/areas/'.$id.'/delete')->assertOk()->assertSee('Nothing uses this area.')->assertSee('Past events keep this area as where they were held.')
+        $this->get('/admin/areas/'.$id.'/delete')->assertOk()->assertSee('Nothing uses this area.')->assertSee('Past sessions keep this area as where they were held.')
             ->assertDontSee('Move what is inside to')->assertDontSee('Age rules')->assertDontSee('data-testid="retireUnlocksOff"', false)->assertDontSee('data-testid="retireNotified"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'No area is asked for.');
 
@@ -239,7 +239,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
     {
         $none = ['total' => 0, 'items' => []];
 
-        return ['etag' => '"r1"', 'moveToNeeded' => $moveToNeeded, ...array_fill_keys(['areas', 'tools', 'hardware', 'comingEvents', 'eventAccess', 'courseAccess', 'certifications', 'eventUnlocksTurnedOff', 'courseUnlocksTurnedOff'], $none), 'notifiedEvents' => 0, 'notifiedPeople' => 0, ...$parts, 'ageLines' => $ageLines];
+        return ['etag' => '"r1"', 'moveToNeeded' => $moveToNeeded, ...array_fill_keys(['areas', 'tools', 'hardware', 'comingSessions', 'sessionAccess', 'programAccess', 'certifications', 'sessionUnlocksTurnedOff', 'programUnlocksTurnedOff'], $none), 'notifiedSessions' => 0, 'notifiedPeople' => 0, ...$parts, 'ageLines' => $ageLines];
     }
 
     /**
@@ -270,7 +270,7 @@ final class RetireAreaScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
+            'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'sessionPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
             'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];

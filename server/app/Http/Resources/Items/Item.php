@@ -46,7 +46,7 @@ final readonly class Item
      *                                a caller who may not manage items.
      * @param  bool  $offered  Whether it may be taken now.
      * @param  bool  $shownInStore  Whether the Store shows it: one not shown is in no list of the Store but
-     *                              where the list is kept to a course or a general event that lists it,
+     *                              where the list is kept to a program that lists it,
      *                              and is read by its own id (SVC-13).
      * @param  list<ItemPrice>  $prices  The prices it is or was offered at, once first, then monthly; to a
      *                                   caller who may not manage items, only those it is offered at now.

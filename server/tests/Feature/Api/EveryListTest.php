@@ -175,7 +175,7 @@ final class EveryListTest extends ApiTestCase
      */
     private const array MEASURED_WITH = [
         // Its batched reads of past classes run once a page, and the default newest first puts a class to come on the page of one.
-        'listPersonEventRegistrations' => ['sort' => 'createdAt'],
+        'listPersonRegistrations' => ['sort' => 'createdAt'],
     ];
 
     /** The page size every list is asked for. */
@@ -209,26 +209,26 @@ final class EveryListTest extends ApiTestCase
     private const array RANKED = [
         '/api/v1/certificationHoldings/{certificationHoldingId}/grants' => 'SELECT h.public_id FROM certification_grants g JOIN certification_holdings h ON h.id = g.certification_holding_id GROUP BY h.public_id',
         '/api/v1/discountCodes/{discountCodeId}/claims' => 'SELECT c.public_id FROM discount_redemptions r JOIN discount_codes c ON c.id = r.discount_code_id GROUP BY c.public_id',
-        '/api/v1/events/{eventId}/accessRecords' => 'SELECT e.public_id FROM access_records r JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/changeRequests' => 'SELECT e.public_id FROM event_change_requests r JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/checkIns' => 'SELECT e.public_id FROM event_check_ins c JOIN event_registrations r ON r.id = c.event_registration_id JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/purchases' => 'SELECT e.public_id FROM event_purchases p JOIN events e ON e.id = p.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/signatureRequests' => 'SELECT e.public_id FROM signature_requests s JOIN event_check_ins c ON c.id = s.event_check_in_id JOIN event_registrations r ON r.id = c.event_registration_id JOIN events e ON e.id = r.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/timeEntries' => 'SELECT e.public_id FROM event_time_entries t JOIN events e ON e.id = t.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/waitlistEntries' => 'SELECT e.public_id FROM event_waitlist_entries w JOIN events e ON e.id = w.event_id GROUP BY e.public_id',
-        '/api/v1/events/{eventId}/walkInCodes' => 'SELECT e.public_id FROM event_walk_in_codes w JOIN events e ON e.id = w.event_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/accessRecords' => 'SELECT e.public_id FROM access_records r JOIN sessions e ON e.id = r.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/changeRequests' => 'SELECT e.public_id FROM session_change_requests r JOIN sessions e ON e.id = r.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/checkIns' => 'SELECT e.public_id FROM check_ins c JOIN registrations r ON r.id = c.registration_id JOIN sessions e ON e.id = r.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/purchases' => 'SELECT e.public_id FROM session_purchases p JOIN sessions e ON e.id = p.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/signatureRequests' => 'SELECT e.public_id FROM signature_requests s JOIN check_ins c ON c.id = s.check_in_id JOIN registrations r ON r.id = c.registration_id JOIN sessions e ON e.id = r.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/timeEntries' => 'SELECT e.public_id FROM time_entries t JOIN sessions e ON e.id = t.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/waitlistEntries' => 'SELECT e.public_id FROM session_waitlist_entries w JOIN sessions e ON e.id = w.session_id GROUP BY e.public_id',
+        '/api/v1/sessions/{sessionId}/walkInCodes' => 'SELECT e.public_id FROM walk_in_codes w JOIN sessions e ON e.id = w.session_id GROUP BY e.public_id',
         '/api/v1/memberships/{membershipId}/freeMonthGrants' => 'SELECT m.public_id FROM free_month_grants g JOIN memberships m ON m.id = g.membership_id GROUP BY m.public_id',
         '/api/v1/people/{personId}/badgeEnrollments' => 'SELECT p.public_id FROM badge_enrollments b JOIN people p ON p.id = b.person_id GROUP BY p.public_id',
-        '/api/v1/people/{personId}/eventWaitlistEntries' => 'SELECT p.public_id FROM event_waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/sessionWaitlistEntries' => 'SELECT p.public_id FROM session_waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/identityChecks' => 'SELECT p.public_id FROM identity_checks c JOIN people p ON p.id = c.person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/personEarnings' => 'SELECT p.public_id FROM person_earnings i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/personPayments' => 'SELECT p.public_id FROM person_payments i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/itemWaitlistEntries' => 'SELECT p.public_id FROM item_waitlist_entries w JOIN people p ON p.id = w.person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/memberships' => 'SELECT p.public_id FROM memberships m JOIN people p ON p.id = m.person_id GROUP BY p.public_id',
-        '/api/v1/people/{personId}/noShows' => 'SELECT p.public_id FROM event_no_shows n JOIN event_registrations r ON r.id = n.event_registration_id JOIN people p ON p.id = r.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/noShows' => 'SELECT p.public_id FROM no_shows n JOIN registrations r ON r.id = n.registration_id JOIN people p ON p.id = r.person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/recoveryCases' => 'SELECT p.public_id FROM recovery_cases c JOIN people p ON p.id = c.payer_person_id GROUP BY p.public_id',
         '/api/v1/people/{personId}/signatureRequests' => 'SELECT p.public_id FROM signature_requests s JOIN people p ON p.id = s.person_id GROUP BY p.public_id',
-        '/api/v1/people/{personId}/taughtEvents' => 'SELECT p.public_id FROM event_instructors i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
+        '/api/v1/people/{personId}/taughtSessions' => 'SELECT p.public_id FROM session_instructors i JOIN people p ON p.id = i.person_id GROUP BY p.public_id',
     ];
 
     /** How many of the records a statement of {@see RANKED} ranks highest are tried first. */

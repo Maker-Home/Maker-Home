@@ -48,20 +48,20 @@ final class CertificationFields
     /** What the ways of renewal are for. */
     public const string RENEWAL_METHODS_WORDS = 'The ways it may be renewed, each once.';
 
-    /** What the course is for. */
-    public const string COURSE_WORDS = 'The course whose completion grants it, by its id. Null for none.';
+    /** What the program is for. */
+    public const string PROGRAM_WORDS = 'The program whose completion grants it, by its id. Null for none.';
 
-    /** What the refresher course is for. */
-    public const string REFRESHER_WORDS = 'The course that refreshes it, by its id. Null for none.';
+    /** What the refresher program is for. */
+    public const string REFRESHER_WORDS = 'The program that refreshes it, by its id. Null for none.';
 
     /** What the list of requirements is for. */
     public const string REQUIREMENTS_WORDS = 'What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with invalidArgument. Empty for none.';
 
     /** What the list of the documents it carries says: in the contract (CNT-7). */
-    public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a course. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.edit.';
+    public const string DOCUMENTS_WORDS = 'The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a program. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.edit.';
 
-    /** What removing people from the course's channel is for. */
-    public const string COURSE_CHANNEL_WORDS = 'Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.';
+    /** What removing people from the program's channel is for. */
+    public const string PROGRAM_CHANNEL_WORDS = 'Whether a person whose holding of it expires or is revoked is removed from the chat channel of the program that grants it, where the program has one. While it is false, that channel follows completion of the program alone and removes nobody.';
 
     /**
      * The rules of every field, each preceded by `required` or `sometimes` as the operation asks.
@@ -80,9 +80,9 @@ final class CertificationFields
             'renewableDaysAfterExpiry' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_DAYS],
             'renewalMethods' => ['sometimes', 'list', 'max:'.count(RenewalMethod::cases())],
             'renewalMethods.*' => ['distinct', Rule::enum(RenewalMethod::class)],
-            'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
-            'refresherCourseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
-            'removesFromCourseChannel' => ['sometimes', 'boolean:strict'],
+            'programId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
+            'refresherProgramId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
+            'removesFromProgramChannel' => ['sometimes', 'boolean:strict'],
             ...RequirementFields::rules(),
         ];
     }

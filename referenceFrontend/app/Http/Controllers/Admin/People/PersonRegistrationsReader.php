@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
  * The cards of the Registrations section of a person's page ({@see ShowPerson}): a page of the person's
  * registrations, the newest first, and their no-shows and blocks ({@see NoShowHistory}), each by the cursor
  * the address carries. The first page of the registrations and of the no-shows comes with the person
- * ({@see PersonPageRecord}), as the includes `eventRegistrations` and `noShows`, named only for the first
+ * ({@see PersonPageRecord}), as the includes `registrations` and `noShows`, named only for the first
  * page; once the person is read, a later page, where the address asks for one, is asked of its list where
  * the read offers its include, and the blocks are asked where it offers the no-shows. A card the caller may
  * not see is left out whole.
@@ -81,7 +81,7 @@ final class PersonRegistrationsReader implements PooledReader
         $this->asked = false;
         $this->registrations = $this->noShows = $this->blocks = null;
         $this->record->include(...array_merge(
-            $this->registrationsCursor === null ? [PersonInclude::EventRegistrations] : [],
+            $this->registrationsCursor === null ? [PersonInclude::Registrations] : [],
             $this->noShowsCursor === null ? [PersonInclude::NoShows] : [],
         ));
     }
@@ -98,9 +98,9 @@ final class PersonRegistrationsReader implements PooledReader
             return;
         }
         $this->asked = true;
-        if ($this->registrationsCursor !== null && $this->record->offers(PersonInclude::EventRegistrations)) {
+        if ($this->registrationsCursor !== null && $this->record->offers(PersonInclude::Registrations)) {
             // Its cursor goes on in the list's own order, the newest first, as the include gave the first page.
-            $this->registrations = $this->pool->listPersonEventRegistrations($person->id, cursor: $this->registrationsCursor, limit: self::PAGE, returnTotalSize: true);
+            $this->registrations = $this->pool->listPersonRegistrations($person->id, cursor: $this->registrationsCursor, limit: self::PAGE, returnTotalSize: true);
         }
         if ($this->record->offers(PersonInclude::NoShows)) {
             $this->noShows = $this->noShowsCursor === null ? null : $this->pool->listPersonNoShows($person->id, $this->noShowsCursor, returnTotalSize: true);
@@ -122,7 +122,7 @@ final class PersonRegistrationsReader implements PooledReader
         $noShows = $this->record->listed(PersonInclude::NoShows, $included?->noShows, $this->noShows, 'listPersonNoShows');
 
         return [
-            'registrations' => $this->record->listed(PersonInclude::EventRegistrations, $included?->eventRegistrations, $this->registrations, 'listPersonEventRegistrations'),
+            'registrations' => $this->record->listed(PersonInclude::Registrations, $included?->registrations, $this->registrations, 'listPersonRegistrations'),
             'noShowHistory' => $noShows === null || $this->blocks === null ? null : $this->history->drawnWith($noShows, $this->blocks),
         ];
     }

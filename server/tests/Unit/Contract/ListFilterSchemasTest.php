@@ -129,16 +129,16 @@ final class ListFilterSchemasTest extends TestCase
             'listAccessRecords' => 'checkedAtPreset',
             'listAuditEntries' => 'datePreset',
             'listBillingRuns' => 'datePreset',
-            'listEvents' => 'datePreset',
             'listInvoices' => 'raisedPreset',
             'listLogEntries' => 'datePreset',
             'listRecoveryCases' => 'datePreset',
+            'listSessions' => 'datePreset',
             'listShadowCharges' => 'datePreset',
             'listToolSessions' => 'startedAtPreset',
             'listUpcomingRenewals' => 'datePreset',
-            'readEventNeighbors' => 'datePreset',
             'readInvoiceNeighbors' => 'raisedPreset',
             'readRecoveryCaseNeighbors' => 'datePreset',
+            'readSessionNeighbors' => 'datePreset',
         ], $presets);
         $this->assertSame(['string', DatePreset::PATTERN], [$contract['components']['schemas']['datePreset']['type'], $contract['components']['schemas']['datePreset']['pattern']]);
     }
@@ -159,11 +159,11 @@ final class ListFilterSchemasTest extends TestCase
         foreach ((new \ReflectionClassConstant(ListPeopleRequest::class, 'FILTER_PERMISSIONS'))->getValue() as $field => $permission) {
             $asked[$field] = [$permission->value];
         }
-        // Asked of each certification the course grants, a holding limited to the course counting. A filter names
+        // Asked of each certification the program grants, a holding limited to the program counting. A filter names
         // the every-record key alone, as its refusal does.
         $holdings = ['certifications.certificationHolding.view'];
-        $asked['completedCourseId'] = $holdings;
-        $asked['notCompletedCourseId'] = $holdings;
+        $asked['completedProgramId'] = $holdings;
+        $asked['notCompletedProgramId'] = $holdings;
         $asked['holdsCertificationsToEnter'] = $holdings;
         $asked['savedMethod'] = ['money.paymentMethod.view'];
         $sort = $named['sort'];

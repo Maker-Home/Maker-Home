@@ -7,8 +7,8 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\Derived;
 
 /**
- * Where a signature request was made at a check-in tablet from a badge or a class pass scanned there,
- * pointed at a class or not (docs/design.md HW-12, ACC-30, AGR-8): what the tablet's place still asks the
+ * Where a signature request was made at a check-in tablet from a badge or a session pass scanned there,
+ * pointed at a session or not (docs/design.md HW-12, ACC-30, AGR-8): what the tablet's place still asks the
  * person to sign now, so the tablet can open the next agreement or say that nothing is left.
  */
 final readonly class SignatureRequestPlace

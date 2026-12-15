@@ -17,8 +17,8 @@ use App\Http\Resources\Certifications\CertificationHolding as HoldingResource;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
 use App\Models\MailingLists\MailingList;
+use App\Models\Programs\Program;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationResources;
 use App\Services\Certifications\CertificationSources;
@@ -44,7 +44,7 @@ use App\Support\Reports\ReportRowValues;
  * each holding of a role that
  * counts now, oldest first, then each holding in date that a certification its role needs stops, oldest
  * first, as the list of roles given gives them and by its code ({@see RoleGrantService::page()}): the
- * person, the role, what it is limited to (an area, a course or a mailing list, by its name now),
+ * person, the role, what it is limited to (an area, a program or a mailing list, by its name now),
  * whether it counts, the certifications it needs that do not count for the person and since when, the
  * first day it stops counting where a certification it needs is due for renewal now and the ones that
  * stop on that day (Stops on, Training due), when it was given, when it ends, and when the role last
@@ -56,7 +56,7 @@ use App\Support\Reports\ReportRowValues;
  * After the roles come the holdings of certifications that carry a permission and count now, as the list
  * of holdings gives them and in its order, by the holder's name ({@see CertificationHoldings::listQuery()},
  * kept to those that carry permissions): the person, the certification, where what it carries is given
- * (an area or the courses it is the instructor certification of, by their names now), the day it was
+ * (an area or the programs it is the instructor certification of, by their names now), the day it was
  * first granted, the last day it counts, and when what it carries last allowed the person something.
  * Whether a holding counts, what it carries, its last day and its last use are the holdings' answers
  * ({@see CertificationResources::getHoldingResources()}), and where it gives is what the certification gives
@@ -133,9 +133,9 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             new ReportNumber('Source', 'What gives the person their permissions on the row: Role or Certification.'),
             new ReportNumber('Role', 'The role, by its name now; empty on a certification\'s row.'),
             new ReportNumber('Certification', 'The certification, by its name now; empty on a role\'s row. A certification\'s row is shown to a reader who sees every certification held.'),
-            new ReportNumber('Limited to', 'What the role is limited to: an area, a course or a mailing list; for a certification, where it gives its permissions: the area it belongs to or the courses it is the instructor certification of; empty for one given everywhere.'),
+            new ReportNumber('Limited to', 'What the role is limited to: an area, a program or a mailing list; for a certification, where it gives its permissions: the area it belongs to or the programs it is the instructor certification of; empty for one given everywhere.'),
             new ReportNumber('Area', 'The area the role or the certification is limited to, by its name now, for a reader who sees areas.'),
-            new ReportNumber('Course', 'The course the role is limited to, or the courses the certification is limited to, by their names now, for a reader who sees courses.'),
+            new ReportNumber('Program', 'The program the role is limited to, or the programs the certification is limited to, by their names now, for a reader who sees programs.'),
             new ReportNumber('Mailing list', 'The mailing list the role is limited to, by its name now, for a reader who sees mailing lists.'),
             new ReportNumber('Status', 'Whether the role gives the person anything now: Counts, or Stopped by training, where a certification the role needs does not count for them. A role that carries the global admin permission keeps working and counts. A certification listed always counts.'),
             new ReportNumber('Training needed', 'The certifications the role needs that do not count for the person now, by name, each with why: expired, lapsed, revoked, never held or deleted; empty where none is missing.'),
@@ -174,7 +174,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             new ReportColumn('certification', 'Certification', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('limitedTo', 'Limited to', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('area', 'Area', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::AccessAreaView),
-            new ReportColumn('course', 'Course', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::EventsCourseView),
+            new ReportColumn('program', 'Program', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::EventsProgramView),
             new ReportColumn('mailingList', 'Mailing list', ReportColumnType::Text, VisibilityClass::Roles, shownWith: Permission::MessagesMailingListView),
             new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Roles),
             new ReportColumn('training', 'Training needed', ReportColumnType::Text, VisibilityClass::Roles),
@@ -380,7 +380,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             'certification' => $answer->certification->name,
             'limitedTo' => self::limitWords($limitedTo),
             'area' => $named(HoldingLimitType::Area),
-            'course' => $named(HoldingLimitType::Course),
+            'program' => $named(HoldingLimitType::Program),
             'mailingList' => null,
             'status' => 'Counts',
             'training' => null,
@@ -428,7 +428,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
         return match ($type) {
             null => null,
             HoldingLimitType::Area => 'Area',
-            HoldingLimitType::Course => 'Course',
+            HoldingLimitType::Program => 'Program',
             HoldingLimitType::MailingList => 'Mailing list',
         };
     }
@@ -455,7 +455,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             'certification' => null,
             'limitedTo' => self::limitWords($limitedTo),
             'area' => $limitedTo === HoldingLimitType::Area ? $name : null,
-            'course' => $limitedTo === HoldingLimitType::Course ? $name : null,
+            'program' => $limitedTo === HoldingLimitType::Program ? $name : null,
             'mailingList' => $limitedTo === HoldingLimitType::MailingList ? $name : null,
             'status' => $view->needs?->status === RoleGrantStatus::Stopped ? 'Stopped by training' : 'Counts',
             'training' => $unmet === [] ? null : implode(', ', array_map(static fn (UnmetNeed $need): string => $need->certification->name.' ('.self::reasonWords($need->reason).')', $unmet)),
@@ -519,7 +519,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
         foreach ($ids as $type => $publicIds) {
             $model = match (HoldingLimitType::from($type)) {
                 HoldingLimitType::Area => new Area,
-                HoldingLimitType::Course => new Course,
+                HoldingLimitType::Program => new Program,
                 HoldingLimitType::MailingList => new MailingList,
             };
             $names[$type] = $model->newQuery()->whereIn('public_id', array_keys($publicIds))->pluck('name', 'public_id')->map(static fn (mixed $name): string => (string) $name)->all();

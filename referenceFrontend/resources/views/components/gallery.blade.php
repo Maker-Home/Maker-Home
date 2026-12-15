@@ -3,7 +3,7 @@
     <x-gallery.picture> in the slot. `label` names the list for a screen reader; `testid` names it for the tests.
     The stylesheet holds the measurements (.mh-gallery).
 
-        <x-gallery label="Pictures from classes" testid="courseGallery">
+        <x-gallery label="Pictures from classes" testid="programGallery">
             @foreach ($items as $item)
                 <x-gallery.picture :picture="$item['picture']" :href="$item['href']" :alt="$item['alt']" public />
             @endforeach

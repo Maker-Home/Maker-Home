@@ -5,8 +5,8 @@
     from, each list by id, or its refusal, drawn in the server's words in place of its choices. The plan,
     the role or the certification is asked for the choice that names one, and only the list the choice
     takes is shown (<x-fits>). After a refusal the choice sent is put back.
-    The people registered for a class of its course follow the courses that carry the document: where
-    $carriedByCourse is not given true, its choice says that nobody reads it until a course carries it.
+    The people registered for a class of its program follow the programs that carry the document: where
+    $carriedByProgram is not given true, its choice says that nobody reads it until a program carries it.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
@@ -24,7 +24,7 @@
     ];
 @endphp
 <x-choices class="mb-3" :name="DocumentInput::AUDIENCE" :id="$form.'-audience'" label="Who can read it" required stacked :hide-label="false" :choices="DocumentWords::AUDIENCES" :value="$chosen"
-           :hints="($carriedByCourse ?? false) ? [] : ['courseRegistrants' => DocumentWords::NO_COURSE_YET]" :error="$audienceFault"
+           :hints="($carriedByProgram ?? false) ? [] : ['programRegistrants' => DocumentWords::NO_PROGRAM_YET]" :error="$audienceFault"
            hint="Everyone means anyone, signed in or not. A member who is not in the audience is told who the document is for." />
 @foreach ($lists as $field => $list)
     <x-fits class="mb-3" :when="DocumentInput::AUDIENCE.':'.$list['set']" :current="$chosen === '' ? null : $chosen" :data-testid="'audienceList-'.$list['set']">

@@ -1,12 +1,12 @@
 {{--
     The check before a closure is declared (App\Services\Admin\Closures\ClosurePages, EVT-27): what is about
-    to happen as counted lines, $canceled events canceled with their $registrations, the instructors of
-    $asked events asked, then where and until when the announcement is shown and each of its ticks
+    to happen as counted lines, $canceled sessions canceled with their $registrations, the instructors of
+    $asked sessions asked, then where and until when the announcement is shown and each of its ticks
     ($announcementLines); under Announcement its title and its body; then the period, $startsAt and
     $endsAt, and the reason. Its form carries what the pages took and $idempotencyKey, and Declare the
     closure sends it, which may ask to confirm it is you, drawn disabled with $declareRefused where the
-    person may not declare it. Back draws the events' page again with the choices made and the
-    announcement as typed. $faults holds a refusal that names neither the period nor an event. It is the last
+    person may not declare it. Back draws the sessions' page again with the choices made and the
+    announcement as typed. $faults holds a refusal that names neither the period nor a session. It is the last
     step of a flow, whose Declare leads to the closure's page, so its form is a page of its own, sent once
     by its press.
 --}}
@@ -52,7 +52,7 @@
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="btn-list">
             <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare the closure" testid="declareTheClosure" :words="$declareRefused ?? ''"><x-button variant="danger" testid="declareTheClosure">Declare the closure</x-button></x-permitted-action>
-            <x-button formaction="{{ route('admin.closures.events') }}" shows-only>Back</x-button>
+            <x-button formaction="{{ route('admin.closures.sessions') }}" shows-only>Back</x-button>
         </div>
     </form>
 </x-layouts.admin>

@@ -16,7 +16,7 @@
     head links to. Appeal (#appealFacts, a part): the person, with a link to their page, the class, with a link
     to the admin's page of it, the day it ended, the person's reason, and the appeal's status, with who declined
     it and why for one declined; and, where the page read the registration of the no-show ($noShowRead,
-    readEventRegistration), whether the no-show counts, with its step, and the excuse that stands on it.
+    readRegistration), whether the no-show counts, with its step, and the excuse that stands on it.
     History: the person's no-shows ($noShows) and blocks ($blocks), each or its refusal, which costs that table
     alone (admin.noShows.tables); the no-shows' pager keeps the place the page was opened from.
 
@@ -73,7 +73,7 @@
             <x-slot:act>
                 <x-permitted-action operation="excuseNoShow" label="Excuse" testid="appealExcuse" small>
                     <x-confirm-action id="appealExcuse" testid="appealExcuse" label="Excuse" small tone="primary" title="Excuse this no-show?" confirm="Excuse" method="put"
-                                      :action="route('admin.noShows.excuse', ['eventRegistrationId' => $registration->id])"
+                                      :action="route('admin.noShows.excuse', ['registrationId' => $registration->id])"
                                       :target="\App\Http\Controllers\Admin\NoShows\ShowAppeal::WHOLE"
                                       :etag="RecordTags::forForm(request(), NoShowForms::excuse($registration->id), $noShowRead?->etag)">
                         <x-slot:fields><input type="hidden" name="{{ NoShowForms::FROM_APPEAL }}" value="{{ $appeal->id }}"><input type="hidden" name="{{ NoShowForms::GRANTS_APPEAL }}" value="1"></x-slot:fields>
@@ -98,7 +98,7 @@
                     </div>
                     <div class="mh-fact">
                         <dt class="mh-fact__label">Class</dt>
-                        <dd class="mh-fact__value"><a href="{{ route('admin.events.show', ['eventId' => $registration->event->id]) }}" data-testid="appealClass">{{ $registration->event->name }}</a></dd>
+                        <dd class="mh-fact__value"><a href="{{ route('admin.sessions.show', ['sessionId' => $registration->session->id]) }}" data-testid="appealClass">{{ $registration->session->name }}</a></dd>
                     </div>
                     <x-facts.fact label="Day" :value="NoShowWords::calendarDay($registration->endsOn)" />
                     <x-facts.fact label="Reason" :value="$appeal->reason" />

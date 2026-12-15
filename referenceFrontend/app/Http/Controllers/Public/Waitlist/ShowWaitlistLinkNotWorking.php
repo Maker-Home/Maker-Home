@@ -11,9 +11,9 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /waitlist/notWorking`: the page a waiting list's link leads to when it does not work
- * (docs/design.md EVT-31, SEC-32): the place has ended, its event has, or it was never a link. It says so,
+ * (docs/design.md EVT-31, SEC-32): the place has ended, its session has, or it was never a link. It says so,
  * in the API's own words where the API gave a reason this frontend may show, such as a wait, and leads to
- * the events. The secret names no place this page could name.
+ * the sessions. The secret names no place this page could name.
  */
 final readonly class ShowWaitlistLinkNotWorking
 {

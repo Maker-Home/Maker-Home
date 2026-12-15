@@ -15,12 +15,12 @@ final class UpButtonTest extends AdminScreenTestCase
 {
     public function test_a_page_of_each_area_draws_the_up_button_hidden_with_its_name_and_its_script(): void
     {
-        $pages = ['/' => 'public', '/admin/courses' => 'admin', '/portal/search' => 'member'];
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $pages = ['/' => 'public', '/admin/programs' => 'admin', '/portal/search' => 'member'];
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
 
         foreach ($pages as $url => $area) {
             if ($area === 'admin') {
-                $this->signInHolding(['events.course.view']);
+                $this->signInHolding(['events.program.view']);
             }
             $html = (string) $this->get($url)->assertOk()->getContent();
 

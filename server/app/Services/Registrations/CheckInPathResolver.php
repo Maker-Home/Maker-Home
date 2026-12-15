@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\PathRecordResolver;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 
 /**
- * The path parameter of a check-in (docs/design.md EVT-9, SEC-10): `eventCheckInId`, the check-in the id
- * names. The layer then asks the permission function about it as a record of its event, which its
+ * The path parameter of a check-in (docs/design.md EVT-9, SEC-10): `checkInId`, the check-in the id
+ * names. The layer then asks the permission function about it as a record of its session, which its
  * instructors reach.
  */
 final readonly class CheckInPathResolver implements PathRecordResolver
@@ -21,9 +21,9 @@ final readonly class CheckInPathResolver implements PathRecordResolver
      * @param  array<string, object>  $resolvedBefore  What came before it in the path.
      */
     #[\Override]
-    public function resolve(string $value, array $resolvedBefore): ?EventCheckIn
+    public function resolve(string $value, array $resolvedBefore): ?CheckIn
     {
-        return EventCheckIn::query()->where('public_id', $value)->first();
+        return CheckIn::query()->where('public_id', $value)->first();
     }
 
     /**

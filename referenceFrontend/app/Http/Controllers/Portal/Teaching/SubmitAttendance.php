@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\Services\Events\RosterActions;
+use App\Services\Sessions\RosterActions;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{eventId}/attendanceSubmission`: Submit attendance, under a class's
+ * `POST /portal/teaching/{sessionId}/attendanceSubmission`: Submit attendance, under a class's
  * roster (docs/design.md POR-12, EVT-10, EVT-24), with the form's idempotency key. Submitted or refused,
  * the browser goes back to the roster, whose summary then says "Attendance submitted",
  * with the sentence that says so ({@see RosterActions::SUBMITTED}), or which shows the refusal beside
@@ -31,22 +31,22 @@ final readonly class SubmitAttendance
      * The press.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    public function __invoke(Request $request, string $eventId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $card = $this->card($eventId);
+        $card = $this->card($sessionId);
 
-        return $this->actions->submit($request, $eventId, $card, $card);
+        return $this->actions->submit($request, $sessionId, $card, $card);
     }
 
     /**
      * The roster.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    private function card(string $eventId): string
+    private function card(string $sessionId): string
     {
-        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        return $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
     }
 }

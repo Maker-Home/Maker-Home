@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
  * screen draws it in the answer to the action itself.
  *
  * A page of the admin's whose read the API also answers to people who hold no role, such as the
- * courses, which a person reads where they can come to them, is opened only by a person whose role gives
+ * programs, which a person reads where they can come to them, is opened only by a person whose role gives
  * its permission ({@see unlessRoleGrants()}), as the API's answer to who is calling says: anyone else is
  * shown the refused page, and a person whose role's powers do not count now is led to the second factor.
  */

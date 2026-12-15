@@ -29,15 +29,15 @@ final class PathRuleTest extends TestCase
     public static function wrongPaths(): array
     {
         return [
-            'an undeclared verb' => [new PathRoute('POST', '/courses/{courseId}/archive', 'archiveCourse'), PathFailure::UndeclaredVerb],
+            'an undeclared verb' => [new PathRoute('POST', '/programs/{programId}/archive', 'archiveProgram'), PathFailure::UndeclaredVerb],
             'a POST that ends on a part' => [new PathRoute('POST', '/people/{personId}/photo', 'addPersonPhoto'), PathFailure::PostOnPart],
-            'a verb under another method than POST' => [new PathRoute('PUT', '/events/{eventId}/publish', 'setEventPublish'), PathFailure::VerbNotPost],
-            'a verb that is not the last word' => [new PathRoute('POST', '/events/{eventId}/publish/notes', 'addPublishNote'), PathFailure::VerbNotLast],
+            'a verb under another method than POST' => [new PathRoute('PUT', '/sessions/{sessionId}/publish', 'setSessionPublish'), PathFailure::VerbNotPost],
+            'a verb that is not the last word' => [new PathRoute('POST', '/sessions/{sessionId}/publish/notes', 'addPublishNote'), PathFailure::VerbNotLast],
             'a collection at another address only' => [new PathRoute('POST', '/refundOrders/{refundOrderId}/notes', 'addRefundOrderNote'), PathFailure::CollectionElsewhere],
             'a part that is no line of the census' => [new PathRoute('DELETE', '/people/{personId}/invoices', 'removePersonInvoices'), PathFailure::PartNotInCensus],
             'a segment that is not lowerCamelCase' => [new PathRoute('GET', '/people/{personId}/Roles', 'listPersonRoles'), PathFailure::NotASegment],
             'an id in braces not lowerCamelCase' => [new PathRoute('GET', '/people/{person_id}', 'readPersonById'), PathFailure::NotASegment],
-            'an id that follows no word' => [new PathRoute('GET', '/people/{personId}/{eventId}', 'readPersonEvent'), PathFailure::IdFollowsNoWord],
+            'an id that follows no word' => [new PathRoute('GET', '/people/{personId}/{sessionId}', 'readPersonSession'), PathFailure::IdFollowsNoWord],
             'a POST that ends on an id' => [new PathRoute('POST', '/people/{personId}', 'postPerson'), PathFailure::PostOnId],
             'a DELETE of a collection not named' => [new PathRoute('DELETE', '/people', 'removeEveryone'), PathFailure::CollectionNotNamed],
             'a PATCH of a collection' => [new PathRoute('PATCH', '/recoveryCases/{recoveryCaseId}/notes', 'changeRecoveryCaseNotes'), PathFailure::CollectionNotNamed],
@@ -62,11 +62,11 @@ final class PathRuleTest extends TestCase
 
     public function test_a_census_line_whose_route_is_not_in_the_set_fails(): void
     {
-        $passing = array_values(array_filter(self::passing(), static fn (PathRoute $route): bool => ! in_array($route->operationId, ['setAreaHours', 'setEventInstructors', 'startItemPurchase', 'signInWithPassword'], true)));
+        $passing = array_values(array_filter(self::passing(), static fn (PathRoute $route): bool => ! in_array($route->operationId, ['setAreaHours', 'setSessionInstructors', 'startItemPurchase', 'signInWithPassword'], true)));
 
         $this->assertSame([
             "the census of parts' line PUT /areas/*/hours: a line of a census names a route that is not in the set",
-            "the census of collections set whole's line setEventInstructors (PUT /events/{eventId}/instructors): a line of a census names a route that is not in the set",
+            "the census of collections set whole's line setSessionInstructors (PUT /sessions/{sessionId}/instructors): a line of a census names a route that is not in the set",
             "the census of creates read elsewhere's line startItemPurchase (POST /items/{itemId}/purchases): a line of a census names a route that is not in the set",
             "the census of sign-in flows' line /frontendSignIns: a line of a census names a route that is not in the set",
         ], self::rule()->lines($passing));
@@ -83,12 +83,12 @@ final class PathRuleTest extends TestCase
     public function test_the_censuses_hold_the_lines_the_design_writes(): void
     {
         // The website directory's line is switched off with its routes (DIR-1 to DIR-5): 50 with it.
-        $this->assertCount(49, PathCensus::PARTS);
-        $this->assertSame(['endAllSignInSessions', 'setEventInstructors'], array_keys(PathCensus::WHOLE_COLLECTIONS));
+        $this->assertCount(46, PathCensus::PARTS);
+        $this->assertSame(['endAllSignInSessions', 'setSessionInstructors'], array_keys(PathCensus::WHOLE_COLLECTIONS));
         $this->assertCount(25, PathCensus::CREATES_READ_ELSEWHERE);
         $this->assertCount(6, PathCensus::SIGN_IN_FLOWS);
         $this->assertCount(22, array_merge([], ...array_column(PathCensus::SIGN_IN_FLOWS, 'operations')));
-        $this->assertCount(20, PathCensus::PART_OF);
+        $this->assertCount(19, PathCensus::PART_OF);
     }
 
     /**
@@ -110,9 +110,9 @@ final class PathRuleTest extends TestCase
             new PathRoute('DELETE', '/people/{personId}/photo', 'clearPersonPhoto'),
             new PathRoute('GET', '/people/{personId}/invoices', 'listPersonInvoices', respondsWithPage: true),
             new PathRoute('PUT', '/areas/{areaId}/hours', 'setAreaHours'),
-            new PathRoute('POST', '/events/{eventId}/repeat', 'repeatEvent'),
-            new PathRoute('GET', '/events/{eventId}/instructors/{personId}/photo', 'readEventInstructorPhoto'),
-            new PathRoute('PUT', '/events/{eventId}/instructors', 'setEventInstructors'),
+            new PathRoute('POST', '/sessions/{sessionId}/repeat', 'repeatSession'),
+            new PathRoute('GET', '/sessions/{sessionId}/instructors/{personId}/photo', 'readSessionInstructorPhoto'),
+            new PathRoute('PUT', '/sessions/{sessionId}/instructors', 'setSessionInstructors'),
             new PathRoute('POST', '/items/{itemId}/purchases', 'startItemPurchase'),
             new PathRoute('POST', '/frontendSignIns/passwords', 'signInWithPassword', firstParty: true),
             new PathRoute('GET', '/recoveryCases/{recoveryCaseId}/notes/{noteId}', 'readRecoveryCaseNote'),
@@ -140,7 +140,7 @@ final class PathRuleTest extends TestCase
     {
         return [
             self::parts(),
-            ['setEventInstructors' => ['method' => 'PUT', 'path' => '/events/{eventId}/instructors', 'reason' => 'Sets who teaches an event, the list whole.']],
+            ['setSessionInstructors' => ['method' => 'PUT', 'path' => '/sessions/{sessionId}/instructors', 'reason' => 'Sets who teaches an event, the list whole.']],
             ['startItemPurchase' => ['path' => '/items/{itemId}/purchases', 'reason' => 'It makes a purchase, read at /purchases.']],
             ['/frontendSignIns' => ['operations' => ['signInWithPassword', 'issueSignInCode'], 'reason' => 'A browser\'s sign-in on a first-party frontend.']],
         ];

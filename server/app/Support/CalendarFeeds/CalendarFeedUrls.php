@@ -17,7 +17,7 @@ final readonly class CalendarFeedUrls
     public function __construct(private string $serverUrl) {}
 
     /**
-     * The address of the public feed, which any calendar program subscribes to: every published event, or
+     * The address of the public feed, which any calendar program subscribes to: every published session, or
      * one category's with `categoryId` added to its query.
      */
     public function publicFeed(): string

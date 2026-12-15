@@ -73,7 +73,7 @@ final class RunAgainScript
     /**
      * @var list<array{withheld: bool, failed: bool, people: int, name: string, kept: list<int>}> What each try
      *                                                                                            found as it began: the marks on the request, the thing's name as it reached the try, and what the
-     *                                                                                            memo of the caller's courses gave it.
+     *                                                                                            memo of the caller's programs gave it.
      */
     public array $seen = [];
 

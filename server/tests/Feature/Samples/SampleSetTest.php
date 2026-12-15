@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Events\CourseInstructorList;
-use App\Contracts\Events\TimedClasses;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRepository;
+use App\Contracts\Sessions\ProgramInstructorList;
+use App\Contracts\Sessions\TimedSessions;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
@@ -21,39 +21,39 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
-use App\Enums\Events\AgeLine;
-use App\Enums\Events\EventState;
 use App\Enums\Items\UnitState;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
+use App\Enums\Sessions\AgeLine;
+use App\Enums\Sessions\SessionState;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Announcements\Announcement;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\Items\Item;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Referrals\Referral;
 use App\Models\Requirements\Requirement;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationRequirements;
-use App\Services\Courses\CourseCertifications;
-use App\Services\Events\EventLists;
-use App\Services\Events\EventRepository;
 use App\Services\Items\UnitStates;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Services\Programs\ProgramCertifications;
 use App\Services\Referrals\ReferralStatusService;
+use App\Services\Sessions\SessionLists;
+use App\Services\Sessions\SessionRepository;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
 use App\Services\ShadowBilling\ShadowComparison;
@@ -67,10 +67,10 @@ use App\Support\Api\PageRequest;
 use App\Support\Areas\AreaChain;
 use App\Support\Areas\AreaChange;
 use App\Support\Audit\Actor;
-use App\Support\Events\CalendarFilter;
-use App\Support\Events\TimeSpan;
 use App\Support\Refusal;
 use App\Support\Requirements\JoinedRequirement;
+use App\Support\Sessions\CalendarFilter;
+use App\Support\Sessions\TimeSpan;
 use App\Support\System\SystemSettings;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
@@ -81,7 +81,6 @@ use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\DoorSamples;
-use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\IncludedSourceSamples;
 use Database\Fixtures\Samples\NoShowSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
@@ -93,6 +92,7 @@ use Database\Fixtures\Samples\SampleRequirements;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\Samples\SampleSize;
+use Database\Fixtures\Samples\SessionPlan;
 use Database\Fixtures\Samples\ShadowBillingSamples;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Database\Query\Builder;
@@ -102,18 +102,18 @@ use Tests\ApiTestCase;
 
 /**
  * The sample set of a development site, as `mh db load-samples` loads it in a test run: the small set,
- * fifteen people, eight weeks of money, and events from four weeks back to four ahead.
+ * fifteen people, eight weeks of money, and sessions from four weeks back to four ahead.
  *
  * A load makes each chapter, and a second load on the same day adds no row to any table; a load a week
- * on adds only events and paid days. The organization's settings, which the tests of a run share, are
+ * on adds only sessions and paid days. The organization's settings, which the tests of a run share, are
  * left as they are by the small set; set by the chapter, a value an admin set is left and a setting the
  * server does not declare is never written. A visitor's calendar holds the nights and public events to simply come to, the
  * classes with two prices, and nothing for members, no private booking and no draft; the sample member
  * sees the members' classes at the member's price; a role and a certification include units of the storage
- * items; the orientation course shows its instructors the members who have not completed it, grants the
+ * items; the orientation program shows its instructors the members who have not completed it, grants the
  * orientation, and its instructor certification carries the steps of onboarding within it, held by a member
  * who holds no role; an admin's list holds past, moved, canceled, draft and
- * private events. The standings are the ones the set says, worked out by the server. No two events meet in
+ * private events. The standings are the ones the set says, worked out by the server. No two sessions meet in
  * one area, every address is under example.org, and every number is in the range kept for fiction.
  *
  * The task lists an admin opens hold the work the set leaves (docs/design.md QUE-1 to QUE-4): a locker given
@@ -169,7 +169,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertStringContainsString('Ada Sample (ada.sample@example.org)', $output);
         $this->assertStringContainsString('sign in with the password '.SamplePerson::SIGN_IN_PASSWORD.'.', $output);
         foreach ([...array_values(SampleSetWords::EVENT_AREAS), ...array_values(SampleSetWords::CATEGORIES)] as $name) {
-            $this->assertTrue(DB::table('areas')->where('name', $name)->whereNull('retired_at')->exists() || DB::table('event_categories')->where('name', $name)->exists(), $name);
+            $this->assertTrue(DB::table('areas')->where('name', $name)->whereNull('retired_at')->exists() || DB::table('categories')->where('name', $name)->exists(), $name);
         }
         $this->assertSame(1, DB::table('areas')->where('name', SampleSetWords::RETIRED_AREA)->whereNotNull('retired_at')->count());
         $building = DB::table('areas')->where('name', SampleSetWords::BUILDING)->value('id');
@@ -177,18 +177,18 @@ final class SampleSetTest extends SampleSetTestCase
             $this->assertTrue($name === SampleSetWords::BUILDING || DB::table('areas')->where('name', $name)->value('parent_id') === $building, "{$name} is inside the building.");
         }
         // Every event in areas books one, and two classes book two, each for a part (EVT-25).
-        $this->assertSame(0, DB::table('events')->where('events.place_type', 'area')
-            ->whereNotExists(static fn (Builder $named): Builder => $named->selectRaw('1')->from('event_areas')->whereColumn('event_areas.event_id', 'events.id'))->count());
-        $this->assertGreaterThan(0, DB::table('event_areas')->whereNotNull('starts_at')->where('position', 2)->count());
-        $this->assertSame(count(SampleSetWords::COURSES), DB::table('courses')->whereIn('name', array_column(SampleSetWords::COURSES, 0))->count());
+        $this->assertSame(0, DB::table('sessions')->where('sessions.place_type', 'area')
+            ->whereNotExists(static fn (Builder $named): Builder => $named->selectRaw('1')->from('session_areas')->whereColumn('session_areas.session_id', 'sessions.id'))->count());
+        $this->assertGreaterThan(0, DB::table('session_areas')->whereNotNull('starts_at')->where('position', 2)->count());
+        $this->assertSame(count(SampleSetWords::PROGRAMS), DB::table('programs')->whereIn('name', array_column(SampleSetWords::PROGRAMS, 0))->count());
         $this->assertSame(count(SampleSetWords::PLANS), DB::table('plans')->whereIn('name', array_column(SampleSetWords::PLANS, 0))->count());
         foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
             $this->assertSame($description, DB::table('plans')->where('name', $name)->value('description'), "{$name} says what it is.");
         }
         $this->assertSame(15 + count(ShadowBillingSamples::PROFILES) + count(ReferralSamples::JOINERS), DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
-        $titles = array_column(SampleSetWords::EVENTS, 'title');
-        $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
-            ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());
+        $titles = array_column(SampleSetWords::SESSIONS, 'title');
+        $this->assertGreaterThan(60, DB::table('sessions')->leftJoin('programs', 'programs.id', '=', 'sessions.program_id')
+            ->where(static fn (Builder $named): Builder => $named->whereIn('sessions.title', $titles)->orWhereIn('programs.name', $titles))->count());
         // Each item is there by its name: the set takes an item of that name as its own.
         $this->assertSame(count(SampleSetWords::ITEMS), DB::table('items')->whereIn('name', array_column(SampleSetWords::ITEMS, 0))->distinct()->count('name'));
         $donations = DB::table('items')->whereIn('name', array_column(SampleSetWords::DONATIONS, 0))->where('donation', true)->where('taken_by', 'anyone')->pluck('id')->all();
@@ -300,44 +300,44 @@ final class SampleSetTest extends SampleSetTestCase
     {
         $rows = static fn (string $item): Builder => DB::table('item_included_units')->join('items', 'items.id', '=', 'item_included_units.item_id')->where('items.name', SampleSetWords::ITEMS[$item][0])->where('item_included_units.offered', true);
         $steward = $rows('totes')->join('roles', 'roles.id', '=', 'item_included_units.role_id')->where('roles.name', IncludedSourceSamples::STEWARD_ROLE)->first(['roles.id', 'item_included_units.units']);
-        $instructor = $rows('lockers')->join('courses', 'courses.instructor_certification_id', '=', 'item_included_units.certification_id')->first(['item_included_units.units']);
+        $instructor = $rows('lockers')->join('programs', 'programs.instructor_certification_id', '=', 'item_included_units.certification_id')->first(['item_included_units.units']);
 
         $this->assertNotNull($steward);
         $this->assertSame(2, $steward->units);
         $this->assertTrue(DB::table('role_grants')->where('role_id', $steward->id)->whereNotNull('limit_type')->exists(), 'A sample member holds it for one area.');
-        $this->assertNotNull($instructor, 'A course\'s instructor certification includes a locker.');
+        $this->assertNotNull($instructor, 'A program\'s instructor certification includes a locker.');
         $this->assertSame(1, $instructor->units);
     }
 
-    public function test_the_table_saw_carries_a_procedure_its_steward_wrote_and_the_woodshop_safety_course_a_handout_and_two_links(): void
+    public function test_the_table_saw_carries_a_procedure_its_steward_wrote_and_the_woodshop_safety_program_a_handout_and_two_links(): void
     {
         $certification = DB::table('certifications')->where('name', 'Table saw')->whereNull('retired_at')->sole();
         $procedure = DB::table('certification_documents')->join('documents', 'documents.id', '=', 'certification_documents.document_id')->where('certification_documents.certification_id', $certification->id)->sole(['documents.*']);
         $steward = DB::table('role_grants')->join('roles', 'roles.id', '=', 'role_grants.role_id')->where('roles.name', IncludedSourceSamples::STEWARD_ROLE)->value('role_grants.person_id');
-        $course = DB::table('courses')->where('name', SampleSetWords::COURSES['woodshopSafety'][0])->value('id');
-        $carried = DB::table('course_documents')->join('document_versions', 'document_versions.document_id', '=', 'course_documents.document_id')->where('course_id', $course)->orderBy('course_documents.position')->pluck('document_versions.body_format')->all();
+        $program = DB::table('programs')->where('name', SampleSetWords::PROGRAMS['woodshopSafety'][0])->value('id');
+        $carried = DB::table('program_documents')->join('document_versions', 'document_versions.document_id', '=', 'program_documents.document_id')->where('program_id', $program)->orderBy('program_documents.position')->pluck('document_versions.body_format')->all();
 
         $this->assertSame($steward, DB::table('document_versions')->where('document_id', $procedure->id)->where('number', 1)->value('made_by_person_id'), 'The Shop steward wrote it.');
         $this->assertSame(['certificationHolders', false, false], [$procedure->audience_set, $procedure->in_menu, $procedure->signing]);
-        $this->assertSame(['markdown', 'link', 'link'], $carried, 'The woodshop safety course carries a handout, then two links.');
+        $this->assertSame(['markdown', 'link', 'link'], $carried, 'The woodshop safety program carries a handout, then two links.');
     }
 
-    public function test_the_orientation_course_shows_its_instructors_the_members_not_completed_lists_their_fields_and_a_member_with_no_role_guides_it(): void
+    public function test_the_orientation_program_shows_its_instructors_the_members_not_completed_lists_their_fields_and_a_member_with_no_role_guides_it(): void
     {
-        $course = DB::table('courses')->where('name', SampleSetWords::COURSES[CertificationSamples::ORIENTATION_COURSE][0])->sole();
-        $certification = DB::table('certifications')->where('id', $course->instructor_certification_id)->sole();
+        $program = DB::table('programs')->where('name', SampleSetWords::PROGRAMS[CertificationSamples::ORIENTATION_PROGRAM][0])->sole();
+        $certification = DB::table('certifications')->where('id', $program->instructor_certification_id)->sole();
         $guide = $this->person(SampleRoster::people()[CertificationSamples::GUIDE]->firstName);
 
-        $this->assertSame(['notCompleted', 'onboarding'], [$course->roster_scope, $course->roster_type]);
-        $this->assertSame([CertificationSamples::CERTIFICATIONS['orientation'][0]], DB::table('certifications')->where('course_id', $course->id)->pluck('name')->all(), 'It grants the orientation.');
-        $this->assertEqualsCanonicalizing(['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'members.courseField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], DB::table('certification_permissions')->where('certification_id', $certification->id)->pluck('permission')->all());
-        $this->assertSame(['privatePhoto', 'dateOfBirth', 'emergencyContact'], DB::table('course_editable_fields')->where('course_id', $course->id)->orderBy('position')->pluck('field')->all(), 'Its instructors take the private photo and confirm the date of birth and the emergency contact.');
-        $this->assertSame('course', $certification->permissions_within);
+        $this->assertSame(['notCompleted', 'onboarding'], [$program->roster_scope, $program->roster_type]);
+        $this->assertSame([CertificationSamples::CERTIFICATIONS['orientation'][0]], DB::table('certifications')->where('program_id', $program->id)->pluck('name')->all(), 'It grants the orientation.');
+        $this->assertEqualsCanonicalizing(['certifications.certification.view', 'certifications.certificationHolding.view', 'certifications.certificationHolding.create', 'members.programField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], DB::table('certification_permissions')->where('certification_id', $certification->id)->pluck('permission')->all());
+        $this->assertSame(['privatePhoto', 'dateOfBirth', 'emergencyContact'], DB::table('program_editable_fields')->where('program_id', $program->id)->orderBy('position')->pluck('field')->all(), 'Its instructors take the private photo and confirm the date of birth and the emergency contact.');
+        $this->assertSame('program', $certification->permissions_within);
         $this->assertTrue(DB::table('certification_holdings')->where('certification_id', $certification->id)->where('person_id', $guide->id)->whereNull('revoked_at')->exists(), 'The guide is one of its instructors.');
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $guide->id)->count(), 'The guide holds no role.');
     }
 
-    public function test_three_doors_take_the_access_card_and_the_machine_shops_door_requires_a_certification_granted_by_no_course_beside_the_one_its_lathe_course_grants(): void
+    public function test_three_doors_take_the_access_card_and_the_machine_shops_door_requires_a_certification_granted_by_no_program_beside_the_one_its_lathe_program_grants(): void
     {
         foreach (SampleSetWords::DOORS as $areaName => $name) {
             $door = (new Hardware)->newQuery()->where('type', HardwareType::Reader->value)->where('name', $name)->sole();
@@ -350,8 +350,8 @@ final class SampleSetTest extends SampleSetTestCase
         $lathe = DB::table('certifications')->where('name', CertificationSamples::CERTIFICATIONS['metalLathe'][0])->whereNull('retired_at')->sole();
 
         $this->assertSame([[$access->id, true]], DB::table('area_certifications')->where('area_id', $shop)->get()->map(static fn (object $row): array => [$row->certification_id, $row->required])->all(), 'The machine shop requires its own certification.');
-        $this->assertNull($access->course_id, 'No course grants it.');
-        $this->assertSame(DB::table('courses')->where('name', SampleSetWords::COURSES['lathe101'][0])->value('id'), $lathe->course_id, 'The lathe course grants the metal lathe on completion.');
+        $this->assertNull($access->program_id, 'No program grants it.');
+        $this->assertSame(DB::table('programs')->where('name', SampleSetWords::PROGRAMS['lathe101'][0])->value('id'), $lathe->program_id, 'The lathe program grants the metal lathe on completion.');
         $holders = DB::table('certification_holdings')->where('certification_id', $access->id)->whereNull('revoked_at')->count();
         $this->assertTrue($holders >= 1 && $holders <= DoorSamples::MACHINE_SHOP_HOLDERS, "A few members hold it, not {$holders}.");
     }
@@ -439,15 +439,15 @@ final class SampleSetTest extends SampleSetTestCase
         $items = $this->calendar([]);
         $titles = array_unique(array_column($items, 'title'));
 
-        $openNight = SampleSetWords::EVENTS['openMakeNight']['title'];
-        $twoPrices = SampleSetWords::EVENTS['woodshopSafety']['title'];
+        $openNight = SampleSetWords::SESSIONS['openMakeNight']['title'];
+        $twoPrices = SampleSetWords::SESSIONS['woodshopSafety']['title'];
         $this->assertContains($openNight, $titles);
         $this->assertContains($twoPrices, $titles);
         $short = 0;
         foreach ($items as $item) {
             $this->assertContains($item['whoCanCome']['audience'], ['everyone', 'members'], $item['title']);
             if ($item['whoCanCome']['audience'] === 'members') {
-                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move', 'course'])), $item['title']);
+                $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'whole', 'type', 'over'], array_values(array_diff(array_keys($item), ['cancellation', 'move', 'program'])), $item['title']);
                 $this->assertFalse($item['whole']);
                 $short++;
 
@@ -461,13 +461,13 @@ final class SampleSetTest extends SampleSetTestCase
                 $this->assertSame('nonmember', $item['priceFor']);
             }
         }
-        $drafts = array_map(static fn (Event $event): string => $event->public_id, $this->managed(EventState::Draft));
+        $drafts = array_map(static fn (Session $session): string => $session->public_id, $this->managed(SessionState::Draft));
         $this->assertNotEmpty($drafts);
         $this->assertSame([], array_values(array_intersect($drafts, array_column($items, 'id'))));
-        foreach (['privateEvent', 'privateMeeting', 'privateMeetingDay'] as $row) {
-            $this->assertNotContains(SampleSetWords::EVENTS[$row]['title'], $titles);
+        foreach (['privateSession', 'privateMeeting', 'privateMeetingDay'] as $row) {
+            $this->assertNotContains(SampleSetWords::SESSIONS[$row]['title'], $titles);
         }
-        $this->assertContains(SampleSetWords::EVENTS['newMemberOrientation']['title'], $titles, 'A class for members is shown to a visitor, short.');
+        $this->assertContains(SampleSetWords::SESSIONS['newMemberOrientation']['title'], $titles, 'A class for members is shown to a visitor, short.');
         $this->assertGreaterThan(0, $short);
     }
 
@@ -478,7 +478,7 @@ final class SampleSetTest extends SampleSetTestCase
 
         $items = $this->calendar($signedIn['headers']);
 
-        $orientation = array_values(array_filter($items, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['newMemberOrientation']['title']));
+        $orientation = array_values(array_filter($items, static fn (array $item): bool => $item['title'] === SampleSetWords::SESSIONS['newMemberOrientation']['title']));
         $this->assertNotEmpty($orientation);
         $this->assertSame('members', $orientation[0]['whoCanCome']['audience']);
         foreach ($items as $item) {
@@ -493,23 +493,23 @@ final class SampleSetTest extends SampleSetTestCase
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('teaching', true);
         $today = CarbonImmutable::now();
-        $taught = $this->callOperation('GET', '/api/v1/events?from='.$today->format('Y-m-d').'&until='.$today->addDays(60)->format('Y-m-d').'&coming=true&instructorId='.$ada->public_id, headers: $signedIn['headers'])->assertStatus(200);
+        $taught = $this->callOperation('GET', '/api/v1/sessions?from='.$today->format('Y-m-d').'&until='.$today->addDays(60)->format('Y-m-d').'&coming=true&instructorId='.$ada->public_id, headers: $signedIn['headers'])->assertStatus(200);
         $this->assertNotEmpty($taught->json('items'));
         $this->assertSame(true, $taught->json('items.0.yours.mayTakeAttendance'));
         // Other tests of the run name instructors of their own, and loads of the set weeks on name more: only
         // the classes the set's teachers were named on by a load of this day are counted. A load walks its
         // clock on as it goes, so a day on from now is the bound.
         $teachers = array_map(fn (SamplePerson $sample): int => $this->person($sample->firstName)->id, array_slice(SampleRoster::people(), 0, 3));
-        $classes = DB::table('event_instructors')->whereIn('person_id', $teachers)->where('created_at', '<', $today->addDay())->distinct()->count('event_id');
-        $this->assertGreaterThanOrEqual(2, $classes);
+        $sessions = DB::table('session_instructors')->whereIn('person_id', $teachers)->where('created_at', '<', $today->addDay())->distinct()->count('session_id');
+        $this->assertGreaterThanOrEqual(2, $sessions);
         // A load at another hour of the run, by another test of the folder, names the classes that are next
         // from its own moment, so the count has no upper bound across the run; no class of the set's teachers
         // names more than two, whatever other tests of the run name on classes of their own.
-        $ofTheSet = DB::table('event_instructors')->whereIn('person_id', $teachers)->select('event_id');
-        $this->assertLessThanOrEqual(2, (int) DB::table('event_instructors')->whereIn('event_id', $ofTheSet)->selectRaw('count(*) as taught')->groupBy('event_id')->orderByDesc('taught')->value('taught'));
+        $ofTheSet = DB::table('session_instructors')->whereIn('person_id', $teachers)->select('session_id');
+        $this->assertLessThanOrEqual(2, (int) DB::table('session_instructors')->whereIn('session_id', $ofTheSet)->selectRaw('count(*) as taught')->groupBy('session_id')->orderByDesc('taught')->value('taught'));
     }
 
-    public function test_the_sample_member_who_signs_in_holds_open_offers_to_teach_courses_she_is_an_instructor_of(): void
+    public function test_the_sample_member_who_signs_in_holds_open_offers_to_teach_programs_she_is_an_instructor_of(): void
     {
         $ada = $this->person('Ada');
 
@@ -518,21 +518,21 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertNotEmpty($offers);
         $this->assertLessThanOrEqual(3, count($offers));
         foreach ($offers as $offer) {
-            $this->assertNull($offer->event_id, 'It is an offer for a course.');
-            $this->assertSame([$ada->id], $this->app->make(CourseInstructorList::class)->listInstructors((int) $offer->course_id, [$ada->id]));
+            $this->assertNull($offer->session_id, 'It is an offer for a program.');
+            $this->assertSame([$ada->id], $this->app->make(ProgramInstructorList::class)->listInstructors((int) $offer->program_id, [$ada->id]));
         }
     }
 
     public function test_a_past_class_has_its_attendance_taken_one_late_one_a_no_show_and_completions_submitted(): void
     {
-        $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
-            ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->pluck('id')->all();
+        $submitted = DB::table('sessions')->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', DB::table('session_instructors')->where('person_id', $this->person('Ada')->id)->select('session_id'))->pluck('id')->all();
         $this->assertCount(1, $submitted);
-        $checkIns = DB::table('event_check_ins')->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')->where('event_registrations.event_id', $submitted[0]);
+        $checkIns = DB::table('check_ins')->join('registrations', 'registrations.id', '=', 'check_ins.registration_id')->where('registrations.session_id', $submitted[0]);
         $this->assertGreaterThan(0, (clone $checkIns)->count());
-        $this->assertSame(1, (clone $checkIns)->where('event_check_ins.late', true)->count());
-        $this->assertSame(1, DB::table('event_no_shows')->join('event_registrations', 'event_registrations.id', '=', 'event_no_shows.event_registration_id')->where('event_registrations.event_id', $submitted[0])->count());
-        $this->assertGreaterThan(0, DB::table('event_registrations')->where('event_id', $submitted[0])->whereNotNull('completed_at')->count());
+        $this->assertSame(1, (clone $checkIns)->where('check_ins.late', true)->count());
+        $this->assertSame(1, DB::table('no_shows')->join('registrations', 'registrations.id', '=', 'no_shows.registration_id')->where('registrations.session_id', $submitted[0])->count());
+        $this->assertGreaterThan(0, DB::table('registrations')->where('session_id', $submitted[0])->whereNotNull('completed_at')->count());
     }
 
     public function test_six_sample_people_missed_classes_with_a_warning_one_acknowledged_a_block_that_waits_one_approved_one_declined_and_one_excused(): void
@@ -551,12 +551,12 @@ final class SampleSetTest extends SampleSetTestCase
                 $this->assertSame([], $blocks, "{$purpose} has no block.");
             } elseif ($purpose === 'acknowledged') {
                 $this->assertNull($noShows->findWarning($person), 'The warning is acknowledged.');
-                $this->assertSame(1, DB::table('event_registrations')->where('person_id', $person->id)->where('no_show_acknowledged_by_person_id', $person->id)->count());
+                $this->assertSame(1, DB::table('registrations')->where('person_id', $person->id)->where('no_show_acknowledged_by_person_id', $person->id)->count());
                 $this->assertSame([], $blocks, "{$purpose} has no block.");
             } else {
                 $this->assertSame($expected[$purpose], $blocks, "{$purpose}'s block.");
             }
-            $excused = DB::table('event_registrations')->where('person_id', $person->id)->whereNotNull('no_show_excused_at')->count();
+            $excused = DB::table('registrations')->where('person_id', $person->id)->whereNotNull('no_show_excused_at')->count();
             $this->assertSame($purpose === 'excused' ? 1 : 0, $excused, "{$purpose}'s no-shows excused.");
         }
     }
@@ -565,15 +565,15 @@ final class SampleSetTest extends SampleSetTestCase
     {
         // The set's own classes, those its instructors teach, whatever other tests of the run left.
         $samplePeople = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->select('person_id');
-        $ofTheSet = DB::table('event_instructors')->whereIn('person_id', $samplePeople)->select('event_id');
-        $entries = DB::table('event_time_entries')
-            ->join('events', 'events.id', '=', 'event_time_entries.event_id')->whereIn('events.id', $ofTheSet)
-            ->get(['events.id as event_id', 'events.attendance_submitted_at', 'event_time_entries.person_id', 'event_time_entries.started_at', 'event_time_entries.stopped_at'])->all();
-        $classes = array_values(array_unique(array_map(static fn (object $row): int => (int) $row->event_id, $entries)));
+        $ofTheSet = DB::table('session_instructors')->whereIn('person_id', $samplePeople)->select('session_id');
+        $entries = DB::table('time_entries')
+            ->join('sessions', 'sessions.id', '=', 'time_entries.session_id')->whereIn('sessions.id', $ofTheSet)
+            ->get(['sessions.id as session_id', 'sessions.attendance_submitted_at', 'time_entries.person_id', 'time_entries.started_at', 'time_entries.stopped_at'])->all();
+        $sessions = array_values(array_unique(array_map(static fn (object $row): int => (int) $row->session_id, $entries)));
 
-        $this->assertCount(1, $classes, 'One class has times.');
-        $event = $this->app->make(EventRepository::class)->byKeys($classes)[0];
-        $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'It is the timed class.');
+        $this->assertCount(1, $sessions, 'One class has times.');
+        $session = $this->app->make(SessionRepository::class)->byKeys($sessions)[0];
+        $this->assertTrue($this->app->make(TimedSessions::class)->isTimed($session), 'It is the timed class.');
         $this->assertNotNull($entries[0]->attendance_submitted_at, 'Its attendance is submitted.');
         $ada = $this->person('Ada')->id;
         $this->assertSame([], array_filter($entries, static fn (object $row): bool => (int) $row->person_id !== $ada || $row->started_at === null || $row->stopped_at === null), 'Its instructor has a start and a stop.');
@@ -581,30 +581,30 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_the_submitted_class_has_a_pay_line_for_its_instructor_and_one_line_is_approved(): void
     {
-        $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
-            ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->sole(['id']);
-        $pay = DB::table('person_earnings')->where('event_id', $submitted->id)->where('type', 'pay')->get(['person_id', 'terms_type'])->all();
+        $submitted = DB::table('sessions')->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', DB::table('session_instructors')->where('person_id', $this->person('Ada')->id)->select('session_id'))->sole(['id']);
+        $pay = DB::table('person_earnings')->where('session_id', $submitted->id)->where('type', 'pay')->get(['person_id', 'terms_type'])->all();
 
         $this->assertCount(1, $pay, 'Its instructor has one pay line, made as its attendance was submitted.');
         $this->assertSame([$this->person('Ada')->id, 'hourly'], [(int) $pay[0]->person_id, $pay[0]->terms_type]);
-        $this->assertSame(1, DB::table('person_earning_approvals')->whereIn('person_earning_id', DB::table('person_earnings')->where('event_id', $submitted->id)->select('id'))->count(), 'One line of the class is approved.');
+        $this->assertSame(1, DB::table('person_earning_approvals')->whereIn('person_earning_id', DB::table('person_earnings')->where('session_id', $submitted->id)->select('id'))->count(), 'One line of the class is approved.');
     }
 
-    public function test_every_course_pays_a_flat_fee_and_the_course_of_the_submitted_class_pays_by_the_hours_taught(): void
+    public function test_every_program_pays_a_flat_fee_and_the_program_of_the_submitted_class_pays_by_the_hours_taught(): void
     {
-        $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
-            ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->sole(['course_id']);
-        $courses = array_map(static fn (array $words): string => $words[0], SampleSetWords::COURSES);
-        $rows = DB::table('course_pay_arrangements')->join('courses', 'courses.id', '=', 'course_pay_arrangements.course_id')->whereIn('courses.name', $courses)
-            ->get(['course_pay_arrangements.course_id', 'course_pay_arrangements.type', 'course_pay_arrangements.hours'])->all();
+        $submitted = DB::table('sessions')->whereNotNull('attendance_submitted_at')
+            ->whereIn('id', DB::table('session_instructors')->where('person_id', $this->person('Ada')->id)->select('session_id'))->sole(['program_id']);
+        $programs = array_map(static fn (array $words): string => $words[0], SampleSetWords::PROGRAMS);
+        $rows = DB::table('program_pay_arrangements')->join('programs', 'programs.id', '=', 'program_pay_arrangements.program_id')->whereIn('programs.name', $programs)
+            ->get(['program_pay_arrangements.program_id', 'program_pay_arrangements.type', 'program_pay_arrangements.hours'])->all();
 
-        $this->assertCount(count(array_unique($courses)), $rows, 'Every sample course says how it pays.');
+        $this->assertCount(count(array_unique($programs)), $rows, 'Every sample program says how it pays.');
         foreach ($rows as $row) {
-            $this->assertSame((int) $row->course_id === (int) $submitted->course_id ? ['hourly', 'taught'] : ['flat', null], [$row->type, $row->hours]);
+            $this->assertSame((int) $row->program_id === (int) $submitted->program_id ? ['hourly', 'taught'] : ['flat', null], [$row->type, $row->hours]);
         }
-        $key = (int) DB::table('events')->whereNotNull('attendance_submitted_at')->where('course_id', $submitted->course_id)->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->value('id');
-        $event = $this->app->make(EventRepository::class)->byKeys([$key])[0];
-        $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event), 'The class whose attendance is submitted is timed.');
+        $key = (int) DB::table('sessions')->whereNotNull('attendance_submitted_at')->where('program_id', $submitted->program_id)->whereIn('id', DB::table('session_instructors')->where('person_id', $this->person('Ada')->id)->select('session_id'))->value('id');
+        $session = $this->app->make(SessionRepository::class)->byKeys([$key])[0];
+        $this->assertTrue($this->app->make(TimedSessions::class)->isTimed($session), 'The class whose attendance is submitted is timed.');
     }
 
     public function test_the_sample_member_holds_a_seat_in_a_later_class_that_rests_on_her_woodshop_seat(): void
@@ -621,18 +621,18 @@ final class SampleSetTest extends SampleSetTestCase
     {
         $statuses = $this->app->make(MembershipStatuses::class);
         $ages = $this->app->make(PersonAges::class);
-        $book = $this->app->make(EventRepository::class);
+        $book = $this->app->make(SessionRepository::class);
         $checked = 0;
         // The sample people's registrations alone: other tests of the run leave registrations of their own.
         $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->pluck('person_id')->all();
-        foreach (DB::table('event_registrations')->whereNull('canceled_at')->whereIn('person_id', $samples)->get() as $row) {
-            $event = $book->byKeys([(int) $row->event_id])[0];
+        foreach (DB::table('registrations')->whereNull('canceled_at')->whereIn('person_id', $samples)->get() as $row) {
+            $session = $book->byKeys([(int) $row->session_id])[0];
             $person = (new Person)->newQuery()->whereKey((int) $row->person_id)->sole();
-            $start = $event->starts_at->toDateTimeImmutable();
-            if ($start < now() || $event->state() !== EventState::Published) {
+            $start = $session->starts_at->toDateTimeImmutable();
+            if ($start < now() || $session->state() !== SessionState::Published) {
                 continue;
             }
-            $rules = $book->rulesOf($event);
+            $rules = $book->rulesOf($session);
             if ($rules->whoCanCome->audience->value === 'members') {
                 $this->assertContains($statuses->getStatusNow($person)->status, [MembershipStatus::Good, MembershipStatus::Grace], $rules->title);
             }
@@ -671,9 +671,9 @@ final class SampleSetTest extends SampleSetTestCase
         $cursor = null;
         do {
             Once::flush();
-            $response = $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/sessions?state=draft,published,private,canceled'.($cursor === null ? '' : '&cursor='.$cursor), headers: $admin['headers'])->assertStatus(200);
             foreach ((array) $response->json('items') as $item) {
-                if (in_array($item['title'], array_column(SampleSetWords::EVENTS, 'title'), true)) {
+                if (in_array($item['title'], array_column(SampleSetWords::SESSIONS, 'title'), true)) {
                     $states[$item['state']] = true;
                     $moved += isset($item['move']) ? 1 : 0;
                     $past += $item['over'] ? 1 : 0;
@@ -710,14 +710,14 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_no_two_events_meet_in_one_area(): void
     {
-        $book = $this->app->make(EventRepository::class);
+        $book = $this->app->make(SessionRepository::class);
         $byArea = [];
-        foreach ($this->managed(null) as $event) {
-            if ($event->canceled_at === null) {
-                $span = new TimeSpan($event->starts_at->toDateTimeImmutable(), $event->ends_at->toDateTimeImmutable());
-                foreach ($book->areasOf([$event])[$event->id] ?? [] as $area) {
+        foreach ($this->managed(null) as $session) {
+            if ($session->canceled_at === null) {
+                $span = new TimeSpan($session->starts_at->toDateTimeImmutable(), $session->ends_at->toDateTimeImmutable());
+                foreach ($book->areasOf([$session])[$session->id] ?? [] as $area) {
                     $held = $area->spanIn($span);
-                    $byArea[$area->areaKey][] = [$held->start->getTimestamp(), $held->end->getTimestamp(), $event->id];
+                    $byArea[$area->areaKey][] = [$held->start->getTimestamp(), $held->end->getTimestamp(), $session->id];
                 }
             }
         }
@@ -729,7 +729,7 @@ final class SampleSetTest extends SampleSetTestCase
                 $this->assertGreaterThanOrEqual($spans[$index - 1][1], $spans[$index][0], 'No two events meet in one area.');
             }
         }
-        $this->assertNull(EventPlan::firstClash((new EventPlan(new \DateTimeZone('UTC')))->plan('2026-11-14', 4, 4), SampleSetWords::EVENTS));
+        $this->assertNull(SessionPlan::firstClash((new SessionPlan(new \DateTimeZone('UTC')))->plan('2026-11-14', 4, 4), SampleSetWords::SESSIONS));
     }
 
     public function test_every_address_is_under_example_org_and_every_number_in_the_range_kept_for_fiction(): void
@@ -758,8 +758,8 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertTrue($about(TaskListKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
         $this->assertTrue($about(TaskListKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
         $this->assertTrue($about(TaskListKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');
-        $this->assertTrue($about(TaskListKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a course that needs a teacher.');
-        $this->assertTrue($about(TaskListKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three courses.');
+        $this->assertTrue($about(TaskListKey::TeachingOffers, SampleRoster::people()[0]->firstName), 'The sample member who signs in offers to teach a program that needs a teacher.');
+        $this->assertTrue($about(TaskListKey::InstructorApplications, SampleRoster::people()[0]->firstName), 'The first sample member who signs in applies to teach three programs.');
         $keys = DB::table('integration_keys')->whereIn('name', SampleSetWords::QUIET_KEYS)->whereNull('revoked_at')->pluck('public_id')->all();
         $quiet = array_filter($this->items(TaskListKey::GoneQuiet), static fn (TaskDetails $detail): bool => in_array($detail->recordId->value, $keys, true));
         $this->assertCount(2, $quiet, 'Both keys expected to call every day have not called for ten days.');
@@ -850,16 +850,16 @@ final class SampleSetTest extends SampleSetTestCase
         $saw = (new Tool)->newQuery()->where('name', 'Table saw')->sole();
         $requirements = $this->app->make(PlaceRequirements::class)->ofTool($saw, $saw->area?->chain() ?? new AreaChain([]));
         $this->assertSame([['Table saw', true, null], [CertificationSamples::CERTIFICATIONS['orientation'][0], true, AccessBenchFixture::READER_AREA]], array_map(static fn (PlaceRequirement $requirement): array => [$requirement->certification->name, $requirement->required, $requirement->from?->name], $requirements));
-        $jointer = (new Course)->newQuery()->where('name', SampleSetWords::COURSES['jointerPlanerBandsaw'][0])->sole();
-        $required = $this->app->make(CourseCertifications::class)->requiredOf([$jointer->id])[$jointer->id] ?? [];
-        $this->assertSame([['Wood shop safety', SampleSetWords::COURSES['woodshopSafety'][0]]], array_map(static fn (Certification $certification): array => [$certification->name, $certification->course?->name], $required), 'A sample course requires what another sample course grants.');
+        $jointer = (new Program)->newQuery()->where('name', SampleSetWords::PROGRAMS['jointerPlanerBandsaw'][0])->sole();
+        $required = $this->app->make(ProgramCertifications::class)->requiredOf([$jointer->id])[$jointer->id] ?? [];
+        $this->assertSame([['Wood shop safety', SampleSetWords::PROGRAMS['woodshopSafety'][0]]], array_map(static fn (Certification $certification): array => [$certification->name, $certification->program?->name], $required), 'A sample program requires what another sample program grants.');
 
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
         $actors = $this->app->make(ActorContext::class);
         $member = $actors->actingAs($system, fn (): Person => $this->app->make(AccessCheckFixture::class)->inGoodStanding());
         $refused = $ask($member, $building);
         $lines = AccessWords::of($refused, $member->display_name);
-        // The orientation's name with ` needed` is longer than a line, and so is `Take ` and its course: the second line is the name.
+        // The orientation's name with ` needed` is longer than a line, and so is `Take ` and its program: the second line is the name.
         $this->assertSame([[AccessReason::CertificationMissing], 'Not certified', CertificationSamples::CERTIFICATIONS['orientation'][0]], [$refused->reasons, $lines->line1, $lines->line2]);
         $orientation = (new Certification)->newQuery()->where('name', CertificationSamples::CERTIFICATIONS['orientation'][0])->sole();
         // The member is given first what the orientation's joined list asks (CERT-15).
@@ -887,7 +887,7 @@ final class SampleSetTest extends SampleSetTestCase
     }
 
     /**
-     * The sample set's published events from four weeks back to four ahead, as a caller reads the calendar.
+     * The sample set's published sessions from four weeks back to four ahead, as a caller reads the calendar.
      *
      * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
      * @return list<array<string, mixed>>
@@ -896,12 +896,12 @@ final class SampleSetTest extends SampleSetTestCase
     {
         $today = now()->utc();
         $query = 'from='.$today->subDays(28)->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
-        $titles = array_column(SampleSetWords::EVENTS, 'title');
+        $titles = array_column(SampleSetWords::SESSIONS, 'title');
         $items = [];
         $cursor = null;
         do {
             Once::flush();
-            $response = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/sessions?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
             foreach ((array) $response->json('items') as $item) {
                 if (in_array($item['title'], $titles, true)) {
                     $items[] = $item;
@@ -914,22 +914,22 @@ final class SampleSetTest extends SampleSetTestCase
     }
 
     /**
-     * The sample set's events in a state, or every one, through the events part's list.
+     * The sample set's sessions in a state, or every one, through the events part's list.
      *
-     * @param  ?EventState  $state  The state; null for any.
-     * @return list<Event>
+     * @param  ?SessionState  $state  The state; null for any.
+     * @return list<Session>
      */
-    private function managed(?EventState $state): array
+    private function managed(?SessionState $state): array
     {
-        $lists = $this->app->make(EventLists::class);
-        $events = [];
+        $lists = $this->app->make(SessionLists::class);
+        $sessions = [];
         foreach (SampleSetWords::CATEGORIES as $name) {
-            $category = DB::table('event_categories')->where('name', $name)->whereNull('retired_at')->value('public_id');
-            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->calendar(new CalendarFilter(null, null, categoryId: (string) $category, states: $state === null ? EventState::cases() : [$state]), true, $page, everyEvent: true)) as $event) {
-                $events[$event->id] = $event;
+            $category = DB::table('categories')->where('name', $name)->whereNull('retired_at')->value('public_id');
+            foreach (AreaSamples::every(fn (PageRequest $page): Page|Refusal => $lists->calendar(new CalendarFilter(null, null, categoryId: (string) $category, states: $state === null ? SessionState::cases() : [$state]), true, $page, everySession: true)) as $session) {
+                $sessions[$session->id] = $session;
             }
         }
 
-        return array_values($events);
+        return array_values($sessions);
     }
 }

@@ -54,25 +54,25 @@ final class CertificationWords
     }
 
     /**
-     * What a renewal by a course-related way says of the course that renews by it, as read from the
-     * certification as drawn: `Refreshed by Laser refresher`, or that no course does yet and where that is
-     * set. A new certification has no course linked yet.
+     * What a renewal by a program-related way says of the program that renews by it, as read from the
+     * certification as drawn: `Refreshed by Laser refresher`, or that no program does yet and where that is
+     * set. A new certification has no program linked yet.
      *
      * @param  ?Certification  $certification  The certification as read; null for a new one.
-     * @param  RenewalMethod  $method  The refresher course, or retaking the course that grants it.
+     * @param  RenewalMethod  $method  The refresher program, or retaking the program that grants it.
      */
     public static function renewedBy(?Certification $certification, RenewalMethod $method): string
     {
         if ($certification === null) {
-            return 'No course is linked yet. Set that on the course\'s page.';
+            return 'No program is linked yet. Set that on the program\'s page.';
         }
-        $refresher = $method === RenewalMethod::RefresherCourse;
-        $course = $refresher ? $certification->refresherCourse : $certification->course;
-        if ($course !== null) {
-            return ($refresher ? 'Refreshed by ' : 'Granted by ').$course->name;
+        $refresher = $method === RenewalMethod::RefresherProgram;
+        $program = $refresher ? $certification->refresherProgram : $certification->program;
+        if ($program !== null) {
+            return ($refresher ? 'Refreshed by ' : 'Granted by ').$program->name;
         }
 
-        return $refresher ? 'No course refreshes it yet. Set that on the course\'s page.' : 'No course grants it yet. Set that on the course\'s page.';
+        return $refresher ? 'No program refreshes it yet. Set that on the program\'s page.' : 'No program grants it yet. Set that on the program\'s page.';
     }
 
     /**
@@ -86,7 +86,7 @@ final class CertificationWords
     }
 
     /**
-     * The ways a certification may be renewed, joined: `Refresher course, New grant`, or `None` where it
+     * The ways a certification may be renewed, joined: `Refresher program, New grant`, or `None` where it
      * is earned again from the start each time.
      *
      * @param  list<RenewalMethod|string>  $methods  The ways, as the API gives them.
@@ -110,8 +110,8 @@ final class CertificationWords
         $method = is_string($method) ? (RenewalMethod::tryFrom($method) ?? $method) : $method;
 
         return match ($method) {
-            RenewalMethod::RefresherCourse => 'Refresher course',
-            RenewalMethod::Course => 'The course again',
+            RenewalMethod::RefresherProgram => 'Refresher program',
+            RenewalMethod::Program => 'The program again',
             RenewalMethod::Grant => 'New grant by hand',
             default => Words::of($method),
         };

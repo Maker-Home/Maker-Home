@@ -312,7 +312,7 @@ final readonly class ReferralStatusService
             ->selectRaw('l.id, l.for_record, l.term_starts_on, l.term_ends_on, f.paid_in_full, f.refunded, f.voided, f.charged, f.credited')
             ->orderBy('l.term_starts_on')->orderBy('l.id')
             ->get();
-        // A first term that waited for a course has no last day on its line: its days are the term it started,
+        // A first term that waited for a program has no last day on its line: its days are the term it started,
         // read from its span, and while it waits it is one day long (MEM-24).
         $open = [];
         foreach ($rows as $row) {

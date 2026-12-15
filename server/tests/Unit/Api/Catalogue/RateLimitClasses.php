@@ -22,9 +22,9 @@ final class RateLimitClasses
         'integration' => ['key'],
         'accessCheck' => ['key', 'target'],
         'incomingNotification' => ['address'],
-        'classScheduling' => ['person'],
+        'sessionScheduling' => ['person'],
         'checkIn' => ['person', 'token'],
-        'eventWalkInCode' => ['person'],
+        'walkInCode' => ['person'],
         'feedbackReport' => ['person'],
         'registrationMessage' => ['person'],
     ];

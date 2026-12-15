@@ -49,7 +49,7 @@ final class ContractNamesNoShopTest extends TestCase
         }
 
         $this->assertSame([], array_values(array_filter($names, static fn (string $name): bool => stripos($name, 'shop') !== false)));
-        $this->assertSame(['area'], array_values(array_unique(array_filter($limits, static fn (mixed $type): bool => $type !== 'mailingList' && $type !== 'course'))));
+        $this->assertSame(['area'], array_values(array_unique(array_filter($limits, static fn (mixed $type): bool => $type !== 'mailingList' && $type !== 'program'))));
         $area = (array) ($contract['components']['schemas']['accessArea']['properties'] ?? []);
         foreach (['parent', 'address', 'addressInheritedFrom', 'outOfServiceInheritedFrom'] as $field) {
             $this->assertArrayHasKey($field, $area);

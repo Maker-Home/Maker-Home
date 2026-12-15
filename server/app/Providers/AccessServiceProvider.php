@@ -60,7 +60,7 @@ use Psr\Clock\ClockInterface;
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
  * of age lines ({@see PlaceAgeLines}), the hours of areas ({@see AreaAccessHours}), and who is present ({@see AccessRecordPresence}), declares how long a
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
- * building, from when imported members are asked for the agreements, and the longest an event keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
+ * building, from when imported members are asked for the agreements, and the longest a session keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
  * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
  * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}),
  * and queues the moments a door or a tool begins or stops being kept unlocked ({@see AnnounceUnlockChanges}). The types of

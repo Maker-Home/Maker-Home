@@ -20,7 +20,7 @@ use Tests\TestCase;
  * announcements, the calendar at its centre as the server lists it, the card that leads members in, and
  * the way in, which lands on the member's home; the page may be kept for a minute at most. A person
  * signed in who opens it is sent on to the member's home, and nothing is asked of the API to do so. What
- * the calendar draws of each event is held by CalendarPagesTest.
+ * the calendar draws of each session is held by CalendarPagesTest.
  */
 final class PublicHomeTest extends TestCase
 {
@@ -32,9 +32,9 @@ final class PublicHomeTest extends TestCase
     {
         parent::setUp();
         $this->api = (new ScriptedApi)
-            ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/categories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
-            ->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
+            ->always('GET', '/api/v1/sessions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/areaBusyTimes', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
@@ -55,7 +55,7 @@ final class PublicHomeTest extends TestCase
 
         $page = $this->get('/')->assertOk()->assertDontSee('assets/widgets.js', false)->assertDontSee('data-mh-widgets', false);
 
-        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'), 'The home opens no event over itself, so it draws no check.');
+        $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'), 'The home opens no session over itself, so it draws no check.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
     }
 
@@ -92,7 +92,7 @@ final class PublicHomeTest extends TestCase
         $response->assertSee('<h1 class="mh-hero__title" id="heroTitle">Sample organization</h1>', false);
         $response->assertSee('Classes and events, and the way in for members.');
         $response->assertSee('data-testid="calendar"', false);
-        $this->assertSame([['readOrganization', 'listAnnouncements', 'listMailingLists', 'listEventCategories'], ['listEvents', 'listAreaBusyTimes']], $this->api->sentTogether, 'The page sends its reads in two rounds: the events and the busy times wait for the organization\'s zone, the rest go together with the organization.');
+        $this->assertSame([['readOrganization', 'listAnnouncements', 'listMailingLists', 'listCategories'], ['listSessions', 'listAreaBusyTimes']], $this->api->sentTogether, 'The page sends its reads in two rounds: the sessions and the busy times wait for the organization\'s zone, the rest go together with the organization.');
         $response->assertSee('Nothing is on the calendar yet.');
         $response->assertSee('data-testid="membersCard"', false);
         $response->assertSee('Members take classes at the member price.');
@@ -108,11 +108,11 @@ final class PublicHomeTest extends TestCase
         $this->assertStringNotContainsString('no-store', (string) $response->headers->get('Cache-Control'));
         $this->assertStringContainsString('max-age=60', (string) $response->headers->get('Cache-Control'), 'Fresh for a minute at most, now that it shows seats.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/sessions'), 'The calendar is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists open to the public are read once.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'), 'While no check is asked, how public checkout stands is not read.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/announcements'), 'The announcements are read once.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/areaBusyTimes'), 'The times areas are taken by private events, which the calendar\'s list draws (EVT-26), are read once.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/areaBusyTimes'), 'The times areas are taken by private sessions, which the calendar\'s list draws (EVT-26), are read once.');
         $this->assertCount(6, $this->api->calls, 'Nothing else is asked.');
     }
 
@@ -156,7 +156,7 @@ final class PublicHomeTest extends TestCase
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
 
         $response = $this->get('/?show=classes');
-        $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/events')[0]['query']['type'], 'The chip is passed to the server.');
+        $this->assertSame('class', $this->api->callsTo('GET', '/api/v1/sessions')[0]['query']['type'], 'The chip is passed to the server.');
 
         $response->assertOk();
         $response->assertSee('No results.');

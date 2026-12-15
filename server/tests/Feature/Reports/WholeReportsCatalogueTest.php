@@ -10,14 +10,14 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Models\People\Person;
 use App\Support\Permissions\GrantLimit;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 
 /**
  * The catalogue of reports lists exactly those its caller may run (docs/design.md REP-7, listReports):
  * a report of every record is left out for a caller who holds its permission for some records alone, as
  * the run refuses it, so a list's Export can be drawn disabled from the catalogue. A steward of one area
  * is not listed the tools, the access record, the certification holdings or the certifications, an
- * instructor for one course not the certification holdings, and a member not the courses, though each lists
+ * instructor for one program not the certification holdings, and a member not the programs, though each lists
  * its own of them, and an admin who holds each permission for every record is listed each.
  */
 final class WholeReportsCatalogueTest extends ReportsTestCase
@@ -30,29 +30,29 @@ final class WholeReportsCatalogueTest extends ReportsTestCase
         [, $keeper] = $this->signedIn([Permission::AccessAreaCreate, Permission::AccessAreaDelete, Permission::AccessAreaEdit]);
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $keeper)->assertStatus(201)->json('id');
         $this->app->forgetInstance(CreateAreaRequest::class);
-        $course = $this->app->make(CourseFixture::class)->forMembers()->public_id;
-        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::EventsCourseView]);
+        $program = $this->app->make(ProgramFixture::class)->forMembers()->public_id;
+        [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::AccessToolView, Permission::AccessAccessRecordView, Permission::AccessToolSessionView, Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationView, Permission::EventsProgramView]);
         $holder = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         [, $memberHeaders] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $holder);
 
         $stewardHeaders = $this->limited([Area::Access, Area::Certifications], HoldingLimitType::Area, $area);
-        $instructorHeaders = $this->limited([Area::Certifications], HoldingLimitType::Course, $course);
+        $instructorHeaders = $this->limited([Area::Certifications], HoldingLimitType::Program, $program);
         $this->callOperation('GET', '/api/v1/tools', null, $stewardHeaders)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/certificationHoldings', null, $instructorHeaders)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/certifications', null, $stewardHeaders)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/courses', null, $memberHeaders)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/programs', null, $memberHeaders)->assertStatus(200);
 
         $steward = $this->catalogue($stewardHeaders);
         $instructor = $this->catalogue($instructorHeaders);
 
         $this->assertSame([], array_values(array_intersect(self::WHOLE, $steward)), 'A steward of one area is listed none of them.');
-        $this->assertNotContains('certificationHoldingList', $instructor, 'An instructor for one course is not listed the holdings.');
+        $this->assertNotContains('certificationHoldingList', $instructor, 'An instructor for one program is not listed the holdings.');
         $this->assertNotContains('certificationList', $steward, 'A steward of one area is not listed the certifications.');
-        $this->assertNotContains('courseList', $this->catalogue($memberHeaders), 'A member, who reads the courses of their own audience, is not listed the courses.');
+        $this->assertNotContains('programList', $this->catalogue($memberHeaders), 'A member, who reads the programs of their own audience, is not listed the programs.');
         $everything = $this->catalogue($admin);
         $this->assertSame(self::WHOLE, array_values(array_intersect(self::WHOLE, $everything)), 'An admin who holds each for every record is listed each.');
         $this->assertContains('certificationList', $everything);
-        $this->assertContains('courseList', $everything);
+        $this->assertContains('programList', $everything);
     }
 
     /**

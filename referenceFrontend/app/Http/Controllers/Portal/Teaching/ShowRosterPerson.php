@@ -8,12 +8,12 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Registrations\OptionChangePlace;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Events\RosterActions;
-use App\Services\Events\RosterSheet;
 use App\Services\Portal\PortalResponses;
+use App\Services\Sessions\RosterActions;
+use App\Services\Sessions\RosterSheet;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Events\RosterLine;
 use App\Support\Portal\RosterScreens;
+use App\Support\Sessions\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,11 +21,11 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/teaching/{eventId}/registrations/{eventRegistrationId}`: one person's
+ * `GET /portal/teaching/{sessionId}/registrations/{registrationId}`: one person's
  * sheet on a class's roster (docs/design.md POR-12, EVT-9), which More on their row opens: No-show and its
  * Undo, Late, Left early, how many guests came and Undo check-in, each a form to the route the row's marks
  * always had, which comes back to the roster ({@see RosterSheet}). The class is read as the
- * roster reads it (`readEvent`); once it is submitted no guest may change. Whether the person may take
+ * roster reads it (`readSession`); once it is submitted no guest may change. Whether the person may take
  * its attendance is the class's own answer (`yours.mayTakeAttendance`), since an instructor holds that
  * permission for their own class alone: where it says they may not, each act is drawn disabled with the
  * kit's sentence, in place of being left out, and once its attendance is submitted the sheet shows
@@ -61,40 +61,40 @@ final readonly class ShowRosterPerson
      * The page.
      *
      * @param  Request  $request  The request, for the key Send carries.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $sessionId  The class.
+     * @param  string  $registrationId  The registration.
      *
      * @throws NotFoundHttpException For a registration that is not a confirmed one of the class.
      */
-    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $sessionId, string $registrationId): Response
     {
         $this->access->token();
-        $event = $this->pool->readEvent($eventId)->answer();
-        if ($event instanceof Refusal) {
-            return $this->responses->refusedPage($event, 'readEvent', RosterSheet::TITLE);
+        $session = $this->pool->readSession($sessionId)->answer();
+        if ($session instanceof Refusal) {
+            return $this->responses->refusedPage($session, 'readSession', RosterSheet::TITLE);
         }
-        $at = ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId];
-        $open = $event->attendanceSubmittedAt === null;
-        $signs = $open && $event->cancellation === null;
-        $permitted = $event->yours?->mayTakeAttendance === true;
+        $at = ['sessionId' => $sessionId, 'registrationId' => $registrationId];
+        $open = $session->attendanceSubmittedAt === null;
+        $signs = $open && $session->cancellation === null;
+        $permitted = $session->yours?->mayTakeAttendance === true;
         // Did not complete is offered where Mark completed is: the class has started, grants a certification, and its screen marks completion.
-        $completes = RosterActions::submittable($event, \DateTimeImmutable::createFromInterface($this->clock->now())) && ($event->grantedCertifications ?? []) !== [] && $this->screens->for($event->rosterType)->offersCompletion();
+        $completes = RosterActions::submittable($session, \DateTimeImmutable::createFromInterface($this->clock->now())) && ($session->grantedCertifications ?? []) !== [] && $this->screens->for($session->rosterType)->offersCompletion();
 
-        return $this->sheet->page($eventId, $eventRegistrationId, fn (RosterLine $line): array => [
-            'checkIn' => $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'eventCheckInId' => $line->checkInId]),
+        return $this->sheet->page($sessionId, $registrationId, fn (RosterLine $line): array => [
+            'checkIn' => $line->checkInId === null ? null : $this->urls->route('portal.teaching.checkIns', [...$at, 'checkInId' => $line->checkInId]),
             'noShow' => $this->urls->route('portal.teaching.noShow', $at),
             'guestsChange' => $open,
             'email' => $signs && $line->checkInId !== null ? [
-                'action' => $this->urls->route('portal.teaching.signatureRequests', [...$at, 'eventCheckInId' => $line->checkInId]),
+                'action' => $this->urls->route('portal.teaching.signatureRequests', [...$at, 'checkInId' => $line->checkInId]),
                 'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
                 'permitted' => $permitted,
             ] : null,
             'completion' => $completes ? $this->urls->route('portal.teaching.completion.clear', $at) : null,
             'notCompleted' => $completes ? $this->urls->route('portal.teaching.notCompleted.show', $at) : null,
             // The thread with the person's side of the registration (EVT-46).
-            'messages' => $this->urls->route('portal.teaching.messages', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]),
-        ], $permitted || $open, $this->urls->route('portal.teaching.class', ['eventId' => $eventId]), 'layouts.portal', $permitted,
+            'messages' => $this->urls->route('portal.teaching.messages', ['sessionId' => $sessionId, 'registrationId' => $registrationId]),
+        ], $permitted || $open, $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]), 'layouts.portal', $permitted,
             // Change option, for a class of several options whose attendance is not submitted (EVT-44).
-            $open && $event->severalPricingLevels === true ? $this->urls->route('portal.registrations.option', ['eventRegistrationId' => $eventRegistrationId, OptionChangePlace::FIELD => OptionChangePlace::Teaching->value]) : null);
+            $open && $session->severalPricingLevels === true ? $this->urls->route('portal.registrations.option', ['registrationId' => $registrationId, OptionChangePlace::FIELD => OptionChangePlace::Teaching->value]) : null);
     }
 }

@@ -16,7 +16,7 @@
     escaped, a heading a level under `level`, a file drawn from `address`, and with `links` false a link
     and a file drawn as their text alone. This component draws every format, on every page that shows a
     document's text: the admin's document and version pages and the form's Preview, the member's page of
-    a document, and every page that shows or signs an agreement. It draws a course's or a general event's
+    a document, and every page that shows or signs an agreement. It draws a program's or a session's
     description too (VersionBody::description(), EVT-1), Markdown with no files, wherever one is shown.
 
     A version given as a PDF (`body->pdf`, App\Support\Portal\VersionPdf) is drawn before any other branch,

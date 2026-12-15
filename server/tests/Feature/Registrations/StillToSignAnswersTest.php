@@ -9,18 +9,18 @@ use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Requests\Registrations\ListPersonEventRegistrationsRequest;
+use App\Http\Requests\Registrations\ListPersonRegistrationsRequest;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Models\Events\Event;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RegistrationResources;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -35,16 +35,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\IntegrationKeys\KeysAlone;
-use Tests\Support\Registrations\CourseAgreementsAsked;
+use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
- * What the screens of a course's documents read from the server (docs/design.md AGR-5, CNT-7, EVT-11, POR-8), the
- * clock stopped: each document still to sign is named by the title of the version asked, on an event's `yours`
- * (an event walk-in code's is held in {@see CourseAgreementWalkInTest}); a person's list of registrations says, for each one not canceled whose event has
+ * What the screens of a program's documents read from the server (docs/design.md AGR-5, CNT-7, EVT-11, POR-8), the
+ * clock stopped: each document still to sign is named by the title of the version asked, on a session's `yours`
+ * (a walk-in code's is held in {@see ProgramAgreementWalkInTest}); a person's list of registrations says, for each one not canceled whose session has
  * not ended, what is still to sign, to the person and to a guardian reading a child's, while either part of a child's
  * is missing, and only to a caller who may read that person's agreements: never to another adult of the household,
  * its payer who is not the guardian, or a caller that views registrations and not agreements; every other answer of a registration says null. An
- * event says whether it has started, and leaves it out of the short answer. What an event is to the
+ * session says whether it has started, and leaves it out of the short answer. What a session is to the
  * caller says whether they may message the people registered, as the send itself would let them. What is still to
  * sign costs a person's list of registrations the same statements for three as for thirty.
  *
@@ -53,12 +53,12 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
  */
 final class StillToSignAnswersTest extends AttendanceTestCase
 {
-    use CourseAgreementsAsked;
+    use ProgramAgreementsAsked;
 
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [PagedListRequest::class, ListPersonEventRegistrationsRequest::class];
+    private const array FORM_REQUESTS = [PagedListRequest::class, ListPersonRegistrationsRequest::class];
 
-    /** The agreement the class's course carries, made by {@see classAsking()}. */
+    /** The agreement the class's program carries, made by {@see classAsking()}. */
     private Document $pledge;
 
     /**
@@ -83,14 +83,14 @@ final class StillToSignAnswersTest extends AttendanceTestCase
 
     public function test_yours_names_each_document_by_the_title_of_the_version_asked(): void
     {
-        $event = $this->classAsking(10);
+        $session = $this->classAsking(10);
         $person = $this->people->withSignIn();
         $as = $this->signedIn(person: $person)[1];
-        $yours = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'));
+        $yours = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'));
 
         $first = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
         $this->assertSame('Quartz bench pledge', $first[1]['title']);
-        $this->assertSame($first, $yours(), 'The event names the agreement and the course\'s agreement, each by its title.');
+        $this->assertSame($first, $yours(), 'The event names the agreement and the program\'s agreement, each by its title.');
 
         $made = $this->app->make(DocumentRepository::class)->publish($this->pledge, new DocumentWriting('Quartz bench pledge, second text', "Wipe the quartz bench after use.\n"), ActedBy::system(), null, null);
         $this->assertInstanceOf(DocumentVersion::class, $made);
@@ -109,7 +109,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $registration = $this->registered($coming, $person);
         $this->registered($soon, $person);
         $this->registrations->canceled($this->registered($canceled, $person), $person);
-        $listed = fn (): array => $this->byEvent($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(200));
+        $listed = fn (): array => $this->bySession($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $as)->assertStatus(200));
 
         $this->assertSame([$this->named($this->placeAgreement, 1), $this->named($comingPledge, 1)], $listed()[$coming->public_id], 'A coming class with both unsigned.');
         $this->assertSame([], $listed()[$canceled->public_id], 'A canceled registration names nothing.');
@@ -121,7 +121,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->travelTo(CarbonImmutable::instance($soon->ends_at)->addMinute());
         $this->assertSame([], $listed()[$soon->public_id], 'A class that has ended names nothing.');
 
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200);
         $this->assertArrayHasKey('toSign', (array) $read->json());
         $read->assertJsonPath('toSign', null);
     }
@@ -129,11 +129,11 @@ final class StillToSignAnswersTest extends AttendanceTestCase
     public function test_a_guardian_reads_what_a_child_still_signs_and_a_reader_who_may_not_see_the_child_reads_none_of_it(): void
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $event = $this->classAsking(10);
-        $this->registrations->registered($event, $child, [], $guardian);
+        $session = $this->classAsking(10);
+        $this->registrations->registered($session, $child, [], $guardian);
         $asGuardian = $this->signedIn(person: $guardian)[1];
-        $path = '/api/v1/people/'.$child->public_id.'/eventRegistrations';
-        $listed = fn (): array => $this->byEvent($this->callOperation('GET', $path, headers: $asGuardian)->assertStatus(200))[$event->public_id];
+        $path = '/api/v1/people/'.$child->public_id.'/registrations';
+        $listed = fn (): array => $this->bySession($this->callOperation('GET', $path, headers: $asGuardian)->assertStatus(200))[$session->public_id];
 
         $both = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
         $this->assertSame($both, $listed(), 'Before either part.');
@@ -146,7 +146,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame([], $listed(), 'Both parts of both.');
 
         $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonMissingPath('items');
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView]));
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationView]));
         $this->callOperation('GET', $path, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonMissingPath('items');
     }
 
@@ -158,12 +158,12 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->add($household, $adult));
-        $event = $this->classAsking(10);
-        $this->registered($event, $payer);
-        $this->registered($event, $adult);
+        $session = $this->classAsking(10);
+        $this->registered($session, $payer);
+        $this->registered($session, $adult);
         $both = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
-        $toSign = function (Person $of, array $as) use ($event): mixed {
-            $items = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['event']['id'] === $event->public_id));
+        $toSign = function (Person $of, array $as) use ($session): mixed {
+            $items = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['session']['id'] === $session->public_id));
             $this->assertCount(1, $items, 'The registration is listed to the caller.');
             $this->assertArrayHasKey('toSign', $items[0]);
 
@@ -175,57 +175,57 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertNull($toSign($payer, $this->signedIn(person: $adult)[1]), 'Another adult of the household.');
         // A role and a key are each given the permissions named,
         // and are given what those permissions give.
-        $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]));
+        $registrations = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]));
         $this->assertNull($toSign($adult, $registrations), 'A key that views registrations and not agreements.');
-        $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]));
+        $agreements = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]));
         $this->assertSame($both, $toSign($adult, $agreements), 'A key that views both.');
-        [, $role] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]);
+        [, $role] = $this->signedIn([Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersAgreementSignatureView]);
         $this->assertSame($both, $toSign($adult, $role), 'A role that views both.');
     }
 
     public function test_an_event_says_whether_it_has_started_and_leaves_it_out_of_the_short_answer(): void
     {
-        $event = $this->classAsking(3);
+        $session = $this->classAsking(3);
         $forMembers = $this->aClass(4);
         $as = $this->signedIn(person: $this->people->withSignIn())[1];
-        $started = fn (): mixed => $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('started');
+        $started = fn (): mixed => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('started');
 
         $this->assertFalse($started(), 'Before it starts.');
-        $this->travelTo(CarbonImmutable::instance($event->starts_at)->subSecond());
+        $this->travelTo(CarbonImmutable::instance($session->starts_at)->subSecond());
         $this->assertFalse($started(), 'A second before.');
-        $this->travelTo($event->starts_at);
+        $this->travelTo($session->starts_at);
         $this->assertTrue($started(), 'From its start.');
 
-        $short = $this->callOperation('GET', '/api/v1/events/'.$forMembers->public_id, headers: $as)->assertStatus(200)->assertJsonPath('whole', false);
+        $short = $this->callOperation('GET', '/api/v1/sessions/'.$forMembers->public_id, headers: $as)->assertStatus(200)->assertJsonPath('whole', false);
         $this->assertArrayNotHasKey('started', (array) $short->json());
     }
 
     public function test_may_message_follows_the_send_s_own_permission_for_the_class(): void
     {
-        $event = $this->classAsking(3);
+        $session = $this->classAsking(3);
         $other = $this->classAsking(5);
         $teacher = $this->member(null);
-        $this->teach($event, [$teacher]);
-        $this->registered($event);
-        $mayMessage = fn (Event $class, array $as): mixed => $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $as)->assertStatus(200)->json('yours.mayMessage');
+        $this->teach($session, [$teacher]);
+        $this->registered($session);
+        $mayMessage = fn (Session $session, array $as): mixed => $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('yours.mayMessage');
 
-        $this->assertTrue($mayMessage($event, $this->live($teacher)), 'An instructor of the class.');
+        $this->assertTrue($mayMessage($session, $this->live($teacher)), 'An instructor of the class.');
         $this->assertFalse($mayMessage($other, $this->live($teacher)), 'Not of another class.');
-        [$adminPerson] = $this->signedIn([Permission::EventsEventMessage]);
+        [$adminPerson] = $this->signedIn([Permission::EventsSessionMessage]);
         $admin = fn (): array => $this->live($adminPerson);
-        $this->assertTrue($mayMessage($event, $admin()), 'An admin who messages every event\'s people.');
-        $this->assertFalse($mayMessage($event, $this->signedIn(person: $this->people->withSignIn())[1]), 'Another member.');
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]));
-        $this->assertArrayNotHasKey('yours', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $key)->assertStatus(200)->json(), 'A key is told nothing of its own.');
+        $this->assertTrue($mayMessage($session, $admin()), 'An admin who messages every event\'s people.');
+        $this->assertFalse($mayMessage($session, $this->signedIn(person: $this->people->withSignIn())[1]), 'Another member.');
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsSessionView, Permission::EventsSessionPublisherView]));
+        $this->assertArrayNotHasKey('yours', (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $key)->assertStatus(200)->json(), 'A key is told nothing of its own.');
 
-        $this->travelTo($this->app->make(EventInstructors::class)->getAuthorizationEndsAt($event->ends_at));
-        $this->assertFalse($mayMessage($event, $this->live($teacher)), 'An instructor whose reach over the class has ended.');
-        $this->assertTrue($mayMessage($event, $admin()));
+        $this->travelTo($this->app->make(SessionInstructors::class)->getAuthorizationEndsAt($session->ends_at));
+        $this->assertFalse($mayMessage($session, $this->live($teacher)), 'An instructor whose reach over the class has ended.');
+        $this->assertTrue($mayMessage($session, $admin()));
 
         $this->travelBack();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'The kiln room is closed.'));
-        $this->assertFalse($mayMessage($event, $this->live($teacher)), 'A canceled class.');
-        $this->assertFalse($mayMessage($event, $admin()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($session, 'The kiln room is closed.'));
+        $this->assertFalse($mayMessage($session, $this->live($teacher)), 'A canceled class.');
+        $this->assertFalse($mayMessage($session, $admin()));
     }
 
     #[Group('slow')]
@@ -255,30 +255,30 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $many = $this->statementsOf($presented(true)) - $this->statementsOf($presented(false));
 
         $this->assertSame($few, $many);
-        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations?limit=50', headers: $as)->assertStatus(200);
+        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations?limit=50', headers: $as)->assertStatus(200);
         $this->assertCount(30, (array) $listed->json('items'));
-        $this->assertCount(30, array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && count((array) $item['toSign']) === 2), 'Each names the agreement and its course\'s agreement.');
+        $this->assertCount(30, array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && count((array) $item['toSign']) === 2), 'Each names the agreement and its program\'s agreement.');
     }
 
     /**
-     * A class of a course for everyone, free, some days from now, that asks the agreement and carries one new agreement
+     * A session of a program for everyone, free, some days from now, that asks the agreement and carries one new agreement
      * nobody has signed, made here as {@see pledge}.
      *
      * @param  int  $days  How many days from now it starts.
      */
-    private function classAsking(int $days): Event
+    private function classAsking(int $days): Session
     {
-        $course = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
-        $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at($days));
-        $this->pledge = DB::transaction(function () use ($event): Document {
-            $course = $this->courseOf($event);
+        $program = $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at($days));
+        $this->pledge = DB::transaction(function () use ($session): Document {
+            $program = $this->programOf($session);
             $made = $this->app->make(TestAgreements::class)->create('Quartz bench pledge', 'Wipe the quartz bench before use.', [], null);
-            $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$made]));
+            $this->assertNull($this->app->make(AttachedDocuments::class)->setOnProgram($program, [$made]));
 
             return $made;
         });
 
-        return $event;
+        return $session;
     }
 
     /**
@@ -297,17 +297,17 @@ final class StillToSignAnswersTest extends AttendanceTestCase
     }
 
     /**
-     * What each registration of a list says is still to sign, by its event's id.
+     * What each registration of a list says is still to sign, by its session's id.
      *
      * @param  TestResponse<Response>  $listed  The list.
      * @return array<string, mixed>
      */
-    private function byEvent(TestResponse $listed): array
+    private function bySession(TestResponse $listed): array
     {
         $toSign = [];
         foreach ((array) $listed->json('items') as $item) {
             if (is_array($item)) {
-                $toSign[(string) $item['event']['id']] = ApiTestCase::withoutTags($item['toSign']);
+                $toSign[(string) $item['session']['id']] = ApiTestCase::withoutTags($item['toSign']);
             }
         }
 

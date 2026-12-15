@@ -10,8 +10,8 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
-use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Audit\Actor;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Payments\PaymentsQueue;
@@ -60,8 +60,8 @@ final class SampleCheckoutTest extends SampleSetTestCase
         $this->assertSame(['Visa', '4242'], [$methods[0]['brand'], $methods[0]['lastFour']]);
         $refused = [];
         $made = null;
-        foreach ($this->pricedClassesFor($signedIn['headers']) as $event) {
-            $response = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $event['id'], ...$this->shownTotal($this->app->make(EventRepository::class)->find($event['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
+        foreach ($this->pricedClassesFor($signedIn['headers']) as $session) {
+            $response = $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/registrations', ['sessionId' => $session['id'], ...$this->shownTotal($this->app->make(SessionRepository::class)->find($session['id']) ?? throw new \LogicException('A listed class is on file.'), $ada)], [...$signedIn['headers'], 'Idempotency-Key' => 'card-'.bin2hex(random_bytes(8))]);
             if ($response->status() === 201) {
                 $made = $response;
 
@@ -75,7 +75,7 @@ final class SampleCheckoutTest extends SampleSetTestCase
         $this->assertSame($methods[0]['id'], $made->json('charge.paymentMethodId'));
         $this->workCharges();
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made->json('registrations.0.id'), headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('state', 'confirmed');
+        $this->callOperation('GET', '/api/v1/registrations/'.$made->json('registrations.0.id'), headers: $signedIn['headers'])->assertStatus(200)->assertJsonPath('state', 'confirmed');
     }
 
     public function test_the_set_leaves_the_challenge_plugin_off_and_public_checkout_asks_no_challenge(): void
@@ -90,7 +90,7 @@ final class SampleCheckoutTest extends SampleSetTestCase
     }
 
     /**
-     * The coming classes with a member's price above nothing that the caller may register for.
+     * The coming sessiones with a member's price above nothing that the caller may register for.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @return list<array<string, mixed>>
@@ -99,7 +99,7 @@ final class SampleCheckoutTest extends SampleSetTestCase
     {
         $found = [];
         $today = CarbonImmutable::now()->utc();
-        $query = '/api/v1/events?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
+        $query = '/api/v1/sessions?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
         $cursor = null;
         do {
             Once::flush();

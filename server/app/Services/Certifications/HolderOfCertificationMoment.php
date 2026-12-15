@@ -25,7 +25,7 @@ use Carbon\CarbonImmutable;
 /**
  * The holder a moment of a certification's period is told to (docs/design.md CERT-8, NTF-1): who the
  * hook `certification.expiring` or `certification.expired` names, with the certification's name, its
- * last day, the last day it can be renewed, how to renew it: the refresher course and its next class
+ * last day, the last day it can be renewed, how to renew it: the refresher program and its next session
  * with a link to the class, or that none is scheduled, and the permissions it carries, which stop with it
  * (CERT-8).
  *
@@ -53,8 +53,8 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     /** The parameter that says, a sentence for each, which roles of the holder that need it stop with it; empty for none. A role that keeps working without it is left out. */
     public const string ROLES = 'roles';
 
-    /** The path of a class's page on the frontend, before its id. */
-    private const string CLASS_PAGE_PATH = '/events/';
+    /** The path of a session's page on the frontend, before its id. */
+    private const string CLASS_PAGE_PATH = '/sessions/';
 
     /** How a day is written in the notice. */
     private const string DAY_WORDS = 'l, F j, Y';
@@ -65,7 +65,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     /**
      * @param  PersonRepository  $people  Finds the holder.
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
-     * @param  CertificationRefreshers  $refreshers  The refresher course and its next class.
+     * @param  CertificationRefreshers  $refreshers  The refresher program and its next session.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  SettingsReader  $settings  The frontend's address and the organization's time zone.
      * @param  CertificationSources  $sources  The permissions the certification carries.
@@ -168,23 +168,23 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     /**
      * How to renew it, as a sentence or two.
      *
-     * @param  ?CertificationRefresher  $refresher  The refresher course and its next class; null for none.
+     * @param  ?CertificationRefresher  $refresher  The refresher program and its next session; null for none.
      */
     private function refresherWords(?CertificationRefresher $refresher): string
     {
         if ($refresher === null) {
             return 'Ask an admin how to renew it.';
         }
-        $course = "To renew it, take the refresher course {$refresher->course->name}.";
-        $class = $refresher->nextClass;
-        if ($class === null) {
-            return "{$course} No class of that course is scheduled yet.";
+        $program = "To renew it, take the refresher program {$refresher->program->name}.";
+        $session = $refresher->nextSession;
+        if ($session === null) {
+            return "{$program} No class of that program is scheduled yet.";
         }
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
-        $starts = CarbonImmutable::instance($class->startsAt)->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC')->format(self::START_WORDS);
+        $starts = CarbonImmutable::instance($session->startsAt)->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC')->format(self::START_WORDS);
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
-        return "{$course} Its next class starts {$starts}".($frontend === '' ? '.' : ': '.$frontend.self::CLASS_PAGE_PATH.$class->id->value);
+        return "{$program} Its next class starts {$starts}".($frontend === '' ? '.' : ': '.$frontend.self::CLASS_PAGE_PATH.$session->id->value);
     }
 
     /**

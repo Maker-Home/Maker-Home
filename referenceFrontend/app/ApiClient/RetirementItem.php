@@ -16,7 +16,7 @@ final readonly class RetirementItem
      *
      * @param  string  $id  The record's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $name  Its name, or an event's or a course's title.
+     * @param  string  $name  Its name, or a session's or a program's title.
      */
     public function __construct(
         public string $id,

@@ -15,9 +15,9 @@ final readonly class PricingLevelInput
      * @param  string|null|Omitted  $id  The id of the level of its own it keeps; left out or null for a new level.
      * @param  string|null|Omitted  $name  What the level is called, one line, such as VIP or Kit B. Needed where there are several.
      * @param  string|null|Omitted  $description  One line that says what the level gives, shown beside it; left out or null for none.
-     * @param  int|null|Omitted  $limit  The most registrations of this level at one event, counted as seats are and inside the event's seats; a level that reaches it is sold out. Left out or null, there is no such number.
+     * @param  int|null|Omitted  $limit  The most registrations of this level at one session, counted as seats are and inside the session's seats; a level that reaches it is sold out. Left out or null, there is no such number.
      * @param  PricingLevelInputMemberPrice|null|Omitted  $memberPrice  The price for a member, before tax and any discount. Left out or null, it is not set; zero is free.
-     * @param  PricingLevelInputNonmemberPrice|null|Omitted  $nonmemberPrice  The price for a nonmember, before tax and any discount. Left out or null, it is not set; zero is free. An event for members has none.
+     * @param  PricingLevelInputNonmemberPrice|null|Omitted  $nonmemberPrice  The price for a nonmember, before tax and any discount. Left out or null, it is not set; zero is free. A session for members has none.
      * @param  PricingLevelInputMaterialsFee|null|Omitted  $materialsFee  The materials fee, beside either price, billed as a line of its own. Left out or null, there is none; zero is none charged.
      */
     public function __construct(

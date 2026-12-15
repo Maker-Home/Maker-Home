@@ -20,7 +20,7 @@ use App\Services\Reports\ReportDefinitions;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,7 +33,7 @@ use Tests\Support\FakeActorContext;
  * on that day; a filter the list refuses finds none; and a run costs the same statements for one holding
  * as for fifty-one. The filter of what a certification carries gives what the list gives, and only to a
  * caller who sees the roles of every person, as the list takes it. Certifications decide access, so the report is refused to a caller without the
- * permission that views holdings, and to an area's steward or a course's instructor who holds it for
+ * permission that views holdings, and to an area's steward or a program's instructor who holds it for
  * those alone, whether run, saved as a view or scheduled; and a caller who may not see a holder's name is
  * given no row of them, as the list gives them none.
  *
@@ -161,15 +161,15 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
-    public function test_a_steward_of_one_area_and_an_instructor_for_one_course_are_refused_the_run_a_saved_view_and_a_schedule(): void
+    public function test_a_steward_of_one_area_and_an_instructor_for_one_program_are_refused_the_run_a_saved_view_and_a_schedule(): void
     {
         $keeper = $this->keeper();
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $keeper)->assertStatus(201)->json('id');
-        $course = $this->app->make(CourseFixture::class)->forMembers()->public_id;
+        $program = $this->app->make(ProgramFixture::class)->forMembers()->public_id;
         $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['areaId' => $area]));
-        $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['courseId' => $course]));
+        $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['programId' => $program]));
 
-        foreach (['steward' => $this->limited(HoldingLimitType::Area, $area), 'instructor' => $this->limited(HoldingLimitType::Course, $course)] as $who => $limited) {
+        foreach (['steward' => $this->limited(HoldingLimitType::Area, $area), 'instructor' => $this->limited(HoldingLimitType::Program, $program)] as $who => $limited) {
             $this->assertCount($who === 'steward' ? 1 : 0, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} what their limit reaches: the instructor reaches no holder who is not their student.");
             $this->callOperation('POST', '/api/v1/reports/certificationHoldingList/runs', [], $limited)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.view');
@@ -253,7 +253,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
     }
 
     /**
-     * A person signed in who views the holdings of one area's or one course's certifications alone, sees
+     * A person signed in who views the holdings of one area's or one program's certifications alone, sees
      * people's names, and runs reports and makes views and schedules everywhere.
      *
      * @param  HoldingLimitType  $type  The type of record the holding is limited to.

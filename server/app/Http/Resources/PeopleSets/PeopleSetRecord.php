@@ -10,13 +10,13 @@ use App\Support\PublicId;
 
 /**
  * The record a set of people names, by its id and its name (docs/design.md MSG-3, SLK-4): a plan, a role or
- * a certification by its name, an event by its title.
+ * a certification by its name, a session by its title.
  */
 final readonly class PeopleSetRecord
 {
     /**
      * @param  PublicId  $id  The record's id.
-     * @param  string  $name  Its name now, or an event's title.
+     * @param  string  $name  Its name now, or a session's title.
      */
     public function __construct(
         public PublicId $id,

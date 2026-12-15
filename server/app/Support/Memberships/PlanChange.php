@@ -26,8 +26,8 @@ final readonly class PlanChange
      * @param  ?string  $description  The new description, or null for none; read only where it changes.
      * @param  ?list<string>  $areaIds  The public ids of the areas it now grants, whole; none for every area.
      * @param  ?WeeklyHours  $hours  Its hours now, whole, checked; none for every hour.
-     * @param  bool  $changesFirstTermCourse  Whether the course its first term starts after changes, to a course or to none (MEM-24).
-     * @param  ?string  $firstTermCourseId  The public id of that course as sent, or null for none; read only where it changes.
+     * @param  bool  $changesFirstTermProgram  Whether the program its first term starts after changes, to a program or to none (MEM-24).
+     * @param  ?string  $firstTermProgramId  The public id of that program as sent, or null for none; read only where it changes.
      */
     public function __construct(
         public ?string $name = null,
@@ -41,7 +41,7 @@ final readonly class PlanChange
         public ?string $description = null,
         public ?array $areaIds = null,
         public ?WeeklyHours $hours = null,
-        public bool $changesFirstTermCourse = false,
-        public ?string $firstTermCourseId = null,
+        public bool $changesFirstTermProgram = false,
+        public ?string $firstTermProgramId = null,
     ) {}
 }

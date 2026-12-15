@@ -4,42 +4,42 @@ declare(strict_types=1);
 
 namespace App\Services\CalendarFeeds;
 
-use App\Contracts\Events\EventCategoryRepository;
-use App\Contracts\Events\RegistrationDetails;
+use App\Contracts\Sessions\CategoryRepository;
+use App\Contracts\Sessions\RegistrationDetails;
 use App\Contracts\SettingsReader;
-use App\Enums\Events\EventPlaceType;
-use App\Http\Resources\Calendar\CalendarEvent;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Http\Resources\Calendar\Session as SessionResource;
 use App\Http\Resources\CalendarFeeds\CalendarFile;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventAudiences;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventLists;
-use App\Services\Events\EventResources;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\ProgramAudiences;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionLists;
+use App\Services\Sessions\SessionResources;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\CalendarFeeds\CalendarFeedEntry;
 use App\Support\CalendarFeeds\CalendarFileWriter;
-use App\Support\Events\CalendarFilter;
 use App\Support\Refusal;
+use App\Support\Sessions\CalendarFilter;
 use App\Support\System\SystemSettings;
 
 /**
- * What the calendar feeds hold (docs/design.md EVT-14, API-23, EVT-2, EVT-26, D216): the events of the
+ * What the calendar feeds hold (docs/design.md EVT-14, API-23, EVT-2, EVT-26, D216): the sessions of the
  * calendar from {@see DAYS_BEFORE} days back to {@see DAYS_AFTER} ahead, days where the organization is, one
- * entry an event that starts in that span, read through the calendar's own list and answers and nothing
+ * entry a session that starts in that span, read through the calendar's own list and answers and nothing
  * of the events part's records directly.
  *
- * The public feed holds the published events as a visitor's calendar gives them, filtered by category
- * where asked: each event's title, times, status, place and the address of the event's page, and an
- * event for members its title, times and status alone. The private feed holds the events the person holds
+ * The public feed holds the published sessions as a visitor's calendar gives them, filtered by category
+ * where asked: each session's title, times, status, place and the address of the session's page, and an
+ * session for members its title, times and status alone. The private feed holds the sessions the person holds
  * a registration for that is not canceled or is named on as an instructor, each once, for members ones
- * included, by their titles, times and status alone, and nothing that says which are taught. A draft and a private event are in neither, and a canceled event is marked so until it is over,
+ * included, by their titles, times and status alone, and nothing that says which are taught. A draft and a private session are in neither, and a canceled session is marked so until it is over,
  * as the calendar lists it.
  *
- * An entry's id is the event's id, so a calendar program updates an event in place on each fetch. Each feed holds at most {@see MOST_EVENTS}
- * events, the soonest first, so one call costs a bounded number of pages.
+ * An entry's id is the session's id, so a calendar program updates a session in place on each fetch. Each feed holds at most {@see MOST_EVENTS}
+ * sessions, the soonest first, so one call costs a bounded number of pages.
  */
 final readonly class CalendarFeedFiles
 {
@@ -49,41 +49,41 @@ final readonly class CalendarFeedFiles
     /** How many days ahead the span ends. */
     public const int DAYS_AFTER = 366;
 
-    /** The most events one feed holds. */
+    /** The most sessions one feed holds. */
     public const int MOST_EVENTS = 1000;
 
-    /** The path of the frontend's page of an event, before its id. */
-    public const string EVENT_PAGE_PATH = '/events/';
+    /** The path of the frontend's page of a session, before its id. */
+    public const string EVENT_PAGE_PATH = '/sessions/';
 
     /** What a place online is called in a feed. */
     private const string ONLINE = 'Online';
 
     /**
-     * @param  EventLists  $lists  The calendar.
-     * @param  EventResources  $resources  Each event as the calendar answers it.
-     * @param  EventAudiences  $audiences  A visitor, as the calendar sees one.
-     * @param  EventDays  $days  The organization's days.
-     * @param  EventCategoryRepository  $categories  A category's name.
-     * @param  RegistrationDetails  $registrations  The events a person holds a registration for.
-     * @param  EventInstructors  $instructors  The events a person is named on as an instructor.
+     * @param  SessionLists  $lists  The calendar.
+     * @param  SessionResources  $resources  Each session as the calendar answers it.
+     * @param  ProgramAudiences  $audiences  A visitor, as the calendar sees one.
+     * @param  SessionDays  $days  The organization's days.
+     * @param  CategoryRepository  $categories  A category's name.
+     * @param  RegistrationDetails  $registrations  The sessions a person holds a registration for.
+     * @param  SessionInstructors  $instructors  The sessions a person is named on as an instructor.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      */
     public function __construct(
-        private EventLists $lists,
-        private EventResources $resources,
-        private EventAudiences $audiences,
-        private EventDays $days,
-        private EventCategoryRepository $categories,
+        private SessionLists $lists,
+        private SessionResources $resources,
+        private ProgramAudiences $audiences,
+        private SessionDays $days,
+        private CategoryRepository $categories,
         private RegistrationDetails $registrations,
-        private EventInstructors $instructors,
+        private SessionInstructors $instructors,
         private SettingsReader $settings,
     ) {}
 
     /**
      * The public feed, of every category or of one.
      *
-     * @param  ?string  $categoryId  Only the events that name this category; null for every event. One
-     *                               that names no category holds no event.
+     * @param  ?string  $categoryId  Only the sessions that name this category; null for every session. One
+     *                               that names no category holds no session.
      */
     public function publicFeed(?string $categoryId): CalendarFile
     {
@@ -92,9 +92,9 @@ final readonly class CalendarFeedFiles
         $name = $category === null ? $organization : $organization.': '.$category->name;
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $entries = [];
-        foreach ($this->events($categoryId, false, []) as [$event, $answer]) {
+        foreach ($this->events($categoryId, false, []) as [$session, $answer]) {
             $page = $frontend === '' || ! $answer->whole ? null : $frontend.self::EVENT_PAGE_PATH.$answer->id->value;
-            foreach ($this->entries($event, $answer, $answer->whole ? self::placeOf($answer) : null, $page) as $entry) {
+            foreach ($this->entries($session, $answer, $answer->whole ? self::placeOf($answer) : null, $page) as $entry) {
                 $entries[] = $entry;
             }
         }
@@ -103,7 +103,7 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * A person's private feed: the events they hold a registration for or teach, each once, by titles, times
+     * A person's private feed: the sessions they hold a registration for or teach, each once, by titles, times
      * and status alone.
      *
      * @param  Person  $person  Whose feed it is.
@@ -111,11 +111,11 @@ final readonly class CalendarFeedFiles
     public function personFeed(Person $person): CalendarFile
     {
         $name = $this->settings->text(SystemSettings::ORGANIZATION_NAME).': my events';
-        $held = array_values(array_unique([...$this->registrations->listRegisteredEventKeys($person), ...$this->instructors->taughtEventKeys($person)]));
+        $held = array_values(array_unique([...$this->registrations->listRegisteredSessionKeys($person), ...$this->instructors->taughtSessionKeys($person)]));
         $entries = [];
         if ($held !== []) {
-            foreach ($this->events(null, true, $held) as [$event, $answer]) {
-                foreach ($this->entries($event, $answer, null, null) as $entry) {
+            foreach ($this->events(null, true, $held) as [$session, $answer]) {
+                foreach ($this->entries($session, $answer, null, null) as $entry) {
                     $entries[] = $entry;
                 }
             }
@@ -125,19 +125,19 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * The events of the span, the soonest first, each with the answer a visitor is given of it.
+     * The sessions of the span, the soonest first, each with the answer a visitor is given of it.
      *
-     * @param  ?string  $categoryId  Only the events that name this category; null for any.
-     * @param  bool  $own  Whether only the events of {@see $ownKeys} are read, events for members among them.
-     * @param  list<int>  $ownKeys  The row keys of the events a person holds a registration for or teaches.
-     * @return list<array{0: Event, 1: CalendarEvent}>
+     * @param  ?string  $categoryId  Only the sessions that name this category; null for any.
+     * @param  bool  $own  Whether only the sessions of {@see $ownKeys} are read, sessions for members among them.
+     * @param  list<int>  $ownKeys  The row keys of the sessions a person holds a registration for or teaches.
+     * @return list<array{0: Session, 1: SessionResource}>
      *
      * @throws \LogicException When the calendar refuses a cursor it gave.
      */
     private function events(?string $categoryId, bool $own, array $ownKeys): array
     {
         $today = $this->days->dayOf($this->days->now());
-        $filter = new CalendarFilter(EventDays::daysAfter($today, -self::DAYS_BEFORE), EventDays::daysAfter($today, self::DAYS_AFTER), $categoryId, mine: $own);
+        $filter = new CalendarFilter(SessionDays::daysAfter($today, -self::DAYS_BEFORE), SessionDays::daysAfter($today, self::DAYS_AFTER), $categoryId, mine: $own);
         $visitor = $this->audiences->viewerOf(Caller::nobody());
         $found = [];
         $cursor = null;
@@ -146,9 +146,9 @@ final readonly class CalendarFeedFiles
             if ($page instanceof Refusal) {
                 throw new \LogicException('The calendar refused a cursor it gave: '.$page->devMessage);
             }
-            $events = array_slice($page->items, 0, self::MOST_EVENTS - count($found));
-            foreach ($this->resources->calendar($events, $visitor) as $index => $answer) {
-                $found[] = [$events[$index], $answer];
+            $sessions = array_slice($page->items, 0, self::MOST_EVENTS - count($found));
+            foreach ($this->resources->calendar($sessions, $visitor) as $index => $answer) {
+                $found[] = [$sessions[$index], $answer];
             }
             $cursor = $page->nextCursor;
         } while ($cursor !== null && count($found) < self::MOST_EVENTS);
@@ -157,20 +157,20 @@ final readonly class CalendarFeedFiles
     }
 
     /**
-     * An event's entry where it starts in the span, where its first area is, for an event in areas answered
+     * A session's entry where it starts in the span, where its first area is, for a session in areas answered
      * whole; none where it starts outside the span.
      *
-     * @param  Event  $event  The event.
-     * @param  CalendarEvent  $answer  The event as a visitor is given it.
+     * @param  Session  $session  The session.
+     * @param  SessionResource  $answer  The session as a visitor is given it.
      * @param  ?string  $location  Where it is, in words; null to give none.
      * @param  ?string  $page  The address of its page; null to give none.
      * @return list<CalendarFeedEntry>
      */
-    private function entries(Event $event, CalendarEvent $answer, ?string $location, ?string $page): array
+    private function entries(Session $session, SessionResource $answer, ?string $location, ?string $page): array
     {
         $today = $this->days->dayOf($this->days->now());
-        $from = $this->days->startOf(EventDays::daysAfter($today, -self::DAYS_BEFORE));
-        $until = $this->days->startOf(EventDays::daysAfter($today, self::DAYS_AFTER + 1));
+        $from = $this->days->startOf(SessionDays::daysAfter($today, -self::DAYS_BEFORE));
+        $until = $this->days->startOf(SessionDays::daysAfter($today, self::DAYS_AFTER + 1));
         if ($answer->startsAt < $from || $answer->startsAt >= $until) {
             return [];
         }
@@ -182,20 +182,20 @@ final readonly class CalendarFeedFiles
             $answer->startsAt,
             $answer->endsAt,
             $answer->cancellation !== null,
-            $event->updated_at,
-            // An event in areas is where its first area is (EVT-25).
+            $session->updated_at,
+            // A session in areas is where its first area is (EVT-25).
             $location !== null && $firstArea !== null ? $firstArea->area->name : $location,
             $page,
         )];
     }
 
     /**
-     * Where an event answered whole is, in words: its area's name, the words of a place elsewhere, or
+     * Where a session answered whole is, in words: its area's name, the words of a place elsewhere, or
      * that it is online, whose link a feed never holds; null for none.
      *
-     * @param  CalendarEvent  $answer  The event, answered whole.
+     * @param  SessionResource  $answer  The session, answered whole.
      */
-    private static function placeOf(CalendarEvent $answer): ?string
+    private static function placeOf(SessionResource $answer): ?string
     {
         $place = $answer->place;
         if ($place === null) {
@@ -203,9 +203,9 @@ final readonly class CalendarFeedFiles
         }
 
         return match ($place->type) {
-            EventPlaceType::Area => $place->area?->name,
-            EventPlaceType::Elsewhere => $place->words,
-            EventPlaceType::Online => self::ONLINE,
+            SessionPlaceType::Area => $place->area?->name,
+            SessionPlaceType::Elsewhere => $place->words,
+            SessionPlaceType::Online => self::ONLINE,
         };
     }
 }

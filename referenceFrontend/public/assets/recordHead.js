@@ -1,5 +1,5 @@
 // The head of a record's page that stands in sections (resources/views/components/record-head.blade.php): a
-// course's page, which is its form, or a page that is no form. Every such head is marked
+// program's page, which is its form, or a page that is no form. Every such head is marked
 // data-mh-record-head, and a head over a form names it in data-mh-record-form; Save stands in the head
 // and sends that form by its form attribute. The page's sections are marked data-mh-record-section, and
 // each link of the head names its section in data-mh-record-link.

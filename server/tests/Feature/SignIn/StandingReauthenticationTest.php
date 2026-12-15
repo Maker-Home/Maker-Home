@@ -51,7 +51,7 @@ final class StandingReauthenticationTest extends SignInTestCase
         $other = $this->people->withSignIn();
         $path = str_replace('{person}', $other->public_id, $path);
         // A role on record, since the id a body names is looked for before a reauthentication is asked.
-        $body = array_map(fn (mixed $value): mixed => $value === '{role}' ? $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role', [Permission::EventsEventView]))->public_id : $value, $body);
+        $body = array_map(fn (mixed $value): mixed => $value === '{role}' ? $this->app->make(RoleService::class)->create(new RoleDefinition('Sample role', [Permission::EventsSessionView]))->public_id : $value, $body);
         $this->callOperation($method, $path, $body, $admin['headers'])->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->giveStandingReauthentication($admin);
 

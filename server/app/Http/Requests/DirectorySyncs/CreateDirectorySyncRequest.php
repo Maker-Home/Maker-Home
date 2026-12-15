@@ -21,7 +21,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The chat plugin the channel is at, by its id.', field: 'pluginId')]
 #[Describes('The set of people the channel follows. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
-#[Describes('The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
+#[Describes('The id of the plan, role, certification or session in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
 #[Describes('A channel that exists at the chat plugin, by the chat service\'s own id for it, as the list of chat channels gives it. Sent for an existing channel, and then channelName and channelPrivate are not.', field: 'channelId', checkedBeyondRules: true)]
 #[Describes('The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then channel is not.', field: 'channelName', checkedBeyondRules: true)]
 #[Describes('Whether a channel made is private: only its members see it. Sent only with channelName.', field: 'channelPrivate', checkedBeyondRules: true)]

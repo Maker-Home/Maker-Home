@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Sessions\ProgramType;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The tasks of the list of certifications not earned (docs/design.md QUE-2, QUE-3, CERT-5): each
- * confirmed registration, in a class not canceled, that was taken without a certification its course
+ * confirmed registration, in a class not canceled, that was taken without a certification its program
  * requires, whose person now neither holds that certification nor has it on its way, or no longer counts
- * it on its way because the class has started. A class that has started is judged by the
+ * it on its way because the session has started. A class that has started is judged by the
  * certification as it stood when it started, so one held then, or granted since, makes no
  * item when it expires or is revoked afterwards. It is about the person registered, since the first of
  * the moment what gave the certification stopped giving it and the class starting, and
@@ -30,14 +32,14 @@ use Illuminate\Database\Eloquent\Builder;
  * admin cancels the registration as an admin's cancel does, or lets it stand. Its items and its count are
  * read in a fixed number of statements.
  *
- * Whether it was taken without a certification its course requires is the one fact stored, on the
+ * Whether it was taken without a certification its program requires is the one fact stored, on the
  * registration as it is confirmed, since the records cannot tell it afterwards from an admin's
  * registration past the requirement; the rest is worked out each time (P6).
  */
 final readonly class CertificationNotEarnedTaskList implements TaskListReader
 {
     /**
-     * @param  CertificationsOnTheWay  $onItsWay  Whether each still has what its course requires on its way.
+     * @param  CertificationsOnTheWay  $onItsWay  Whether each still has what its program requires on its way.
      * @param  PrerequisiteWindows  $windows  Whether one whose prerequisite class was not passed is the system's to cancel still.
      */
     public function __construct(private CertificationsOnTheWay $onItsWay, private PrerequisiteWindows $windows) {}
@@ -75,7 +77,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
 
     /**
      * The confirmed registrations, not canceled, in classes not canceled, taken without a certification
-     * their course requires, oldest first.
+     * their program requires, oldest first.
      *
      * @return Builder<Registration>
      */
@@ -85,7 +87,7 @@ final readonly class CertificationNotEarnedTaskList implements TaskListReader
             ->where('certification_on_its_way', true)
             ->whereNotNull('confirmed_at')
             ->whereNull('canceled_at')
-            ->whereIn('event_id', Event::query()->select('id')->whereNotNull('course_id')->whereNull('canceled_at'))
+            ->whereIn('session_id', Session::query()->select('id')->whereIn('program_id', Program::query()->select('id')->where('type', ProgramType::ClassProgram->value))->whereNull('canceled_at'))
             ->orderBy('id');
     }
 

@@ -36,8 +36,8 @@ use App\Support\Refusal;
  * refuses a filter on a field the caller may not see: from anyone else it is refused, whatever it names,
  * naming the permission that shows it, and counted as a
  * security event. An entry that a door was kept unlocked
- * by itself for an event (EVT-39) is listed among the checks, naming no person, with until when and the
- * event, given only to a caller who may read that event. The admin's access record
+ * by itself for a session (EVT-39) is listed among the checks, naming no person, with until when and the
+ * session, given only to a caller who may read that session. The admin's access record
  * page reads it when it opens, and again with each filter.
  */
 final readonly class ListAccessRecords

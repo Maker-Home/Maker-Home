@@ -18,8 +18,8 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\People\ListPeopleRequest;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
+use App\Services\People\PersonProgramFilters;
 use App\Support\Memberships\Money;
 use App\Support\People\PersonFilter;
 use App\Support\Reports\ReportColumn;
@@ -39,11 +39,11 @@ use App\Support\Reports\ReportSort;
  * its rows through the list's own query ({@see PersonListing::query()}), each value checked by the
  * list's own rules, so a view of the list keeps what the list was filtered by. The status is where
  * each stood at the run's moment, and takes `none` for those with no membership; every other filter is
- * as the list reads it, now. The three filters on a course keep to its people as the list does
- * ({@see PersonCourseFilters::forCourses()}), and a run given a course not on record finds no rows. A
+ * as the list reads it, now. The three filters on a program keep to its people as the list does
+ * ({@see PersonProgramFilters::forPrograms()}), and a run given a program not on record finds no rows. A
  * report is kept, shared and sent, so each filter asks for everyone what the list asks for each record:
- * whether they completed a course the holdings of every certification, and a coming registration every
- * event's registrations. Words are found in both names and in the address
+ * whether they completed a program the holdings of every certification, and a coming registration every
+ * session's registrations. Words are found in both names and in the address
  * messages go to, as the list finds them for a caller who sees that address for everyone, and the search asks that of whoever runs
  * it, since a run is worked for no caller. Each filter and order says the class of the person's field it
  * reads, or the permission it asks, as the list does, and a run for a day before today tells the day each person came on file, which is of the class
@@ -62,14 +62,14 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
      * @param  MembershipDays  $days  The day a record was made.
      * @param  PersonListing  $listing  The list's own query.
      * @param  ListFilters  $filters  Checks the values by the list's rules.
-     * @param  PersonCourseFilters  $courses  The course named, and the list's filter for its people.
+     * @param  PersonProgramFilters  $programs  The program named, and the list's filter for its people.
      */
     public function __construct(
         private MembershipStatuses $statuses,
         private MembershipDays $days,
         private PersonListing $listing,
         private ListFilters $filters,
-        private PersonCourseFilters $courses,
+        private PersonProgramFilters $programs,
     ) {}
 
     /**
@@ -130,10 +130,10 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
             new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::Private),
             new ReportParameter('savedMethod', 'Only the people whose saved payment method is so now.', array_map(static fn (SavedMethodFilter $filter): string => $filter->value, SavedMethodFilter::cases()), asks: Permission::MoneyPaymentMethodView),
             new ReportParameter('holdsCertificationsToEnter', 'Only the people who hold every certification required to enter now, with true; only those who do not, with false.', $yesOrNo, asks: Permission::CertificationsCertificationHoldingView),
-            new ReportParameter(PersonCourseFilters::REGISTERED_FOR, 'Only the people registered for a class of this course, by its id.'),
-            new ReportParameter(PersonCourseFilters::COMPLETED, 'Only the people who have completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
-            new ReportParameter(PersonCourseFilters::NOT_COMPLETED, 'Only the people who have not completed this course now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
-            new ReportParameter('hasComingRegistration', 'Only the people who have a coming registration, with true; only those who have none, with false.', $yesOrNo, asks: Permission::EventsEventRegistrationView),
+            new ReportParameter(PersonProgramFilters::REGISTERED_FOR, 'Only the people registered for a class of this program, by its id.'),
+            new ReportParameter(PersonProgramFilters::COMPLETED, 'Only the people who have completed this program now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
+            new ReportParameter(PersonProgramFilters::NOT_COMPLETED, 'Only the people who have not completed this program now, by its id.', asks: Permission::CertificationsCertificationHoldingView),
+            new ReportParameter('hasComingRegistration', 'Only the people who have a coming registration, with true; only those who have none, with false.', $yesOrNo, asks: Permission::EventsRegistrationView),
             new ReportParameter('search', 'Words each found in the display name, the legal name or the email address, two characters or more.', asks: VisibilityClass::Profile->getVisibilityPermission()),
         ];
     }
@@ -304,8 +304,8 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     }
 
     /**
-     * The list's filter for a query's values, already accepted, but for the status, kept to the courses
-     * named; null where it keeps nobody: a course not on record.
+     * The list's filter for a query's values, already accepted, but for the status, kept to the programs
+     * named; null where it keeps nobody: a program not on record.
      *
      * @param  ReportQuery  $query  The query.
      */
@@ -317,13 +317,13 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         $sort = $query->sort;
         $yes = static fn (string $name): ?bool => $query->parameter($name) === null ? null : $query->parameter($name) === 'true';
         $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
-        $ids = array_combine(PersonCourseFilters::FIELDS, array_map($query->parameter(...), PersonCourseFilters::FIELDS));
-        $courses = $this->courses->courses($ids);
-        if ($this->courses->namesNone($ids, $courses)) {
+        $ids = array_combine(PersonProgramFilters::FIELDS, array_map($query->parameter(...), PersonProgramFilters::FIELDS));
+        $programs = $this->programs->programs($ids);
+        if ($this->programs->namesNone($ids, $programs)) {
             return null;
         }
 
-        return $this->courses->forCourses(new PersonFilter(
+        return $this->programs->forPrograms(new PersonFilter(
             words: $words === false ? [] : $words,
             searchesProfile: true,
             planId: $planId,
@@ -333,6 +333,6 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
             savedMethod: $savedMethod === null ? null : SavedMethodFilter::from($savedMethod),
             holdsCertificationsToEnter: $yes('holdsCertificationsToEnter'),
             hasComingRegistration: $yes('hasComingRegistration'),
-        ), $courses);
+        ), $programs);
     }
 }

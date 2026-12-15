@@ -16,11 +16,11 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every ten minutes, reminds each person registered for an event that starts within the
- * seconds the setting `eventSignReminderSeconds` gives, who has something still to sign, of what is left,
+ * Every ten minutes, reminds each person registered for a session that starts within the
+ * seconds the setting `sessionSignReminderSeconds` gives, who has something still to sign, of what is left,
  * with the links to sign it (docs/design.md AGR-5, NTF-4): the person themself, or, while they are under
  * 18, each of their guardians of today, and nobody else. It goes once for a registration and the start of
- * its event, while the setting `eventSignRemindersEnabled` is on; while it is off a run reads
+ * its session, while the setting `sessionSignRemindersEnabled` is on; while it is off a run reads
  * nobody and sends nothing ({@see SignReminders}). It decides nothing derived and stores nothing: who is
  * reminded is worked out at each run, and the notifier sends nothing twice for one origin, so it is safe to
  * run twice, and a run after a gap reminds whoever is due then. It is not a queued job: the scheduler runs
@@ -45,7 +45,7 @@ final readonly class RemindToSign implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Reminds each person registered for an event starting within the seconds the setting eventSignReminderSeconds gives, who has something still to sign, once, while eventSignRemindersEnabled is on.';
+        return 'Reminds each person registered for an event starting within the seconds the setting sessionSignReminderSeconds gives, who has something still to sign, once, while sessionSignRemindersEnabled is on.';
     }
 
     /**

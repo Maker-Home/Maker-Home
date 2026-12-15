@@ -23,9 +23,9 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /noShowAppeals/{eventRegistrationId}`: the page a no-show's appeal link opens (docs/design.md
+ * `GET /noShowAppeals/{registrationId}`: the page a no-show's appeal link opens (docs/design.md
  * EVT-22, SEC-32). With the link's token, never a signed-in person's, it reads that one registration
- * (`readEventRegistration`), and the class as anyone may read it (`readEvent`), and shows the class, the
+ * (`readRegistration`), and the class as anyone may read it (`readSession`), and shows the class, the
  * day it ended and the last day to appeal, and nothing else of the person or the registration; then the
  * field Reason and Send appeal, with the form's own idempotency key. After Send it says the appeal was
  * sent, from what the press left in this browser's session, since the link then no longer works. Where
@@ -56,7 +56,7 @@ final readonly class ShowNoShowAppealLink
      * @param  OrganizationTime  $organization  The organization's name and time zone.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  ClockInterface  $clock  Now.
-     * @param  Session  $session  What the last press left.
+     * @param  Session  $sessionStore  What the last press left.
      * @param  UrlGenerator  $urls  The page that says the link can't be used.
      * @param  Factory  $views  Blade.
      */
@@ -68,7 +68,7 @@ final readonly class ShowNoShowAppealLink
         private OrganizationTime $organization,
         private RefusalsForPeople $refusals,
         private ClockInterface $clock,
-        private Session $session,
+        private Session $sessionStore,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -77,36 +77,36 @@ final readonly class ShowNoShowAppealLink
      * The page.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
-     * @param  string  $eventRegistrationId  The no-show's registration the link is for.
+     * @param  string  $registrationId  The no-show's registration the link is for.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): Response|RedirectResponse
+    public function __invoke(Request $request, string $registrationId): Response|RedirectResponse
     {
-        if ($this->session->get(self::SENT) === $eventRegistrationId) {
+        if ($this->sessionStore->get(self::SENT) === $registrationId) {
             return $this->page(['sent' => true]);
         }
         $type = SinglePurposeLinkType::NoShowAppeal->value;
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $token = $this->tokens->tokenFor($eventRegistrationId, $type, $now->getTimestamp());
-        $subject = $token === null ? null : $this->subjects->read($this->links->client($token), $this->links->client(null), $eventRegistrationId);
+        $token = $this->tokens->tokenFor($registrationId, $type, $now->getTimestamp());
+        $subject = $token === null ? null : $this->subjects->read($this->links->client($token), $this->links->client(null), $registrationId);
         if ($subject instanceof Refusal && ! SendNoShowAppealLink::spent($subject)) {
-            return $this->page(['readRefusal' => $this->refusals->forPerson($subject, 'readEventRegistration')]);
+            return $this->page(['readRefusal' => $this->refusals->forPerson($subject, 'readRegistration')]);
         }
         $noShow = is_array($subject) ? $subject['registration']->noShow : null;
         if (! is_array($subject) || $noShow?->appealUntil === null || ! NoShowAppealWords::offered($noShow, $now)) {
             if (is_array($subject) || ($subject instanceof Refusal && SendNoShowAppealLink::spent($subject))) {
-                $this->tokens->forget($eventRegistrationId, $type);
+                $this->tokens->forget($registrationId, $type);
             }
 
             return new RedirectResponse($this->urls->route('noShowAppealLinks.notWorking', [], false), 303);
         }
 
         return $this->page([
-            'classTitle' => $subject['registration']->event->name,
+            'classTitle' => $subject['registration']->session->name,
             'day' => $subject['day'],
             'lastDay' => NoShowAppealWords::lastDay($noShow->appealUntil, $this->organization->zone()),
-            'action' => $this->urls->route('noShowAppealLinks.send', ['eventRegistrationId' => $eventRegistrationId], false),
+            'action' => $this->urls->route('noShowAppealLinks.send', ['registrationId' => $registrationId], false),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
         ]);
     }
 
@@ -125,7 +125,7 @@ final readonly class ShowNoShowAppealLink
             'lastDay' => '',
             'action' => '',
             'idempotencyKey' => '',
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

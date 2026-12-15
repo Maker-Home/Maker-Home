@@ -17,7 +17,7 @@
     applies only later, as Discard changes before a change, which a script makes usable: a link marked
     aria-disabled and out of the order of Tab, or a button disabled.
 
-        <x-dropdown.item :href="$duplicate" modal :target="$parts" operation="createEvent" testid="duplicate">Duplicate</x-dropdown.item>
+        <x-dropdown.item :href="$duplicate" modal :target="$parts" operation="createSession" testid="duplicate">Duplicate</x-dropdown.item>
 --}}
 @props(['href' => null, 'target' => null, 'modal' => false, 'current' => false, 'name' => null, 'value' => null, 'icon' => null, 'testid' => null, 'disabled' => false, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'words' => \App\Support\Kit\NoPermission::WORDS, 'tone' => null])
 @php

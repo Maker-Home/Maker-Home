@@ -52,7 +52,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
                 CheckScope::using(TokenScope::Everything),
             ]);
         });
-        $path = '/api/v1/people/'.$person->public_id.'/sampleSearch/events';
+        $path = '/api/v1/people/'.$person->public_id.'/sampleSearch/sessions';
 
         $refusing = new RecordsAskedAbout(false);
         $this->swap(Authorizer::class, $refusing);
@@ -82,7 +82,7 @@ final class CatalogueEntryInPathTest extends ApiTestCase
                 CheckScope::using(TokenScope::Everything),
             ]);
         });
-        $path = '/api/v1/people/'.$person->public_id.'/sampleOwnSearch/events/'.$ids->next()->value;
+        $path = '/api/v1/people/'.$person->public_id.'/sampleOwnSearch/sessions/'.$ids->next()->value;
 
         $refusing = new RecordsAskedAbout(false);
         $this->swap(Authorizer::class, $refusing);

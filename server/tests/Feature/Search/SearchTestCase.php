@@ -21,16 +21,16 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Memberships\MembershipsTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Search\EventsTestSource;
 use Tests\Support\Search\FakeSearchEngine;
 use Tests\Support\Search\FakeSearchEngineState;
 use Tests\Support\Search\PeopleTestSource;
+use Tests\Support\Search\SessionsTestSource;
 
 /**
  * The base of the search part's own tests (docs/design.md ADM-13), on the memberships part's base: real
  * callers and the real permission function, the search engine bound as the fake in memory inside the
  * guard the server puts around the real one, and two sources of the test's own in place of the parts' real ones: people over real
- * records, and events in memory. The part's jobs go on a queue of the test's own, which the test drains.
+ * records, and sessions in memory. The part's jobs go on a queue of the test's own, which the test drains.
  */
 abstract class SearchTestCase extends MembershipsTestCase
 {
@@ -38,7 +38,7 @@ abstract class SearchTestCase extends MembershipsTestCase
 
     protected PeopleTestSource $peopleSource;
 
-    protected EventsTestSource $eventsSource;
+    protected SessionsTestSource $sessionsSource;
 
     protected SearchSources $sources;
 
@@ -54,7 +54,7 @@ abstract class SearchTestCase extends MembershipsTestCase
         $this->queue = 'test-'.$this->ids->next()->value;
         $this->swap(SearchQueue::class, new SearchQueue($this->queue));
         $this->bindEngine(new GuardedSearchEngine(new FakeSearchEngine($this->engine), $this->app->make(LoggerInterface::class)));
-        $this->eventsSource = $this->app->make(EventsTestSource::class);
+        $this->sessionsSource = $this->app->make(SessionsTestSource::class);
         $this->useSources($this->app->make(PeopleTestSource::class));
     }
 
@@ -68,8 +68,8 @@ abstract class SearchTestCase extends MembershipsTestCase
         $this->peopleSource = $people;
         $this->sources = new SearchSources;
         $this->sources->add(SearchGroup::People, static fn (): PeopleTestSource => $people);
-        $events = $this->eventsSource;
-        $this->sources->add(SearchGroup::Events, static fn (): EventsTestSource => $events);
+        $sessions = $this->sessionsSource;
+        $this->sources->add(SearchGroup::Sessions, static fn (): SessionsTestSource => $sessions);
         $this->swap(SearchSources::class, $this->sources);
         $this->listenAfresh();
     }

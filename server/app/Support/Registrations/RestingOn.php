@@ -14,10 +14,10 @@ final readonly class RestingOn
 {
     /**
      * @param  Certification  $certification  The certification.
-     * @param  ClassSeat  $earlier  The earlier registration that gives it.
+     * @param  SessionSeat  $earlier  The earlier registration that gives it.
      */
     public function __construct(
         public Certification $certification,
-        public ClassSeat $earlier,
+        public SessionSeat $earlier,
     ) {}
 }

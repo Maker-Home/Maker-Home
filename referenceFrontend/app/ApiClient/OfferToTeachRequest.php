@@ -12,15 +12,15 @@ final readonly class OfferToTeachRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|Omitted  $courseId  The course offered for, while it needs a teacher. Sent with starts and no eventId.
-     * @param  list<\DateTimeImmutable>|Omitted  $starts  The starts the instructor can teach the course, one to five, each later than now and at most a year ahead, each moment once. Sent with courseId alone.
-     * @param  string|Omitted  $eventId  The class offered for, while it is coming with no instructor. Sent with no courseId and no starts.
+     * @param  string|Omitted  $programId  The program offered for, while it needs a teacher. Sent with starts and no sessionId.
+     * @param  list<\DateTimeImmutable>|Omitted  $starts  The starts the instructor can teach the program, one to five, each later than now and at most a year ahead, each moment once. Sent with programId alone.
+     * @param  string|Omitted  $sessionId  The session offered for, while it is coming with no instructor. Sent with no programId and no starts.
      * @param  string|Omitted  $note  A note for the admins who run events.
      */
     public function __construct(
-        public string|Omitted $courseId = Omitted::Field,
+        public string|Omitted $programId = Omitted::Field,
         public array|Omitted $starts = Omitted::Field,
-        public string|Omitted $eventId = Omitted::Field,
+        public string|Omitted $sessionId = Omitted::Field,
         public string|Omitted $note = Omitted::Field,
     ) {}
 
@@ -34,9 +34,9 @@ final readonly class OfferToTeachRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            courseId: array_key_exists('courseId', $data) ? (Decode::asString($data['courseId'])) : Omitted::Field,
+            programId: array_key_exists('programId', $data) ? (Decode::asString($data['programId'])) : Omitted::Field,
             starts: array_key_exists('starts', $data) ? (array_map(static fn (mixed $item): \DateTimeImmutable => Decode::asMoment($item), Decode::asList($data['starts']))) : Omitted::Field,
-            eventId: array_key_exists('eventId', $data) ? (Decode::asString($data['eventId'])) : Omitted::Field,
+            sessionId: array_key_exists('sessionId', $data) ? (Decode::asString($data['sessionId'])) : Omitted::Field,
             note: array_key_exists('note', $data) ? (Decode::asString($data['note'])) : Omitted::Field,
         );
     }
@@ -49,14 +49,14 @@ final readonly class OfferToTeachRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->courseId !== Omitted::Field) {
-            $fields['courseId'] = $this->courseId;
+        if ($this->programId !== Omitted::Field) {
+            $fields['programId'] = $this->programId;
         }
         if ($this->starts !== Omitted::Field) {
             $fields['starts'] = array_map(static fn (\DateTimeImmutable $item): string => Decode::moment($item), $this->starts);
         }
-        if ($this->eventId !== Omitted::Field) {
-            $fields['eventId'] = $this->eventId;
+        if ($this->sessionId !== Omitted::Field) {
+            $fields['sessionId'] = $this->sessionId;
         }
         if ($this->note !== Omitted::Field) {
             $fields['note'] = $this->note;

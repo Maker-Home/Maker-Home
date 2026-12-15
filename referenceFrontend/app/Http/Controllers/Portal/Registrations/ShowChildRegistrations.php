@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\DocumentSummary;
-use App\ApiClient\EventLink;
 use App\ApiClient\LinkedRegistration;
 use App\ApiClient\PersonReference;
 use App\ApiClient\Refusal;
@@ -15,13 +14,14 @@ use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationNoShow;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\SessionLink;
 use App\Http\Controllers\Portal\NoShows\NoShowAppealForm;
-use App\Http\Controllers\Public\Events\Guests;
+use App\Http\Controllers\Public\Sessions\Guests;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Services\Portal\PortalResponses;
+use App\Services\Sessions\SessionDocumentsToSign;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /portal/profile/children/{personId}/registrations`: a guardian's page of their child's
  * registrations (docs/design.md POR-8, EVT-22), reached from the child's page and from My registrations.
- * It draws the child's registrations as the server lists them to the guardian (`listPersonEventRegistrations`
+ * It draws the child's registrations as the server lists them to the guardian (`listPersonRegistrations`
  * with the child's id), a page at a time, with the lines My registrations draws: first those of the page
  * that have not started, with when they start and how they stand, then the past and canceled ones, each
  * with how it stands, "Checked in", "Completed", "No-show" or "Excused". A registration of which the
@@ -73,28 +73,28 @@ final readonly class ShowChildRegistrations
      * @param  PortalPerson  $person  The guardian, and their children.
      * @param  PortalResponses  $responses  The page when the child is not theirs.
      * @param  RefusalsForPeople  $refusals  A refusal of the list, as the page shows it.
-     * @param  Session  $session  What the last press left.
+     * @param  Session  $sessionStore  What the last press left.
      * @param  ClockInterface  $clock  Now, against each start and each last day to appeal.
      * @param  OrganizationTime  $organization  The time zone every time is shown in.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
-     * @param  UrlGenerator  $urls  Each event's page, and the appeal's.
+     * @param  UrlGenerator  $urls  Each session's page, and the appeal's.
      * @param  Factory  $views  Blade.
-     * @param  EventToSign  $toSign  What the child still has to sign of each, with the guardian's page that signs it.
+     * @param  SessionDocumentsToSign  $toSign  What the child still has to sign of each, with the guardian's page that signs it.
      */
     public function __construct(
         private RegistrationsReader $reader,
         private PortalPerson $person,
         private PortalResponses $responses,
         private RefusalsForPeople $refusals,
-        private Session $session,
+        private Session $sessionStore,
         private ClockInterface $clock,
         private OrganizationTime $organization,
         private ListRegistry $lists,
         private ListBars $bars,
         private UrlGenerator $urls,
         private Factory $views,
-        private EventToSign $toSign,
+        private SessionDocumentsToSign $toSign,
     ) {}
 
     /**
@@ -107,7 +107,7 @@ final readonly class ShowChildRegistrations
     {
         $child = $this->child($personId);
         if ($child === null) {
-            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonRegistrations', self::REFUSED_TITLE);
         }
         $registrations = $this->lists->named(RegistrationsList::CHILD, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($registrations, ListReader::read($registrations, $request->query->all(), [RegistrationsList::CHILD_FIELD => $personId]));
@@ -117,7 +117,7 @@ final readonly class ShowChildRegistrations
         }
         $list = $this->reader->of($personId, $query->get(ListDeclaration::CURSOR), RegistrationsList::attendanceOf($query), RegistrationsList::sortOf($query));
         if ($list instanceof Refusal && in_array($list->error->code, [RefusalCode::NotFound->value, RefusalCode::PermissionMissing->value], true)) {
-            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonEventRegistrations', self::REFUSED_TITLE);
+            return $this->responses->refusedPage(PortalRefusals::notAChild(), 'listPersonRegistrations', self::REFUSED_TITLE);
         }
 
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -129,7 +129,7 @@ final readonly class ShowChildRegistrations
         foreach ($items as $registration) {
             $appeals[$registration->id] = ['offered' => NoShowAppealWords::offered($registration->noShow, $now), 'status' => NoShowAppealWords::status($registration->noShow)];
             if (self::isWarning($registration->noShow)) {
-                $acknowledge[$registration->id] = $this->urls->route('portal.profile.child.noShowAcknowledgment', ['personId' => $personId, 'eventRegistrationId' => $registration->id]);
+                $acknowledge[$registration->id] = $this->urls->route('portal.profile.child.noShowAcknowledgment', ['personId' => $personId, 'registrationId' => $registration->id]);
             }
         }
 
@@ -143,8 +143,8 @@ final readonly class ShowChildRegistrations
             'bar' => $this->bars->bar($registrations, $query),
             'filtered' => array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true, RegistrationsList::CHILD_FIELD => true]) !== [],
             'kept' => array_diff_key($query->withoutPage(), [RegistrationsList::CHILD_FIELD => true]),
-            'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonEventRegistrations') : null,
-            'faults' => FormFaults::fromSession($this->session),
+            'refused' => $list instanceof Refusal ? $this->refusals->forPerson($list, 'listPersonRegistrations') : null,
+            'faults' => FormFaults::fromSession($this->sessionStore),
             'appeals' => $appeals,
             'appealCarried' => [NoShowAppealForm::FROM => NoShowAppealForm::FROM_CHILD, NoShowAppealForm::PERSON => $personId],
             'acknowledge' => $acknowledge,
@@ -170,9 +170,9 @@ final readonly class ShowChildRegistrations
     }
 
     /**
-     * One registration of what is coming up, as its line says it: its event, when it starts, whether its
+     * One registration of what is coming up, as its line says it: its session, when it starts, whether its
      * payment is going through, how many it brings, what it rests on and what rests on it, the
-     * documents its class's course carries that the server gives (CNT-7), and what the child still has
+     * documents its class's program carries that the server gives (CNT-7), and what the child still has
      * to sign of it, as the registration's `toSign` names it (AGR-5), each by its title with the
      * guardian's page that signs it for the child; empty where the server names nothing, or tells the
      * guardian nothing of it.
@@ -180,15 +180,15 @@ final readonly class ShowChildRegistrations
      * @param  Registration  $registration  The registration.
      * @param  string  $personId  The child's id.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<SessionLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
      */
     private function comingLine(Registration $registration, string $personId, \DateTimeZone $zone): array
     {
         return [
             'registrationId' => $registration->id,
-            'title' => $registration->event->name,
-            'href' => $this->urls->route('events.event', ['eventId' => $registration->event->id]),
-            'when' => $registration->eventStartsAt->setTimezone($zone)->format('D j F, g:i a'),
+            'title' => $registration->session->name,
+            'href' => $this->urls->route('sessions.show', ['sessionId' => $registration->session->id]),
+            'when' => $registration->sessionStartsAt->setTimezone($zone)->format('D j F, g:i a'),
             'paying' => $registration->state === RegistrationState::AwaitingPayment,
             'bringing' => Guests::words($registration->guestCount),
             'restsOn' => $registration->restsOn,
@@ -203,7 +203,7 @@ final readonly class ShowChildRegistrations
     }
 
     /**
-     * Whether a registration is coming up: it is not canceled and its event has not started.
+     * Whether a registration is coming up: it is not canceled and its session has not started.
      *
      * @param  Registration  $registration  The registration.
      * @param  \DateTimeImmutable  $now  Now.
@@ -211,7 +211,7 @@ final readonly class ShowChildRegistrations
     private static function isComing(Registration $registration, \DateTimeImmutable $now): bool
     {
         return $registration->state !== RegistrationState::Canceled
-            && $registration->eventStartsAt > $now;
+            && $registration->sessionStartsAt > $now;
     }
 
     /**

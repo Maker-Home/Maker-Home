@@ -21,16 +21,16 @@ final class CalendarMineTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+2 days')->setTime(18, 0);
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([
-            C::event('open', 'An open class', $starts, ['priceFor' => 'member', 'yours' => ['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]),
-            C::event('held', 'A class of theirs', $starts->modify('+1 hour'), ['priceFor' => 'member', 'yours' => ['registration' => C::yoursRegistration(A::id('registration')), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]),
-            C::event('full', 'A full class', $starts->modify('+2 hours'), ['priceFor' => 'member', 'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => ['code' => 'eventFull', 'words' => 'This event is full.'], 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]),
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([
+            C::session('open', 'An open class', $starts, ['priceFor' => 'member', 'yours' => ['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]),
+            C::session('held', 'A class of theirs', $starts->modify('+1 hour'), ['priceFor' => 'member', 'yours' => ['registration' => C::yoursRegistration(A::id('registration')), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]),
+            C::session('full', 'A full class', $starts->modify('+2 hours'), ['priceFor' => 'member', 'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => ['code' => 'sessionFull', 'words' => 'This session is full.'], 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]]),
         ]));
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#An open class.*?<span class="btn btn-sm btn-primary">'.CalendarLines::REGISTER.'</span>#s', $html);
-        $this->assertMatchesRegularExpression('#mh-event--mine.*?You are registered</span>\s*</span>\s*<span class="mh-event__title">A class of theirs#s', $html);
+        $this->assertMatchesRegularExpression('#mh-session--mine.*?You are registered</span>\s*</span>\s*<span class="mh-session__title">A class of theirs#s', $html);
         $this->assertMatchesRegularExpression('#A full class.*?<span class="btn btn-sm btn-outline-secondary">Details</span>#s', $html);
         $this->assertSame(1, substr_count($html, 'You are registered'));
     }
@@ -41,11 +41,11 @@ final class CalendarMineTest extends PortalTestCase
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#<a class="mh-chip" href="http://localhost/portal\\?show=mine" data-mh-target="calendarWhole"\\s*>Mine</a>#', $html);
-        $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/sessions')[0]['query']);
 
         $this->asANewRequest();
         $mine = (string) $this->get('/portal?show=mine')->assertOk()->getContent();
-        $calls = $this->api->callsTo('GET', '/api/v1/events');
+        $calls = $this->api->callsTo('GET', '/api/v1/sessions');
         $this->assertSame('true', $calls[count($calls) - 1]['query']['mine']);
         $this->assertMatchesRegularExpression('#href="http://localhost/portal" data-mh-target="calendarWhole"\\s+aria-current="true"\\s*>Mine</a>#', $mine, 'The chip is on, and pressing it again shows everything.');
     }
@@ -55,7 +55,7 @@ final class CalendarMineTest extends PortalTestCase
         $html = (string) $this->get('/?show=mine')->assertOk()->getContent();
 
         $this->assertStringNotContainsString('>Mine</a>', $html);
-        $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/events')[0]['query']);
+        $this->assertArrayNotHasKey('mine', $this->api->callsTo('GET', '/api/v1/sessions')[0]['query']);
         $this->assertStringContainsString('Nothing is on the calendar yet.', $html, 'Nothing is filtered: the calendar is the visitor\'s whole calendar.');
     }
 }

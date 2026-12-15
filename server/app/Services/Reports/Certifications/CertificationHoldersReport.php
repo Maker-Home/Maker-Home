@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
  *
  * A row is about a certification and names nobody, so the report holds no personal data. An area's
  * steward or an instructor may hold the permission that views holdings for the certifications of their own
- * areas or courses alone, and a count of everyone's would tell them more than that; so the report is run
+ * areas or programs alone, and a count of everyone's would tell them more than that; so the report is run
  * only by a caller who holds it for every record ({@see WholeReport}). It stores nothing.
  */
 final readonly class CertificationHoldersReport implements WholeReport

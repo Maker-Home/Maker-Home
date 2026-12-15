@@ -102,7 +102,7 @@ final class BillingAnswers
             'id' => A::id('membership'),
             'etag' => '"r0fad82630185a448ef97b8e568992d3f"', 'person' => A::personSummary('payer', 'Sample Payer'), 'plan' => ['id' => A::id('plan'), 'etag' => '"ra622aef69d2157cc850019686edf30cf"', 'name' => 'Sample Plan'],
             'householdId' => null, 'startedOn' => M::DAY, 'paidThrough' => '2030-02-14', 'endsOn' => null, 'canceledAt' => null,
-            'status' => 'good', 'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false, 'assignment' => null, 'endReason' => null, 'inChargeElsewhere' => false, 'lastBroughtAt' => null,
+            'status' => 'good', 'firstTermStartsAfterProgram' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false, 'assignment' => null, 'endReason' => null, 'inChargeElsewhere' => false, 'lastBroughtAt' => null,
             'freeMonthsLeft' => 0, 'pendingPlanChange' => null, 'renewalHoldReasons' => $holds, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }

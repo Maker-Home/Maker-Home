@@ -15,7 +15,7 @@ use App\Services\Tools\Tools;
 use App\Services\Violations\Violations;
 use App\Services\Violations\ViolationTypes;
 use App\Support\ActedBy;
-use App\Support\Events\AreaDetails;
+use App\Support\Sessions\AreaDetails;
 use App\Support\Violations\ViolationPlace;
 use App\Support\Violations\ViolationText;
 use App\Support\Violations\ViolationTypeFields;

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CalendarEvent;
-use App\ApiClient\EventChangeRequest;
+use App\ApiClient\Session;
+use App\ApiClient\SessionChangeRequest;
 use App\ApiClient\Task;
 use App\ApiClient\TaskRecordType;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\ListBars;
-use App\Support\Events\ChangeRequestWords;
 use App\Support\Portal\OnItsWayWords;
+use App\Support\Sessions\ChangeRequestWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
@@ -20,7 +20,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * instructor named at its head asked, move or cancel, and the class with its first day, "Asked to move
  * Router Table, Saturday, March 14."; and where it opens: the request's page, for an admin who may read
  * the requests. The task names only the request, so each request is read by itself
- * (`readEventChangeRequest`), and each class once (`readEvent`) for its first day. Where a request cannot
+ * (`readSessionChangeRequest`), and each class once (`readSession`) for its first day. Where a request cannot
  * be read, the task says nothing more than the person.
  */
 final readonly class ChangeRequestItems
@@ -46,28 +46,28 @@ final readonly class ChangeRequestItems
      */
     public function of(array $items, array $from = []): array
     {
-        $about = array_values(array_filter($items, static fn (Task $item): bool => $item->record->type === TaskRecordType::EventChangeRequest));
+        $about = array_values(array_filter($items, static fn (Task $item): bool => $item->record->type === TaskRecordType::SessionChangeRequest));
         if ($about === []) {
             return [];
         }
-        $events = [];
+        $sessions = [];
         $shown = [];
         foreach ($about as $item) {
-            $request = $this->api->readEventChangeRequest($item->record->id);
-            if (! $request instanceof EventChangeRequest) {
+            $request = $this->api->readSessionChangeRequest($item->record->id);
+            if (! $request instanceof SessionChangeRequest) {
                 $shown[$item->id] = ['line' => null, 'link' => null];
 
                 continue;
             }
-            $eventId = $request->event->id;
-            if (! array_key_exists($eventId, $events)) {
-                $read = $this->api->readEvent($eventId);
-                $events[$eventId] = $read instanceof CalendarEvent ? $read : null;
+            $sessionId = $request->session->id;
+            if (! array_key_exists($sessionId, $sessions)) {
+                $read = $this->api->readSession($sessionId);
+                $sessions[$sessionId] = $read instanceof Session ? $read : null;
             }
             $shown[$item->id] = [
-                'line' => self::line($request, $events[$eventId]),
-                'link' => $this->access->mayCall('readEventChangeRequest')
-                    ? ['label' => 'The request', 'address' => $this->urls->route('admin.events.changeRequests.show', ['eventId' => $eventId, 'eventChangeRequestId' => $request->id, ...$from])]
+                'line' => self::line($request, $sessions[$sessionId]),
+                'link' => $this->access->mayCall('readSessionChangeRequest')
+                    ? ['label' => 'The request', 'address' => $this->urls->route('admin.sessions.changeRequests.show', ['sessionId' => $sessionId, 'sessionChangeRequestId' => $request->id, ...$from])]
                     : null,
             ];
         }
@@ -78,16 +78,16 @@ final readonly class ChangeRequestItems
     /**
      * The task's line: what was asked, and the class with its first day where the class can be read.
      *
-     * @param  EventChangeRequest  $request  The request.
-     * @param  ?CalendarEvent  $event  Its class; null where it cannot be read.
+     * @param  SessionChangeRequest  $request  The request.
+     * @param  ?Session  $session  Its class; null where it cannot be read.
      */
-    private static function line(EventChangeRequest $request, ?CalendarEvent $event): ?string
+    private static function line(SessionChangeRequest $request, ?Session $session): ?string
     {
         $verb = ChangeRequestWords::verb($request->type);
         if ($verb === null) {
             return null;
         }
 
-        return 'Asked to '.$verb.' '.$request->event->name.($event === null ? '' : ', '.OnItsWayWords::day($event->startsOn)).'.';
+        return 'Asked to '.$verb.' '.$request->session->name.($session === null ? '' : ', '.OnItsWayWords::day($session->startsOn)).'.';
     }
 }

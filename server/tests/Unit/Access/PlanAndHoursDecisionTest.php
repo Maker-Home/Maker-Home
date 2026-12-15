@@ -7,10 +7,10 @@ namespace Tests\Unit\Access;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Enums\ClassRequests\Weekday;
-use App\Enums\Events\AgeLine;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Memberships\MembershipStatus;
+use App\Enums\SessionRequests\Weekday;
+use App\Enums\Sessions\AgeLine;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -23,11 +23,11 @@ use App\Support\Access\AgeLineInForce;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
-use App\Support\Events\EventAccess;
-use App\Support\Events\TimeSpan;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 use App\Support\People\AgeBand;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\TimeSpan;
 use Database\Fixtures\Samples\CertificationSamples;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
@@ -44,7 +44,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  * and hardware nowhere by every plan; `planNotValidHere` where no plan covers the place, and `outsideHours`
  * outside a plan's hours or those of an area of the place's chain, with when it next opens; good standing
  * before grace, and the payment overdue only from a grace membership that allows; a registration that
- * lets in a member step 4 refused, never held to the hours; a class pass that reads neither; and the order
+ * lets in a member step 4 refused, never held to the hours; a session pass that reads neither; and the order
  * of the reasons. The clock stands still: every moment is built from one fixed moment.
  */
 final class PlanAndHoursDecisionTest extends TestCase
@@ -317,7 +317,7 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->assertSame([AccessReason::OutsideHours, AccessReason::CertificationMissing], $this->ask($this->saw)->reasons, 'A registration that does not hold leaves step 4\'s reason.');
     }
 
-    public function test_a_class_pass_reads_no_plan_and_no_areas_hours(): void
+    public function test_a_session_pass_reads_no_plan_and_no_areas_hours(): void
     {
         $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1], self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]))];
         $this->steps->hours->give($this->woodShop, self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]));
@@ -326,7 +326,7 @@ final class PlanAndHoursDecisionTest extends TestCase
         foreach ([MembershipStatus::Good, MembershipStatus::Grace, null] as $standing) {
             $this->statuses->standing = $standing;
 
-            $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->noon, true, null, AccessCredentialType::ClassPass, 7, $this->saw, $this->chainOf($this->saw)))->allowed);
+            $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->noon, true, null, AccessCredentialType::SessionPass, 7, $this->saw, $this->chainOf($this->saw)))->allowed);
         }
         $this->assertSame([[], []], [$this->steps->plans->askedAt, $this->steps->hours->asked]);
     }
@@ -392,7 +392,7 @@ final class PlanAndHoursDecisionTest extends TestCase
      */
     private function registration(RegistrationState $state = RegistrationState::Confirmed): RegistrationAccess
     {
-        return new RegistrationAccess(1, $state, false, false, true, new EventAccess([], [11 => false], 900, 900, false), new TimeSpan($this->noon, $this->noon->modify('+2 hours')), [], null);
+        return new RegistrationAccess(1, $state, false, false, true, new SessionAccess([], [11 => false], 900, 900, false), new TimeSpan($this->noon, $this->noon->modify('+2 hours')), [], null);
     }
 
     /**
@@ -420,7 +420,7 @@ final class PlanAndHoursDecisionTest extends TestCase
     }
 
     /**
-     * A certification with a row key, granted by no course.
+     * A certification with a row key, granted by no program.
      *
      * @param  int  $key  Its row key.
      */
@@ -429,8 +429,8 @@ final class PlanAndHoursDecisionTest extends TestCase
         $certification = new Certification;
         $certification->id = $key;
         $certification->name = CertificationSamples::CERTIFICATIONS['tableSaw'][0];
-        $certification->setRelation('course', null);
-        $certification->setRelation('refresherCourse', null);
+        $certification->setRelation('program', null);
+        $certification->setRelation('refresherProgram', null);
 
         return $certification;
     }

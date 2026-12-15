@@ -8,9 +8,9 @@ use App\Http\Requests\InstructorPay\ListAllPersonPaymentsRequest;
 use App\Http\Requests\InstructorPay\ListPersonPersonEarningsRequest;
 use App\Http\Requests\InstructorPay\RecordPersonPaymentRequest;
 use App\Http\Requests\InstructorPay\VoidPersonPaymentRequest;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Memberships\MembershipDays;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -52,21 +52,21 @@ abstract class PersonPaymentsTestCase extends EarningsTestCase
      * @param  Person  $teacher  Who teaches it.
      * @param  int  $fee  The fee, in minor units.
      * @param  bool  $approved  Whether its line is approved.
-     * @return array{0: Event, 1: PersonEarning} The class and its line.
+     * @return array{0: Session, 1: PersonEarning} The class and its line.
      */
     protected function taughtLine(Person $teacher, int $fee = 5000, bool $approved = true): array
     {
-        $event = $this->aClass();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount($fee)]);
-        $this->submitLast($event, $teacher);
+        $session = $this->aClass();
+        $this->teach($session, [$teacher]);
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount($fee)]);
+        $this->submitLast($session, $teacher);
         $this->freezeTime();
-        $line = $this->earningsOf($event)[$teacher->id][0];
+        $line = $this->earningsOf($session)[$teacher->id][0];
         if ($approved) {
             $this->approveLine($line);
         }
 
-        return [$event, $line];
+        return [$session, $line];
     }
 
     /**
@@ -132,8 +132,8 @@ abstract class PersonPaymentsTestCase extends EarningsTestCase
      */
     protected function readLine(PersonEarning $line): array
     {
-        $event = $this->stored(Event::class)->whereKey($line->event_id)->sole();
+        $session = $this->stored(Session::class)->whereKey($line->session_id)->sole();
 
-        return $this->listedLine($event, $line);
+        return $this->listedLine($session, $line);
     }
 }

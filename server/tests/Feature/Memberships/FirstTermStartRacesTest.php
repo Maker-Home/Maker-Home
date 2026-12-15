@@ -19,13 +19,13 @@ use App\Support\Certifications\CertificationDetails;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Memberships\ConcurrentFirstTermStart;
 
 /**
- * The listener of a course's completion and the daily job starting one first term at the same moment
+ * The listener of a program's completion and the daily job starting one first term at the same moment
  * (docs/design.md MEM-24, API-28): each runs in a process of its own, released together from a gate, so they
  * truly meet; the membership's lock lets one start it and the other find it started, so one correction and one
  * billing day stand.
@@ -37,9 +37,9 @@ final class FirstTermStartRacesTest extends MembershipsTestCase
 {
     public function test_the_listener_and_the_job_starting_one_first_term_together_write_one_correction_and_one_billing_day(): void
     {
-        $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
-        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
-        $plan = $this->app->make(PlanService::class)->create(new NewPlan('Sample Plan '.$this->ids->next()->value, new Money(2500, 'USD'), PlanTerm::Monthly, 1, 7 * Plan::SECONDS_A_DAY, false, true, firstTermCourseId: $course->public_id));
+        $program = $this->app->make(ProgramFixture::class)->forMembers(stem: 'Sample orientation');
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $program, null)));
+        $plan = $this->app->make(PlanService::class)->create(new NewPlan('Sample Plan '.$this->ids->next()->value, new Money(2500, 'USD'), PlanTerm::Monthly, 1, 7 * Plan::SECONDS_A_DAY, false, true, firstTermProgramId: $program->public_id));
         $this->assertInstanceOf(Plan::class, $plan);
         $memberships = $this->app->make(MembershipRepository::class);
         $membership = $memberships->create(new NewMembership($this->people->person(), $plan));
@@ -48,7 +48,7 @@ final class FirstTermStartRacesTest extends MembershipsTestCase
         $gate = 'test.gate:firstTerm-'.bin2hex(random_bytes(4));
 
         $answers = $this->runCommands([
-            ConcurrentFirstTermStart::command($membership->public_id, $this->fixture->day(-2), MembershipWriter::CourseCompleted, $gate),
+            ConcurrentFirstTermStart::command($membership->public_id, $this->fixture->day(-2), MembershipWriter::ProgramCompleted, $gate),
             ConcurrentFirstTermStart::command($membership->public_id, $this->fixture->day(-1), MembershipWriter::LimitReached, $gate),
         ], $gate);
 

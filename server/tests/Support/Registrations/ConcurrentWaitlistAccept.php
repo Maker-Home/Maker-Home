@@ -7,10 +7,10 @@ namespace Tests\Support\Registrations;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Services\Registrations\EventPurchases;
+use App\Services\Registrations\SessionPurchases;
 use App\Services\Registrations\WaitlistReader;
 use App\Support\Refusal;
-use App\Support\Registrations\EventPurchaseAsk;
+use App\Support\Registrations\SessionPurchaseAsk;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -63,8 +63,8 @@ final class ConcurrentWaitlistAccept
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $reader = $app->make(WaitlistReader::class);
         $entry = $reader->find($entryId) ?? throw new \RuntimeException('No such place.');
-        $event = $reader->eventOf($entry);
-        $purchases = $app->make(EventPurchases::class);
+        $session = $reader->sessionOf($entry);
+        $purchases = $app->make(SessionPurchases::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
@@ -72,7 +72,7 @@ final class ConcurrentWaitlistAccept
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $result = $purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Waiting', (string) $entry->address, null, [], '192.0.2.'.random_int(20, 200), 0, waitlistEntry: $entry));
+        $result = $purchases->start(new SessionPurchaseAsk($session, null, true, [], 'Sample Waiting', (string) $entry->address, null, [], '192.0.2.'.random_int(20, 200), 0, waitlistEntry: $entry));
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'held');
     }
 }

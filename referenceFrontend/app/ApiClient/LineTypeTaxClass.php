@@ -16,7 +16,7 @@ final readonly class LineTypeTaxClass
      *
      * @param  InvoiceLineType|string  $lineType  The type.
      * @param  string|null  $taxClassKey  The key of its class; null for none, so its lines are not taxed.
-     * @param  string|null  $pricingLevelId  The pricing level whose line it is, for a line of an event or of every class of a course set apart (EVT-43); left out for a type of line.
+     * @param  string|null  $pricingLevelId  The pricing level whose line it is, for a line of a session or of every class of a program set apart (EVT-43); left out for a type of line.
      */
     public function __construct(
         public InvoiceLineType|string $lineType,

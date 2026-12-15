@@ -1,6 +1,6 @@
 {{--
     A donation added to something paid (docs/design.md PAY-18), under the discount code on the member's side
-    of an event's panel, on an event's held seats and on the join page: "Add a donation", then each donation
+    of a session's panel, on a session's held seats and on the join page: "Add a donation", then each donation
     item given once by its name, a small soft button for each set amount, and "Other amount", one field of
     an amount and Add, for a price with no amount of its own; where a donation is on, "No donation". Each is
     a form that acts in place (public/assets/parts.js): a choice sends to `action` with PUT, "No donation"

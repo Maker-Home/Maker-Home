@@ -60,7 +60,7 @@ final class PermissionRuleTest extends TestCase
         'confirmUnitEmpty' => 'members.itemUnit.edit',
         'declineReimbursementRequest' => 'money.reimbursementRequest.approve',
         'voidReimbursementRequest' => 'money.reimbursementRequest.approve',
-        'markEventListingPosted' => 'events.event.edit',
+        'markSessionListingPosted' => 'events.session.edit',
         'sendRecoveryCaseReminder' => 'money.recoveryCase.edit',
         'refuseIncomingWebhook' => 'system.incomingWebhook.replay',
         'testPlugin' => 'system.plugin.enable',
@@ -78,10 +78,10 @@ final class PermissionRuleTest extends TestCase
     public static function wrongPaths(): array
     {
         return [
-            'an undeclared verb' => ['POST', '/courses/{courseId}/archive', PathFailure::UndeclaredVerb],
+            'an undeclared verb' => ['POST', '/programs/{programId}/archive', PathFailure::UndeclaredVerb],
             'a POST that ends on a part' => ['POST', '/people/{personId}/photo', PathFailure::PostOnPart],
-            'a verb under another method' => ['PUT', '/events/{eventId}/publish', PathFailure::VerbNotPost],
-            'a verb not last' => ['POST', '/events/{eventId}/publish/notes', PathFailure::VerbNotLast],
+            'a verb under another method' => ['PUT', '/sessions/{sessionId}/publish', PathFailure::VerbNotPost],
+            'a verb not last' => ['POST', '/sessions/{sessionId}/publish/notes', PathFailure::VerbNotLast],
             // No address of the API holds notes as a collection, so a collection that is one elsewhere is payments.
             'a collection at another address only' => ['POST', '/refundOrders/{refundOrderId}/payments', PathFailure::CollectionElsewhere],
             'a part outside the census' => ['DELETE', '/people/{personId}/invoices', PathFailure::PartNotInCensus],

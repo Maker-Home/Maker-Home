@@ -62,7 +62,7 @@ use Illuminate\Http\Response;
  * for its holder. In both lists a holding says each certification its role needs that the holder lacks
  * now, so a system admin's role that keeps working says it too, and where one is due for renewal the day
  * it stops (App\Support\Admin\Roles\RoleGrantNeeds). In both lists a holding says what it is limited to
- * (PRM-5), named from the areas, courses or mailing lists the page reads, each once and only where a holding
+ * (PRM-5), named from the areas, programs or mailing lists the page reads, each once and only where a holding
  * on the page is limited to one of its type ({@see RoleLimitChoices::readForGrants()}).
  */
 final readonly class ListRoleGrants

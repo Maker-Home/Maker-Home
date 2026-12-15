@@ -1,7 +1,7 @@
 {{--
-    The page the class pass's link opens (App\Http\Controllers\Public\Registrations\ShowRegistrationPass):
+    The page the session pass's link opens (App\Http\Controllers\Public\Registrations\ShowRegistrationPass):
     the title; the class's title, a line that it moved where it did, its day and time and
-    where it is held, or, with no event read, the line that the details are in the confirmation email;
+    where it is held, or, with no session read, the line that the details are in the confirmation email;
     then the pass. The pass is drawn by public/assets/pass.js from the part of the address after `#`, which
     no server sees: in its holder (#passCode) the script draws the QR code, or shows the hidden line that
     the link is not complete, or, where the encoder cannot be loaded, the hidden line that the code could
@@ -25,10 +25,10 @@
     <x-page-header :title="ShowRegistrationPass::TITLE" class="mh-pass__screen" />
     <div class="card mh-pass" data-testid="pass">
         <div class="card-body">
-            @if ($event === null)
+            @if ($session === null)
                 <p class="mh-pass__screen" data-testid="passNoDetails">{{ ShowRegistrationPass::NO_DETAILS }}</p>
             @else
-                <h2 class="h2 mh-pass__title" data-testid="passClass">{{ $event->title }}</h2>
+                <h2 class="h2 mh-pass__title" data-testid="passClass">{{ $session->title }}</h2>
                 @if ($moved)
                     <p class="mh-pass__screen" data-testid="passMoved">{{ ShowRegistrationPass::MOVED }}</p>
                 @endif

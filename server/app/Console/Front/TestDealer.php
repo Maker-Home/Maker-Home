@@ -92,7 +92,7 @@ final readonly class TestDealer
     /**
      * The tests of a slow class that are each run, or dealt, apart, by their methods' names: every `test_`
      * method of a class that has two or more and where no test depends on another, since a test that depends
-     * on another is given what the other returned only in the same run. None for any other class, which is
+     * on another is given what the other returned only in the same run. None for any other session, which is
      * run whole. `mh test rules` runs each such test as a run of its own, and the integration suite's runs
      * deal each as a unit of its own.
      *

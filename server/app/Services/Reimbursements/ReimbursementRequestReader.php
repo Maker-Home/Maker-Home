@@ -8,13 +8,13 @@ use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Enums\Reimbursements\ReimbursementRequestState;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\CreditVoid;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PersonEarningReader;
+use App\Services\Sessions\SessionRules;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -32,10 +32,10 @@ final readonly class ReimbursementRequestReader
 {
     /**
      * @param  CursorPager  $pager  Pages the lists and seals their cursors.
-     * @param  EventRules  $rules  What a class is called.
+     * @param  SessionRules  $rules  What a class is called.
      * @param  PersonEarningReader  $earnings  The lines owed.
      */
-    public function __construct(private CursorPager $pager, private EventRules $rules, private PersonEarningReader $earnings) {}
+    public function __construct(private CursorPager $pager, private SessionRules $rules, private PersonEarningReader $earnings) {}
 
     /**
      * One request, by its public id; null for none.
@@ -64,33 +64,33 @@ final readonly class ReimbursementRequestReader
      */
     public function classTitleOf(ReimbursementRequest $request): ?string
     {
-        $event = $request->event_id === null ? null : Event::query()->whereKey($request->event_id)->first();
+        $session = $request->session_id === null ? null : Session::query()->whereKey($request->session_id)->first();
 
-        return $event === null ? null : ($this->rules->of([$event])[$event->id]->title ?? null);
+        return $session === null ? null : ($this->rules->of([$session])[$session->id]->title ?? null);
     }
 
     /**
      * One page of requests, the oldest first.
      *
      * @param  ?string  $personId  The person's public id; null for every one.
-     * @param  ?string  $eventId  The class's public id; null for every one.
-     * @param  ?bool  $onClass  Only those that name a class, true, or that name none, false; null for both.
+     * @param  ?string  $sessionId  The session's public id; null for every one.
+     * @param  ?bool  $onSession  Only those that name a session, true, or that name none, false; null for both.
      * @param  ?ReimbursementMethod  $method  Only those paid back this way, as approved or else as asked; null for both.
      * @param  list<ReimbursementRequestState>  $states  Where they stand; empty for every state.
      * @param  PageRequest  $page  The page asked for.
      * @return Page<ReimbursementRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?string $personId, ?string $eventId, ?bool $onClass, ?ReimbursementMethod $method, array $states, PageRequest $page): Page|Refusal
+    public function page(?string $personId, ?string $sessionId, ?bool $onSession, ?ReimbursementMethod $method, array $states, PageRequest $page): Page|Refusal
     {
         $query = ReimbursementRequest::query()->orderBy('reimbursement_requests.id');
         if ($personId !== null) {
             $query->whereIn('reimbursement_requests.person_id', Person::query()->where('public_id', $personId)->select('id'));
         }
-        if ($eventId !== null) {
-            $query->whereIn('reimbursement_requests.event_id', Event::query()->where('public_id', $eventId)->select('id'));
+        if ($sessionId !== null) {
+            $query->whereIn('reimbursement_requests.session_id', Session::query()->where('public_id', $sessionId)->select('id'));
         }
-        if ($onClass !== null) {
-            $onClass ? $query->whereNotNull('reimbursement_requests.event_id') : $query->whereNull('reimbursement_requests.event_id');
+        if ($onSession !== null) {
+            $onSession ? $query->whereNotNull('reimbursement_requests.session_id') : $query->whereNull('reimbursement_requests.session_id');
         }
         if ($method !== null) {
             $query->where(static function (Builder $way) use ($method): void {

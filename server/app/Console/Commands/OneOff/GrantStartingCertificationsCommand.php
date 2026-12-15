@@ -13,8 +13,8 @@ use App\Models\People\Person;
 use App\Services\Certifications\CarriedPermissionGrants;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\CourseInstructorCheck;
 use App\Services\Imports\ImportLinks;
+use App\Services\Programs\ProgramInstructorCheck;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -38,7 +38,7 @@ use Illuminate\Database\ConnectionInterface;
  *
  * It takes no certification but the two it names. Before anything is read or written, dry run or not, it
  * refuses an id that names no certification or a deleted one, one id given for both, a certification any
- * course names as its instructor certification, retired or not (CERT-11), since granting it makes
+ * program names as its instructor certification, retired or not (CERT-11), since granting it makes
  * teachers, and a certification that carries any permission as stored (PRM-7). Should a certification come
  * to carry one, or be deleted, while the run writes, the grant refuses it, and the run stops there and
  * grants nothing more.
@@ -170,7 +170,7 @@ final class GrantStartingCertificationsCommand extends OneOffCommand
         $forTeachers = $this->instructors()->instructorCertificationKeys(array_values(array_map(static fn (Certification $certification): int => $certification->id, $named)));
         foreach ($named as $option => $certification) {
             if (in_array($certification->id, $forTeachers, true)) {
-                return "--{$option}: a course names {$certification->name} as its instructor certification, so granting it would make teachers.";
+                return "--{$option}: a program names {$certification->name} as its instructor certification, so granting it would make teachers.";
             }
             if ($this->carried()->carries($certification)) {
                 return "--{$option}: {$certification->name} carries permissions, so granting it to every member would give them those permissions.";
@@ -279,11 +279,11 @@ final class GrantStartingCertificationsCommand extends OneOffCommand
     }
 
     /**
-     * Whether a course names a certification for its teachers.
+     * Whether a program names a certification for its teachers.
      */
-    private function instructors(): CourseInstructorCheck
+    private function instructors(): ProgramInstructorCheck
     {
-        return $this->container->make(CourseInstructorCheck::class);
+        return $this->container->make(ProgramInstructorCheck::class);
     }
 
     /**

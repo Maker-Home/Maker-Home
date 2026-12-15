@@ -38,7 +38,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const string RUN = 'RunRunRunRunRunRunRun01';
 
     /** The includes the person is read with, in the order the page names them. */
-    private const string INCLUDES = 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows';
+    private const string INCLUDES = 'agreements,identityChecks,affiliations,messages,recurringItems,signInSessions,personalTokens,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows';
 
     /** The Details section's read that needs only the person: the note admins keep on them. */
     private const array DETAILS = ['readPersonNote'];
@@ -71,7 +71,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     private const array ACCESS_LATER = ['listAccessCards', 'listBadgeEnrollments'];
 
     /** The reads of the Registrations section where the address asks for a later page of each card. */
-    private const array REGISTRATIONS_LATER = ['listPersonEventRegistrations', 'listPersonNoShows', 'listRegistrationBlocks'];
+    private const array REGISTRATIONS_LATER = ['listPersonRegistrations', 'listPersonNoShows', 'listRegistrationBlocks'];
 
     public function test_the_page_reads_the_person_then_every_sections_reads_together_then_what_waits_on_them(): void
     {
@@ -159,7 +159,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         return [
             'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], self::BILLING, true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recoveryCases']],
             'Access' => [[PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView], self::ACCESS_LATER, false, ['/certificationHoldings', '/accessCards', '/badgeEnrollments']],
-            'Registrations' => [[PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS_LATER, false, ['/eventRegistrations', '/noShows']],
+            'Registrations' => [[PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS_LATER, false, ['/registrations', '/noShows']],
             'Violations' => [[PermissionKey::MembersViolationView], self::VIOLATIONS, false, ['/violations']],
             'Messages' => [[PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView], ['listPersonMessages'], false, ['/messages']],
             'Activity' => [[PermissionKey::MembersActivityView, PermissionKey::SystemAuditEntryView], ['listPersonActivity'], false, ['/activity']],

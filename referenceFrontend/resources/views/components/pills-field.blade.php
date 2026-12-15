@@ -18,7 +18,7 @@
 
     `search` is the address of the set's search page (App\Http\Controllers\Admin\Picks), which lists up to
     20 things by name, with the record it searches within in its query where the set is one record's
-    (App\Support\Kit\Pills::WITHIN, a course's instructors), and `addLabel` the add control's words ("+ Add a category"). With script,
+    (App\Support\Kit\Pills::WITHIN, a program's instructors), and `addLabel` the add control's words ("+ Add a category"). With script,
     public/assets/pillsField.js, which the page loads, opens a panel under the line holding the kit's
     combobox (<x-combobox picks="many">), which shows the set's first things as it takes the focus and
     those whose name holds what is typed, which the arrow keys move through, Enter picks and Escape
@@ -38,7 +38,7 @@
     the set (the kit's sentence for a list they may not see): the add control is drawn disabled and
     described by it, and the remove marks stay. `testid` names the line for the tests.
 
-        <x-pills-field form="course" field="categoryIds" name="categoryIds" label="Categories" :chosen="$chosen" :search="route('admin.picks.categories')" add-label="+ Add a category" />
+        <x-pills-field form="program" field="categoryIds" name="categoryIds" label="Categories" :chosen="$chosen" :search="route('admin.picks.categories')" add-label="+ Add a category" />
 --}}
 @use('App\Support\Kit\Pills')
 @props(['form' => null, 'faults' => null, 'field', 'name', 'label', 'hint' => null, 'chosen' => [], 'none' => 'None', 'search', 'addLabel', 'shapes' => null, 'disabled' => false, 'noPermission' => false, 'unseen' => false, 'addWhyOff' => null, 'error' => null, 'testid' => null, 'id' => null])

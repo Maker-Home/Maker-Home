@@ -4,17 +4,16 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventRegistration;
-use App\Enums\Events\RegistrationState;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Models\Events\Event;
-use App\Models\Events\EventInstructor;
+use App\Enums\Sessions\ProgramAudience;
+use App\Enums\Sessions\RegistrationState;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionInstructor;
 use App\Services\NoShows\NoShowAcknowledgments;
 use App\Services\NoShows\NoShowAppeals;
 use App\Services\NoShows\NoShowExcuses;
@@ -23,6 +22,7 @@ use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Registrations;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\NoShows\NoShow;
 use App\Support\Refusal;
@@ -30,7 +30,7 @@ use App\Support\Registrations\RegistrationAsk;
 
 /**
  * The sample no-shows (docs/design.md EVT-21): six sample people, each named by what their no-shows are
- * to show, miss past classes. Through the walk, three days before each past class open to everyone,
+ * to show, miss past classes. Through the walk, three days before each past session open to everyone,
  * the oldest first, the sample admin registers at no charge each of the six who has not yet missed as
  * many classes as they are to, after the registrations chapter has filled the class. At the real now,
  * after the attendance chapter has taken its class, each class one of them was so registered for has
@@ -60,7 +60,7 @@ final readonly class NoShowSamples implements SampleChapter
     /** How many classes each of them misses, by what they show. */
     private const array MISSED = ['warning' => 1, 'acknowledged' => 1, 'waiting' => 2, 'blocked' => 2, 'declined' => 2, 'excused' => 2];
 
-    /** How long before a past class they register for it, as the registrations chapter's people do. */
+    /** How long before a past session they register for it, as the registrations chapter's people do. */
     private const string REGISTERED_AHEAD = '-3 days';
 
     /** The roster number of the sample member who teaches the attendance chapter's class. */
@@ -80,9 +80,9 @@ final readonly class NoShowSamples implements SampleChapter
 
     /**
      * @param  Registrations  $registrations  Registers each of them.
-     * @param  EventRepository  $repository  Whether each class is over.
+     * @param  SessionRepository  $repository  Whether each session is over.
      * @param  CheckIns  $checkIns  Checks everyone else in.
-     * @param  AttendanceSubmissions  $submissions  Submits each class's attendance.
+     * @param  AttendanceSubmissions  $submissions  Submits each session's attendance.
      * @param  NoShowLadder  $ladder  Settles each of them.
      * @param  RegistrationBlockDecisions  $decisions  Approves and declines a block.
      * @param  NoShowExcuses  $excuses  Excuses a no-show.
@@ -91,7 +91,7 @@ final readonly class NoShowSamples implements SampleChapter
      */
     public function __construct(
         private Registrations $registrations,
-        private EventRepository $repository,
+        private SessionRepository $repository,
         private CheckIns $checkIns,
         private AttendanceSubmissions $submissions,
         private NoShowLadder $ladder,
@@ -131,7 +131,7 @@ final readonly class NoShowSamples implements SampleChapter
     }
 
     /**
-     * Three days before each past class open to everyone, the oldest first, register each of the six who
+     * Three days before each past session open to everyone, the oldest first, register each of the six who
      * has not missed as many classes as they are to.
      *
      * @param  SampleContext  $context  The load.
@@ -141,18 +141,18 @@ final readonly class NoShowSamples implements SampleChapter
     public function actions(SampleContext $context): array
     {
         $classes = [];
-        foreach ($context->planned as $row => $events) {
-            $details = SampleSetWords::EVENTS[$row];
-            if (($details['registration'] ?? 'none') !== EventRegistration::Here->value || ! is_string($details['course'] ?? null) || ($details['audience'] ?? EventAudience::Everyone->value) !== EventAudience::Everyone->value) {
+        foreach ($context->planned as $row => $sessions) {
+            $details = SampleSetWords::SESSIONS[$row];
+            if (($details['registration'] ?? 'none') !== SessionRegistration::Here->value || ! is_string($details['program'] ?? null) || ($details['audience'] ?? ProgramAudience::Everyone->value) !== ProgramAudience::Everyone->value) {
                 continue;
             }
-            foreach ($events as $event) {
-                $state = EventPlan::stateOf($details, $event->step);
-                $at = $event->start()->modify(self::REGISTERED_AHEAD);
-                if ($event->end() >= $context->now || $at < $context->walkStart || ($state !== null && in_array($state[0], ['canceled', 'draft'], true))) {
+            foreach ($sessions as $session) {
+                $state = SessionPlan::stateOf($details, $session->step);
+                $at = $session->start()->modify(self::REGISTERED_AHEAD);
+                if ($session->end() >= $context->now || $at < $context->walkStart || ($state !== null && in_array($state[0], ['canceled', 'draft'], true))) {
                     continue;
                 }
-                $classes[$row.':'.$event->step] = $at;
+                $classes[$row.':'.$session->step] = $at;
             }
         }
         asort($classes);
@@ -179,8 +179,8 @@ final readonly class NoShowSamples implements SampleChapter
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $reason = SampleSetWords::REASONS['registeredByPhone'];
         $teacher = $context->people[self::TEACHER] ?? null;
-        $classes = (new Event)->newQuery()->whereNull('attendance_submitted_at')->whereNull('canceled_at')
-            ->whereIn('id', (new Registration)->newQuery()->whereIn('person_id', $keys)->where('reason', $reason)->whereNull('canceled_at')->select('event_id'))
+        $sessions = (new Session)->newQuery()->whereNull('attendance_submitted_at')->whereNull('canceled_at')
+            ->whereIn('id', (new Registration)->newQuery()->whereIn('person_id', $keys)->where('reason', $reason)->whereNull('canceled_at')->select('session_id'))
             ->orderBy('id')->get()->all();
         $missed = [];
         foreach ($this->ladder->getByPerson($people) as $personKey => $ladder) {
@@ -193,12 +193,12 @@ final readonly class NoShowSamples implements SampleChapter
             }
         }
         $made = 0;
-        foreach ($classes as $class) {
-            $taught = $teacher !== null && (new EventInstructor)->newQuery()->where('event_id', $class->id)->where('person_id', $teacher->id)->exists();
-            if ($taught || ! $this->repository->isOver($class)) {
+        foreach ($sessions as $session) {
+            $taught = $teacher !== null && (new SessionInstructor)->newQuery()->where('session_id', $session->id)->where('person_id', $teacher->id)->exists();
+            if ($taught || ! $this->repository->isOver($session)) {
                 continue;
             }
-            foreach ((new Registration)->newQuery()->where('event_id', $class->id)->orderBy('id')->get()->all() as $registration) {
+            foreach ((new Registration)->newQuery()->where('session_id', $session->id)->orderBy('id')->get()->all() as $registration) {
                 if ($registration->state() !== RegistrationState::Confirmed) {
                     continue;
                 }
@@ -209,13 +209,13 @@ final readonly class NoShowSamples implements SampleChapter
 
                     continue;
                 }
-                $done = $this->checkIns->checkIn($class, $registration, false, true, ActedBy::system());
+                $done = $this->checkIns->checkIn($session, $registration, false, true, ActedBy::system());
                 if ($done instanceof Refusal) {
                     throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
                 }
                 $made++;
             }
-            $submitted = $this->submissions->submit($class, ActedBy::person($context->admin()));
+            $submitted = $this->submissions->submit($session, ActedBy::person($context->admin()));
             if ($submitted instanceof Refusal) {
                 throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
             }
@@ -278,15 +278,15 @@ final readonly class NoShowSamples implements SampleChapter
 
     /**
      * Register each of the six who has not missed as many classes as they are to for a class, as the
-     * sample admin at no charge; a person a check refuses, or the class's seats, is passed over.
+     * sample admin at no charge; a person a check refuses, or the session's seats, is passed over.
      *
      * @param  SampleContext  $context  The load.
      * @param  string  $key  The class: `row:step`.
      */
     private function register(SampleContext $context, string $key): int
     {
-        $class = $context->events[$key] ?? null;
-        if ($class === null) {
+        $session = $context->sessions[$key] ?? null;
+        if ($session === null) {
             return 0;
         }
         $reason = SampleSetWords::REASONS['registeredByPhone'];
@@ -296,7 +296,7 @@ final readonly class NoShowSamples implements SampleChapter
             if ($person === null || (new Registration)->newQuery()->where('person_id', $person->id)->where('reason', $reason)->whereNull('canceled_at')->count() >= self::MISSED[$purpose]) {
                 continue;
             }
-            $result = $this->registrations->register(new RegistrationAsk($class, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true, pricingLevelIds: [$this->repository->rulesOf($class)->first()->id]));
+            $result = $this->registrations->register(new RegistrationAsk($session, $person, [], $context->admin(), adminReason: $reason, withoutCharge: true, pricingLevelIds: [$this->repository->rulesOf($session)->first()->id]));
             if (! $result instanceof Refusal) {
                 $made += count($result->registrations);
             }
@@ -339,10 +339,10 @@ final readonly class NoShowSamples implements SampleChapter
         foreach (['waiting' => false, 'blocked' => true] as $purpose => $declined) {
             $person = $context->people[self::PEOPLE[$purpose]] ?? null;
             $block = $person === null ? null : (new RegistrationBlock)->newQuery()->where('person_id', $person->id)->where('state', '<>', RegistrationBlockState::Withdrawn->value)->orderByDesc('id')->first();
-            if ($block === null || (new NoShowAppeal)->newQuery()->where('event_registration_id', $block->event_registration_id)->exists()) {
+            if ($block === null || (new NoShowAppeal)->newQuery()->where('registration_id', $block->registration_id)->exists()) {
                 continue;
             }
-            $appeal = $this->appeals->appeal((new Registration)->newQuery()->whereKey($block->event_registration_id)->firstOrFail(), self::APPEAL_REASON);
+            $appeal = $this->appeals->appeal((new Registration)->newQuery()->whereKey($block->registration_id)->firstOrFail(), self::APPEAL_REASON);
             if ($appeal instanceof Refusal) {
                 continue;
             }

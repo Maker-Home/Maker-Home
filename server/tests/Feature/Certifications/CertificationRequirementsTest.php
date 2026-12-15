@@ -169,7 +169,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         [$building, $shop] = $this->chain($admin['headers'], 2);
         $id = $this->certification($admin['headers']);
-        $this->assertSame(['tools' => [], 'areas' => [], 'courses' => []], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->json('requiredBy')), 'Nothing requires it yet.');
+        $this->assertSame(['tools' => [], 'areas' => [], 'programs' => []], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->assertStatus(200)->json('requiredBy')), 'Nothing requires it yet.');
         $suffix = $this->ids->next()->value;
         $tools = [];
         foreach ([['B saw '.$suffix, $shop], ['A lathe '.$suffix, $shop], ['Door tool '.$suffix, $building], ['Loose tool '.$suffix, null], ['Old tool '.$suffix, $shop]] as [$name, $areaId]) {
@@ -204,15 +204,15 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $admin = $this->keeper();
         $area = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $area);
-        $course = $this->course();
-        $id = $this->certification($admin['headers'], ['name' => 'Engraver', 'courseId' => $course]);
+        $program = $this->program();
+        $id = $this->certification($admin['headers'], ['name' => 'Engraver', 'programId' => $program]);
         $this->requireOnTool($admin['headers'], $tool, [$id])->assertStatus(200);
         $member = $this->signedInMember();
 
         $read = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $member['headers'])->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertArrayNotHasKey('hardware', (array) $read->json(), 'A member sees a tool without its hardware.');
         $this->assertSame([false, ['certificationMissing']], [$read->json('yours.allowed'), $read->json('yours.reasons')]);
-        $this->assertSame([$id, $course], [$read->json('yours.missing.0.certifications.0.id'), $read->json('yours.missing.0.course.id')]);
+        $this->assertSame([$id, $program], [$read->json('yours.missing.0.certifications.0.id'), $read->json('yours.missing.0.program.id')]);
         $this->assertStringStartsWith('You need the Engraver certification. Take ', (string) $read->json('yours.missing.0.message'));
 
         $this->grant($admin['headers'], $member['person'], $id)->assertStatus(200);

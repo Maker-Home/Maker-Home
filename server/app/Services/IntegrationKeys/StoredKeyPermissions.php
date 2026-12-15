@@ -6,7 +6,7 @@ namespace App\Services\IntegrationKeys;
 
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Permission;
-use App\Services\Hardware\PointedEvents;
+use App\Services\Hardware\PointedSessions;
 use App\Support\Permissions\KeyGrant;
 use App\Support\PublicId;
 
@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * narrowed by the hardware it is tied to where it is ({@see IntegrationKeyService::listGrantedPermissions()}). A frontend's
  * key holds `system.callerAddress.state` alone, so it is the one key whose stated address is believed
  * (SEC-54). A key tied to hardware of a type that is pointed at an event holds what an instructor of a class
- * holds over it only at the event its hardware reaches now ({@see PointedEvents}), read at each call (HW-11),
+ * holds over it only at the event its hardware reaches now ({@see PointedSessions}), read at each call (HW-11),
  * which takes away and never gives, and the rest of what it holds for every record; every other key holds
  * what it holds for every record.
  */
@@ -24,11 +24,11 @@ final readonly class StoredKeyPermissions implements KeyPermissions
 {
     /**
      * @param  IntegrationKeyService  $keys  The keys.
-     * @param  PointedEvents  $pointed  The event a piece of hardware reaches now.
+     * @param  PointedSessions  $pointed  The event a piece of hardware reaches now.
      */
     public function __construct(
         private IntegrationKeyService $keys,
-        private PointedEvents $pointed,
+        private PointedSessions $pointed,
     ) {}
 
     /**
@@ -58,11 +58,11 @@ final readonly class StoredKeyPermissions implements KeyPermissions
             return KeyGrant::everyRecord([]);
         }
         [$key, $standing] = $found;
-        if ($standing->hardwareType?->isPointedAtEvent() !== true) {
+        if ($standing->hardwareType?->isPointedAtSession() !== true) {
             return KeyGrant::everyRecord($standing->granted);
         }
 
-        return KeyGrant::atOneEvent($standing->granted, $standing->granted === [] || $key->hardware_id === null ? null : $this->pointed->eventKeyReachedBy($key->hardware_id));
+        return KeyGrant::atOneSession($standing->granted, $standing->granted === [] || $key->hardware_id === null ? null : $this->pointed->sessionKeyReachedBy($key->hardware_id));
     }
 
     /**
@@ -79,17 +79,17 @@ final readonly class StoredKeyPermissions implements KeyPermissions
         $found = $this->keys->listGrantedPermissionsByKey($integrationKeyIds);
         $pointing = [];
         foreach ($found as [$key, $held, $hardwareType]) {
-            if ($hardwareType?->isPointedAtEvent() === true && $held !== [] && $key->hardware_id !== null) {
+            if ($hardwareType?->isPointedAtSession() === true && $held !== [] && $key->hardware_id !== null) {
                 $pointing[] = $key->hardware_id;
             }
         }
-        $reached = $this->pointed->eventKeysReachedBy(array_values(array_unique($pointing)));
+        $reached = $this->pointed->sessionKeysReachedBy(array_values(array_unique($pointing)));
         $holdings = [];
         foreach ($integrationKeyIds as $integrationKeyId) {
             [$key, $held, $hardwareType] = $found[$integrationKeyId->value] ?? [null, [], null];
-            $holdings[$integrationKeyId->value] = $key === null || $hardwareType?->isPointedAtEvent() !== true
+            $holdings[$integrationKeyId->value] = $key === null || $hardwareType?->isPointedAtSession() !== true
                 ? KeyGrant::everyRecord($held)
-                : KeyGrant::atOneEvent($held, $key->hardware_id === null ? null : ($reached[$key->hardware_id] ?? null));
+                : KeyGrant::atOneSession($held, $key->hardware_id === null ? null : ($reached[$key->hardware_id] ?? null));
         }
 
         return $holdings;

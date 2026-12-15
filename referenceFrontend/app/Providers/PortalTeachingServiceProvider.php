@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Services\Portal\StandardRosterScreen;
-use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingSessions;
 use App\Support\Portal\RosterScreens;
 use Illuminate\Support\ServiceProvider;
 
@@ -27,7 +27,7 @@ final class PortalTeachingServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->scoped(TeachingClasses::class);
+        $this->app->scoped(TeachingSessions::class);
         $this->callAfterResolving(RosterScreens::class, static function (RosterScreens $screens): void {
             $screens->add(RosterScreens::STANDARD, StandardRosterScreen::class);
         });

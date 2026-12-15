@@ -57,7 +57,7 @@ final class EarningWords
      */
     public static function about(PersonEarning $line): string
     {
-        return $line->event->name ?? ('Reimbursement: '.($line->reimbursementRequest->name ?? 'no class'));
+        return $line->session->name ?? ('Reimbursement: '.($line->reimbursementRequest->name ?? 'no class'));
     }
 
     /**

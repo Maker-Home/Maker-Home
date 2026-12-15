@@ -37,9 +37,9 @@ final class KitFitsTest extends TestCase
 
     public function test_several_check_boxes_fit_while_any_listed_value_is_ticked(): void
     {
-        $one = trim((string) $this->blade('<x-fits when="renewalMethods[]:course refresherCourse" :current="[\'retest\', \'course\']">Days</x-fits>'));
-        $other = trim((string) $this->blade('<x-fits when="renewalMethods[]:course refresherCourse" :current="[\'retest\']">Days</x-fits>'));
-        $empty = trim((string) $this->blade('<x-fits when="renewalMethods[]:course refresherCourse" :current="[]">Days</x-fits>'));
+        $one = trim((string) $this->blade('<x-fits when="renewalMethods[]:program refresherProgram" :current="[\'retest\', \'program\']">Days</x-fits>'));
+        $other = trim((string) $this->blade('<x-fits when="renewalMethods[]:program refresherProgram" :current="[\'retest\']">Days</x-fits>'));
+        $empty = trim((string) $this->blade('<x-fits when="renewalMethods[]:program refresherProgram" :current="[]">Days</x-fits>'));
 
         $this->assertStringNotContainsString('hidden', $one);
         $this->assertStringContainsString(' hidden>', $other);
@@ -81,8 +81,8 @@ final class KitFitsTest extends TestCase
     public function test_a_button_takes_the_rule_and_writes_its_state_in_both_of_its_states(): void
     {
         $shown = (string) $this->blade('<x-button shown-when="range:all" current="all">Save</x-button>');
-        $hidden = (string) $this->blade('<x-button shown-when="range:all" current="thisEvent">Save</x-button>');
-        $refused = (string) $this->blade('<x-button shown-when="range:all" current="thisEvent" :when="false" testid="save">Save</x-button>');
+        $hidden = (string) $this->blade('<x-button shown-when="range:all" current="thisSession">Save</x-button>');
+        $refused = (string) $this->blade('<x-button shown-when="range:all" current="thisSession" :when="false" testid="save">Save</x-button>');
 
         $this->assertStringContainsString('data-mh-shown-when="range:all">Save</button>', $shown);
         $this->assertStringContainsString('data-mh-shown-when="range:all" hidden>Save</button>', $hidden);

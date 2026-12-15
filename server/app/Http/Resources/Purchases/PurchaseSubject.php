@@ -8,15 +8,15 @@ use App\Enums\Purchases\PurchaseSubjectType;
 use App\Models\Purchases\Purchase;
 
 /**
- * What a purchase buys from, as the API gives it (docs/design.md PAY-2, POR-20): an event, a plan or an
+ * What a purchase buys from, as the API gives it (docs/design.md PAY-2, POR-20): a session, a plan or an
  * item, by its id, with its name as it was when the purchase was made.
  */
 final readonly class PurchaseSubject
 {
     /**
-     * @param  PurchaseSubjectType  $type  An event, a plan or an item.
-     * @param  string  $id  The event's, the plan's or the item's id.
-     * @param  string  $name  The event's title, or the plan's or the item's name.
+     * @param  PurchaseSubjectType  $type  A session, a plan or an item.
+     * @param  string  $id  The session's, the plan's or the item's id.
+     * @param  string  $name  The session's title, or the plan's or the item's name.
      */
     public function __construct(
         public PurchaseSubjectType $type,

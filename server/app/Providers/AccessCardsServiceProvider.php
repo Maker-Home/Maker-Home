@@ -43,7 +43,7 @@ use Illuminate\Support\ServiceProvider;
  * moves a person's cards to the person kept. Whether a child awaits their own sign-in is the people
  * part's to answer: until a binding of its own is made, nobody does. It adds the card's resolver to the
  * types of credential a reader is asked about, under {@see AccessCredentialType::AccessCard}, as the badge
- * and the class pass are added: a card is then read only at a reader whose record says it reads cards
+ * and the session pass are added: a card is then read only at a reader whose record says it reads cards
  * (ACC-24), and its person is decided on by the one decider as for any credential. It adds the two reports
  * of how much the card is still used to the catalogue (ACC-22).
  */

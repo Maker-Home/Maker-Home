@@ -57,7 +57,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Paused', 'Since', '15 Jan 2030, 09:30 UTC', 'Why', 'Too many payments were declined, so it paused by itself.']);
         $page->assertSee('data-testid="resumeForm"', false)->assertSee('>Resume checkout</button>', false)->assertDontSee('data-testid="openPauseForm"', false);
         $page->assertSeeInOrder(['All public forms', 'Pause limit', 'IP address', '203.0.113.0/64', 'Its own limit', 'Email address', 'Not shown', 'Signed-in payer', 'Sample Payer', 'Event'], false);
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)->assertSee('href="http://localhost/admin/events/'.A::id('event').'"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)->assertSee('href="http://localhost/admin/sessions/'.A::id('event').'"', false);
         $page->assertSee('cursor=nextAlerts', false)->assertDontSee('>allTogether<', false)->assertDontSee('>pauseNumber<', false);
         $this->assertSame('thisPage', $this->api->callsTo('GET', '/api/v1/checkoutAlerts')[0]['query']['cursor']);
     }
@@ -231,7 +231,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
      * One of the guard's alerts.
      *
      * @param  string  $source  What was counted.
-     * @param  ?string  $subject  The address, link or event; null for the others.
+     * @param  ?string  $subject  The address, link or session; null for the others.
      * @param  ?array<string, string>  $payer  The payer counted, for a payer's count.
      * @param  string  $reached  The number it reached.
      * @return array<string, mixed>

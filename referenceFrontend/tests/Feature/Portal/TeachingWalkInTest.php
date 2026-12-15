@@ -53,14 +53,14 @@ final class TeachingWalkInTest extends PortalTestCase
     {
         parent::setUp();
         $this->giveClassesReads();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
@@ -107,7 +107,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->scriptCodes([]);
-        $checkIns = '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns';
+        $checkIns = '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns';
         $this->api->respond('POST', $checkIns, 422, ['error' => A::refusal('notRegistered', 'This person is not registered for this class.')['error'] + ['seatFree' => false]]);
         $this->api->respond('POST', $checkIns, 422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]);
 
@@ -267,7 +267,7 @@ final class TeachingWalkInTest extends PortalTestCase
     public function test_no_other_page_carries_the_script_or_the_encoders_address(): void
     {
         $this->signInTeaching();
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([$this->classResponse()]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$this->classResponse()]));
 
         foreach (['/portal', '/portal/classes'] as $url) {
             $html = (string) $this->get($url)->assertOk()->getContent();
@@ -340,7 +340,7 @@ final class TeachingWalkInTest extends PortalTestCase
     public function test_the_secret_is_dropped_once_its_code_runs_out_on_the_list_of_classes_and_on_the_card_of_a_class_submitted(): void
     {
         $this->signInTeaching();
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([$this->classResponse()]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([$this->classResponse()]));
         $this->scriptClass(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
         $this->makeCode('first', self::SECRET);
         $this->travelTo($this->now->addMinutes(10)->subSecond());
@@ -379,7 +379,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('first', self::SECRET);
-        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
 
         $out = $this->post('/signOut')->assertRedirect();
@@ -394,20 +394,20 @@ final class TeachingWalkInTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
-     * The class, this evening, as readEvent answers it to the person who teaches it.
+     * The class, this evening, as readSession answers it to the person who teaches it.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
     private function classResponse(array $fields = []): array
     {
-        return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
+        return C::session(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member', 'photoUrl' => null]],
@@ -423,17 +423,17 @@ final class TeachingWalkInTest extends PortalTestCase
     private function scriptClass(array $fields = []): void
     {
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classResponse($fields));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id, 200, $this->classResponse($fields));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('amy'),
             'etag' => '"r38057fbb94a09ea3168885c944b4d910"', 'person' => ['id' => A::id('amyP'), 'etag' => '"rcb90c3b336c72c662f768530fd3d3550"', 'name' => 'Amy Arrived'], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
             'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false,
         ]]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
     }
 
     /**
-     * A registration made with a code, as the list of an event's codes names it.
+     * A registration made with a code, as the list of a session's codes names it.
      *
      * @param  string  $word  The registration's id word.
      * @param  string  $personWord  The person's id word.
@@ -446,7 +446,7 @@ final class TeachingWalkInTest extends PortalTestCase
     }
 
     /**
-     * Script the event's codes, newest first, for every read from now on.
+     * Script the session's codes, newest first, for every read from now on.
      *
      * @param  list<array<string, mixed>>  $codes  The codes.
      */
@@ -481,7 +481,7 @@ final class TeachingWalkInTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r82792ccefb06fd15b3b05370ddb60608"', 'eventId' => A::id(self::CLASS_WORD), 'createdAt' => $this->now->format(C::MOMENT),
+            'etag' => '"r82792ccefb06fd15b3b05370ddb60608"', 'sessionId' => A::id(self::CLASS_WORD), 'createdAt' => $this->now->format(C::MOMENT),
             'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT), 'status' => $status,
             'createdBy' => ['id' => $this->personId, 'etag' => '"r1b48ade8a65f7503af042fc69cc6c2db"', 'name' => 'Sample Member'], ...$fields,
         ];
@@ -503,7 +503,7 @@ final class TeachingWalkInTest extends PortalTestCase
      */
     private function codesPath(): string
     {
-        return '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes';
+        return '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/walkInCodes';
     }
 
     /**

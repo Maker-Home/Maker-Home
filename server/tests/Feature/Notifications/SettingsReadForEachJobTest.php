@@ -107,7 +107,7 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
     }
 
     /**
-     * Put the setting back as the test found it, so no later class reads a transport of this one's.
+     * Put the setting back as the test found it, so no later session reads a transport of this one's.
      *
      * @param  SettingView  $before  The setting as the test found it.
      */

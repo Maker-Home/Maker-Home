@@ -19,8 +19,8 @@ enum AccessCredentialType: string
     /** The code a member's enrolled phone makes anew every few seconds and shows as a QR code (ACC-5). */
     case Badge = 'badge';
 
-    /** The fixed code in the confirmation of a nonmember's registration, good at the places and in the times its class names (EVT-33, EVT-34). */
-    case ClassPass = 'classPass';
+    /** The fixed code in the confirmation of a nonmember's registration, good at the places and in the times its session names (EVT-33, EVT-34). */
+    case SessionPass = 'sessionPass';
 
     /** An access card's number, which a card reader reads (ACC-6). */
     case AccessCard = 'accessCard';

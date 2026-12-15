@@ -13,12 +13,12 @@ use App\Http\Controllers\Admin\Certifications\GrantCertification;
 use App\Http\Controllers\Admin\Closures\DeclareClosure;
 use App\Http\Controllers\Admin\Closures\LiftClosure;
 use App\Http\Controllers\Admin\Documents\CreateDocument;
-use App\Http\Controllers\Admin\Events\AddRegistration;
 use App\Http\Controllers\Admin\Imports\LinkImportedRecord;
 use App\Http\Controllers\Admin\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Admin\People\AddGuardian;
 use App\Http\Controllers\Admin\People\AttachScan;
 use App\Http\Controllers\Admin\Roles\GrantRole;
+use App\Http\Controllers\Admin\Sessions\AddRegistration;
 use App\Services\Admin\AdminResponses;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\Home\HomeShortcuts;
@@ -79,10 +79,9 @@ final class ControlsFollowOperationsTest extends TestCase
      * disabled alone, or sends to a route the page is given as data. Each entry must be reached.
      */
     private const array UNROUTED = [
-        'admin/events/attendance.blade.php#submitBox' => 'The confirm sends to the route the page gives as $submit[\'action\'], SubmitAttendance; the control reads the server\'s maySubmitAttendance.',
-        'admin/events/show.blade.php#setEventPicture' => 'Drawn disabled alone: a canceled event takes no picture.',
+        'admin/sessions/attendance.blade.php#submitBox' => 'The confirm sends to the route the page gives as $submit[\'action\'], SubmitAttendance; the control reads the server\'s maySubmitAttendance.',
         'admin/money/paymentSettings/index.blade.php#priority' => 'A field of the form of the payment settings, which sends to the setting\'s save, setSetting.',
-        'admin/events/classTime.blade.php#editClassTime' => 'The link is the row\'s own address, the form of a correction of the time entry.',
+        'admin/sessions/classTime.blade.php#editClassTime' => 'The link is the row\'s own address, the form of a correction of the time entry.',
         'admin/people/assignAccessCard.blade.php#assignAccessCardForm' => 'The form sends to the address its template works out as $action, AssignAccessCard, which calls assignAccessCard.',
         'admin/people/attachScan.blade.php#attachScanForm' => 'The form sends to the address the page is given as $action, AttachScan, which calls setSignatureScan.',
         'admin/hardware/show.blade.php#replaceHardwareKey' => 'Drawn disabled alone where the person may not see the piece\'s key; otherwise followed through admin.hardware.replaceKey.',
@@ -101,11 +100,11 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/certifications/show.blade.php#grantCertification' => GrantCertification::class,
         'admin/closures/index.blade.php#declareClosure' => DeclareClosure::class,
         'admin/closures/period.blade.php#periodContinue' => DeclareClosure::class,
-        'admin/closures/events.blade.php#eventsContinue' => DeclareClosure::class,
+        'admin/closures/sessions.blade.php#eventsContinue' => DeclareClosure::class,
         'admin/closures/show.blade.php#liftClosure' => LiftClosure::class,
         'admin/documents/index.blade.php#createPage' => CreateDocument::class,
         'admin/documents/index.blade.php#createFirstPage' => CreateDocument::class,
-        'admin/events/registrations.blade.php#addRegistrant' => AddRegistration::class,
+        'admin/sessions/registrations.blade.php#addRegistrant' => AddRegistration::class,
         'admin/imports/unplacedActions.blade.php#findPersonToLink' => LinkImportedRecord::class,
         'admin/memberships/show.blade.php#changePlanLink' => ChangeMembershipPlan::class,
         'admin/people/agreementsCard.blade.php#attachScan' => AttachScan::class,

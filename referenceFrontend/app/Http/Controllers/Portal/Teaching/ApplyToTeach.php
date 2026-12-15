@@ -25,20 +25,20 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/applications`: Send, from Interested in teaching a course ({@see ShowApplyToTeach}),
+ * `POST /portal/teaching/applications`: Send, from Interested in teaching a program ({@see ShowApplyToTeach}),
  * for the signed-in person with the key the form drew, so a second press sends once. The line chosen
  * (`pick`, {@see TeachingChoice}) says what it makes, each by its own operation:
  *
- * - **An instructor application** (`applyToTeach`, docs/design.md EVT-41), for a course, with What you know
+ * - **An instructor application** (`applyToTeach`, docs/design.md EVT-41), for a program, with What you know
  *   about it. Classes then says "Application sent" once.
- * - **An offer to teach a course** (`offerToTeach`, EVT-18), with the dates filled in, each read in the
+ * - **An offer to teach a program** (`offerToTeach`, EVT-18), with the dates filled in, each read in the
  *   organization's time zone as the admin's Accept reads a start, at least one required, and What you know
  *   about it as its note. Classes then says "Offer sent" once.
  * - **An offer to teach a class** (`offerToTeach`), with What you know about it as its note and no date.
  *
- * Nothing chosen, What you know about it left empty, or an offer for a course with no date is refused at
+ * Nothing chosen, What you know about it left empty, or an offer for a program with no date is refused at
  * its field with no call. A refusal goes back to the form in the server's words, at its field, what was
- * chosen and typed kept; a refusal of the course or the class stands at the dropdown too. A press of
+ * chosen and typed kept; a refusal of the program or the class stands at the dropdown too. A press of
  * "+ Add date" or a date's Remove sent with script off sends nothing and draws the form again with one
  * row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
@@ -54,12 +54,12 @@ final readonly class ApplyToTeach
     public const string OFFER_SENT = 'Offer sent';
 
     /** What the form says where nothing is chosen. */
-    public const string COURSE_NEEDED = 'Choose a course.';
+    public const string PROGRAM_NEEDED = 'Choose a program.';
 
     /** What the form says where What you know about it is left empty. */
     public const string NOTE_NEEDED = 'Say what you know about it.';
 
-    /** What the form says where an offer for a course has no date. */
+    /** What the form says where an offer for a program has no date. */
     public const string DATE_NEEDED = 'Give a date and a time you can teach.';
 
     /**
@@ -98,15 +98,15 @@ final readonly class ApplyToTeach
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $operation = $pick !== null && $pick['makes'] !== TeachingChoice::APPLY ? 'offerToTeach' : 'applyToTeach';
         $sent = match (true) {
-            $pick === null => self::notSent(self::COURSE_NEEDED, 'no course is chosen', ['pick' => self::COURSE_NEEDED]),
+            $pick === null => self::notSent(self::PROGRAM_NEEDED, 'no program is chosen', ['pick' => self::PROGRAM_NEEDED]),
             $note === '' => self::notSent(self::NOTE_NEEDED, 'what the person knows is empty', ['note' => self::NOTE_NEEDED]),
             $pick['makes'] === TeachingChoice::APPLY => $this->api->applyToTeach($token->person->id, new ApplyToTeachRequest($pick['id'], $note), $key),
-            $pick['makes'] === TeachingChoice::OFFER_CLASS => $this->api->offerToTeach($token->person->id, new OfferToTeachRequest(eventId: $pick['id'], note: $note), $key),
-            default => $this->offerCourse($request, $token, $pick['id'], $note, $key),
+            $pick['makes'] === TeachingChoice::OFFER_CLASS => $this->api->offerToTeach($token->person->id, new OfferToTeachRequest(sessionId: $pick['id'], note: $note), $key),
+            default => $this->offerProgram($request, $token, $pick['id'], $note, $key),
         };
         if ($sent instanceof Refusal) {
             $redirect = $this->outcome->refused($request, $sent, $operation, self::FORM, $backTo);
-            $atPick = $sent->error->fields['courseId'] ?? $sent->error->fields['eventId'] ?? null;
+            $atPick = $sent->error->fields['programId'] ?? $sent->error->fields['sessionId'] ?? null;
             if (is_string($atPick)) {
                 $this->outcome->alsoAtField(self::FORM, 'pick', $atPick);
             }
@@ -118,15 +118,15 @@ final readonly class ApplyToTeach
     }
 
     /**
-     * Offer to teach a course on the dates typed, or the dates it cannot send, each marked.
+     * Offer to teach a program on the dates typed, or the dates it cannot send, each marked.
      *
      * @param  Request  $request  The form's request.
      * @param  CurrentToken  $token  Who offers.
-     * @param  string  $courseId  The course.
+     * @param  string  $programId  The program.
      * @param  string  $note  What they know about it, sent as the offer's note.
      * @param  string  $key  The form's key.
      */
-    private function offerCourse(Request $request, CurrentToken $token, string $courseId, string $note, string $key): TeachingOffer|Refusal
+    private function offerProgram(Request $request, CurrentToken $token, string $programId, string $note, string $key): TeachingOffer|Refusal
     {
         $typed = FormInput::group($request, 'starts');
         $starts = [];
@@ -146,7 +146,7 @@ final readonly class ApplyToTeach
             return self::notSent('Some fields aren\'t valid. Check them and try again.', 'the first date is missing or a date is not a date and time', $faults);
         }
 
-        return $this->api->offerToTeach($token->person->id, new OfferToTeachRequest(courseId: $courseId, starts: $starts, note: $note), $key);
+        return $this->api->offerToTeach($token->person->id, new OfferToTeachRequest(programId: $programId, starts: $starts, note: $note), $key);
     }
 
     /**

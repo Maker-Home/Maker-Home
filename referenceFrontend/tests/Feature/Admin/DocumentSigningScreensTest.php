@@ -182,7 +182,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<legend class="form-label">Required for</legend>', $group);
         $words = ['What asks everyone to sign it. A document for a set is asked only of the people in the set.',
             'Membership', 'Joining asks it before paying. A membership that begins tomorrow or later stays pending until it is signed.', 'Holds a membership until it is signed, from 1 Feb 2030.',
-            'Classes and events', 'Every class and event in the building asks it at registration and check-in. An online event asks none.',
+            'Classes and events', 'Every class and event in the building asks it at registration and check-in. An online session asks none.',
             'Entering the building and using tools', 'Every door and tool asks it. A shop that needs more lists its own on its area.'];
         $at = 0;
         foreach ($words as $line) {

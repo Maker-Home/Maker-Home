@@ -28,12 +28,12 @@ use App\Support\Tasks\TaskState;
  * what they were counted against only to a caller who may see what is limited; a plugin's fault names
  * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
  * watch's to a caller who may see backups. A task of the task list of offers to teach says what the offer is for, and one of the
- * task list of instructor applications names the course applied for. A payment's task of the task list of payments
- * with no member whose refund for a canceled event was not made says what is owed back and why. A task of
- * the task list of instructor pay says what the line of earnings is: its class, its amount and its status. A
- * task of the task list Reimbursements says what the request is: its class where it names one, the amount,
+ * task list of instructor applications names the program applied for. A payment's task of the task list of payments
+ * with no member whose refund for a canceled session was not made says what is owed back and why. A task of
+ * the task list of instructor pay says what the line of earnings is: its session, its amount and its status. A
+ * task of the task list Reimbursements says what the request is: its session where it names one, the amount,
  * what it was for and whether it waits or is owed. An
- * task of the task list of listings to post says which event, at which place, and what is due there. A task
+ * task of the task list of listings to post says which session, at which place, and what is due there. A task
  * of the task list out of step with the source says what the source should show of the membership.
  */
 final readonly class Task
@@ -52,9 +52,9 @@ final readonly class Task
      * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other task, and when the caller may not see backups. Derived.
      * @param  ?TaskTeachingOffer  $teachingOffer  For a task of the list of offers to teach, what the offer is for; null for any other task. Derived.
      * @param  ?TaskInstructorApplication  $instructorApplication  For a task of the list of instructor applications, what the application is for; null for any other task. Derived.
-     * @param  ?TaskRefundNotMade  $refundNotMade  For a payment's task of the task list of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other task. Derived.
+     * @param  ?TaskRefundNotMade  $refundNotMade  For a payment's task of the task list of payments with no member whose refund for a canceled session was not made, what is owed back and why; null for any other task. Derived.
      * @param  ?TaskPersonEarning  $personEarning  For a task of the list of instructor pay, what the line of earnings is; null for any other task. Derived.
-     * @param  ?TaskEventListing  $eventListing  For a task of the list of listings to post, its event, its place and what is due there; null for any other task. Derived.
+     * @param  ?TaskSessionListing  $sessionListing  For a task of the list of listings to post, its session, its place and what is due there; null for any other task. Derived.
      * @param  ?TaskSourceRoll  $sourceRoll  For a task of the list out of step with the source, what the source should show of the membership and the two days compared; null for any other task. Derived.
      * @param  ?TaskUnitToClear  $unitToClear  For a task of the list of expired tasks, the unit still to be cleared, where it is and the day it was to be cleared by; null for any other task. Derived.
      * @param  ?string  $title  For a task of a task list that counts repeats, what the fault or the event is, from its newest occurrence; null for any other task. Derived.
@@ -62,9 +62,9 @@ final readonly class Task
      * @param  ?\DateTimeInterface  $lastSeenAt  For a task of a task list that counts repeats, when its newest occurrence was; its first is `since`; null for any other task. Derived.
      * @param  ?TaskResolution  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived.
      * @param  ?string  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
-     * @param  ?TaskFirstTerm  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
+     * @param  ?TaskFirstTerm  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the program not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  ?TaskViolationReview  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
-     * @param  ?TaskReimbursementRequest  $reimbursementRequest  For a reimbursement request's task of the list Reimbursements, its class, the amount, what it was for and where it stands; null for any other task. Derived.
+     * @param  ?TaskReimbursementRequest  $reimbursementRequest  For a reimbursement request's task of the list Reimbursements, its session, the amount, what it was for and where it stands; null for any other task. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -82,7 +82,7 @@ final readonly class Task
         #[Derived] public ?TaskInstructorApplication $instructorApplication,
         #[Derived] public ?TaskRefundNotMade $refundNotMade,
         #[Derived] public ?TaskPersonEarning $personEarning,
-        #[Derived] public ?TaskEventListing $eventListing,
+        #[Derived] public ?TaskSessionListing $sessionListing,
         #[Derived] public ?TaskSourceRoll $sourceRoll,
         #[Derived] public ?TaskUnitToClear $unitToClear,
         #[Derived] public ?string $title,
@@ -126,7 +126,7 @@ final readonly class Task
             $taskListKey === TaskListKey::InstructorApplications && $fact->instructorApplication !== null ? TaskInstructorApplication::of($fact->instructorApplication) : null,
             $taskListKey === TaskListKey::PaymentsWithNoMember && $fact->refundNotMade !== null ? TaskRefundNotMade::of($fact->refundNotMade) : null,
             $taskListKey === TaskListKey::InstructorPay && $fact->personEarning !== null ? TaskPersonEarning::of($fact->personEarning) : null,
-            $taskListKey === TaskListKey::ListingsToPost && $fact->eventListing !== null ? TaskEventListing::of($fact->eventListing) : null,
+            $taskListKey === TaskListKey::ListingsToPost && $fact->sessionListing !== null ? TaskSessionListing::of($fact->sessionListing) : null,
             $taskListKey === TaskListKey::SourceOutOfStep && $fact->sourceRoll !== null ? TaskSourceRoll::of($fact->sourceRoll) : null,
             $taskListKey === TaskListKey::ExpiredItems && $fact->unitToClear !== null ? TaskUnitToClear::of($fact->unitToClear) : null,
             $fact->title,

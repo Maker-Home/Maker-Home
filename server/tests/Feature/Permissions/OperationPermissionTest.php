@@ -71,7 +71,7 @@ final class OperationPermissionTest extends HolderWorldTestCase
      * @var array<string, string>
      */
     private const array OWN_DECIDER = [
-        'setPersonCourseFields' => 'the one decider of a course\'s fields also asks that the caller teach the person through the course, and lets each field\'s own permission set it (R129, docs/design.md PRM-3)',
+        'setPersonProgramFields' => 'the one decider of a program\'s fields also asks that the caller teach the person through the program, and lets each field\'s own permission set it (R129, docs/design.md PRM-3)',
     ];
 
     /** @var ?array<string, string> The path's values of the operation asked where the world holds no record for its path. */

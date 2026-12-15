@@ -12,7 +12,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
-use App\Services\Events\EventDays;
+use App\Services\Sessions\SessionDays;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -42,13 +42,13 @@ final readonly class BlockedRegistrationNotices
      * @param  Notifier  $notifier  Sends it.
      * @param  AddressOnFile  $onFile  The records the address is on file for.
      * @param  RegistrationBlocks  $blocks  The blocks that hold now.
-     * @param  EventDays  $days  The organization's day, now and of a block's end.
+     * @param  SessionDays  $days  The organization's day, now and of a block's end.
      */
     public function __construct(
         private Notifier $notifier,
         private AddressOnFile $onFile,
         private RegistrationBlocks $blocks,
-        private EventDays $days,
+        private SessionDays $days,
     ) {}
 
     /**

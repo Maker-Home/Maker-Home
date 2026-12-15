@@ -208,7 +208,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         foreach ([$live, $dead] as $order) {
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $payer, $order, $this->fixture->day(0))));
         }
-        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static fn (array $references): array => array_values(array_diff($references, [$dead->reference])));
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::SessionRegistration, static fn (array $references): array => array_values(array_diff($references, [$dead->reference])));
         [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
 
         $read = $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $as)->assertStatus(200);
@@ -218,7 +218,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame([$dead->reference, $live->reference], array_column($claims, 'orderReference'), 'The newest first.');
         $this->assertSame([false, true], array_column($claims, 'counts'));
         $this->assertSame(['id', 'etag', 'discountCodeId', 'payerId', 'orderType', 'orderReference', 'counts', 'claimedAt', 'releasedAt'], array_keys($claims[0]));
-        $this->assertSame([$code->public_id, $payer->public_id, 'eventRegistration', null], [$claims[0]['discountCodeId'], $claims[0]['payerId'], $claims[0]['orderType'], $claims[0]['releasedAt']]);
+        $this->assertSame([$code->public_id, $payer->public_id, 'registration', null], [$claims[0]['discountCodeId'], $claims[0]['payerId'], $claims[0]['orderType'], $claims[0]['releasedAt']]);
     }
 
     public function test_every_claim_of_a_code_is_listed_by_cursor_past_one_page_and_one_orders_claim_is_found_by_its_reference(): void
@@ -232,7 +232,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
             $this->assertInstanceOf(DiscountRedemption::class, DB::transaction(fn (): object => $redemptions->claim(($index < 3 ? $code : $other)->code, $payer, $order, $this->fixture->day(0))));
         }
         $this->assertSame(1, DB::transaction(fn (): int => $redemptions->release($orders[1])));
-        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::EventRegistration, static fn (array $references): array => array_values(array_diff($references, [$orders[0]->reference])));
+        $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::SessionRegistration, static fn (array $references): array => array_values(array_diff($references, [$orders[0]->reference])));
         [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
         $path = '/api/v1/discountCodes/'.$code->public_id.'/claims';
 
@@ -368,7 +368,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
     {
         $older = $this->pricing->shareCode();
         $newer = $this->pricing->shareCode(usesAllowed: 4);
-        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($newer->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
+        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($newer->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::SessionRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
         [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
 
@@ -387,7 +387,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
      */
     private function order(): ClaimingOrder
     {
-        return new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value);
+        return new ClaimingOrder(ClaimingOrderType::SessionRegistration, 'sampleOrder'.$this->ids->next()->value);
     }
 
     /**

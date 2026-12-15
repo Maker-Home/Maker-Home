@@ -60,10 +60,10 @@ final class StartingRolesTest extends TestCase
 
     public function test_the_events_role_gives_no_permission_of_access(): void
     {
-        $events = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === StartingRoles::EVENTS));
-        $this->assertCount(1, $events);
+        $sessions = array_values(array_filter(StartingRoles::all(), static fn (RoleDefinition $role): bool => $role->name === StartingRoles::EVENTS));
+        $this->assertCount(1, $sessions);
 
-        $access = array_filter($events[0]->listGrantedPermissions(), static fn (Permission $permission): bool => $permission->area() === Area::Access);
+        $access = array_filter($sessions[0]->listGrantedPermissions(), static fn (Permission $permission): bool => $permission->area() === Area::Access);
         $this->assertSame([], array_values($access), 'Whoever manages events chooses an area through the events part\'s own list (EVT-25).');
     }
 

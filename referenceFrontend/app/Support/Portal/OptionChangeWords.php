@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\PricingLevelChangeOption;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationPricingLevelChange;
+use App\ApiClient\Session;
 use App\Support\Admin\MoneyAmount;
 
 /**
@@ -24,8 +24,8 @@ final class OptionChangeWords
     /** The title of the form. */
     public const string TITLE = 'Edit option';
 
-    /** Why the change is not offered, where the event lets no person change it, or no moment is known. */
-    public const string NOT_ALLOWED = 'This event doesn\'t allow changes.';
+    /** Why the change is not offered, where the session lets no person change it, or no moment is known. */
+    public const string NOT_ALLOWED = 'This session doesn\'t allow changes.';
 
     /** What the page of the code to scan says above it. */
     public const string CODE_WORDS = 'The new option costs more. Ask the person to scan this code and pay on their own phone. Their option changes once it is paid.';
@@ -92,14 +92,14 @@ final class OptionChangeWords
     }
 
     /**
-     * The name of an option of an event, by its id; the id itself where the event's answer does not name it.
+     * The name of an option of a session, by its id; the id itself where the session's answer does not name it.
      *
-     * @param  CalendarEvent  $event  The event.
+     * @param  Session  $session  The session.
      * @param  string  $levelId  The option's id.
      */
-    public static function name(CalendarEvent $event, string $levelId): string
+    public static function name(Session $session, string $levelId): string
     {
-        foreach ($event->pricingLevels ?? [] as $level) {
+        foreach ($session->pricingLevels ?? [] as $level) {
             if ($level->id === $levelId) {
                 return $level->name ?? 'Option';
             }
@@ -110,7 +110,7 @@ final class OptionChangeWords
 
     /**
      * Why the change is not offered now, for the press drawn disabled: until when it could be changed, where
-     * that moment has passed, and otherwise that the event allows no change.
+     * that moment has passed, and otherwise that the session allows no change.
      *
      * @param  Registration  $registration  The registration, as the server answers it.
      * @param  \DateTimeZone  $zone  The organization's time zone.

@@ -23,26 +23,26 @@ enum SinglePurposeLinkType: string
     /** Manages the mailing list subscriptions of one address (MSG-5). */
     case ManageSubscriptions = 'manageSubscriptions';
 
-    /** Reads and cancels one registration for an event, from its confirmation (EVT-4). */
+    /** Reads and cancels one registration for a session, from its confirmation (EVT-4). */
     case ManageRegistration = 'manageRegistration';
 
     /** Proves the address a registration's confirmation was sent to (EVT-4). */
     case ConfirmRegistrationAddress = 'confirmRegistrationAddress';
 
-    /** Reads one place on an event's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
+    /** Reads one place on a session's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
     case WaitlistEntry = 'waitlistEntry';
 
     /** Reads one invitation to take a place on a plan, and accepts or declines it (MEM-2, D271). */
     case MembershipInvitation = 'membershipInvitation';
 
-    /** Reads one signature request, and signs its agreement through it, at a class's check-in (AGR-6). */
+    /** Reads one signature request, and signs its agreement through it, at a session's check-in (AGR-6). */
     case SignatureRequest = 'signatureRequest';
 
     /** Reads one no-show and appeals it, once, from the no-show's notice (EVT-22). */
     case NoShowAppeal = 'noShowAppeal';
 
-    /** Reads one class review and answers it, once, from the notice that asks for it (EVT-47). */
-    case ClassReview = 'classReview';
+    /** Reads one session review and answers it, once, from the notice that asks for it (EVT-47). */
+    case SessionReview = 'sessionReview';
 
     /**
      * The scope of the token a link of this type is exchanged for.
@@ -59,7 +59,7 @@ enum SinglePurposeLinkType: string
             self::MembershipInvitation => TokenScope::MembershipInvitationLink,
             self::SignatureRequest => TokenScope::SignatureRequestLink,
             self::NoShowAppeal => TokenScope::NoShowAppealLink,
-            self::ClassReview => TokenScope::ClassReviewLink,
+            self::SessionReview => TokenScope::SessionReviewLink,
         };
     }
 
@@ -73,12 +73,12 @@ enum SinglePurposeLinkType: string
             self::ConfirmSubscription => SinglePurposeLinkSubject::SubscriptionRequest,
             self::ManageSubscriptions => SinglePurposeLinkSubject::MessageAddress,
             self::ManageRegistration,
-            self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::EventRegistration,
-            self::WaitlistEntry => SinglePurposeLinkSubject::EventWaitlistEntry,
+            self::ConfirmRegistrationAddress => SinglePurposeLinkSubject::SessionRegistration,
+            self::WaitlistEntry => SinglePurposeLinkSubject::SessionWaitlistEntry,
             self::MembershipInvitation => SinglePurposeLinkSubject::MembershipInvitation,
             self::SignatureRequest => SinglePurposeLinkSubject::SignatureRequest,
             self::NoShowAppeal => SinglePurposeLinkSubject::NoShow,
-            self::ClassReview => SinglePurposeLinkSubject::ClassReview,
+            self::SessionReview => SinglePurposeLinkSubject::SessionReview,
         };
     }
 }

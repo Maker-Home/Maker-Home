@@ -15,14 +15,14 @@ use App\Support\PublicId;
 final readonly class PersonEarningDetails
 {
     /**
-     * @param  PublicId  $eventId  The class's id.
-     * @param  string  $eventTitle  What the class is called.
+     * @param  PublicId  $sessionId  The session's id.
+     * @param  string  $sessionTitle  What the class is called.
      * @param  Money  $amount  The line's amount, with its sign.
      * @param  PersonEarningStatus  $status  `waiting` for approval, or `approved` and not paid yet.
      */
     public function __construct(
-        public PublicId $eventId,
-        public string $eventTitle,
+        public PublicId $sessionId,
+        public string $sessionTitle,
         public Money $amount,
         public PersonEarningStatus $status,
     ) {}

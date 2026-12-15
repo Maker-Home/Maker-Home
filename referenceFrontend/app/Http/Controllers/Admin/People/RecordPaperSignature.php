@@ -9,7 +9,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\RecordPaperSignatureRequest;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
-use App\Http\Controllers\Admin\Courses\ChangeCourse;
+use App\Http\Controllers\Admin\Programs\ChangeProgram;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
  * came, which reads their type from them. A form without a scan, or with a version that is not a whole number, is sent back before
  * anything is recorded. The signature is sent with the idempotency key the form's page drew, so a second
  * press records no second signature (API-4). The form's page and the person's page it leads to keep the list
- * the person's page was opened from ({@see ChangeCourse::listOf()}).
+ * the person's page was opened from ({@see ChangeProgram::listOf()}).
  *
  * A signature recorded stands, whatever happens to its scan: it is never changed or removed. So a scan
  * the API refuses after the signature was recorded sends the browser to the person's page, whose

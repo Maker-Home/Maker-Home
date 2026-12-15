@@ -17,7 +17,7 @@ final readonly class LedgerPaymentPurchase
      * @param  string  $id  The purchase's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PurchaseType|string  $type  What it buys.
-     * @param  PurchaseSubject|null  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
+     * @param  PurchaseSubject|null  $subject  What it buys from: a session or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
      * @param  PurchaseState|string  $state  Where it stands, worked out when asked.
      * @param  string|null  $unfulfilledReason  Why what it bought could not be given, in plain words; null unless it is unfulfilled.
      */

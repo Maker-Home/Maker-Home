@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
-use App\ApiClient\EventChangeRequest;
-use App\ApiClient\EventChangeRequestList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequest;
 use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Relationship;
+use App\ApiClient\Session;
+use App\ApiClient\SessionChangeRequest;
+use App\ApiClient\SessionChangeRequestList;
 use App\Enums\ScanTone;
 use App\Http\Controllers\Portal\Reimbursements\ShowAskReimbursement;
 use App\Http\Controllers\Portal\Reimbursements\WithdrawReimbursement;
@@ -21,27 +21,27 @@ use App\Http\Controllers\Portal\Teaching\Practice\PracticeResets;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Events\ChangeRequestReader;
-use App\Services\Events\CheckInTabletsCard;
-use App\Services\Events\EarlyCheckIns;
-use App\Services\Events\RosterActions;
-use App\Services\Events\RosterReader;
 use App\Services\Portal\PortalResponses;
-use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingSessions;
 use App\Services\Portal\TeachingSignatureRequests;
 use App\Services\Portal\TeachingTime;
 use App\Services\Portal\TeachingWalkIns;
+use App\Services\Sessions\ChangeRequestReader;
+use App\Services\Sessions\CheckInTabletsCard;
+use App\Services\Sessions\EarlyCheckIns;
+use App\Services\Sessions\RosterActions;
+use App\Services\Sessions\RosterReader;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
-use App\Support\Events\ChangeRequestWords;
-use App\Support\Events\GuestWords;
-use App\Support\Events\PracticeId;
-use App\Support\Events\RosterLine;
 use App\Support\Portal\RosterScreen;
 use App\Support\Portal\RosterScreens;
 use App\Support\Portal\TeachingCardTour;
+use App\Support\Sessions\ChangeRequestWords;
+use App\Support\Sessions\GuestWords;
+use App\Support\Sessions\PracticeId;
+use App\Support\Sessions\RosterLine;
 use App\Support\Tours\Tour;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -51,11 +51,11 @@ use Illuminate\Session\Store;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /portal/teaching/{eventId}`: a class's roster, on the
+ * `GET /portal/teaching/{sessionId}`: a class's roster, on the
  * member's side, laid out in the order an instructor works (docs/design.md POR-12, EVT-9, EVT-10, EVT-11,
- * EVT-40, INS-2, AGR-6), for a phone first. The class as the server answers it (`readEvent`), drawn by
+ * EVT-40, INS-2, AGR-6), for a phone first. The class as the server answers it (`readSession`), drawn by
  * the screen of its roster type (`rosterType`, EVT-1, {@see RosterScreens}), and by the standard roster's
- * for a type that has none or an event that answers none: the screen says what each row gives beyond the
+ * for a type that has none or a session that answers none: the screen says what each row gives beyond the
  * card's own, how Submit's box counts, and whether the card's guided tour is offered. Everything below is
  * the same on every screen.
  *
@@ -89,18 +89,18 @@ use Psr\Clock\ClockInterface;
  * at the class and released.
  *
  * At the very foot, quiet: Ask to move and Ask to cancel, each opening its form ({@see ShowAskToMove},
- * {@see ShowAskToCancel}, EVT-11); where the event answers that a change by this person would be made at
+ * {@see ShowAskToCancel}, EVT-11); where the session answers that a change by this person would be made at
  * once (`yours.mayMoveOrCancel`), Move and Cancel class. While a request of the class waits for an admin,
  * its notice stands there, with its reason and the day it was asked, read from the class's requests
  * ({@see ChangeRequestReader}), and Withdraw behind the kit's "are you sure" ({@see WithdrawChangeRequest});
  * the two buttons are then drawn only where they read Move and Cancel class. Neither asks first whether
  * the person may ask: the server refuses where they may not, in its own words at the top. Beside them,
- * while the class is not canceled, Message the class, opening its form ({@see ShowClassMessage}), drawn
+ * while the class is not canceled, Message the class, opening its form ({@see ShowSessionMessage}), drawn
  * disabled where the class's own answer says the person may not message its people now
- * (`yours.mayMessage`); Links, opening the form of the class's own links ({@see ShowClassLinks}), drawn
+ * (`yours.mayMessage`); Links, opening the form of the class's own links ({@see ShowSessionLinks}), drawn
  * disabled where the class's own answer says the person may not set them now (`yours.maySetLinks`); and for
- * a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a
- * person not on the course's list of instructors.
+ * a class, Edit the program ({@see ProgramTextEntry}), drawn disabled for a
+ * person not on the program's list of instructors.
  *
  * Under the foot, the person's own reimbursement requests on the class (`listPersonReimbursementRequests`, PAY-74,
  * PAY-78), each with its amount, what it was for and where it stands, the treasurer's reason beside one declined
@@ -135,7 +135,7 @@ use Psr\Clock\ClockInterface;
  * and Start over ({@see PracticeResets}), and its guided tour ({@see TeachingCardTour}), which starts by itself
  * the first time and at once after Take the tour; drawn with its attendance submitted, it carries the mark
  * public/assets/portal/practice.js keeps the practice class as done by. A real class's card offers the tour, on
- * the practice class whose id the classes on today give ({@see TeachingClasses::practiceId()}), where its roster
+ * the practice class whose id the classes on today give ({@see TeachingSessions::practiceId()}), where its roster
  * type offers it.
  */
 final readonly class ShowTeachingCard
@@ -199,17 +199,17 @@ final readonly class ShowTeachingCard
      * @param  IdempotencyKeys  $keys  The key each form that makes something carries.
      * @param  ClockInterface  $clock  Today.
      * @param  UrlGenerator  $urls  The page's routes.
-     * @param  Store  $session  What the last form left, kept again for the next page on the script's read.
+     * @param  Store  $sessionStore  What the last form left, kept again for the next page on the script's read.
      * @param  Factory  $views  Blade.
      * @param  ChangeRequestReader  $changeRequests  The request of the class that waits.
      * @param  RosterActions  $actions  The answer to the last scan.
      * @param  TeachingTime  $time  The person's own time at the class.
-     * @param  TeachingWalkIns  $walkIns  The event walk-in.
+     * @param  TeachingWalkIns  $walkIns  The session walk-in.
      * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
      * @param  RosterScreens  $screens  The screen of each roster type.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
-     * @param  CourseTextEntry  $courseText  Edit the course, among the rare acts of a class.
-     * @param  TeachingClasses  $classes  The practice class's id, which a real class's card offers the tour on.
+     * @param  ProgramTextEntry  $programText  Edit the program, among the rare acts of a class.
+     * @param  TeachingSessions  $classes  The practice class's id, which a real class's card offers the tour on.
      * @param  AdminFeedback  $feedback  Whether Take the tour has just set the practice class for the tour.
      */
     public function __construct(
@@ -221,7 +221,7 @@ final readonly class ShowTeachingCard
         private IdempotencyKeys $keys,
         private ClockInterface $clock,
         private UrlGenerator $urls,
-        private Store $session,
+        private Store $sessionStore,
         private Factory $views,
         private ChangeRequestReader $changeRequests,
         private RosterActions $actions,
@@ -230,8 +230,8 @@ final readonly class ShowTeachingCard
         private TeachingSignatureRequests $signing,
         private RosterScreens $screens,
         private CheckInTabletsCard $tablets,
-        private CourseTextEntry $courseText,
-        private TeachingClasses $classes,
+        private ProgramTextEntry $programText,
+        private TeachingSessions $classes,
         private AdminFeedback $feedback,
     ) {}
 
@@ -239,9 +239,9 @@ final readonly class ShowTeachingCard
      * The page.
      *
      * @param  Request  $request  The request, with what the last form left.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    public function __invoke(Request $request, string $eventId): Response
+    public function __invoke(Request $request, string $sessionId): Response
     {
         $this->access->token();
         $this->walkIns->dropRunOut();
@@ -249,67 +249,68 @@ final readonly class ShowTeachingCard
         $personId = $this->access->id();
         // The person's own asks on the class go in the card's first round, with the class, and so do the
         // classes on today, where a real class's card finds the practice class to offer the tour on.
-        if (! PracticeId::is($eventId)) {
+        if (! PracticeId::is($sessionId)) {
             $this->classes->askPractice();
         }
-        $askedReimbursements = $personId === null ? null : $this->pool->listPersonReimbursementRequests($personId, eventId: $eventId, limit: self::REIMBURSEMENTS_SHOWN);
-        $event = $this->pool->readEvent($eventId)->answer();
-        if ($event instanceof Refusal) {
-            return $this->responses->refusedPage($event, 'readEvent', self::TITLE);
+        $askedReimbursements = $personId === null ? null : $this->pool->listPersonReimbursementRequests($personId, sessionId: $sessionId, limit: self::REIMBURSEMENTS_SHOWN);
+        $session = $this->pool->readSession($sessionId)->answer();
+        if ($session instanceof Refusal) {
+            return $this->responses->refusedPage($session, 'readSession', self::TITLE);
         }
-        // The tablets and the course are read with the card's first reads once the class is given.
-        $askedTablets = $this->tablets->ask($eventId);
-        $askedCourse = $this->courseText->ask($event);
-        $screen = $this->screens->for($event->rosterType);
+        // The tablets and the program are read with the card's first reads once the class is given.
+        $askedTablets = $this->tablets->ask($sessionId);
+        $askedProgram = $this->programText->ask($session);
+        $screen = $this->screens->for($session->rosterType);
         $zone = $this->organization->zone();
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $submittable = RosterActions::submittable($event, $now);
-        $linesAsked = $this->roster->ask($eventId);
-        $timeAsked = $this->time->ask($eventId);
-        $requestsAsked = $event->pendingChangeRequest !== null ? $this->changeRequests->ask($eventId) : null;
-        $lines = $this->roster->lines($eventId, $linesAsked);
-        $permitted = $event->yours?->mayTakeAttendance === true;
-        $time = $this->time->of($event, $submittable, $timeAsked);
-        $walkIn = $permitted && is_array($lines) && $event->attendanceSubmittedAt === null ? $this->walkIns->of($request, $event) : null;
-        $faults = FormFaults::fromSession($this->session);
-        $early = $this->early($request, $faults, $eventId);
+        $submittable = RosterActions::submittable($session, $now);
+        $linesAsked = $this->roster->ask($sessionId);
+        $timeAsked = $this->time->ask($sessionId);
+        $requestsAsked = $session->pendingChangeRequest !== null ? $this->changeRequests->ask($sessionId) : null;
+        $lines = $this->roster->lines($sessionId, $linesAsked);
+        $permitted = $session->yours?->mayTakeAttendance === true;
+        $time = $this->time->of($session, $submittable, $timeAsked);
+        $walkIn = $permitted && is_array($lines) && $session->attendanceSubmittedAt === null ? $this->walkIns->of($request, $session) : null;
+        $faults = FormFaults::fromSession($this->sessionStore);
+        $early = $this->early($request, $faults, $sessionId);
         $roster = is_array($lines);
-        $completes = $roster && $submittable && ($event->grantedCertifications ?? []) !== [] && $screen->offersCompletion();
-        $signing = $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null ? $this->signing->of(
-            $request, $event, $lines,
-            fn (string $registrationId, string $checkInId): string => $this->urls->route('portal.teaching.signatureRequests', ['eventId' => $eventId, 'eventRegistrationId' => $registrationId, 'eventCheckInId' => $checkInId]),
-            $this->urls->route('portal.teaching.signingCode.close', ['eventId' => $eventId]),
+        $completes = $roster && $submittable && ($session->grantedCertifications ?? []) !== [] && $screen->offersCompletion();
+        $signing = $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null ? $this->signing->of(
+            $request, $session, $lines,
+            fn (string $registrationId, string $checkInId): string => $this->urls->route('portal.teaching.signatureRequests', ['sessionId' => $sessionId, 'registrationId' => $registrationId, 'checkInId' => $checkInId]),
+            $this->urls->route('portal.teaching.signingCode.close', ['sessionId' => $sessionId]),
             $permitted,
         ) : null;
 
         return new Response($this->views->make('portal.teaching.card', [
-            'event' => $event,
-            'whenWhere' => self::whenWhere($event, $zone),
-            'summary' => self::summary($event, $roster ? $lines : null, $time['line']['words'] ?? null),
-            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $event, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
-            'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
-            'editable' => $permitted || $event->attendanceSubmittedAt === null,
+            'session' => $session,
+            'whenWhere' => self::whenWhere($session, $zone),
+            'summary' => self::summary($session, $roster ? $lines : null, $time['line']['words'] ?? null),
+            'groups' => $roster ? self::groups($lines, $session->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $session, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
+            'rosterRefused' => is_array($lines) || $session->attendanceSubmittedAt !== null ? null : $lines,
+            'editable' => $permitted || $session->attendanceSubmittedAt === null,
             'permitted' => $permitted,
-            'submit' => $submittable && $roster ? $this->submit($request, $screen, $event, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
-            'scan' => $roster && $event->attendanceSubmittedAt === null ? $this->scan($event, $walkIn['make'] ?? null) : null,
+            'submit' => $submittable && $roster ? $this->submit($request, $screen, $session, $lines, $time['timed'], $walkIn['paying'] ?? 0) : null,
+            'scan' => $roster && $session->attendanceSubmittedAt === null ? $this->scan($session, $walkIn['make'] ?? null) : null,
             'walkIn' => $walkIn,
-            'walkInWithheld' => ! $permitted && $roster && $event->attendanceSubmittedAt === null && $event->cancellation === null,
+            'walkInWithheld' => ! $permitted && $roster && $session->attendanceSubmittedAt === null && $session->cancellation === null,
             'signing' => $signing,
             'time' => $time['line'],
             'faults' => $faults,
             'early' => $early,
             'refused' => self::refusals($faults, $early !== null),
             'back' => $this->urls->route('portal.classes'),
-            'pending' => $this->pending($event, $requestsAsked),
-            'ask' => $this->ask($event),
+            'pending' => $this->pending($session, $requestsAsked),
+            'ask' => $this->ask($session),
             'tour' => $screen->offersTour(),
-            'practice' => $this->practice($eventId, $event),
-            'tourPage' => $this->tourPage($eventId, $screen->offersTour()),
-            'tablets' => $this->tablets->of($eventId, 'portal.teaching', $askedTablets),
-            'message' => $this->message($event),
-            'linksAct' => $this->links($event),
-            'editCourse' => $this->courseText->of($event, $askedCourse),
-            'reimbursements' => $this->reimbursements($request, $event, $askedReimbursements?->answer()),
+            'practice' => $this->practice($sessionId, $session),
+            'tourPage' => $this->tourPage($sessionId, $screen->offersTour()),
+            'tablets' => $this->tablets->of($sessionId, 'portal.teaching', $askedTablets),
+            'message' => $this->message($session),
+            'linksAct' => $this->links($session),
+            'noteAct' => $session->cancellation === null ? ['address' => $this->urls->route('portal.teaching.note', ['sessionId' => $session->id]), 'allowed' => ShowSessionNote::allowed($this->access, $session)] : null,
+            'editProgram' => $this->programText->of($session, $askedProgram),
+            'reimbursements' => $this->reimbursements($request, $session, $askedReimbursements?->answer()),
         ])->render());
     }
 
@@ -319,16 +320,16 @@ final readonly class ShowTeachingCard
      *
      * @param  Request  $request  The request, for a check-in's key.
      * @param  FormFaults  $faults  What the last form left.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @return ?array{words: string, action: string, method: string, confirm: string, key: ?string}
      */
-    private function early(Request $request, FormFaults $faults, string $eventId): ?array
+    private function early(Request $request, FormFaults $faults, string $sessionId): ?array
     {
-        $at = ['eventId' => $eventId];
+        $at = ['sessionId' => $sessionId];
 
         return EarlyCheckIns::box($faults, fn (string $form): ?array => match (true) {
             str_starts_with($form, RosterActions::form('checkIn', '')) => [
-                'action' => $this->urls->route('portal.teaching.checkIn', [...$at, 'eventRegistrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
+                'action' => $this->urls->route('portal.teaching.checkIn', [...$at, 'registrationId' => substr($form, strlen(RosterActions::form('checkIn', '')))]),
                 'method' => 'post', 'confirm' => 'Check in', 'key' => $this->keys->forForm($request, $form),
             ],
             $form === TeachingTime::START_FORM => ['action' => $this->urls->route('portal.teaching.start', $at), 'method' => 'put', 'confirm' => 'Start class', 'key' => null],
@@ -389,14 +390,14 @@ final readonly class ShowTeachingCard
     /**
      * The one line under the title: the class's day, its times, and where it is, where the server says.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      */
-    public static function whenWhere(CalendarEvent $event, \DateTimeZone $zone): string
+    public static function whenWhere(Session $session, \DateTimeZone $zone): string
     {
-        $starts = $event->startsAt->setTimezone($zone);
-        $said = [$starts->format('D j F'), $starts->format('g:i a').' to '.$event->endsAt->setTimezone($zone)->format('g:i a')];
-        $where = TeachingClasses::where($event);
+        $starts = $session->startsAt->setTimezone($zone);
+        $said = [$starts->format('D j F'), $starts->format('g:i a').' to '.$session->endsAt->setTimezone($zone)->format('g:i a')];
+        $where = TeachingSessions::where($session);
         if ($where !== null && $where !== '') {
             $said[] = $where;
         }
@@ -412,17 +413,17 @@ final readonly class ShowTeachingCard
      * `submitted` holds the words that count what was submitted, empty where the roster could not be read,
      * as it cannot once an instructor's reach over the class has ended.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  ?list<RosterLine>  $lines  The roster; null where it could not be read.
      * @param  ?string  $times  What the person's own time entry says; null for none.
      * @return array{here: ?int, of: ?int, guests: ?string, waiting: int, completed: int, times: ?string, submitted: ?string}
      */
-    public static function summary(CalendarEvent $event, ?array $lines, ?string $times): array
+    public static function summary(Session $session, ?array $lines, ?string $times): array
     {
         $here = $lines === null ? null : array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt !== null));
-        $coming = $lines === null ? $event->registeredGuestCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines));
-        $guestsHere = $here === null ? $event->guestsCheckedInCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guestsPresent ?? 0, $here));
-        $anyHere = $here === null ? ($event->checkedInCount ?? 0) > 0 : $here !== [];
+        $coming = $lines === null ? $session->registeredGuestCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines));
+        $guestsHere = $here === null ? $session->guestsCheckedInCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guestsPresent ?? 0, $here));
+        $anyHere = $here === null ? ($session->checkedInCount ?? 0) > 0 : $here !== [];
         $guests = match (true) {
             $coming === null || $coming < 1 => null,
             $anyHere => GuestWords::guests($guestsHere ?? 0).' here',
@@ -430,13 +431,13 @@ final readonly class ShowTeachingCard
         };
 
         return [
-            'here' => $here === null ? $event->checkedInCount : count($here),
-            'of' => $lines === null ? $event->registeredCount : count($lines),
+            'here' => $here === null ? $session->checkedInCount : count($here),
+            'of' => $lines === null ? $session->registeredCount : count($lines),
             'guests' => $guests,
             'waiting' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->waiting())),
             'completed' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed)),
             'times' => $times,
-            'submitted' => $event->attendanceSubmittedAt === null ? null : ($lines === null ? '' : RosterActions::counts($lines)),
+            'submitted' => $session->attendanceSubmittedAt === null ? null : ($lines === null ? '' : RosterActions::counts($lines)),
         ];
     }
 
@@ -471,23 +472,23 @@ final readonly class ShowTeachingCard
 
     /**
      * What one row of the kit's roster is given: the person's marks, Check in with its key, More, and,
-     * where the row offers it ($completes), Mark completed: where the course grants more than one
+     * where the row offers it ($completes), Mark completed: where the program grants more than one
      * certification, it opens the form that names which were earned, and a row marked completed names
      * those earned where they are fewer than it grants. Then what the screen gives the row beyond them
      * ({@see RosterScreen::row()}).
      *
      * @param  Request  $request  The request, for the key the row's Check in carries.
      * @param  RosterScreen  $screen  The screen of the class's roster type.
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  RosterLine  $line  The person.
      * @param  bool  $completes  Whether Mark completed is the button of a row here: the class has started and the class grants a certification.
      * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
      * @return array<string, mixed>
      */
-    private function row(Request $request, RosterScreen $screen, CalendarEvent $event, RosterLine $line, bool $completes, ?array $signing): array
+    private function row(Request $request, RosterScreen $screen, Session $session, RosterLine $line, bool $completes, ?array $signing): array
     {
-        $at = ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId];
-        $granted = $event->grantedCertifications ?? [];
+        $at = ['sessionId' => $session->id, 'registrationId' => $line->registrationId];
+        $granted = $session->grantedCertifications ?? [];
 
         return [
             'line' => $line,
@@ -500,7 +501,7 @@ final readonly class ShowTeachingCard
             'more' => $this->urls->route('portal.teaching.person', $at),
             'signing' => $signing,
             'sent' => $signing['sent'] ?? null,
-            ...$screen->row($event, $line),
+            ...$screen->row($session, $line),
         ];
     }
 
@@ -510,22 +511,22 @@ final readonly class ShowTeachingCard
      *
      * @param  Request  $request  The request, for the form's key.
      * @param  RosterScreen  $screen  The screen of the class's roster type.
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  bool  $timed  Whether the class is timed, so submitting also ends it.
-     * @param  int  $paying  How many people are paying with an event walk-in code.
+     * @param  int  $paying  How many people are paying with a session walk-in code.
      * @return array{action: string, key: string, etag: string, label: string, words: string, paying: ?string, permitted: bool} Submit, with the class's version tag as this card read it, and whether the class says the person may submit its attendance (`maySubmitAttendance`), which is not always whether they may take it.
      */
-    private function submit(Request $request, RosterScreen $screen, CalendarEvent $event, array $lines, bool $timed, int $paying): array
+    private function submit(Request $request, RosterScreen $screen, Session $session, array $lines, bool $timed, int $paying): array
     {
         return [
             'label' => RosterActions::submitLabel($timed),
-            'action' => $this->urls->route('portal.teaching.submit', ['eventId' => $event->id]),
+            'action' => $this->urls->route('portal.teaching.submit', ['sessionId' => $session->id]),
             'key' => $this->keys->forForm($request, RosterActions::SUBMIT_FORM),
-            'etag' => RecordTags::forForm($request, RosterActions::SUBMIT_FORM, $event->etag),
+            'etag' => RecordTags::forForm($request, RosterActions::SUBMIT_FORM, $session->etag),
             'words' => $screen->counts($lines),
             'paying' => RosterActions::stillPaying($paying),
-            'permitted' => $event->yours?->maySubmitAttendance === true,
+            'permitted' => $session->yours?->maySubmitAttendance === true,
         ];
     }
 
@@ -535,16 +536,16 @@ final readonly class ShowTeachingCard
      * may make a code; under an answer that the scan came too early, `early`, whether Check in is drawn,
      * which sends the panel's form that confirms the class early (EVT-9).
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  ?array{action: string, key: string}  $make  Add a walk-in; null where the person may make no code.
      * @return array{action: string, answer: ?string, tone: ?ScanTone, offer: ?string, early: bool}
      */
-    private function scan(CalendarEvent $event, ?array $make): array
+    private function scan(Session $session, ?array $make): array
     {
         $scanned = $this->actions->scanned();
 
         return [
-            'action' => $this->urls->route('portal.teaching.scan', ['eventId' => $event->id]),
+            'action' => $this->urls->route('portal.teaching.scan', ['sessionId' => $session->id]),
             'answer' => $scanned['answer'] ?? null,
             'tone' => $scanned['tone'] ?? null,
             'offer' => $make !== null && ($scanned['notRegistered'] ?? false) ? self::WALK_IN_FORM : null,
@@ -557,19 +558,19 @@ final readonly class ShowTeachingCard
      * person would be made at once, and otherwise Ask to move and Ask to cancel, which are not drawn while
      * a request of the class waits.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @return ?array{move: string, cancel: string, moveWords: string, cancelWords: string, atOnce: bool} Null where neither is drawn; `atOnce` where the change is made at once, so its form, saved, leads to the page drawn whole.
      */
-    private function ask(CalendarEvent $event): ?array
+    private function ask(Session $session): ?array
     {
-        $atOnce = $event->yours?->mayMoveOrCancel === true;
-        if (! $atOnce && $event->pendingChangeRequest !== null) {
+        $atOnce = $session->yours?->mayMoveOrCancel === true;
+        if (! $atOnce && $session->pendingChangeRequest !== null) {
             return null;
         }
 
         return [
-            'move' => $this->urls->route('portal.teaching.changeRequests.move', ['eventId' => $event->id]),
-            'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['eventId' => $event->id]),
+            'move' => $this->urls->route('portal.teaching.changeRequests.move', ['sessionId' => $session->id]),
+            'cancel' => $this->urls->route('portal.teaching.changeRequests.cancel', ['sessionId' => $session->id]),
             'moveWords' => $atOnce ? 'Move' : self::ASK_TO_MOVE,
             'cancelWords' => $atOnce ? 'Cancel class' : self::ASK_TO_CANCEL,
             'atOnce' => $atOnce,
@@ -580,18 +581,18 @@ final readonly class ShowTeachingCard
      * Message the class: where its form is, and whether the person may send it now, as the class's own
      * answer says (`yours.mayMessage`).
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @return ?array{address: string, allowed: bool} Null for a canceled class, which has no such act.
      */
-    private function message(CalendarEvent $event): ?array
+    private function message(Session $session): ?array
     {
-        if ($event->cancellation !== null) {
+        if ($session->cancellation !== null) {
             return null;
         }
 
         return [
-            'address' => $this->urls->route('portal.teaching.message', ['eventId' => $event->id]),
-            'allowed' => $event->yours?->mayMessage === true,
+            'address' => $this->urls->route('portal.teaching.message', ['sessionId' => $session->id]),
+            'allowed' => $session->yours?->mayMessage === true,
         ];
     }
 
@@ -599,18 +600,18 @@ final readonly class ShowTeachingCard
      * Links: where the form of the class's own links is, and whether the person may set them now, as the
      * class's own answer says (`yours.maySetLinks`).
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @return ?array{address: string, allowed: bool} Null for a canceled class, whose links are not set.
      */
-    private function links(CalendarEvent $event): ?array
+    private function links(Session $session): ?array
     {
-        if ($event->cancellation !== null) {
+        if ($session->cancellation !== null) {
             return null;
         }
 
         return [
-            'address' => $this->urls->route('portal.teaching.links', ['eventId' => $event->id]),
-            'allowed' => $event->yours?->maySetLinks === true,
+            'address' => $this->urls->route('portal.teaching.links', ['sessionId' => $session->id]),
+            'allowed' => $session->yours?->maySetLinks === true,
         ];
     }
 
@@ -618,25 +619,25 @@ final readonly class ShowTeachingCard
      * The request of the class that waits for an admin, as its notice draws it: what was asked, the reason
      * and the day, where the class's requests can be read, and Withdraw.
      *
-     * @param  CalendarEvent  $event  The class.
-     * @param  ?PendingCall<EventChangeRequestList>  $asked  The class's requests, asked with the card's reads; null where none waits.
+     * @param  Session  $session  The class.
+     * @param  ?PendingCall<SessionChangeRequestList>  $asked  The class's requests, asked with the card's reads; null where none waits.
      * @return ?array{words: string, reason: ?string, asked: ?string, withdraw: string, etag: ?string} Null where none waits; the reason, the day and the request's version tag are null where the requests cannot be read.
      */
-    private function pending(CalendarEvent $event, ?PendingCall $asked): ?array
+    private function pending(Session $session, ?PendingCall $asked): ?array
     {
-        $pending = $event->pendingChangeRequest;
+        $pending = $session->pendingChangeRequest;
         $words = $pending === null ? null : ChangeRequestWords::yours($pending->type);
         if ($pending === null || $words === null) {
             return null;
         }
-        $request = $this->changeRequests->find($event->id, $pending->id, $asked);
-        $read = $request instanceof EventChangeRequest ? $request : null;
+        $request = $this->changeRequests->find($session->id, $pending->id, $asked);
+        $read = $request instanceof SessionChangeRequest ? $request : null;
 
         return [
             'words' => $words,
             'reason' => $read?->reason,
             'asked' => $read?->createdAt->setTimezone($this->organization->zone())->format('l j F'),
-            'withdraw' => $this->urls->route('portal.teaching.changeRequests.withdraw', ['eventId' => $event->id, 'eventChangeRequestId' => $pending->id]),
+            'withdraw' => $this->urls->route('portal.teaching.changeRequests.withdraw', ['sessionId' => $session->id, 'sessionChangeRequestId' => $pending->id]),
             'etag' => $read?->etag,
         ];
     }
@@ -646,21 +647,21 @@ final readonly class ShowTeachingCard
      * reimbursement opens its form.
      *
      * @param  Request  $request  The request, for the version tag a form drew.
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  ReimbursementRequestList|Refusal|null  $listed  The person's requests on it; null where who is calling is not known.
      * @return array{requests: list<array{request: ReimbursementRequest, withdraw: ?string, etag: ?string}>, refused: ?ShownRefusal, ask: string, relationships: list<Relationship>}
      */
-    private function reimbursements(Request $request, CalendarEvent $event, ReimbursementRequestList|Refusal|null $listed): array
+    private function reimbursements(Request $request, Session $session, ReimbursementRequestList|Refusal|null $listed): array
     {
         // The person asks for their own; a class is named on an ask only by a person the class names (PAY-74).
         $personId = $this->access->id();
-        $named = $personId !== null && array_filter($event->instructors ?? [], static fn (object $instructor): bool => $instructor->id === $personId) !== [];
+        $named = $personId !== null && array_filter($session->instructors ?? [], static fn (object $instructor): bool => $instructor->id === $personId) !== [];
         $requests = [];
         foreach ($listed instanceof ReimbursementRequestList ? $listed->items : [] as $asked) {
             $waits = $asked->state === ReimbursementRequestState::Waiting;
             $requests[] = [
                 'request' => $asked,
-                'withdraw' => $waits ? $this->urls->route('portal.teaching.reimbursements.withdraw', ['eventId' => $event->id, 'reimbursementRequestId' => $asked->id]) : null,
+                'withdraw' => $waits ? $this->urls->route('portal.teaching.reimbursements.withdraw', ['sessionId' => $session->id, 'reimbursementRequestId' => $asked->id]) : null,
                 'etag' => $waits ? RecordTags::forForm($request, WithdrawReimbursement::form($asked->id), $asked->etag) : null,
             ];
         }
@@ -668,7 +669,7 @@ final readonly class ShowTeachingCard
         return [
             'requests' => $requests,
             'refused' => $listed instanceof Refusal ? ShownRefusal::of($listed) : null,
-            'ask' => $this->urls->route('portal.teaching.reimbursements.new', ['eventId' => $event->id]),
+            'ask' => $this->urls->route('portal.teaching.reimbursements.new', ['sessionId' => $session->id]),
             'relationships' => $named ? [Relationship::Own] : [],
         ];
     }
@@ -678,23 +679,23 @@ final readonly class ShowTeachingCard
      * the tour opens, whether the tour starts at once, and whether its attendance is submitted, which the card
      * marks for the browser to keep the practice class as done; null for any other class.
      *
-     * @param  string  $eventId  The class.
-     * @param  CalendarEvent  $event  The class as the server answers it.
+     * @param  string  $sessionId  The class.
+     * @param  Session  $session  The class as the server answers it.
      * @return ?array{banner: string, startOver: string, tour: Tour, tourAddress: string, tourNow: bool, done: bool}
      */
-    private function practice(string $eventId, CalendarEvent $event): ?array
+    private function practice(string $sessionId, Session $session): ?array
     {
-        if (! PracticeId::is($eventId)) {
+        if (! PracticeId::is($sessionId)) {
             return null;
         }
 
         return [
             'banner' => self::PRACTICE_BANNER,
-            'startOver' => $this->urls->route('portal.teaching.practice.startOver', ['eventId' => $eventId]),
+            'startOver' => $this->urls->route('portal.teaching.practice.startOver', ['sessionId' => $sessionId]),
             'tour' => TeachingCardTour::tour(),
-            'tourAddress' => $this->urls->route('portal.teaching.practice.tour', ['eventId' => $eventId]),
+            'tourAddress' => $this->urls->route('portal.teaching.practice.tour', ['sessionId' => $sessionId]),
             'tourNow' => ($this->feedback->kept(self::TOUR_NOW)['now'] ?? null) === '1',
-            'done' => $event->attendanceSubmittedAt !== null,
+            'done' => $session->attendanceSubmittedAt !== null,
         ];
     }
 
@@ -702,13 +703,13 @@ final readonly class ShowTeachingCard
      * Where a real class's card offers its guided tour: Take the tour on the practice class; null on the
      * practice class itself, on a roster type that offers no tour, and where no practice class is listed.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  bool  $offered  Whether the class's roster type offers the tour.
      */
-    private function tourPage(string $eventId, bool $offered): ?string
+    private function tourPage(string $sessionId, bool $offered): ?string
     {
-        $practiceId = $offered && ! PracticeId::is($eventId) ? $this->classes->practiceId() : null;
+        $practiceId = $offered && ! PracticeId::is($sessionId) ? $this->classes->practiceId() : null;
 
-        return $practiceId === null ? null : $this->urls->route('portal.teaching.practice.tour', ['eventId' => $practiceId]);
+        return $practiceId === null ? null : $this->urls->route('portal.teaching.practice.tour', ['sessionId' => $practiceId]);
     }
 }

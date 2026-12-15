@@ -19,7 +19,7 @@ final class PointCheckInTabletAgainTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf()['hardware'];
         $other = $this->hardwareOf()['hardware'];
-        $path = '/api/v1/events/'.$at['event']->public_id.'/checkInTablets';
+        $path = '/api/v1/sessions/'.$at['event']->public_id.'/checkInTablets';
         $as = [...$at['teacher'], 'Idempotency-Key' => 'point-'.bin2hex(random_bytes(6))];
         $before = $this->entries($tablet->public_id);
 

@@ -36,7 +36,7 @@ final class DatabaseCommandsTest extends TestCase
 
     public function test_the_framework_tables_and_the_step_record_exist_after_migrating(): void
     {
-        foreach (['cache', 'cache_locks', 'jobs', 'failed_jobs', 'sessions', 'migration_steps'] as $table) {
+        foreach (['cache', 'cache_locks', 'jobs', 'failed_jobs', 'laravel_sessions', 'migration_steps'] as $table) {
             $this->assertTrue(Schema::hasTable($table), $table);
         }
         $this->assertTrue(Schema::hasColumns('jobs', ['queue', 'payload', 'attempts', 'reserved_at', 'available_at', 'created_at']));

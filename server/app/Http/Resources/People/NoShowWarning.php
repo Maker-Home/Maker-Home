@@ -12,7 +12,7 @@ use App\Support\People\NoShowWarningView;
 use App\Support\PublicId;
 
 /**
- * A person's warning for a missed class, as the API gives it (docs/design.md EVT-21): the first counted
+ * A person's warning for a missed session, as the API gives it (docs/design.md EVT-21): the first counted
  * no-show of the ladder that the person, or their guardian, has not acknowledged yet (acknowledgeNoShow).
  * It holds nothing back.
  */
@@ -20,12 +20,12 @@ final readonly class NoShowWarning
 {
     /**
      * @param  PublicId  $registrationId  The registration that is the no-show, which is acknowledged.
-     * @param  Reference  $event  Its class.
-     * @param  string  $endsOn  The day the class ended, where the organization is.
+     * @param  Reference  $session  Its session.
+     * @param  string  $endsOn  The day the session ended, where the organization is.
      */
     public function __construct(
         public PublicId $registrationId,
-        #[References('event')] public Reference $event,
+        #[References('session')] public Reference $session,
         #[Format(StringFormat::Date)] public string $endsOn,
     ) {}
 
@@ -36,6 +36,6 @@ final readonly class NoShowWarning
      */
     public static function of(?NoShowWarningView $view): ?self
     {
-        return $view === null ? null : new self($view->registrationId, Reference::byId($view->eventId, $view->eventTitle), $view->endsOn);
+        return $view === null ? null : new self($view->registrationId, Reference::byId($view->sessionId, $view->sessionTitle), $view->endsOn);
     }
 }

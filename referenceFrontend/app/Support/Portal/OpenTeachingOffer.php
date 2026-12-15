@@ -7,9 +7,9 @@ namespace App\Support\Portal;
 use App\ApiClient\TeachingOffer;
 
 /**
- * One open offer to teach under its course's row of "Courses you teach" on the page of classes
+ * One open offer to teach under its program's row of "Programs you teach" on the page of classes
  * (docs/design.md EVT-18, POR-12): what it offers in one line, "You offered: Laser cutting on Monday,
- * Mon 2 March" for a class or "You offered: Mon 9 March, 6:00 pm; Sat 14 March, 10:00 am" for a course,
+ * Mon 2 March" for a class or "You offered: Mon 9 March, 6:00 pm; Sat 14 March, 10:00 am" for a program,
  * and Withdraw, which sends back the offer's id and version tag (App\Support\Admin\RecordTags).
  */
 final readonly class OpenTeachingOffer
@@ -39,8 +39,8 @@ final readonly class OpenTeachingOffer
      */
     public static function of(TeachingOffer $offer, string $withdraw, \DateTimeZone $zone): self
     {
-        if ($offer->event !== null) {
-            $what = $offer->event->title.', '.$offer->event->startsAt->setTimezone($zone)->format(CourseCard::DAY);
+        if ($offer->session !== null) {
+            $what = $offer->session->title.', '.$offer->session->startsAt->setTimezone($zone)->format(ProgramCard::DAY);
         } else {
             $what = implode('; ', array_map(static fn (\DateTimeImmutable $start): string => $start->setTimezone($zone)->format('D j F, g:i a'), $offer->starts));
         }

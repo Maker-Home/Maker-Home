@@ -61,7 +61,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $this->readAppeal($appeal, $this->reader())->assertStatus(200)->assertJsonPath('status', 'pending')->assertJsonPath('block.status', 'active');
 
         $this->appeal($missed[1], $own)->assertStatus(409)->assertJsonPath('error.code', 'appealClosed')->assertJsonPath('error.message', 'You can\'t appeal this class again.');
-        $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed[1]->id)->count());
+        $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('registration_id', $missed[1]->id)->count());
     }
 
     public function test_each_refusal_says_why_in_its_own_words(): void
@@ -83,11 +83,11 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $zone = new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE));
         $lastDay = CarbonImmutable::instance($submitted)->setTimezone($zone)->startOfDay()->addDays(NoShowSettings::DEFAULT_APPEAL_DAYS);
         $this->travelTo($lastDay->addDay()->subSecond());
-        $this->assertIsString($this->callOperation('GET', '/api/v1/eventRegistrations/'.$late->public_id, headers: $own)->assertStatus(200)->json('noShow.appealUntil'));
+        $this->assertIsString($this->callOperation('GET', '/api/v1/registrations/'.$late->public_id, headers: $own)->assertStatus(200)->json('noShow.appealUntil'));
         $this->travelTo($lastDay->addDay());
         $this->appeal($late, $own)->assertStatus(409)->assertJsonPath('error.code', 'appealClosed')
             ->assertJsonPath('error.message', 'You can\'t appeal after '.$lastDay->format('l, F j').'.');
-        $this->assertSame(0, $this->stored(NoShowAppeal::class)->whereIn('event_registration_id', [$attended->id, $missed->id, $late->id])->count());
+        $this->assertSame(0, $this->stored(NoShowAppeal::class)->whereIn('registration_id', [$attended->id, $missed->id, $late->id])->count());
     }
 
     #[Group('slow')]
@@ -118,8 +118,8 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
 
         [$third, $thirdMissed] = $this->missedOne();
         $this->appeal($thirdMissed, $this->signedIn(person: $third)[1])->assertStatus(201);
-        $class = $this->classOf($thirdMissed);
-        $this->checkIn($class, $thirdMissed, $this->admin())->assertStatus(201);
+        $session = $this->classOf($thirdMissed);
+        $this->checkIn($session, $thirdMissed, $this->admin())->assertStatus(201);
         $this->workNoShows();
         $this->readAppeal($this->appealOf($thirdMissed), $this->reader())->assertJsonPath('status', 'withdrawn');
     }
@@ -150,9 +150,9 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
-        $missed = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
-        $this->submit($class);
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
+        $missed = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
+        $this->submit($session);
 
         $recorded = $this->sentFor(NoShowNotices::RECORDED, NoShowNotices::RECORDED.'.'.$missed->public_id);
         $this->assertSame([$child->id, $guardian->id], array_map(static fn (array $sent): ?int => $sent[0], $recorded));
@@ -190,7 +190,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $appeal = $this->appealOf($missed[1]);
         $history = '/api/v1/people/'.$person->public_id.'/noShows';
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed[1]->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'status' => 'pending']);
+        $this->callOperation('GET', '/api/v1/registrations/'.$missed[1]->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'status' => 'pending']);
         $this->callOperation('GET', $history, headers: $this->reader())->assertStatus(200)->assertJsonPath('items.0.noShow.appeal.id', $appeal->public_id);
         $few = [$this->statements('GET', $history, $this->reader()), $this->statements('GET', '/api/v1/noShowAppeals/'.$appeal->public_id, $this->reader())];
         $this->missedOne($person);
@@ -209,10 +209,10 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
         $admin = $this->member(null);
 
         foreach ([
-            "INSERT INTO no_show_appeals (public_id, event_registration_id, reason, created_at, updated_at) VALUES ('x1', {$missed->id}, 'Again', now(), now())",
-            "UPDATE no_show_appeals SET declined_at = now() WHERE event_registration_id = {$missed->id}",
-            "UPDATE no_show_appeals SET declined_at = now(), declined_by_person_id = {$admin->id} WHERE event_registration_id = {$missed->id}",
-            "UPDATE no_show_appeals SET reason = '' WHERE event_registration_id = {$missed->id}",
+            "INSERT INTO no_show_appeals (public_id, registration_id, reason, created_at, updated_at) VALUES ('x1', {$missed->id}, 'Again', now(), now())",
+            "UPDATE no_show_appeals SET declined_at = now() WHERE registration_id = {$missed->id}",
+            "UPDATE no_show_appeals SET declined_at = now(), declined_by_person_id = {$admin->id} WHERE registration_id = {$missed->id}",
+            "UPDATE no_show_appeals SET reason = '' WHERE registration_id = {$missed->id}",
         ] as $statement) {
             DB::beginTransaction();
             try {
@@ -248,7 +248,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
             $this->appeal($other, $theirs)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->readAppeal($appeal->public_id, $reader)->assertStatus(404);
             $this->declineAppeal($appeal->public_id, $decider)->assertStatus(404);
-            $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $theirs)->assertStatus(200)
+            $this->callOperation('GET', '/api/v1/registrations/'.$other->public_id, headers: $theirs)->assertStatus(200)
                 ->assertJsonPath('noShow.appeal', null)->assertJsonPath('noShow.appealUntil', null);
             $this->callOperation('GET', '/api/v1/people/'.$second->public_id.'/noShows', headers: $reader)->assertStatus(200);
             $this->assertSame([], array_filter($this->app->make(NoShowsTaskList::class)->list(), static fn (TaskDetails $detail): bool => $detail->type === TaskRecordType::NoShowAppeal));

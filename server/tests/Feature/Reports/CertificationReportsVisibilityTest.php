@@ -11,13 +11,13 @@ use App\Enums\Catalogue\TokenScope;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use PragmaRX\Google2FA\Google2FA;
 
 /**
  * Who may see what of the certification reports (docs/design.md REP-7, REP-4, CERT-6): each needs the
  * permission that views holdings for every record, so a caller without it, and an area's steward or a
- * course's instructor who holds it for those alone, is refused the run, a saved view and a schedule; the
+ * program's instructor who holds it for those alone, is refused the run, a saved view and a schedule; the
  * grants name a granter only to a caller who may see their name, the rows that name nobody given to
  * anyone who runs it; an export of the grants needs the permission to export personal data, and one of
  * the holders, which names nobody, does not; a token narrowed to reports alone is refused each, and one
@@ -42,16 +42,16 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         }
     }
 
-    public function test_a_steward_of_one_area_and_an_instructor_for_one_course_are_refused_the_run_a_saved_view_and_a_schedule_of_each(): void
+    public function test_a_steward_of_one_area_and_an_instructor_for_one_program_are_refused_the_run_a_saved_view_and_a_schedule_of_each(): void
     {
         $keeper = $this->keeper();
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $keeper)->assertStatus(201)->json('id');
-        $course = $this->app->make(CourseFixture::class)->forMembers()->public_id;
+        $program = $this->app->make(ProgramFixture::class)->forMembers()->public_id;
         $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['areaId' => $area]));
-        $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['courseId' => $course]));
+        $this->grant($keeper, $this->people->person(), $this->certification($keeper, ['programId' => $program]));
         $schedulesRole = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView])->public_id;
 
-        foreach (['steward' => $this->limited(HoldingLimitType::Area, $area), 'instructor' => $this->limited(HoldingLimitType::Course, $course)] as $who => $limited) {
+        foreach (['steward' => $this->limited(HoldingLimitType::Area, $area), 'instructor' => $this->limited(HoldingLimitType::Program, $program)] as $who => $limited) {
             $this->assertCount($who === 'steward' ? 1 : 0, (array) $this->callOperation('GET', '/api/v1/certificationHoldings', null, $limited)->assertStatus(200)->json('items'), "The list gives the {$who} what their limit reaches: the instructor reaches no holder who is not their student.");
             foreach (array_keys(self::REPORTS) as $report) {
                 $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $limited)
@@ -111,7 +111,7 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
     }
 
     /**
-     * A person signed in who views the holdings of one area's or one course's certifications alone, sees
+     * A person signed in who views the holdings of one area's or one program's certifications alone, sees
      * people's names, and runs reports and makes views and schedules everywhere.
      *
      * @param  HoldingLimitType  $type  The type of record the holding is limited to.

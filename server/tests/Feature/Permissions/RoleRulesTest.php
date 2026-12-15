@@ -99,7 +99,7 @@ final class RoleRulesTest extends PermissionsTestCase
 
     public function test_a_role_still_held_is_not_retired_and_one_no_longer_held_is(): void
     {
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $grant = $this->grantRoleTo($this->person(), $role);
 
         $this->assertRefusal('roleStillHeld', $this->asSomeone(fn (): true|Refusal => $this->roles->retire($role, ActedBy::system())));
@@ -115,7 +115,7 @@ final class RoleRulesTest extends PermissionsTestCase
     {
         $now = CarbonImmutable::now()->startOfSecond();
         $person = $this->person();
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $grant = $this->grantRoleTo($person, $role, $now->addMinutes(5));
 
         $this->assertNotNull($this->grants->findCurrent($person, $grant->public_id));
@@ -168,19 +168,19 @@ final class RoleRulesTest extends PermissionsTestCase
     public function test_nobody_raises_what_a_role_they_hold_gives_and_lowering_it_is_allowed(): void
     {
         $admin = $this->limitedAdmin();
-        $held = [Permission::EventsEventView, Permission::EventsEventEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate];
+        $held = [Permission::EventsSessionView, Permission::EventsSessionEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate];
         $role = $this->role($held);
         $this->grantRoleTo($admin, $role);
-        $notHeld = $this->role([Permission::EventsEventView, Permission::EventsEventEdit]);
+        $notHeld = $this->role([Permission::EventsSessionView, Permission::EventsSessionEdit]);
 
-        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [...$held, Permission::EventsEventCancel], ActedBy::person($admin))));
+        $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [...$held, Permission::EventsSessionCancel], ActedBy::person($admin))));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [...$held, Permission::MoneyInvoiceCreate], ActedBy::person($admin))));
         $this->assertRefusal('ownRoles', $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [Permission::MembersPersonView], ActedBy::person($admin))), 'A permission in another area is a raise, though others are taken away.');
-        $this->assertSame(['events.event.view', 'events.event.edit', 'members.person.suspend', 'members.person.reinstate'], DB::table('role_permissions')->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all());
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Lowered '.$this->ids->next()->value, [Permission::EventsEventView], ActedBy::person($admin))));
-        $this->assertSame(['events.event.view'], DB::table('role_permissions')->where('role_id', $role->id)->pluck('permission')->all());
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($notHeld, null, [Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel, Permission::MembersPersonSuspend], ActedBy::person($admin))), 'A role one does not hold may be raised.');
-        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [Permission::EventsEventView, Permission::EventsEventCancel], ActedBy::system())), 'The command line names nobody.');
+        $this->assertSame(['events.session.view', 'events.session.edit', 'members.person.suspend', 'members.person.reinstate'], DB::table('role_permissions')->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all());
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, 'Lowered '.$this->ids->next()->value, [Permission::EventsSessionView], ActedBy::person($admin))));
+        $this->assertSame(['events.session.view'], DB::table('role_permissions')->where('role_id', $role->id)->pluck('permission')->all());
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($notHeld, null, [Permission::EventsSessionView, Permission::EventsSessionEdit, Permission::EventsSessionCancel, Permission::MembersPersonSuspend], ActedBy::person($admin))), 'A role one does not hold may be raised.');
+        $this->assertInstanceOf(Role::class, $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [Permission::EventsSessionView, Permission::EventsSessionCancel], ActedBy::system())), 'The command line names nobody.');
     }
 
     #[Group('slow')]

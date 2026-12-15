@@ -7,19 +7,19 @@ namespace Tests\Feature\Permissions;
 use App\Contracts\Permissions\BatchVisibility;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Courses\RosterScope;
 use App\Enums\CredentialType;
+use App\Enums\Programs\RosterScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\Api\RequestMemo;
 use Database\Fixtures\PersonFixture;
-use Tests\Feature\Courses\StudentsTestCase;
+use Tests\Feature\Programs\StudentsTestCase;
 
 /**
  * Whether the caller reaches each person of a page read whole (docs/design.md PRM-15, SEC-10), asked as a
- * list of people asks it: the page's relationships and course limits read for every row at once, and each
+ * list of people asks it: the page's relationships and program limits read for every row at once, and each
  * row's person taken from the page. It answers exactly what asking about each person alone answers, for a
  * caller who is an instructor and pays for a household: their student, an adult and a child of their
  * household, a stranger and themselves.
@@ -29,12 +29,12 @@ final class PersonReadsPageTest extends StudentsTestCase
     public function test_a_page_read_at_once_answers_each_person_as_asking_about_them_alone_does(): void
     {
         $this->freezeTime();
-        [$event] = $this->scopedClass(RosterScope::Registered);
+        [$session] = $this->scopedClass(RosterScope::Registered);
         ['payer' => $caller, 'adult' => $adult, 'minor' => $child] = $this->app->make(PersonFixture::class)->household();
         $this->fixture->inGoodStanding(holder: $caller);
-        $this->teach($event, [$caller]);
+        $this->teach($session, [$caller]);
         $student = $this->member(null);
-        $this->registered($event, $student);
+        $this->registered($session, $student);
         $stranger = $this->member(null);
         $page = ['the student' => $student, 'the household adult' => $adult, 'the child' => $child, 'a stranger' => $stranger, 'the caller' => $caller];
         $reads = $this->app->make(PersonReads::class);

@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Enums\Events\EventRegistration;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Models\Events\Event;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\NoShows\RegistrationBlock;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
 use App\Services\NoShows\NoShowAnnouncementsTable;
 use App\Services\NoShows\NoShowLadder;
 use App\Services\NoShows\NoShowNotices;
 use App\Services\NoShows\NoShowSettling;
 use App\Support\NoShows\NoShowSettings;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
@@ -34,9 +34,9 @@ final class NoShowLadderTest extends NoShowsTestCase
     {
         $person = $this->member();
         $limited = $this->registered($this->aClass(3), $person);
-        $open = $this->events->event('Open night', [$this->category], EventFixture::area($this->ground->area()), $this->at(4), ['registration' => EventRegistration::Here, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)]);
+        $open = $this->sessions->event('Open night', [$this->category], SessionFixture::area($this->ground->area()), $this->at(4), ['registration' => SessionRegistration::Here, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)]);
         $unlimited = $this->registered($open, $person);
-        $this->submit($this->stored(Event::class)->whereKey($limited->event_id)->sole());
+        $this->submit($this->stored(Session::class)->whereKey($limited->session_id)->sole());
         $this->submit($open);
 
         $this->assertSame([[$limited->id, true, 1], [$unlimited->id, false, null]], $this->steps($person));
@@ -49,10 +49,10 @@ final class NoShowLadderTest extends NoShowsTestCase
     public function test_a_step_counts_the_counted_no_shows_whose_class_ended_in_the_window_before_its_own(): void
     {
         $person = $this->member();
-        $classes = [$this->aClass(3), $this->aClass(10), $this->aClass(400)];
-        $missed = array_map(fn (Event $class): int => $this->registered($class, $person)->id, $classes);
-        foreach ($classes as $class) {
-            $this->submit($class);
+        $sessions = [$this->aClass(3), $this->aClass(10), $this->aClass(400)];
+        $missed = array_map(fn (Session $session): int => $this->registered($session, $person)->id, $sessions);
+        foreach ($sessions as $session) {
+            $this->submit($session);
         }
 
         $this->assertSame([[$missed[0], true, 1], [$missed[1], true, 2], [$missed[2], true, 1]], $this->steps($person), 'The third ended more than a year after the second.');
@@ -62,13 +62,13 @@ final class NoShowLadderTest extends NoShowsTestCase
 
     public function test_submitting_tells_the_person_and_their_guardian_once_and_announces_the_hook(): void
     {
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
-        $registration = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
+        $registration = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
 
-        $this->submit($class);
+        $this->submit($session);
 
         $sent = array_values(array_filter($this->notifier->sent, static fn (array $sent): bool => $sent['key'] === NoShowNotices::RECORDED));
         $this->assertSame([$child->id, $guardian->id], array_map(static fn (array $sent): ?int => $sent['target']->recipient->person?->id, $sent));
@@ -76,20 +76,20 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->assertSame(NoShowNotices::FIRST_WORDS, $sent[0]['target']->parameters['next']);
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
         $this->assertSame(0, $this->workNoShows(), 'A repeat submission pushes nothing.');
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id));
     }
 
     public function test_settling_again_announces_a_no_show_once_and_as_before_while_the_claims_migration_is_pending(): void
     {
-        $class = $this->aClass(3);
-        $registration = $this->registered($class, $this->member());
-        $this->submit($class);
+        $session = $this->aClass(3);
+        $registration = $this->registered($session, $this->member());
+        $this->submit($session);
         $settling = $this->app->make(NoShowSettling::class);
 
-        $settling->settle($class->public_id, null);
-        $settling->settle($class->public_id, $registration->public_id);
+        $settling->settle($session->public_id, null);
+        $settling->settle($session->public_id, $registration->public_id);
 
         $this->assertSame(1, $this->hooksOf('noShow.recorded', $registration->public_id), 'A run tried again announces nothing more.');
         $this->assertSame(0, $this->workNoShows(), 'Nor pushes its notice again.');
@@ -101,7 +101,7 @@ final class NoShowLadderTest extends NoShowsTestCase
             });
             $this->swap(NoShowAnnouncementsTable::class, new NoShowAnnouncementsTable($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(NoShowSettling::class);
-            $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
+            $this->app->make(NoShowSettling::class)->settle($session->public_id, null);
             $this->assertSame(2, $this->hooksOf('noShow.recorded', $registration->public_id), 'Announced as before there were claims.');
         } finally {
             DB::rollBack();
@@ -111,14 +111,14 @@ final class NoShowLadderTest extends NoShowsTestCase
     public function test_the_second_counted_no_show_makes_one_block_wait_and_the_third_makes_none_more(): void
     {
         $person = $this->member();
-        $classes = [$this->aClass(3), $this->aClass(10), $this->aClass(17)];
-        $missed = array_map(fn (Event $class): int => $this->registered($class, $person)->id, $classes);
+        $sessions = [$this->aClass(3), $this->aClass(10), $this->aClass(17)];
+        $missed = array_map(fn (Session $session): int => $this->registered($session, $person)->id, $sessions);
 
-        $this->submit($classes[0]);
+        $this->submit($sessions[0]);
         $this->assertSame([], $this->blocksOf($person), 'A warning calls for no block.');
-        $this->submit($classes[1]);
+        $this->submit($sessions[1]);
         $this->assertSame([[$missed[1], 'pending']], $this->blocksOf($person));
-        $this->submit($classes[2]);
+        $this->submit($sessions[2]);
         $this->assertSame([[$missed[1], 'pending']], $this->blocksOf($person), 'One waits at a time.');
         $last = end($this->notifier->sent);
         $this->assertIsArray($last);
@@ -142,9 +142,9 @@ final class NoShowLadderTest extends NoShowsTestCase
         $this->assertSame([[$missed->id, 'withdrawn']], $this->blocksOf($person));
         $this->assertNotNull($this->stored(RegistrationBlock::class)->where('person_id', $person->id)->sole()->decided_at);
 
-        $this->callOperationFromRead('DELETE', '/api/v1/eventCheckIns/'.$checkIn, headers: $admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/checkIns/'.$checkIn, headers: $admin)->assertStatus(204);
         $this->workNoShows();
-        $this->assertFalse($this->stored(EventCheckIn::class)->where('event_registration_id', $missed->id)->exists());
+        $this->assertFalse($this->stored(CheckIn::class)->where('registration_id', $missed->id)->exists());
         $this->assertSame([[$missed->id, 'withdrawn'], [$missed->id, 'pending']], $this->blocksOf($person), 'A no-show again calls for a block again.');
 
         $this->excuse($missed, $this->member(null));
@@ -155,10 +155,10 @@ final class NoShowLadderTest extends NoShowsTestCase
     public function test_a_declined_no_show_asks_no_block_again_and_the_next_one_asks_one(): void
     {
         $person = $this->member();
-        $classes = [$this->aClass(3), $this->aClass(10), $this->aClass(17)];
-        $missed = array_map(fn (Event $class): int => $this->registered($class, $person)->id, $classes);
-        $this->submit($classes[0]);
-        $this->submit($classes[1]);
+        $sessions = [$this->aClass(3), $this->aClass(10), $this->aClass(17)];
+        $missed = array_map(fn (Session $session): int => $this->registered($session, $person)->id, $sessions);
+        $this->submit($sessions[0]);
+        $this->submit($sessions[1]);
         $this->assertSame([[$missed[1], 'pending']], $this->blocksOf($person));
         $admin = $this->member(null);
         DB::transaction(function () use ($person, $admin): void {
@@ -169,7 +169,7 @@ final class NoShowLadderTest extends NoShowsTestCase
 
         $this->app->make(NoShowLadder::class)->settle($person);
         $this->assertSame([[$missed[1], 'declined']], $this->blocksOf($person));
-        $this->submit($classes[2]);
+        $this->submit($sessions[2]);
         $this->assertSame([[$missed[1], 'declined'], [$missed[2], 'pending']], $this->blocksOf($person));
     }
 
@@ -177,7 +177,7 @@ final class NoShowLadderTest extends NoShowsTestCase
     {
         $this->assertSame([], AuditedModelCensus::findings([RegistrationBlock::class]));
         $this->assertContains('registration_blocks', AuditedModelCensus::recordTables());
-        $this->assertSame([], AuditedModelCensus::tableFindings(['registration_blocks', 'event_registrations']));
+        $this->assertSame([], AuditedModelCensus::tableFindings(['registration_blocks', 'registrations']));
         $this->assertStringContainsString("WHERE (state = 'pending'::text)", (string) DB::scalar("select indexdef from pg_indexes where indexname = 'registration_blocks_one_pending'"));
         $this->assertStringContainsString("WHERE (state <> 'withdrawn'::text)", (string) DB::scalar("select indexdef from pg_indexes where indexname = 'registration_blocks_one_for_a_registration'"));
     }

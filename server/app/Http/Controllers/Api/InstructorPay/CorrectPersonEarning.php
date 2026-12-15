@@ -17,11 +17,11 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Set what an instructor is owed for a class (docs/design.md INS-5, P7): the figure given is what the
- * instructor is to have for the class in all, with the treasurer's reason. The class is worked out
+ * Set what an instructor is owed for a session (docs/design.md INS-5, P7): the figure given is what the
+ * instructor is to have for the session in all, with the treasurer's reason. The session is worked out
  * again first, then one correction line is written for the difference between the figure and what the
- * instructor's lines of the class total, of nothing where the figure is the total, naming the line the
- * path names, and is approved as it is made, with every line of the instructor's for the class that
+ * instructor's lines of the session total, of nothing where the figure is the total, naming the line the
+ * path names, and is approved as it is made, with every line of the instructor's for the session that
  * waits. Nothing is changed of the line corrected. From then on the figure stands: where a fact changes
  * afterwards that moves the figure the system works out, a line of nothing that says what changed waits
  * for the treasurer, and nothing is added to the amount. The treasurer sets their own lines as anyone's. An

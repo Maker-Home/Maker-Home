@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/onboarding/{personId}/grant`: Grant, the last step of a person's onboarding
  * (docs/design.md MEM-22, CERT-15, grantCertification, SEC-59): reads again what the step grants, the
- * certifications the course the page was opened from grants, or with no course what entering requires
+ * certifications the program the page was opened from grants, or with no program what entering requires
  * ({@see ShowGrant::granted()}), and what the person holds, and grants each certification the confirm
  * sent that is still to grant and not held, in the list's order, with the note typed, stopping at the first refusal. An id sent that is
  * neither is left out, so the press grants nothing the tool is not for. Each grant carries a key
@@ -35,7 +35,7 @@ use Illuminate\Http\Request;
  * anything is granted, the dialog that confirms it is you sends the kept form again, and its one
  * reauthentication covers every call. Saved, the browser goes back to where the person's page was opened
  * from, the class's page or the tool's first page, which says "{name} is granted {certification}.": a
- * person who has completed the course is no longer the instructor's to open. Refused, back to the confirm, which says what was granted before the refusal and then the
+ * person who has completed the program is no longer the instructor's to open. Refused, back to the confirm, which says what was granted before the refusal and then the
  * server's words, and names only what is still not held.
  */
 final readonly class Grant implements ProvenAction
@@ -80,7 +80,7 @@ final readonly class Grant implements ProvenAction
             $request,
             'grantCertification',
             ['personId' => $personId],
-            ['personId' => $personId, 'certificationIds' => $ids, 'note' => $note, 'key' => $key, 'course' => $from[OnboardingFrom::COURSE] ?? null],
+            ['personId' => $personId, 'certificationIds' => $ids, 'note' => $note, 'key' => $key, 'program' => $from[OnboardingFrom::PROGRAM] ?? null],
             [self::NOTE => $note, IdempotencyKeys::FIELD => $key],
             $this->urls->route('portal.onboarding.grant', ['personId' => $personId, ...$from]),
             $this->backTo($from),
@@ -95,12 +95,12 @@ final readonly class Grant implements ProvenAction
      */
     private function backTo(array $from): string
     {
-        $eventId = $from[OnboardingFrom::CLASS_] ?? null;
-        if ($eventId === null) {
+        $sessionId = $from[OnboardingFrom::CLASS_] ?? null;
+        if ($sessionId === null) {
             return $this->urls->route('portal.onboarding');
         }
 
-        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        return $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
     }
 
     /**
@@ -108,7 +108,7 @@ final readonly class Grant implements ProvenAction
      * list's order, stopping at the first refusal. A refusal after some were granted
      * says first what was granted; a reauthentication asked is passed on as it came, for the dialog.
      *
-     * @param  array<string, mixed>  $data  `personId`, `certificationIds` (in order), `note`, `key` and `course`, the course the page was opened from or null.
+     * @param  array<string, mixed>  $data  `personId`, `certificationIds` (in order), `note`, `key` and `program`, the program the page was opened from or null.
      */
     #[\Override]
     public function perform(array $data): string|ShownRefusal
@@ -117,19 +117,19 @@ final readonly class Grant implements ProvenAction
         $ids = is_array($data['certificationIds'] ?? null) ? array_values(array_filter($data['certificationIds'], 'is_string')) : [];
         $note = is_string($data['note'] ?? null) ? $data['note'] : '';
         $key = is_string($data['key'] ?? null) ? $data['key'] : '';
-        $courseId = is_string($data['course'] ?? null) ? $data['course'] : null;
+        $programId = is_string($data['program'] ?? null) ? $data['program'] : null;
         $person = $this->pool->readPerson($personId, PersonInclude::CertificationHoldings->value)->answer();
         if ($person instanceof Refusal) {
             return $this->refusals->forPerson($person, 'readPerson');
         }
-        $toGrant = ShowGrant::granted($this->api, $courseId);
+        $toGrant = ShowGrant::granted($this->api, $programId);
         if ($toGrant instanceof Refusal) {
-            return $this->refusals->forPerson($toGrant, $courseId === null ? 'listCertifications' : 'readCourse');
+            return $this->refusals->forPerson($toGrant, $programId === null ? 'listCertifications' : 'readProgram');
         }
         $sent = array_flip($ids);
         $ids = array_values(array_filter(array_column(ShowGrant::stillToGrant($person, $toGrant), 'id'), static fn (string $id): bool => isset($sent[$id])));
         if ($ids === []) {
-            return new ShownRefusal(RefusalCode::InvalidArgument->value, ShowGrant::NOTHING_LEFT.($courseId === null ? ' They hold everything entering requires.' : ' They hold everything the course grants.'));
+            return new ShownRefusal(RefusalCode::InvalidArgument->value, ShowGrant::NOTHING_LEFT.($programId === null ? ' They hold everything entering requires.' : ' They hold everything the program grants.'));
         }
         $granted = [];
         foreach ($ids as $id) {

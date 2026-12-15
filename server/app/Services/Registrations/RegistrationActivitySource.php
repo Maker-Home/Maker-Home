@@ -9,16 +9,16 @@ use App\Contracts\NoShows\NoShows;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\RegistrationActivity;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionRules;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\CursorPager;
 use App\Support\Api\MergedBound;
-use App\Support\Events\EventRuleSet;
 use App\Support\PublicId;
+use App\Support\Sessions\SessionRuleSet;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -29,10 +29,10 @@ use Illuminate\Database\Eloquent\Builder;
  * one. A guest, who has no registration of their own, has no line. The registrations are every one of
  * the person's, canceled ones included, as the list of their registrations gives an admin; a person
  * merged away has none, since a merge moves each to the person kept (MEM-14). Lines at one moment come
- * by their record's id, the greater first, compared byte by byte. A line names the event, by its id and
+ * by their record's id, the greater first, compared byte by byte. A line names the session, by its id and
  * its title, and never a reason, an address or a price, which the
  * registration's own read gives. The page is read in the same few statements whatever the limit: one
- * for each of the four, the ladder's few, one for their events and the few the events' titles take.
+ * for each of the four, the ladder's few, one for their sessions and the few the sessions' titles take.
  */
 final readonly class RegistrationActivitySource implements ActivitySource
 {
@@ -44,10 +44,10 @@ final readonly class RegistrationActivitySource implements ActivitySource
     ];
 
     /**
-     * @param  EventRules  $rules  Each event's title, a class's its course's name.
+     * @param  SessionRules  $rules  Each session's title, a class's its program's name.
      * @param  NoShows  $noShows  The person's no-shows, as the ladder works them out.
      */
-    public function __construct(private EventRules $rules, private NoShows $noShows) {}
+    public function __construct(private SessionRules $rules, private NoShows $noShows) {}
 
     /**
      * The type of line it gives.
@@ -66,7 +66,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView];
+        return [Permission::EventsRegistrationView, Permission::EventsRegistrationMineView];
     }
 
     /**
@@ -103,21 +103,21 @@ final readonly class RegistrationActivitySource implements ActivitySource
      */
     private static function moments(Person $person, string $column): Builder
     {
-        return Registration::query()->where('event_registrations.person_id', $person->id)->whereNotNull('event_registrations.'.$column);
+        return Registration::query()->where('registrations.person_id', $person->id)->whereNotNull('registrations.'.$column);
     }
 
     /**
      * The person's check-ins, each with its registration joined, in no order.
      *
      * @param  Person  $person  The person.
-     * @return Builder<EventCheckIn>
+     * @return Builder<CheckIn>
      */
     private static function checkIns(Person $person): Builder
     {
-        return EventCheckIn::query()
-            ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
-            ->where('event_registrations.person_id', $person->id)
-            ->whereNotNull('event_check_ins.checked_in_at');
+        return CheckIn::query()
+            ->join('registrations', 'registrations.id', '=', 'check_ins.registration_id')
+            ->where('registrations.person_id', $person->id)
+            ->whereNotNull('check_ins.checked_in_at');
     }
 
     /**
@@ -131,31 +131,31 @@ final readonly class RegistrationActivitySource implements ActivitySource
     #[\Override]
     public function listLines(Person $person, MergedBound $bound, int $limit): array
     {
-        /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int}> $found What happened, when, its record, and the event's row key. */
+        /** @var list<array{RegistrationActivity, \DateTimeImmutable, PublicId, int}> $found What happened, when, its record, and the session's row key. */
         $found = [];
         foreach (self::REGISTRATION_MOMENTS as $value => $column) {
             $query = self::moments($person, $column)
-                ->select(['event_registrations.public_id', 'event_registrations.event_id', 'event_registrations.'.$column]);
-            $bound->keep($query, 'event_registrations.'.$column, 'event_registrations.public_id');
-            foreach ($bound->ordered($query, 'event_registrations.'.$column, 'event_registrations.public_id')->limit($limit)->get() as $registration) {
+                ->select(['registrations.public_id', 'registrations.session_id', 'registrations.'.$column]);
+            $bound->keep($query, 'registrations.'.$column, 'registrations.public_id');
+            foreach ($bound->ordered($query, 'registrations.'.$column, 'registrations.public_id')->limit($limit)->get() as $registration) {
                 $at = $registration->getAttribute($column);
                 if (! $at instanceof \DateTimeInterface) {
                     throw new \LogicException('A registration line has its moment.');
                 }
-                $found[] = [RegistrationActivity::from($value), \DateTimeImmutable::createFromInterface($at), $registration->publicId(), $registration->event_id];
+                $found[] = [RegistrationActivity::from($value), \DateTimeImmutable::createFromInterface($at), $registration->publicId(), $registration->session_id];
             }
         }
         $checkIns = self::checkIns($person)
-            ->select(['event_check_ins.public_id', 'event_check_ins.checked_in_at', 'event_registrations.event_id as event_key']);
-        $bound->keep($checkIns, 'event_check_ins.checked_in_at', 'event_check_ins.public_id');
-        foreach ($bound->ordered($checkIns, 'event_check_ins.checked_in_at', 'event_check_ins.public_id')->limit($limit)->get() as $row) {
-            $found[] = [RegistrationActivity::Attended, ($row->checked_in_at ?? throw new \LogicException('A check-in line has its moment.'))->toDateTimeImmutable(), $row->publicId(), (int) $row->getAttribute('event_key')];
+            ->select(['check_ins.public_id', 'check_ins.checked_in_at', 'registrations.session_id as session_key']);
+        $bound->keep($checkIns, 'check_ins.checked_in_at', 'check_ins.public_id');
+        foreach ($bound->ordered($checkIns, 'check_ins.checked_in_at', 'check_ins.public_id')->limit($limit)->get() as $row) {
+            $found[] = [RegistrationActivity::Attended, ($row->checked_in_at ?? throw new \LogicException('A check-in line has its moment.'))->toDateTimeImmutable(), $row->publicId(), (int) $row->getAttribute('session_key')];
         }
         // A no-show is what the ladder works out from the submitted attendance, and never a mark alone.
         foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
             $recordId = $noShow->registration->publicId();
-            if ($bound->admits($noShow->classEndedAt, $recordId->value)) {
-                $found[] = [RegistrationActivity::Missed, $noShow->classEndedAt, $recordId, $noShow->registration->event_id];
+            if ($bound->admits($noShow->sessionEndedAt, $recordId->value)) {
+                $found[] = [RegistrationActivity::Missed, $noShow->sessionEndedAt, $recordId, $noShow->registration->session_id];
             }
         }
         usort($found, static fn (array $one, array $other): int => $bound->compare($one[1], $one[2]->value, $other[1], $other[2]->value));
@@ -163,14 +163,14 @@ final readonly class RegistrationActivitySource implements ActivitySource
         if ($found === []) {
             return [];
         }
-        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (array $line): int => $line[3], $found))))->get()->keyBy('id')->all();
-        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events)));
+        $sessions = Session::query()->whereKey(array_values(array_unique(array_map(static fn (array $line): int => $line[3], $found))))->get()->keyBy('id')->all();
+        $titles = array_map(static fn (SessionRuleSet $set): string => $set->title, $this->rules->of(array_values($sessions)));
 
-        return array_map(static function (array $line) use ($events, $titles): ActivityLine {
-            [$what, $at, $recordId, $eventKey] = $line;
-            $event = $events[$eventKey] ?? throw new \LogicException('A registration names an event on file.');
+        return array_map(static function (array $line) use ($sessions, $titles): ActivityLine {
+            [$what, $at, $recordId, $sessionKey] = $line;
+            $session = $sessions[$sessionKey] ?? throw new \LogicException('A registration names an event on file.');
 
-            return new ActivityLine($what, $at, $recordId, ['eventId' => $event->public_id, 'event' => $titles[$eventKey]]);
+            return new ActivityLine($what, $at, $recordId, ['sessionId' => $session->public_id, 'event' => $titles[$sessionKey]]);
         }, $found);
     }
 }

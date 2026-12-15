@@ -6,7 +6,7 @@ namespace App\Support\Calendar;
 
 /**
  * One day in the calendar's month: the date, whether it belongs to the month shown or only fills its
- * first or last week, whether it is today, and whether an event is on.
+ * first or last week, whether it is today, and whether a session is on.
  */
 final readonly class CalendarDay
 {
@@ -14,7 +14,7 @@ final readonly class CalendarDay
      * @param  \DateTimeImmutable  $date  The day, at midnight in the organization's time zone.
      * @param  bool  $inMonth  Whether it is a day of the month shown.
      * @param  bool  $today  Whether it is today, in the organization's time zone.
-     * @param  bool  $on  Whether an event is on that day.
+     * @param  bool  $on  Whether a session is on that day.
      */
     public function __construct(
         public \DateTimeImmutable $date,

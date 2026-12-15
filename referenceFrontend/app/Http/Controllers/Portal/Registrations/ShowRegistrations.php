@@ -8,11 +8,11 @@ use App\ApiClient\CalendarFeedUrl;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationState;
-use App\Http\Controllers\Public\Events\Guests;
-use App\Http\Controllers\Public\Events\MemberSide;
+use App\Http\Controllers\Public\Sessions\Guests;
+use App\Http\Controllers\Public\Sessions\MemberSide;
 use App\Services\Admin\AdminFeedback;
-use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
+use App\Services\Sessions\SessionDocumentsToSign;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\ListBars;
@@ -32,11 +32,11 @@ use Psr\Clock\ClockInterface;
  * First what is coming up, the soonest first, each with when and where, how it stands in plain words,
  * and "Cancel my registration" behind a box that says first what canceling now gives back; a
  * registration whose payment is going through says so and offers no cancel. Then the past and canceled
- * ones, a page at a time, each leading to its event, under the list's bar ({@see RegistrationsList}, ADM-1)
+ * ones, a page at a time, each leading to its session, under the list's bar ({@see RegistrationsList}, ADM-1)
  * with Attendance and Sort, sent by its Apply, then Clear all; an address its reader had to mend is answered
  * with a redirect to the address as mended. Between the two, only where the person stands on a
- * waiting list, the part "Waiting lists" ({@see WaitlistsReader}): each event with its day, their place
- * or the seat offered and until when, and the buttons the event's panel has, which go back to the event's
+ * waiting list, the part "Waiting lists" ({@see WaitlistsReader}): each session with its day, their place
+ * or the seat offered and until when, and the buttons the session's panel has, which go back to the session's
  * page. Then the card "Your calendar", which makes the
  * address of the person's calendar feed ({@see MakeCalendarFeedUrl}). Every fact comes from the server
  * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place. A
@@ -46,8 +46,8 @@ use Psr\Clock\ClockInterface;
  * past and canceled ones it joins ({@see self::CANCELED}). A past no-show offers Appeal while its last day
  * to appeal has not passed and no appeal of it is on file, which opens in the modal and redraws the past
  * and canceled ones when it closes ({@see self::EARLIER}); once one is on file, its status says where it
- * stands (EVT-22). A registration not canceled that the server says has a working class pass offers Send a
- * new pass ({@see ReissuePass}), in what is coming up or among the past, as the event's `yours` or the list of
+ * stands (EVT-22). A registration not canceled that the server says has a working session pass offers Send a
+ * new pass ({@see ReissuePass}), in what is coming up or among the past, as the session's `yours` or the list of
  * every registration answers its `passIssuedAt` (EVT-33); it acts in place as a cancel does, and its row then says the new pass
  * is on its way, or its refusal. Making the calendar's address shows a secret
  * once, so it is a page of its own. For a guardian, a line under the head leads to each child's
@@ -74,7 +74,7 @@ final readonly class ShowRegistrations
      * @param  ClockInterface  $clock  Now, against each no-show's last day to appeal.
      * @param  AdminFeedback  $feedback  The row a new pass was just sent for.
      * @param  PortalPerson  $person  The children whose registrations the page leads to.
-     * @param  EventToSign  $toSign  What the person still has to sign of each registration among the past, with the page that signs it.
+     * @param  SessionDocumentsToSign  $toSign  What the person still has to sign of each registration among the past, with the page that signs it.
      * @param  ListRegistry  $lists  The registered lists, this one among them.
      * @param  ListBars  $bars  The list's bar.
      */
@@ -88,7 +88,7 @@ final readonly class ShowRegistrations
         private ClockInterface $clock,
         private AdminFeedback $feedback,
         private PortalPerson $person,
-        private EventToSign $toSign,
+        private SessionDocumentsToSign $toSign,
         private ListRegistry $lists,
         private ListBars $bars,
     ) {}

@@ -17,10 +17,10 @@ enum InvoiceLineType: string
     /** A term of an extra service (SVC-3). */
     case ItemTerm = 'itemTerm';
 
-    /** A seat in a class. */
+    /** A seat in a session. */
     case ClassSeat = 'classSeat';
 
-    /** The materials of a class. */
+    /** The materials of a session. */
     case MaterialsFee = 'materialsFee';
 
     /** A donation (PAY-18). */

@@ -39,7 +39,7 @@ use App\Support\Search\SearchWeight;
  */
 final readonly class InvoiceSearchSource implements SearchSource
 {
-    /** How a line writes a day, as the line of an event does. */
+    /** How a line writes a day, as the line of a session does. */
     private const string DAY = 'D j M Y';
 
     /**

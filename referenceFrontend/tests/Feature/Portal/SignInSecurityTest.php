@@ -78,7 +78,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 401, A::refusal('signInNeeded', 'Please sign in again.'));
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
-        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
 
         $page = $this->get('/portal/security/signIn');
 
@@ -94,7 +94,7 @@ final class SignInSecurityTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->api->respond('POST', '/api/v1/frontendSignIns/signOuts', 204);
-        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->sessionId, 204);
+        $this->api->respond('DELETE', '/api/v1/people/'.$this->personId.'/signInSessions/'.$this->signInSessionId, 204);
 
         $this->post('/signOut', ['returnTo' => '//elsewhere.example.org/'])->assertRedirect(route('public.home'));
     }

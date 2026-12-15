@@ -6,33 +6,33 @@ namespace Tests\Feature\Search;
 
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
-use App\Http\Requests\Events\CreateEventRequest;
+use App\Http\Requests\Sessions\CreateSessionRequest;
 use App\Services\Certifications\CertificationsSearchSource;
-use App\Services\Courses\CoursesSearchSource;
-use App\Services\Events\EventsSearchSource;
 use App\Services\People\PeopleSearchSource;
+use App\Services\Programs\ProgramsSearchSource;
+use App\Services\Sessions\SessionsSearchSource;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Events\SetUpForEvents;
+use Tests\Support\Sessions\SetUpForSessions;
 
 /**
  * The base of the tests of the parts' own search sources (docs/design.md ADM-13, D212): the search part's
- * base, with the real sources of people, events, courses and certifications in place of the test's own, over real
+ * base, with the real sources of people, sessions, programs and certifications in place of the test's own, over real
  * records, real readers and the real permission function. Every change a test makes pushes the job that
  * keeps the fake engine's copy current, which the test drains; the words searched are made for each test,
  * so what other tests left in the records is never found.
  */
 abstract class RealSourcesTestCase extends SearchTestCase
 {
-    protected SetUpForEvents $ground;
+    protected SetUpForSessions $ground;
 
-    protected EventFixture $eventFixture;
+    protected SessionFixture $sessionFixture;
 
     /** How many statements were counted; null until the first count starts listening. */
     private ?int $counted = null;
@@ -44,8 +44,8 @@ abstract class RealSourcesTestCase extends SearchTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->ground = $this->app->make(SetUpForEvents::class);
-        $this->eventFixture = $this->app->make(EventFixture::class);
+        $this->ground = $this->app->make(SetUpForSessions::class);
+        $this->sessionFixture = $this->app->make(SessionFixture::class);
         $this->useRealSources();
     }
 
@@ -59,15 +59,15 @@ abstract class RealSourcesTestCase extends SearchTestCase
         $people ??= $this->app->make(PeopleSearchSource::class);
         $this->sources = new SearchSources;
         $this->sources->add(SearchGroup::People, static fn (): SearchSource => $people);
-        $this->sources->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
-        $this->sources->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));
+        $this->sources->add(SearchGroup::Sessions, fn (): SearchSource => $this->app->make(SessionsSearchSource::class));
+        $this->sources->add(SearchGroup::Programs, fn (): SearchSource => $this->app->make(ProgramsSearchSource::class));
         $this->sources->add(SearchGroup::Certifications, fn (): SearchSource => $this->app->make(CertificationsSearchSource::class));
         $this->swap(SearchSources::class, $this->sources);
         $this->listenAfresh();
     }
 
     /**
-     * Call an operation, and forget the form request of making an event after it too.
+     * Call an operation, and forget the form request of making a session after it too.
      *
      * @param  string  $method  The HTTP method.
      * @param  string  $uri  The path, with any query.
@@ -79,7 +79,7 @@ abstract class RealSourcesTestCase extends SearchTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        $this->app->forgetInstance(CreateEventRequest::class);
+        $this->app->forgetInstance(CreateSessionRequest::class);
 
         return $response;
     }

@@ -31,15 +31,15 @@ use Illuminate\Http\Request;
  * id, chosen among those that sync channels or fixed where there is one; an existing channel of that
  * service, chosen in that service's own select by the chat service's own id for it as listChatChannels
  * gave it ({@see self::channelIdField()}), or a new one by its name, private or not; and the part of the
- * directory it follows, with the record a part of one plan, role, certification, event or course names,
+ * directory it follows, with the record a part of one plan, role, certification, session or program names,
  * chosen in the field of its type as the mailing list form has it. A form that cannot be sent at all
  * (neither type of channel, no chat service, no channel chosen, no part, a part that names a record with
  * none chosen) is answered here as the API answers a malformed field, on that field; the API judges
  * everything else.
  *
  * The form can be opened with its part of the directory fixed, by the set's key and its record's id in
- * the query of its address, as its fields name them ({@see self::fixed()}): a course's page opens it so
- * for the people who completed the course. The fixed part is checked against the sets and records the
+ * the query of its address, as its fields name them ({@see self::fixed()}): a program's page opens it so
+ * for the people who completed the program. The fixed part is checked against the sets and records the
  * form would offer, and sent as hidden fields with {@see self::FIXED}, so its refusal opens the form fixed
  * again.
  */
@@ -271,40 +271,40 @@ final readonly class DirectorySyncInput
     }
 
     /**
-     * Where an add goes once the directory sync is made: the page of the course its part of the directory was
-     * fixed to, by the course's id the form was sent with, so the course's Synced course directory card shows
+     * Where an add goes once the directory sync is made: the page of the program its part of the directory was
+     * fixed to, by the program's id the form was sent with, so the program's Synced program directory card shows
      * it; the Directory sync page otherwise.
      *
      * @param  Request  $request  The form sent.
-     * @param  UrlGenerator  $urls  The course's page and the Directory sync page.
+     * @param  UrlGenerator  $urls  The program's page and the Directory sync page.
      */
     public static function addedTo(Request $request, UrlGenerator $urls): string
     {
-        $courseId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Course));
-        if (FormInput::text($request, self::FIXED) !== '1' || $courseId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $courseId) !== 1) {
+        $programId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Program));
+        if (FormInput::text($request, self::FIXED) !== '1' || $programId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $programId) !== 1) {
             return $urls->route('admin.directorySyncs.index');
         }
 
-        return $urls->route('admin.courses.show', ['courseId' => $courseId]);
+        return $urls->route('admin.programs.show', ['programId' => $programId]);
     }
 
     /**
-     * Where an add or a stop goes back to: the page of the course it was sent for, where it was sent
-     * from that page, as its Referer says ({@see RefererPage}), so the course's Synced course directory card is redrawn in
+     * Where an add or a stop goes back to: the page of the program it was sent for, where it was sent
+     * from that page, as its Referer says ({@see RefererPage}), so the program's Synced program directory card is redrawn in
      * channel; the page given otherwise.
      *
-     * @param  Request  $request  The form or the confirm sent, with the course's id where a course's page drew it.
-     * @param  UrlGenerator  $urls  The course's page.
+     * @param  Request  $request  The form or the confirm sent, with the program's id where a program's page drew it.
+     * @param  UrlGenerator  $urls  The program's page.
      * @param  string  $otherwise  Where it goes from anywhere else.
      */
     public static function backTo(Request $request, UrlGenerator $urls, string $otherwise): string
     {
-        $courseId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Course));
-        if ($courseId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $courseId) !== 1) {
+        $programId = FormInput::filled($request, MailingListInput::recordField(PeopleSetRecordType::Program));
+        if ($programId === null || preg_match('/^[A-Za-z0-9]{22,64}$/', $programId) !== 1) {
             return $otherwise;
         }
 
-        return RefererPage::at($request, $urls->route('admin.courses.show', ['courseId' => $courseId])) ?? $otherwise;
+        return RefererPage::at($request, $urls->route('admin.programs.show', ['programId' => $programId])) ?? $otherwise;
     }
 
     /**

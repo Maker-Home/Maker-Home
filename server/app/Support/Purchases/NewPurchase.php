@@ -11,8 +11,8 @@ use App\Support\Ledger\DueItem;
 
 /**
  * A purchase to open ({@see Purchases::open()}), as the part that sells its type makes it: the type, what it
- * buys from (the event, the plan or the item), the buyer on record or the name and email typed, the things to bill (whose
- * `forId` is what they are priced for, the event or the plan, until completing the purchase makes the
+ * buys from (the session, the plan or the item), the buyer on record or the name and email typed, the things to bill (whose
+ * `forId` is what they are priced for, the session or the plan, until completing the purchase makes the
  * records they bill), whether the card entered is saved, when it stops being payable, the type's own typed
  * details, who starts it and the caller's address.
  */

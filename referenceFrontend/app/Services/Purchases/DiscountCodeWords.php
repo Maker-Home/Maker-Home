@@ -11,7 +11,7 @@ use Illuminate\Http\Request;
 
 /**
  * What a purchase's discount code says and takes on a public page (docs/design.md PAY-17, R622), for the
- * part <x-feature::billing.discount-code> on the join page and on an event's held seats: the field the code is typed in,
+ * part <x-feature::billing.discount-code> on the join page and on a session's held seats: the field the code is typed in,
  * the two sentences a press leaves, and what is said where a press's outcome is not known. Whether a code
  * can be used, what it takes off and why one is refused are the server's alone: nothing here looks at a
  * code, counts a guess or keeps one.

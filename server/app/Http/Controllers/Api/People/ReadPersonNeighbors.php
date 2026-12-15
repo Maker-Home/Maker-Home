@@ -8,9 +8,9 @@ use App\Http\Requests\People\ReadPersonNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
 use App\Models\People\Person;
-use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
 use App\Services\People\PersonListVisibility;
+use App\Services\People\PersonProgramFilters;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,19 +23,19 @@ use App\Support\Refusal;
  * their place by their own name or moment made. A list kept to one standing answers a place and a total as
  * any list does. A caller who may not read the person the path names is answered not
  * found, as for an id that names nobody (R129). `hasComingRegistration` asks, as the list asks it, the
- * permission to view every event's registrations.
+ * permission to view every session's registrations.
  */
 final readonly class ReadPersonNeighbors
 {
     /**
      * @param  PersonListing  $listing  The roll.
      * @param  PersonListVisibility  $visibility  Whether the caller may read the list as asked.
-     * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
+     * @param  PersonProgramFilters  $programs  The programs named, and who registered for or completed each.
      */
     public function __construct(
         private PersonListing $listing,
         private PersonListVisibility $visibility,
-        private PersonCourseFilters $courses,
+        private PersonProgramFilters $programs,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class ReadPersonNeighbors
      * @param  Person  $personId  The person the path named.
      * @return ListNeighbors|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                               field the caller may not see, or `secondFactorNeeded` where only
-     *                               their roles would let them see it and those powers are not live,; a course not on record keeps nobody.
+     *                               their roles would let them see it and those powers are not live,; a program not on record keeps nobody.
      */
     public function __invoke(ReadPersonNeighborsRequest $request, Person $personId): ListNeighbors|Refusal
     {
@@ -54,8 +54,8 @@ final readonly class ReadPersonNeighbors
         if ($may !== true) {
             return $may;
         }
-        $courses = $this->courses->courses($request->courseIds());
-        $filter = $this->courses->keptTo($caller, $request->filter($this->visibility->searchesProfile($caller)), $courses, null, $this->courses->namesNone($request->courseIds(), $courses));
+        $programs = $this->programs->programs($request->programIds());
+        $filter = $this->programs->keptTo($caller, $request->filter($this->visibility->searchesProfile($caller)), $programs, null, $this->programs->namesNone($request->programIds(), $programs));
         if ($filter instanceof Refusal) {
             return $filter;
         }

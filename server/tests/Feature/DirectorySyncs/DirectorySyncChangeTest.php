@@ -7,15 +7,15 @@ namespace Tests\Feature\DirectorySyncs;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Jobs\DirectorySyncs\SendDirectorySyncNotice;
-use App\Models\Courses\Course;
 use App\Models\DirectorySyncs\DirectorySync;
-use App\Services\Courses\Courses;
+use App\Models\Programs\Program;
+use App\Services\Programs\Programs;
 use App\Support\DirectorySyncs\DirectorySyncNotices;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Events\SetUpForEvents;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
+use Tests\Support\Sessions\SetUpForSessions;
 
 /**
  * Changing a directory sync, and stepping through the list of them (docs/design.md SLK-4, ADM-1, API-4,
@@ -33,19 +33,19 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         $this->askTheDoubleForAuthorization();
         $chat = $this->keeper();
         $channel = $this->synced($chat, $this->channelId(), $this->role());
-        $course = $this->course();
+        $program = $this->program();
         $before = $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->assertStatus(200)->assertJsonPath('removesPeople', true);
 
-        $changed = $this->changed($channel, ['peopleSet' => ['set' => 'completedCourse', 'recordId' => $course->public_id]], $as)->assertStatus(200)
+        $changed = $this->changed($channel, ['peopleSet' => ['set' => 'completedProgram', 'recordId' => $program->public_id]], $as)->assertStatus(200)
             ->assertJsonPath('id', $channel->public_id)
-            ->assertJsonPath('peopleSet', ['set' => 'completedCourse', 'record' => ['id' => $course->public_id, 'name' => $course->name]])
+            ->assertJsonPath('peopleSet', ['set' => 'completedProgram', 'record' => ['id' => $program->public_id, 'name' => $program->name]])
             ->assertJsonPath('removesPeople', false)
             ->assertJsonPath('channelId', $channel->channel_reference)
             ->assertJsonPath('channelName', $channel->channel_name);
 
         $this->assertNotSame($before->json('etag'), $changed->json('etag'));
         $this->assertSame('no-store', $changed->headers->get('Cache-Control'));
-        $this->assertSame(['completedCourse', $course->public_id], [$channel->refresh()->people_set->value, $channel->people_set_record]);
+        $this->assertSame(['completedProgram', $program->public_id], [$channel->refresh()->people_set->value, $channel->people_set_record]);
         $this->assertSame($changed->json(), $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->json(), 'The answer is the record as read.');
     }
 
@@ -140,7 +140,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         $this->assertSame([DirectorySyncNotices::REMOVED], array_map(static fn (SendDirectorySyncNotice $job): string => $job->key, $this->workNotices()));
         $this->assertCount(1, $this->outbox->to($this->emailOf($leaving)), 'The person removed is told.');
 
-        $this->changed($channel, ['peopleSet' => ['set' => 'completedCourse', 'recordId' => $this->course()->public_id]], $as)->assertStatus(200);
+        $this->changed($channel, ['peopleSet' => ['set' => 'completedProgram', 'recordId' => $this->program()->public_id]], $as)->assertStatus(200);
         $this->syncOnce($channel);
 
         $this->assertSame(self::sorted([FakeMessageTransportPlugin::OWN_ACCOUNT, $joiningAccount]), $this->membersOf($channelId), 'A set that only grows removes nobody.');
@@ -161,16 +161,16 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     }
 
     /**
-     * A course in use that nobody has completed.
+     * A program in use that nobody has completed.
      */
-    private function course(): Course
+    private function program(): Program
     {
-        $free = $this->app->make(EventFixture::class)->money(0);
-        $details = $this->app->make(SetUpForEvents::class)->twoPriceCourse($free, $free, $free);
-        $course = $this->app->make(Courses::class)->record($details->id);
-        $this->assertInstanceOf(Course::class, $course);
+        $free = $this->app->make(SessionFixture::class)->money(0);
+        $details = $this->app->make(SetUpForSessions::class)->twoPriceProgram($free, $free, $free);
+        $program = $this->app->make(Programs::class)->record($details->id);
+        $this->assertInstanceOf(Program::class, $program);
 
-        return $course;
+        return $program;
     }
 
     /**

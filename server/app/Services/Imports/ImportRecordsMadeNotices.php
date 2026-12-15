@@ -25,14 +25,14 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The notice that tells the Membership role what an import run made from its source (docs/design.md MIG-2,
- * MIG-22, CERT-12, NTF-1): how many plans, how many certifications and how many courses, with a link to the run's page, so an
+ * MIG-22, CERT-12, NTF-1): how many plans, how many certifications and how many programs, with a link to the run's page, so an
  * admin tidies them. A run that wrote, and made at least one, tells each holder of the role once, by the part
  * itself and by no hook, under the run's id as the origin, so a run tried again tells nobody twice; a dry run
  * tells nobody. It is about the admin's own work, so it cannot be turned off.
  */
 final readonly class ImportRecordsMadeNotices
 {
-    /** A run made plans, certifications or courses from its source. */
+    /** A run made plans, certifications or programs from its source. */
     public const string RECORDS_MADE = 'imports.recordsMade';
 
     /** The parameter that names the source. */
@@ -44,8 +44,8 @@ final readonly class ImportRecordsMadeNotices
     /** The parameter that says how many certifications the run made. */
     public const string MADE_CERTIFICATIONS = 'madeCertifications';
 
-    /** The parameter that says how many courses the run made. */
-    public const string MADE_COURSES = 'madeCourses';
+    /** The parameter that says how many programs the run made. */
+    public const string MADE_PROGRAMS = 'madePrograms';
 
     /** The parameter that is the link to the run's page. */
     public const string RUN_PAGE = 'runPage';
@@ -70,7 +70,7 @@ final readonly class ImportRecordsMadeNotices
      */
     public static function entries(): array
     {
-        $words = 'Hello {name}. The import from {source} made {madePlans} plans, {madeCertifications} certifications and {madeCourses} courses from what it found there, so that nothing waits on a hand-drawn map. Each is listed on the run\'s page: {runPage}. Check each plan\'s grace, price and who may buy it, each certification\'s area, and each course\'s prices, seats and the certification it grants, and mark any group that is not a certification.';
+        $words = 'Hello {name}. The import from {source} made {madePlans} plans, {madeCertifications} certifications and {madePrograms} programs from what it found there, so that nothing waits on a hand-drawn map. Each is listed on the run\'s page: {runPage}. Check each plan\'s grace, price and who may buy it, each certification\'s area, and each program\'s prices, seats and the certification it grants, and mark any group that is not a certification.';
 
         return [new NotificationEntry(
             key: self::RECORDS_MADE,
@@ -82,13 +82,13 @@ final readonly class ImportRecordsMadeNotices
             canBeTurnedOff: false,
             everywhere: false,
             timing: Timing::AtOnce,
-            defaults: [Wording::long('The import made plans, certifications and courses', $words), Wording::short($words)],
+            defaults: [Wording::long('The import made plans, certifications and programs', $words), Wording::short($words)],
             samples: [
                 ...NoticeValues::SAMPLES,
                 self::SOURCE => 'Sample source',
                 self::MADE_PLANS => '2',
                 self::MADE_CERTIFICATIONS => '14',
-                self::MADE_COURSES => '9',
+                self::MADE_PROGRAMS => '9',
                 self::RUN_PAGE => 'https://members.example.org/admin/plugins/3vQ8mW2pK7rT1xY5zB9nC4/runs/7kD2fH9sL4qW8eR1tY6uP3',
             ],
         )];
@@ -100,12 +100,12 @@ final readonly class ImportRecordsMadeNotices
      *
      * @param  ImportRunRecord  $run  The run, ended.
      * @param  InstalledPlugin  $source  Its source.
-     * @param  array{plans: int, certifications: int, courses: int}  $made  How many of each it made.
+     * @param  array{plans: int, certifications: int, programs: int}  $made  How many of each it made.
      * @return int How many people it was handed to.
      */
     public function tell(ImportRunRecord $run, InstalledPlugin $source, array $made): int
     {
-        if ($run->dryRun || $made['plans'] + $made['certifications'] + $made['courses'] === 0) {
+        if ($run->dryRun || $made['plans'] + $made['certifications'] + $made['programs'] === 0) {
             return 0;
         }
         $page = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/admin/plugins/'.$source->id->value.'/runs/'.$run->publicId->value;
@@ -118,7 +118,7 @@ final readonly class ImportRecordsMadeNotices
                     self::SOURCE => $source->name(),
                     self::MADE_PLANS => (string) $made['plans'],
                     self::MADE_CERTIFICATIONS => (string) $made['certifications'],
-                    self::MADE_COURSES => (string) $made['courses'],
+                    self::MADE_PROGRAMS => (string) $made['programs'],
                     self::RUN_PAGE => $page,
                 ]), self::RECORDS_MADE.'.'.$run->publicId->value);
                 $told++;

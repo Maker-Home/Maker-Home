@@ -28,8 +28,8 @@ use Illuminate\Http\Request;
  * deleted; within them, its area to such a person who may also list the areas, whose choices that list
  * gives; and the app permissions it grants and where they reach, to a person who may set them, the global
  * admin permission's alone, and read the catalogue of permissions, on one not deleted, and on a new one who
- * may also make it. Its two courses are
- * set on the course's page and are only shown here. What it grants decides access, so this is the one
+ * may also make it. Its two programs are
+ * set on the program's page and are only shown here. What it grants decides access, so this is the one
  * place it is decided. A group closed is drawn disabled with the kit's sentence and sends
  * nothing, not even the values it was drawn with, so the save has nothing of it to read. The save leaves a
  * group out by itself only where the token was read and says the person may not make its call

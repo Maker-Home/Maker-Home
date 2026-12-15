@@ -8,11 +8,11 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
 use App\Enums\InstructorPay\PersonEarningType;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\ActedBy;
@@ -26,8 +26,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The one writer of what instructors earned and of the treasurer's approvals (docs/design.md INS-4,
  * INS-5, P7). Lines are only ever added.
  *
- * - When a class's attendance is submitted, each instructor it kept gets one `pay` line, worked out by
- *   {@see EarningFigures}, inside the submission's own transaction and under its lock of the class's row.
+ * - When a session's attendance is submitted, each instructor it kept gets one `pay` line, worked out by
+ *   {@see EarningFigures}, inside the submission's own transaction and under its lock of the session's row.
  * - Afterwards, when a fact the figures are worked from changes, the class is worked out again, under the
  *   same lock. For an instructor the treasurer has not set a figure for, where their figure differs from
  *   what their lines total, a `correction` line for the difference is added, naming their `pay` line and
@@ -40,7 +40,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *   an instructor is to have for a class, with a reason: the class is worked out first, then one
  *   correction line for the difference from what their lines total, of nothing where it is the total,
  *   approved as it is made, with every line of theirs for the class that waits, so the lines approved
- *   come to the figure. An approval and a set both take the class's lock first, so they never write the
+ *   come to the figure. An approval and a set both take the session's lock first, so they never write the
  *   same approval. The treasurer approves and sets their own lines as anyone's. An integration key given
  *   the permission approves and sets as the treasurer does, and the approval and the correction name the
  *   key as who did it (API-22): every write of who did it goes through {@see KeyColumns}.
@@ -74,16 +74,16 @@ final readonly class PersonEarnings
 
     /**
      * Work out the `pay` line of each instructor a class kept, as its attendance is submitted: inside the
-     * submission's transaction, the class's row locked by it. A class that has lines already gets none.
+     * submission's transaction, the session's row locked by it. A class that has lines already gets none.
      *
-     * @param  Event  $event  The class, its row locked.
+     * @param  Session  $session  The class, its row locked.
      */
-    public function atSubmission(Event $event): void
+    public function atSubmission(Session $session): void
     {
-        if (! $this->tables->earningsAreThere() || PersonEarning::query()->where('event_id', $event->id)->whereIn('type', PersonEarningType::pay())->exists()) {
+        if (! $this->tables->earningsAreThere() || PersonEarning::query()->where('session_id', $session->id)->whereIn('type', PersonEarningType::pay())->exists()) {
             return;
         }
-        $this->payLines($event, $this->figures->of($event));
+        $this->payLines($session, $this->figures->of($session));
     }
 
     /**
@@ -91,27 +91,27 @@ final readonly class PersonEarnings
      * instructor's lines to their figure, or that brings a figure the treasurer set before them again. A
      * class not submitted, or not found, is left as it is.
      *
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      * @return int How many lines were added.
      */
-    public function workOutAgain(string $eventId): int
+    public function workOutAgain(string $sessionId): int
     {
         if (! $this->tables->earningsAreThere()) {
             return 0;
         }
 
-        return $this->connections->connection()->transaction(function () use ($eventId): int {
-            $event = Event::query()->where('public_id', $eventId)->lockForUpdate()->first();
-            if (! $event instanceof Event || $event->attendance_submitted_at === null) {
+        return $this->connections->connection()->transaction(function () use ($sessionId): int {
+            $session = Session::query()->where('public_id', $sessionId)->lockForUpdate()->first();
+            if (! $session instanceof Session || $session->attendance_submitted_at === null) {
                 return 0;
             }
 
-            return $this->workOut($event);
+            return $this->workOut($session);
         });
     }
 
     /**
-     * Approve a line, once: a line approved already is left as it is. The class's row is locked first, as a
+     * Approve a line, once: a line approved already is left as it is. The session's row is locked first, as a
      * set locks it, where the line names one, and then the line's, so two approvals at once, or an approval beside a set, approve it
      * once.
      *
@@ -122,8 +122,8 @@ final readonly class PersonEarnings
     public function approve(PersonEarning $earning, ActedBy $by): PersonEarning
     {
         return $this->connections->connection()->transaction(function () use ($earning, $by): PersonEarning {
-            if ($earning->event_id !== null) {
-                Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
+            if ($earning->session_id !== null) {
+                Session::query()->whereKey($earning->session_id)->lockForUpdate()->firstOrFail();
             }
             $locked = PersonEarning::query()->whereKey($earning->id)->lockForUpdate()->firstOrFail();
             if (! PersonEarningApproval::query()->where('person_earning_id', $locked->id)->exists()) {
@@ -135,7 +135,7 @@ final readonly class PersonEarnings
     }
 
     /**
-     * Set the figure an instructor is to have for a class, with a reason, under the class's lock. The class
+     * Set the figure an instructor is to have for a class, with a reason, under the session's lock. The class
      * is worked out again first, so a fact that came before the set is in the total the difference is
      * taken from. Then one correction line is written for the difference between the figure and what all
      * their lines of the class total, of nothing where the figure is the total, naming the line given, made
@@ -154,14 +154,14 @@ final readonly class PersonEarnings
     public function correct(PersonEarning $earning, Money $figure, string $reason, ActedBy $by): PersonEarning
     {
         return $this->connections->connection()->transaction(function () use ($earning, $figure, $reason, $by): PersonEarning {
-            $event = Event::query()->whereKey($earning->event_id)->lockForUpdate()->firstOrFail();
-            if ($event->attendance_submitted_at !== null) {
-                $this->workOut($event);
+            $session = Session::query()->whereKey($earning->session_id)->lockForUpdate()->firstOrFail();
+            if ($session->attendance_submitted_at !== null) {
+                $this->workOut($session);
             }
-            $theirs = PersonEarning::query()->where('event_id', $event->id)->where('person_id', $earning->person_id)->whereIn('type', PersonEarningType::pay());
+            $theirs = PersonEarning::query()->where('session_id', $session->id)->where('person_id', $earning->person_id)->whereIn('type', PersonEarningType::pay());
             $total = (int) (clone $theirs)->sum('amount');
             $waiting = array_values(array_map(intval(...), (clone $theirs)->whereNotIn('id', PersonEarningApproval::query()->select('person_earning_id'))->orderBy('id')->pluck('id')->all()));
-            $correction = PersonEarning::line($earning->person_id, $event, PersonEarningType::Correction, $figure->minus(new Money($total, $figure->currency)), null, $earning, $reason, $this->keyColumns->columns($by, 'person_earnings', 'made'));
+            $correction = PersonEarning::line($earning->person_id, $session, PersonEarningType::Correction, $figure->minus(new Money($total, $figure->currency)), null, $earning, $reason, $this->keyColumns->columns($by, 'person_earnings', 'made'));
             $correction->save();
             foreach ([...$waiting, $correction->id] as $key) {
                 new PersonEarningApproval(['person_earning_id' => $key, ...$this->approvedBy($by)])->save();
@@ -174,7 +174,7 @@ final readonly class PersonEarnings
     /**
      * Write the line a paid-out reimbursement request's approval makes, inside the approval's transaction: one
      * `reimbursement` line owed to the request's person, naming the class where the request does, for the amount
-     * approved, made by who approved it and approved as it is written, under the class's lock as an approval takes
+     * approved, made by who approved it and approved as it is written, under the session's lock as an approval takes
      * it where there is a class (PAY-76).
      *
      * @param  ReimbursementRequest  $request  The request, its row locked by the caller.
@@ -185,8 +185,8 @@ final readonly class PersonEarnings
     public function reimburse(ReimbursementRequest $request, Money $amount, ActedBy $by): PersonEarning
     {
         return $this->connections->connection()->transaction(function () use ($request, $amount, $by): PersonEarning {
-            $event = $request->event_id === null ? null : Event::query()->whereKey($request->event_id)->lockForUpdate()->firstOrFail();
-            $line = PersonEarning::line($request->person_id, $event, PersonEarningType::Reimbursement, $amount, null, null, null, $this->keyColumns->columns($by, 'person_earnings', 'made'));
+            $session = $request->session_id === null ? null : Session::query()->whereKey($request->session_id)->lockForUpdate()->firstOrFail();
+            $line = PersonEarning::line($request->person_id, $session, PersonEarningType::Reimbursement, $amount, null, null, null, $this->keyColumns->columns($by, 'person_earnings', 'made'));
             $line->save();
             new PersonEarningApproval(['person_earning_id' => $line->id, ...$this->approvedBy($by)])->save();
 
@@ -197,7 +197,7 @@ final readonly class PersonEarnings
     /**
      * Void a reimbursement line not paid, with a reason: a second `reimbursement` line for the negated
      * amount, naming the first and its class where it has one, made by who voids it and approved as it is
-     * written, so the two net to nothing and nothing is changed (P7). Under the class's lock where there is one,
+     * written, so the two net to nothing and nothing is changed (P7). Under the session's lock where there is one,
      * then the line's (PAY-77).
      *
      * @param  PersonEarning  $line  The approval's line.
@@ -210,7 +210,7 @@ final readonly class PersonEarnings
     public function voidReimbursement(PersonEarning $line, string $reason, ActedBy $by): PersonEarning|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($line, $reason, $by): PersonEarning|Refusal {
-            $event = $line->event_id === null ? null : Event::query()->whereKey($line->event_id)->lockForUpdate()->firstOrFail();
+            $session = $line->session_id === null ? null : Session::query()->whereKey($line->session_id)->lockForUpdate()->firstOrFail();
             $locked = PersonEarning::query()->whereKey($line->id)->lockForUpdate()->firstOrFail();
             if ($locked->type !== PersonEarningType::Reimbursement || $locked->corrects_earning_id !== null) {
                 throw new \LogicException('Only the line a reimbursement request\'s approval wrote is voided.');
@@ -221,7 +221,7 @@ final readonly class PersonEarnings
             if ($this->reader->paymentsOf([$locked->id]) !== []) {
                 return new Refusal(RefusalCode::EarningNotPayable, 'This reimbursement is paid. Void the payment first.', 'The reimbursement line is on a payment that is not voided.');
             }
-            $void = PersonEarning::line($locked->person_id, $event, PersonEarningType::Reimbursement, $locked->money()->negated(), null, $locked, $reason, $this->keyColumns->columns($by, 'person_earnings', 'made'));
+            $void = PersonEarning::line($locked->person_id, $session, PersonEarningType::Reimbursement, $locked->money()->negated(), null, $locked, $reason, $this->keyColumns->columns($by, 'person_earnings', 'made'));
             $void->save();
             new PersonEarningApproval(['person_earning_id' => $void->id, ...$this->approvedBy($by)])->save();
 
@@ -236,16 +236,16 @@ final readonly class PersonEarnings
      * one it works out from the facts of their last line worked out. A set works the class out first, so
      * that line's figure is the one the system stood at when the treasurer last set theirs.
      *
-     * @param  Event  $event  The class, submitted, its row locked.
+     * @param  Session  $session  The class, submitted, its row locked.
      * @return int How many lines were added.
      */
-    private function workOut(Event $event): int
+    private function workOut(Session $session): int
     {
         // A reimbursement line is not pay, so it is never worked out or corrected (PAY-76).
-        $lines = PersonEarning::query()->where('event_id', $event->id)->whereIn('type', PersonEarningType::pay())->orderBy('id')->get()->all();
-        $figures = $this->figures->of($event);
+        $lines = PersonEarning::query()->where('session_id', $session->id)->whereIn('type', PersonEarningType::pay())->orderBy('id')->get()->all();
+        $figures = $this->figures->of($session);
         if ($lines === []) {
-            return $this->payLines($event, $figures);
+            return $this->payLines($session, $figures);
         }
         $percents = array_map(static fn (array $figure): int => $figure['details']->percent, $figures);
         $added = 0;
@@ -253,7 +253,7 @@ final readonly class PersonEarnings
             $theirs = array_values(array_filter($lines, static fn (PersonEarning $line): bool => $line->person_id === $personKey));
             $pay = array_values(array_filter($theirs, static fn (PersonEarning $line): bool => $line->type === PersonEarningType::Pay))[0] ?? null;
             if (! $pay instanceof PersonEarning) {
-                $added += $this->payLines($event, [$personKey => $figure]);
+                $added += $this->payLines($session, [$personKey => $figure]);
 
                 continue;
             }
@@ -264,7 +264,7 @@ final readonly class PersonEarnings
                 if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents, $currency)->amount === EarningFigures::amountOf($figure['details'], $personKey, $percents, $currency)->amount) {
                     continue;
                 }
-                PersonEarning::line($figure['person'], $event, PersonEarningType::Correction, new Money(0, $currency), $figure['details'], $pay, self::reasonAfterSet($before, $figure['details'], $currency))->save();
+                PersonEarning::line($figure['person'], $session, PersonEarningType::Correction, new Money(0, $currency), $figure['details'], $pay, self::reasonAfterSet($before, $figure['details'], $currency))->save();
                 $added++;
 
                 continue;
@@ -276,7 +276,7 @@ final readonly class PersonEarnings
             if ($difference === 0) {
                 continue;
             }
-            PersonEarning::line($figure['person'], $event, PersonEarningType::Correction, new Money($difference, $currency), $figure['details'], $pay, self::reason($before, $figure['details']))->save();
+            PersonEarning::line($figure['person'], $session, PersonEarningType::Correction, new Money($difference, $currency), $figure['details'], $pay, self::reason($before, $figure['details']))->save();
             $added++;
         }
 
@@ -303,14 +303,14 @@ final readonly class PersonEarnings
     /**
      * Write a `pay` line for each figure, none below nothing.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  array<int, array{person: Person, amount: Money, details: EarningDetails}>  $figures  The figures.
      * @return int How many lines were written.
      */
-    private function payLines(Event $event, array $figures): int
+    private function payLines(Session $session, array $figures): int
     {
         foreach ($figures as $figure) {
-            PersonEarning::line($figure['person'], $event, PersonEarningType::Pay, new Money(max(0, $figure['amount']->amount), $figure['amount']->currency), $figure['details'])->save();
+            PersonEarning::line($figure['person'], $session, PersonEarningType::Pay, new Money(max(0, $figure['amount']->amount), $figure['amount']->currency), $figure['details'])->save();
         }
 
         return count($figures);

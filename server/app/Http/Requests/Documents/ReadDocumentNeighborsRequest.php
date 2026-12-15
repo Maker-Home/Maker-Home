@@ -16,7 +16,7 @@ use App\Support\Contract\InputDefault;
  */
 #[Describes('`true` for only the documents listed on the portal\'s Documents list, `false` for only those that are not. Left out for both.', field: 'inMenu')]
 #[Describes('`true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.', field: 'signing')]
-#[Describes('The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.', field: 'courseId')]
+#[Describes('The id of a program: only the documents it carries, in the order the program shows them. An id that names no program lists none.', field: 'programId')]
 #[Describes('The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.', field: 'certificationId')]
 #[Filter('inMenu')]
 #[Filter('signing')]

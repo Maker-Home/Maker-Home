@@ -11,9 +11,9 @@ use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\Reports\ReportScheduleFrequency;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\Registrations\EventWaitlistEntry;
+use App\Models\Registrations\SessionWaitlistEntry;
+use App\Models\Sessions\Session;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -39,7 +39,7 @@ use Tests\Support\Roles\GrantsPermissions;
 /**
  * What a page costs of five lists whose rows each name facts kept elsewhere (docs/design.md PAY-3, PAY-11,
  * PAY-13, REP-6, EVT-31, API-5): the charges, the disputes, the cases of money to recover, the schedules of
- * reports and an event's waitlist each read each fact of their rows once for the page, so a larger page
+ * reports and a session's waitlist each read each fact of their rows once for the page, so a larger page
  * costs what a page of two does, within {@see ALLOWANCE}, and gives each row as it is given alone; the
  * cases are those of memberships, so a page of two holds the rows whose standing reads the most. And what
  * a caller who sees the money and the name of only some payers is given of the charges, the disputes and
@@ -115,21 +115,21 @@ final class RowFactsListStatementsTest extends ApiTestCase
 
     /**
      * The five lists, each by a name of the test's own, with a query ready for more parameters: the
-     * waitlist of the event with the most places on it.
+     * waitlist of the session with the most places on it.
      *
      * @return array<string, string>
      */
     private function lists(): array
     {
-        $eventKey = (int) (new EventWaitlistEntry)->newQuery()->groupBy('event_id')->orderByRaw('count(*) desc')->orderBy('event_id')->value('event_id');
-        $event = (new Event)->newQuery()->whereKey($eventKey)->firstOrFail();
+        $sessionKey = (int) (new SessionWaitlistEntry)->newQuery()->groupBy('session_id')->orderByRaw('count(*) desc')->orderBy('session_id')->value('session_id');
+        $session = (new Session)->newQuery()->whereKey($sessionKey)->firstOrFail();
 
         return [
             'charges' => '/api/v1/charges?',
             'disputes' => '/api/v1/disputes?',
             'recoveryCases' => '/api/v1/recoveryCases?type=membershipTerm&',
             'reportSchedules' => '/api/v1/reportSchedules?',
-            'eventWaitlistEntries' => '/api/v1/events/'.$event->public_id.'/waitlistEntries?',
+            'sessionWaitlistEntries' => '/api/v1/sessions/'.$session->public_id.'/waitlistEntries?',
         ];
     }
 

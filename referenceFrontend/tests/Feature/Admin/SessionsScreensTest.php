@@ -40,7 +40,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $page = '/admin/people/'.$personId;
 
-        $response = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactors/reset', 204, null, $page, 'POST', '/admin/sessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/people/'.$personId.'/secondFactors/reset', 204, null, $page, 'POST', '/admin/signInSessions/secondFactorResets/'.$personId, [], 'resetSecondFactor', ['personId' => $personId]);
 
         $response->assertRedirect('http://localhost'.$page)->assertSessionMissing(AdminFeedback::DONE);
     }
@@ -51,7 +51,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/secondFactors/reset', 422, A::refusal('ownSecondFactor', 'Another system admin resets your second factor.'));
         $page = '/admin/people/'.$this->personId;
 
-        $this->from($page)->post('/admin/sessions/secondFactorResets/'.$this->personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
+        $this->from($page)->post('/admin/signInSessions/secondFactorResets/'.$this->personId)->assertRedirect($page)->assertSessionHas(AdminFeedback::REFUSAL);
         $this->assertSame('Another system admin resets your second factor.', session(AdminFeedback::REFUSAL.'.message'));
     }
 
@@ -59,8 +59,8 @@ final class SessionsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['members.secondFactor.reset', 'members.person.identify', 'members.personList.view', 'members.membership.view', 'members.referral.view']);
 
-        $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertNotFound();
-        $this->get('/admin/sessions')->assertNotFound();
+        $this->get('/admin/signInSessions/secondFactorResets?search=Sample')->assertNotFound();
+        $this->get('/admin/signInSessions')->assertNotFound();
         $this->get('/admin/memberships')->assertNotFound();
         $this->get('/admin/memberships?status=good')->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));

@@ -35,9 +35,9 @@ use App\Http\Controllers\Api\People\RefreshPersonFromImport;
 use App\Http\Controllers\Api\People\ReinstatePerson;
 use App\Http\Controllers\Api\People\SendAdminMessage;
 use App\Http\Controllers\Api\People\SendEmailConfirmationLink;
-use App\Http\Controllers\Api\People\SetPersonCourseFields;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
 use App\Http\Controllers\Api\People\SetPersonNote;
+use App\Http\Controllers\Api\People\SetPersonProgramFields;
 use App\Http\Controllers\Api\People\SuspendPerson;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -110,9 +110,9 @@ Route::put('/people/{personId}/dateOfBirth', [ChangePersonDateOfBirth::class, '_
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::OwnRecord, RefusalCode::AgeBandMismatch, RefusalCode::DateOfBirthConflict),
     RequireIfMatch::of('personId'),
 ]);
-// A student's fields that their course lists, set by an instructor of it: the one decider of a course's fields reaches the
-// person for any field (R129), and the operation asks it again for the course named and each field sent.
-Route::patch('/people/{personId}/courseFields', [SetPersonCourseFields::class, '__invoke'])->middleware([
+// A student's fields that their program lists, set by an instructor of it: the one decider of a program's fields reaches the
+// person for any field (R129), and the operation asks it again for the program named and each field sent.
+Route::patch('/people/{personId}/programFields', [SetPersonProgramFields::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -177,14 +177,14 @@ Route::get('/people/{personId}/importRefreshes/{importRunId}', [ReadPersonImport
 // other: naming the certifications, by whoever may grant each to the person; naming none, what the onboarding tool
 // grants, by whoever may act on the person in one of its steps. No relationship gives the read. The person is asked
 // only that the caller sees them in the list of people, an instructor their student among them, since an
-// instructor acts on a student by the steps their course carries (PRM-15); the operation's own code asks the rest,
+// instructor acts on a student by the steps their program carries (PRM-15); the operation's own code asks the rest,
 // each key it asks declared beside: the permission to grant, each step's, and those that show whether a
 // requirement is met, the badge's by the list of people this route asks already. A narrowed personal token is admitted by the members' entries or by the admin work, which
 // granting asks, so one of the certifications without the admin work is refused here, and each way asks its own
 // of the token's choice.
 Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personList', alsoFor: [Relationship::Student], addressesPerson: []),
-    AlsoAsks::using('certifications.certificationHolding.create', 'members.identityCheck.create', 'members.privatePhoto.edit', 'members.courseField.edit', 'access.accessCard.create', 'members.paperSignature.create'),
+    AlsoAsks::using('certifications.certificationHolding.create', 'members.identityCheck.create', 'members.privatePhoto.edit', 'members.programField.edit', 'access.accessCard.create', 'members.paperSignature.create'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::RolePowers),

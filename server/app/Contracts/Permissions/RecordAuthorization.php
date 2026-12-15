@@ -32,7 +32,7 @@ interface RecordAuthorization
 
     /**
      * Whether the caller holds the permission for one record, as the permission function's answer for a
-     * record gives it by the same rule, without stamping any holding as used and without noting a course
+     * record gives it by the same rule, without stamping any holding as used and without noting a program
      * for the request's audit entries. It is for a read that only works out what to show, and is never the
      * guard of an act.
      *

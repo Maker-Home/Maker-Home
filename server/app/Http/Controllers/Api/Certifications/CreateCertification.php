@@ -19,7 +19,7 @@ use App\Support\Refusal;
 
 /**
  * Define a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, the area it belongs
- * to if wanted, its figures, its courses and what a person must have before
+ * to if wanted, its figures, its programs and what a person must have before
  * it is granted to them, and the documents it carries (CNT-7), judged as a change judges them. Any agreement in use may be required by whoever defines it. An admin presses Add
  * certification on the Certifications page. An area's steward defines certifications in their own area,
  * or an area inside it, alone: an area they may not reach is refused exactly as one that does not exist is refused them, and a
@@ -31,7 +31,7 @@ final readonly class CreateCertification
     /**
      * @param  Certifications  $certifications  The certifications.
      * @param  NamedPlaces  $places  The area the body names.
-     * @param  CertificationReferences  $references  The courses the body names.
+     * @param  CertificationReferences  $references  The programs the body names.
      * @param  CertificationResources  $resources  The answer.
      * @param  Requirements  $requirements  Checks the agreements it is to require.
      * @param  AttachedDocuments  $documents  Checks and writes the documents it is to carry.
@@ -49,7 +49,7 @@ final readonly class CreateCertification
      * Define it.
      *
      * @param  CreateCertificationRequest  $request  What it is.
-     * @return Certification|Refusal A refusal with code `unknownReference` for an area, a course or an
+     * @return Certification|Refusal A refusal with code `unknownReference` for an area, a program or an
      *                               agreement it is to require not found, or `permissionMissing` for no area,
      *                               from a caller who may define certifications only in some areas; what
      *                               {@see AttachedDocuments::checked()} or {@see AttachedDocuments::setOnCertification()}
@@ -62,11 +62,11 @@ final readonly class CreateCertification
         if ($area instanceof Refusal) {
             return $area;
         }
-        $course = $this->references->courseOrNone($request->courseId(), 'courseId');
-        if ($course instanceof Refusal) {
-            return $course;
+        $program = $this->references->programOrNone($request->programId(), 'programId');
+        if ($program instanceof Refusal) {
+            return $program;
         }
-        $refresher = $this->references->courseOrNone($request->refresherCourseId(), 'refresherCourseId');
+        $refresher = $this->references->programOrNone($request->refresherProgramId(), 'refresherProgramId');
         if ($refresher instanceof Refusal) {
             return $refresher;
         }
@@ -83,9 +83,9 @@ final readonly class CreateCertification
             $request->renewalOpensDays(),
             $request->renewableDaysAfterExpiry(),
             $request->renewalMethods(),
-            $course,
+            $program,
             $refresher,
-            $request->removesFromCourseChannel(),
+            $request->removesFromProgramChannel(),
             $requirements,
         ));
         // The documents are judged as a change judges them, against the certification just made, which carries none.

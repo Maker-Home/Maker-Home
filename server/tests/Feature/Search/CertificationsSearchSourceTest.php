@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  * whole API layer and the real records and the real permission function: a caller finds exactly the
  * certifications the list of them gives that caller. An admin who sees every one finds one by its name and
  * by its description; an area's steward only those managed from their area and the areas inside it; an
- * instructor only those their course grants or refreshes; a caller without the list's permission, and a
+ * instructor only those their program grants or refreshes; a caller without the list's permission, and a
  * personal token its person narrowed away from the certifications, are given no group; one deleted is past.
  */
 final class CertificationsSearchSourceTest extends RealSourcesTestCase
@@ -71,16 +71,16 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
         $this->assertCount(4, $this->foundIn($word, $admin, SearchGroup::Certifications));
     }
 
-    public function test_an_instructor_finds_only_those_their_course_grants_or_refreshes(): void
+    public function test_an_instructor_finds_only_those_their_program_grants_or_refreshes(): void
     {
         [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
-        $course = $this->ground->membersCourse($this->eventFixture->money(0))->id;
-        $other = $this->ground->membersCourse($this->eventFixture->money(0))->id;
+        $program = $this->ground->membersProgram($this->sessionFixture->money(0))->id;
+        $other = $this->ground->membersProgram($this->sessionFixture->money(0))->id;
         $word = $this->word();
-        $granted = $this->certification($admin, ['name' => "Granted {$word}", 'courseId' => $course]);
-        $refreshed = $this->certification($admin, ['name' => "Refreshed {$word}", 'refresherCourseId' => $course]);
-        $this->certification($admin, ['name' => "Other {$word}", 'courseId' => $other]);
-        $instructor = $this->limited(HoldingLimitType::Course, $course);
+        $granted = $this->certification($admin, ['name' => "Granted {$word}", 'programId' => $program]);
+        $refreshed = $this->certification($admin, ['name' => "Refreshed {$word}", 'refresherProgramId' => $program]);
+        $this->certification($admin, ['name' => "Other {$word}", 'programId' => $other]);
+        $instructor = $this->limited(HoldingLimitType::Program, $program);
         $this->drain();
 
         $found = $this->foundIn($word, $instructor, SearchGroup::Certifications);
@@ -93,7 +93,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
     {
         [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
         [, $member] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::EventsCourseView]);
+        [, $narrowAdmin] = $this->signedIn([Permission::EventsProgramView]);
         $word = $this->word();
         $id = $this->certification($admin, ['name' => "Lathe {$word}"]);
         $this->drain();
@@ -140,7 +140,7 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
 
     public function test_a_personal_token_its_person_narrowed_away_from_the_certifications_is_given_no_group(): void
     {
-        [$person, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::EventsCourseView]);
+        [$person, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::EventsProgramView]);
         $word = $this->word();
         $id = $this->certification($admin, ['name' => "Welder {$word}"]);
         $this->drain();

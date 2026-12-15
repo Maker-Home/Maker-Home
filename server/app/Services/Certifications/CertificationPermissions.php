@@ -13,7 +13,7 @@ use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Permissions\GrantedWithin;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationPermission;
-use App\Models\Courses\Course;
+use App\Models\Programs\Program;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
@@ -35,7 +35,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * under it that the person or the integration key still holds the global admin permission, then takes the
  * certification's row for update, so a set and a change of the certification take turns. It is refused
  * where it carries the global admin permission, which a certification never carries since it can run out
- * (`globalAdminOnCertification`); where it reaches its course and no course in use names it for its
+ * (`globalAdminOnCertification`); where it reaches its program and no program in use names it for its
  * instructors, or its area and it belongs to no area (`limitNotAllowed`); and where it raises what a
  * certification gives that the person, or the key's maker, holds now in a state that counts (`ownRoles`).
  * Lowering is allowed. Every set that changes something forgets what callers' holdings gave and
@@ -200,7 +200,7 @@ final readonly class CertificationPermissions
         return new Refusal(
             RefusalCode::PermissionMissing,
             "Only a system admin can change how long {$certification->name} lasts, or how it is earned, because it carries permissions.",
-            'The certification carries permissions, so a change of its validity, its renewal, the courses that grant or refresh it, or the area it belongs to requires the permission '.Permission::SystemGlobalAdmin->value.'.',
+            'The certification carries permissions, so a change of its validity, its renewal, the programs that grant or refresh it, or the area it belongs to requires the permission '.Permission::SystemGlobalAdmin->value.'.',
             permission: Permission::SystemGlobalAdmin,
         );
     }
@@ -217,7 +217,7 @@ final readonly class CertificationPermissions
         return new Refusal(
             RefusalCode::PermissionMissing,
             "Only a system admin can change how long {$certification->name} lasts, or how it is earned, because a role needs it.",
-            'A role in use needs the certification, so a change of its validity, its renewal, the courses that grant or refresh it, or its area requires the permission '.Permission::SystemGlobalAdmin->value.'.',
+            'A role in use needs the certification, so a change of its validity, its renewal, the programs that grant or refresh it, or its area requires the permission '.Permission::SystemGlobalAdmin->value.'.',
             permission: Permission::SystemGlobalAdmin,
         );
     }
@@ -249,8 +249,8 @@ final readonly class CertificationPermissions
                 ['permissions' => 'A certification cannot hold this permission.'],
             );
         }
-        if ($set->within === GrantedWithin::Course && ! Course::query()->where('instructor_certification_id', $certification->id)->whereNull('retired_at')->exists()) {
-            return new Refusal(RefusalCode::LimitNotAllowed, 'Only a course\'s instructor certification can carry permissions within its course.', 'within is course, and no course in use names the certification for its instructors.');
+        if ($set->within === GrantedWithin::Program && ! Program::query()->where('instructor_certification_id', $certification->id)->whereNull('retired_at')->exists()) {
+            return new Refusal(RefusalCode::LimitNotAllowed, 'Only a program\'s instructor certification can carry permissions within its program.', 'within is program, and no program in use names the certification for its instructors.');
         }
         if ($set->within === GrantedWithin::Area && $certification->area_id === null) {
             return self::noAreaToReach();
@@ -312,7 +312,7 @@ final readonly class CertificationPermissions
         return match ($within) {
             GrantedWithin::Everywhere => null,
             GrantedWithin::Area => PermissionsWithin::Area,
-            GrantedWithin::Course => PermissionsWithin::Course,
+            GrantedWithin::Program => PermissionsWithin::Program,
         };
     }
 

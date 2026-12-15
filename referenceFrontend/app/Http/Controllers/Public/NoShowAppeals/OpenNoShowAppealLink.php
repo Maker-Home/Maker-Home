@@ -73,6 +73,6 @@ final readonly class OpenNoShowAppealLink
         }
         $this->tokens->keep($exchanged);
 
-        return new RedirectResponse($this->urls->route('noShowAppealLinks.show', ['eventRegistrationId' => $exchanged->recordId], false), 303);
+        return new RedirectResponse($this->urls->route('noShowAppealLinks.show', ['registrationId' => $exchanged->recordId], false), 303);
     }
 }

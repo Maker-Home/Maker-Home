@@ -6,18 +6,18 @@ namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Omitted;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
-use App\ApiClient\StartClassRequest;
+use App\ApiClient\Session;
+use App\ApiClient\StartTimeEntryRequest;
 use App\ApiClient\TimeEntry;
 use App\ApiClient\TimeEntryList;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Events\EarlyCheckIns;
+use App\Services\Sessions\EarlyCheckIns;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 /**
  * The signed-in person's own time at a class they teach, on the class's card (docs/design.md POR-12,
  * INS-2): the line the card draws above the scan panel, read from the class's time entries
- * (`listEventTimeEntries`), which the server gives only for a class that is timed, and Start class and End
+ * (`listSessionTimeEntries`), which the server gives only for a class that is timed, and Start class and End
  * class, each calling its one operation for this person and this class and going back to the card. End
  * class is offered only where attendance cannot be submitted yet: where it can, submitting the attendance
  * ends the class. The server takes
@@ -39,10 +39,10 @@ use Illuminate\Http\Request;
 final readonly class TeachingTime
 {
     /** The name Start class is refused under. */
-    public const string START_FORM = 'startClass';
+    public const string START_FORM = 'startTimeEntry';
 
     /** The name End class is refused under. */
-    public const string END_FORM = 'endClass';
+    public const string END_FORM = 'endTimeEntry';
 
     /** What the card says once Start class is taken. */
     public const string STARTED = 'Class started';
@@ -78,20 +78,20 @@ final readonly class TeachingTime
      * attendance is not submitted and nothing is recorded yet, and End class once started where attendance
      * cannot be submitted yet: where it can, the combined submit button ends the class in its place.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  bool  $submittable  Whether attendance can be submitted now.
      * @param  ?PendingCall<TimeEntryList>  $asked  Its entries, asked already ({@see ask()}); null to ask them now.
      * @return array{timed: bool, line: ?array{words: ?string, start: ?string, end: ?string}} The line null where the list gives no entry for the person, or cannot be read.
      */
-    public function of(CalendarEvent $event, bool $submittable, ?PendingCall $asked = null): array
+    public function of(Session $session, bool $submittable, ?PendingCall $asked = null): array
     {
-        $entries = $this->entries($event->id, $asked);
+        $entries = $this->entries($session->id, $asked);
         $entry = $this->entry($entries);
         if ($entry === null) {
             return ['timed' => $entries !== [], 'line' => null];
         }
-        $submitted = $event->attendanceSubmittedAt !== null;
-        $at = ['eventId' => $event->id];
+        $submitted = $session->attendanceSubmittedAt !== null;
+        $at = ['sessionId' => $session->id];
 
         return ['timed' => true, 'line' => [
             'words' => $this->words($entry, $submitted),
@@ -101,63 +101,63 @@ final readonly class TeachingTime
     }
 
     /**
-     * Start class (`startClass`), for the signed-in person, with `allowEarly` where the form
+     * Start class (`startTimeEntry`), for the signed-in person, with `allowEarly` where the form
      * confirms it or the class was confirmed early already.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    public function start(Request $request, string $eventId): RedirectResponse
+    public function start(Request $request, string $sessionId): RedirectResponse
     {
         $token = $this->person->token();
-        $early = $this->early->allowed($request, $eventId);
-        $result = $token instanceof CurrentToken ? $this->api->startClass($eventId, $token->person->id, new StartClassRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
+        $early = $this->early->allowed($request, $sessionId);
+        $result = $token instanceof CurrentToken ? $this->api->startTimeEntry($sessionId, $token->person->id, new StartTimeEntryRequest($early ? true : Omitted::Field)) : ($token ?? PortalRefusals::unreadable());
         if ($early && $result instanceof TimeEntry) {
-            $this->early->remember($eventId);
+            $this->early->remember($sessionId);
         }
 
-        return $this->after($request, $result, 'startClass', self::START_FORM, $eventId, self::STARTED);
+        return $this->after($request, $result, 'startTimeEntry', self::START_FORM, $sessionId, self::STARTED);
     }
 
     /**
-     * End class (`endClass`), for the signed-in person.
+     * End class (`endTimeEntry`), for the signed-in person.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    public function end(Request $request, string $eventId): RedirectResponse
+    public function end(Request $request, string $sessionId): RedirectResponse
     {
         $token = $this->person->token();
-        $result = $token instanceof CurrentToken ? $this->api->endClass($eventId, $token->person->id) : ($token ?? PortalRefusals::unreadable());
+        $result = $token instanceof CurrentToken ? $this->api->endTimeEntry($sessionId, $token->person->id) : ($token ?? PortalRefusals::unreadable());
 
-        return $this->after($request, $result, 'endClass', self::END_FORM, $eventId, self::ENDED);
+        return $this->after($request, $result, 'endTimeEntry', self::END_FORM, $sessionId, self::ENDED);
     }
 
     /**
      * The class's entries, asked together with whatever else the page asks before it answers any; null for
      * a caller nobody signed in, who has none.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @return ?PendingCall<TimeEntryList>
      */
-    public function ask(string $eventId): ?PendingCall
+    public function ask(string $sessionId): ?PendingCall
     {
-        return $this->person->id() === null ? null : $this->pool->listEventTimeEntries($eventId);
+        return $this->person->id() === null ? null : $this->pool->listSessionTimeEntries($sessionId);
     }
 
     /**
      * The class's entries, one page of them; none where the list cannot be read.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  ?PendingCall<TimeEntryList>  $asked  Its entries, asked already; null to ask them now.
      * @return list<TimeEntry>
      */
-    private function entries(string $eventId, ?PendingCall $asked): array
+    private function entries(string $sessionId, ?PendingCall $asked): array
     {
         if ($this->person->id() === null) {
             return [];
         }
-        $list = ($asked ?? $this->pool->listEventTimeEntries($eventId))->answer();
+        $list = ($asked ?? $this->pool->listSessionTimeEntries($sessionId))->answer();
 
         return $list instanceof Refusal ? [] : $list->items;
     }
@@ -227,12 +227,12 @@ final readonly class TeachingTime
      * @param  TimeEntry|Refusal  $result  The operation's answer.
      * @param  string  $operation  The operation, for the log.
      * @param  string  $form  The press's name.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  string  $done  What the card says once it is taken.
      */
-    private function after(Request $request, TimeEntry|Refusal $result, string $operation, string $form, string $eventId, string $done): RedirectResponse
+    private function after(Request $request, TimeEntry|Refusal $result, string $operation, string $form, string $sessionId, string $done): RedirectResponse
     {
-        $card = $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $card = $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         if ($result instanceof Refusal) {
             return $this->outcome->refused($request, $result, $operation, $form, $card);
         }

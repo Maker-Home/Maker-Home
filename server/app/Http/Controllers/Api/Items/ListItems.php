@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * for a visitor where nobody is.
  *
  * An item the Store does not show is left out, but for a caller who may manage items (SVC-13). Kept to a
- * course or an event, the list is the items it lists, in its order, those the Store does not show among
+ * program or a session, the list is the items it lists, in its order, those the Store does not show among
  * them, to every caller (EVT-45): it is no protection and is not meant as one.
  */
 final readonly class ListItems
@@ -34,7 +34,7 @@ final readonly class ListItems
      * @param  Items  $items  The items.
      * @param  ItemResources  $resources  The answer for each, and whether the caller is answered whole.
      * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
-     * @param  ListedItems  $listed  The items a course or an event lists.
+     * @param  ListedItems  $listed  The items a program or a session lists.
      */
     public function __construct(
         private Items $items,
@@ -53,11 +53,9 @@ final readonly class ListItems
     {
         $caller = Caller::of($request);
         $whole = $this->resources->wholeFor($caller);
-        $courseId = $request->courseId();
-        $eventId = $request->eventId();
+        $programId = $request->programId();
         $page = match (true) {
-            $courseId !== null => $this->items->listedPage($this->listed->ofCourseId($courseId), $request->page(), ! $whole, $request->donation(), 'course:'.$courseId),
-            $eventId !== null => $this->items->listedPage($this->listed->ofEventId($eventId), $request->page(), ! $whole, $request->donation(), 'event:'.$eventId),
+            $programId !== null => $this->items->listedPage($this->listed->ofProgramId($programId), $request->page(), ! $whole, $request->donation(), 'program:'.$programId),
             default => $this->items->page($request->page(), ! $whole, $request->donation()),
         };
         if ($page instanceof Refusal) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Http\Controllers\Admin\Events\EventSettings\ShowEventSettings;
+use App\Http\Controllers\Admin\Sessions\EventSettings\ShowEventSettings;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
@@ -16,12 +16,12 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin's Event settings page (docs/design.md ADM-21), in routes/web/adminEventSettings.php. The menu
- * offers it last in the events group, to a person who may read settings. The page is given what its last
+ * offers it last in the sessions group, to a person who may read settings. The page is given what its last
  * form left ({@see FormFaults}).
  */
 final class AdminEventSettingsServiceProvider extends ServiceProvider
 {
-    /** Where the entry stands in the events group: last, after the class reviews. */
+    /** Where the entry stands in the sessions group: last, after the session reviews. */
     public const int POSITION = 90;
 
     /**
@@ -40,7 +40,7 @@ final class AdminEventSettingsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        View::composer('admin.events.eventSettings.*', static function (BladeView $view): void {
+        View::composer('admin.sessions.eventSettings.*', static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

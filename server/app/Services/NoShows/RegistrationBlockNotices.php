@@ -13,7 +13,7 @@ use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
-use App\Services\Events\EventDays;
+use App\Services\Sessions\SessionDays;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -43,12 +43,12 @@ final readonly class RegistrationBlockNotices
 
     /**
      * @param  Notifier  $notifier  Sends them.
-     * @param  EventDays  $days  The organization's day a block ends.
+     * @param  SessionDays  $days  The organization's day a block ends.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      */
     public function __construct(
         private Notifier $notifier,
-        private EventDays $days,
+        private SessionDays $days,
         private GuardianshipRepository $guardianships,
     ) {}
 

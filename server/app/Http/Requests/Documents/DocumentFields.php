@@ -28,11 +28,11 @@ final class DocumentFields
     public const array OWN_VALUES = ['body'];
 
     /**
-     * The sets a document is never for, refused as a set not known is: CNT-1's audience of a course's
-     * registrants is another set, and a document has no audience of one event's registrants, of every
-     * instructor or of the people who completed one course.
+     * The sets a document is never for, refused as a set not known is: CNT-1's audience of a program's
+     * registrants is another set, and a document has no audience of one session's registrants, of every
+     * instructor or of the people who completed one program.
      */
-    private const array SETS_NOT_FOR_DOCUMENTS = [PeopleSetKey::EventMembers, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse];
+    private const array SETS_NOT_FOR_DOCUMENTS = [PeopleSetKey::SessionMembers, PeopleSetKey::SessionRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedProgram];
 
     /** What the id of the record a set names is. */
     private const string RECORD_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';

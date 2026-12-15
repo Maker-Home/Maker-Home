@@ -1,28 +1,43 @@
 <?php
 
 /*
- * The admin's presses on another person's sign-ins (docs/design.md SEC-21, API-18, SEC-61), each from that
- * person's page alone: resetting their second factor (D238), setting a temporary password (SEC-69), ending one or all of their sessions and
- * revoking one of their tokens, none of which has a page or menu entry of its own. A person's own sessions
- * and tokens are the portal's Security page, which the account menu's Sign-in and security leads to.
+ * The admin screens for sessions (docs/design.md ADM-1, W-39, W-54, EVT-8, EVT-15): the list of every
+ * session, drafts and private ones among them; one session's page, which is its form, led by what its state
+ * takes, its times, place and how it repeats among its fields; and the page that makes a session, drawn by
+ * the same view. Publishing and canceling are "are you sure" boxes on the session's page. Where a session is posted: the posting defaults, a page of its own over the list, and the
+ * form that marks a listing posted by hand, over the session's page (EVT-38). A canceled session, which offers no
+ * Edit, has its picture removed from its page (EVT-1).
+ * App\Providers\SessionsAdminServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Admin\People\EndPersonSignInSession;
-use App\Http\Controllers\Admin\People\EndPersonSignInSessions;
-use App\Http\Controllers\Admin\People\RevokePersonPersonalToken;
-use App\Http\Controllers\Admin\Sessions\ResetSecondFactor;
-use App\Http\Controllers\Admin\Sessions\SetTemporaryPassword;
+use App\Http\Controllers\Admin\Sessions\CancelSession;
+use App\Http\Controllers\Admin\Sessions\ChangeSession;
+use App\Http\Controllers\Admin\Sessions\CreateSession;
+use App\Http\Controllers\Admin\Sessions\Listings\MarkListing;
+use App\Http\Controllers\Admin\Sessions\Listings\SetListingDefaults;
+use App\Http\Controllers\Admin\Sessions\Listings\ShowListingDefaults;
+use App\Http\Controllers\Admin\Sessions\Listings\ShowMarkListing;
+use App\Http\Controllers\Admin\Sessions\ListSessions;
+use App\Http\Controllers\Admin\Sessions\PublishSession;
+use App\Http\Controllers\Admin\Sessions\ShowNewSession;
+use App\Http\Controllers\Admin\Sessions\ShowSession;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin/sessions')->middleware(RequireSignIn::ALIAS)->name('admin.sessions.')->group(function () use ($id): void {
-    Route::post('/secondFactorResets/{personId}', ResetSecondFactor::class)->where('personId', $id)->name('reset');
-    Route::post('/temporaryPasswords/{personId}', SetTemporaryPassword::class)->where('personId', $id)->name('temporaryPassword');
-    Route::delete('/people/{personId}', EndPersonSignInSessions::class)->where('personId', $id)->name('personEndAll');
-    Route::delete('/people/{personId}/signInSessions/{signInSessionId}', EndPersonSignInSession::class)->where(['personId' => $id, 'signInSessionId' => $id])->name('personEnd');
-    Route::delete('/people/{personId}/personalTokens/{personalTokenId}', RevokePersonPersonalToken::class)->where(['personId' => $id, 'personalTokenId' => $id])->name('personRevokeToken');
+    Route::get('/', ListSessions::class)->name('index');
+    Route::get('/new', ShowNewSession::class)->name('new');
+    Route::post('/', CreateSession::class)->name('create');
+    Route::get('/{sessionId}', ShowSession::class)->where('sessionId', $id)->name('show');
+    Route::patch('/{sessionId}', ChangeSession::class)->where('sessionId', $id)->name('change');
+    Route::post('/{sessionId}/publication', PublishSession::class)->where('sessionId', $id)->name('publish');
+    Route::post('/{sessionId}/cancellation', CancelSession::class)->where('sessionId', $id)->name('cancel');
+    Route::get('/postingDefaults', ShowListingDefaults::class)->name('postingDefaults');
+    Route::put('/postingDefaults', SetListingDefaults::class)->name('setPostingDefaults');
+    Route::get('/{sessionId}/listings/{publisherId}/posting', ShowMarkListing::class)->where(['sessionId' => $id, 'publisherId' => $id])->name('listings.mark');
+    Route::put('/{sessionId}/listings/{publisherId}/posting', MarkListing::class)->where(['sessionId' => $id, 'publisherId' => $id])->name('listings.markPosted');
 });

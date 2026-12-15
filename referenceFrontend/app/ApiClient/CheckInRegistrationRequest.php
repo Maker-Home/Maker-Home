@@ -12,13 +12,13 @@ final readonly class CheckInRegistrationRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|Omitted  $eventRegistrationId  The registration of the person checked in, one of this class's. Sent for a tap on a name, and never beside credential: one of the two is sent.
-     * @param  string|Omitted  $credential  The code the person showed, a badge or a class pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside eventRegistrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.
-     * @param  bool|Omitted  $late  Whether they came late. Taken with eventRegistrationId alone.
-     * @param  bool|Omitted  $allowEarly  True to take it although the event starts later than the organization's minutes from now. Left out or false, that is answered with tooEarly, which gives the event's start, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.
+     * @param  string|Omitted  $registrationId  The registration of the person checked in, one of this session's. Sent for a tap on a name, and never beside credential: one of the two is sent.
+     * @param  string|Omitted  $credential  The code the person showed, a badge or a session pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside registrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.
+     * @param  bool|Omitted  $late  Whether they came late. Taken with registrationId alone.
+     * @param  bool|Omitted  $allowEarly  True to take it although the session starts later than the organization's minutes from now. Left out or false, that is answered with tooEarly, which gives the session's start, and nothing is taken. Where the organization refuses an early one outright, it is refused whatever this says.
      */
     public function __construct(
-        public string|Omitted $eventRegistrationId = Omitted::Field,
+        public string|Omitted $registrationId = Omitted::Field,
         #[\SensitiveParameter] public string|Omitted $credential = Omitted::Field,
         public bool|Omitted $late = Omitted::Field,
         public bool|Omitted $allowEarly = Omitted::Field,
@@ -34,7 +34,7 @@ final readonly class CheckInRegistrationRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            eventRegistrationId: array_key_exists('eventRegistrationId', $data) ? (Decode::asString($data['eventRegistrationId'])) : Omitted::Field,
+            registrationId: array_key_exists('registrationId', $data) ? (Decode::asString($data['registrationId'])) : Omitted::Field,
             credential: array_key_exists('credential', $data) ? (Decode::asString($data['credential'])) : Omitted::Field,
             late: array_key_exists('late', $data) ? (Decode::asBool($data['late'])) : Omitted::Field,
             allowEarly: array_key_exists('allowEarly', $data) ? (Decode::asBool($data['allowEarly'])) : Omitted::Field,
@@ -49,8 +49,8 @@ final readonly class CheckInRegistrationRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->eventRegistrationId !== Omitted::Field) {
-            $fields['eventRegistrationId'] = $this->eventRegistrationId;
+        if ($this->registrationId !== Omitted::Field) {
+            $fields['registrationId'] = $this->registrationId;
         }
         if ($this->credential !== Omitted::Field) {
             $fields['credential'] = $this->credential;

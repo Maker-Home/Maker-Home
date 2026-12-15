@@ -44,13 +44,13 @@ abstract class PortalTestCase extends AdminScreenTestCase
 
     /**
      * Give what the page of classes reads after what a person teaches, for a test of its teaching: no
-     * course to come to and no request for a class, each until a test scripts its own. A course read the
+     * program to come to and no request for a class, each until a test scripts its own. A program read the
      * test scripts is given first, to the reads of teaching.
      */
     protected function giveClassesReads(): void
     {
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/classRequests', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionRequests', 200, A::list([]));
     }
 
     /**
@@ -116,7 +116,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
         $record = self::personResponse($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->respond('GET', '/api/v1/tokens/current', 200, $token + ['onFamilyAccount' => ($record['household'] ?? null) !== null]
-            + A::currentToken($this->personId, $this->sessionId, $permissions, (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null));
+            + A::currentToken($this->personId, $this->signInSessionId, $permissions, (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, $record);
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([]));
@@ -235,7 +235,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'endsOn' => null,
             'canceledAt' => null,
             'status' => $standing,
-            'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
+            'firstTermStartsAfterProgram' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,

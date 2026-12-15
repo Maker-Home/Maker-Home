@@ -1,9 +1,9 @@
 {{--
     The editor of a document's text (public/assets/documentEditor.js, over the committed editor under
     public/assets/vendor/stacks-editor/) with its two stylesheets, for the scripts slot of each page that
-    writes a document's text (admin.documents.textFields) or a course's or a general event's description:
-    a course's page, an event's page and an instructor's Edit the course, with the teaching card and the
-    page of classes, which open Edit the course in the modal. No other page loads it.
+    writes a document's text (admin.documents.textFields) or a program's or a session's description:
+    a program's page, a session's page and an instructor's Edit the program, with the teaching card and the
+    page of classes, which open Edit the program in the modal. No other page loads it.
 --}}
 <link rel="stylesheet" href="/assets/vendor/stacks-editor/styles.css?v={{ (int) filemtime(public_path('assets/vendor/stacks-editor/styles.css')) }}">
 <link rel="stylesheet" href="/assets/documentEditor.css?v={{ (int) filemtime(public_path('assets/documentEditor.css')) }}">

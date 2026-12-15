@@ -18,7 +18,7 @@ use App\Support\Notifications\Wording;
  * The certifications part's notices (docs/design.md CERT-4, CERT-8, CERT-9, NTF-1, NTF-3): the holder is
  * told when a certification is granted to them, renewed or not, when one is revoked, when one can be
  * renewed or ends soon, and when one has expired, by email or a chat direct message; the last two name
- * the refresher course and its next class, and the grant names the documents the certification carries that they
+ * the refresher program and its next session, and the grant names the documents the certification carries that they
  * read, with a link to each. Each is about their own certifications, so none may be
  * switched off. Every system admin is told when what a certification
  * carries, or how one that carries permissions lasts or is earned, changes (PRM-7); that may not be
@@ -49,9 +49,9 @@ final class CertificationNotices
         HolderOfCertificationHook::DOCUMENTS => 'Sample procedure: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp',
         HolderOfCertificationMoment::EXPIRES_ON => 'the last day it is valid',
         HolderOfCertificationMoment::RENEW_BY => 'the last day it can be renewed',
-        HolderOfCertificationMoment::CARRIES => 'When it expires you also lose: events.event.edit.',
+        HolderOfCertificationMoment::CARRIES => 'When it expires you also lose: events.session.edit.',
         HolderOfCertificationMoment::ROLES => 'Your role Sample role stops working when it expires.',
-        HolderOfCertificationMoment::REFRESHER => 'To renew it, take the refresher course Sample refresher. Its next class starts on the day and at the time it is scheduled: https://members.example.org/events/h4Tq9ZsLw2RxK7nVb5McJp',
+        HolderOfCertificationMoment::REFRESHER => 'To renew it, take the refresher program Sample refresher. Its next class starts on the day and at the time it is scheduled: https://members.example.org/sessions/h4Tq9ZsLw2RxK7nVb5McJp',
     ];
 
     /**

@@ -9,7 +9,7 @@ use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
+use App\Services\Sessions\SessionDays;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -26,10 +26,10 @@ final readonly class NoShowReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  NoShowsTable  $table  Whether the no-shows' records are there yet.
-     * @param  EventDays  $days  The moment a block that waited is withdrawn.
+     * @param  SessionDays  $days  The moment a block that waited is withdrawn.
      * @param  NoShowAppealsTable  $appeals  Whether the appeals' records are there yet.
      */
-    public function __construct(private NoShowsTable $table, private EventDays $days, private NoShowAppealsTable $appeals) {}
+    public function __construct(private NoShowsTable $table, private SessionDays $days, private NoShowAppealsTable $appeals) {}
 
     /**
      * A merge is never refused for a no-show or a block.

@@ -13,10 +13,10 @@ use App\Enums\Notifications\MessageSource;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventInstructors;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -46,7 +46,7 @@ final readonly class RegistrationMessageNotices
     /** A message from an instructor, to the person's side. */
     public const string FROM_INSTRUCTOR = 'registration.messageFromInstructor';
 
-    /** The path of the thread under Teaching, before the event's id. */
+    /** The path of the thread under Teaching, before the session's id. */
     public const string TEACHING_PATH = '/portal/teaching/';
 
     /** The path of the thread under the portal's registrations, before the registration's id. */
@@ -62,7 +62,7 @@ final readonly class RegistrationMessageNotices
      * @param  Notifier  $notifier  Sends each notice.
      * @param  RegistrationMessages  $messages  The message, and who else wrote for the person's side.
      * @param  RegistrationNotices  $notices  The class's facts, as a registration's notices say them.
-     * @param  EventInstructors  $instructors  Who is named on the class now.
+     * @param  SessionInstructors  $instructors  Who is named on the class now.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationLinks  $links  The link that manages a registration a purchase made.
      * @param  SettingsReader  $settings  The frontend's address.
@@ -71,7 +71,7 @@ final readonly class RegistrationMessageNotices
         private Notifier $notifier,
         private RegistrationMessages $messages,
         private RegistrationNotices $notices,
-        private EventInstructors $instructors,
+        private SessionInstructors $instructors,
         private GuardianshipRepository $guardianships,
         private RegistrationLinks $links,
         private SettingsReader $settings,
@@ -107,16 +107,16 @@ final readonly class RegistrationMessageNotices
             return false;
         }
         $registration = $this->messages->registrationOf($message);
-        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
+        $session = Session::query()->whereKey($registration->session_id)->firstOrFail();
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         $writer = $message->written_by_person_id === null ? null : Person::query()->whereKey($message->written_by_person_id)->first();
-        $details = $this->notices->getEventDetails($event);
+        $details = $this->notices->getSessionDetails($session);
         $sender = $writer->display_name ?? 'An admin';
         $toInstructors = $message->written_as->isStudentSide() || $message->written_as === RegistrationMessageWrittenAs::Admin;
         $toStudents = ! $message->written_as->isStudentSide();
         $told = false;
         if ($toInstructors) {
-            foreach ($this->instructors->of([$event])[$event->id] ?? [] as $instructor) {
+            foreach ($this->instructors->of([$session])[$session->id] ?? [] as $instructor) {
                 if ($instructor->id === $message->written_by_person_id) {
                     continue;
                 }
@@ -127,7 +127,7 @@ final readonly class RegistrationMessageNotices
                     'class' => $details['event'],
                     'when' => $details['when'],
                     'message' => $message->text,
-                    'link' => $this->link(self::TEACHING_PATH.$event->public_id.'/registrations/'.$registration->public_id.'/messages'),
+                    'link' => $this->link(self::TEACHING_PATH.$session->public_id.'/registrations/'.$registration->public_id.'/messages'),
                 ]), $message->public_id);
                 $told = true;
             }

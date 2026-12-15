@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Registrations;
 
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationInclude;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\Session;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Http\Controllers\Portal\Registrations\LinkedCancels;
-use App\Http\Controllers\Public\Events\EventPanel;
-use App\Http\Controllers\Public\Events\TermsWords;
+use App\Http\Controllers\Public\Sessions\SessionPanel;
+use App\Http\Controllers\Public\Sessions\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
@@ -21,29 +21,29 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Portal\MessageThread;
-use Illuminate\Contracts\Session\Session;
+use Illuminate\Contracts\Session\Session as SessionStore;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /registrations/{eventRegistrationId}`: the page the link that manages a registration opens
+ * `GET /registrations/{registrationId}`: the page the link that manages a registration opens
  * (docs/design.md EVT-4, EVT-7, SEC-32). It shows only what SEC-32 lets it: that one registration, read
- * with the link's token (`readEventRegistration`), never with the token of whoever is signed in through
- * this browser: the event, who is registered, how it stands and what was paid; and when and where, from
- * the event as anyone may read it (`readEvent`). Until the address the confirmation went to is confirmed,
+ * with the link's token (`readRegistration`), never with the token of whoever is signed in through
+ * this browser: the session, who is registered, how it stands and what was paid; and when and where, from
+ * the session as anyone may read it (`readSession`). Until the address the confirmation went to is confirmed,
  * the server names nobody, and the page says where the name will show. Where the registration says it may still be canceled,
- * "Cancel my registration" opens a box that first says what is given back, by the event's terms. Once the
+ * "Cancel my registration" opens a box that first says what is given back, by the session's terms. Once the
  * time it may be canceled until has passed, it says so and offers no cancel. The registration says what
  * it rests on and what depends on it (CERT-5), and the cancel box warns of the linked registrations it
- * cancels too ({@see LinkedCancels}), which this link alone does not cancel: the server's refusal says to sign in. Where the event lists Store items, a class its course's, Store items
+ * cancels too ({@see LinkedCancels}), which this link alone does not cancel: the server's refusal says to sign in. Where the session lists Store items, a class its program's, Store items
  * opens the Store kept to them (EVT-45), which asks the person to sign in. Where this browser holds no token for
  * the registration, or the API no longer takes it, the page says to open the link from the email again.
  * Messages (EVT-46), read with the registration as its include `messages`: the thread with the class's
  * instructors newest first, its own person's messages as "You", "Your message" and Send, which acts in place
  * on the section ({@see SendManagedRegistrationMessage}), or "Messages closed {day}." once the class's time for
- * messages has passed; nothing for a general event, which has no instructor.
+ * messages has passed; nothing for a session, which has no instructor.
  */
 final readonly class ShowManagedRegistration
 {
@@ -62,21 +62,21 @@ final readonly class ShowManagedRegistration
     /** The part the messages are drawn in, which a message sent redraws. */
     public const string MESSAGES = 'manageMessages';
 
-    /** What the page says where the event has started, so it is too late to cancel. */
-    public const string TOO_LATE = 'This event has started, so it is too late to cancel.';
+    /** What the page says where the session has started, so it is too late to cancel. */
+    public const string TOO_LATE = 'This session has started, so it is too late to cancel.';
 
     /** What the page says after the warning where registrations are linked to this one: the link cancels this one alone (EVT-7). */
     public const string LINKED_SIGN_IN = 'To cancel them together, sign in.';
 
     /**
-     * @param  LinkApi  $links  The API with the link's token, and with none for the event.
+     * @param  LinkApi  $links  The API with the link's token, and with none for the session.
      * @param  LinkTokens  $tokens  The link's token.
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  LinkedCancels  $linkedCancels  The linked registrations the cancel box warns of.
      * @param  OrganizationTime  $organization  The organization's name and time zone.
      * @param  ClockInterface  $clock  Now.
-     * @param  Session  $session  What the last form left.
+     * @param  SessionStore  $sessionStore  What the last form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -87,7 +87,7 @@ final readonly class ShowManagedRegistration
         private LinkedCancels $linkedCancels,
         private OrganizationTime $organization,
         private ClockInterface $clock,
-        private Session $session,
+        private SessionStore $sessionStore,
         private Factory $views,
     ) {}
 
@@ -95,22 +95,22 @@ final readonly class ShowManagedRegistration
      * The page.
      *
      * @param  Request  $request  The request, for the key of a form refused.
-     * @param  string  $eventRegistrationId  The registration the link is for.
+     * @param  string  $registrationId  The registration the link is for.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $registrationId): Response
     {
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $token = $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ManageRegistration->value, $now->getTimestamp());
+        $token = $this->tokens->tokenFor($registrationId, SinglePurposeLinkType::ManageRegistration->value, $now->getTimestamp());
         if ($token === null) {
             return $this->page([]);
         }
-        $registration = $this->links->client($token)->readEventRegistration($eventRegistrationId, RegistrationInclude::Messages->value);
+        $registration = $this->links->client($token)->readRegistration($registrationId, RegistrationInclude::Messages->value);
         if ($registration instanceof Refusal) {
-            return $this->page(['readRefusal' => $this->refusals->forPerson($registration, 'readEventRegistration')]);
+            return $this->page(['readRefusal' => $this->refusals->forPerson($registration, 'readRegistration')]);
         }
-        $event = $this->links->client(null)->readEvent($registration->event->id);
-        $event = $event instanceof CalendarEvent ? $event : null;
-        $panel = $event === null ? null : EventPanel::of($event, $this->organization->zone());
+        $session = $this->links->client(null)->readSession($registration->session->id);
+        $session = $session instanceof Session ? $session : null;
+        $panel = $session === null ? null : SessionPanel::of($session, $this->organization->zone());
 
         return $this->page([
             'registration' => $registration,
@@ -119,10 +119,10 @@ final readonly class ShowManagedRegistration
             'when' => $panel === null ? [] : self::whenAndWhere($panel),
             'notice' => $panel?->notice,
             'cancel' => self::cancel($registration, $now),
-            'givenBack' => $event?->terms === null ? null : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, $registration->price !== null && $registration->price->amount > 0), TermsWords::feeKept($registration, $event, $now, $this->organization->zone())),
+            'givenBack' => $session?->terms === null ? null : TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($session->terms, $registration->fullRefundUntil), $now, $registration->price !== null && $registration->price->amount > 0), TermsWords::feeKept($registration, $session, $now, $this->organization->zone())),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'linked' => $this->linkedCancels->of($registration->id, $registration->linked),
-            'itemIds' => $event->itemIds ?? [],
+            'itemIds' => $session->itemIds ?? [],
             'messages' => MessageThread::rows($registration->included->messages->items ?? [], $registration->person?->id, $this->organization->zone()),
             'messagesShown' => $registration->mayMessage || ($registration->included->messages->items ?? []) !== [],
             'messageOpen' => $registration->mayMessage,
@@ -166,10 +166,10 @@ final readonly class ShowManagedRegistration
     /**
      * When and where, from the panel's own facts.
      *
-     * @param  EventPanel  $panel  The event's words.
+     * @param  SessionPanel  $panel  The session's words.
      * @return list<string>
      */
-    private static function whenAndWhere(EventPanel $panel): array
+    private static function whenAndWhere(SessionPanel $panel): array
     {
         $parts = [];
         foreach ($panel->details as $detail) {
@@ -206,7 +206,7 @@ final readonly class ShowManagedRegistration
             'messagesUntil' => null,
             'messageKey' => '',
             'organizationName' => $this->organization->name(),
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
             ...$values,
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }

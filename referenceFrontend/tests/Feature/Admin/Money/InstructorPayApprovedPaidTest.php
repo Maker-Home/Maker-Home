@@ -54,7 +54,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
             'person' => ['id' => A::id('instructor'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'],
+            'session' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => null,
             'type' => 'pay',
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
@@ -126,7 +126,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding([...self::TREASURER, 'members.person.view']);
         $this->api->respond('GET', self::DUE, 200, ['items' => [
-            self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'name' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]),
+            self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('weld', ['session' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'name' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]),
         ]]);
 
         $page = $this->get('/admin/instructorPay/approved');
@@ -158,7 +158,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_record_payment_lists_the_lines_ticked_sends_them_and_the_card_leaves_the_tab(): void
     {
         $this->signInHolding(self::TREASURER);
-        $owed = self::due('instructor', 'Sample Instructor', 10000, [self::line('pay'), self::line('weld', ['event' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'name' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']]), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]);
+        $owed = self::due('instructor', 'Sample Instructor', 10000, [self::line('pay'), self::line('weld', ['session' => ['id' => A::id('weld'), 'etag' => '"rfa818b059322f2e069071d4e38a1c594"', 'name' => 'Welding one'], 'amount' => ['amount' => 2500, 'currency' => 'USD']]), self::line('lathe', ['session' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety'], 'amount' => ['amount' => 2500, 'currency' => 'USD']])]);
         $this->api->respond('GET', self::DUE, 200, ['items' => [$owed]]);
         $this->api->respond('GET', self::DUE, 200, ['items' => []]);
         $form = self::form(['pay', 'lathe']);
@@ -222,7 +222,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_each_refusal_of_record_payment_is_drawn_in_its_form_in_the_servers_words(int $status, array $refusal, array $owedAfter, ?string $where): void
     {
         $this->signInHolding(self::TREASURER);
-        $line = static fn (string $word): array => self::line($word, ['event' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Class '.$word], 'amount' => ['amount' => 2500, 'currency' => 'USD']]);
+        $line = static fn (string $word): array => self::line($word, ['session' => ['id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Class '.$word], 'amount' => ['amount' => 2500, 'currency' => 'USD']]);
         $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 5000, array_map($line, $owedAfter))]]);
         $this->api->respond('POST', self::PAYMENTS, $status, $refusal);
         $form = self::form(['pay', 'weld', 'lathe']);
@@ -249,7 +249,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     public function test_a_fault_of_a_line_still_owed_is_drawn_beside_that_line(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('lathe', ['event' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety']])])]]);
+        $this->api->respond('GET', self::DUE, 200, ['items' => [self::due('instructor', 'Sample Instructor', 7500, [self::line('pay'), self::line('lathe', ['session' => ['id' => A::id('lathe'), 'etag' => '"r0339bf410b0c89ba8c3fe2c9d5327ace"', 'name' => 'Lathe safety']])])]]);
         $this->api->respond('POST', self::PAYMENTS, 409, A::refusal('earningNotPayable', 'Some of these lines cannot be paid.', ['earningIds.2' => 'This line is for another person.']));
         $form = self::form(['pay', 'weld', 'lathe']);
 
@@ -436,8 +436,8 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'taskListKey' => 'instructorPay', 'record' => ['type' => 'personEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
-            'personEarning' => ['event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
-            'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
+            'personEarning' => ['session' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
+            'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
         $this->api->respond('GET', '/api/v1/taskLists/instructorPay/tasks', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
 

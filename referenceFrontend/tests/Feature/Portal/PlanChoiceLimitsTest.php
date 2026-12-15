@@ -54,6 +54,6 @@ final class PlanChoiceLimitsTest extends PortalTestCase
     private static function plan(string $word, string $name, int $price, array $fields = []): array
     {
         return $fields + ['id' => A::id($word), 'etag' => '"rcf821743f5eba36cba4fbcbe89dc97f7"', 'name' => $name, 'price' => ['amount' => $price, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
-            'gracePeriodSeconds' => 604800, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
+            'gracePeriodSeconds' => 604800, 'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
     }
 }

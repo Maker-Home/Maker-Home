@@ -7,13 +7,13 @@ namespace Tests\Feature\NoShows;
 use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\NoShows\RegistrationBlockState;
-use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -32,7 +32,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
     {
         $person = $this->member();
         ['missed' => $missed, 'attended' => $attended] = $this->missedAndAttended($person);
-        $path = '/api/v1/eventRegistrations/'.$missed->public_id;
+        $path = '/api/v1/registrations/'.$missed->public_id;
         [, $own] = $this->signedIn(person: $person);
         [, $blocks] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $other = $this->onTheAccountOf($person);
@@ -40,11 +40,11 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $read = $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->assertJsonPath('noShowExcuse', null);
         $this->assertSame(['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appeal' => null], ApiTestCase::withoutTags(array_diff_key((array) $read->json('noShow'), ['appealUntil' => true])));
         $this->assertIsString($read->json('noShow.appealUntil'), 'The person is told until when they may appeal.');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$attended->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow', null);
+        $this->callOperation('GET', '/api/v1/registrations/'.$attended->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow', null);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows', headers: $blocks)->assertStatus(200)->assertJsonPath('items.0.noShow.step', 1);
         $this->callOperation('GET', $path, headers: $other)->assertStatus(200)
             ->assertJsonPath('noShow', ['acknowledgedAt' => null, 'excusedAt' => null])->assertJsonMissingPath('noShowExcuse');
-        [$admin, $deciding] = $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
+        [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
         $read = $this->callOperationFromRead('POST', $path.'/excuseNoShow', ['reason' => 'Was in hospital that day.'], $deciding)->assertStatus(200);
 
         $read->assertJsonPath('noShowExcuse', ['reason' => 'Was in hospital that day.', 'excusedBy' => ['id' => $admin->public_id, 'name' => $admin->display_name], 'excusedByIntegrationKey' => null])->assertJsonPath('noShow.counts', false);
@@ -54,13 +54,13 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $seen = $this->callOperation('GET', $path, headers: $other)->assertStatus(200)->assertJsonMissingPath('noShowExcuse')->assertJsonMissingPath('noShow.step');
         $this->assertIsString($seen->json('noShow.excusedAt'), 'They still see that it is a no-show, and that it was excused.');
 
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
-        $childMissed = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
-        $this->submit($class);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$childMissed->public_id, headers: $this->signedIn(person: $guardian)[1])->assertStatus(200)
+        $childMissed = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
+        $this->submit($session);
+        $this->callOperation('GET', '/api/v1/registrations/'.$childMissed->public_id, headers: $this->signedIn(person: $guardian)[1])->assertStatus(200)
             ->assertJsonPath('noShow.counts', true)->assertJsonPath('noShow.step', 1);
     }
 
@@ -70,7 +70,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         ['missed' => $missed, 'attended' => $attended] = $this->missedAndAttended($person);
         $later = $this->registered($this->aClass(30), $person);
         [, $own] = $this->signedIn(person: $person);
-        $path = '/api/v1/people/'.$person->public_id.'/eventRegistrations';
+        $path = '/api/v1/people/'.$person->public_id.'/registrations';
 
         $this->assertSame([$missed->public_id], array_column((array) $this->callOperation('GET', $path.'?attendance=noShow&limit=1', headers: $own)->assertStatus(200)->json('items'), 'id'));
         $this->assertSame([$attended->public_id], array_column((array) $this->callOperation('GET', $path.'?attendance=attended&limit=1', headers: $own)->assertStatus(200)->json('items'), 'id'));
@@ -81,13 +81,13 @@ final class NoShowAnswersTest extends NoShowsTestCase
     public function test_the_person_answers_until_when_a_block_holds_and_their_warning_only_when_read_alone(): void
     {
         $person = $this->member();
-        ['missed' => $missed, 'class' => $class] = $this->missedAndAttended($person);
+        ['missed' => $missed, 'class' => $session] = $this->missedAndAttended($person);
         [, $own] = $this->signedIn(person: $person);
-        $days = $this->app->make(EventDays::class);
+        $days = $this->app->make(SessionDays::class);
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('registrationBlockedUntil', null)
-            ->assertJsonPath('noShowWarning.registrationId', $missed->public_id)->assertJsonPath('noShowWarning.event.id', $class->public_id)
-            ->assertJsonPath('noShowWarning.event.name', $this->app->make(EventRules::class)->of([$class])[$class->id]->title)->assertJsonPath('noShowWarning.endsOn', $days->dayOf($class->ends_at));
+            ->assertJsonPath('noShowWarning.registrationId', $missed->public_id)->assertJsonPath('noShowWarning.session.id', $session->public_id)
+            ->assertJsonPath('noShowWarning.session.name', $this->app->make(SessionRules::class)->of([$session])[$session->id]->title)->assertJsonPath('noShowWarning.endsOn', $days->dayOf($session->ends_at));
         $ends = CarbonImmutable::now()->addDays(30)->startOfSecond();
         $this->approved($person, $missed, CarbonImmutable::now()->subMinute(), $ends);
 
@@ -105,7 +105,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $person = $this->member();
         ['missed' => $missed] = $this->missedAndAttended($person);
         [, $own] = $this->signedIn(person: $person);
-        $path = '/api/v1/eventRegistrations/'.$missed->public_id.'/acknowledgeNoShow';
+        $path = '/api/v1/registrations/'.$missed->public_id.'/acknowledgeNoShow';
 
         $this->callOperationFromRead('POST', $path, headers: $this->signedIn(person: $this->member())[1])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', $path, ['acknowledged' => true], $own)->assertStatus(400);
@@ -117,13 +117,13 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->assertSame($person->id, $this->stored(Registration::class)->whereKey($missed->id)->sole()->no_show_acknowledged_by_person_id);
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShowWarning', null);
 
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
-        $childMissed = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
-        $this->submit($class);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$childMissed->public_id.'/acknowledgeNoShow', headers: $this->signedIn(person: $guardian)[1])->assertStatus(200);
+        $childMissed = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
+        $this->submit($session);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$childMissed->public_id.'/acknowledgeNoShow', headers: $this->signedIn(person: $guardian)[1])->assertStatus(200);
         $this->assertSame($guardian->id, $this->stored(Registration::class)->whereKey($childMissed->id)->sole()->no_show_acknowledged_by_person_id);
     }
 
@@ -137,7 +137,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         $this->submit($first);
         $this->submit($second);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$again->public_id.'/acknowledgeNoShow', headers: $this->signedIn(person: $person)[1])->assertStatus(422)
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$again->public_id.'/acknowledgeNoShow', headers: $this->signedIn(person: $person)[1])->assertStatus(422)
             ->assertJsonPath('error.code', 'notANoShow')->assertJsonPath('error.message', 'You can\'t acknowledge this class. Only a first missed class is acknowledged.');
         $this->assertNull($this->stored(Registration::class)->whereKey($again->id)->sole()->no_show_acknowledged_at);
     }
@@ -163,20 +163,20 @@ final class NoShowAnswersTest extends NoShowsTestCase
      * A person's no-show at one class, and a class they attended, each submitted.
      *
      * @param  Person  $person  The person.
-     * @return array{missed: Registration, attended: Registration, class: Event} The no-show, the one attended, and the class missed.
+     * @return array{missed: Registration, attended: Registration, class: Session} The no-show, the one attended, and the class missed.
      */
     private function missedAndAttended(Person $person): array
     {
-        $class = $this->aClass(3);
+        $session = $this->aClass(3);
         $came = $this->aClass(4);
-        $missed = $this->registered($class, $person);
+        $missed = $this->registered($session, $person);
         $attended = $this->registered($came, $person);
-        $this->submit($class);
+        $this->submit($session);
         $this->travelTo($came->starts_at);
         $this->checkIn($came, $attended, $this->admin())->assertStatus(201);
         $this->submit($came);
 
-        return ['missed' => $missed, 'attended' => $attended, 'class' => $class];
+        return ['missed' => $missed, 'attended' => $attended, 'class' => $session];
     }
 
     /**
@@ -193,7 +193,7 @@ final class NoShowAnswersTest extends NoShowsTestCase
         DB::transaction(static function () use ($person, $registration, $start, $end, $admin): void {
             (new RegistrationBlock([
                 'person_id' => $person->id,
-                'event_registration_id' => $registration->id,
+                'registration_id' => $registration->id,
                 'state' => RegistrationBlockState::Approved,
                 'decided_by_person_id' => $admin->id,
                 'decided_at' => CarbonImmutable::now(),

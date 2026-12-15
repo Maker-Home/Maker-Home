@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\Events\ClassTimes;
-use App\Models\Events\Event;
-use App\Models\TimeEntries\EventTimeEntry;
+use App\Contracts\Sessions\TaughtTimes;
+use App\Models\Sessions\Session;
+use App\Models\TimeEntries\TimeEntry;
 
 /**
  * How long each instructor of a class taught it (docs/design.md INS-2, INS-4), worked out from the times
@@ -14,7 +14,7 @@ use App\Models\TimeEntries\EventTimeEntry;
  * the scheduled start, never below nothing. In two statements, however many classes and people. While the
  * migration that adds the table is pending, the scheduled times stand.
  */
-final readonly class TimeEntrySeconds implements ClassTimes
+final readonly class TimeEntrySeconds implements TaughtTimes
 {
     /**
      * @param  TimeEntriesTable  $table  Whether the table of time entries is there yet.
@@ -24,14 +24,14 @@ final readonly class TimeEntrySeconds implements ClassTimes
     /**
      * The seconds each of some people taught the class.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, int> By the people's row keys, every one given among them.
      */
     #[\Override]
-    public function getSecondsTaught(Event $event, array $personKeys): array
+    public function getSecondsTaught(Session $session, array $personKeys): array
     {
-        return $this->getSecondsTaughtByClass([$event->id => $personKeys])[$event->id];
+        return $this->getSecondsTaughtByClass([$session->id => $personKeys])[$session->id];
     }
 
     /**
@@ -46,22 +46,22 @@ final readonly class TimeEntrySeconds implements ClassTimes
         if ($personKeys === []) {
             return [];
         }
-        $events = Event::query()->whereKey(array_keys($personKeys))->get()->keyBy('id')->all();
+        $sessions = Session::query()->whereKey(array_keys($personKeys))->get()->keyBy('id')->all();
         $entries = $this->entriesOf(array_keys($personKeys), array_values(array_unique(array_merge([], ...array_values($personKeys)))));
         $seconds = [];
-        foreach ($personKeys as $eventKey => $people) {
-            $seconds[$eventKey] = [];
-            $event = $events[$eventKey] ?? null;
+        foreach ($personKeys as $sessionKey => $people) {
+            $seconds[$sessionKey] = [];
+            $session = $sessions[$sessionKey] ?? null;
             foreach ($people as $personKey) {
-                if ($event === null) {
-                    $seconds[$eventKey][$personKey] = 0;
+                if ($session === null) {
+                    $seconds[$sessionKey][$personKey] = 0;
 
                     continue;
                 }
-                $entry = $entries[$eventKey][$personKey] ?? null;
-                $start = $entry->started_at ?? $event->starts_at;
-                $stop = $entry->stopped_at ?? $event->ends_at;
-                $seconds[$eventKey][$personKey] = max(0, $stop->getTimestamp() - $start->getTimestamp());
+                $entry = $entries[$sessionKey][$personKey] ?? null;
+                $start = $entry->started_at ?? $session->starts_at;
+                $stop = $entry->stopped_at ?? $session->ends_at;
+                $seconds[$sessionKey][$personKey] = max(0, $stop->getTimestamp() - $start->getTimestamp());
             }
         }
 
@@ -80,11 +80,11 @@ final readonly class TimeEntrySeconds implements ClassTimes
     {
         $entries = $this->entriesOf(array_keys($personKeys), array_values(array_unique(array_merge([], ...array_values($personKeys)))));
         $missing = [];
-        foreach ($personKeys as $eventKey => $people) {
+        foreach ($personKeys as $sessionKey => $people) {
             foreach ($people as $personKey) {
-                $entry = $entries[$eventKey][$personKey] ?? null;
+                $entry = $entries[$sessionKey][$personKey] ?? null;
                 if ($entry?->started_at === null || $entry->stopped_at === null) {
-                    $missing[$eventKey][] = $personKey;
+                    $missing[$sessionKey][] = $personKey;
                 }
             }
         }
@@ -95,16 +95,16 @@ final readonly class TimeEntrySeconds implements ClassTimes
     /**
      * The entries of some people at some classes, in one statement; none while the table is not there.
      *
-     * @param  list<int>  $eventKeys  The classes' row keys.
+     * @param  list<int>  $sessionKeys  The classes' row keys.
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, array<int, EventTimeEntry>> By the classes' row keys, then by the people's.
+     * @return array<int, array<int, TimeEntry>> By the classes' row keys, then by the people's.
      */
-    private function entriesOf(array $eventKeys, array $personKeys): array
+    private function entriesOf(array $sessionKeys, array $personKeys): array
     {
         $entries = [];
-        if ($eventKeys !== [] && $personKeys !== [] && $this->table->isThere()) {
-            foreach (EventTimeEntry::query()->whereIn('event_id', $eventKeys)->whereIn('person_id', $personKeys)->get()->all() as $entry) {
-                $entries[$entry->event_id][$entry->person_id] = $entry;
+        if ($sessionKeys !== [] && $personKeys !== [] && $this->table->isThere()) {
+            foreach (TimeEntry::query()->whereIn('session_id', $sessionKeys)->whereIn('person_id', $personKeys)->get()->all() as $entry) {
+                $entries[$entry->session_id][$entry->person_id] = $entry;
             }
         }
 

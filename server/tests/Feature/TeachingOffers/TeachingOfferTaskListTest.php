@@ -10,9 +10,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Tasks\ListTasksRequest;
-use App\Models\Courses\Course;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Programs\Program;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Tasks\TaskListSettings;
@@ -30,8 +30,8 @@ use Tests\ApiTestCase;
 
 /**
  * The events role's task list of offers to teach (docs/design.md EVT-18, QUE-2, QUE-3, SEC-10): each open
- * offer is an item about its instructor, since it was made, saying what it is for (the course's name, the
- * class and its day, or how many starts an offer for a course gives) and no number of the demand; it
+ * offer is an item about its instructor, since it was made, saying what it is for (the program's name, the
+ * class and its day, or how many starts an offer for a program gives) and no number of the demand; it
  * leaves when it is accepted, declined or withdrawn. A role given the task list lists it, one not given it does
  * not, and a holder who may not see the instructor's name is not given the item; a key and a personal
  * token list nothing. Being given the task list decides nothing about answering an offer. A page is read in
@@ -61,32 +61,32 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
     {
         $declaration = $this->declaration();
         $this->assertSame(['Offers to teach', ['Events']], [$declaration->name, $declaration->startingRoles]);
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
-        [$second, $asSecond] = $this->teacherOf($course);
-        [$third, $asThird] = $this->teacherOf($course);
-        $forCourse = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        $withdrawn = (string) $this->offer($third, ['courseId' => $course->public_id, 'starts' => [$this->starts()[0]]], $asThird)->assertStatus(201)->json('id');
-        $class = $this->classIn($course, 48);
-        $forClass = (string) $this->offer($second, ['eventId' => $class->public_id], $asSecond)->assertStatus(201)->json('id');
-        [, $asAdmin] = $this->eventsAdmin();
+        $program = $this->neededProgram();
+        [$teacher, $as] = $this->teacherOf($program);
+        [$second, $asSecond] = $this->teacherOf($program);
+        [$third, $asThird] = $this->teacherOf($program);
+        $forProgram = (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        $withdrawn = (string) $this->offer($third, ['programId' => $program->public_id, 'starts' => [$this->starts()[0]]], $asThird)->assertStatus(201)->json('id');
+        $session = $this->classIn($program, 48);
+        $forSession = (string) $this->offer($second, ['sessionId' => $session->public_id], $asSecond)->assertStatus(201)->json('id');
+        [, $asAdmin] = $this->sessionsAdmin();
         $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
 
         $items = $this->items($headers);
-        $this->assertSame(['type' => 'teachingOffer', 'id' => $forCourse], ApiTestCase::withoutTags($items[$forCourse]['record']));
-        $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->display_name], ApiTestCase::withoutTags($items[$forCourse]['person']));
-        $this->assertSame(['courseName' => $course->name, 'eventId' => null, 'eventStartsAt' => null, 'startCount' => 2], ApiTestCase::withoutTags($items[$forCourse]['teachingOffer']));
-        $this->assertSame($class->public_id, $items[$forClass]['teachingOffer']['eventId']);
-        $this->assertSame(CarbonImmutable::parse((string) DB::table('events')->where('id', $class->id)->value('starts_at'))->getTimestamp(), CarbonImmutable::parse((string) $items[$forClass]['teachingOffer']['eventStartsAt'])->getTimestamp());
-        $this->assertNull($items[$forClass]['teachingOffer']['startCount']);
-        $this->assertSame([], array_diff(array_keys($items[$forCourse]['teachingOffer']), ['courseName', 'eventId', 'eventStartsAt', 'startCount']), 'No number of the demand and nobody who asked.');
+        $this->assertSame(['type' => 'teachingOffer', 'id' => $forProgram], ApiTestCase::withoutTags($items[$forProgram]['record']));
+        $this->assertSame(['id' => $teacher->public_id, 'name' => $teacher->display_name], ApiTestCase::withoutTags($items[$forProgram]['person']));
+        $this->assertSame(['programName' => $program->name, 'sessionId' => null, 'sessionStartsAt' => null, 'startCount' => 2], ApiTestCase::withoutTags($items[$forProgram]['teachingOffer']));
+        $this->assertSame($session->public_id, $items[$forSession]['teachingOffer']['sessionId']);
+        $this->assertSame(CarbonImmutable::parse((string) DB::table('sessions')->where('id', $session->id)->value('starts_at'))->getTimestamp(), CarbonImmutable::parse((string) $items[$forSession]['teachingOffer']['sessionStartsAt'])->getTimestamp());
+        $this->assertNull($items[$forSession]['teachingOffer']['startCount']);
+        $this->assertSame([], array_diff(array_keys($items[$forProgram]['teachingOffer']), ['programName', 'sessionId', 'sessionStartsAt', 'startCount']), 'No number of the demand and nobody who asked.');
 
-        $this->accept($forCourse, ['startsAt' => $this->starts()[0]], $asAdmin)->assertStatus(200);
-        $this->decline($forClass, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200);
+        $this->accept($forProgram, ['startsAt' => $this->starts()[0]], $asAdmin)->assertStatus(200);
+        $this->decline($forSession, ['reason' => 'Another instructor is teaching it.'], $asAdmin)->assertStatus(200);
         $this->withdraw($withdrawn, $asThird)->assertStatus(200);
 
         $left = $this->items($headers);
-        foreach ([$forCourse, $forClass, $withdrawn] as $ended) {
+        foreach ([$forProgram, $forSession, $withdrawn] as $ended) {
             $this->assertArrayNotHasKey($ended, $left);
             $this->assertNull($declaration->reader()->find($this->offerRecord($ended)->publicId()));
         }
@@ -94,9 +94,9 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
 
     public function test_who_is_given_the_task_list_and_what_a_holder_who_does_not_decide_offers_can_do(): void
     {
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
-        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        $program = $this->neededProgram();
+        [$teacher, $as] = $this->teacherOf($program);
+        $id = (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
         $notDeciding = $this->holder([Permission::MembersPersonView], true);
         $notNaming = $this->holder(self::everyPermissionOf([Area::Events]), true);
         $notGiven = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], false);
@@ -113,16 +113,16 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
     public function test_a_page_is_read_in_the_same_statements_however_many_offers_are_open(): void
     {
         $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
-        $course = $this->neededCourse();
-        $this->openOffers($course, 1);
-        $this->openOffers($this->neededCourse(), 1, true);
+        $program = $this->neededProgram();
+        $this->openOffers($program, 1);
+        $this->openOffers($this->neededProgram(), 1, true);
         $page = fn (): mixed => $this->callOperation('GET', '/api/v1/taskLists/teachingOffers/tasks?limit=2', headers: $headers)->assertStatus(200);
         // The first read stamps the holder's role as used; it is not what is measured.
         $page();
         $few = $this->statementsOf($page);
         $before = count($this->items($headers));
-        $this->openOffers($course, 3);
-        $this->openOffers($this->neededCourse(), 3, true);
+        $this->openOffers($program, 3);
+        $this->openOffers($this->neededProgram(), 3, true);
 
         $many = $this->statementsOf($page);
 
@@ -131,17 +131,17 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
     }
 
     /**
-     * Some open offers of a course, each by an instructor of its own, for the course or for a class of it.
+     * Some open offers of a program, each by an instructor of its own, for the program or for a session of it.
      *
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      * @param  int  $count  How many.
-     * @param  bool  $forClasses  Whether each is for a class of the course.
+     * @param  bool  $forSessions  Whether each is for a session of the program.
      */
-    private function openOffers(Course $course, int $count, bool $forClasses = false): void
+    private function openOffers(Program $program, int $count, bool $forSessions = false): void
     {
         for ($made = 0; $made < $count; $made++) {
-            [$teacher, $as] = $this->teacherOf($course);
-            $body = $forClasses ? ['eventId' => $this->classIn($course, 48 + $made)->public_id] : ['courseId' => $course->public_id, 'starts' => $this->starts()];
+            [$teacher, $as] = $this->teacherOf($program);
+            $body = $forSessions ? ['sessionId' => $this->classIn($program, 48 + $made)->public_id] : ['programId' => $program->public_id, 'starts' => $this->starts()];
             $this->offer($teacher, $body, $as)->assertStatus(201);
         }
     }
@@ -212,16 +212,16 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
     }
 
     /**
-     * The text of a key that holds what reading events and people asks.
+     * The text of a key that holds what reading sessions and people asks.
      */
     private function key(): string
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         return (string) $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value],
+            'permissions' => [Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value],
         ], $admin)->assertStatus(201)->json('key');
     }
 }

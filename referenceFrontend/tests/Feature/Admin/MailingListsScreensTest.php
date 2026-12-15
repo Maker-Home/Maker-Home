@@ -26,7 +26,7 @@ use Tests\Support\PricingLevelAnswers;
  * The mailing list pages (docs/design.md MSG-3, MSG-4, MIG-25, ADM-1, D317), with the client faked: the Mailing
  * lists page with each list's type, recipients and status, each row leading to its page with the list's
  * address; New mailing list, a page that is its form, which makes a computed list of a set, with the record a
- * set names chosen from the plans, roles, certifications or events, or a subscribed list open to the public,
+ * set names chosen from the plans, roles, certifications or sessions, or a subscribed list open to the public,
  * a refused read drawn disabled, and the idempotency key it draws and sends again after a sending whose
  * outcome is not known; a list's page, which is its form under the record head, stepping through the list,
  * saved by Save with its version tag, a form sent as drawn calling nothing, with its recipients paged in
@@ -126,7 +126,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_an_admin_whose_roles_powers_have_lapsed_is_led_to_the_second_factor_and_never_shown_the_public_lists(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, ['messages.mailingList.view']));
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->signInSessionId, ['messages.mailingList.view']));
         $this->api->fallback('GET', self::LISTS, 200, A::list([self::list('news', 'Newsletter', 'subscribed', openToPublic: true)]));
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
@@ -154,22 +154,22 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<form id="mailingListNewForm"[^>]*action="http://localhost/admin/mailingLists"[^>]*data-mh-page#', $html);
         $form->assertSeeInOrder(['New mailing list', 'Name', 'Description', 'Type', 'Computed', 'Subscribed', 'People', 'Members in good standing', 'The holders of one certification', 'Instructors']);
         $form->assertSee('name="type" value="computed" required checked', false);
-        $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser engraver', 'Event', 'Intro to welding, 20 Jan 2030', 'Course', 'Lathe basics', 'Open to the public']);
+        $form->assertSeeInOrder(['Plan', 'Monthly plan', 'Role', 'Front desk', 'Certification', 'Laser engraver', 'Event', 'Intro to welding, 20 Jan 2030', 'Program', 'Lathe basics', 'Open to the public']);
         $form->assertDontSee('Old saw')->assertDontSee('Old forge');
-        $form->assertSee('The people who completed one course')->assertSee('data-mh-shown-when="set:completedCourse"', false);
+        $form->assertSee('The people who completed one program')->assertSee('data-mh-shown-when="set:completedProgram"', false);
         $form->assertSee('data-mh-shown-when="set:certificationHolders"', false)->assertSee('data-mh-shown-when="type:subscribed"', false);
-        $this->assertSame(['from' => '2029-12-16', 'until' => '2030-03-18', 'limit' => '200'], array_intersect_key($this->api->callsTo('GET', '/api/v1/events')[0]['query'], ['from' => 1, 'until' => 1, 'limit' => 1]));
+        $this->assertSame(['from' => '2029-12-16', 'until' => '2030-03-18', 'limit' => '200'], array_intersect_key($this->api->callsTo('GET', '/api/v1/sessions')[0]['query'], ['from' => 1, 'until' => 1, 'limit' => 1]));
         $this->assertMatchesRegularExpression('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', $html);
     }
 
     public function test_a_computed_list_is_made_of_a_set_with_the_record_of_its_type_or_with_none_and_goes_to_its_page(): void
     {
         $this->signInHolding(['messages.mailingList.create', 'messages.mailingList.edit']);
-        $chosen = ['onPlan' => ['planId', 'plan'], 'roleHolders' => ['roleId', 'role'], 'certificationHolders' => ['certificationId', 'laser'], 'eventRegistrants' => ['eventId', 'weld'], 'completedCourse' => ['courseId', 'lathe'], 'goodStanding' => null];
+        $chosen = ['onPlan' => ['planId', 'plan'], 'roleHolders' => ['roleId', 'role'], 'certificationHolders' => ['certificationId', 'laser'], 'sessionRegistrants' => ['eventId', 'weld'], 'completedProgram' => ['programId', 'lathe'], 'goodStanding' => null];
         foreach ($chosen as $set => $record) {
             $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
             $this->api->respond('POST', self::LISTS, 201, self::list('made', 'Made', 'computed', ['set' => $set, 'record' => null]));
-            $fields = ['name' => 'Made', 'description' => '', 'type' => 'computed', 'set' => $set, 'planId' => A::id('plan'), 'roleId' => A::id('role'), 'certificationId' => A::id('laser'), 'eventId' => A::id('weld'), 'courseId' => A::id('lathe'), IdempotencyKeys::FIELD => self::KEY];
+            $fields = ['name' => 'Made', 'description' => '', 'type' => 'computed', 'set' => $set, 'planId' => A::id('plan'), 'roleId' => A::id('role'), 'certificationId' => A::id('laser'), 'eventId' => A::id('weld'), 'programId' => A::id('lathe'), IdempotencyKeys::FIELD => self::KEY];
 
             $this->post('/admin/mailingLists', $fields)->assertRedirect('/admin/mailingLists/'.A::id('made'));
 
@@ -484,7 +484,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
 
     /**
      * Script the reads the new form makes, for every call: the sets, the plans, the roles, the certifications,
-     * the events and the courses, with the roles refused where asked.
+     * the sessions and the programs, with the roles refused where asked.
      *
      * @param  bool  $rolesRefused  Whether the roles' read is refused for want of the permission.
      */
@@ -493,7 +493,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([
             ['id' => A::id('plan'), 'etag' => '"r200d14e7b8ad87f311041d4abbc1fe26"', 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
-                'gracePeriodSeconds' => 1209600, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
+                'gracePeriodSeconds' => 1209600, 'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
         ]));
         if ($rolesRefused) {
             $this->api->fallback('GET', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You do not have permission to do that.', [], 'system.role.view'));
@@ -501,8 +501,8 @@ final class MailingListsScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('role', 'Front desk')]));
         }
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser engraver'), self::certification('saw', 'Old saw', A::MOMENT)]));
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([CalendarAnswers::event('weld', 'Intro to welding', new \DateTimeImmutable('2030-01-20T18:00:00Z'))]));
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course('lathe', 'Lathe basics'), self::course('forge', 'Old forge', A::MOMENT)]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([CalendarAnswers::session('weld', 'Intro to welding', new \DateTimeImmutable('2030-01-20T18:00:00Z'))]));
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([self::program('lathe', 'Lathe basics'), self::program('forge', 'Old forge', A::MOMENT)]));
     }
 
     /**
@@ -518,9 +518,9 @@ final class MailingListsScreensTest extends AdminScreenTestCase
             ['etag' => '"r22f6c92ce5aefdca464bda080a284744"', 'set' => 'onPlan', 'recordType' => 'plan', 'words' => 'members on one plan'],
             ['etag' => '"rdda56d3e8b6d51e970973b5cea3dbb9a"', 'set' => 'roleHolders', 'recordType' => 'role', 'words' => 'the holders of one role'],
             ['etag' => '"rfae08d141a819486ea772a9535fb341d"', 'set' => 'certificationHolders', 'recordType' => 'certification', 'words' => 'the holders of one certification'],
-            ['etag' => '"r0cc2c53c1fdbeb0627ab7e3601f1496d"', 'set' => 'eventRegistrants', 'recordType' => 'event', 'words' => 'the people registered for one event'],
+            ['etag' => '"r0cc2c53c1fdbeb0627ab7e3601f1496d"', 'set' => 'sessionRegistrants', 'recordType' => 'event', 'words' => 'the people registered for one session'],
             ['etag' => '"r72e92c21999a5e94cff67f56eebb4f11"', 'set' => 'instructors', 'recordType' => null, 'words' => 'instructors'],
-            ['etag' => '"r8e97dce46953048dc43ebeb15e9e8347"', 'set' => 'completedCourse', 'recordType' => 'course', 'words' => 'the people who completed one course'],
+            ['etag' => '"r8e97dce46953048dc43ebeb15e9e8347"', 'set' => 'completedProgram', 'recordType' => 'program', 'words' => 'the people who completed one program'],
         ];
     }
 
@@ -537,27 +537,27 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id($word),
             'etag' => '"raa20a4fd88512d404a622f9eba6368d4"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => $retiredAt, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 
     /**
-     * A course as listCourses answers it.
+     * A program as listPrograms answers it.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
      * @param  ?string  $retiredAt  When it was retired; null while it is offered.
      * @return array<string, mixed>
      */
-    private static function course(string $word, string $name, ?string $retiredAt = null): array
+    private static function program(string $word, string $name, ?string $retiredAt = null): array
     {
         return [
             'id' => A::id($word),
             'etag' => '"raa20a4fd88512d404a622f9eba6368d4"', 'name' => $name, 'description' => '', 'pricingLevels' => PricingLevelAnswers::one(null, null, null),
             'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'descriptionText' => '', 'classReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, ...($retiredAt === null ? [] : ['retiredAt' => $retiredAt]), 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, ...($retiredAt === null ? [] : ['retiredAt' => $retiredAt]), 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

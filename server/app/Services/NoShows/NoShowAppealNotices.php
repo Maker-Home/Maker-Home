@@ -11,12 +11,12 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
-use App\Models\Events\Event;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -24,7 +24,7 @@ use App\Support\Notifications\Wording;
 
 /**
  * The notices of an appeal of a no-show (docs/design.md EVT-22, MSG-2): that it was granted, by an excuse
- * of the no-show, so the missed class no longer counts; and that it was declined, without the admin's
+ * of the no-show, so the missed session no longer counts; and that it was declined, without the admin's
  * reason. Each goes to the person and, while they are under 18, to each of their guardians of today. Each
  * is sent by a job pushed in the transaction that granted or declined the appeal, checks when it is sent
  * that the appeal still stands so, may not be switched off, as it is about the person's own registering
@@ -39,7 +39,7 @@ final readonly class NoShowAppealNotices
     /** An appeal was declined. */
     public const string DECLINED = 'events.noShowAppealDeclined';
 
-    /** How a class's day is written. */
+    /** How a session's day is written. */
     private const string DAY_FORMAT = 'l, F j';
 
     /** The made-up values a preview and a test send are filled with. */
@@ -48,16 +48,16 @@ final readonly class NoShowAppealNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  NoShowAppeals  $appeals  Where the appeal stands when it is sent.
-     * @param  EventRepository  $events  The class's title.
-     * @param  EventDays  $days  The organization's day of a class.
+     * @param  SessionRepository  $sessions  The session's title.
+     * @param  SessionDays  $days  The organization's day of a class.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
      */
     public function __construct(
         private Notifier $notifier,
         private NoShowAppeals $appeals,
-        private EventRepository $events,
-        private EventDays $days,
+        private SessionRepository $sessions,
+        private SessionDays $days,
         private GuardianshipRepository $guardianships,
         private NoShowAppealsTable $table,
     ) {}
@@ -95,15 +95,15 @@ final readonly class NoShowAppealNotices
             default => throw new \LogicException("An appeal of a no-show sends no notice {$key}."),
         };
         $appeal = $this->table->isThere() ? NoShowAppeal::query()->where('public_id', $appealId)->first() : null;
-        $registration = $appeal === null ? null : Registration::query()->whereKey($appeal->event_registration_id)->first();
+        $registration = $appeal === null ? null : Registration::query()->whereKey($appeal->registration_id)->first();
         $person = $registration === null ? null : Person::query()->whereKey($registration->person_id)->first();
         if ($appeal === null || $registration === null || $person === null || $this->appeals->statusOf($appeal, $person, $registration) !== $wanted) {
             return false;
         }
-        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
+        $session = Session::query()->whereKey($registration->session_id)->firstOrFail();
         $parameters = [
-            'class' => $this->events->rulesOf($event)->title,
-            'day' => $this->days->local($event->starts_at)->format(self::DAY_FORMAT),
+            'class' => $this->sessions->rulesOf($session)->title,
+            'day' => $this->days->local($session->starts_at)->format(self::DAY_FORMAT),
         ];
         foreach ([$person, ...$this->guardianships->getGuardians($person)] as $each) {
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $parameters), $key.'.'.$appeal->public_id);

@@ -79,7 +79,7 @@ final class ConcurrentNoShowAppealAct
         $locks->releaseForSession($gate);
         [$done, $word] = match ($act) {
             'appeal' => [$appeals->appeal($registration, 'Called ahead.'), 'appealed'],
-            'decline' => [$appeals->decline((new NoShowAppeal)->newQuery()->where('event_registration_id', $registration->id)->first() ?? throw new \RuntimeException('The appeal is not there.'), ActedBy::person($admin), 'Nothing backs it.'), 'declined'],
+            'decline' => [$appeals->decline((new NoShowAppeal)->newQuery()->where('registration_id', $registration->id)->first() ?? throw new \RuntimeException('The appeal is not there.'), ActedBy::person($admin), 'Nothing backs it.'), 'declined'],
             'excuse' => [$excuses->excuse($registration, ActedBy::person($admin), 'Was in hospital that day.'), 'excused'],
             default => throw new \RuntimeException("No act {$act}."),
         };

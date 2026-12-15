@@ -39,7 +39,7 @@ use Tests\Support\Badges\BadgeCodes;
  * outside door, at an inner door and at a tool each put the person on the roster under the area at the
  * top; a refused scan does not; a scan older than the setting does not, and one at its edge does; a later
  * scan renews; a person in two areas at the top is listed once, under the later; a person under 18 and a
- * nonmember are rows like any other (a class pass's person is {@see ClassPassCheckTest}); a retired area
+ * nonmember are rows like any other (a session pass's person is {@see SessionPassCheckTest}); a retired area
  * at the top lists nobody; and the roster's statements do not grow with the people on it. It is the one
  * function of presence, read one way: nothing is stored. Its setting runs from a quarter of an hour to a
  * day, and starts at four hours.

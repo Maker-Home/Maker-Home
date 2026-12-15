@@ -78,7 +78,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_add_a_person_leads_to_its_page_and_add_an_event_opens_its_form_in_a_modal_as_their_lists_do(): void
     {
-        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::MembersPersonCreate, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $document = HTMLDocument::createFromString((string) $this->get('/admin')->assertOk()->getContent(), LIBXML_NOERROR);
@@ -86,9 +86,9 @@ final class HomeTest extends AdminTestCase
         $person = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-admin.people.create"]');
         $this->assertSame('http://localhost/admin/people/new', $person?->getAttribute('href'));
         $this->assertFalse($person->hasAttribute('data-mh-modal') || $person->hasAttribute('data-mh-page'), 'A new person is made on a page of its own, which the link leads to.');
-        $event = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-admin.events.new"]');
-        $this->assertSame('http://localhost/admin/events/new', $event?->getAttribute('href'));
-        $this->assertFalse($event->hasAttribute('data-mh-modal') || $event->hasAttribute('data-mh-page'), 'A new event is made on a page of its own, which the link leads to.');
+        $session = $document->querySelector('[data-testid="shortcuts"] a[data-testid="shortcut-admin.sessions.new"]');
+        $this->assertSame('http://localhost/admin/sessions/new', $session?->getAttribute('href'));
+        $this->assertFalse($session->hasAttribute('data-mh-modal') || $session->hasAttribute('data-mh-page'), 'A new session is made on a page of its own, which the link leads to.');
         $find = $document->querySelector('[data-testid="shortcuts"] [data-testid="shortcut-admin.people.index"]');
         $this->assertFalse($find === null || $find->hasAttribute('data-mh-modal'), 'A shortcut to a list leads to it.');
     }
@@ -97,14 +97,14 @@ final class HomeTest extends AdminTestCase
     {
         // Late in the evening in the organization's zone, when it is already tomorrow in UTC.
         $this->travelTo(CarbonImmutable::parse('today 23:30', self::ZONE));
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
+        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
         $today = CarbonImmutable::now(self::ZONE)->format('Y-m-d');
 
         $response = $this->get('/admin')->assertOk();
 
-        $response->assertSee('href="http://localhost/admin/events?from='.$today.'&amp;until='.$today.'"', false);
-        $response->assertSee('href="http://localhost/admin/events/new"', false);
+        $response->assertSee('href="http://localhost/admin/sessions?from='.$today.'&amp;until='.$today.'"', false);
+        $response->assertSee('href="http://localhost/admin/sessions/new"', false);
         $response->assertSee('data-testid="homeLine">'.CarbonImmutable::now(self::ZONE)->format('l').'. Nothing needs attention.', false);
     }
 
@@ -257,7 +257,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_seats_filled_tile_shows_its_percent_its_line_its_progress_and_leads_to_the_week_counted(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
         $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::seats(1230, 1500)]));
 
@@ -265,7 +265,7 @@ final class HomeTest extends AdminTestCase
 
         $link = $document->querySelector('[data-testid="number-seatsFilled"] a.mh-tile');
         $this->assertNotNull($link);
-        $this->assertSame('http://localhost/admin/events?from='.self::week()[0].'&until='.self::week()[1], $link->getAttribute('href'));
+        $this->assertSame('http://localhost/admin/sessions?from='.self::week()[0].'&until='.self::week()[1], $link->getAttribute('href'));
         $this->assertSame('82%', $link->querySelector('[data-testid="count"]')?->textContent);
         $this->assertSame('1,230 of 1,500 seats this week', $link->querySelector('[data-testid="note"]')?->textContent);
         $progress = $link->querySelector('progress[data-testid="progress"]');
@@ -275,7 +275,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_with_no_seats_offered_the_seats_filled_tile_says_so_and_draws_no_progress(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
         $this->api->respond('GET', '/api/v1/metrics', 200, self::page([self::seats(0, 0)]));
 
@@ -288,7 +288,7 @@ final class HomeTest extends AdminTestCase
 
     public function test_the_tiles_stand_in_the_order_of_their_positions_and_each_number_is_explained_in_the_api_s_words(): void
     {
-        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MoneyChargeView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyRefundOrderView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
+        $this->holding(PermissionKey::ReportsMetricView, PermissionKey::MembersMembershipView, PermissionKey::MembersReferralView, PermissionKey::MoneyChargeView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyRefundOrderView, PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
         $this->api->respond('GET', '/api/v1/metrics', 200, self::page([
             self::seats(3, 4),
@@ -299,7 +299,7 @@ final class HomeTest extends AdminTestCase
         $response = $this->get('/admin')->assertOk();
 
         $response->assertSeeInOrder(['data-testid="number-membersInGoodStanding"', 'data-testid="number-paymentsCollected"', 'data-testid="number-seatsFilled"'], false);
-        $response->assertSeeInOrder(['What these numbers mean', 'Seats filled', 'Seats taken of the seats offered by this week\'s published events.', 'Payments collected', 'Money received this month, less refunds and credit paid out.']);
+        $response->assertSeeInOrder(['What these numbers mean', 'Seats filled', 'Seats taken of the seats offered by this week\'s published sessions.', 'Payments collected', 'Money received this month, less refunds and credit paid out.']);
     }
 
     public function test_a_refusal_of_the_metrics_is_shown_in_its_band(): void
@@ -343,7 +343,7 @@ final class HomeTest extends AdminTestCase
 
         $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/admin"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>#', $html);
         $this->assertMatchesRegularExpression('#<a class="nav-link" href="[^"]+"\s*><span class="nav-link-title">API documentation</span></a>#', $html, 'The API documentation is open to everyone signed in.');
-        foreach (['People', 'Class demand', 'Settings'] as $label) {
+        foreach (['People', 'Demand', 'Settings'] as $label) {
             $this->assertStringContainsString('aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">'.$label.'</span>', $html);
         }
         $this->assertStringNotContainsString('<span class="nav-link-title">Sign-in sessions</span>', $html, 'Their own sessions are not an admin screen.');
@@ -439,7 +439,7 @@ final class HomeTest extends AdminTestCase
      */
     private static function seats(int $value, int $total): array
     {
-        return ['key' => 'seatsFilled', 'etag' => '"r6b9e242a80030177f4c33d09dac9c09c"', 'name' => 'Seats filled', 'definition' => 'Seats taken of the seats offered by this week\'s published events.', 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => $total, 'previousValue' => null, 'from' => self::week()[0], 'until' => self::week()[1], 'valueIsMore' => false];
+        return ['key' => 'seatsFilled', 'etag' => '"r6b9e242a80030177f4c33d09dac9c09c"', 'name' => 'Seats filled', 'definition' => 'Seats taken of the seats offered by this week\'s published sessions.', 'unit' => 'count', 'value' => $value, 'currency' => null, 'total' => $total, 'previousValue' => null, 'from' => self::week()[0], 'until' => self::week()[1], 'valueIsMore' => false];
     }
 
     /**

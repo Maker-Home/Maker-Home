@@ -10,7 +10,7 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
@@ -23,9 +23,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * How the instructors of one class were paid when its attendance was submitted (docs/design.md INS-3,
- * INS-4): the terms in force at that moment, none where none was set, whether they were its course's, and
+ * INS-4): the terms in force at that moment, none where none was set, whether they were its program's, and
  * whether its shares were equal parts. One for a class at most, written by {@see PayAtSubmission} and kept
- * as written (P7): the class answers it from then on, whatever its course or its instructors later say. One
+ * as written (P7): the class answers it from then on, whatever its program or its instructors later say. One
  * kept with none set has its terms written once afterwards, by the one set such a class is given
  * ({@see fillOnce()}); from then on it too is never changed.
  *
@@ -33,14 +33,14 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $event_id
- * @property bool $from_course Whether the terms were its course's.
+ * @property int $session_id
+ * @property bool $from_program Whether the terms were its program's.
  * @property bool $shares_equal Whether the shares were equal parts.
  * @property CarbonImmutable $created_at When the attendance was submitted.
  * @property CarbonImmutable $updated_at
  */
-#[Table('event_submitted_pay_arrangements')]
-#[Fillable(['event_id', 'type', 'amount', 'currency', 'hours', 'percent', 'materials_fee_counts', 'from_course', 'shares_equal'])]
+#[Table('session_submitted_pay_arrangements')]
+#[Fillable(['session_id', 'type', 'amount', 'currency', 'hours', 'percent', 'materials_fee_counts', 'from_program', 'shares_equal'])]
 final class SubmittedPayArrangement extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -93,7 +93,7 @@ final class SubmittedPayArrangement extends Model implements AuditedRecord
     #[\Override]
     public static function auditClasses(): array
     {
-        return self::ordinary(['event_id', 'from_course', 'shares_equal']);
+        return self::ordinary(['session_id', 'from_program', 'shares_equal']);
     }
 
     /**
@@ -104,7 +104,7 @@ final class SubmittedPayArrangement extends Model implements AuditedRecord
     #[\Override]
     public static function auditReferences(): array
     {
-        return ['event_id' => AuditReference::toRecord(Event::class)];
+        return ['session_id' => AuditReference::toRecord(Session::class)];
     }
 
     /**
@@ -147,6 +147,6 @@ final class SubmittedPayArrangement extends Model implements AuditedRecord
     #[\Override]
     protected function casts(): array
     {
-        return ['event_id' => 'integer', 'from_course' => 'boolean', 'shares_equal' => 'boolean', ...self::termCasts()];
+        return ['session_id' => 'integer', 'from_program' => 'boolean', 'shares_equal' => 'boolean', ...self::termCasts()];
     }
 }

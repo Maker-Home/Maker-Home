@@ -7,18 +7,18 @@ namespace Tests\Feature\Reimbursements;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Events\Event;
 use App\Models\Files\StoredFile;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementReceipt;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\InstructorPayTaskList;
+use App\Services\Programs\ProgramInstructors;
 use App\Services\Reimbursements\PersonOfReimbursementRequest;
 use App\Services\Reimbursements\ReimbursementReceipts;
 use App\Services\Reimbursements\ReimbursementsTaskList;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -38,12 +38,12 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
 {
     public function test_an_instructor_of_the_class_asks_with_the_receipt_and_the_request_waits(): void
     {
-        [$event, $teacher] = $this->teachingClass();
+        [$session, $teacher] = $this->teachingClass();
 
-        $made = $this->ask($event, $teacher)->assertStatus(201);
+        $made = $this->ask($session, $teacher)->assertStatus(201);
 
         $id = (string) $made->json('id');
-        $made->assertJsonPath('state', 'waiting')->assertJsonPath('person.id', $teacher->public_id)->assertJsonPath('event.id', $event->public_id)->assertJsonPath('method', 'paidOut')
+        $made->assertJsonPath('state', 'waiting')->assertJsonPath('person.id', $teacher->public_id)->assertJsonPath('session.id', $session->public_id)->assertJsonPath('method', 'paidOut')
             ->assertJsonPath('amount.amount', 4250)->assertJsonPath('description', 'Plywood and glue for the students')->assertJsonPath('earning', null)->assertJsonPath('credit', null)->assertJsonCount(1, 'receipts');
         $request = $this->request($id);
         $receipt = $this->stored(ReimbursementReceipt::class)->where('reimbursement_request_id', $request->id)->sole();
@@ -56,58 +56,58 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
 
     public function test_a_class_canceled_or_done_with_takes_an_ask_and_one_class_takes_several_but_not_from_one_taken_off(): void
     {
-        [$event, $teacher] = $this->teachingClass();
-        $this->submitLast($event, $teacher);
+        [$session, $teacher] = $this->teachingClass();
+        $this->submitLast($session, $teacher);
         $this->travelTo(now()->addDays(30));
         [$canceled, $canceledTeacher] = $this->teachingClass();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$canceled->public_id.'/cancel', ['reason' => 'The room is flooded.'], $this->eventsAdmin())->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$canceled->public_id.'/cancel', ['reason' => 'The room is flooded.'], $this->sessionsAdmin())->assertStatus(200);
 
-        $this->ask($event, $teacher)->assertStatus(201);
-        $this->ask($event, $teacher)->assertStatus(201);
+        $this->ask($session, $teacher)->assertStatus(201);
+        $this->ask($session, $teacher)->assertStatus(201);
         $this->ask($canceled, $canceledTeacher)->assertStatus(201);
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, []));
-        $this->ask($event, $teacher)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['eventId']]]);
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, []));
+        $this->ask($session, $teacher)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sessionId']]]);
 
-        $this->assertSame(2, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count(), 'Both asks stand after the instructor is taken off.');
+        $this->assertSame(2, $this->stored(ReimbursementRequest::class)->where('session_id', $session->id)->count(), 'Both asks stand after the instructor is taken off.');
     }
 
     public function test_an_ask_with_no_receipt_with_four_or_for_nothing_is_refused_and_nothing_is_kept(): void
     {
-        [$event, $teacher] = $this->teachingClass();
+        [$session, $teacher] = $this->teachingClass();
         $picture = base64_encode(self::png());
 
-        $this->ask($event, $teacher, ['receiptsBase64' => []])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->ask($event, $teacher, ['receiptsBase64' => [$picture, $picture, $picture, $picture]])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->ask($event, $teacher, ['amount' => $this->amount(0)])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->ask($event, $teacher, ['receiptsBase64' => ['not base64!']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($session, $teacher, ['receiptsBase64' => []])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($session, $teacher, ['receiptsBase64' => [$picture, $picture, $picture, $picture]])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($session, $teacher, ['amount' => $this->amount(0)])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->ask($session, $teacher, ['receiptsBase64' => ['not base64!']])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
-        $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('session_id', $session->id)->count());
     }
 
     public function test_a_receipt_that_is_no_picture_is_refused_naming_it_and_nothing_is_kept(): void
     {
-        [$event, $teacher] = $this->teachingClass();
+        [$session, $teacher] = $this->teachingClass();
 
-        $this->ask($event, $teacher, ['receiptsBase64' => [base64_encode(self::png()), base64_encode('%PDF-1.4 a receipt')]])
+        $this->ask($session, $teacher, ['receiptsBase64' => [base64_encode(self::png()), base64_encode('%PDF-1.4 a receipt')]])
             ->assertStatus(422)->assertJsonPath('error.code', 'fileRefused')->assertJsonStructure(['error' => ['fields' => ['receiptsBase64.1']]]);
 
-        $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('session_id', $session->id)->count());
         $this->assertSame(0, $this->stored(ReimbursementReceipt::class)->whereNotIn('reimbursement_request_id', $this->stored(ReimbursementRequest::class)->select('id'))->count());
     }
 
     public function test_anyone_signed_in_asks_from_billing_naming_no_class_and_a_class_must_name_them(): void
     {
-        [$event] = $this->teachingClass();
+        [$session] = $this->teachingClass();
         [, $otherTeacher] = $this->teachingClass();
         $member = $this->people->withSignIn();
 
-        $this->ask(null, $member, ['method' => 'credit'])->assertStatus(201)->assertJsonPath('event', null)->assertJsonPath('method', 'credit')->assertJsonPath('person.id', $member->public_id);
-        $this->ask($event, $member)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['eventId']]]);
-        $this->ask($event, $otherTeacher)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->ask(null, $member, ['eventId' => $this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->ask(null, $member, ['method' => 'credit'])->assertStatus(201)->assertJsonPath('session', null)->assertJsonPath('method', 'credit')->assertJsonPath('person.id', $member->public_id);
+        $this->ask($session, $member)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sessionId']]]);
+        $this->ask($session, $otherTeacher)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->ask(null, $member, ['sessionId' => $this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->ask(null, $member, ['method' => 'cash'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
 
-        $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(ReimbursementRequest::class)->where('session_id', $session->id)->count());
         $this->assertSame(1, $this->stored(ReimbursementRequest::class)->where('person_id', $member->id)->count());
     }
 
@@ -125,27 +125,27 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
 
     public function test_a_repeat_with_the_key_answers_the_first_and_an_ask_without_a_key_is_refused(): void
     {
-        [$event, $teacher] = $this->teachingClass();
+        [$session, $teacher] = $this->teachingClass();
         $key = $this->unknownId()->value;
 
-        $first = (string) $this->ask($event, $teacher, key: $key)->assertStatus(201)->json('id');
-        $this->ask($event, $teacher, key: $key)->assertStatus(201)->assertJsonPath('id', $first);
+        $first = (string) $this->ask($session, $teacher, key: $key)->assertStatus(201)->json('id');
+        $this->ask($session, $teacher, key: $key)->assertStatus(201)->assertJsonPath('id', $first);
         $this->freshKeyForEachWrite = false;
-        $this->ask($event, $teacher, key: '')->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->ask($session, $teacher, key: '')->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
 
-        $this->assertSame(1, $this->stored(ReimbursementRequest::class)->where('event_id', $event->id)->count());
+        $this->assertSame(1, $this->stored(ReimbursementRequest::class)->where('session_id', $session->id)->count());
     }
 
     public function test_the_person_reads_and_lists_their_own_and_another_person_is_answered_as_missing(): void
     {
-        [$event, $teacher] = $this->teachingClass();
-        $request = $this->asked($event, $teacher);
+        [$session, $teacher] = $this->teachingClass();
+        $request = $this->asked($session, $teacher);
         [, $own] = $this->signedIn(person: $teacher);
         [, $other] = $this->signedIn(person: $this->people->withSignIn());
         [, $treasurer] = $this->treasurer();
 
         $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$request->public_id, headers: $own)->assertStatus(200)->assertJsonPath('id', $request->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?eventId='.$event->public_id, headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $request->public_id);
+        $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests?sessionId='.$session->public_id, headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $request->public_id);
         $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$request->public_id, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/reimbursementRequests', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/reimbursementRequests?state=waiting&personId='.$teacher->public_id, headers: $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -154,14 +154,14 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
 
     public function test_a_receipt_is_given_to_the_person_and_a_reader_of_reimbursements_and_to_nobody_else(): void
     {
-        [$event, $teacher] = $this->teachingClass();
-        $request = $this->asked($event, $teacher);
+        [$session, $teacher] = $this->teachingClass();
+        $request = $this->asked($session, $teacher);
         [, $own] = $this->signedIn(person: $teacher);
         $url = (string) $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$request->public_id, headers: $own)->json('receipts.0.url');
         $path = (string) parse_url($url, PHP_URL_PATH);
         [, $treasurer] = $this->treasurer();
         [, $other] = $this->signedIn(person: $this->people->withSignIn());
-        [, $coTeacher] = $this->signedIn(person: $this->teachToo($event, $teacher));
+        [, $coTeacher] = $this->signedIn(person: $this->teachToo($session, $teacher));
 
         foreach (['the instructor' => $own, 'a reader of instructor pay' => $treasurer] as $who => $as) {
             $read = $this->callOperation('GET', $path, headers: $as);
@@ -172,33 +172,33 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $this->callOperation('GET', $path, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path, headers: $coTeacher)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $theirs] = $this->signedIn(person: $teacher);
-        $another = $this->asked($event, $teacher);
+        $another = $this->asked($session, $teacher);
         $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$another->public_id.'/receipts/'.basename($path), headers: $theirs)->assertStatus(404);
     }
 
     public function test_the_person_withdraws_one_that_waits_twice_as_once_and_not_one_answered(): void
     {
-        [$event, $teacher] = $this->teachingClass();
-        $waiting = $this->asked($event, $teacher);
-        $declined = $this->asked($event, $teacher);
+        [$session, $teacher] = $this->teachingClass();
+        $waiting = $this->asked($session, $teacher);
+        $declined = $this->asked($session, $teacher);
         [, $treasurer] = $this->treasurer();
         $this->decline($declined, $treasurer)->assertStatus(200);
 
         $this->withdraw($waiting, $teacher)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->withdraw($waiting, $teacher)->assertStatus(200)->assertJsonPath('state', 'withdrawn');
         $this->withdraw($declined, $teacher)->assertStatus(409)->assertJsonPath('error.code', 'reimbursementRequestEnded');
-        $this->withdraw($this->asked($event, $teacher), $this->people->withSignIn())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->withdraw($this->asked($session, $teacher), $this->people->withSignIn())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame(1, $this->hooksAbout(HookName::ReimbursementRequestWithdrawn->value, 'reimbursementRequestId', $waiting->public_id));
     }
 
     public function test_the_task_list_holds_a_request_that_waits_and_drops_it_on_each_end(): void
     {
-        [$event, $teacher] = $this->teachingClass();
+        [$session, $teacher] = $this->teachingClass();
         [, $treasurer] = $this->treasurer();
-        $approved = $this->asked($event, $teacher);
-        $declined = $this->asked($event, $teacher);
-        $withdrawn = $this->asked($event, $teacher);
+        $approved = $this->asked($session, $teacher);
+        $declined = $this->asked($session, $teacher);
+        $withdrawn = $this->asked($session, $teacher);
 
         $list = $this->app->make(ReimbursementsTaskList::class);
         foreach ([$approved, $declined, $withdrawn] as $request) {
@@ -218,7 +218,7 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $this->approve($owed, [], $treasurer)->assertStatus(200);
         $this->assertContains($owed->public_id, $this->taskIds(), 'Approved paid out, it stays while its line is owed.');
         $fact = $list->find($owed->publicId());
-        $this->assertSame([ReimbursementRequestState::Approved, 1500, null], [$fact?->reimbursementRequest?->state, $fact?->reimbursementRequest?->amount->amount, $fact?->reimbursementRequest?->eventId]);
+        $this->assertSame([ReimbursementRequestState::Approved, 1500, null], [$fact?->reimbursementRequest?->state, $fact?->reimbursementRequest?->amount->amount, $fact?->reimbursementRequest?->sessionId]);
         $line = $this->stored(PersonEarning::class)->whereKey($this->request($owed->public_id)->earning_id)->sole();
         $this->assertNotContains($line->public_id, array_map(static fn (TaskDetails $fact): string => $fact->recordId->value, $this->app->make(InstructorPayTaskList::class)->list()), 'Its line is not on the list of instructor pay.');
         $this->voidRequest($owed, $treasurer)->assertStatus(200);
@@ -227,10 +227,10 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
 
     public function test_the_treasurer_is_told_of_a_new_request_and_the_person_of_each_answer(): void
     {
-        [$event, $teacher] = $this->teachingClass();
+        [$session, $teacher] = $this->teachingClass();
         [, $treasurer] = $this->treasurer();
-        $approved = $this->asked($event, $teacher);
-        $declined = $this->asked($event, $teacher);
+        $approved = $this->asked($session, $teacher);
+        $declined = $this->asked($session, $teacher);
         $this->approve($approved, ['amount' => $this->amount(4000), 'reason' => 'The tax was not for the class.'], $treasurer)->assertStatus(200);
         $this->decline($declined, $treasurer)->assertStatus(200);
         $this->voidRequest($approved, $treasurer)->assertStatus(200);
@@ -256,14 +256,14 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
     /**
      * A second instructor of a class, who teaches it beside the first.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $first  Its instructor now.
      */
-    private function teachToo(Event $event, Person $first): Person
+    private function teachToo(Session $session, Person $first): Person
     {
         $second = $this->people->withSignIn();
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->courseOf($event), $second));
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$first, $second]));
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $this->programOf($session), $second));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$first, $second]));
 
         return $second;
     }

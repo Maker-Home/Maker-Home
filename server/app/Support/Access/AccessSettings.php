@@ -15,7 +15,7 @@ use App\Support\SettingDeclaration;
  * requires, empty to start, so everyone is asked. Before that day such a member in good standing is not
  * refused for an agreement.
  * And how long after their last allowed scan in the building a person stays on the roster of who is in the
- * building (HW-10, R592). And the longest an event keeps a door unlocked by itself (EVT-39).
+ * building (HW-10, R592). And the longest a session keeps a door unlocked by itself (EVT-39).
  */
 final readonly class AccessSettings
 {
@@ -28,7 +28,7 @@ final readonly class AccessSettings
     /** The day, `Y-m-d` on the organization's days, from which a member who came from the import is asked, at doors and tools, for the agreements a place requires; empty for every day. */
     public const string IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM = 'importedMembersAgreementsAskedFrom';
 
-    /** The longest an event keeps a door unlocked by itself, in seconds: a longer time is refused at its save. */
+    /** The longest a session keeps a door unlocked by itself, in seconds: a longer time is refused at its save. */
     public const string DOOR_UNLOCK_MAX_SECONDS = 'doorUnlockMaxSeconds';
 
     /** The default: a quarter of an hour. */

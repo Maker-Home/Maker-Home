@@ -76,7 +76,7 @@ final class HouseholdTest extends PortalTestCase
      * A registration of a person, as the API lists it.
      *
      * @param  string  $word  Its id's word.
-     * @param  string  $title  Its event's title.
+     * @param  string  $title  Its session's title.
      * @param  string  $state  Its state.
      * @param  string  $starts  When it starts, from now.
      * @return array<string, mixed>
@@ -85,13 +85,13 @@ final class HouseholdTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"ra6357daa83dd498b2db5baaf6abb2a9d"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r3fd1314ed7d911fc78250ef27fe5bee6"', 'name' => $title],
+            'etag' => '"ra6357daa83dd498b2db5baaf6abb2a9d"', 'session' => ['id' => A::id($word.'Event'), 'etag' => '"r3fd1314ed7d911fc78250ef27fe5bee6"', 'name' => $title],
             'person' => A::personSummary('child', 'Sample Child'), 'registeredBy' => A::personSummary('payer', 'Sample Payer'), 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'member', 'price' => S::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null,
             'fullRefundUntil' => null,
             'mayCancel' => $state !== 'canceled' && ! str_starts_with($starts, '-'),
-            'eventStartsAt' => CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'sessionStartsAt' => CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => CarbonImmutable::now('UTC')->modify($starts)->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 
@@ -180,11 +180,11 @@ final class HouseholdTest extends PortalTestCase
             S::holding('tote', 'child', 'Sample Child'),
             S::holding('oldTote', 'child', 'Sample Child', ['item' => ['id' => A::id('locker'), 'etag' => '"r265c392cf895eb9fe25d91ad25adfc9d"', 'name' => 'Old locker', 'donation' => false], 'state' => 'ended']),
         ]));
-        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/registrations', 200, A::list([
             self::registration('past', 'Sample past class', 'confirmed', '-3 days'),
             self::registration('dropped', 'Sample dropped class', 'canceled', '+5 days'),
         ], 'nextPage'));
-        $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$child.'/registrations', 200, A::list([
             self::registration('later', 'Sample later class', 'confirmed', '+9 days'),
             self::registration('soon', 'Sample soon class', 'awaitingPayment', '+2 days'),
         ]));
@@ -197,18 +197,18 @@ final class HouseholdTest extends PortalTestCase
             ->assertSeeInOrder(['Sample soon class', 'Payment going through', 'Sample later class', 'Registered'])
             ->assertDontSeeText('Sample past class')->assertDontSeeText('Sample dropped class')
             ->assertSee('href="http://localhost/portal/household"', false);
-        $pages = $this->api->callsTo('GET', '/api/v1/people/'.$child.'/eventRegistrations');
+        $pages = $this->api->callsTo('GET', '/api/v1/people/'.$child.'/registrations');
         $this->assertSame([
             'GET /api/v1/tokens/current include',
             'GET /api/v1/people/signedInxxxxxxxxxxxxxx',
             'GET /api/v1/organization',
             'GET /api/v1/people/signedInxxxxxxxxxxxxxx/recoveryCases limit,status',
             'GET /api/v1/people/childxxxxxxxxxxxxxxxxx include',
-            'GET /api/v1/people/childxxxxxxxxxxxxxxxxx/eventRegistrations cursor,limit',
+            'GET /api/v1/people/childxxxxxxxxxxxxxxxxx/registrations cursor,limit',
         ], $this->callsMade(), 'What recurs and the first page of the registrations come with the person; the next page is read from the list.');
         $this->assertCount(1, $pages, 'Every page of the registrations is read: the first with the person, the next from the list.');
         $this->assertSame('nextPage', $pages[0]['query']['cursor'] ?? null);
-        $this->assertSame('recurringItems,eventRegistrations', $this->api->callsTo('GET', '/api/v1/people/'.$child)[0]['query']['include'] ?? null);
+        $this->assertSame('recurringItems,registrations', $this->api->callsTo('GET', '/api/v1/people/'.$child)[0]['query']['include'] ?? null);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$child.'/recurringItems'), 'What recurs comes with the person.');
     }
 
@@ -219,25 +219,25 @@ final class HouseholdTest extends PortalTestCase
         $this->api->respond('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'etag' => '"r161540b270c3afcae0d32a29346d0524"', 'displayName' => 'Sample Adult', 'householdId' => A::id('household'), 'suspended' => false,
             'status' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"r36ace873438b343dbb86363f1660b795"', 'name' => 'Sample family'], 'paidThrough' => self::day('+12 days')]);
         $this->api->respond('GET', '/api/v1/people/'.$adult.'/recurringItems', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/people/'.$adult.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$adult.'/registrations', 200, A::list([
             ['registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'person' => A::personSummary('adult', 'Sample Adult')] + self::registration('mine', 'Sample class I paid for', 'confirmed', '+4 days'),
             ['person' => A::personSummary('adult', 'Sample Adult')] + self::registration('theirs', 'Sample class the payer paid for', 'confirmed', '+6 days'),
         ]));
-        $this->api->respond('GET', '/api/v1/events/'.A::id('mineEvent'), 200, C::event('mineEvent', 'Sample class I paid for', CarbonImmutable::now('UTC')->addDays(4), ['priceFor' => 'member']));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('mineEvent'), 200, C::session('mineEvent', 'Sample class I paid for', CarbonImmutable::now('UTC')->addDays(4), ['priceFor' => 'member']));
 
         $html = (string) $this->get('/portal/household/people/'.$adult)->assertOk()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="householdCancel"'), 'Cancel is offered on the registration the adult made, and on no other.');
         $this->assertStringContainsString('action="http://localhost/portal/household/people/'.$adult.'/registrations/'.A::id('mine').'/cancellation"', $html);
         $this->assertStringContainsString("Sample Adult's seat is released, and everything you paid is refunded to the payment method you used.", $html);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id('theirsEvent')), 'The event of a registration the adult did not make is not read.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.A::id('theirsEvent')), 'The session of a registration the adult did not make is not read.');
 
         $id = A::id('mine');
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/cancel', 200, ['registration' => self::registration('mine', 'Sample class I paid for', 'canceled', '+4 days'), 'givenBack' => S::money(2000), 'heldAsCredit' => null, 'refundOrderId' => null]);
+        $this->api->respond('POST', '/api/v1/registrations/'.$id.'/cancel', 200, ['registration' => self::registration('mine', 'Sample class I paid for', 'canceled', '+4 days'), 'givenBack' => S::money(2000), 'heldAsCredit' => null, 'refundOrderId' => null]);
         $this->post('/portal/household/people/'.$adult.'/registrations/'.$id.'/cancellation', ['etag' => '"ra6357daa83dd498b2db5baaf6abb2a9d"', 'idempotencyKey' => str_repeat('cd', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/household/people/'.$adult)
             ->assertSessionHas('admin.done', CancelHouseholdRegistration::DONE);
-        $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/cancel')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('cd', 16), $this->api->callsTo('POST', '/api/v1/registrations/'.$id.'/cancel')[0]['headers']['Idempotency-Key']);
     }
 
     public function test_a_person_under_18_who_names_another_on_the_account_is_given_the_apis_refusal(): void
@@ -269,7 +269,7 @@ final class HouseholdTest extends PortalTestCase
         $adult = A::id('adult');
         $this->api->respond('GET', '/api/v1/people/'.$adult, 200, ['id' => $adult, 'etag' => '"r67d5ffe5fff9e6a2457579759a31976f"', 'displayName' => 'Sample Adult', 'status' => null, 'plan' => null, 'paidThrough' => null]);
         $this->api->respond('GET', '/api/v1/people/'.$adult.'/recurringItems', 503, A::refusal('unavailable', 'The member system is busy. Try again in a minute.'));
-        $this->api->respond('GET', '/api/v1/people/'.$adult.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$adult.'/registrations', 200, A::list([]));
 
         $page = $this->get('/portal/household/people/'.$adult);
 

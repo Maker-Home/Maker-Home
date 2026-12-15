@@ -9,8 +9,8 @@ namespace App\Enums\Certifications;
  */
 enum GrantMethod: string
 {
-    /** By completing a class of the course that grants it. */
-    case ClassCompleted = 'class';
+    /** By completing a session of the program that grants it. */
+    case SessionCompleted = 'session';
 
     /** By hand, by a person allowed to grant it, after a one-to-one check, with a note. */
     case Hand = 'hand';

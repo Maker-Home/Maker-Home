@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\HouseholdRepository;
-use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\LedgerReader;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -66,13 +66,13 @@ final class FamilyCancelTest extends OnItsWayTestCase
     public function test_whoever_registered_a_seat_keeps_its_read_and_cancel_once_the_persons_place_ends(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->classOf($this->course(2500), 3);
-        $this->assertSame(201, $this->registerFor($payer, $adult, $event)->getStatusCode());
+        $session = $this->classOf($this->program(2500), 3);
+        $this->assertSame(201, $this->registerFor($payer, $adult, $session)->getStatusCode());
         $this->work();
-        $registration = $this->registrationOf($event, $adult);
+        $registration = $this->registrationOf($session, $adult);
         $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($household, $adult));
 
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $this->signedIn(person: $payer)[1]);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $this->signedIn(person: $payer)[1]);
         $this->assertSame(200, $read->getStatusCode(), 'Whoever registered and paid it reads it. '.$read->getContent());
         $canceled = $this->cancelAs($registration, $payer);
 
@@ -84,7 +84,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
         [$first, $later] = $this->chain($payer, $adult);
-        $linked = fn (Person $by): array => array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$first->public_id, headers: $this->signedIn(person: $by)[1])->assertStatus(200)->json('linked'), 'id');
+        $linked = fn (Person $by): array => array_column((array) $this->callOperation('GET', '/api/v1/registrations/'.$first->public_id, headers: $this->signedIn(person: $by)[1])->assertStatus(200)->json('linked'), 'id');
 
         $this->assertSame([$later->public_id], $linked($payer), 'An adult of the household reads the chain.');
         $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($household, $adult));
@@ -95,7 +95,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
 
     /**
      * A chain of two seats: the payer registers and pays the adult's seat at a class that gives a
-     * certification, and the adult registers and pays their own at a later class that requires it.
+     * certification, and the adult registers and pays their own at a later session that requires it.
      *
      * @param  Person  $payer  Who registers the first.
      * @param  Person  $adult  Whose both are.
@@ -103,18 +103,18 @@ final class FamilyCancelTest extends OnItsWayTestCase
      */
     private function chain(Person $payer, Person $adult): array
     {
-        $course = $this->course(2500);
-        $safety = $this->grants($course);
-        $firstClass = $this->classOf($course, 3);
-        $laterClass = $this->classOf($this->course(2000, $safety), 10);
-        $this->assertSame(201, $this->registerFor($payer, $adult, $firstClass)->getStatusCode());
+        $program = $this->program(2500);
+        $safety = $this->grants($program);
+        $firstSession = $this->classOf($program, 3);
+        $laterSession = $this->classOf($this->program(2000, $safety), 10);
+        $this->assertSame(201, $this->registerFor($payer, $adult, $firstSession)->getStatusCode());
         $this->work();
-        $this->assertSame(201, $this->registerFor($adult, $adult, $laterClass)->getStatusCode());
+        $this->assertSame(201, $this->registerFor($adult, $adult, $laterSession)->getStatusCode());
         $this->work();
-        $later = $this->registrationOf($laterClass, $adult);
+        $later = $this->registrationOf($laterSession, $adult);
         $this->assertSame($adult->id, $later->registered_by_person_id);
 
-        return [$this->registrationOf($firstClass, $adult), $later];
+        return [$this->registrationOf($firstSession, $adult), $later];
     }
 
     /**
@@ -139,17 +139,17 @@ final class FamilyCancelTest extends OnItsWayTestCase
      *
      * @param  Person  $caller  Who registers and pays.
      * @param  Person  $person  The person the path names.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @return TestResponse<Response>
      */
-    private function registerFor(Person $caller, Person $person, Event $event): TestResponse
+    private function registerFor(Person $caller, Person $person, Session $session): TestResponse
     {
         $as = $this->signedIn(person: $caller)[1];
-        $quote = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['items' => [['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $person->public_id]]], $as)->assertStatus(200);
+        $quote = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['items' => [['type' => 'classSeat', 'thingId' => $session->public_id, 'personId' => $person->public_id]]], $as)->assertStatus(200);
         $total = (int) $quote->json('total.amount');
         $expected = ['amount' => max(0, $total - $this->app->make(LedgerReader::class)->creditApplied($caller, $total)), 'currency' => self::CURRENCY];
 
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'expectedTotal' => $expected], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, 'expectedTotal' => $expected], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**
@@ -163,9 +163,9 @@ final class FamilyCancelTest extends OnItsWayTestCase
     private function cancelAs(Registration $registration, Person $by, array $body = []): TestResponse
     {
         $as = $this->signedIn(person: $by)[1];
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as);
         $tag = $read->getStatusCode() === 200 ? (string) $read->json('etag') : 'none';
 
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
     }
 }

@@ -47,7 +47,7 @@ final class PortalServiceProvider extends ServiceProvider
     /**
      * Make the menu, the slots, the roster types' screens, the shell and the icon's drawing one for the
      * application, give the icon's route its folder of the frontend's storage, and make the
-     * signed-in person, the page's calendar with the events it read, and the announcements one for each
+     * signed-in person, the page's calendar with the sessions it read, and the announcements one for each
      * request, so what the home asks is what its cards read; and add the portal's own entries.
      */
     #[\Override]

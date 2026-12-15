@@ -37,8 +37,8 @@ final class RolesMergeTest extends PermissionsTestCase
     {
         $kept = $this->person();
         $merged = $this->limitedAdmin();
-        $both = $this->role([Permission::EventsEventView]);
-        $onlyMerged = $this->role([Permission::EventsEventView, Permission::EventsEventEdit]);
+        $both = $this->role([Permission::EventsSessionView]);
+        $onlyMerged = $this->role([Permission::EventsSessionView, Permission::EventsSessionEdit]);
         $keptHolding = $this->grantRoleTo($kept, $both);
         $duplicate = $this->grantRoleTo($merged, $both);
         $moving = $this->grantRoleTo($merged, $onlyMerged);
@@ -85,8 +85,8 @@ final class RolesMergeTest extends PermissionsTestCase
     {
         $kept = $this->person();
         $merged = $this->limitedAdmin();
-        $both = $this->role([Permission::EventsEventView]);
-        $onlyMerged = $this->role([Permission::EventsEventView, Permission::EventsEventEdit]);
+        $both = $this->role([Permission::EventsSessionView]);
+        $onlyMerged = $this->role([Permission::EventsSessionView, Permission::EventsSessionEdit]);
         $this->grantRoleTo($kept, $both);
         $duplicate = $this->grantRoleTo($merged, $both);
         $moving = $this->grantRoleTo($merged, $onlyMerged);

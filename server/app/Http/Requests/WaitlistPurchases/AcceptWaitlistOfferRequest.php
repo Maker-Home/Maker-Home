@@ -11,27 +11,27 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 use App\Support\Contract\PartOf;
-use App\Support\Events\GuestRule;
 use App\Support\Registrations\TypedChild;
+use App\Support\Sessions\GuestRule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of taking a seat offered to a place on an event's waitlist (docs/design.md EVT-31, EVT-4), as
+ * The input of taking a seat offered to a place on a session's waitlist (docs/design.md EVT-31, EVT-4), as
  * buying seats takes it: for a place of a person, whether they attend and the other people on record they register; for a
- * place made without signing in, a name, and a date of birth where the event asks it, with each child
+ * place made without signing in, a name, and a date of birth where the session asks it, with each child
  * registered along. The address is the place's own, so no email is sent. Which of
- * these the event asks, and whether the caller may send them, is the operation's to answer.
+ * these the session asks, and whether the caller may send them, is the operation's to answer.
  */
 #[Describes('The buyer\'s name, as they would have it on record. Sent for a place made without signing in, and refused for a person\'s.', field: 'name')]
-#[Describes('The buyer\'s day of birth, no later than today: asked where the event says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person\'s place.', field: 'dateOfBirth', checkedBeyondRules: true)]
+#[Describes('The buyer\'s day of birth, no later than today: asked where the session says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person\'s place.', field: 'dateOfBirth', checkedBeyondRules: true)]
 #[Describes('Whether the buyer takes a seat themselves. A parent who only registers a child sends false.', field: 'attends')]
 #[InputDefault('attends', true)]
 #[Describes('Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person\'s place.', field: 'children', checkedBeyondRules: true)]
 #[Describes('Other people on record the caller may register by their own sign-in, the people of their household and the children they are guardian of, registered along with the place\'s person, each taking a seat at their own price, at most 8, each once. Refused for a place made without signing in.', field: 'attendeeIds')]
 #[Example(['name' => 'Example Person', 'attends' => true])]
-#[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with invalidArgument.', field: 'pricingLevelIds')]
-#[Describes('How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
-#[PartOf('pricingLevelIds', 'eventWaitlistEntryId')]
+#[Describes('The pricing level of each person\'s seat, by its id, in the order they are seated: the buyer\'s first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer\'s guests take the buyer\'s. Needed where the session offers several levels, and left out where it offers one. A level that is not one the session offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the session offers several, with invalidArgument.', field: 'pricingLevelIds')]
+#[Describes('How many guests the buyer brings, 0 to 8, where the session takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.', field: 'guestCount')]
+#[PartOf('pricingLevelIds', 'sessionWaitlistEntryId')]
 final class AcceptWaitlistOfferRequest extends ApiRequest
 {
     /** The most other people on record, or children typed, one purchase registers along with the buyer. */

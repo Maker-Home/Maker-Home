@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TeachingOffers;
 
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\TeachingOffers\ConcurrentAcceptance;
@@ -22,12 +22,12 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
 {
     public function test_of_two_acceptances_at_once_one_makes_the_class(): void
     {
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
+        $program = $this->neededProgram();
+        [$teacher, $as] = $this->teacherOf($program);
         $starts = $this->starts();
-        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $starts], $as)->assertStatus(201)->json('id');
-        [$admin] = $this->eventsAdmin();
-        $before = $this->stored(Event::class)->where('course_id', $course->id)->count();
+        $id = (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $starts], $as)->assertStatus(201)->json('id');
+        [$admin] = $this->sessionsAdmin();
+        $before = $this->stored(Session::class)->where('program_id', $program->id)->count();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
@@ -37,57 +37,57 @@ final class TeachingOfferRacesTest extends TeachingOffersTestCase
 
         sort($responses);
         $this->assertSame(['accepted', 'offerEnded'], $responses);
-        $this->assertSame($before + 1, $this->stored(Event::class)->where('course_id', $course->id)->count());
+        $this->assertSame($before + 1, $this->stored(Session::class)->where('program_id', $program->id)->count());
     }
 
     public function test_two_offers_for_one_class_accepted_at_once_both_teach_it(): void
     {
-        $course = $this->demandCourse();
-        [$first, $asFirst] = $this->teacherOf($course);
-        [$second, $asSecond] = $this->teacherOf($course);
-        $class = $this->classIn($course, 48);
+        $program = $this->demandProgram();
+        [$first, $asFirst] = $this->teacherOf($program);
+        [$second, $asSecond] = $this->teacherOf($program);
+        $session = $this->classIn($program, 48);
         $ids = [];
         foreach ([[$first, $asFirst], [$second, $asSecond]] as [$teacher, $as]) {
-            $ids[] = (string) $this->offer($teacher, ['eventId' => $class->public_id], $as)->assertStatus(201)->json('id');
+            $ids[] = (string) $this->offer($teacher, ['sessionId' => $session->public_id], $as)->assertStatus(201)->json('id');
         }
-        [$admin] = $this->eventsAdmin();
+        [$admin] = $this->sessionsAdmin();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, array_map(static fn (string $id): string => ConcurrentAcceptance::command($id, '', $admin->public_id, $gate), $ids));
 
         $this->assertSame(['accepted', 'accepted'], $responses);
-        $this->assertSame([$first->id, $second->id], $this->teachers($class));
+        $this->assertSame([$first->id, $second->id], $this->teachers($session));
     }
 
     public function test_an_acceptance_at_the_moment_an_admin_names_who_teaches_the_class_takes_off_nobody_the_admin_named(): void
     {
-        $course = $this->demandCourse();
-        [$offering, $as] = $this->teacherOf($course);
-        [$named] = $this->teacherOf($course);
-        $class = $this->classIn($course, 48);
-        $id = (string) $this->offer($offering, ['eventId' => $class->public_id], $as)->assertStatus(201)->json('id');
-        [$admin] = $this->eventsAdmin();
+        $program = $this->demandProgram();
+        [$offering, $as] = $this->teacherOf($program);
+        [$named] = $this->teacherOf($program);
+        $session = $this->classIn($program, 48);
+        $id = (string) $this->offer($offering, ['sessionId' => $session->public_id], $as)->assertStatus(201)->json('id');
+        [$admin] = $this->sessionsAdmin();
         $gate = 'test.gate:teachingOffer-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
             ConcurrentAcceptance::command($id, '', $admin->public_id, $gate),
-            ConcurrentAcceptance::naming($class->public_id, [$named->public_id], $gate),
+            ConcurrentAcceptance::naming($session->public_id, [$named->public_id], $gate),
         ]);
 
         $this->assertSame(['accepted', 'named'], $responses);
         // The admin names the class whole: one named after the acceptance leaves the offer's instructor off.
-        $this->assertContains($named->id, $this->teachers($class), 'The acceptance took off nobody the admin named.');
+        $this->assertContains($named->id, $this->teachers($session), 'The acceptance took off nobody the admin named.');
     }
 
     /**
      * The row keys of who teaches a class now, in order.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      * @return list<int>
      */
-    private function teachers(Event $class): array
+    private function teachers(Session $session): array
     {
-        $keys = array_values(array_map(intval(...), DB::table('event_instructors')->where('event_id', $class->id)->pluck('person_id')->all()));
+        $keys = array_values(array_map(intval(...), DB::table('session_instructors')->where('session_id', $session->id)->pluck('person_id')->all()));
         sort($keys);
 
         return $keys;

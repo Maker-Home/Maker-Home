@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\Attendance;
+use App\Enums\Sessions\Attendance;
 use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -71,7 +71,7 @@ final readonly class NoShowExcuses
                 return new Refusal(RefusalCode::NotANoShow, 'You can\'t excuse this registration, because it isn\'t a no-show.', 'The registration is not a no-show.');
             }
             $waiting = $this->appeals->waitingOf($person, $locked);
-            $locked->fill(['no_show_excused_at' => CarbonImmutable::instance($this->terms->now()), ...$this->keyColumns->columns($by, 'event_registrations', 'no_show_excused'), 'no_show_excuse_reason' => $reason]);
+            $locked->fill(['no_show_excused_at' => CarbonImmutable::instance($this->terms->now()), ...$this->keyColumns->columns($by, 'registrations', 'no_show_excused'), 'no_show_excuse_reason' => $reason]);
             $locked->save();
             $this->ladder->settle($person);
             if ($waiting !== null) {
@@ -97,7 +97,7 @@ final readonly class NoShowExcuses
             if ($locked->no_show_excused_at === null) {
                 return $locked;
             }
-            $locked->fill(['no_show_excused_at' => null, ...$this->keyColumns->columns(ActedBy::system(), 'event_registrations', 'no_show_excused'), 'no_show_excuse_reason' => null]);
+            $locked->fill(['no_show_excused_at' => null, ...$this->keyColumns->columns(ActedBy::system(), 'registrations', 'no_show_excused'), 'no_show_excuse_reason' => null]);
             $locked->save();
             $this->ladder->settle($person);
 

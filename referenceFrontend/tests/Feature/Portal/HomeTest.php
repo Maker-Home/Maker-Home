@@ -198,7 +198,7 @@ final class HomeTest extends PortalTestCase
     {
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
         $this->signInAsMember(['emailConfirmed' => false, 'noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipResponse('good')]);
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::missedRegistration());
+        $this->api->respond('GET', '/api/v1/registrations/'.A::id('missed'), 200, self::missedRegistration());
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -208,7 +208,7 @@ final class HomeTest extends PortalTestCase
     public function test_acknowledge_acts_in_place_redrawing_to_finish_without_the_warning_and_saying_so(): void
     {
         $this->signInAsMember([], [self::membershipResponse('good')]);
-        $path = '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow';
+        $path = '/api/v1/registrations/'.A::id('missed').'/acknowledgeNoShow';
         $this->api->respond('POST', $path, 200, self::missedRegistration());
 
         $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
@@ -226,8 +226,8 @@ final class HomeTest extends PortalTestCase
     {
         $missed = CarbonImmutable::now('UTC')->startOfDay()->subDays(3);
         $this->signInAsMember(['noShowWarning' => self::warning($missed->format('Y-m-d'))], [self::membershipResponse('good')]);
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/acknowledgeNoShow', 404, A::refusal('notFound', 'There is no such registration.'));
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
+        $this->api->respond('POST', '/api/v1/registrations/'.A::id('missed').'/acknowledgeNoShow', 404, A::refusal('notFound', 'There is no such registration.'));
+        $this->api->respond('GET', '/api/v1/registrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
 
         $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
 
@@ -443,7 +443,7 @@ final class HomeTest extends PortalTestCase
      */
     private static function warning(string $endsOn): array
     {
-        return ['registrationId' => A::id('missed'), 'event' => ['id' => A::id('missedEvent'), 'etag' => '"r664c4106d0a976bae60d87506291a428"', 'name' => 'Sample laser class'], 'endsOn' => $endsOn];
+        return ['registrationId' => A::id('missed'), 'session' => ['id' => A::id('missedEvent'), 'etag' => '"r664c4106d0a976bae60d87506291a428"', 'name' => 'Sample laser class'], 'endsOn' => $endsOn];
     }
 
     /**
@@ -455,11 +455,11 @@ final class HomeTest extends PortalTestCase
     {
         return [
             'id' => A::id('missed'),
-            'etag' => '"r0789592fd6ea03f5e5a51a78924d078d"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"r664c4106d0a976bae60d87506291a428"', 'name' => 'Sample laser class'],
+            'etag' => '"r0789592fd6ea03f5e5a51a78924d078d"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"r664c4106d0a976bae60d87506291a428"', 'name' => 'Sample laser class'],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
-            'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => A::MOMENT, 'excusedAt' => null], 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
+            'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => A::MOMENT, 'excusedAt' => null], 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

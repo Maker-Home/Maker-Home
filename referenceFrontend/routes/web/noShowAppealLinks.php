@@ -16,11 +16,11 @@ use App\Http\Controllers\Public\NoShowAppeals\ShowNoShowAppealLink;
 use App\Http\Controllers\Public\NoShowAppeals\ShowNoShowAppealLinkNotWorking;
 use Illuminate\Support\Facades\Route;
 
-$id = ['eventRegistrationId' => '[A-Za-z0-9]{22,64}'];
+$id = ['registrationId' => '[A-Za-z0-9]{22,64}'];
 
 Route::prefix('noShowAppeals')->name('noShowAppealLinks.')->group(function () use ($id): void {
     Route::get('/open', OpenNoShowAppealLink::class)->name('open');
     Route::get('/notWorking', ShowNoShowAppealLinkNotWorking::class)->name('notWorking');
-    Route::get('/{eventRegistrationId}', ShowNoShowAppealLink::class)->where($id)->name('show');
-    Route::post('/{eventRegistrationId}', SendNoShowAppealLink::class)->where($id)->name('send');
+    Route::get('/{registrationId}', ShowNoShowAppealLink::class)->where($id)->name('show');
+    Route::post('/{registrationId}', SendNoShowAppealLink::class)->where($id)->name('send');
 });

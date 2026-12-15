@@ -7,18 +7,18 @@ namespace App\Http\Controllers\Admin\Picks;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
-use App\Support\Admin\EventAccessWords;
 use App\Support\Admin\RespondsWith;
+use App\Support\Admin\SessionAccessWords;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/places`: the areas and the tools whose name holds the words searched for, in one list,
- * each saying which it is, for the line of pills of what a class's registrations also unlock (a course's
- * and an event's Access, docs/design.md EVT-34): one page of listAreas and one of listTools, the largest
+ * each saying which it is, for the line of pills of what a class's registrations also unlock (a program's
+ * and a session's Access, docs/design.md EVT-34): one page of listAreas and one of listTools, the largest
  * the API gives, without the retired ones, searched by name here, since the lists take no words. The tools
  * are listed only to a person who may also see the areas, whose permission the server checks every place
- * named against, as the event's form always held ({@see PickSearch}).
+ * named against, as the session's form always held ({@see PickSearch}).
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchPlaces
@@ -56,12 +56,12 @@ final readonly class SearchPlaces
             $things = [];
             foreach ($areas->items as $area) {
                 if ($area->retiredAt === null) {
-                    $things[] = ['id' => $area->id, 'name' => $area->name, 'type' => EventAccessWords::AREA];
+                    $things[] = ['id' => $area->id, 'name' => $area->name, 'type' => SessionAccessWords::AREA];
                 }
             }
             foreach ($tools->items as $tool) {
                 if ($tool->retiredAt === null) {
-                    $things[] = ['id' => $tool->id, 'name' => $tool->name, 'type' => EventAccessWords::TOOL];
+                    $things[] = ['id' => $tool->id, 'name' => $tool->name, 'type' => SessionAccessWords::TOOL];
                 }
             }
 

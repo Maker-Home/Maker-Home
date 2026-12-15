@@ -15,8 +15,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/registrations/{eventRegistrationId}/passes`: the person sends themself, or their child, a
- * new class pass for one of their registrations from their page of registrations (docs/design.md EVT-33,
+ * `POST /portal/registrations/{registrationId}/passes`: the person sends themself, or their child, a
+ * new session pass for one of their registrations from their page of registrations (docs/design.md EVT-33,
  * `reissueRegistrationPass`), and goes back to it. The server sends it to the address the confirmation
  * went to, and the pass sent before stops working. The row it was pressed on then says so
  * ({@see self::sentTo()}). Each row's box is a form of its own ({@see self::form()}), so its refusal, and
@@ -37,11 +37,11 @@ final readonly class ReissuePass
     /**
      * The name of one registration's box, as its refusal names it.
      *
-     * @param  string  $eventRegistrationId  The registration's id.
+     * @param  string  $registrationId  The registration's id.
      */
-    public static function form(string $eventRegistrationId): string
+    public static function form(string $registrationId): string
     {
-        return self::FORM.'-'.$eventRegistrationId;
+        return self::FORM.'-'.$registrationId;
     }
 
     /**
@@ -67,16 +67,16 @@ final readonly class ReissuePass
      * Send a new pass.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $eventRegistrationId  The registration's id, from the path.
+     * @param  string  $registrationId  The registration's id, from the path.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
         $backTo = $this->urls->route('portal.registrations');
-        $sent = $this->api->reissueRegistrationPass($eventRegistrationId, FormInput::filled($request, IdempotencyKeys::FIELD));
+        $sent = $this->api->reissueRegistrationPass($registrationId, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
-            return $this->outcome->refused($request, $sent, 'reissueRegistrationPass', self::form($eventRegistrationId), $backTo);
+            return $this->outcome->refused($request, $sent, 'reissueRegistrationPass', self::form($registrationId), $backTo);
         }
-        $this->outcome->keep(self::SENT, ['registrationId' => $eventRegistrationId]);
+        $this->outcome->keep(self::SENT, ['registrationId' => $registrationId]);
 
         return $this->outcome->done($request, $backTo, self::DONE);
     }

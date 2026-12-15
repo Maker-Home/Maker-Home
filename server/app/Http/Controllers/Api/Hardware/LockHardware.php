@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * Lock a piece of hardware an admin unlocked by hand (docs/design.md HW-16): its unlock ends now, and
- * nothing else does, so an event that holds its place unlocked still does, which the answer's
+ * nothing else does, so a session that holds its place unlocked still does, which the answer's
  * `unlockedFor` and `unlockedUntil` say. An admin presses Lock in More on the hardware's page. It asks no
  * reauthentication, since it can only shut. A piece with no unlock that holds is answered as it stands, so
  * a second call is the same as one. The piece is told at once by the hook `hardware.changed`. A piece that

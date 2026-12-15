@@ -24,7 +24,7 @@ use App\Support\System\SystemSettings;
 /**
  * The notices of a membership canceled and kept (docs/design.md MEM-9, PAY-28, MSG-2, MEM-24): to every adult on
  * the plan, its payer always and each other person on it known to be 18 or older, a membership canceled, with
- * its last day and that nothing more is charged; one canceled while its first term waited for a course, which has
+ * its last day and that nothing more is charged; one canceled while its first term waited for a program, which has
  * ended at once and whose first term's payment goes back; and a cancellation taken back, so that it renews again. Each
  * is sent by a job pushed in the transaction that caused it, so a change rolled back tells nobody, and checks
  * when it is sent that its reason still holds: a cancellation taken back since tells nothing of it, and one
@@ -37,7 +37,7 @@ final readonly class MembershipNotices
     /** A membership canceled. */
     public const string CANCELED = 'membership.canceled';
 
-    /** A membership canceled while its first term waited for a course: it has ended, and the payment goes back (MEM-24). */
+    /** A membership canceled while its first term waited for a program: it has ended, and the payment goes back (MEM-24). */
     public const string CANCELED_BEFORE_START = 'membership.canceledBeforeStart';
 
     /** A cancellation taken back: the membership is kept. */

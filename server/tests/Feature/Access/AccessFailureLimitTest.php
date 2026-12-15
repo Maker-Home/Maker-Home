@@ -6,32 +6,32 @@ namespace Tests\Feature\Access;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Enums\WorkingTable;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Audit\WorkingStore;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Courses\Courses;
-use App\Services\Events\EventRepository;
-use App\Services\Registrations\ClassPasses;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
+use App\Services\Programs\Programs;
+use App\Services\Registrations\SessionPasses;
+use App\Services\Sessions\SessionRepository;
 use App\Support\RateLimits\RateLimitSettings;
-use App\Support\Registrations\ClassPassText;
+use App\Support\Registrations\SessionPassText;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
-use Database\Fixtures\CourseFixture;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
+use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\SessionFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
@@ -40,7 +40,7 @@ use Tests\Support\TableText;
  * The access check's failure limit (docs/design.md SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
  * stopped: a check whose credential belongs to nobody is a failure of the calling key, in every way it
  * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code,
- * a place out of service, a certification missing or a class pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check
+ * a place out of service, a certification missing or a session pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check
  * from it, a member's good code included, is answered `overLimit` with the seconds to the minute's end and
  * recorded nowhere, while another reader is answered as ever; a known code between unknown ones clears
  * nothing; the reader is free when the minute ends and held one minute again on reaching the number
@@ -72,7 +72,7 @@ final class AccessFailureLimitTest extends AccessTestCase
             'a badge code used already' => ['badgeReplayed', 'badgeReplayed', false],
             'a tool out of service' => ['outOfService', 'outOfService', false],
             'a certification missing' => ['certificationMissing', 'certificationMissing', false],
-            'a class pass before its window' => ['passNotValidNow', 'passNotValidNow', false],
+            'a session pass before its window' => ['passNotValidNow', 'passNotValidNow', false],
         ];
     }
 
@@ -257,7 +257,7 @@ final class AccessFailureLimitTest extends AccessTestCase
 
     /**
      * Locate a reader at an area that a class opens three hours from now, check the pass of a nonmember
-     * registered for it from that reader before the class's window opens and give the reason.
+     * registered for it from that reader before the session's window opens and give the reason.
      *
      * @param  string  $readerId  The reader's id.
      * @param  array<string, string>  $admin  The admin's headers.
@@ -268,16 +268,16 @@ final class AccessFailureLimitTest extends AccessTestCase
         $areaId = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $admin)->assertStatus(201)->json('id');
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$readerId.'/location', ['type' => 'area', 'id' => $areaId], $admin)->assertStatus(200);
         $area = $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail();
-        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
-        $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
+        $program = $this->app->make(ProgramFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $programId = ($this->app->make(Programs::class)->find($program->public_id) ?? throw new \LogicException('The program is on record.'))->id;
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$area->id], [], 900, 900, false)));
+        $session = $this->app->make(SessionFixture::class)->event('Sample class', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['programId' => $programId, 'agreementsAsked' => false]);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$area->id], [], 900, 900, false)));
         $nonmember = $this->people->person();
         $this->signedAgreements->current($nonmember);
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $nonmember, $this->people->person());
-        $text = ClassPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
-        $this->app->make(ClassPasses::class)->issueKnown($registration, $text);
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($session, $nonmember, $this->people->person());
+        $text = SessionPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
+        $this->app->make(SessionPasses::class)->issueKnown($registration, $text);
 
         return $this->checked($text->text(), $as);
     }

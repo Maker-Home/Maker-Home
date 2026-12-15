@@ -315,7 +315,7 @@ final class OnboardingSigningTest extends PortalTestCase
 
     /**
      * The person as the onboarding page reads them: two agreements not signed, the agreement first and then
-     * the course's, unless others are given, and their signature requests.
+     * the program's, unless others are given, and their signature requests.
      *
      * @param  list<array<string, mixed>>  $requests  Their signature requests, newest first.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
@@ -387,7 +387,7 @@ final class OnboardingSigningTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"r5d6d6ddbc933cf4c836af506e862ab4d"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
             'agreement' => ['documentId' => 'liabilityxxxxxxxxxxxxx', 'versionNumber' => 3, 'title' => 'Release', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Sam', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => null, 'eventCheckInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'etag' => '"r79df3df3f547f6d960bf771ee068dee1"', 'name' => 'Sample Admin'],
+            'session' => null, 'checkInId' => null, 'delivery' => 'code', 'createdBy' => ['id' => A::id('admin'), 'etag' => '"r79df3df3f547f6d960bf771ee068dee1"', 'name' => 'Sample Admin'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];
     }

@@ -85,8 +85,8 @@ final class ListMessagesTest extends AttendanceTestCase
         ksort($bySource);
         $this->assertSame(['admin', 'instructor', 'system'], array_keys($bySource));
         $this->assertSame([$admin->public_id, null], [$bySource['admin']['from']['id'] ?? null, $bySource['admin']['sender']]);
-        $this->assertSame([$teacher->public_id, $registration->public_id], [$bySource['instructor']['from']['id'] ?? null, $bySource['instructor']['eventRegistrationId']]);
-        $this->assertSame([null, null, null], [$bySource['system']['from'], $bySource['system']['fromIntegrationKey'], $bySource['system']['eventRegistrationId']]);
+        $this->assertSame([$teacher->public_id, $registration->public_id], [$bySource['instructor']['from']['id'] ?? null, $bySource['instructor']['registrationId']]);
+        $this->assertSame([null, null, null], [$bySource['system']['from'], $bySource['system']['fromIntegrationKey'], $bySource['system']['registrationId']]);
         $this->assertSame('About '.$student->display_name, $bySource['system']['subject']);
     }
 
@@ -129,7 +129,7 @@ final class ListMessagesTest extends AttendanceTestCase
         $toTeacher = $this->stored(Message::class)->where('person_id', $teacher->id)->where('notification_key', RegistrationMessageNotices::FROM_STUDENT)->orderBy('id')->firstOrFail();
 
         $this->read($toTeacher->public_id, $as)->assertStatus(200)->assertJsonPath('source', 'student')
-            ->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('body', fn (string $body): bool => str_contains($body, 'Do I bring my own glasses?'));
+            ->assertJsonPath('registrationId', $registration->public_id)->assertJsonPath('body', fn (string $body): bool => str_contains($body, 'Do I bring my own glasses?'));
         [, $other] = $this->signedIn();
         $none = $this->read($this->unknownId()->value, $other);
         $theirs = $this->read($toTeacher->public_id, $other);
@@ -148,15 +148,15 @@ final class ListMessagesTest extends AttendanceTestCase
      */
     private function world(): array
     {
-        $event = $this->aClass();
+        $session = $this->aClass();
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $student = $this->member(null);
-        $registration = $this->registered($event, $student);
+        $registration = $this->registered($session, $student);
         [, $asStudent] = $this->signedIn(person: $student);
         [, $asTeacher] = $this->signedIn(person: $teacher);
         foreach ([[$asStudent, 'Do I bring my own glasses?'], [$asTeacher, 'Yes, bring them.']] as [$as, $text]) {
-            $written = $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => 'message-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+            $written = $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => 'message-'.$this->unknownId()->value])->assertStatus(201)->json('id');
             $this->asJob(fn (): bool => $this->app->make(RegistrationMessageNotices::class)->send($written));
         }
         [$admin, $asAdmin] = $this->signedIn([Permission::MembersAdminMessageCreate, Permission::MembersPersonView]);

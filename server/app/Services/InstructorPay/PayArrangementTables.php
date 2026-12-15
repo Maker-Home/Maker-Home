@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Asks the database whether the pay arrangements' tables are there yet (docs/design.md INS-3), and keeps
  * the answer once it is yes: a migration is never taken back, so the tables stay. The three are made by
- * one migration, so the last of them made answers for all. Until it has run, a course and a class are
+ * one migration, so the last of them made answers for all. Until it has run, a program and a class are
  * read as before, with no arrangement set and equal shares, so a server whose code is newer than its
  * database still answers them. The two tables of what a class keeps when its attendance is submitted are
  * asked about apart, as a later migration makes them: until it has run, a submission keeps nothing and a
@@ -50,7 +50,7 @@ final class PayArrangementTables
             if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->found = $this->connections->connection()->getSchemaBuilder()->hasTable('event_pay_shares');
+            $this->found = $this->connections->connection()->getSchemaBuilder()->hasTable('session_pay_shares');
         }
 
         return $this->found;
@@ -68,7 +68,7 @@ final class PayArrangementTables
             if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->keptFound = $this->connections->connection()->getSchemaBuilder()->hasTable('event_submitted_pay_shares');
+            $this->keptFound = $this->connections->connection()->getSchemaBuilder()->hasTable('session_submitted_pay_shares');
         }
 
         return $this->keptFound;

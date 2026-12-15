@@ -64,7 +64,7 @@ final class AdminMenuSectionsTest extends TestCase
         $menu = self::longMenu();
 
         $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), 'admin.home')));
-        $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), 'admin.sessions.reset')));
+        $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), 'admin.signInSessions.reset')));
         $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), null)));
         $this->assertSame(['People'], self::open($menu->sectionsFor(self::everything(), 'admin.notifications')), 'A group left with one entry holds no heading to open.');
     }

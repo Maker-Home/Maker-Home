@@ -39,7 +39,7 @@ final class RoleUsesTest extends PermissionsTestCase
     {
         $holder = $this->person();
         $viewing = $this->grantRoleTo($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
-        $unused = $this->grantRoleTo($holder, $this->role([Permission::EventsEventView]));
+        $unused = $this->grantRoleTo($holder, $this->role([Permission::EventsSessionView]));
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
         $authorizer = $this->app->make(Authorizer::class);

@@ -170,7 +170,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(Hardware::class, $camera);
             $this->assertInstanceOf(Hardware::class, $pieces->setSettings($camera, ['address' => '192.0.2.1', 'password' => 'census-camera']));
             $types = new PurchaseTypes;
-            $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType);
+            $types->add(PurchaseType::SessionRegistration, static fn (): TestPurchaseType => new TestPurchaseType);
             $this->swap(PurchaseTypes::class, $types);
             $this->app->make(PurchaseFixture::class)->made([]);
             $person = $this->app->make(PersonFixture::class)->personWithEveryDetail();

@@ -7,7 +7,7 @@ namespace App\Support\People;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\PersonSort;
 use App\Enums\People\SavedMethodFilter;
-use App\Support\Courses\StudentSet;
+use App\Support\Programs\StudentSet;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
@@ -28,11 +28,11 @@ final readonly class PersonFilter
      * @param  ?SavedMethodFilter  $savedMethod  Only people whose saved payment method is so now.
      * @param  ?bool  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each counting now.
      * @param  ?bool  $hasComingRegistration  Only people who have, or have not, a coming registration now.
-     * @param  ?bool  $firstTermWaits  Only people who do, or do not, stand pending now only because a paid first term waits for a course (MEM-24).
-     * @param  ?StudentSet  $among  Only the people of this set, as the courses part answers it: an instructor's students.
-     * @param  ?QueryBuilder  $registered  Only the people of this query (`event_registrations.person_id`): those registered for a class of the course asked about.
-     * @param  ?QueryBuilder  $completed  Only the people of this query (`people.id`): those who completed the course asked about.
-     * @param  ?QueryBuilder  $notCompleted  Only the people not of this query (`people.id`): those who completed the course asked to be not completed.
+     * @param  ?bool  $firstTermWaits  Only people who do, or do not, stand pending now only because a paid first term waits for a program (MEM-24).
+     * @param  ?StudentSet  $among  Only the people of this set, as the programs part answers it: an instructor's students.
+     * @param  ?QueryBuilder  $registered  Only the people of this query (`registrations.person_id`): those registered for a session of the program asked about.
+     * @param  ?QueryBuilder  $completed  Only the people of this query (`people.id`): those who completed the program asked about.
+     * @param  ?QueryBuilder  $notCompleted  Only the people not of this query (`people.id`): those who completed the program asked to be not completed.
      */
     public function __construct(
         public array $words = [],

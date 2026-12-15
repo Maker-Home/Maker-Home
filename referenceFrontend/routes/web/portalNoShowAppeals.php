@@ -14,6 +14,6 @@ use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal/noShows')->middleware(RequireSignIn::ALIAS)->name('portal.noShowAppeal.')->group(function (): void {
-    Route::get('/{eventRegistrationId}/appeal', ShowNoShowAppeal::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('show');
-    Route::post('/{eventRegistrationId}/appeal', SendNoShowAppeal::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('send');
+    Route::get('/{registrationId}/appeal', ShowNoShowAppeal::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('show');
+    Route::post('/{registrationId}/appeal', SendNoShowAppeal::class)->where('registrationId', '[A-Za-z0-9]{22,64}')->name('send');
 });

@@ -35,7 +35,7 @@ final class CheckInTabletRacesTest extends CheckInTabletTestCase
             $sorted = $outcomes;
             sort($sorted);
             $this->assertSame(['done', 'takenByAnother'], $sorted, 'One pointing is taken, round '.$round.'.');
-            $pointed = $this->stored(Hardware::class)->whereKey($tablet['hardware']->id)->value('pointed_event_id');
+            $pointed = $this->stored(Hardware::class)->whereKey($tablet['hardware']->id)->value('pointed_session_id');
             $this->assertSame($outcomes[0] === 'done' ? $first['event']->id : $second['event']->id, $pointed, 'It is pointed at the class of the one taken, round '.$round.'.');
             $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'hardware')->where('record_public_id', $id)->where('action', 'updated')->count() - $before, 'One entry, round '.$round.'.');
         }

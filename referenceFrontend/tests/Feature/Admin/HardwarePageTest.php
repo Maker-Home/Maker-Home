@@ -82,7 +82,7 @@ final class HardwarePageTest extends AdminScreenTestCase
             ['area:'.A::id('wood'), 'Wood shop', true],
             ['tool:'.A::id('laser'), 'Laser engraver (tool)', false],
         ], array_values(array_filter($options, static fn (array $option): bool => $option[1] !== 'Spare saw (tool)')), 'Each area under the one it is inside, its tools beneath it, where it is now chosen.');
-        $page->assertSeeInOrder(['value="badge" checked', 'value="classPass" checked'], false)->assertDontSee('value="accessCard" checked', false);
+        $page->assertSeeInOrder(['value="badge" checked', 'value="sessionPass" checked'], false)->assertDontSee('value="accessCard" checked', false);
         $this->assertSame('welcome', self::element($html, '#screenLayout')->getAttribute('value'));
         $this->assertSame('heading', self::element($html, '#lineName0')->getAttribute('value'));
         $this->assertSame('Hello', self::element($html, '#lineText0')->getAttribute('value'));
@@ -93,13 +93,13 @@ final class HardwarePageTest extends AdminScreenTestCase
     public function test_the_screen_of_a_wall_display_is_one_choice_of_its_layouts_and_its_save_sends_no_lines(): void
     {
         $this->signInHolding(self::MANAGER);
-        $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'upcomingEvents', 'values' => new \stdClass, 'url' => null]] + self::piece();
+        $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'upcomingSessions', 'values' => new \stdClass, 'url' => null]] + self::piece();
         $this->scriptForm($wall);
         $html = (string) $this->get(self::page())->assertOk()->getContent();
         $select = self::element($html, '#screenLayout');
         $this->assertSame('SELECT', $select->tagName);
         $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
-        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true], ['whosHereAndUpcomingEvents', "Who's here and upcoming events", false], ['signAgreement', 'Sign an agreement', false], [ChangeHardware::WEB_PAGE, 'Web page', false]], $options);
+        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingSessions', 'Upcoming sessions', true], ['whosHereAndUpcomingSessions', "Who's here and upcoming sessions", false], ['signAgreement', 'Sign an agreement', false], [ChangeHardware::WEB_PAGE, 'Web page', false]], $options);
         $this->assertStringNotContainsString('name="lineName0"', $html);
         $this->api->respond('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass, 'url' => null]] + $wall);
 
@@ -356,7 +356,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $this->scriptForm(self::piece());
         $fields = self::fieldsOf((string) $this->get(self::page())->assertOk()->getContent());
 
-        $this->patch(self::page(), ['credentialTypes' => ['classPass', 'badge']] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
+        $this->patch(self::page(), ['credentialTypes' => ['sessionPass', 'badge']] + $fields)->assertRedirect(self::page())->assertSessionHas(AdminFeedback::DONE, 'Nothing changed');
 
         $this->assertSame([], $this->changes(), 'The same types in another order are no change.');
     }
@@ -639,14 +639,14 @@ final class HardwarePageTest extends AdminScreenTestCase
     }
 
     /**
-     * A reader in the wood shop as the API answers it, reading badges and class passes and showing a welcome.
+     * A reader in the wood shop as the API answers it, reading badges and session passes and showing a welcome.
      *
      * @return array<string, mixed>
      */
     private static function piece(): array
     {
         return [
-            'id' => A::id('front'), 'etag' => self::TAG, 'name' => 'Front door', 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'],
+            'id' => A::id('front'), 'etag' => self::TAG, 'name' => 'Front door', 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'sessionPass'],
             'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'], 'area' => null,
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
             'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello'], 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
@@ -675,7 +675,7 @@ final class HardwarePageTest extends AdminScreenTestCase
         $settings = (object) ['cameraType' => 'rtsp', 'address' => '192.0.2.1', 'user' => 'admin', 'password' => true, 'streamPath' => null, 'framesPerSecond' => 4, 'decodeFrames' => 'all', 'door' => A::id('back'), 'openSeconds' => 10,
             'allowedSays' => 'quickReply', 'allowedQuickReply' => 3, 'allowedSpeech' => null, 'refusedSays' => 'nothing', 'refusedQuickReply' => null, 'refusedSpeech' => null];
 
-        return ['type' => 'cameraBarcodeReader', 'credentialTypes' => ['badge', 'classPass'], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'settings' => $settings] + self::piece();
+        return ['type' => 'cameraBarcodeReader', 'credentialTypes' => ['badge', 'sessionPass'], 'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'settings' => $settings] + self::piece();
     }
 
     /**

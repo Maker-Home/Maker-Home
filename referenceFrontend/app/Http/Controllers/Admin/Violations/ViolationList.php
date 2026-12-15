@@ -10,7 +10,7 @@ use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\ViolationList as Violations;
 use App\ApiClient\ViolationStatus;
-use App\Http\Controllers\Admin\Events\AreaChoices;
+use App\Http\Controllers\Admin\Sessions\AreaChoices;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;

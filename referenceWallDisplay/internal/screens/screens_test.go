@@ -144,11 +144,11 @@ func TestTheDisplaysNameHeadsThePageWhereTheOrganizationCannotBeRead(t *testing.
 
 func TestCurrentAnnouncementsGoAtTheTopWithoutTheirMarks(t *testing.T) {
 	b := newBench(t)
-	b.api.Layout = "upcomingEvents"
+	b.api.Layout = "upcomingSessions"
 	b.api.Announcements = [][2]string{{"Closed Monday", "The building is **closed** for [repairs](https://example.org)."}}
 	page, _ := b.step(t)
 	has(t, page, `<strong class="notice-title">Closed Monday</strong>`, `The building is closed for repairs.`)
-	if strings.Index(page, "Closed Monday") > strings.Index(page, "Upcoming events</h1>") {
+	if strings.Index(page, "Closed Monday") > strings.Index(page, "Upcoming sessions</h1>") {
 		t.Error("the announcement is not at the top")
 	}
 	if got := b.api.Sent("/api/v1/announcements"); len(got) != 1 || got[0].Query.Get("status") != "current" {
@@ -156,12 +156,12 @@ func TestCurrentAnnouncementsGoAtTheTopWithoutTheirMarks(t *testing.T) {
 	}
 }
 
-func TestTheSplitScreenShowsWhosHereAndTheEvents(t *testing.T) {
+func TestTheSplitScreenShowsWhosHereAndTheSessions(t *testing.T) {
 	b := newBench(t)
-	b.api.Layout = "whosHereAndUpcomingEvents"
+	b.api.Layout = "whosHereAndUpcomingSessions"
 	b.api.Names = []string{"Member One"}
 	page, _ := b.step(t)
-	has(t, page, `<div class="split">`, "Who's here", `<span class="name">Member One</span>`, "Upcoming events", "No events in the next two weeks")
+	has(t, page, `<div class="split">`, "Who's here", `<span class="name">Member One</span>`, "Upcoming sessions", "No sessions in the next two weeks")
 }
 
 func TestTheServersNameAndLogoHeadThePageWhereNoNameIsSet(t *testing.T) {
@@ -206,49 +206,49 @@ func TestEachPersonIsTheirPhotoOrTheirInitials(t *testing.T) {
 // pngBytes is the start of a PNG, enough for its type to be sniffed.
 var pngBytes = []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR")
 
-func TestUpcomingEventsShowsEachEventInTheSpan(t *testing.T) {
+func TestUpcomingSessionsShowsEachSessionInTheSpan(t *testing.T) {
 	b := newBench(t)
-	b.api.Layout = "upcomingEvents"
+	b.api.Layout = "upcomingSessions"
 	now := b.clock.Now()
-	at := func(title string, days, hour int) apitest.Event {
+	at := func(title string, days, hour int) apitest.Session {
 		day := now.AddDate(0, 0, days)
 		starts := time.Date(day.Year(), day.Month(), day.Day(), hour, 30, 0, 0, now.Location())
-		return apitest.Event{Title: title, StartsAt: starts, Day: starts.Format(time.DateOnly)}
+		return apitest.Session{Title: title, StartsAt: starts, Day: starts.Format(time.DateOnly)}
 	}
 	laser := at("Laser basics", 1, 18)
 	laser.Members = true
 	calledOff := at("Called off", 2, 10)
 	calledOff.Canceled = true
-	b.api.Events = []apitest.Event{at("Open shop night", 0, 19), at("Open shop night", 14, 19), laser, at("Welding", 5, 10), calledOff}
+	b.api.Sessions = []apitest.Session{at("Open shop night", 0, 19), at("Open shop night", 14, 19), laser, at("Welding", 5, 10), calledOff}
 	page, _ := b.step(t)
 	fifth := now.AddDate(0, 0, 5).Format("Monday, January 2")
-	has(t, page, "Upcoming events", ">Today<", ">7:30 PM<", ">Open shop night<", ">Tomorrow<", ">6:30 PM<", ">Laser basics<", ">Members<", ">"+fifth+"<", ">10:30 AM<", ">Welding<")
+	has(t, page, "Upcoming sessions", ">Today<", ">7:30 PM<", ">Open shop night<", ">Tomorrow<", ">6:30 PM<", ">Laser basics<", ">Members<", ">"+fifth+"<", ">10:30 AM<", ">Welding<")
 	hasNot(t, page, "Called off")
 	if strings.Count(page, "Open shop night") != 1 {
-		t.Error("an event past the span was drawn")
+		t.Error("a session past the span was drawn")
 	}
 	if strings.Count(page, ">Members<") != 1 {
-		t.Error("Members was drawn beside an event for everyone")
+		t.Error("Members was drawn beside a session for everyone")
 	}
-	sent := b.api.Sent("/api/v1/events")[0].Query
+	sent := b.api.Sent("/api/v1/sessions")[0].Query
 	if sent.Get("from") != now.Format(time.DateOnly) || sent.Get("until") != now.AddDate(0, 0, 13).Format(time.DateOnly) || sent.Get("coming") != "true" {
 		t.Errorf("asked %v", sent)
 	}
 	if strings.Index(page, "Laser basics") < strings.Index(page, "Open shop night") || strings.Index(page, "Welding") < strings.Index(page, "Laser basics") {
-		t.Error("the events are not in the order they start")
+		t.Error("the sessions are not in the order they start")
 	}
 }
 
-func TestUpcomingEventsReadsUpTo100Events(t *testing.T) {
+func TestUpcomingSessionsReadsUpTo100Sessions(t *testing.T) {
 	b := newBench(t)
-	b.api.Layout = "upcomingEvents"
+	b.api.Layout = "upcomingSessions"
 	now := b.clock.Now()
 	for i := range 130 {
-		b.api.Events = append(b.api.Events, apitest.Event{Title: fmt.Sprintf("Event %d", i), StartsAt: now.Add(time.Duration(i) * time.Minute), Day: now.Format(time.DateOnly)})
+		b.api.Sessions = append(b.api.Sessions, apitest.Session{Title: fmt.Sprintf("Session %d", i), StartsAt: now.Add(time.Duration(i) * time.Minute), Day: now.Format(time.DateOnly)})
 	}
 	page, _ := b.step(t)
-	has(t, page, ">Event 99<")
-	hasNot(t, page, ">Event 100<")
+	has(t, page, ">Session 99<")
+	hasNot(t, page, ">Session 100<")
 }
 
 func TestAScreenChangedBetweenHeartbeatsIsShownAtTheNext(t *testing.T) {
@@ -258,10 +258,10 @@ func TestAScreenChangedBetweenHeartbeatsIsShownAtTheNext(t *testing.T) {
 	page, _ := b.step(t)
 	has(t, page, "Who's here")
 	b.api.Lock()
-	b.api.Layout = "upcomingEvents"
+	b.api.Layout = "upcomingSessions"
 	b.api.Unlock()
 	page, _ = b.step(t)
-	has(t, page, "Upcoming events")
+	has(t, page, "Upcoming sessions")
 	hasNot(t, page, "Member One")
 }
 
@@ -523,7 +523,7 @@ func TestTheVersionChangesWithTheScreenAndItsData(t *testing.T) {
 		t.Error("the version stayed when the names changed")
 	}
 	b.api.Lock()
-	b.api.Layout = "upcomingEvents"
+	b.api.Layout = "upcomingSessions"
 	b.api.Unlock()
 	b.step(t)
 	if b.board.Version() == second {
@@ -565,9 +565,9 @@ func TestNoScreenHasALinkAFormAFieldOrAnInlineScript(t *testing.T) {
 	b := newBench(t)
 	now := b.clock.Now()
 	b.api.Names = []string{"Member One"}
-	b.api.Events = []apitest.Event{{Title: "Welding", StartsAt: now, Day: now.Format(time.DateOnly)}}
+	b.api.Sessions = []apitest.Session{{Title: "Welding", StartsAt: now, Day: now.Format(time.DateOnly)}}
 	var pages []string
-	for _, layout := range []string{"whosHere", "upcomingEvents", "", "pictures"} {
+	for _, layout := range []string{"whosHere", "upcomingSessions", "", "pictures"} {
 		b.api.Layout = layout
 		page, _ := b.step(t)
 		pages = append(pages, page)

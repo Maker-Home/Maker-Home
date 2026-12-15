@@ -36,8 +36,8 @@ use Illuminate\Http\Response;
  * and after the dialog that confirms it is the person was cancelled. A refused read of the services or of
  * the channels is drawn with no form, and so is a site where no chat plugin that syncs channels is enabled,
  * saying so. Where the chat services hold more channels than one request reads, the form says how many it
- * shows. A course's page opens it with its part of the directory fixed to the people who completed the
- * course ({@see DirectorySyncInput::fixed()}); the form is sent to the page's own address with its query, so
+ * shows. A program's page opens it with its part of the directory fixed to the people who completed the
+ * program ({@see DirectorySyncInput::fixed()}); the form is sent to the page's own address with its query, so
  * the dialog that confirms it is the person is drawn over this page as it was opened.
  */
 final readonly class ShowDirectorySyncForm

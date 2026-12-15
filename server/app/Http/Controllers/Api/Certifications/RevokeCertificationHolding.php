@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * from now on. An admin presses Revoke on a person's page or a holding's. The holding is kept with who
  * revoked it, when and why, and a later grant starts a new holding. An area's steward revokes the
  * certifications of their area alone, and an instructor for their own classes those their
- * course grants or refreshes. A holding revoked already is answered as it is.
+ * program grants or refreshes. A holding revoked already is answered as it is.
  */
 final readonly class RevokeCertificationHolding
 {

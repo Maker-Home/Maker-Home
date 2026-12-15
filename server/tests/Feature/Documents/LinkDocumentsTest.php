@@ -8,9 +8,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
-use App\Services\Courses\CourseInstructors;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
+use App\Services\Programs\ProgramInstructors;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  * A document that is a link (docs/design.md CNT-7): a title and a web address, made and published by whoever
  * manages documents as any document is; the address read as a browser reads it and kept as the browser writes it;
  * a link stays a link in every version, is never signed, holds no file and is never a requirement; its address
- * answered on a summary only to a caller who may read it. No instructor of a course changes the course's documents.
+ * answered on a summary only to a caller who may read it. No instructor of a program changes the program's documents.
  */
 final class LinkDocumentsTest extends AttachedDocumentsTestCase
 {
@@ -116,12 +116,12 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_summary_gives_a_links_address_only_to_a_caller_who_may_read_it(): void
     {
-        $course = $this->course();
+        $program = $this->program();
         $link = $this->link(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $this->carriedByCourse($course, [$link]);
-        [, $manager] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
-        [, $reader] = $this->signedIn([Permission::EventsCourseView, Permission::MessagesDocumentView]);
-        $path = '/api/v1/courses/'.$course->public_id;
+        $this->carriedByProgram($program, [$link]);
+        [, $manager] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
+        [, $reader] = $this->signedIn([Permission::EventsProgramView, Permission::MessagesDocumentView]);
+        $path = '/api/v1/programs/'.$program->public_id;
 
         $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)
             ->assertJsonPath('documents.0.id', $link->public_id)->assertJsonPath('documents.0.linkUrl', null);
@@ -129,21 +129,21 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
             ->assertJsonPath('documents.0.id', $link->public_id)->assertJsonPath('documents.0.linkUrl', 'https://quarry.example/lathe.pdf');
     }
 
-    public function test_an_instructor_of_a_course_is_refused_a_change_of_its_documents_and_the_list_stays(): void
+    public function test_an_instructor_of_a_program_is_refused_a_change_of_its_documents_and_the_list_stays(): void
     {
-        $course = $this->course();
+        $program = $this->program();
         $carried = $this->procedure();
-        $this->carriedByCourse($course, [$carried]);
+        $this->carriedByProgram($program, [$carried]);
         $instructor = $this->withFactor();
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $instructor));
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
-        $path = '/api/v1/courses/'.$course->public_id;
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $program, $instructor));
+        [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
+        $path = '/api/v1/programs/'.$program->public_id;
         $tag = $this->withTagOf($path, $admin);
 
         $this->callOperation('PATCH', $path, ['documentIds' => [$this->link()->public_id]], [...$this->callers->signedIn($instructor)['headers'], 'If-Match' => $tag['If-Match']])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertSame([$carried->id], array_map(static fn (Document $document): int => $document->id, $this->app->make(AttachedDocuments::class)->ofCourses([$course->id])[$course->id] ?? []));
+        $this->assertSame([$carried->id], array_map(static fn (Document $document): int => $document->id, $this->app->make(AttachedDocuments::class)->ofPrograms([$program->id])[$program->id] ?? []));
     }
 
     /**

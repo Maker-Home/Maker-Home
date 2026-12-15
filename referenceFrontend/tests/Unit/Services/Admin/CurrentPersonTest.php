@@ -107,9 +107,9 @@ final class CurrentPersonTest extends TestCase
         $this->assertTrue($nobody->mayCallAs('changePerson', [Relationship::Guardian]));
         $this->assertFalse($nobody->mayCallAs('changePerson', [Relationship::Payer]), 'Payer is not among those it is built in for.');
         $this->assertTrue($editor->mayCallAs('changePerson', []), 'The key answers for every record.');
-        $this->assertFalse($nobody->mayCallAs('startClass', [Relationship::Instructor]), 'Built in by record: every relationship it names is needed.');
-        $this->assertTrue($nobody->mayCallAs('startClass', [Relationship::Instructor, Relationship::Own]));
-        $this->assertFalse($nobody->mayCall('registerForEvent'), 'Built in alone for relationships: no for anyone without the record.');
+        $this->assertFalse($nobody->mayCallAs('startTimeEntry', [Relationship::Instructor]), 'Built in by record: every relationship it names is needed.');
+        $this->assertTrue($nobody->mayCallAs('startTimeEntry', [Relationship::Instructor, Relationship::Own]));
+        $this->assertFalse($nobody->mayCall('registerForSession'), 'Built in alone for relationships: no for anyone without the record.');
     }
 
     public function test_nobody_signed_in_stands_in_no_relationship(): void

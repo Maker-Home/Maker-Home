@@ -56,14 +56,14 @@ final class PagesLayerTest extends SignInPagesTestCase
             $this->cookie = null;
             $this->browse('GET', '/signIn')->assertStatus(200);
         }
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $this->cookie = null;
         $refused = $this->browse('GET', '/signIn');
 
         $refused->assertStatus(429)->assertSee('Too many attempts from here.');
         $this->assertNull($this->cookie, 'No browser session was given.');
-        $this->assertSame($sessions, DB::table('sessions')->count(), 'No session row was written.');
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count(), 'No session row was written.');
         $this->browserAddress = '2001:db8:21::9';
         $this->browse('GET', '/signIn')->assertStatus(200);
     }

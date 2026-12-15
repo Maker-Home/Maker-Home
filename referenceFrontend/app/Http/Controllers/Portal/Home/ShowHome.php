@@ -19,7 +19,7 @@ use App\Services\Announcements\HomeAnnouncements;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
-use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingSessions;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MembershipChoices;
@@ -46,14 +46,14 @@ use Psr\Clock\ClockInterface;
  *   are on Billing (POR-19).
  * - **Announcements:** at the top, the newest current announcements, read in one call
  *   ({@see HomeAnnouncements}); not drawn where there is none (MSG-12).
- * - **The calendar:** the events the server lists for the person, those for members among them, each
+ * - **The calendar:** the sessions the server lists for the person, those for members among them, each
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
  * - **A block:** while a block from registering for missed classes holds (`readPerson`'s
  *   `registrationBlockedUntil`), a warning at the top of the page that names the day it ends and says the
  *   classes held stay the person's (EVT-21).
  * - **To finish:** first, a warning for a missed class not yet acknowledged (`readPerson`'s `noShowWarning`),
  *   with the way to acknowledge it (`acknowledgeNoShow`), and Appeal, which opens in the modal, while the
- *   registration (`readEventRegistration`) says its last day to appeal has not passed and no appeal of it
+ *   registration (`readRegistration`) says its last day to appeal has not passed and no appeal of it
  *   is on file; once one is, the appeal's status in its place (EVT-22); an address for messages not yet confirmed, with the way to send its link again
  *   (`sendEmailConfirmationLink`); a role held with no second factor, which every admin signs in with
  *   (SEC-2); an agreement the person is not
@@ -71,8 +71,8 @@ use Psr\Clock\ClockInterface;
  * The page asks for its reads at once where they do not depend on each other ({@see ApiPool}), before
  * anything is drawn. The read of who is calling goes first, alone. Then, together, what needs the person's
  * id or nothing: the organization and the payment problem's cases, which the shell asks for every page of
- * the portal (App\Http\Middleware\AskShellReads), the announcements, the event categories and the person's
- * record. Then, together, what needs those answers: the calendar's events (and the busy times where its view
+ * the portal (App\Http\Middleware\AskShellReads), the announcements, the session categories and the person's
+ * record. Then, together, what needs those answers: the calendar's sessions (and the busy times where its view
  * draws them), what the cards read ({@see PortalSlots::readers()}: the card "Yours"' own list among them,
  * for every person), the classes on today of a person who teaches, for Utilities, and the registration of
  * a missed class. What waits on those answers is read in turn as the page is drawn: a list's next page,
@@ -114,7 +114,7 @@ final readonly class ShowHome
      * @param  HomeAnnouncements  $announcements  The Announcements card.
      * @param  PortalSlots  $slots  The cards and banners later packages add, with the readers they draw from.
      * @param  Container  $container  The request's instance of each of those readers.
-     * @param  TeachingClasses  $teaching  The classes on today of a person who teaches, for Utilities.
+     * @param  TeachingSessions  $teaching  The classes on today of a person who teaches, for Utilities.
      */
     public function __construct(
         private ApiPool $pool,
@@ -131,7 +131,7 @@ final readonly class ShowHome
         private HomeAnnouncements $announcements,
         private PortalSlots $slots,
         private Container $container,
-        private TeachingClasses $teaching,
+        private TeachingSessions $teaching,
     ) {}
 
     /**
@@ -160,7 +160,7 @@ final readonly class ShowHome
             $this->container->make($reader)->ask();
         }
         $this->teaching->ask();
-        $registration = $person?->noShowWarning !== null ? $this->pool->readEventRegistration($person->noShowWarning->registrationId) : null;
+        $registration = $person?->noShowWarning !== null ? $this->pool->readRegistration($person->noShowWarning->registrationId) : null;
         $this->pool->send();
 
         $memberships = $person !== null ? $this->person->memberships() : null;

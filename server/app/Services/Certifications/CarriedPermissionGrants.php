@@ -23,18 +23,18 @@ use App\Support\Refusal;
  * Who may make a new holder of a certification that carries permissions (docs/design.md PRM-7, CERT-4,
  * CERT-11, EVT-41): every such power traces back to a person appointed to a role, so no chain of holders
  * forms. {@see CertificationHoldings::grant()} asks it of every grant, before it writes anything, so a
- * grant by hand, adding a course's instructor, accepting an instructor application and a completion that
+ * grant by hand, adding a program's instructor, accepting an instructor application and a completion that
  * takes effect in a class all meet it. Revoking never does.
  *
  * Whether a certification is guarded is read from what it carries as stored, never from what it gives at
- * this moment, so one whose area or course is retired, or whose permissions cannot be limited to its
+ * this moment, so one whose area or program is retired, or whose permissions cannot be limited to its
  * type, is guarded all the same: a later change would give every holder its powers. One that carries
  * nothing asks nothing, nor does the system's own act (the samples and the command line). Nobody grants
  * one to themselves, a renewal included, and a key never grants one to its maker. A renewal of a holding
  * that still stands asks nothing more. A first grant, or one after a lapse or a revocation, of one that
  * carries something and gives nothing now is refused until a system admin changes what it carries. A person
  * grants one only where their roles alone cover each permission it gives, under each limit it gives it:
- * a role held everywhere; for a limit to a course, a role held limited to that course; for a limit to an
+ * a role held everywhere; for a limit to a program, a role held limited to that program; for a limit to an
  * area, a role held limited to that area or to an area it sits inside. Holding a permission through a
  * certification never counts, and anything else fails closed. A personal token is its person. A key
  * grants one where it holds each such permission itself, given to it or through the global admin
@@ -99,7 +99,7 @@ final readonly class CarriedPermissionGrants
             return new Refusal(
                 RefusalCode::PermissionNotHeld,
                 "You can't grant {$certification->name} now: the permissions it carries don't reach anything at the moment. A system admin changes what it carries first.",
-                'The certification carries permissions as stored and gives none now: its area or course is not in use, or what it carries cannot be limited to its type.',
+                'The certification carries permissions as stored and gives none now: its area or program is not in use, or what it carries cannot be limited to its type.',
             );
         }
         $covered = $by->key === null

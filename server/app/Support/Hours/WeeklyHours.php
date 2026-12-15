@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Hours;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\ClassRequests\Weekday;
+use App\Enums\SessionRequests\Weekday;
 use App\Support\Refusal;
 
 /**

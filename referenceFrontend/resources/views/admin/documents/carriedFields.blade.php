@@ -1,6 +1,6 @@
 {{--
-    The group Documents of a course's page and of a certification's page (CNT-7;
-    App\Http\Controllers\Admin\Courses\ShowCourse, App\Http\Controllers\Admin\Certifications\
+    The group Documents of a program's page and of a certification's page (CNT-7;
+    App\Http\Controllers\Admin\Programs\ShowProgram, App\Http\Controllers\Admin\Certifications\
     ShowCertification): the documents the record carries, which go in the same save as its other fields.
     $rows are every document not deleted that the person may read, as
     App\Http\Controllers\Admin\Documents\CarriedDocuments gives them, each with a tick and a field Position,
@@ -10,7 +10,7 @@
     $carried is what the record carries as it was read (CarriedDocuments::carried()), which the form sends
     back so that the documents go only where they changed; where the form goes on carrying the tag it was
     sent with (App\Support\Admin\RecordTags::keptFromSending()), the one it was sent with. $form names the form whose refusal names a
-    document by its place among those sent. $signedInOrder says the record is a course, whose check-in asks
+    document by its place among those sent. $signedInOrder says the record is a program, whose check-in asks
     those of its documents that must be signed to be signed in this order, after what the building asks. $opens, where given true (a
     certification's page), draws after each document's tick, outside its label, Open, a link to the document's
     page. With script on,

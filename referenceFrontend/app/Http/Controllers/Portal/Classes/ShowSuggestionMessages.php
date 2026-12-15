@@ -23,8 +23,8 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /portal/classes/suggestions/{classRequestId}/messages`: the messages about a class the person suggested,
- * between them and the stewards of its area (docs/design.md EVT-17, EVT-46, `listClassRequestMessages`). Message
+ * `GET /portal/classes/suggestions/{sessionRequestId}/messages`: the messages about a class the person suggested,
+ * between them and the stewards of its area (docs/design.md EVT-17, EVT-46, `listSessionRequestMessages`). Message
  * the steward on the Classes page opens it in the modal, and a notice's link opens it as a page of its own.
  * "Messages about {suggestion}", the thread newest first, each with who wrote it, when and its words, then "Your
  * message" and Send ({@see SendSuggestionMessage}). A closed suggestion keeps its thread to read and draws no box
@@ -64,27 +64,27 @@ final readonly class ShowSuggestionMessages
      * The page.
      *
      * @param  Request  $request  The request, for the key the form carries.
-     * @param  string  $classRequestId  The suggestion, from the path.
+     * @param  string  $sessionRequestId  The suggestion, from the path.
      *
      * @throws NotFoundHttpException Where the person has no suggestion of that id.
      */
-    public function __invoke(Request $request, string $classRequestId): Response
+    public function __invoke(Request $request, string $sessionRequestId): Response
     {
         $this->access->token();
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->responses->refusedPage($token ?? PortalRefusals::unreadable(), 'readCurrentToken', 'Messages');
         }
-        $suggestion = $this->threads->suggestion($classRequestId, $token->person->id);
+        $suggestion = $this->threads->suggestion($sessionRequestId, $token->person->id);
         if ($suggestion instanceof Refusal) {
-            return $this->responses->refusedPage($suggestion, 'listPersonClassRequests', 'Messages');
+            return $this->responses->refusedPage($suggestion, 'listPersonSessionRequests', 'Messages');
         }
         if ($suggestion === null) {
             throw new NotFoundHttpException;
         }
-        $messages = $this->threads->messages($classRequestId);
+        $messages = $this->threads->messages($sessionRequestId);
         if ($messages instanceof Refusal) {
-            return $this->responses->refusedPage($messages, 'listClassRequestMessages', 'Messages');
+            return $this->responses->refusedPage($messages, 'listSessionRequestMessages', 'Messages');
         }
         $open = SuggestionThreads::open($suggestion) && $suggestion->mayMessage;
 
@@ -102,7 +102,7 @@ final readonly class ShowSuggestionMessages
             'saveDisabled' => null,
             'faults' => FormFaults::fromSession($this->session),
             'form' => SendSuggestionMessage::FORM,
-            'action' => $this->urls->route('portal.classes.suggestions.messages.send', ['classRequestId' => $classRequestId]),
+            'action' => $this->urls->route('portal.classes.suggestions.messages.send', ['sessionRequestId' => $sessionRequestId]),
             'back' => $this->urls->route('portal.classes'),
             'idempotencyKey' => $this->keys->forForm($request, SendSuggestionMessage::FORM),
         ])->render());

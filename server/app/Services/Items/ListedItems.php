@@ -5,24 +5,23 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Items\Item;
 use App\Models\Items\ListedItem;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Support\Refusal;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The Store items a course and a general event list (docs/design.md EVT-45, SVC-13): the one place each
- * list is written and read. A list is in the order it is shown, at most {@see MOST}, each item once,
- * sent whole and replacing the record's own; a record starts with none. Any item can be listed, one the
- * Store shows or one it does not. A class lists none of its own: its list is its course's, read from there
- * at each answer (P6). Listing an item sells nothing and holds nothing. Each row goes through the audit
- * path, as a change of the record it belongs to.
+ * The Store items a program lists (docs/design.md EVT-45, SVC-13): the one place each list is written and
+ * read. A list is in the order it is shown, at most {@see MOST}, each item once, sent whole and replacing
+ * the program's own; a program starts with none. Any item can be listed, one the Store shows or one it does
+ * not. A session lists none of its own: its list is its program's, read from there at each answer (P6).
+ * Listing an item sells nothing and holds nothing. Each row goes through the audit path, as a change of the
+ * program it belongs to.
  */
 final readonly class ListedItems
 {
-    /** The most items a course or a general event lists. */
+    /** The most items a program lists. */
     public const int MOST = 20;
 
     /** The field of the input that sends a record's list. */
@@ -52,166 +51,67 @@ final readonly class ListedItems
     }
 
     /**
-     * Write a course's list whole, inside the caller's transaction.
+     * Write a program's list whole, inside the caller's transaction.
      *
-     * @param  Course  $course  The course, saved.
+     * @param  Program  $program  The program, saved.
      * @param  list<Item>  $items  The list, as {@see checked()} answered it.
      */
-    public function setOnCourse(Course $course, array $items): void
+    public function setOnProgram(Program $program, array $items): void
     {
-        $this->set('course_id', $course->id, $items);
+        $this->set('program_id', $program->id, $items);
     }
 
     /**
-     * Write a general event's list whole, inside the caller's transaction.
+     * Each program's items, in its order: one statement however many.
      *
-     * @param  Event  $event  The general event, saved.
-     * @param  list<Item>  $items  The list, as {@see checked()} answered it.
+     * @param  list<int>  $programKeys  The programs' row keys.
+     * @return array<int, list<Item>> By the program's row key; a program that lists none is left out.
      */
-    public function setOnEvent(Event $event, array $items): void
+    public function ofPrograms(array $programKeys): array
     {
-        $this->set('event_id', $event->id, $items);
+        return $this->of('program_id', $programKeys);
     }
 
     /**
-     * Take an event's own list off it, as it becomes a class, whose list is its course's.
+     * The items each session lists, in order: its program's. One statement however many sessions, and none
+     * where there are none.
      *
-     * @param  Event  $event  The event, saved.
+     * @param  list<Session>  $sessions  The sessions.
+     * @return array<int, list<Item>> By the session's row key; a session that lists none has an empty list.
      */
-    public function dropOf(Event $event): void
+    public function ofEach(array $sessions): array
     {
-        $this->set('event_id', $event->id, []);
-    }
-
-    /**
-     * Give each event made from another, a repeat or one started from it, a copy of the list of the event it
-     * was made from, where both are general events: a class's list is its course's.
-     *
-     * @param  Event  $source  The event copied.
-     * @param  list<Event>  $made  The events made from it, saved.
-     */
-    public function copyTo(Event $source, array $made): void
-    {
-        if ($source->course_id !== null) {
-            return;
-        }
-        $items = $this->ofEvents([$source->id])[$source->id] ?? [];
-        if ($items === []) {
-            return;
-        }
-        foreach ($made as $event) {
-            if ($event->course_id === null) {
-                $this->set('event_id', $event->id, $items);
-            }
-        }
-    }
-
-    /**
-     * Each course's items, in its order: one statement however many.
-     *
-     * @param  list<int>  $courseKeys  The courses' row keys.
-     * @return array<int, list<Item>> By the course's row key; a course that lists none is left out.
-     */
-    public function ofCourses(array $courseKeys): array
-    {
-        return $this->of('course_id', $courseKeys);
-    }
-
-    /**
-     * Each general event's own items, in its order: one statement however many.
-     *
-     * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, list<Item>> By the event's row key; an event that lists none is left out.
-     */
-    public function ofEvents(array $eventKeys): array
-    {
-        return $this->of('event_id', $eventKeys);
-    }
-
-    /**
-     * The items each event lists, in order: a class's its course's, a general event's its own. One
-     * statement however many events, and none where there are none.
-     *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, list<Item>> By the event's row key; an event that lists none has an empty list.
-     */
-    public function ofEach(array $events): array
-    {
-        $courseKeys = [];
-        $eventKeys = [];
-        foreach ($events as $event) {
-            if ($event->course_id !== null) {
-                $courseKeys[$event->course_id] = $event->course_id;
-            } else {
-                $eventKeys[$event->id] = $event->id;
-            }
-        }
-        $ofCourses = [];
-        $ofEvents = [];
-        if ($courseKeys !== [] || $eventKeys !== []) {
-            $rows = Item::query()->join('listed_items', 'listed_items.item_id', '=', 'items.id')
-                ->where(static function (Builder $either) use ($courseKeys, $eventKeys): void {
-                    $either->whereIn('listed_items.course_id', array_values($courseKeys))->orWhereIn('listed_items.event_id', array_values($eventKeys));
-                })
-                ->orderBy('listed_items.position')->orderBy('listed_items.id')
-                ->get(['items.*', 'listed_items.course_id as listed_course', 'listed_items.event_id as listed_event'])->all();
-            foreach ($rows as $item) {
-                $course = $item->getAttribute('listed_course');
-                $event = $item->getAttribute('listed_event');
-                $item->offsetUnset('listed_course');
-                $item->offsetUnset('listed_event');
-                $item->syncOriginal();
-                if ($course !== null) {
-                    $ofCourses[(int) $course][] = $item;
-                } else {
-                    $ofEvents[(int) $event][] = $item;
-                }
-            }
-        }
+        $ofPrograms = $this->ofPrograms(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, $sessions))));
         $lists = [];
-        foreach ($events as $event) {
-            $lists[$event->id] = $event->course_id !== null ? ($ofCourses[$event->course_id] ?? []) : ($ofEvents[$event->id] ?? []);
+        foreach ($sessions as $session) {
+            $lists[$session->id] = $ofPrograms[$session->program_id] ?? [];
         }
 
         return $lists;
     }
 
     /**
-     * The items the course an id names lists, in its order; none for an id that names no course.
+     * The items the program an id names lists, in its order; none for an id that names no program.
      *
-     * @param  string  $courseId  The course's public id.
+     * @param  string  $programId  The program's public id.
      * @return list<Item>
      */
-    public function ofCourseId(string $courseId): array
+    public function ofProgramId(string $programId): array
     {
-        $key = Course::query()->where('public_id', $courseId)->value('id');
+        $key = Program::query()->where('public_id', $programId)->value('id');
 
-        return is_int($key) ? ($this->ofCourses([$key])[$key] ?? []) : [];
-    }
-
-    /**
-     * The items the event an id names lists, in its order, a class's its course's; none for an id that
-     * names no event.
-     *
-     * @param  string  $eventId  The event's public id.
-     * @return list<Item>
-     */
-    public function ofEventId(string $eventId): array
-    {
-        $event = Event::query()->where('public_id', $eventId)->first();
-
-        return $event === null ? [] : $this->ofEach([$event])[$event->id];
+        return is_int($key) ? ($this->ofPrograms([$key])[$key] ?? []) : [];
     }
 
     /**
      * The public ids of what {@see ofEach()} answers.
      *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, list<string>> By the event's row key.
+     * @param  list<Session>  $sessions  The sessions.
+     * @return array<int, list<string>> By the session's row key.
      */
-    public function idsOfEach(array $events): array
+    public function idsOfEach(array $sessions): array
     {
-        return array_map(static fn (array $items): array => array_map(static fn (Item $item): string => $item->public_id, $items), $this->ofEach($events));
+        return array_map(static fn (array $items): array => array_map(static fn (Item $item): string => $item->public_id, $items), $this->ofEach($sessions));
     }
 
     /**

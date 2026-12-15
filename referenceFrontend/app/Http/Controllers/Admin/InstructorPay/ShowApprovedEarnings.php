@@ -56,7 +56,7 @@ final readonly class ShowApprovedEarnings
             return $unopened;
         }
         // The approved reimbursement requests name the lines Void is offered on, read beside what is owed.
-        $askedRequests = $this->pool->listReimbursementRequests(onClass: true, state: ReimbursementRequestState::Approved->value, limit: self::REQUESTS);
+        $askedRequests = $this->pool->listReimbursementRequests(onSession: true, state: ReimbursementRequestState::Approved->value, limit: self::REQUESTS);
         $due = $this->pool->listPersonPaymentsDue()->answer();
         $requests = $askedRequests->answer();
         $voidable = [];
@@ -71,7 +71,7 @@ final readonly class ShowApprovedEarnings
 
         return new Response($this->views->make('admin.instructorPay.approved', [
             // A person owed reimbursements that name no class alone is paid from the page Reimbursements (PAY-75).
-            'due' => array_values(array_filter($due->items, static fn (PersonPaymentDue $owed): bool => array_any($owed->earnings, static fn (PersonEarning $line): bool => $line->event !== null))),
+            'due' => array_values(array_filter($due->items, static fn (PersonPaymentDue $owed): bool => array_any($owed->earnings, static fn (PersonEarning $line): bool => $line->session !== null))),
             'disabledTabs' => $this->tabs->disabled(),
             'mayRecord' => $this->access->mayCall('recordPersonPayment'),
             'voidable' => $voidable,

@@ -7,14 +7,14 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\ActorContext;
 use App\Enums\Catalogue\HardwareType;
 use App\Http\Requests\Registrations\CheckInRegistrationRequest;
-use App\Http\Requests\Registrations\SearchEventRegistrationsRequest;
-use App\Models\Events\Event;
+use App\Http\Requests\Registrations\SearchSessionRegistrationsRequest;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\Hardware\HardwareService;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,7 +34,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     private const string TEST_ADDRESSES = '2001:db8:17::/48';
 
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [CheckInRegistrationRequest::class, SearchEventRegistrationsRequest::class];
+    private const array FORM_REQUESTS = [CheckInRegistrationRequest::class, SearchSessionRegistrationsRequest::class];
 
     #[\Override]
     protected function setUp(): void
@@ -68,7 +68,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      * are not current in a newer agreement, the clock at its start.
      *
      * @param  list<Person>  $others  More people registered for it, after those two.
-     * @return array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>}
+     * @return array{event: Session, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>}
      */
     protected function classAtItsStart(array $others = []): array
     {
@@ -81,29 +81,29 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
      *
      * @param  int  $count  How many.
      * @param  list<Person>  $others  More people registered for the first, after its two.
-     * @return list<array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>}>
+     * @return list<array{event: Session, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>}>
      */
     protected function classesAtTheirStart(int $count, array $others = []): array
     {
         $start = $this->at(3);
         $made = [];
         foreach (range(1, $count) as $index) {
-            $event = $this->eventWithAgeLines([], $start, agreementsAsked: true);
+            $session = $this->sessionWithAgeLines([], $start, agreementsAsked: true);
             $teacher = $this->people->withSignIn();
-            $this->teach($event, [$teacher]);
+            $this->teach($session, [$teacher]);
             $people = [$this->member(null), $this->people->person(), ...($index === 1 ? $others : [])];
-            $registrations = array_map(fn (Person $person): Registration => $this->registered($event, $person), $people);
-            $made[] = ['event' => $event, 'teacherPerson' => $teacher, 'registrations' => $registrations, 'people' => $people];
+            $registrations = array_map(fn (Person $person): Registration => $this->registered($session, $person), $people);
+            $made[] = ['event' => $session, 'teacherPerson' => $teacher, 'registrations' => $registrations, 'people' => $people];
         }
         $this->newAgreement();
         $this->travelTo($start);
-        $classes = [];
+        $sessions = [];
         foreach ($made as $class) {
             [, $as] = $this->signedIn(person: $class['teacherPerson']);
-            $classes[] = [...$class, 'teacher' => $as];
+            $sessions[] = [...$class, 'teacher' => $as];
         }
 
-        return $classes;
+        return $sessions;
     }
 
     /**
@@ -150,51 +150,51 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     /**
      * Point a tablet at a class, as a caller.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  string  $hardwareId  The tablet's id.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    protected function point(Event $event, string $hardwareId, array $as): TestResponse
+    protected function point(Session $session, string $hardwareId, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkInTablets', ['hardwareId' => $hardwareId], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkInTablets', ['hardwareId' => $hardwareId], $as);
     }
 
     /**
      * Release a tablet from a class, as a caller.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  string  $hardwareId  The tablet's id.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    protected function release(Event $event, string $hardwareId, array $as): TestResponse
+    protected function release(Session $session, string $hardwareId, array $as): TestResponse
     {
-        return $this->callOperationFromRead('DELETE', '/api/v1/events/'.$event->public_id.'/checkInTablets/'.$hardwareId, null, $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/sessions/'.$session->public_id.'/checkInTablets/'.$hardwareId, null, $as);
     }
 
     /**
-     * Search a class's registrations by a typed name, as a caller.
+     * Search a session's registrations by a typed name, as a caller.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  string  $name  What was typed.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    protected function search(Event $event, string $name, array $as): TestResponse
+    protected function search(Session $session, string $name, array $as): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrationSearch?name='.rawurlencode($name), null, $as);
+        return $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrationSearch?name='.rawurlencode($name), null, $as);
     }
 
     /**
      * Cancel a class through the events part's own service.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    protected function cancelClass(Event $event): void
+    protected function cancelClass(Session $session): void
     {
-        $canceled = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(EventRepository::class)->cancel($event, 'The room is closed.'));
-        $this->assertInstanceOf(Event::class, $canceled);
+        $canceled = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(SessionRepository::class)->cancel($session, 'The room is closed.'));
+        $this->assertInstanceOf(Session::class, $canceled);
     }
 
     /**

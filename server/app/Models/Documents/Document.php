@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $signing_holds_memberships_from `Y-m-d`, the first day it holds a membership at pending
  *                                                   until it is signed, which is what it being required for membership
  *                                                   keeps; null for none, and for a document that need not be signed.
- * @property bool $signing_required_for_events Whether every class and general event asks it (AGR-4); false for a document that need not be signed.
+ * @property bool $signing_required_for_events Whether every session of a class or an event asks it (AGR-4); false for a document that need not be signed.
  * @property bool $signing_required_for_access Whether every door and tool asks it (AGR-4); false for a document that need not be signed.
  * @property ?int $signing_lifetime_days Whole days a signature counts; null for one that never expires, and for a
  *                                       document that need not be signed.

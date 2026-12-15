@@ -24,7 +24,7 @@ final readonly class CertificationHolding
      * @param  string|null  $renewableFrom  The first day it may be renewed, when it is due for renewal; null where it never expires.
      * @param  string|null  $renewableUntil  The last day it may be renewed, after which it lapses and is earned again from the start; null where it never expires.
      * @param  CertificationGrant  $lastGrant  The grant that gave its latest period.
-     * @param  CertificationRefresher|null  $refresher  The certification's refresher course and that course's next class; null where the certification has no refresher course.
+     * @param  CertificationRefresher|null  $refresher  The certification's refresher program and that program's next session; null where the certification has no refresher program.
      * @param  CertificationRevocation|null  $revocation  When, by whom and why it was revoked; null while it is not.
      * @param  list<CertificationNeededBy>|null  $neededBy  The roles in use the holder holds that need its certification, in the order they were made (PRM-7); empty for none. Each counts for the holder only while this holding does, unless it carries the global admin permission. Given only to a caller who may see the holder's roles.
      * @param  \DateTimeImmutable  $createdAt  When its first grant was made.

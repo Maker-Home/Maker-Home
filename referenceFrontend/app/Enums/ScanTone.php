@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * How the last answer under the scan panel stands (<x-feature::events.scan-panel>): accepted, a warning, or a refusal.
+ * How the last answer under the scan panel stands (<x-feature::sessions.scan-panel>): accepted, a warning, or a refusal.
  * Each is drawn in its own colour with its own icon, and a screen reader hears its word before the
  * answer, so the colour is never the only sign.
  */

@@ -21,7 +21,7 @@ final readonly class SecurityEventDetails
      * @param  ?CountedBy  $countedBy  What the limit counts, for counts of a limit; null otherwise.
      * @param  string  $subject  What the counts are against: an address (an IPv6 one by its /64), a person,
      *                           a key or a target, as the counts name it.
-     * @param  int  $count  How many events the task's counts hold together.
+     * @param  int  $count  How many sessions the task's counts hold together.
      */
     public function __construct(
         public SecurityEventType $type,

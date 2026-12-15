@@ -19,7 +19,7 @@ interface Referable
     public function referenceId(): PublicId;
 
     /**
-     * The name the record is mentioned by: a person's display name, an event's title, a pricing level's name.
+     * The name the record is mentioned by: a person's display name, a session's title, a pricing level's name.
      */
     public function referenceName(): string;
 }

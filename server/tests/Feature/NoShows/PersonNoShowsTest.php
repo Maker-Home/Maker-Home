@@ -38,7 +38,7 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
             array_map(static fn (array $item): array => [$item['noShow']['counts'], $item['noShow']['step']], $items),
             'The newest ended past the window of the others, so it is a warning again; the excused one counts for nothing.',
         );
-        $this->assertSame($this->classOf($missed[3])->public_id, $items[0]['registration']['event']['id']);
+        $this->assertSame($this->classOf($missed[3])->public_id, $items[0]['registration']['session']['id']);
         $this->assertNotNull($items[0]['registration']['endsOn']);
         $this->assertNull($items[0]['noShowExcuse']);
         $this->assertSame('Was in hospital that week.', $items[1]['noShowExcuse']['reason']);
@@ -111,13 +111,13 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
     private function history(): array
     {
         $person = $this->member();
-        $classes = [$this->aClass(3), $this->aClass(10), $this->aClass(17), $this->aClass(400)];
+        $sessions = [$this->aClass(3), $this->aClass(10), $this->aClass(17), $this->aClass(400)];
         $missed = [];
-        foreach ($classes as $class) {
-            $missed[] = $this->registered($class, $person);
+        foreach ($sessions as $session) {
+            $missed[] = $this->registered($session, $person);
         }
-        foreach ($classes as $class) {
-            $this->submit($class);
+        foreach ($sessions as $session) {
+            $this->submit($session);
         }
         $decider = $this->decider();
         $block = (string) $this->callOperation('GET', '/api/v1/registrationBlocks?personId='.$person->public_id, headers: $decider)->json('items.0.id');

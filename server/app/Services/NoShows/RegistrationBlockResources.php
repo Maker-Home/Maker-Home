@@ -10,13 +10,13 @@ use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockResource;
 use App\Http\Resources\NoShows\RegistrationBlockRegistration;
 use App\Http\Resources\Reference;
-use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRules;
 use App\Support\NoShows\NoShow;
 
 /**
@@ -28,15 +28,15 @@ final readonly class RegistrationBlockResources
 {
     /**
      * @param  NoShows  $noShows  Each person's ladder, for the step of each block's no-show.
-     * @param  EventRules  $rules  Each class's title.
-     * @param  EventDays  $days  The organization's day a class ended.
+     * @param  SessionRules  $rules  Each session's title.
+     * @param  SessionDays  $days  The organization's day a session ended.
      * @param  RegistrationBlockTerms  $terms  What an approval would write now.
      * @param  IntegrationKeyService  $keys  The id of a key that decided or ended one.
      */
     public function __construct(
         private NoShows $noShows,
-        private EventRules $rules,
-        private EventDays $days,
+        private SessionRules $rules,
+        private SessionDays $days,
         private RegistrationBlockTerms $terms,
         private IntegrationKeyService $keys,
     ) {}
@@ -59,7 +59,7 @@ final readonly class RegistrationBlockResources
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         /** @var array<int, Registration> $registrations */
-        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (RegistrationBlock $block): int => $block->event_registration_id, $blocks))))->get()->keyBy('id')->all();
+        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (RegistrationBlock $block): int => $block->registration_id, $blocks))))->get()->keyBy('id')->all();
         $answered = $this->registrationsOf(array_values($registrations));
         $blocked = [];
         foreach ($blocks as $block) {
@@ -76,7 +76,7 @@ final readonly class RegistrationBlockResources
         $keys = $this->keys->referencesOf(array_merge(...array_map(static fn (RegistrationBlock $block): array => [$block->decided_by_integration_key_id, $block->ended_by_integration_key_id], $blocks)));
 
         return array_map(function (RegistrationBlock $block) use ($people, $registrations, $answered, $steps, $now, $keys): RegistrationBlockResource {
-            $registration = $registrations[$block->event_registration_id];
+            $registration = $registrations[$block->registration_id];
             $step = $steps[$registration->id] ?? null;
             [$days, $startsAt, $endsAt] = match ($block->state) {
                 RegistrationBlockState::Pending => self::waiting($this->terms->daysOf($step), $now, $this->terms),
@@ -108,7 +108,7 @@ final readonly class RegistrationBlockResources
 
     /**
      * Some registrations as a block and a person's history of no-shows give them: each with its class's
-     * title and the day the class ended, in a fixed number of statements.
+     * title and the day the session ended, in a fixed number of statements.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return array<int, RegistrationBlockRegistration> By the registration's row key.
@@ -118,22 +118,22 @@ final readonly class RegistrationBlockResources
         if ($registrations === []) {
             return [];
         }
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->all());
+        $sessions = array_values(Session::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))))->get()->all());
         $titles = [];
-        foreach ($this->rules->of($events) as $key => $set) {
+        foreach ($this->rules->of($sessions) as $key => $set) {
             $titles[$key] = $set->title;
         }
         $endsOn = [];
-        foreach ($events as $event) {
-            $endsOn[$event->id] = $this->days->dayOf($event->ends_at);
+        foreach ($sessions as $session) {
+            $endsOn[$session->id] = $this->days->dayOf($session->ends_at);
         }
-        $eventIds = [];
-        foreach ($events as $event) {
-            $eventIds[$event->id] = $event->publicId();
+        $sessionIds = [];
+        foreach ($sessions as $session) {
+            $sessionIds[$session->id] = $session->publicId();
         }
         $answered = [];
         foreach ($registrations as $registration) {
-            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), Reference::byId($eventIds[$registration->event_id], $titles[$registration->event_id] ?? ''), $endsOn[$registration->event_id] ?? throw new \LogicException('A registration names an event on file.'));
+            $answered[$registration->id] = new RegistrationBlockRegistration($registration->publicId(), Reference::byId($sessionIds[$registration->session_id], $titles[$registration->session_id] ?? ''), $endsOn[$registration->session_id] ?? throw new \LogicException('A registration names an event on file.'));
         }
 
         return $answered;

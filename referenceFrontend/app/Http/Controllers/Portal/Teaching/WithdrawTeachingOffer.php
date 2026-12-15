@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/teaching/offers/{teachingOfferId}`: Withdraw, on an open offer of the person's under its
- * course in "Courses you teach" (`withdrawTeachingOffer`, docs/design.md EVT-18), behind the kit's
+ * program in "Programs you teach" (`withdrawTeachingOffer`, docs/design.md EVT-18), behind the kit's
  * "are you sure". Classes comes back and says "Offer withdrawn" once; a refusal is shown at its top, in
  * the server's words.
  */

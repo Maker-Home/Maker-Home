@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * A person has at most one, and a second replaces the first. Nothing removes it: the person does not, no
  * admin does, and it stays when the person leaves. Only a merge that keeps the other person's removes it,
  * its file first. It belongs to its person, and is given to the person and to the admins who see their
- * record, and, on a class's roster, to the class's instructors.
+ * record, and, on a session's roster, to the session's instructors.
  *
  * @property int $id
  * @property string $public_id

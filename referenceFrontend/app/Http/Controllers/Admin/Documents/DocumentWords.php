@@ -28,14 +28,14 @@ final class DocumentWords
         'onPlan' => 'Members on one plan',
         'roleHolders' => 'People who hold one role',
         'certificationHolders' => 'Holders of one certification',
-        'courseRegistrants' => self::COURSE_REGISTRANTS,
+        'programRegistrants' => self::PROGRAM_REGISTRANTS,
     ];
 
-    /** The audience of the people registered for a class of a course that carries the document, in words. */
-    public const string COURSE_REGISTRANTS = 'People registered for a class of its course';
+    /** The audience of the people registered for a class of a program that carries the document, in words. */
+    public const string PROGRAM_REGISTRANTS = 'People registered for a class of its program';
 
-    /** What the forms say of that audience for a document no course carries yet. */
-    public const string NO_COURSE_YET = 'Nobody reads it until a course carries it.';
+    /** What the forms say of that audience for a document no program carries yet. */
+    public const string NO_PROGRAM_YET = 'Nobody reads it until a program carries it.';
 
     /**
      * Who can read a document, in a sentence's words.
@@ -55,9 +55,9 @@ final class DocumentWords
             PeopleSetKey::OnPlan => $name !== null ? 'Members on the plan '.$name : 'Members on a plan',
             PeopleSetKey::RoleHolders => $name !== null ? 'People who hold the role '.$name : 'People who hold a role',
             PeopleSetKey::CertificationHolders => $name !== null ? 'Holders of the certification '.$name : 'Holders of a certification',
-            PeopleSetKey::EventRegistrants => 'People registered for an event',
+            PeopleSetKey::SessionRegistrants => 'People registered for a session',
             PeopleSetKey::Instructors => 'Instructors',
-            PeopleSetKey::CourseRegistrants => self::COURSE_REGISTRANTS,
+            PeopleSetKey::ProgramRegistrants => self::PROGRAM_REGISTRANTS,
             default => Words::of($audience->set),
         };
     }

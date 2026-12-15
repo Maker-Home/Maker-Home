@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
-use App\ApiClient\ClassSummary;
-use App\ApiClient\CourseClassReviewPicture;
+use App\ApiClient\ProgramReviewPicture;
+use App\ApiClient\SessionSummary;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarShow;
 use App\Enums\CalendarTone;
 use App\Enums\CalendarView;
-use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarMark;
 use App\Support\Calendar\CalendarQuery;
+use App\Support\Calendar\CalendarSession;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -50,11 +50,11 @@ final class KitTest extends TestCase
      * @param  int  $days  How many days from today it is.
      * @param  string  $title  Its title.
      */
-    private static function event(int $days, string $title): CalendarEvent
+    private static function sessionAnswer(int $days, string $title): CalendarSession
     {
         $starts = self::today()->modify('+'.$days.' days')->setTime(18, 30);
 
-        return new CalendarEvent('/events/'.$days, 'Class', CalendarTone::Teaching, $title, $starts, $starts->modify('+2 hours'), 'Room one', '5 seats left', CalendarSeats::Few, '40.00 USD', 'members free', 'Details', false, marks: [new CalendarMark('Moved', CalendarTone::Lacking)]);
+        return new CalendarSession('/sessions/'.$days, 'Class', CalendarTone::Teaching, $title, $starts, $starts->modify('+2 hours'), 'Room one', '5 seats left', CalendarSeats::Few, '40.00 USD', 'members free', 'Details', false, marks: [new CalendarMark('Moved', CalendarTone::Lacking)]);
     }
 
     public function test_a_menu_down_the_side_is_entries_and_groups_with_the_page_marked(): void
@@ -222,21 +222,21 @@ final class KitTest extends TestCase
 
     public function test_a_gallery_draws_each_picture_lazily_as_a_link_to_its_own_page_or_alone_with_what_stands_under_it(): void
     {
-        $picture = new CourseClassReviewPicture('galleryPicture000000001', '"rc5d6e7f8091021324354657687980a1b"', 'https://server.invalid/api/v1/courses/galleryCourse000000001/classReviewPictures/galleryPicture000000001', 1600, 1200,
-            new ClassSummary('galleryClass0000000001', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', new \DateTimeImmutable('2030-01-15T18:00:00Z')));
+        $picture = new ProgramReviewPicture('galleryPicture000000001', '"rc5d6e7f8091021324354657687980a1b"', 'https://server.invalid/api/v1/programs/galleryProgram000000001/sessionReviewPictures/galleryPicture000000001', 1600, 1200,
+            new SessionSummary('galleryClass0000000001', '"r2b3c4d5e6f708192a3b4c5d6e7f80910"', 'Laser basics', new \DateTimeImmutable('2030-01-15T18:00:00Z')));
 
-        $html = (string) $this->blade('<x-gallery label="Pictures from classes" testid="sampleGallery"><x-gallery.picture :picture="$picture" href="/classes/galleryCourse000000001/pictures/galleryPicture000000001" alt="Laser basics" public /><x-gallery.picture :picture="$picture" alt="Alone"><span data-testid="underIt">Waiting</span></x-gallery.picture></x-gallery>', ['picture' => $picture]);
+        $html = (string) $this->blade('<x-gallery label="Pictures from classes" testid="sampleGallery"><x-gallery.picture :picture="$picture" href="/classes/galleryProgram000000001/pictures/galleryPicture000000001" alt="Laser basics" public /><x-gallery.picture :picture="$picture" alt="Alone"><span data-testid="underIt">Waiting</span></x-gallery.picture></x-gallery>', ['picture' => $picture]);
 
         $this->assertStringContainsString('<ul class="mh-gallery" aria-label="Pictures from classes" data-testid="sampleGallery">', $html);
-        $this->assertStringContainsString('<a class="mh-gallery__link" href="/classes/galleryCourse000000001/pictures/galleryPicture000000001" data-mh-modal data-mh-page data-testid="galleryPicture">', $html);
-        $this->assertStringContainsString('src="/courses/galleryCourse000000001/classReviewPictures/galleryPicture000000001" width="1600" height="1200" alt="Laser basics" loading="lazy"', $html);
+        $this->assertStringContainsString('<a class="mh-gallery__link" href="/classes/galleryProgram000000001/pictures/galleryPicture000000001" data-mh-modal data-mh-page data-testid="galleryPicture">', $html);
+        $this->assertStringContainsString('src="/programs/galleryProgram000000001/sessionReviewPictures/galleryPicture000000001" width="1600" height="1200" alt="Laser basics" loading="lazy"', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="galleryPicture"'), 'A picture with no page of its own is no link.');
         $this->assertMatchesRegularExpression('#alt="Alone" loading="lazy"[^>]*>\s*<span data-testid="underIt">Waiting</span>\s*</li>#', $html, 'What stands under a picture is drawn in its item.');
     }
 
     public function test_an_empty_state_says_its_sentence_and_offers_one_thing_to_do(): void
     {
-        $view = $this->blade('<x-empty icon="calendar-event" testid="calendarEmpty">No results.<x-slot:action><a href="/events">Show everything</a></x-slot:action></x-empty>');
+        $view = $this->blade('<x-empty icon="calendar-event" testid="calendarEmpty">No results.<x-slot:action><a href="/sessions">Show everything</a></x-slot:action></x-empty>');
 
         $view->assertSeeInOrder(['data-testid="calendarEmpty"', 'icon-tabler-calendar-event', '<p class="mh-empty__text">No results.</p>', 'mh-empty__action', 'Show everything'], false);
         $this->assertStringNotContainsString('mh-empty__action', (string) $this->blade('<x-empty>Nothing.</x-empty>'));
@@ -341,50 +341,50 @@ final class KitTest extends TestCase
 
     public function test_chips_are_links_that_name_the_parts_they_redraw_with_the_chosen_ones_marked(): void
     {
-        $html = (string) $this->blade('<x-chips label="Show" target="showChips showList" :chips="[[\'label\' => \'Everything\', \'href\' => \'/events\', \'current\' => false], [\'label\' => \'Free\', \'href\' => \'/events?show=free\', \'current\' => true]]" />');
+        $html = (string) $this->blade('<x-chips label="Show" target="showChips showList" :chips="[[\'label\' => \'Everything\', \'href\' => \'/sessions\', \'current\' => false], [\'label\' => \'Free\', \'href\' => \'/sessions?show=free\', \'current\' => true]]" />');
 
-        $this->assertStringContainsString('<a class="mh-chip" href="/events" data-mh-target="showChips showList" >Everything</a>', $html);
-        $this->assertStringContainsString('<a class="mh-chip" href="/events?show=free" data-mh-target="showChips showList"  aria-current="true" >Free</a>', $html);
+        $this->assertStringContainsString('<a class="mh-chip" href="/sessions" data-mh-target="showChips showList" >Everything</a>', $html);
+        $this->assertStringContainsString('<a class="mh-chip" href="/sessions?show=free" data-mh-target="showChips showList"  aria-current="true" >Free</a>', $html);
     }
 
     public function test_a_calendar_with_nothing_on_says_so_and_still_shows_its_chips_and_month(): void
     {
-        $view = $this->blade('<x-calendar :today="$today" :query="$query" page="/events" />', ['today' => self::today(), 'query' => new CalendarQuery]);
+        $view = $this->blade('<x-calendar :today="$today" :query="$query" page="/sessions" />', ['today' => self::today(), 'query' => new CalendarQuery]);
 
         $html = (string) $view;
         $view->assertSeeInOrder(['Upcoming', 'Everything', 'Classes', 'Free', 'Nothing is on the calendar yet.', self::today()->format('F Y')]);
-        $this->assertStringContainsString('<a class="mh-chip" href="/events" data-mh-target="calendarWhole"  aria-current="true" >Everything</a>', $html);
-        $this->assertStringContainsString('href="/events?show=classes"', $html);
-        $this->assertStringContainsString('href="/events?show=noSignUp"', $html);
+        $this->assertStringContainsString('<a class="mh-chip" href="/sessions" data-mh-target="calendarWhole"  aria-current="true" >Everything</a>', $html);
+        $this->assertStringContainsString('href="/sessions?show=classes"', $html);
+        $this->assertStringContainsString('href="/sessions?show=noSignUp"', $html);
         $this->assertStringNotContainsString('Mine', $html);
         $this->assertStringNotContainsString('mh-views', $html);
-        $this->assertStringNotContainsString('class="mh-event', $html);
+        $this->assertStringNotContainsString('class="mh-session', $html);
         $this->assertMatchesRegularExpression('#class="mh-month__day mh-month__day--today"\s+aria-current="date"\s*>'.self::today()->format('j').'<#', $html);
-        $this->assertStringContainsString('href="/events?month='.self::today()->modify('first day of next month')->format('Y-m').'"', $html);
+        $this->assertStringContainsString('href="/sessions?month='.self::today()->modify('first day of next month')->format('Y-m').'"', $html);
     }
 
     public function test_a_calendar_filtered_to_nothing_offers_everything_again_and_its_chips_stand_in_order(): void
     {
         $category = str_repeat('c', 22);
         $query = new CalendarQuery(CalendarView::List, null, [CalendarShow::Free]);
-        $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/events" />', ['categories' => [['id' => $category, 'etag' => '"r632253728036ead2bc6b27a785511ec5"', 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
+        $view = $this->blade('<x-calendar :categories="$categories" :today="$today" :query="$query" page="/sessions" />', ['categories' => [['id' => $category, 'etag' => '"r632253728036ead2bc6b27a785511ec5"', 'name' => 'Sample category']], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
         $view->assertSeeInOrder(['Everything', 'Classes', 'No sign-up needed', 'Free', 'Sample category', 'No results.', 'Show everything']);
-        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/events" data-mh-target="calendarWhole">Show everything</a>', $html);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary" href="/sessions" data-mh-target="calendarWhole">Show everything</a>', $html);
         $this->assertStringNotContainsString('Mine', $html);
         $this->assertStringNotContainsString('Ones I can take', $html);
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events" data-mh-target="calendarWhole"\s*>Everything</a>#', $html, 'Everything is not chosen while a filter is on.');
-        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/events" data-mh-target="calendarWhole"\s+aria-current="true"\s*>Free</a>#', $html);
-        $this->assertStringContainsString('href="/events?show=classes%2Cfree"', $html);
-        $this->assertStringContainsString('href="/events?show=noSignUp%2Cfree"', $html);
-        $this->assertStringContainsString('href="/events?show=free&amp;category='.$category.'"', $html);
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/sessions" data-mh-target="calendarWhole"\s*>Everything</a>#', $html, 'Everything is not chosen while a filter is on.');
+        $this->assertMatchesRegularExpression('#<a class="mh-chip" href="/sessions" data-mh-target="calendarWhole"\s+aria-current="true"\s*>Free</a>#', $html);
+        $this->assertStringContainsString('href="/sessions?show=classes%2Cfree"', $html);
+        $this->assertStringContainsString('href="/sessions?show=noSignUp%2Cfree"', $html);
+        $this->assertStringContainsString('href="/sessions?show=free&amp;category='.$category.'"', $html);
     }
 
     public function test_a_calendar_draws_the_lines_it_is_given_and_filters_none_itself(): void
     {
         $query = new CalendarQuery(CalendarView::List, null, [CalendarShow::Free]);
-        $html = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" />', ['events' => [self::event(1, 'A priced class')], 'today' => self::today(), 'query' => $query]);
+        $html = (string) $this->blade('<x-calendar :sessions="$sessions" :today="$today" :query="$query" page="/sessions" />', ['sessions' => [self::sessionAnswer(1, 'A priced class')], 'today' => self::today(), 'query' => $query]);
 
         $this->assertStringContainsString('A priced class', $html, 'The server filtered; the calendar draws what it answered.');
         $this->assertStringNotContainsString('No results.', $html);
@@ -392,8 +392,8 @@ final class KitTest extends TestCase
 
     public function test_a_calendar_the_server_could_not_give_says_it_cannot_be_shown_and_never_that_nothing_is_on(): void
     {
-        $html = (string) $this->blade('<x-calendar unavailable="Too many requests. Try again in a minute." :today="$today" :query="$query" page="/events" />', ['today' => self::today(), 'query' => new CalendarQuery(show: [CalendarShow::Free])]);
-        $silent = (string) $this->blade('<x-calendar unavailable="" :today="$today" :query="$query" page="/events" />', ['today' => self::today(), 'query' => new CalendarQuery]);
+        $html = (string) $this->blade('<x-calendar unavailable="Too many requests. Try again in a minute." :today="$today" :query="$query" page="/sessions" />', ['today' => self::today(), 'query' => new CalendarQuery(show: [CalendarShow::Free])]);
+        $silent = (string) $this->blade('<x-calendar unavailable="" :today="$today" :query="$query" page="/sessions" />', ['today' => self::today(), 'query' => new CalendarQuery]);
 
         $this->assertStringContainsString('data-testid="calendarUnavailable"', $html);
         $this->assertStringContainsString('The calendar cannot be shown now. Too many requests. Try again in a minute.', $html);
@@ -407,17 +407,17 @@ final class KitTest extends TestCase
     public function test_a_calendar_lists_its_events_by_day_marks_their_days_in_the_month_and_leads_on_to_the_next(): void
     {
         $first = self::today()->modify('+1 day');
-        $events = [self::event(1, 'First class'), self::event(1, 'Second class'), self::event(3, 'Third class')];
-        $more = ['href' => '/events?month=sample', 'label' => 'Show the next month'];
-        $view = $this->blade('<x-calendar :events="$events" :more="$more" :today="$today" :query="$query" page="/events" id="cal" />', ['events' => $events, 'more' => $more, 'today' => self::today(), 'query' => new CalendarQuery]);
+        $sessions = [self::sessionAnswer(1, 'First class'), self::sessionAnswer(1, 'Second class'), self::sessionAnswer(3, 'Third class')];
+        $more = ['href' => '/sessions?month=sample', 'label' => 'Show the next month'];
+        $view = $this->blade('<x-calendar :sessions="$sessions" :more="$more" :today="$today" :query="$query" page="/sessions" id="cal" />', ['sessions' => $sessions, 'more' => $more, 'today' => self::today(), 'query' => new CalendarQuery]);
 
         $html = (string) $view;
         $view->assertSeeInOrder([$first->format('D'), 'Class', 'Moved', 'First class', '6:30 pm to 8:30 pm · Room one', '40.00 USD', 'members free', '5 seats left', 'Details', 'Second class', 'Third class', 'Show the next month']);
         $this->assertSame(2, substr_count($html, '<div class="mh-day" id="cal-day-'));
-        $this->assertStringContainsString('<a class="mh-event" href="/events/1" data-mh-page>', $html);
+        $this->assertStringContainsString('<a class="mh-session" href="/sessions/1" data-mh-page>', $html);
         $this->assertStringContainsString('mh-seats mh-seats--few', $html);
         $this->assertStringContainsString('<span class="btn btn-sm btn-outline-secondary">Details</span>', $html);
-        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarMore"><a href="/events?month=sample" data-mh-target="calendarWhole">Show the next month</a></p>', $html);
+        $this->assertStringContainsString('<p class="mh-calendar__more" data-testid="calendarMore"><a href="/sessions?month=sample" data-mh-target="calendarWhole">Show the next month</a></p>', $html);
         if ($first->format('Y-m') === self::today()->format('Y-m')) {
             $this->assertStringContainsString('href="#cal-day-'.$first->format('Y-m-d').'"', $html);
         }
@@ -426,14 +426,14 @@ final class KitTest extends TestCase
     public function test_the_events_page_offers_list_month_and_week_and_draws_the_month_big(): void
     {
         $query = new CalendarQuery(CalendarView::Month);
-        $view = $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" views />', ['events' => [self::event(0, 'A class today')], 'today' => self::today(), 'query' => $query]);
+        $view = $this->blade('<x-calendar :sessions="$sessions" :today="$today" :query="$query" page="/sessions" views />', ['sessions' => [self::sessionAnswer(0, 'A class today')], 'today' => self::today(), 'query' => $query]);
 
         $html = (string) $view;
-        $this->assertStringContainsString('<a href="/events" data-mh-target="calendarWhole" >List</a>', $html);
-        $this->assertStringContainsString('<a href="/events?view=month" data-mh-target="calendarWhole"  aria-current="true" >Month</a>', $html);
-        $this->assertStringContainsString('<a href="/events?view=week" data-mh-target="calendarWhole" >Week</a>', $html);
+        $this->assertStringContainsString('<a href="/sessions" data-mh-target="calendarWhole" >List</a>', $html);
+        $this->assertStringContainsString('<a href="/sessions?view=month" data-mh-target="calendarWhole"  aria-current="true" >Month</a>', $html);
+        $this->assertStringContainsString('<a href="/sessions?view=week" data-mh-target="calendarWhole" >Week</a>', $html);
         $this->assertStringContainsString('mh-month--big', $html);
-        $this->assertStringContainsString('<a class="mh-month__event" href="/events/0" data-mh-page>A class today</a>', $html);
+        $this->assertStringContainsString('<a class="mh-month__event" href="/sessions/0" data-mh-page>A class today</a>', $html);
         $this->assertStringContainsString('mh-calendar__phone-only', $html);
         $this->assertStringNotContainsString('mh-calendar__month', $html);
     }
@@ -441,7 +441,7 @@ final class KitTest extends TestCase
     public function test_the_week_draws_each_of_its_days_and_says_when_nothing_is_on(): void
     {
         $query = new CalendarQuery(CalendarView::Week);
-        $html = (string) $this->blade('<x-calendar :events="$events" :today="$today" :query="$query" page="/events" views />', ['events' => [self::event(0, 'A class today')], 'today' => self::today(), 'query' => $query]);
+        $html = (string) $this->blade('<x-calendar :sessions="$sessions" :today="$today" :query="$query" page="/sessions" views />', ['sessions' => [self::sessionAnswer(0, 'A class today')], 'today' => self::today(), 'query' => $query]);
 
         $this->assertSame(7, substr_count($html, '<div class="mh-day" id="calendar-day-'));
         $this->assertSame(6, substr_count($html, 'Nothing on.'));

@@ -10,10 +10,10 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Programs\Program;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
@@ -156,18 +156,18 @@ final class HolderCallers
 
         $this->limited('area', $this->role(self::ACCESS_EDIT), HoldingLimitType::Area, (string) $this->db->table('areas')->orderBy('name')->value('public_id'));
         $this->limited('mailingList', $this->role(self::MESSAGES_EDIT), HoldingLimitType::MailingList, (string) $this->db->table('mailing_lists')->orderBy('name')->value('public_id'));
-        $carrying = $admin('createCertification', [], ['name' => 'Holders within a course']);
-        $this->holdings['course'] = (int) $this->db->table('certifications')->where('public_id', (string) $carrying['id'])->value('id');
-        $course = (new Course)->newQuery()->orderBy('name')->firstOrFail();
-        $named = $course->instructor_certification_id === null ? null : (int) $course->instructor_certification_id;
-        // Only a course's instructor certification carries permissions within its course: the first course
-        // names this one while its permissions are set, and each call names it on the course it is under.
-        $this->name($course, $this->holdings['course']);
-        $admin('setCertificationPermissions', ['certificationId' => (string) $carrying['id']], ['permissions' => [$this->permissionOf($contract, 'listIdentityChecks'), $this->permissionOf($contract, 'recordIdentityCheck')], 'within' => 'course']);
+        $carrying = $admin('createCertification', [], ['name' => 'Holders within a program']);
+        $this->holdings['program'] = (int) $this->db->table('certifications')->where('public_id', (string) $carrying['id'])->value('id');
+        $program = (new Program)->newQuery()->orderBy('name')->firstOrFail();
+        $named = $program->instructor_certification_id === null ? null : (int) $program->instructor_certification_id;
+        // Only a program's instructor certification carries permissions within its program: the first program
+        // names this one while its permissions are set, and each call names it on the program it is under.
+        $this->name($program, $this->holdings['program']);
+        $admin('setCertificationPermissions', ['certificationId' => (string) $carrying['id']], ['permissions' => [$this->permissionOf($contract, 'listIdentityChecks'), $this->permissionOf($contract, 'recordIdentityCheck')], 'within' => 'program']);
         $within = $this->freshPerson();
         $admin('grantCertification', ['personId' => (string) $within->public_id], ['certificationId' => (string) $carrying['id'], 'note' => 'Holders']);
-        $this->name($course, $named);
-        $this->tokens['limit:course:in'] = $this->tokens['limit:course:out'] = $this->signIn($within);
+        $this->name($program, $named);
+        $this->tokens['limit:program:in'] = $this->tokens['limit:program:out'] = $this->signIn($within);
 
         foreach (self::SCOPES as $scope) {
             $this->tokens['token:'.$scope.'+rolePowers'] = $this->narrowedToken([TokenScope::from($scope), TokenScope::RolePowers]);
@@ -290,15 +290,15 @@ final class HolderCallers
     }
 
     /**
-     * Name a certification as a course's instructors' certification, through its audited model.
+     * Name a certification as a program's instructors' certification, through its audited model.
      *
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      * @param  ?int  $certification  The certification's key, or null for none.
      */
-    private function name(Course $course, ?int $certification): void
+    private function name(Program $program, ?int $certification): void
     {
-        $course->instructor_certification_id = $certification;
-        $this->acting(fn (): bool => $this->db->transaction(static fn (): bool => $course->save()));
+        $program->instructor_certification_id = $certification;
+        $this->acting(fn (): bool => $this->db->transaction(static fn (): bool => $program->save()));
     }
 
     /**

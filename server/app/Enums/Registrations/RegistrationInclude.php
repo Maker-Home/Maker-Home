@@ -13,7 +13,7 @@ use App\Contracts\Includes\RecordIncludeName;
  */
 enum RegistrationInclude: string implements RecordIncludeName
 {
-    /** The messages about the registration, newest first, 10 to a page, as listEventRegistrationMessages lists them. */
+    /** The messages about the registration, newest first, 10 to a page, as listRegistrationMessages lists them. */
     case Messages = 'messages';
 
     /**
@@ -22,6 +22,6 @@ enum RegistrationInclude: string implements RecordIncludeName
     #[\Override]
     public static function read(): string
     {
-        return 'readEventRegistration';
+        return 'readRegistration';
     }
 }

@@ -16,7 +16,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
+use App\Services\Sessions\SessionDays;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -36,7 +36,7 @@ final readonly class PersonNoShowHistory
      * @param  NoShows  $noShows  The person's ladder.
      * @param  RegistrationBlockResources  $blocks  Each registration with its class, as a block gives it.
      * @param  RegistrationBlockTerms  $terms  The moment the blocks' statuses are read at.
-     * @param  EventDays  $days  The organization's day a class ended.
+     * @param  SessionDays  $days  The organization's day a session ended.
      * @param  CursorPager  $pager  Pages the list.
      * @param  NoShowAppealStatusService  $appeals  Where each no-show stands for an appeal.
      */
@@ -44,7 +44,7 @@ final readonly class PersonNoShowHistory
         private NoShows $noShows,
         private RegistrationBlockResources $blocks,
         private RegistrationBlockTerms $terms,
-        private EventDays $days,
+        private SessionDays $days,
         private CursorPager $pager,
         private NoShowAppealStatusService $appeals,
     ) {}
@@ -60,7 +60,7 @@ final readonly class PersonNoShowHistory
     {
         $sorted = [];
         foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
-            $sorted[] = ['at' => [$this->days->dayOf($noShow->classEndedAt), $noShow->registration->id], 'noShow' => $noShow];
+            $sorted[] = ['at' => [$this->days->dayOf($noShow->sessionEndedAt), $noShow->registration->id], 'noShow' => $noShow];
         }
         usort($sorted, static fn (array $one, array $other): int => $other['at'] <=> $one['at']);
         $sliced = $this->pager->slice(array_map(static fn (array $row): NoShow => $row['noShow'], $sorted), $page, static fn (NoShow $noShow): string => (string) $noShow->registration->id, boundTo: 'personNoShows');
@@ -145,10 +145,10 @@ final readonly class PersonNoShowHistory
     private static function blocksOf(array $registrationKeys): array
     {
         $found = [];
-        foreach (RegistrationBlock::query()->whereIn('event_registration_id', $registrationKeys)->orderBy('id')->get()->all() as $block) {
-            $held = $found[$block->event_registration_id] ?? null;
+        foreach (RegistrationBlock::query()->whereIn('registration_id', $registrationKeys)->orderBy('id')->get()->all() as $block) {
+            $held = $found[$block->registration_id] ?? null;
             if ($held === null || $held->state === RegistrationBlockState::Withdrawn) {
-                $found[$block->event_registration_id] = $block;
+                $found[$block->registration_id] = $block;
             }
         }
 

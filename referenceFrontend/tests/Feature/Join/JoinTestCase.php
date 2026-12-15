@@ -60,7 +60,7 @@ abstract class JoinTestCase extends CheckoutTestCase
     protected function plan(array $fields = []): array
     {
         return ['id' => $this->planId, 'etag' => '"r64955fbe0c09dd7e3c193e68608ed7dd"', 'name' => 'Sample monthly plan', 'price' => ['amount' => 5000, 'currency' => 'USD'], 'term' => 'monthly',
-            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null,
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null,
             'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => [], ...$fields];
     }
 

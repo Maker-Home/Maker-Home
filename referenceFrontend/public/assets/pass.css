@@ -1,5 +1,5 @@
 /*
- * The class pass's page (resources/views/public/registrations/pass.blade.php), and no other page: the
+ * The session pass's page (resources/views/public/registrations/pass.blade.php), and no other page: the
  * code's size on screen, and the printed sheet. The sheet holds the class's title, its times and place,
  * the code 6 cm wide, and what to do with it; the header, the menus, Print, the footer and every other
  * line of the page are not printed.

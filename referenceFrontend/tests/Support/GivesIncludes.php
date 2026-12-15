@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\ApiClient\AccountInclude;
-use App\ApiClient\CourseInclude;
 use App\ApiClient\DocumentInclude;
-use App\ApiClient\EventInclude;
 use App\ApiClient\ItemInclude;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\ProgramInclude;
+use App\ApiClient\SessionInclude;
 
 /**
- * A test transport's read of a person, of a payer's account, of an event, of a course, of an item or of a document that names
+ * A test transport's read of a person, of a payer's account, of a session, of a program, of an item or of a document that names
  * includes, answered as the server answers it (docs/design.md API-25): each include named is the first page of its
  * list, the list under the record's path (the person's, for an account) that bears its name, as the test scripted that list's answer, given beside the record under
  * `included` and offered in `includable`; an include whose list the test scripted no answer for, or
@@ -27,8 +27,8 @@ use App\ApiClient\PersonInclude;
  */
 trait GivesIncludes
 {
-    /** The reads whose includes are lists under the record's path: a person, the account a payer has, an event, a course, an item and a document. */
-    private const string READS_WITH_INCLUDES = '#^(/api/v1/(people|events|courses|items|documents)/[A-Za-z0-9]+)(/account)?$#';
+    /** The reads whose includes are lists under the record's path: a person, the account a payer has, a session, a program, an item and a document. */
+    private const string READS_WITH_INCLUDES = '#^(/api/v1/(people|sessions|programs|items|documents)/[A-Za-z0-9]+)(/account)?$#';
 
     /**
      * The answer to a read with each include it names given as the server gives it.
@@ -56,8 +56,8 @@ trait GivesIncludes
         $named = explode(',', $query['include']);
         $cases = match (true) {
             ($matched[3] ?? '') !== '' => AccountInclude::cases(),
-            $matched[2] === 'events' => EventInclude::cases(),
-            $matched[2] === 'courses' => CourseInclude::cases(),
+            $matched[2] === 'sessions' => SessionInclude::cases(),
+            $matched[2] === 'programs' => ProgramInclude::cases(),
             $matched[2] === 'items' => ItemInclude::cases(),
             $matched[2] === 'documents' => DocumentInclude::cases(),
             default => PersonInclude::cases(),

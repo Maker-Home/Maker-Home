@@ -10,9 +10,9 @@ use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
 
 /**
- * What admins do with registrations (docs/design.md EVT-3, ADM-1): registerPersonForEvent registers a
+ * What admins do with registrations (docs/design.md EVT-3, ADM-1): registerPersonForSession registers a
  * person with a reason, at no charge, which confirms at once, or with an invoice left to pay, and never
- * charges anyone's saved method; listEventRegistrations names each person registered with where their
+ * charges anyone's saved method; listSessionRegistrations names each person registered with where their
  * registration stands and whether they have signed the agreement, and leaves out a person the caller may not
  * see; and each answers what it declares.
  */
@@ -20,14 +20,14 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 {
     public function test_an_admin_registers_a_person_at_no_charge_and_it_is_confirmed_at_once(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $as] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
         $member = $this->member();
-        $event = $this->membersClass(price: 2500);
+        $session = $this->membersClass(price: 2500);
         $headers = [...$as, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value];
         $body = ['personId' => $member->public_id, 'reason' => 'Helping the instructor set up.', 'withoutCharge' => true];
 
-        $response = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', $body, $headers)->assertStatus(201);
+        $response = $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store');
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', $body, $headers)->assertStatus(201);
 
         $response->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('registrations.0.withoutCharge', true)
             ->assertJsonPath('registrations.0.reason', 'Helping the instructor set up.')->assertJsonPath('charge', null);
@@ -37,7 +37,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
     public function test_an_admin_leaves_an_invoice_to_pay_and_charges_nobodys_saved_method(): void
     {
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
         $member = $this->member();
 
         $registration = $this->registrations->byAdmin($this->membersClass(price: 2500), $member, $admin, false);
@@ -50,12 +50,12 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
     public function test_a_person_not_on_file_or_not_seen_is_unknown_and_a_caller_without_the_permission_is_refused(): void
     {
-        [, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        [, $blind] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [, $as] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
+        [, $blind] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         [, $member] = $this->signedIn(person: $this->member());
         $person = $this->member();
-        $event = $this->membersClass();
-        $path = '/api/v1/events/'.$event->public_id.'/registrations';
+        $session = $this->membersClass();
+        $path = '/api/v1/sessions/'.$session->public_id.'/registrations';
         $body = ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => true];
 
         $nobody = $this->callOperation('POST', $path, [...$body, 'personId' => $this->unknownId()->value], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -67,20 +67,20 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
 
     public function test_the_list_of_who_is_registered_names_each_with_their_state_and_agreement_to_every_reader_of_registrations(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel, Permission::EventsEventRosterView]);
-        [, $blind] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView]);
-        $event = $this->membersClass(seats: 4, price: 0);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel, Permission::EventsRosterView]);
+        [, $blind] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsRosterView]);
+        $session = $this->membersClass(seats: 4, price: 0);
         $signed = $this->member();
-        $this->registrations->registered($event, $signed);
+        $this->registrations->registered($session, $signed);
         $another = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $another);
         $this->signAgreement($another);
-        $this->registrations->byAdmin($event, $another, $admin);
+        $this->registrations->byAdmin($session, $another, $admin);
 
-        $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $response = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
         $response->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.id', $signed->public_id)->assertJsonPath('items.0.person.name', $signed->display_name)
             ->assertJsonPath('items.0.state', 'confirmed')->assertJsonPath('items.0.toSign', []);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.name', $signed->display_name);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.name', $signed->display_name);
     }
 }

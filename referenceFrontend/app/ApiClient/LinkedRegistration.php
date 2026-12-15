@@ -16,14 +16,14 @@ final readonly class LinkedRegistration
      *
      * @param  string  $id  The linked registration's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  Reference  $event  Its event.
-     * @param  string  $startsOn  The day its event starts, where the organization is.
-     * @param  RegistrationLink|string  $link  Whether it rests on the registration (a later class), or the registration rests on it (an earlier class).
+     * @param  Reference  $session  Its session.
+     * @param  string  $startsOn  The day its session starts, where the organization is.
+     * @param  RegistrationLink|string  $link  Whether it rests on the registration (a later session), or the registration rests on it (an earlier session).
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public Reference $event,
+        public Reference $session,
         public string $startsOn,
         public RegistrationLink|string $link,
     ) {}
@@ -40,7 +40,7 @@ final readonly class LinkedRegistration
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            event: Reference::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            session: Reference::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             startsOn: Decode::asString(Decode::field($data, 'startsOn')),
             link: Decode::caseOrValue(RegistrationLink::class, Decode::asString(Decode::field($data, 'link'))),
         );
@@ -56,7 +56,7 @@ final readonly class LinkedRegistration
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['event'] = $this->event->toArray();
+        $fields['session'] = $this->session->toArray();
         $fields['startsOn'] = $this->startsOn;
         $fields['link'] = ($this->link instanceof RegistrationLink ? $this->link->value : $this->link);
 

@@ -21,9 +21,9 @@ final class FamilyAccountRegistrationsTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($this->membersClass(), $payer)->registrations[0];
         [, $as] = $this->signedIn(person: $adult);
 
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/registrations', headers: $as)->assertStatus(200)
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('items.0.id', $registration->public_id)->assertJsonCount(1, 'items');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200)
             ->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $registration->public_id);
     }
 
@@ -32,8 +32,8 @@ final class FamilyAccountRegistrationsTest extends RegistrationsTestCase
         ['payer' => $payer, 'adult' => $adult, 'child' => $child] = $this->account();
         [, $as] = $this->signedIn(person: $payer);
 
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/eventRegistrations', headers: $as)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/people/'.$child->public_id.'/eventRegistrations', headers: $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/registrations', headers: $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people/'.$child->public_id.'/registrations', headers: $as)->assertStatus(200);
     }
 
     public function test_a_person_under_18_on_the_account_reads_nobody_elses_registrations(): void
@@ -42,11 +42,11 @@ final class FamilyAccountRegistrationsTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($this->membersClass(), $payer)->registrations[0];
         [, $as] = $this->signedIn(person: $child);
 
-        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value, headers: $as)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error', $unknown->json('error'));
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people/'.$child->public_id.'/eventRegistrations', headers: $as)->assertStatus(200);
+        $unknown = $this->callOperation('GET', '/api/v1/registrations/'.$this->unknownId()->value, headers: $as)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error', $unknown->json('error'));
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$child->public_id.'/registrations', headers: $as)->assertStatus(200);
     }
 
     public function test_an_adult_outside_the_account_reads_none_of_its_registrations(): void
@@ -55,8 +55,8 @@ final class FamilyAccountRegistrationsTest extends RegistrationsTestCase
         $registration = $this->registrations->registered($this->membersClass(), $payer)->registrations[0];
         [, $as] = $this->signedIn(person: $this->member());
 
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

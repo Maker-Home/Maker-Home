@@ -155,7 +155,7 @@ final class ListJobQueueItemsTest extends JobQueueApiTestCase
 
     /**
      * One item of a list, by id, on the page answered or on one after it: the run's queue holds what
-     * every other class left, so the newest item can be past the first page.
+     * every other session left, so the newest item can be past the first page.
      *
      * @param  TestResponse<Response>  $response  The list's first page.
      * @param  string  $id  The item's id.

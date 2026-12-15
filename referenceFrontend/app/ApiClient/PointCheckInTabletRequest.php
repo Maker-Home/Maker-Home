@@ -12,7 +12,7 @@ final readonly class PointCheckInTabletRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $hardwareId  The check-in tablet pointed at the class.
+     * @param  string  $hardwareId  The check-in tablet pointed at the session.
      */
     public function __construct(
         public string $hardwareId,

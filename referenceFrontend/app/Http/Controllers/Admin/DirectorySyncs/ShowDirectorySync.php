@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * `GET /admin/directorySyncs/{directorySyncId}`: one directory sync's page, which is its form (docs/design.md
  * SLK-4, ADM-1, D317, readDirectorySync), under its head. Opened from the Directory sync page, whose address
  * its link carries ({@see DirectorySyncList}), it steps through that list (readDirectorySyncNeighbors); opened
- * from another page of the admin screens, as a course's, Back alone leads there ({@see OpenedFrom}); opened any
+ * from another page of the admin screens, as a program's, Back alone leads there ({@see OpenedFrom}); opened any
  * other way, Back alone leads to the Directory sync page.
  *
  * Its one section, Directory, holds the part of the directory it follows, open and filled in, as the add form
@@ -122,7 +122,7 @@ final readonly class ShowDirectorySync
 
     /**
      * The records each type offers, with the one the directory sync names among its type's choices where the
-     * add form would no longer offer it, as a past event, so its select draws it chosen.
+     * add form would no longer offer it, as a past session, so its select draws it chosen.
      *
      * @param  DirectorySync  $sync  The directory sync.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key.

@@ -24,7 +24,7 @@ use Illuminate\View\View as BladeView;
  */
 final class AdminProfileFieldsServiceProvider extends ServiceProvider
 {
-    /** Where the fields stand in the menu: after Event categories, before Documents, in the group Set up. */
+    /** Where the fields stand in the menu: after Tax rates, before Documents, in the group Set up. */
     public const int POSITION = 60;
 
     /**

@@ -16,8 +16,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Mark a person a no-show at a class, there and then (docs/design.md EVT-9), from the roster of the
- * teacher card or the roster's page: a registration confirmed, at a class whose day has come, where the
+ * Mark a person a no-show at a session, there and then (docs/design.md EVT-9), from the roster of the
+ * teacher card or the roster's page: a registration confirmed, at a session whose day has come, where the
  * person is not checked in. The mark changes nothing of whether they attended, and a check-in clears it. A repeat is answered as it stands. Once attendance is submitted only
  * an admin who manages events marks one. The answer is the person's row of the roster.
  */
@@ -40,25 +40,25 @@ final readonly class MarkRegistrationNoShow
      * Mark it.
      *
      * @param  Request  $request  The request, which names the caller.
-     * @param  Registration  $eventRegistrationId  The registration the path names.
+     * @param  Registration  $registrationId  The registration the path names.
      * @return Registrant|Refusal A refusal: `attendanceSubmitted`; `registrationNotValid` saying which;
      *                            `alreadyCheckedIn` carrying the check-in.
      */
-    public function __invoke(Request $request, Registration $eventRegistrationId): Registrant|Refusal
+    public function __invoke(Request $request, Registration $registrationId): Registrant|Refusal
     {
         $caller = Caller::of($request);
-        $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
+        $session = $this->checkIns->sessionOfRegistration($registrationId);
+        $withheld = $this->authorization->withheld($request, $session, $registrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $done = $this->checkIns->markNoShow($eventRegistrationId, $this->authorization->manages($caller, $event));
+        $done = $this->checkIns->markNoShow($registrationId, $this->authorization->manages($caller, $session));
         if ($done instanceof Refusal) {
-            $found = $done->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($eventRegistrationId) : null;
+            $found = $done->code === RefusalCode::AlreadyCheckedIn ? $this->checkIns->at($registrationId) : null;
 
-            return $found === null ? $done : new Refusal($done->code, $done->message, $done->devMessage, checkIn: $this->writer->fields($this->resources->checkIns($event, [$found])[0], $caller));
+            return $found === null ? $done : new Refusal($done->code, $done->message, $done->devMessage, checkIn: $this->writer->fields($this->resources->checkIns($session, [$found])[0], $caller));
         }
 
-        return $this->resources->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->authorization->whole($caller), $caller)[0];
+        return $this->resources->registrants($session, [$this->checkIns->fresh($registrationId)], $this->authorization->whole($caller), $caller)[0];
     }
 }

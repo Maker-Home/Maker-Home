@@ -24,7 +24,7 @@ final readonly class BillingChargeLine
      * @param  list<BillingChargeTax>  $taxes  Its taxes by name, in the order an invoice's line keeps them, which add up to its tax; empty where none applies.
      * @param  Money  $total  What it comes to.
      * @param  ?string  $termStartsOn  The first day it pays for, `Y-m-d`; null for a line that pays for no days.
-     * @param  ?string  $termEndsOn  The last day it pays for, `Y-m-d`; null for a line that pays for no days, and for a membership's first term that waits for a course, whose days count from the day it starts (MEM-24).
+     * @param  ?string  $termEndsOn  The last day it pays for, `Y-m-d`; null for a line that pays for no days, and for a membership's first term that waits for a program, whose days count from the day it starts (MEM-24).
      */
     public function __construct(
         public InvoiceLineType $type,

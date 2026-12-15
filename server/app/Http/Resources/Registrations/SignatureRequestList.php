@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of a class's signature requests, or of those made for a person (docs/design.md AGR-6, MEM-22), newest first.
+ * A page of a session's signature requests, or of those made for a person (docs/design.md AGR-6, MEM-22), newest first.
  */
 final readonly class SignatureRequestList
 {

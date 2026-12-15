@@ -41,20 +41,20 @@ final readonly class ExcuseNoShow
      * Excuse it.
      *
      * @param  NoShowReasonRequest  $request  Why.
-     * @param  RegistrationRecord  $eventRegistrationId  The registration the path names.
+     * @param  RegistrationRecord  $registrationId  The registration the path names.
      * @return Registration|Refusal A refusal: `notANoShow` for a registration that is not a no-show; `unavailable` for a key while the update that keeps it has not run.
      */
-    public function __invoke(NoShowReasonRequest $request, RegistrationRecord $eventRegistrationId): Registration|Refusal
+    public function __invoke(NoShowReasonRequest $request, RegistrationRecord $registrationId): Registration|Refusal
     {
         $by = $this->admin->of(Caller::of($request));
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $pending = $this->keyColumns->refusal($by, 'excuse no-shows', ['event_registrations.no_show_excused_by_integration_key_id']);
+        $pending = $this->keyColumns->refusal($by, 'excuse no-shows', ['registrations.no_show_excused_by_integration_key_id']);
         if ($pending !== null) {
             return $pending;
         }
-        $excused = $this->excuses->excuse($eventRegistrationId, $by, $request->reason());
+        $excused = $this->excuses->excuse($registrationId, $by, $request->reason());
 
         return $excused instanceof Refusal ? $excused : $this->resources->read($excused, Caller::of($request));
     }

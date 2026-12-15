@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CancelEventRegistrationRequest;
+use App\ApiClient\CancelRegistrationRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
 
 /**
  * A person cancels their own registration, their child's, or one they registered and paid for another
- * person (docs/design.md EVT-7, POR-8, `cancelEventRegistration`), from the event's panel, from their page
- * of registrations or from a person's page of their family account: the one way those pages cancel. The server lets the seat go and orders back what the event's terms give now; the
+ * person (docs/design.md EVT-7, POR-8, `cancelRegistration`), from the session's panel, from their page
+ * of registrations or from a person's page of their family account: the one way those pages cancel. The server lets the seat go and orders back what the session's terms give now; the
  * page then says what is refunded and what was added to the person's credit, in the amounts the server
  * answered, and that the materials fee is not refunded where the server says the cancel came after the
  * full-refund deadline, from which it is kept (EVT-7). A second press is answered as
@@ -62,37 +62,37 @@ final readonly class Cancellations
      * Cancel, and go back to a page.
      *
      * @param  Request  $request  The form, with its idempotency key and the registration's version tag it was drawn with ({@see RecordTags}).
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $registrationId  The registration.
      * @param  string  $form  The form's name on that page, as its refusal names it.
      * @param  string  $backTo  The page's address.
      * @param  ?ApiClient  $api  The API to cancel with: the link's, for the page a link opens; null for the person's own.
      * @param  string  $done  What the page says first once it is canceled: {@see DONE} for the person's own.
      */
-    public function cancel(Request $request, string $eventRegistrationId, string $form, string $backTo, ?ApiClient $api = null, string $done = self::DONE): RedirectResponse
+    public function cancel(Request $request, string $registrationId, string $form, string $backTo, ?ApiClient $api = null, string $done = self::DONE): RedirectResponse
     {
         $byLink = $api !== null;
         $api ??= $this->api;
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'cancelEventRegistration', $form, $backTo);
+            return $this->outcome->untagged($request, 'cancelRegistration', $form, $backTo);
         }
         $withLinked = FormInput::ticked($request, LinkedCancels::FIELD);
         $named = [];
         if ($withLinked) {
-            $read = $api->readEventRegistration($eventRegistrationId);
+            $read = $api->readRegistration($registrationId);
             $named = $read instanceof Registration ? OnItsWayWords::named($read->linked) : [];
         }
-        $canceled = $api->cancelEventRegistration($eventRegistrationId, new CancelEventRegistrationRequest(cancelLinked: $withLinked ? true : Omitted::Field), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
+        $canceled = $api->cancelRegistration($registrationId, new CancelRegistrationRequest(cancelLinked: $withLinked ? true : Omitted::Field), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($canceled instanceof Refusal) {
             $linked = $canceled->error->linked ?? [];
             // The link's cancel is refused with any linked, flag or not: its words, which say to sign in, are drawn.
             if ($canceled->error->code === RefusalCode::CancelsLinked->value && $linked !== [] && ! $byLink) {
-                $this->linked->remember($eventRegistrationId, $linked);
+                $this->linked->remember($registrationId, $linked);
 
                 return new RedirectResponse($backTo, 303);
             }
 
-            return $this->outcome->refused($request, $canceled, 'cancelEventRegistration', $form, $backTo);
+            return $this->outcome->refused($request, $canceled, 'cancelRegistration', $form, $backTo);
         }
 
         $refunded = self::refundLine($canceled, $named);

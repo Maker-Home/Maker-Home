@@ -62,7 +62,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_server_that_is_down_on_the_page_is_drawn_in_its_words_and_the_token_is_kept(): void
     {
         $this->holdToken();
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/registrations/'.$this->registrationId, 503, A::refusal('unavailable', 'This is not working just now. Try again in a minute.'));
 
         $this->get('/noShowAppeals/'.$this->registrationId)->assertOk()->assertSeeText('This is not working just now. Try again in a minute.')->assertDontSeeText('can\'t be used');
 
@@ -120,7 +120,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
     public function test_a_link_that_no_longer_stands_leads_to_the_page_that_says_so_with_a_way_to_sign_in(): void
     {
         $this->holdToken();
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 401, A::refusal('noCredential', 'Sign in first.'));
+        $this->api->respond('GET', '/api/v1/registrations/'.$this->registrationId, 401, A::refusal('noCredential', 'Sign in first.'));
 
         $this->get('/noShowAppeals/'.$this->registrationId)->assertRedirect('/noShowAppeals/notWorking');
         $this->get('/noShowAppeals/notWorking')->assertOk()->assertSeeText(self::NOT_WORKING)->assertSee('href="http://localhost/signIn?returnTo=%2Fportal%2Fregistrations"', false);
@@ -156,7 +156,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
      */
     private function appeals(): string
     {
-        return '/api/v1/eventRegistrations/'.$this->registrationId.'/noShowAppeals';
+        return '/api/v1/registrations/'.$this->registrationId.'/noShowAppeals';
     }
 
     /**
@@ -166,16 +166,16 @@ final class NoShowAppealLinkTest extends PortalTestCase
      */
     private function scriptPage(array $noShow = []): void
     {
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$this->registrationId, 200, [
+        $this->api->respond('GET', '/api/v1/registrations/'.$this->registrationId, 200, [
             'id' => $this->registrationId,
-            'etag' => '"r5e0c667e0efc4c2a33df76be87374593"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"rcde5bc0f7b1e2882c06348cb7a29b579"', 'name' => 'Sample laser class'],
+            'etag' => '"r5e0c667e0efc4c2a33df76be87374593"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"rcde5bc0f7b1e2882c06348cb7a29b579"', 'name' => 'Sample laser class'],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => (new \DateTimeImmutable('+4 days', new \DateTimeZone('UTC')))->setTime(0, 0)->format('Y-m-d\TH:i:s\Z'), 'appeal' => null, ...$noShow],
-            'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
+            'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
         ]);
-        $this->api->respond('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'Sample laser class', self::ended())));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('missedEvent'), 200, C::given(C::session('missedEvent', 'Sample laser class', self::ended())));
     }
 
     /**
@@ -196,7 +196,7 @@ final class NoShowAppealLinkTest extends PortalTestCase
         return [
             'id' => A::id('appeal'),
             'etag' => '"r070c15b6482b087293be7c835c873ea2"', 'person' => A::personSummary('signedIn', 'Sample Member'),
-            'registration' => ['id' => A::id('missed'), 'etag' => '"r655426dd4c0cc389d880ecd084341554"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"rcde5bc0f7b1e2882c06348cb7a29b579"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
+            'registration' => ['id' => A::id('missed'), 'etag' => '"r655426dd4c0cc389d880ecd084341554"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"rcde5bc0f7b1e2882c06348cb7a29b579"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

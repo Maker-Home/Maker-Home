@@ -30,8 +30,8 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
         $responses = $this->together([['appeal', $missed, $person], ['appeal', $missed, $person]]);
 
         $this->assertSame(['appealClosed', 'appealed'], $responses);
-        $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->count());
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'noShow.appealed')->whereRaw("ids->>'eventRegistrationId' = ?", [$missed->public_id])->count());
+        $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->count());
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'noShow.appealed')->whereRaw("ids->>'registrationId' = ?", [$missed->public_id])->count());
     }
 
     public function test_a_decline_and_an_excuse_at_once_leave_it_declined_or_granted_with_one_notice(): void
@@ -55,7 +55,7 @@ final class NoShowAppealRacesTest extends NoShowAppealsTestCase
 
         $responses = $this->together([['appeal', $missed, $person], ['excuse', $missed, $admin]]);
 
-        $appeal = $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->first();
+        $appeal = $this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->first();
         $this->assertSame($appeal !== null ? ['appealed', 'excused'] : ['appealClosed', 'excused'], $responses);
         $this->assertSame($appeal !== null ? 1 : 0, $appeal === null ? 0 : $this->noticeJobs('events.noShowAppealGranted', $appeal), 'An appeal made first is granted by the excuse, and told once.');
     }

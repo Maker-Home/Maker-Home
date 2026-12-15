@@ -25,8 +25,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * The hooks of a tool session (docs/design.md ACC-9, section 6.3, INT-8), the clock stopped, every check
  * real and every hook read from the outbox the real announcer writes: an allowed check at a tool announces
- * `session.started` with its ids and facts, and an extension announces nothing; a scan off, a reader's end,
- * a key revoked and a tool retired each announce `session.ended` with the reason, and a repeat end nothing;
+ * `toolSession.started` with its ids and facts, and an extension announces nothing; a scan off, a reader's end,
+ * a key revoked and a tool retired each announce `toolSession.ended` with the reason, and a repeat end nothing;
  * the job run every minute announces a session past its limit once, as time up and not reported, and a
  * reader's late end after it announces nothing, and at its limit and for a minute after the job leaves it to
  * an end heard then; loaded past sessions announce nothing; a subscription that
@@ -47,7 +47,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $id, 'toolId' => $tool, 'personId' => $person->public_id, 'hardwareId' => $reader['id']],
             'details' => ['mode' => 'onOnly', 'startedAt' => $now->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $now->addSeconds(900)->format('Y-m-d\TH:i:s\Z')],
-        ])], $this->announcedOf(HookName::SessionStarted, $id));
+        ])], $this->announcedOf(HookName::ToolSessionStarted, $id));
     }
 
     public function test_an_extension_of_a_session_that_runs_on_only_announces_nothing(): void
@@ -59,8 +59,8 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
 
         $this->assertSame($id, $this->scan($person, $reader)->assertJsonPath('allowed', true)->json('sessionId'));
 
-        $this->assertCount(1, $this->announcedOf(HookName::SessionStarted, $id));
-        $this->assertSame([], $this->announcedOf(HookName::SessionEnded, $id));
+        $this->assertCount(1, $this->announcedOf(HookName::ToolSessionStarted, $id));
+        $this->assertSame([], $this->announcedOf(HookName::ToolSessionEnded, $id));
     }
 
     public function test_a_scan_off_and_a_readers_end_each_announce_the_session_ended_with_the_reason(): void
@@ -80,11 +80,11 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $scannedOff, ...$ids],
             'details' => ['endedAt' => CarbonImmutable::now('UTC')->subMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'endReason' => 'scannedOff', 'endReported' => true, 'seconds' => 4320],
-        ])], $this->announcedOf(HookName::SessionEnded, $scannedOff));
+        ])], $this->announcedOf(HookName::ToolSessionEnded, $scannedOff));
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $done, ...$ids],
             'details' => ['endedAt' => $now, 'endReason' => 'done', 'endReported' => true, 'seconds' => 600],
-        ])], $this->announcedOf(HookName::SessionEnded, $done));
+        ])], $this->announcedOf(HookName::ToolSessionEnded, $done));
     }
 
     public function test_a_repeat_of_a_readers_end_announces_nothing(): void
@@ -96,7 +96,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
 
         $this->end($id, $reader['headers'], ['reason' => 'done'])->assertStatus(204);
 
-        $ended = $this->announcedOf(HookName::SessionEnded, $id);
+        $ended = $this->announcedOf(HookName::ToolSessionEnded, $id);
         $this->assertCount(1, $ended);
         $this->assertSame('idle', $ended[0]['details']['endReason'] ?? null);
     }
@@ -115,7 +115,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/tools/'.$tool, headers: $this->manager['headers'])->assertStatus(200);
 
         foreach ([$revoked, $retired] as $id) {
-            $ended = $this->announcedOf(HookName::SessionEnded, $id);
+            $ended = $this->announcedOf(HookName::ToolSessionEnded, $id);
             $this->assertCount(1, $ended);
             $this->assertSame(['stopped', true], [$ended[0]['details']['endReason'] ?? null, $ended[0]['details']['endReported'] ?? null]);
         }
@@ -136,10 +136,10 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->travel(600)->seconds();
         $this->assertFalse($this->readTool($tool)->json('inUse'), 'Ended at its limit.');
         $this->runJob();
-        $this->assertSame([], $this->announcedOf(HookName::SessionEnded, $id), 'At its limit the job leaves it to an end heard then.');
+        $this->assertSame([], $this->announcedOf(HookName::ToolSessionEnded, $id), 'At its limit the job leaves it to an end heard then.');
         $this->travel(ToolSessionAnnouncements::GRACE - 1)->seconds();
         $this->runJob();
-        $this->assertSame([], $this->announcedOf(HookName::SessionEnded, $id), 'Not until the grace has passed.');
+        $this->assertSame([], $this->announcedOf(HookName::ToolSessionEnded, $id), 'Not until the grace has passed.');
         $this->travel(1)->seconds();
 
         $this->runJob();
@@ -148,12 +148,12 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $id, 'toolId' => $tool, 'personId' => $person->public_id, 'hardwareId' => $reader['id']],
             'details' => ['endedAt' => $limit, 'endReason' => 'timeUp', 'endReported' => false, 'seconds' => 600],
-        ])], $this->announcedOf(HookName::SessionEnded, $id));
+        ])], $this->announcedOf(HookName::ToolSessionEnded, $id));
         $this->assertNull($this->storedSession($id)->ended_at, 'The job writes nothing on the session.');
 
         $this->end($id, $reader['headers'], ['reason' => 'timeUp'])->assertStatus(204);
         $this->assertSame(ToolSessionEndReason::TimeUp, $this->storedSession($id)->end_reason);
-        $this->assertCount(1, $this->announcedOf(HookName::SessionEnded, $id), 'A late end announces nothing more.');
+        $this->assertCount(1, $this->announcedOf(HookName::ToolSessionEnded, $id), 'A late end announces nothing more.');
     }
 
     public function test_a_loaded_past_session_and_one_written_already_past_its_limit_announce_nothing(): void
@@ -174,17 +174,17 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->runJob();
 
         foreach ([$ended, $toLimit] as $past) {
-            $this->assertSame([], $this->announcedOf(HookName::SessionStarted, $past->public_id));
-            $this->assertSame([], $this->announcedOf(HookName::SessionEnded, $past->public_id));
+            $this->assertSame([], $this->announcedOf(HookName::ToolSessionStarted, $past->public_id));
+            $this->assertSame([], $this->announcedOf(HookName::ToolSessionEnded, $past->public_id));
         }
     }
 
     public function test_an_outside_subscription_is_sent_the_ids_alone(): void
     {
-        $subscription = DB::transaction(fn (): int => $this->app->make(WebhookSubscriptions::class)->add('https://hooks.example.test/plain', [HookName::SessionStarted])->subscription->id);
+        $subscription = DB::transaction(fn (): int => $this->app->make(WebhookSubscriptions::class)->add('https://hooks.example.test/plain', [HookName::ToolSessionStarted])->subscription->id);
         $reader = $this->readerAt($this->tool());
         $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
-        $hookId = (string) DB::table('hook_outbox')->where('name', HookName::SessionStarted->value)->where('ids->toolSessionId', $id)->value('public_id');
+        $hookId = (string) DB::table('hook_outbox')->where('name', HookName::ToolSessionStarted->value)->where('ids->toolSessionId', $id)->value('public_id');
 
         $this->app->make(HookFanOut::class)->fanOut($hookId);
 

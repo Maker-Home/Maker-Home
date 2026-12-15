@@ -728,7 +728,7 @@ final class OAuthUrlsTest extends SignInTestCase
         $client = $this->callers->client();
         [, $challenge] = $this->pkce();
         $url = $this->authorizeUrl($client, $challenge, 'state-'.Str::random(16));
-        $sessionsBefore = DB::table('sessions')->count();
+        $sessionsBefore = DB::table('laravel_sessions')->count();
 
         $this->get($url)->assertStatus(302);
         $this->get($url)->assertStatus(302);
@@ -737,7 +737,7 @@ final class OAuthUrlsTest extends SignInTestCase
         $limited->assertStatus(429)->assertJsonPath('error', 'slow_down');
         $this->assertGreaterThan(0, (int) $limited->headers->get('Retry-After'));
         $this->assertNull($limited->headers->getCookies()[0] ?? null, 'No browser session is opened for a refused call.');
-        $this->assertLessThanOrEqual($sessionsBefore + 2, DB::table('sessions')->count());
+        $this->assertLessThanOrEqual($sessionsBefore + 2, DB::table('laravel_sessions')->count());
     }
 
     public function test_a_signed_in_browser_sent_with_prompt_is_refused_and_stays_signed_in(): void

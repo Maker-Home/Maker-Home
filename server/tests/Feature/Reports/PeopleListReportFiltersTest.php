@@ -6,27 +6,27 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Programs\Programs;
 use App\Support\Certifications\CertificationDetails;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
-use Tests\Support\Events\SetUpForEvents;
+use Database\Fixtures\SessionFixture;
 use Tests\Support\IntegrationKeys\KeysAlone;
+use Tests\Support\Sessions\SetUpForSessions;
 
 /**
  * The people's report takes every filter and order of the list of people (docs/design.md REP-3, ADM-1,
  * API-5), through the whole API layer: for each filter it keeps exactly the people the list keeps, words
  * found in the email address among them, and in an order it gives them as the list does. Who registered
- * for a class of a course, who has or has not completed one, who holds what entry requires and a coming
- * registration keep the rows the list keeps, and each asks for everyone what the list asks; a course not
+ * for a session of a program, who has or has not completed one, who holds what entry requires and a coming
+ * registration keep the rows the list keeps, and each asks for everyone what the list asks; a program not
  * on record finds no row.
  */
 final class PeopleListReportFiltersTest extends ReportsTestCase
@@ -62,21 +62,21 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $this->assertEqualsCanonicalizing([$member->public_id, $signsIn->public_id], array_values(array_intersect($this->reported($as, ['suspended' => 'false']), $made)));
     }
 
-    public function test_a_courses_registrants_who_completed_it_what_entry_requires_and_a_coming_registration_keep_what_the_list_keeps(): void
+    public function test_a_programs_registrants_who_completed_it_what_entry_requires_and_a_coming_registration_keep_what_the_list_keeps(): void
     {
-        [$course, $certification, $class] = $this->classOfACourse();
+        [$program, $certification, $class] = $this->classOfACourse();
         $admin = $this->people->withSignIn();
         [$completed, $registered, $elsewhere] = [$this->people->person(), $this->people->person(), $this->people->person()];
         foreach ([$completed, $registered] as $person) {
             $this->app->make(RegistrationFixture::class)->byAdmin($class, $person, $admin);
         }
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($completed, $certification, $this->app->make(MembershipDays::class)->today()));
-        [, $as] = $this->signedIn([...self::SEES_EVERY_FILTER, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
+        [, $as] = $this->signedIn([...self::SEES_EVERY_FILTER, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView]);
         $made = [$completed->public_id, $registered->public_id, $elsewhere->public_id];
         $filters = [
-            [['registeredForCourseId' => $course->public_id], [$completed, $registered]],
-            [['completedCourseId' => $course->public_id], [$completed]],
-            [['notCompletedCourseId' => $course->public_id], [$registered, $elsewhere]],
+            [['registeredForProgramId' => $program->public_id], [$completed, $registered]],
+            [['completedProgramId' => $program->public_id], [$completed]],
+            [['notCompletedProgramId' => $program->public_id], [$registered, $elsewhere]],
             [['hasComingRegistration' => 'true'], [$completed, $registered]],
             [['hasComingRegistration' => 'false'], [$elsewhere]],
             [['holdsCertificationsToEnter' => 'true'], null],
@@ -91,19 +91,19 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             }
             $this->assertEqualsCanonicalizing($listed, array_values(array_intersect($this->reported($as, $query), $made)), "The report kept to {$what} as the list is.");
         }
-        $this->assertSame([], $this->reported($as, ['notCompletedCourseId' => $this->unknownId()->value]), 'A course not on record finds nobody.');
+        $this->assertSame([], $this->reported($as, ['notCompletedProgramId' => $this->unknownId()->value]), 'A program not on record finds nobody.');
     }
 
-    public function test_a_run_given_a_course_its_completion_what_entry_requires_or_a_coming_registration_asks_what_each_asks_for_everyone(): void
+    public function test_a_run_given_a_program_its_completion_what_entry_requires_or_a_coming_registration_asks_what_each_asks_for_everyone(): void
     {
-        [$course] = $this->classOfACourse();
+        [$program] = $this->classOfACourse();
         $asks = [
-            'completedCourseId' => [$course->public_id, Permission::CertificationsCertificationHoldingView],
-            'notCompletedCourseId' => [$course->public_id, Permission::CertificationsCertificationHoldingView],
+            'completedProgramId' => [$program->public_id, Permission::CertificationsCertificationHoldingView],
+            'notCompletedProgramId' => [$program->public_id, Permission::CertificationsCertificationHoldingView],
             'holdsCertificationsToEnter' => ['true', Permission::CertificationsCertificationHoldingView],
-            'hasComingRegistration' => ['true', Permission::EventsEventRegistrationView],
+            'hasComingRegistration' => ['true', Permission::EventsRegistrationView],
         ];
-        $every = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView];
+        $every = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportRunExportPersonalData, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::CertificationsCertificationHoldingView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView];
         $report = $this->callOperation('GET', '/api/v1/reports/peopleList', null, $this->signedIn($every)[1])->assertStatus(200);
         $declared = array_column((array) $report->json('parameters'), 'requiredPermissions', 'name');
 
@@ -159,22 +159,22 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
     }
 
     /**
-     * A course that grants a certification of its own, free and asking no agreement, with a class of it two
+     * A program that grants a certification of its own, free and asking no agreement, with a session of it two
      * days from now.
      *
-     * @return array{0: Course, 1: Certification, 2: Event}
+     * @return array{0: Program, 1: Certification, 2: Session}
      */
     private function classOfACourse(): array
     {
-        $ground = $this->app->make(SetUpForEvents::class);
-        $events = $this->app->make(EventFixture::class);
-        $details = $ground->twoPriceCourse($events->money(0), $events->money(0), $events->money(0));
-        $course = $this->app->make(Courses::class)->record($details->id);
-        $this->assertInstanceOf(Course::class, $course);
-        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null));
-        $class = $events->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
+        $ground = $this->app->make(SetUpForSessions::class);
+        $sessions = $this->app->make(SessionFixture::class);
+        $details = $ground->twoPriceProgram($sessions->money(0), $sessions->money(0), $sessions->money(0));
+        $program = $this->app->make(Programs::class)->record($details->id);
+        $this->assertInstanceOf(Program::class, $program);
+        $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $program, null));
+        $session = $sessions->twoPriceClass($ground->area(), $ground->category(), $details, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());
 
-        return [$course, $certification, $class];
+        return [$program, $certification, $session];
     }
 
     /**

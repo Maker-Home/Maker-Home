@@ -99,7 +99,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  AskedAgreements  $asked  Which of the agreements kept when the join started are still asked of the buyer.
      * @param  AgreementHolds  $holds  Which of them still hold a membership.
      * @param  FirstTerms  $firstTerms  The first term a plan bills.
-     * @param  FirstTermStarts  $firstTermStarts  Whether the first term waits for the plan's course.
+     * @param  FirstTermStarts  $firstTermStarts  Whether the first term waits for the plan's program.
      */
     public function __construct(
         private Purchases $purchases,
@@ -126,7 +126,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * The line of a plan's first term, from a day (MEM-4, MEM-24): a whole term from that day, or, where the
-     * plan names a course its first term starts after and the person who will hold it has not completed it, that
+     * plan names a program its first term starts after and the person who will hold it has not completed it, that
      * day with no last day, the term starting when they complete it.
      *
      * @param  Plan  $plan  The plan.
@@ -276,7 +276,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * Announce the start of the membership it made, once, and with it the joining, which sends the welcome and
-     * the invitation to chat. A membership whose first term waits for a course stands pending until that term
+     * the invitation to chat. A membership whose first term waits for a program stands pending until that term
      * starts, so only the joining is announced now, and its start then (MEM-24).
      *
      * @param  PurchaseContext  $purchase  The purchase, completed.
@@ -296,12 +296,12 @@ final readonly class MembershipPurchaseType implements PurchaseType
     }
 
     /**
-     * None: a membership is bought at no event.
+     * None: a membership is bought at no session.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function getEventId(PurchaseContext $purchase): ?string
+    public function getSessionId(PurchaseContext $purchase): ?string
     {
         return null;
     }

@@ -32,15 +32,15 @@ use Tests\Support\TestClock;
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
 #[Group('races')]
-final class PurchaseCreditRacesTest extends EventPurchasesTestCase
+final class PurchaseCreditRacesTest extends SessionPurchasesTestCase
 {
     public function test_a_purchases_checkout_and_the_same_payers_billing_run_spend_the_credit_once(): void
     {
-        $event = $this->openClass(nonmember: 4000, member: 2500);
+        $session = $this->openClass(nonmember: 4000, member: 2500);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, new Money(1000, self::CURRENCY), 'A sample credit.')));
-        $started = $this->buy($event, [], $as)->assertStatus(201)->assertJsonPath('purchase.creditApplied.amount', 1000)->assertJsonPath('purchase.amountDue.amount', 1500);
+        $started = $this->buy($session, [], $as)->assertStatus(201)->assertJsonPath('purchase.creditApplied.amount', 1000)->assertJsonPath('purchase.amountDue.amount', 1500);
         $purchase = $this->stored(Purchase::class)->where('public_id', (string) $started->json('purchase.id'))->sole();
         $dues = $this->ledgerRows->invoice($member, [800]);
         $gate = 'test.gate:purchaseCreditAgainstRun-'.bin2hex(random_bytes(4));

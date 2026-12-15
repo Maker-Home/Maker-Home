@@ -38,8 +38,8 @@ use App\Support\Refusal;
  * refused naming the permission to pay every invoice, as for an id that names nothing. That admin is asked for a recent reauthentication by the layer, as
  * one who reaches the invoice by a role and not as its payer, and the charge is recorded under them. An admin
  * charges only for the matters their roles manage (PAY-19): each line that still owes asks the permission of
- * its matter, a membership's or a service's the permission that assigns a membership, a class's the
- * permission that registers a person for an event, and a donation or a general fee, which belong to no
+ * its matter, a membership's or a service's the permission that assigns a membership, a session's the
+ * permission that registers a person for a session, and a donation or a general fee, which belong to no
  * matter, the permission that bills an account now, which also stands for every matter. A line already
  * paid is not asked. One the admin may not charge for refuses the whole invoice with `permissionMissing`,
  * naming the permission, and nothing is charged, so an invoice with lines of more than one matter is

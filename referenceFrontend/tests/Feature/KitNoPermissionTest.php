@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\ApiClient\ApiTransport;
-use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
+use App\Http\Controllers\Admin\Demand\DemandTabs;
 use App\Http\Controllers\Admin\People\PersonDetailsReader;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\FormFaults;
@@ -25,22 +25,22 @@ final class KitNoPermissionTest extends TestCase
     public function test_one_sentence_is_said_and_no_part_holds_its_own(): void
     {
         $this->assertSame('You do not have permission for this.', NoPermission::WORDS);
-        foreach ([AdminMenuEntry::class, ListBars::class, PersonDetailsReader::class, ClassDemandTabs::class] as $class) {
+        foreach ([AdminMenuEntry::class, ListBars::class, PersonDetailsReader::class, DemandTabs::class] as $class) {
             $this->assertFalse(defined($class.'::NO_PERMISSION'), $class.' says the kit\'s sentence and holds none of its own.');
         }
     }
 
     public function test_the_tabs_the_person_may_not_open_are_each_given_the_sentence(): void
     {
-        $holds = static fn (string $key): bool => $key === 'listCourses';
+        $holds = static fn (string $key): bool => $key === 'listPrograms';
 
         $disabled = NoPermission::tabs([
-            'admin.classDemand.index' => 'listCourses',
-            'admin.classDemand.suggestions' => 'listClassRequests',
-            'admin.classDemand.offers' => 'listPersonTeachingOffers',
+            'admin.demand.index' => 'listPrograms',
+            'admin.demand.suggestions' => 'listSessionRequests',
+            'admin.demand.offers' => 'listPersonTeachingOffers',
         ], $holds);
 
-        $this->assertSame(['admin.classDemand.suggestions' => NoPermission::WORDS, 'admin.classDemand.offers' => NoPermission::WORDS], $disabled);
+        $this->assertSame(['admin.demand.suggestions' => NoPermission::WORDS, 'admin.demand.offers' => NoPermission::WORDS], $disabled);
     }
 
     public function test_a_permitted_action_draws_the_working_control_or_a_disabled_button_that_says_why(): void

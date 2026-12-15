@@ -6,21 +6,21 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Programs\ProgramInstructors;
 use App\Services\Registrations\RegistrationResources;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use Illuminate\Support\Facades\DB;
 
 /**
  * What a registration rests on and which registrations are linked to it, where the pages read it from a
- * list (docs/design.md CERT-5, EVT-7): what an event answers of the caller's own registration and the
+ * list (docs/design.md CERT-5, EVT-7): what a session answers of the caller's own registration and the
  * list of a person's registrations carry both, each linked one with how it is linked, as the
  * registration's own read does; the roster's row carries them to an
  * admin who reads it whole and not to an instructor; and a page of the roster costs as many statements
@@ -35,15 +35,15 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $seat = $this->registrations->registered($earlier, $member)->registrations[0];
         $resting = $this->registrations->registered($later, $member)->registrations[0];
         [, $as] = $this->signedIn(person: $member);
-        $title = $this->app->make(EventRepository::class)->rulesOf($earlier)->title;
+        $title = $this->app->make(SessionRepository::class)->rulesOf($earlier)->title;
 
-        $this->callOperation('GET', '/api/v1/events/'.$later->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('yours.registration.restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $title], 'endsOn' => $this->endsOn($earlier)]]])
+        $this->callOperation('GET', '/api/v1/sessions/'.$later->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('yours.registration.restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'session' => ['id' => $earlier->public_id, 'name' => $title], 'endsOn' => $this->endsOn($earlier)]]])
             ->assertJsonPath('yours.registration.linked.0.id', $seat->public_id)->assertJsonPath('yours.registration.linked.0.link', 'thisRestsOn')->assertJsonCount(1, 'yours.registration.linked');
-        $this->callOperation('GET', '/api/v1/events/'.$earlier->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$earlier->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('yours.registration.restsOn', [])
-            ->assertJsonPath('yours.registration.linked.0.id', $resting->public_id)->assertJsonPath('yours.registration.linked.0.event.id', $later->public_id)->assertJsonPath('yours.registration.linked.0.link', 'restsOnThis');
-        $items = (array) $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items');
+            ->assertJsonPath('yours.registration.linked.0.id', $resting->public_id)->assertJsonPath('yours.registration.linked.0.session.id', $later->public_id)->assertJsonPath('yours.registration.linked.0.link', 'restsOnThis');
+        $items = (array) $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items');
         $byId = array_column($items, null, 'id');
         $this->assertSame($seat->public_id, $byId[$resting->public_id]['restsOn'][0]['registration']['id']);
         $this->assertSame($resting->public_id, $byId[$seat->public_id]['linked'][0]['id']);
@@ -56,14 +56,14 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $member = $this->member();
         $seat = $this->registrations->registered($earlier, $member)->registrations[0];
         $resting = $this->registrations->registered($later, $member)->registrations[0];
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRosterView]);
 
-        $this->callOperation('GET', '/api/v1/events/'.$later->public_id.'/registrations', headers: $admin)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$later->public_id.'/registrations', headers: $admin)->assertStatus(200)
             ->assertJsonPath('items.0.id', $resting->public_id)
             ->assertJsonPath('items.0.restsOn.0.certification.id', $safety->public_id)
             ->assertJsonPath('items.0.restsOn.0.registration.id', $seat->public_id)
             ->assertJsonPath('items.0.linked.0.id', $seat->public_id)->assertJsonPath('items.0.linked.0.link', 'thisRestsOn');
-        $this->callOperation('GET', '/api/v1/events/'.$earlier->public_id.'/registrations', headers: $admin)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$earlier->public_id.'/registrations', headers: $admin)->assertStatus(200)
             ->assertJsonPath('items.0.restsOn', [])
             ->assertJsonPath('items.0.linked.0.id', $resting->public_id)->assertJsonPath('items.0.linked.0.link', 'restsOnThis');
     }
@@ -78,7 +78,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $this->teach($later, $teacher);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $row = (array) $this->callOperation('GET', '/api/v1/events/'.$later->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items.0');
+        $row = (array) $this->callOperation('GET', '/api/v1/sessions/'.$later->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items.0');
 
         $this->assertArrayNotHasKey('restsOn', $row);
         $this->assertArrayNotHasKey('linked', $row);
@@ -87,7 +87,7 @@ final class RestsOnInListsTest extends OnItsWayTestCase
     public function test_a_page_of_ten_costs_as_many_statements_however_many_of_them_rest_on_another(): void
     {
         [$safety, $earlier, $few] = $this->chain();
-        $many = $this->classOf($this->course(requires: $safety), 12);
+        $many = $this->classOf($this->program(requires: $safety), 12);
         $fewPage = $this->rosterOf($few, $earlier, $safety, 2);
         $manyPage = $this->rosterOf($many, $earlier, $safety, 8);
         $resources = $this->app->make(RegistrationResources::class);
@@ -101,29 +101,29 @@ final class RestsOnInListsTest extends OnItsWayTestCase
     }
 
     /**
-     * An earlier class whose course grants a certification, and a later class whose course requires it.
+     * An earlier session whose program grants a certification, and a later session whose program requires it.
      *
-     * @return array{0: Certification, 1: Event, 2: Event}
+     * @return array{0: Certification, 1: Session, 2: Session}
      */
     private function chain(): array
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
 
-        return [$safety, $this->classOf($earlierCourse, 3), $this->classOf($this->course(requires: $safety), 10)];
+        return [$safety, $this->classOf($earlierProgram, 3), $this->classOf($this->program(requires: $safety), 10)];
     }
 
     /**
-     * Ten members registered for a later class, so many of them on a seat in the earlier class and the
+     * Ten members registered for a later session, so many of them on a seat in the earlier session and the
      * rest holding the certification already.
      *
-     * @param  Event  $later  The later class.
-     * @param  Event  $earlier  The earlier class.
+     * @param  Session  $later  The later session.
+     * @param  Session  $earlier  The earlier session.
      * @param  Certification  $safety  What the earlier gives and the later requires.
-     * @param  int  $resting  How many rest on the earlier class.
-     * @return list<Registration> Their registrations for the later class.
+     * @param  int  $resting  How many rest on the earlier session.
+     * @return list<Registration> Their registrations for the later session.
      */
-    private function rosterOf(Event $later, Event $earlier, Certification $safety, int $resting): array
+    private function rosterOf(Session $later, Session $earlier, Certification $safety, int $resting): array
     {
         $registrations = [];
         for ($one = 0; $one < 10; $one++) {
@@ -140,40 +140,40 @@ final class RestsOnInListsTest extends OnItsWayTestCase
     }
 
     /**
-     * Make a person teach a class, put on its course's list of instructors first.
+     * Make a person teach a class, put on its program's list of instructors first.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $teacher  Who teaches it.
      */
-    private function teach(Event $class, Person $teacher): void
+    private function teach(Session $session, Person $teacher): void
     {
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->courseRecordOf($class), $teacher));
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($class, [$teacher]));
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $this->programRecordOf($session), $teacher));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$teacher]));
     }
 
     /**
-     * The record of a class's course.
+     * The record of a class's program.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      */
-    private function courseRecordOf(Event $class): Course
+    private function programRecordOf(Session $session): Program
     {
-        $course = $this->stored(Course::class)->whereKey($class->course_id)->sole();
-        $this->assertInstanceOf(Course::class, $course);
+        $program = $this->stored(Program::class)->whereKey($session->program_id)->sole();
+        $this->assertInstanceOf(Program::class, $program);
 
-        return $course;
+        return $program;
     }
 
     /**
-     * The day a class ends, where the organization is.
+     * The day a session ends, where the organization is.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      */
-    private function endsOn(Event $class): string
+    private function endsOn(Session $session): string
     {
-        $book = $this->app->make(EventRepository::class);
+        $book = $this->app->make(SessionRepository::class);
 
-        return $this->app->make(MembershipDays::class)->dayOf($class->ends_at);
+        return $this->app->make(MembershipDays::class)->dayOf($session->ends_at);
     }
 
     /**

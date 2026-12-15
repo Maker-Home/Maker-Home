@@ -21,7 +21,7 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
     use KeyActs;
 
     /** What deciding offers asks. */
-    private const array DECIDING = [Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferAccept, Permission::EventsTeachingOfferDecline, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCourseView];
+    private const array DECIDING = [Permission::EventsTeachingOfferView, Permission::EventsTeachingOfferAccept, Permission::EventsTeachingOfferDecline, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsProgramView];
 
     public function test_a_key_accepts_an_offer_once_and_it_names_the_key(): void
     {
@@ -58,16 +58,16 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
     }
 
     /**
-     * An open offer of a new instructor for a course that needs a teacher.
+     * An open offer of a new instructor for a program that needs a teacher.
      *
      * @return array{0: string, 1: Person, 2: list<string>} Its id, the instructor and the starts offered.
      */
     private function madeOffer(): array
     {
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
+        $program = $this->neededProgram();
+        [$teacher, $as] = $this->teacherOf($program);
         $starts = $this->starts();
-        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $starts, 'note' => 'Evenings suit me.'], $as)->assertStatus(201)->json('id');
+        $id = (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $starts, 'note' => 'Evenings suit me.'], $as)->assertStatus(201)->json('id');
 
         return [$id, $teacher, $starts];
     }

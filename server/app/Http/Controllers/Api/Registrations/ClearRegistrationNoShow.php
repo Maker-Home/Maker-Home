@@ -14,7 +14,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Clear a person's no-show mark at a class (docs/design.md EVT-9). One not marked is answered as it
+ * Clear a person's no-show mark at a session (docs/design.md EVT-9). One not marked is answered as it
  * stands. Once attendance is submitted only an admin who manages events clears one. The answer is the
  * person's row of the roster.
  */
@@ -35,22 +35,22 @@ final readonly class ClearRegistrationNoShow
      * Clear it.
      *
      * @param  Request  $request  The request, which names the caller.
-     * @param  Registration  $eventRegistrationId  The registration the path names.
+     * @param  Registration  $registrationId  The registration the path names.
      * @return Registrant|Refusal A refusal: `attendanceSubmitted`.
      */
-    public function __invoke(Request $request, Registration $eventRegistrationId): Registrant|Refusal
+    public function __invoke(Request $request, Registration $registrationId): Registrant|Refusal
     {
         $caller = Caller::of($request);
-        $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
+        $session = $this->checkIns->sessionOfRegistration($registrationId);
+        $withheld = $this->authorization->withheld($request, $session, $registrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $done = $this->checkIns->clearNoShow($eventRegistrationId, $this->authorization->manages($caller, $event));
+        $done = $this->checkIns->clearNoShow($registrationId, $this->authorization->manages($caller, $session));
         if ($done instanceof Refusal) {
             return $done;
         }
 
-        return $this->resources->registrants($event, [$this->checkIns->fresh($eventRegistrationId)], $this->authorization->whole($caller), $caller)[0];
+        return $this->resources->registrants($session, [$this->checkIns->fresh($registrationId)], $this->authorization->whole($caller), $caller)[0];
     }
 }

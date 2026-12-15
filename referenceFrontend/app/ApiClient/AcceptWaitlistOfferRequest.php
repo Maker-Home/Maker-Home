@@ -13,12 +13,12 @@ final readonly class AcceptWaitlistOfferRequest
      * The fields, as the contract names them.
      *
      * @param  string|Omitted  $name  The buyer's name, as they would have it on record. Sent for a place made without signing in, and refused for a person's.
-     * @param  string|Omitted  $dateOfBirth  The buyer's day of birth, no later than today: asked where the event says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person's place.
+     * @param  string|Omitted  $dateOfBirth  The buyer's day of birth, no later than today: asked where the session says `dateOfBirthAsked`, and where children are registered, since a guardian is an adult. Refused for a person's place.
      * @param  bool|Omitted  $attends  Whether the buyer takes a seat themselves. A parent who only registers a child sends false.
      * @param  list<AcceptWaitlistOfferRequestChildren>|Omitted  $children  Children a place made without signing in registers along with themselves, each a name and a day of birth under 18 years ago, each taking a seat. Refused for a person's place.
      * @param  list<string>|Omitted  $attendeeIds  Other people on record the caller may register by their own sign-in, the people of their household and the children they are guardian of, registered along with the place's person, each taking a seat at their own price, at most 8, each once. Refused for a place made without signing in.
-     * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the event takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
-     * @param  list<string>|Omitted  $pricingLevelIds  The pricing level of each person's seat, by its id, in the order they are seated: the buyer's first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer's guests take the buyer's. Needed where the event offers several levels, and left out where it offers one. A level that is not one the event offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the event offers several, with invalidArgument.
+     * @param  int|Omitted  $guestCount  How many guests the buyer brings, 0 to 8, where the session takes them: each takes a seat, and none is named. A buyer who does not attend brings none. Left out for none.
+     * @param  list<string>|Omitted  $pricingLevelIds  The pricing level of each person's seat, by its id, in the order they are seated: the buyer's first where they attend, then each person of attendeeIds or children in order (EVT-43). The buyer's guests take the buyer's. Needed where the session offers several levels, and left out where it offers one. A level that is not one the session offers is refused with unknownReference, one sold out with pricingLevelSoldOut, and more ids than people seated, or none for a person where the session offers several, with invalidArgument.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,

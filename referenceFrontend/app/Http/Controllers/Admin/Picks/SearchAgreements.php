@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/agreements`: the agreements, the documents that must be signed, whose title holds the
- * words searched for, for a line of pills that adds one (a course's Agreements required, docs/design.md
+ * words searched for, for a line of pills that adds one (a program's Agreements required, docs/design.md
  * EVT-1, CNT-7): one page of listDocuments that sign, the largest the API gives, without the deleted ones,
  * searched by title here, since the list takes no words ({@see PickSearch}).
  */

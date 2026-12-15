@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\Events\ClassEnding;
-use App\Models\Events\Event;
+use App\Contracts\Sessions\SessionEnding;
+use App\Models\Sessions\Session;
 
 /**
  * Each instructor of a class gets their `pay` line as its attendance is submitted (docs/design.md INS-4):
@@ -14,7 +14,7 @@ use App\Models\Events\Event;
  * recorded. It runs inside the submission's transaction, so a submission that fails after it keeps no
  * line.
  */
-final readonly class EarningsAtSubmission implements ClassEnding
+final readonly class EarningsAtSubmission implements SessionEnding
 {
     /**
      * @param  PersonEarnings  $earnings  Writes the lines.
@@ -24,12 +24,12 @@ final readonly class EarningsAtSubmission implements ClassEnding
     /**
      * Write the lines.
      *
-     * @param  Event  $event  The class, its row locked by the submission.
+     * @param  Session  $session  The class, its row locked by the submission.
      * @param  \DateTimeImmutable  $at  The moment of the submission.
      */
     #[\Override]
-    public function recordEnding(Event $event, \DateTimeImmutable $at): void
+    public function recordEnding(Session $session, \DateTimeImmutable $at): void
     {
-        $this->earnings->atSubmission($event);
+        $this->earnings->atSubmission($session);
     }
 }

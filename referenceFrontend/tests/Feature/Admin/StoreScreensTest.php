@@ -209,7 +209,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/items/'.A::id('blades'), 200, S::item('blades', 'Spare blades', ['shownInStore' => false]));
         $form = (string) $this->get('/admin/store/'.A::id('blades'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<input type="checkbox" class="form-check-input" id="item-shownInStore" name="shownInStore" value="1"\s+aria-describedby/', $form, 'An item the Store does not show is drawn unticked.');
-        $this->assertStringContainsString('Off: it is sold only with a course or an event that lists it.', $form);
+        $this->assertStringContainsString('Off: it is sold only with a program or a session that lists it.', $form);
     }
 
     public function test_a_person_who_may_only_see_units_is_drawn_new_item_disabled(): void
@@ -679,7 +679,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null, 'paidThrough' => S::day('-20 days')]);
         $this->api->respond('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'unit' => S::unit('unit', 'tote', ['state' => 'toClear', 'clearBy' => S::day('+25 days'), 'holder' => A::personSummary('member', 'Sample Member')]), 'holding' => $expired]);
         $this->api->respond('GET', '/api/v1/recurringItems/'.A::id('holding').'/messages', 200, ['items' => [
-            ['id' => A::id('message'), 'etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'eventRegistrationId' => null, 'notificationKey' => 'item.unitToClear', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null],
+            ['id' => A::id('message'), 'etag' => '"r6bf6de548ef2c04eb7badeb68a57611f"', 'person' => ['id' => 'PersonPersonPersonPe01', 'etag' => '"r01b2c3d4e5f60718293a4b5c6d7e8f90"', 'name' => 'Sample Person'], 'source' => 'system', 'from' => null, 'fromIntegrationKey' => null, 'sender' => null, 'subject' => null, 'createdAt' => '2030-01-01T12:00:00Z', 'registrationId' => null, 'notificationKey' => 'item.unitToClear', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null],
         ], 'nextCursor' => null, 'previousCursor' => null]);
 
         $page = $this->get('/admin/store/units/'.$unitId);

@@ -7,12 +7,12 @@ namespace App\Enums\Integrations;
 use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
-use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginInterface;
+use App\Contracts\Capabilities\SessionPublisherInterface;
 use App\Contracts\Capabilities\StorageInterface;
 
 /**
@@ -28,7 +28,7 @@ enum Capability: string
 {
     case PaymentInterface = 'paymentInterface';
     case MessageTransportInterface = 'messageTransportInterface';
-    case EventPublisherInterface = 'eventPublisherInterface';
+    case SessionPublisherInterface = 'sessionPublisherInterface';
     case ImportSourceInterface = 'importSourceInterface';
     case StorageInterface = 'storageInterface';
     case ChallengeInterface = 'challengeInterface';
@@ -48,7 +48,7 @@ enum Capability: string
         return match ($this) {
             self::PaymentInterface => PaymentInterface::class,
             self::MessageTransportInterface => MessageTransportInterface::class,
-            self::EventPublisherInterface => EventPublisherInterface::class,
+            self::SessionPublisherInterface => SessionPublisherInterface::class,
             self::ImportSourceInterface => ImportSourceInterface::class,
             self::ChallengeInterface => ChallengeInterface::class,
             self::BackupDestinationInterface => BackupDestinationInterface::class,
@@ -78,7 +78,7 @@ enum Capability: string
         return match ($this) {
             self::PaymentInterface => PaymentInterface::VERSION,
             self::MessageTransportInterface => MessageTransportInterface::VERSION,
-            self::EventPublisherInterface => EventPublisherInterface::VERSION,
+            self::SessionPublisherInterface => SessionPublisherInterface::VERSION,
             self::ImportSourceInterface => ImportSourceInterface::VERSION,
             self::ChallengeInterface => ChallengeInterface::VERSION,
             self::BackupDestinationInterface => BackupDestinationInterface::VERSION,

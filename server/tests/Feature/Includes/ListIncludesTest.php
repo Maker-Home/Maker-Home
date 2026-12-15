@@ -12,17 +12,15 @@ use App\Contracts\NoShows\NoShows;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Billing\AccountInclude;
-use App\Enums\Courses\CourseInclude;
 use App\Enums\CredentialType;
 use App\Enums\Documents\DocumentInclude;
-use App\Enums\Events\EventInclude;
 use App\Enums\Items\ItemInclude;
 use App\Enums\People\PersonInclude;
+use App\Enums\Programs\ProgramInclude;
+use App\Enums\Sessions\SessionInclude;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Models\Events\Event;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\ItemWaitlistEntry;
@@ -31,8 +29,10 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginFolders;
@@ -59,7 +59,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * lists (docs/design.md API-25, R577, R578, SEC-48, PAY-32): read for the person of the sample set with the most
  * of that list's records, each include is given to an admin as the list's own first page at the include's size,
  * with the cursor the list goes on from and the list's total, and is read in no more statements than it states.
- * So is each include of an event's, a course's, an item's and a document's read, for the record with the most of its list's
+ * So is each include of a session's, a program's, an item's and a document's read, for the record with the most of its list's
  * records. Every other include of a person's read and of a case's read carries its list's total too.
  *
  * Its test loads the sample set, which takes seconds, so it is in the group slow, which the default run leaves
@@ -92,7 +92,7 @@ final class ListIncludesTest extends ApiTestCase
             [PersonInclude::SignInSessions, $signedIn, 'signInSessions'],
             [PersonInclude::PersonalTokens, $signedIn, 'personalTokens'],
             [PersonInclude::BadgeEnrollments, $this->mostOf(BadgeEnrollment::class, 'person_id'), 'badgeEnrollments'],
-            [PersonInclude::EventRegistrations, $this->mostOf(Registration::class, 'person_id'), 'eventRegistrations'],
+            [PersonInclude::Registrations, $this->mostOf(Registration::class, 'person_id'), 'registrations'],
             [PersonInclude::NoShows, $this->mostNoShows(), 'noShows'],
             [AccountInclude::PaymentMethods, $this->mostOf(PaymentMethod::class, 'person_id'), 'paymentMethods'],
             [AccountInclude::Invoices, $this->mostOf(Invoice::class, 'payer_person_id'), 'invoices'],
@@ -119,15 +119,15 @@ final class ListIncludesTest extends ApiTestCase
         }
     }
 
-    public function test_each_include_of_an_event_a_course_an_item_and_a_document_is_its_lists_first_page_and_costs_no_more_than_it_states(): void
+    public function test_each_include_of_an_event_a_program_an_item_and_a_document_is_its_lists_first_page_and_costs_no_more_than_it_states(): void
     {
         $headers = $this->loaded();
         $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
         $caller = $this->asSystem(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
         $includes = $this->app->make(RecordIncludes::class);
         $cases = [
-            [EventInclude::Registrations, $this->recordWithMost(Event::class, Registration::class, 'event_id'), '/api/v1/events/'],
-            [CourseInclude::Events, $this->recordWithMost(Course::class, Event::class, 'course_id'), '/api/v1/courses/'],
+            [SessionInclude::Registrations, $this->recordWithMost(Session::class, Registration::class, 'session_id'), '/api/v1/sessions/'],
+            [ProgramInclude::Sessions, $this->recordWithMost(Program::class, Session::class, 'program_id'), '/api/v1/programs/'],
             [ItemInclude::Units, $this->recordWithMost(Item::class, ItemUnit::class, 'item_id'), '/api/v1/items/'],
             [ItemInclude::WaitlistEntries, $this->recordWithMost(Item::class, ItemWaitlistEntry::class, 'item_id'), '/api/v1/items/'],
             [DocumentInclude::Versions, $this->recordWithMost(Document::class, DocumentVersion::class, 'document_id'), '/api/v1/documents/'],

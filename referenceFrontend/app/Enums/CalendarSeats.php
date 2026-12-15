@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Enums;
 
 /**
- * How an event's seats stand, as a line of the calendar marks them: plain while there are many, amber
- * for the last few, red when full, and grey for an event that needs no sign-up. The words beside the
- * mark (how many are left) come with the event.
+ * How a session's seats stand, as a line of the calendar marks them: plain while there are many, amber
+ * for the last few, red when full, and grey for a session that needs no sign-up. The words beside the
+ * mark (how many are left) come with the session.
  */
 enum CalendarSeats: string
 {

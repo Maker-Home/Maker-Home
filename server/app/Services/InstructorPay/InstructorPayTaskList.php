@@ -8,11 +8,11 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionRules;
 use App\Support\PublicId;
 use App\Support\Tasks\PersonEarningDetails;
 use App\Support\Tasks\TaskDetails;
@@ -31,12 +31,12 @@ final readonly class InstructorPayTaskList implements TaskListReader
     /**
      * @param  PersonEarningReader  $reader  The lines that wait and the lines owed.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
-     * @param  EventRules  $rules  What each class is called.
+     * @param  SessionRules  $rules  What each class is called.
      */
     public function __construct(
         private PersonEarningReader $reader,
         private PayArrangementTables $tables,
-        private EventRules $rules,
+        private SessionRules $rules,
     ) {}
 
     /**
@@ -103,13 +103,13 @@ final readonly class InstructorPayTaskList implements TaskListReader
             return [];
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (PersonEarning $line): int => $line->person_id, $lines))))->get()->keyBy('id');
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->event_id, $lines), static fn (?int $key): bool => $key !== null))))->get()->all());
-        $eventIds = [];
-        foreach ($events as $event) {
-            $eventIds[$event->id] = $event->publicId();
+        $sessions = array_values(Session::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->session_id, $lines), static fn (?int $key): bool => $key !== null))))->get()->all());
+        $sessionIds = [];
+        foreach ($sessions as $session) {
+            $sessionIds[$session->id] = $session->publicId();
         }
         $titles = [];
-        foreach ($this->rules->of($events) as $key => $set) {
+        foreach ($this->rules->of($sessions) as $key => $set) {
             $titles[$key] = $set->title;
         }
         $keys = array_map(static fn (PersonEarning $line): int => $line->id, $lines);
@@ -120,7 +120,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
         $details = [];
         foreach ($lines as $line) {
             $person = $people->get($line->person_id);
-            if (! $person instanceof Person || $line->event_id === null || ! isset($eventIds[$line->event_id])) {
+            if (! $person instanceof Person || $line->session_id === null || ! isset($sessionIds[$line->session_id])) {
                 continue;
             }
             // Since what holds it: its adding while it waits, its approval while it is owed.
@@ -132,7 +132,7 @@ final readonly class InstructorPayTaskList implements TaskListReader
                 $line->publicId(),
                 $person,
                 $since,
-                personEarning: new PersonEarningDetails($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $status),
+                personEarning: new PersonEarningDetails($sessionIds[$line->session_id], $titles[$line->session_id] ?? '', $line->money(), $status),
             );
         }
 

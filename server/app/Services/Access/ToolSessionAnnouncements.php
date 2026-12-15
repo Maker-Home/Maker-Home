@@ -18,8 +18,8 @@ use Illuminate\Database\Query\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hooks of a tool session (docs/design.md ACC-9, section 6.3, P6): `session.started` when an allowed
- * check opens one, and `session.ended` once for each session, whatever ended it. A hook is told after the
+ * The hooks of a tool session (docs/design.md ACC-9, section 6.3, P6): `toolSession.started` when an allowed
+ * check opens one, and `toolSession.ended` once for each session, whatever ended it. A hook is told after the
  * fact and changes nothing of it: no session starts, stops or lasts longer because one was announced.
  *
  * A heard end (a scan off, the reader's end, a stop) is announced in the transaction that writes it. A
@@ -86,7 +86,7 @@ final readonly class ToolSessionAnnouncements
      */
     public function started(ToolSession $session, string $toolId, string $personId, ?string $hardwareId): void
     {
-        $this->hooks->announce(HookName::SessionStarted, [
+        $this->hooks->announce(HookName::ToolSessionStarted, [
             ...self::ids($session, $toolId, $personId, $hardwareId),
             'mode' => $session->mode->value,
             'startedAt' => self::moment($session->started_at),
@@ -200,7 +200,7 @@ final readonly class ToolSessionAnnouncements
     private function announceEnd(ToolSession $session, string $toolId, string $personId, ?string $hardwareId, \DateTimeInterface $at): void
     {
         $state = ToolSessionState::of($session, $at);
-        $this->hooks->announce(HookName::SessionEnded, [
+        $this->hooks->announce(HookName::ToolSessionEnded, [
             ...self::ids($session, $toolId, $personId, $hardwareId),
             'endedAt' => $state->endedAt === null ? null : self::moment($state->endedAt),
             'endReason' => $state->endReason?->value,

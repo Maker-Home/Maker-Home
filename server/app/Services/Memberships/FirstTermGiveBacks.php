@@ -21,7 +21,7 @@ use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
 /**
- * The first term's payment given back whole when a member cancels while that term waits for a course
+ * The first term's payment given back whole when a member cancels while that term waits for a program
  * (docs/design.md MEM-24, MEM-9, PAY-10, EVT-7), by the one rule of a person's own cancel
  * ({@see OwnCancelGiveBacks}): to the method that paid, ordered and confirmed in the canceler's name, and as
  * credit the payer can spend at once only where it cannot go back there, and for what credit spent paid. A dispute

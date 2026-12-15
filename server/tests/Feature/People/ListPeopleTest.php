@@ -186,7 +186,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame([$onPlan->public_id], $this->callOperation('GET', $search.'&planId='.$plan->public_id, headers: $as)->assertStatus(200)->json('items.*.id'));
     }
 
-    public function test_the_first_term_filter_keeps_the_new_members_whose_first_term_waits_for_a_course(): void
+    public function test_the_first_term_filter_keeps_the_new_members_whose_first_term_waits_for_a_program(): void
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();

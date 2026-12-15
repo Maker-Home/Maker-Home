@@ -18,25 +18,25 @@ use App\Support\Refusal;
 
 /**
  * Read where an item stands in the list of the Store (docs/design.md ADM-1, SVC-1, SVC-13, EVT-45): the items
- * before and after it under the list's own filters, the oldest first, or in the order a course or an event lists
+ * before and after it under the list's own filters, the oldest first, or in the order a program or a session lists
  * them where the list is kept to one, its place and the total, so that an item's page can step through the list.
  * Each neighbor is named by its name, as the list's row names it. The list is worked out afresh and nothing is
  * kept.
  *
  * It is read as the list is, under the list's permission, from the one query both call
- * ({@see Items::neighbors()}), or the items a course or an event lists kept as the list keeps them
+ * ({@see Items::neighbors()}), or the items a program or a session lists kept as the list keeps them
  * ({@see Items::listedNeighbors()}), with the one sight both ask ({@see ItemResources::wholeFor()}): a caller who may
  * manage items steps through every item, and any other through the items offered now that the Store shows
  * alone. The item the path names is refused as reading it refuses it, an item not offered to a caller who may
  * not manage items, before anything of the list is read. One the list does not keep now holds its place in the
- * Store's list, and has none among the items a course or an event lists.
+ * Store's list, and has none among the items a program or a session lists.
  */
 final readonly class ReadItemNeighbors
 {
     /**
      * @param  Items  $items  The list.
      * @param  ItemResources  $resources  Whether the caller is given every item.
-     * @param  ListedItems  $listed  The items a course or an event lists.
+     * @param  ListedItems  $listed  The items a program or a session lists.
      */
     public function __construct(
         private Items $items,
@@ -58,11 +58,9 @@ final readonly class ReadItemNeighbors
         if (! $whole && ! $itemId->offered) {
             return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
         }
-        $courseId = $request->courseId();
-        $eventId = $request->eventId();
+        $programId = $request->programId();
         $neighbors = match (true) {
-            $courseId !== null => $this->items->listedNeighbors($this->listed->ofCourseId($courseId), $itemId, ! $whole, $request->donation()),
-            $eventId !== null => $this->items->listedNeighbors($this->listed->ofEventId($eventId), $itemId, ! $whole, $request->donation()),
+            $programId !== null => $this->items->listedNeighbors($this->listed->ofProgramId($programId), $itemId, ! $whole, $request->donation()),
             default => $this->items->neighbors($itemId, ! $whole, $request->donation()),
         };
 

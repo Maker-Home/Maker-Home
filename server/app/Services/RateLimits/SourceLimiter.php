@@ -52,7 +52,7 @@ use Psr\Log\LoggerInterface;
  * address where the class does not count keys (SEC-54).
  * Otherwise, and always for a call with no
  * credential, it is the caller's address as the one caller-address function worked it out, an IPv6
- * address by its /64. The numbers are settings, each calls in its class's window, a minute but for a
+ * address by its /64. The numbers are settings, each calls in its session's window, a minute but for a
  * class that counts a day. Over a limit the call is answered
  * `overLimit` with `Retry-After`, the seconds to wait, and the refusal is counted as a security event.
  * Nothing here depends on a front: the limits are whole without one.
@@ -64,7 +64,7 @@ use Psr\Log\LoggerInterface;
  *
  * Every class also limits failures ({@see FailureLimit}): a call answered with a refusal of a type that
  * fails is counted against its source ({@see countFailure()}), under the class's failure name and never
- * by a target, by a much lower number of its own in a minute, whatever the class's window. {@see Limit()}
+ * by a target, by a much lower number of its own in a minute, whatever the session's window. {@see Limit()}
  * and {@see limitCounts()} ask it of each count not by target before they ask or count calls, so past
  * it every call of the class from that source is answered `overLimit` with the seconds to the minute's
  * end, before anything it sent is looked at, and is counted as neither a call nor a failure. A success
@@ -81,7 +81,7 @@ use Psr\Log\LoggerInterface;
  * and counted nothing by the rate limit step; its operation counts each thing made ({@see countMade()}),
  * once the transaction that made it commits, by the same key, so a call that makes nothing is not
  * counted. Two calls at once may both pass the step and both make, since nothing is counted until it
- * is made; a call of any other class is counted as it is checked, so of two at the number one passes.
+ * is made; a call of any other session is counted as it is checked, so of two at the number one passes.
  *
  * Every count, and every security event, is written outside any transaction ({@see AfterTransactions}):
  * at once when none is open, as for the layer's own limit step, or else once the outermost has ended, as

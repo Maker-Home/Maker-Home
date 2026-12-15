@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching;
 
-use App\Services\Events\RosterActions;
+use App\Services\Sessions\RosterActions;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{eventId}/registrations/{eventRegistrationId}/checkIn`: Check in, on a
+ * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/checkIn`: Check in, on a
  * class's roster (docs/design.md POR-12, EVT-9, AGR-6): checks the person in, with the form's
  * idempotency key, and goes back to the roster.
  */
@@ -29,21 +29,21 @@ final readonly class CheckIn
      * The press.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $sessionId  The class.
+     * @param  string  $registrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {
-        return $this->actions->checkIn($request, $eventId, $eventRegistrationId, $this->card($eventId));
+        return $this->actions->checkIn($request, $sessionId, $registrationId, $this->card($sessionId));
     }
 
     /**
      * The roster.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    private function card(string $eventId): string
+    private function card(string $sessionId): string
     {
-        return $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        return $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
     }
 }

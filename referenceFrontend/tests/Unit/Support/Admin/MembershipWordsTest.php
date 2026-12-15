@@ -69,12 +69,12 @@ final class MembershipWordsTest extends TestCase
         $this->assertSame(['On hold', Tone::Neutral], [MembershipWords::standing('onHold'), MembershipWords::standingTone('onHold')]);
     }
 
-    public function test_a_first_term_that_waits_for_a_course_is_said_where_a_plan_is_chosen_on_billing_and_in_an_admins_cells(): void
+    public function test_a_first_term_that_waits_for_a_program_is_said_where_a_plan_is_chosen_on_billing_and_in_an_admins_cells(): void
     {
-        $course = new Reference(str_pad('course', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation');
+        $program = new Reference(str_pad('program', 22, 'x'), '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'Sample orientation');
         $latest = (new \DateTimeImmutable('today'))->modify('+50 days');
-        $waiting = self::membership($course, $latest->format('Y-m-d'));
-        $noLimit = self::membership($course, null);
+        $waiting = self::membership($program, $latest->format('Y-m-d'));
+        $noLimit = self::membership($program, null);
         $started = self::membership(null, null, $latest->format('Y-m-d'));
 
         $this->assertSame('Your membership starts when you complete Sample orientation, or on '.$latest->format('j M Y').' at the latest.', MembershipWords::firstTermStarts($waiting));
@@ -89,16 +89,16 @@ final class MembershipWordsTest extends TestCase
     }
 
     /**
-     * A membership, its first term waiting for a course or paid through a day.
+     * A membership, its first term waiting for a program or paid through a day.
      *
-     * @param  ?Reference  $course  The course its first term waits for; null for none.
+     * @param  ?Reference  $program  The program its first term waits for; null for none.
      * @param  ?string  $startsBy  The day its first term starts at the latest; null for one that does not wait.
      * @param  ?string  $paidThrough  The day it is paid through.
      */
-    private static function membership(?Reference $course, ?string $startsBy, ?string $paidThrough = null): Membership
+    private static function membership(?Reference $program, ?string $startsBy, ?string $paidThrough = null): Membership
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $course, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
+        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $program, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
     }
 }

@@ -92,12 +92,12 @@ final class RequestSignInLinkTest extends FrontendSignInLinksTestCase
     {
         $unmarked = $this->app->make(IntegrationKeyService::class)->make('Unmarked', [Permission::SystemCallerAddressState], null, null, $this->people->person()->publicId());
         $address = $this->addressOf($this->people->withSignIn());
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $this->pass('linkRequests', ['address' => $address, 'type' => 'signIn'], more: [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
 
         $this->assertSame(0, $this->waitingJobs());
-        $this->assertSame($sessions, DB::table('sessions')->count());
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count());
     }
 }

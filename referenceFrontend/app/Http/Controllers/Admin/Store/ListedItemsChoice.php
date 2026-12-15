@@ -15,8 +15,8 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The Store items a course or a general event lists, as the group Store items of its Edit draws them
- * (docs/design.md EVT-45, SVC-13; changeCourse, changeEvent): a line of pills (<x-pills-field>), each item
+ * The Store items a program or a session lists, as the group Store items of its Edit draws them
+ * (docs/design.md EVT-45, SVC-13; changeProgram, changeSession): a line of pills (<x-pills-field>), each item
  * the record lists a pill, in its order, named from the Store's items (listItems, whole to a person who
  * manages items, those the Store does not show among them, so marked), and the line adds one through a
  * search of them by name (App\Http\Controllers\Admin\Picks\SearchStoreItems). The pills go whole, in
@@ -38,7 +38,7 @@ final readonly class ListedItemsChoice
     /** The hidden field that carries the items the group was drawn with, in their order, each id once, by a space. */
     public const string LISTED = 'itemIdsListed';
 
-    /** The most items a course or a general event lists, which the form says. */
+    /** The most items a program or a session lists, which the form says. */
     public const int MOST = 20;
 
     /** The most items one call of the list asks for: the largest page the API gives. */

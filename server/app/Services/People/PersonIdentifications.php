@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
  * SEC-10): an admin scans the badge a new member shows on their phone, and this finds the person.
  *
  * It takes a badge's code alone. A text that belongs to nobody, or that is a credential of any other type
- * (a class pass or an access card's number), is answered as a code that belongs to nobody.
+ * (a session pass or an access card's number), is answered as a code that belongs to nobody.
  * Every refusal here is of a type that fails, so the check-in class's failure limit counts it on the way
  * out, and past its number every scan of the caller is refused until the minute ends, before the code is
  * looked at.

@@ -158,7 +158,7 @@ final readonly class UpdateCommand
      * The caches production builds for each app, by folder, once its packages are found: the routes and
      * the compiled views, and the server's compiled catalogue of its answers' fields, built from its code
      * as the routes are (`mh catalogues cache`). The configuration is never cached, since `env()` then
-     * answers null and a restart would no longer take a changed environment, and the events are not,
+     * answers null and a restart would no longer take a changed environment, and the sessions are not,
      * since discovery is off.
      */
     private const array CACHES = [

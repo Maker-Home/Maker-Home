@@ -50,7 +50,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
  * included, and the card is charged the rest, which the call is held to (PAY-32). The clock stands still, at
  * the base's noon.
  */
-final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
+final class RegisterWithCodeAndDonationTest extends WalkInsTestCase
 {
     use GuessesCountedOnce;
 
@@ -78,10 +78,10 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
     public function test_a_code_takes_its_share_off_the_seat_and_the_fee_and_the_charge_and_the_invoice_agree(): void
     {
         $member = $this->member();
-        $event = $this->twoPriceClass(member: 3000, nonmember: 4500, materials: 800);
+        $session = $this->twoPriceClass(member: 3000, nonmember: 4500, materials: 800);
         $code = $this->pricing->shareCode();
 
-        $made = $this->registerWith($member, $event, null, ['code' => strtolower($code->code)])->assertStatus(201)
+        $made = $this->registerWith($member, $session, null, ['code' => strtolower($code->code)])->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge.amount.amount', 2850);
 
         $registration = $this->registrationOf($made);
@@ -96,10 +96,10 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
     public function test_a_code_that_takes_the_whole_price_confirms_at_once_with_no_charge_and_claims_the_use(): void
     {
         $member = $this->member();
-        $event = $this->openClass(seats: 3, member: 2500);
+        $session = $this->openClass(seats: 3, member: 2500);
         $code = $this->pricing->shareCode(shareOffMillionths: 1_000_000);
 
-        $this->registerWith($member, $event, null, ['code' => $code->code])->assertStatus(201)
+        $this->registerWith($member, $session, null, ['code' => $code->code])->assertStatus(201)
             ->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('charge', null);
 
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
@@ -109,7 +109,7 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
     public function test_a_wrong_code_is_refused_written_once_and_counted_once_by_person_and_past_the_number_is_over_limit(): void
     {
         $member = $this->member();
-        $event = $this->openClass(seats: 3);
+        $session = $this->openClass(seats: 3);
         $ended = $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10));
         $free = $this->openClass(seats: 3, nonmember: 0, member: 0);
         $right = $this->pricing->shareCode()->code;
@@ -117,34 +117,34 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
 
         $written = $this->badCredentialsOf($address);
         $this->registerWith($member, $free, null, ['code' => $right])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $free->id)->count(), 'A real code that takes nothing off is refused.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $free->id)->count(), 'A real code that takes nothing off is refused.');
         $this->assertSame($written, $this->badCredentialsOf($address), 'A real code that takes nothing off is no guess, and is not written as one.');
-        $unknown = $this->registerWith($member, $event, null, ['code' => 'NO-SUCH-CODE'])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
-        $over = $this->registerWith($member, $event, null, ['code' => $ended->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $unknown = $this->registerWith($member, $session, null, ['code' => 'NO-SUCH-CODE'])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $over = $this->registerWith($member, $session, null, ['code' => $ended->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
         $this->assertSame($unknown->json('error'), $over->json('error'), 'A guess learns nothing of which.');
         $this->travel(1)->minutes();
 
         $this->assertEachGuessCountedOnce(
             $address,
-            fn (): TestResponse => $this->registerWith($member, $event, null, ['code' => 'ANOTHER-GUESS']),
+            fn (): TestResponse => $this->registerWith($member, $session, null, ['code' => 'ANOTHER-GUESS']),
             [422, 'codeRefused'],
-            fn (): TestResponse => $this->registerWith($member, $event, null, ['code' => $right]),
+            fn (): TestResponse => $this->registerWith($member, $session, null, ['code' => $right]),
             201,
             'ANOTHER-GUESS',
-            fn (): int => $this->stored(Registration::class)->where('event_id', $event->id)->count() + $this->stored(Charge::class)->where('person_id', $member->id)->count(),
-            fn (): TestResponse => $this->registerWith($this->member(), $event, null, ['code' => $right]),
+            fn (): int => $this->stored(Registration::class)->where('session_id', $session->id)->count() + $this->stored(Charge::class)->where('person_id', $member->id)->count(),
+            fn (): TestResponse => $this->registerWith($this->member(), $session, null, ['code' => $right]),
         );
     }
 
     public function test_a_refused_code_is_written_as_a_guess_by_the_one_rule_every_operation_that_takes_a_code_follows(): void
     {
         $member = $this->member();
-        $event = $this->openClass(seats: 3);
+        $session = $this->openClass(seats: 3);
         $address = $this->countGuessesOf(RateLimitClass::SignedInMember);
 
         $this->assertCodesRecordedByTheOneRule(
             $address,
-            fn (string $code): TestResponse => $this->registerWith($member, $event, null, ['code' => $code]),
+            fn (string $code): TestResponse => $this->registerWith($member, $session, null, ['code' => $code]),
             ['NO-SUCH-CODE', $this->pricing->endedCode($this->fixture->day(-20), $this->fixture->day(-10))->code, $this->pricing->shareCode(forPerson: $this->member())->code],
             $this->pricing->shareCode(type: InvoiceLineType::PlanChangeCharge)->code,
         );
@@ -153,11 +153,11 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
     public function test_a_failed_charge_frees_the_use_and_voids_the_donation_so_nothing_is_owed(): void
     {
         $member = $this->member('neverWorks');
-        $event = $this->openClass(seats: 3);
+        $session = $this->openClass(seats: 3);
         $code = $this->pricing->shareCode(usesAllowed: 1);
         $gift = $this->items->donation(once: null, monthly: null);
 
-        $made = $this->registerWith($member, $event, null, ['code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201);
+        $made = $this->registerWith($member, $session, null, ['code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201);
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Failed, $this->stored(Charge::class)->where('public_id', $made->json('charge.id'))->sole()->state);
@@ -168,65 +168,65 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         $this->assertSame(1, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $line->id)->where('type', 'void')->count());
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'Nothing is owed, the donation included.');
 
-        $this->registerWith($this->member(), $event, null, ['code' => $code->code])->assertStatus(201);
+        $this->registerWith($this->member(), $session, null, ['code' => $code->code])->assertStatus(201);
     }
 
     public function test_a_failed_charge_frees_the_use_where_the_first_registration_costs_nothing_and_is_confirmed_at_once(): void
     {
-        $event = $this->openClass(seats: 5, nonmember: 4000, member: 0);
+        $session = $this->openClass(seats: 5, nonmember: 4000, member: 0);
         $guardian = $this->household('neverWorks');
         $code = $this->pricing->shareCode(usesAllowed: 1);
 
-        $made = $this->registerWith($guardian['guardian'], $event, null, ['attendeeIds' => [$guardian['minor']->public_id], 'code' => $code->code])->assertStatus(201)
+        $made = $this->registerWith($guardian['guardian'], $session, null, ['attendeeIds' => [$guardian['minor']->public_id], 'code' => $code->code])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 3000);
         $this->work();
 
         $this->assertNotNull($this->stored(Registration::class)->where('public_id', $made->json('registrations.0.id'))->sole()->confirmed_at, 'The guardian\'s free seat stands.');
         $this->assertNotNull($this->stored(Registration::class)->where('public_id', $made->json('registrations.1.id'))->sole()->canceled_at, 'The child\'s unpaid seat is canceled.');
         $other = $this->household('succeeded');
-        $this->registerWith($other['guardian'], $event, null, ['attendeeIds' => [$other['minor']->public_id], 'code' => $code->code])->assertStatus(201)
+        $this->registerWith($other['guardian'], $session, null, ['attendeeIds' => [$other['minor']->public_id], 'code' => $code->code])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 3000);
     }
 
     public function test_a_use_that_left_every_seat_costing_nothing_is_kept_though_the_donations_charge_fails(): void
     {
-        $event = $this->openClass(seats: 5, nonmember: 4000, member: 2500);
+        $session = $this->openClass(seats: 5, nonmember: 4000, member: 2500);
         $guardian = $this->household('neverWorks');
         $code = $this->pricing->shareCode(shareOffMillionths: 1_000_000, usesAllowed: 1);
         $gift = $this->items->donation(once: null, monthly: null);
 
-        $made = $this->registerWith($guardian['guardian'], $event, null, ['attendeeIds' => [$guardian['minor']->public_id], 'code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201)
+        $made = $this->registerWith($guardian['guardian'], $session, null, ['attendeeIds' => [$guardian['minor']->public_id], 'code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 1000)->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('registrations.1.state', 'confirmed');
         $this->work();
 
         $this->assertSame(PaymentsChargeState::Failed, $this->stored(Charge::class)->where('public_id', $made->json('charge.id'))->sole()->state);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($this->stored(Invoice::class)->whereKey($this->registrationOf($made)->invoice_id)->sole())->owed(), 'The donation is voided.');
-        $this->registerWith($this->member(), $event, null, ['code' => $code->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->registerWith($this->member(), $session, null, ['code' => $code->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
     }
 
     public function test_a_confirmed_registration_canceled_keeps_the_use(): void
     {
         $member = $this->member();
-        $event = $this->openClass(seats: 3);
+        $session = $this->openClass(seats: 3);
         $code = $this->pricing->shareCode(usesAllowed: 1);
-        $made = $this->registerWith($member, $event, null, ['code' => $code->code])->assertStatus(201);
+        $made = $this->registerWith($member, $session, null, ['code' => $code->code])->assertStatus(201);
         $this->work();
         $registration = $this->registrationOf($made);
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$this->signedIn(person: $member)[1], 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(200);
 
-        $this->registerWith($this->member(), $event, null, ['code' => $code->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
+        $this->registerWith($this->member(), $session, null, ['code' => $code->code])->assertStatus(422)->assertJsonPath('error.code', 'codeRefused');
     }
 
     public function test_a_donation_line_is_added_not_discounted_and_its_receipt_follows_the_payment(): void
     {
         $member = $this->member();
-        $event = $this->openClass(seats: 3, member: 2500);
+        $session = $this->openClass(seats: 3, member: 2500);
         $code = $this->pricing->shareCode();
         $gift = $this->items->donation(once: null, monthly: null);
 
-        $made = $this->registerWith($member, $event, null, ['code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201)
+        $made = $this->registerWith($member, $session, null, ['code' => $code->code, 'donation' => $this->donation($gift, 1000)])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 2875);
 
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $this->registrationOf($made)->invoice_id)->orderBy('position')->get();
@@ -242,45 +242,45 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
     public function test_a_donation_price_no_one_may_give_is_an_unknown_reference_and_nothing_is_written(): void
     {
         $member = $this->member();
-        $event = $this->openClass(seats: 3);
+        $session = $this->openClass(seats: 3);
         $forMembers = $this->items->donation(once: null, takenBy: ItemTakenBy::MembersInGoodStanding);
 
-        $this->registerWith($member, $event, null, ['donation' => $this->donation($forMembers, 1000)])->assertStatus(422)
+        $this->registerWith($member, $session, null, ['donation' => $this->donation($forMembers, 1000)])->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['donation.itemPriceId']]]);
 
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count());
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $member->id)->count());
     }
 
     public function test_a_walk_in_codes_expected_total_is_held_to_the_total_with_the_code_and_the_donation(): void
     {
-        $event = $this->openClass(seats: 5, member: 2500);
+        $session = $this->openClass(seats: 5, member: 2500);
         $member = $this->member();
-        $walkIn = $this->code($event);
+        $walkIn = $this->code($session);
         $code = $this->pricing->shareCode();
         $gift = $this->items->donation(once: null, monthly: null);
         $both = ['code' => $code->code, 'donation' => $this->donation($gift, 500)];
 
-        $this->registerWith($member, $event, $walkIn, [...$both, 'expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]])->assertStatus(409)
+        $this->registerWith($member, $session, $walkIn, [...$both, 'expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]])->assertStatus(409)
             ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 2375);
         $this->assertSame(0, $this->claimsOf($code), 'A refused call claims nothing.');
 
-        $this->registerWith($member, $event, $walkIn, [...$both, 'expectedTotal' => ['amount' => 2375, 'currency' => self::CURRENCY]])->assertStatus(201)
+        $this->registerWith($member, $session, $walkIn, [...$both, 'expectedTotal' => ['amount' => 2375, 'currency' => self::CURRENCY]])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 2375);
     }
 
     public function test_credit_comes_off_the_total_with_the_code_and_the_donation_and_the_card_pays_the_rest(): void
     {
-        $event = $this->openClass(seats: 5, member: 2500);
+        $session = $this->openClass(seats: 5, member: 2500);
         $member = $this->member();
         $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($member, new Money(1000, self::CURRENCY), 'A sample credit.')));
         $code = $this->pricing->shareCode();
         $gift = $this->items->donation(once: null, monthly: null);
         $both = ['code' => $code->code, 'donation' => $this->donation($gift, 500)];
 
-        $this->registerWith($member, $event, null, [...$both, 'expectedTotal' => ['amount' => 2375, 'currency' => self::CURRENCY]])->assertStatus(409)
+        $this->registerWith($member, $session, null, [...$both, 'expectedTotal' => ['amount' => 2375, 'currency' => self::CURRENCY]])->assertStatus(409)
             ->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', 1375);
-        $made = $this->registerWith($member, $event, null, [...$both, 'expectedTotal' => ['amount' => 1375, 'currency' => self::CURRENCY]])->assertStatus(201)
+        $made = $this->registerWith($member, $session, null, [...$both, 'expectedTotal' => ['amount' => 1375, 'currency' => self::CURRENCY]])->assertStatus(201)
             ->assertJsonPath('charge.amount.amount', 1375);
 
         $invoice = $this->stored(Invoice::class)->whereKey($this->registrationOf($made)->invoice_id)->sole();

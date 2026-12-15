@@ -20,8 +20,8 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\Courses;
 use App\Services\Imports\ImportLinks;
+use App\Services\Programs\Programs;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ use Tests\Support\Certifications\CarriedPermissions;
  * The one-off grant-starting-certifications (docs/design.md MIG-24, MIG-22, CERT-11, CERT-15, PRM-7):
  * every member the import brought, in good standing or in grace, is granted the tour and the orientation
  * as an import grants one, once and silently. A lapsed member and one who joined here are not, a holding
- * revoked is not given back, and a dry run writes nothing. A course's instructor certification and one
+ * revoked is not given back, and a dry run writes nothing. A program's instructor certification and one
  * that carries a permission are refused before anything is written, as is an id that names no
  * certification or a deleted one; a member whose import link has ended is not granted; and one made to
  * carry a permission, or deleted, while the run writes stops it. The test's database holds what other
@@ -143,20 +143,20 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
         $this->assertSame($holdings, $this->stored(CertificationHolding::class)->count());
     }
 
-    public function test_a_course_s_instructor_certification_is_refused_a_retired_course_s_included_and_nothing_is_granted(): void
+    public function test_a_program_s_instructor_certification_is_refused_a_retired_program_s_included_and_nothing_is_granted(): void
     {
         $tour = $this->carrying([]);
         $taught = $this->carrying([]);
-        $this->courseTaughtBy($taught);
+        $this->programTaughtBy($taught);
         $retired = $this->carrying([]);
-        $this->app->make(Courses::class)->retire($this->courseTaughtBy($retired));
+        $this->app->make(Programs::class)->retire($this->programTaughtBy($retired));
         $this->brought($this->holder($this->memberships->inGoodStanding()));
 
         foreach ([$taught, $retired] as $orientation) {
             [$exit, $output] = $this->write($this->people->person(), $tour, $orientation);
 
             $this->assertSame(1, $exit, $output);
-            $this->assertStringContainsString("--orientation: a course names {$orientation->name} as its instructor certification, so granting it would make teachers. Nothing was done.", $output);
+            $this->assertStringContainsString("--orientation: a program names {$orientation->name} as its instructor certification, so granting it would make teachers. Nothing was done.", $output);
         }
         $this->assertSame(0, $this->stored(CertificationHolding::class)->whereIn('certification_id', [$tour->id, $taught->id, $retired->id])->count());
     }

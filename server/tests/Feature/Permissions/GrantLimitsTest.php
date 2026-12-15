@@ -288,7 +288,7 @@ final class GrantLimitsTest extends PermissionsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')->assertJsonStructure(['error' => ['fields' => ['limit.type']]]);
         $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'mailingList', 'recordId' => $this->ids->next()->value]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['limit.recordId']]]);
-        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'course', 'recordId' => $this->lists[0]]], $as)
+        $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'program', 'recordId' => $this->lists[0]]], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'limitNotAllowed')->assertJsonStructure(['error' => ['fields' => ['limit.type']]]);
         $this->callOperation('POST', $path, ['roleId' => $sender->public_id, 'limit' => ['type' => 'room', 'recordId' => $this->lists[0]]], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit.type']]]);

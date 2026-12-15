@@ -8,8 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\InstructorPay\PayArrangementType;
-use App\Services\Events\EventRepository;
 use App\Services\InstructorPay\PayArrangements;
+use App\Services\Sessions\SessionRepository;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -30,24 +30,24 @@ final class ConcurrentPaySet
     /**
      * The `php -r` code that starts one.
      *
-     * @param  string  $eventId  The public id of the class.
+     * @param  string  $sessionId  The public id of the class.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $eventId, string $gate): string
+    public static function command(string $sessionId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.var_export($eventId, true).', '.var_export($gate, true).');';
+            .'\\'.self::class.'::run('.var_export($sessionId, true).', '.var_export($gate, true).');';
     }
 
     /**
      * Boot the application, wait at the gate and set it.
      *
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or the id names no class.
      */
-    public static function run(string $eventId, string $gate): void
+    public static function run(string $sessionId, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -58,7 +58,7 @@ final class ConcurrentPaySet
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $event = $app->make(EventRepository::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
+        $session = $app->make(SessionRepository::class)->find($sessionId) ?? throw new \RuntimeException('No such class.');
         $arrangements = $app->make(PayArrangements::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -67,7 +67,7 @@ final class ConcurrentPaySet
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $result = $arrangements->setForEvent($event, new PayTerms(PayArrangementType::None), null);
+        $result = $arrangements->setForSession($session, new PayTerms(PayArrangementType::None), null);
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'set');
     }
 }

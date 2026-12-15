@@ -49,7 +49,7 @@ $declare = [
 Route::get('/closures', [ListClosures::class, '__invoke'])->middleware($view);
 Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
     ...$declare, AlsoAsks::using('messages.broadcast.send'),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SessionEnded, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::ChannelUnsupported, RefusalCode::SettingsNeeded),
     KeepIdempotency::class,
     // A closure sent twice declares once, cancels each class once and posts one announcement.
     RequireIdempotencyKey::class,

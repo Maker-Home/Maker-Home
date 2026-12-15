@@ -1,10 +1,10 @@
 {{--
     The page the link that manages a registration opens (App\Http\Controllers\Public\Registrations\ShowManagedRegistration):
-    the event, who is registered, how it stands, what was paid, and when and where; until the address the
-    confirmation went to is confirmed the server names nobody, so the card is "A seat at" the event and says
+    the session, who is registered, how it stands, what was paid, and when and where; until the address the
+    confirmation went to is confirmed the server names nobody, so the card is "A seat at" the session and says
     when the name shows in place of who is coming; then "Cancel my
     registration" behind a box that first says what is given back, where it may still be canceled, or that
-    it is too late once the event has started. A move or a canceling of the event is said in one sentence.
+    it is too late once the session has started. A move or a canceling of the session is said in one sentence.
     Where the browser holds no token for the registration, or the link has stopped, it says to open the
     link from the email again, or to sign in. Under how it stands, where the registration answers them,
     "Checked in" with the time, "Completed" and "No-show" (App\Support\Portal\AttendanceWords), and, for
@@ -12,15 +12,15 @@
     it rests on and what depends on it (portal.registrations.onItsWay). Where registrations are linked to it
     ($linked), the link cannot cancel them together, so Cancel is drawn disabled with the warning and the words
     that it is done signed in, and Sign in beside them (D312); a refusal from the server is drawn in its words. Store
-    items where the event lists any ($itemIds, portal.registrations.storeItems). The
+    items where the session lists any ($itemIds, portal.registrations.storeItems). The
     page is the link's one record, and canceling may give money back: its confirm is a page of its own
     (`page`), and the page is drawn again with what it did. Then Messages (EVT-46), a part of its own
     (ShowManagedRegistration::MESSAGES) where the registration has a thread or may start one ($messagesShown):
-    the thread newest first ($messages, <x-feature::events.message-thread>), "Your message" and Send, which acts in
+    the thread newest first ($messages, <x-feature::sessions.message-thread>), "Your message" and Send, which acts in
     place on the part ($messageOpen, its key $messageKey), or "Messages closed {day}." once the class's time for
     messages has passed (portal.registrations.messagesClosed).
 --}}
-@use('App\Http\Controllers\Public\Events\Guests')
+@use('App\Http\Controllers\Public\Sessions\Guests')
 @use('App\Http\Controllers\Public\Registrations\ShowManagedRegistration')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\AttendanceWords')
@@ -40,7 +40,7 @@
             <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'])">Sign in</x-button>
         </x-card>
     @else
-        <x-card :title="$registration->person === null ? 'A seat at '.$registration->event->name : $registration->event->name" id="manageEventTitle" testid="manageRegistration">
+        <x-card :title="$registration->person === null ? 'A seat at '.$registration->session->name : $registration->session->name" id="manageEventTitle" testid="manageRegistration">
             <p data-testid="manageState">{{ $stateWords }}</p>
             <x-kept-line :of="\App\Http\Controllers\Portal\Registrations\Cancellations::REFUNDED" testid="refunded" />
             @if (\App\Http\Controllers\Portal\Registrations\RegistrationsReader::refundOwedWords($registration) !== null)
@@ -51,7 +51,7 @@
                 <p data-testid="manageAttendance">{{ implode(' · ', $attendanceWords) }}</p>
             @endif
             @include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'linked' => $registration->linked])
-            @include('portal.registrations.storeItems', ['eventId' => $registration->event->id, 'itemIds' => $itemIds])
+            @include('portal.registrations.storeItems', ['programId' => $registration->program?->id, 'itemIds' => $itemIds])
             <dl class="mb-3">
                 @if ($registration->person === null)
                     <dd data-testid="manageNameLater">{{ ShowManagedRegistration::NAME_LATER }}</dd>
@@ -80,8 +80,8 @@
                 <x-button variant="primary" :href="route('signIn.start', ['returnTo' => '/portal/registrations'])" testid="manageSignIn">Sign in</x-button>
             @elseif ($cancel === 'cancel')
                 <x-confirm-action id="manageCancel" testid="manageCancel" label="Cancel my registration" title="Cancel your registration?"
-                                  confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['eventRegistrationId' => $registration->id], false)"
-                                  :action="route('registrationLinks.cancel', ['eventRegistrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $linked['refused']" level="3" page
+                                  confirm="Cancel my registration" keep-label="Keep my registration" :keep="route('registrationLinks.show', ['registrationId' => $registration->id], false)"
+                                  :action="route('registrationLinks.cancel', ['registrationId' => $registration->id])" :open="$faults->refusalFor(ShowManagedRegistration::FORM) !== null || $linked['refused']" level="3" page
                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowManagedRegistration::FORM, $registration->etag)">
                     <x-slot:fields>
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
@@ -94,12 +94,12 @@
         </x-card>
         @if ($messagesShown)
             <x-card title="Messages" id="manageMessagesTitle" part="manageMessages" testid="manageMessages" class="mt-3">
-                <x-feature::events.message-thread :rows="$messages" />
+                <x-feature::sessions.message-thread :rows="$messages" />
                 @if ($messageOpen)
                     @if ($faults->refusalFor(ShowManagedRegistration::MESSAGE_FORM) !== null)
                         <div data-testid="manageMessageRefused"><x-refusal :refusal="$faults->refusalFor(ShowManagedRegistration::MESSAGE_FORM)" /></div>
                     @endif
-                    <form method="post" action="{{ route('registrationLinks.messages', ['eventRegistrationId' => $registration->id]) }}" data-mh-target="manageMessages" data-testid="manageMessageForm">
+                    <form method="post" action="{{ route('registrationLinks.messages', ['registrationId' => $registration->id]) }}" data-mh-target="manageMessages" data-testid="manageMessageForm">
                         @csrf
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $messageKey }}">
                         <x-field :form="ShowManagedRegistration::MESSAGE_FORM" :faults="$faults" field="text" label="Your message" type="textarea" required rows="4" :maxlength="\App\Http\Controllers\Portal\Registrations\ShowRegistrationMessages::MOST" testid="manageMessageText" />

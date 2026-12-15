@@ -40,7 +40,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         return [
             'id' => A::id($word), 'etag' => self::TAG,
             'person' => ['id' => A::id('member'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Member'],
-            'event' => null,
+            'session' => null,
             'amount' => ['amount' => 2899, 'currency' => 'USD'], 'description' => 'Filament for the printers', 'method' => 'paidOut',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
             'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
@@ -60,7 +60,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         return [
             'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
             'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
-            'event' => null,
+            'session' => null,
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => self::TAG, 'name' => 'Filament for the printers'],
             'type' => 'reimbursement', 'amount' => ['amount' => 2899, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'details' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
@@ -127,7 +127,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     public function test_to_pay_draws_each_persons_reimbursement_lines_alone_and_record_payment_comes_back_here(): void
     {
         $this->signInHolding(self::TREASURER);
-        $pay = self::line('pay', ['type' => 'pay', 'reimbursementRequest' => null, 'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD']]);
+        $pay = self::line('pay', ['type' => 'pay', 'reimbursementRequest' => null, 'session' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD']]);
         $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('member'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Member'], 'amount' => ['amount' => 7899, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay, self::line('back')]],
             ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('teacher'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Teacher'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay]],

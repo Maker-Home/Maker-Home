@@ -8,7 +8,6 @@ use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
-use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageReplyHandlers;
@@ -21,6 +20,7 @@ use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestResult;
+use App\Contracts\Capabilities\SessionPublisherInterface;
 use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -316,16 +316,16 @@ final readonly class PluginRegistry
     }
 
     /**
-     * An event publisher, guarded.
+     * A session publisher, guarded.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @return EventPublisherInterface|Refusal As {@see messageTransport()}.
+     * @return SessionPublisherInterface|Refusal As {@see messageTransport()}.
      */
-    public function eventPublisher(InstalledPlugin $plugin): EventPublisherInterface|Refusal
+    public function sessionPublisher(InstalledPlugin $plugin): SessionPublisherInterface|Refusal
     {
-        $made = $this->make($plugin, Capability::EventPublisherInterface, true);
+        $made = $this->make($plugin, Capability::SessionPublisherInterface, true);
 
-        return $made instanceof EventPublisherInterface ? new GuardedEventPublisherPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
+        return $made instanceof SessionPublisherInterface ? new GuardedSessionPublisherPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
     }
 
     /**

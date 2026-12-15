@@ -20,7 +20,7 @@
     screen draws it (PermissionsMode: a form, the list of permissions, what a person holds, a key's page);
     `given` the keys given; `holds` what the maker holds, where a form gives no more than that, null where
     they may give anything; `limitedTo` the type of record a certification's reach is limited to (`area`,
-    `course`), null for anything else; `unusable` what a key is given and can't use now; `aside` what the
+    `program`), null for anything else; `unusable` what a key is given and can't use now; `aside` what the
     screen draws at the right of each single permission, by key (chips, sources, "Who has it"), text or
     markup the screen made; `advanced` whether the screen shows Advanced; `name` what a form sends the keys
     under, as a list; `closed` single permissions the screen draws disabled for a reason of its own, by key,

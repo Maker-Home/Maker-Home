@@ -292,7 +292,7 @@ final readonly class Items
     }
 
     /**
-     * One page of the items a course or an event lists, in the order it lists them, those the Store does
+     * One page of the items a program or a session lists, in the order it lists them, those the Store does
      * not show among them (EVT-45, SVC-13): a list of twenty at most, held whole and cut to the page.
      *
      * @param  list<Item>  $listed  The items listed, in order.
@@ -309,7 +309,7 @@ final readonly class Items
     }
 
     /**
-     * An item's place in the items a course or an event lists, as {@see self::listedPage()} gives them, from the
+     * An item's place in the items a program or a session lists, as {@see self::listedPage()} gives them, from the
      * same items kept, found by the pager's function for a list held whole: the items on either side, its place
      * and the total. One the list does not keep has no place there, and nothing on either side.
      *
@@ -369,7 +369,7 @@ final readonly class Items
     }
 
     /**
-     * The items a course or an event lists that its list keeps, in its order, as a page of them and an item's
+     * The items a program or a session lists that its list keeps, in its order, as a page of them and an item's
      * place among them both read them.
      *
      * @param  list<Item>  $listed  The items listed, in order.

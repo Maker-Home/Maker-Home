@@ -8,9 +8,9 @@ use App\Enums\Agreements\AgreementSigner;
 use App\Support\PublicId;
 
 /**
- * A document that must be signed that a class asks and a person registered for it is not current in now, as
+ * A document that must be signed that a session asks and a person registered for it is not current in now, as
  * the roster and the check-in give it (docs/design.md AGR-6, AGR-8, CNT-7): an agreement its place requires or a document its
- * course asks, by its id and the title of the version it stands at, the parts it takes for the person and who
+ * program asks, by its id and the title of the version it stands at, the parts it takes for the person and who
  * of them still signs. The person is checked in once nothing is left.
  */
 final readonly class CheckInToSign

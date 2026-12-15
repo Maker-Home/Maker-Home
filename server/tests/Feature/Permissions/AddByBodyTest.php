@@ -9,14 +9,14 @@ use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
  * Two of the four adds that name what they add in the body: a guardian put on a person's record and an instructor put
- * on a course's list (docs/design.md section 3, the ruling that each is a POST to its collection with the id in the
+ * on a program's list (docs/design.md section 3, the ruling that each is a POST to its collection with the id in the
  * body, and takes an `Idempotency-Key`). A repeat with the same key answers the first and does the thing once; adding
  * what is already there changes nothing and answers as it stands; and the person named in the body is asked of the
  * caller as the path's person was, so one the caller may not see is answered as nobody.
@@ -43,10 +43,10 @@ final class AddByBodyTest extends RegistrationsTestCase
 
     public function test_an_instructor_added_twice_with_one_key_is_added_once_and_added_again_answers_the_list_as_it_stands(): void
     {
-        [, $as] = $this->holding([Permission::MembersPersonView, Permission::EventsCourseView, Permission::EventsCourseInstructorCreate, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate]);
-        $course = $this->course();
+        [, $as] = $this->holding([Permission::MembersPersonView, Permission::EventsProgramView, Permission::EventsProgramInstructorCreate, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate]);
+        $program = $this->program();
         $person = $this->people->person();
-        $path = '/api/v1/courses/'.$course->public_id.'/instructors';
+        $path = '/api/v1/programs/'.$program->public_id.'/instructors';
         $key = ['Idempotency-Key' => 'instructor-'.bin2hex(random_bytes(6))];
 
         $first = $this->callOperationFromRead('POST', $path, ['personId' => $person->public_id], [...$as, ...$key])->assertStatus(200);
@@ -60,10 +60,10 @@ final class AddByBodyTest extends RegistrationsTestCase
 
     public function test_an_instructor_the_caller_may_not_see_is_answered_as_nobody_and_is_not_added(): void
     {
-        [, $as] = $this->holding([Permission::EventsCourseView, Permission::EventsCourseInstructorCreate, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate]);
-        $course = $this->course();
+        [, $as] = $this->holding([Permission::EventsProgramView, Permission::EventsProgramInstructorCreate, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate]);
+        $program = $this->program();
         $unseen = $this->people->person();
-        $path = '/api/v1/courses/'.$course->public_id.'/instructors';
+        $path = '/api/v1/programs/'.$program->public_id.'/instructors';
 
         $refused = $this->callOperationFromRead('POST', $path, ['personId' => $unseen->public_id], [...$as, 'Idempotency-Key' => 'unseen-'.bin2hex(random_bytes(6))])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $nobody = $this->callOperationFromRead('POST', $path, ['personId' => $this->unknownId()->value], [...$as, 'Idempotency-Key' => 'nobody-'.bin2hex(random_bytes(6))])->assertStatus(422);
@@ -89,13 +89,13 @@ final class AddByBodyTest extends RegistrationsTestCase
     }
 
     /**
-     * A course in use, with no certification for its instructors.
+     * A program in use, with no certification for its instructors.
      */
-    private function course(): Course
+    private function program(): Program
     {
-        $course = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
+        $program = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(0));
 
-        return $this->stored(Course::class)->whereKey($course->key)->sole();
+        return $this->stored(Program::class)->whereKey($program->key)->sole();
     }
 
     /**

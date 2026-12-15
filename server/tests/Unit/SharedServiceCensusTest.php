@@ -11,11 +11,11 @@ use App\Services\Integrations\GuardedAccessRule;
 use App\Services\Integrations\GuardedAccountingExporterPlugin;
 use App\Services\Integrations\GuardedBackupDestinationPlugin;
 use App\Services\Integrations\GuardedChallengePlugin;
-use App\Services\Integrations\GuardedEventPublisherPlugin;
 use App\Services\Integrations\GuardedImportSourcePlugin;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\GuardedOAuthConnector;
 use App\Services\Integrations\GuardedPaymentPlugin;
+use App\Services\Integrations\GuardedSessionPublisherPlugin;
 use App\Services\Integrations\GuardedSettingOptions;
 use App\Services\Integrations\GuardedStoragePlugin;
 use App\Services\Integrations\GuardedWebhookReceiver;
@@ -98,7 +98,7 @@ final class SharedServiceCensusTest extends TestCase
         GuardedAccountingExporterPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedBackupDestinationPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedChallengePlugin::class => self::FOR_ONE_PLUGIN,
-        GuardedEventPublisherPlugin::class => self::FOR_ONE_PLUGIN,
+        GuardedSessionPublisherPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedImportSourcePlugin::class => self::FOR_ONE_PLUGIN,
         GuardedMessageTransportPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedOAuthConnector::class => self::FOR_ONE_PLUGIN,

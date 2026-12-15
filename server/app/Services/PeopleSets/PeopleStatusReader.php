@@ -50,7 +50,7 @@ final readonly class PeopleStatusReader
 
     /**
      * Everyone who is not merged into another and whose whole standing now passes a test, oldest record
-     * first: for a set that reads more of a standing than its value, as the members events count do.
+     * first: for a set that reads more of a standing than its value, as the members sessions count do.
      *
      * @param  Closure(PersonStatus): bool  $in  Whether a person's standing is in.
      * @return list<Person>

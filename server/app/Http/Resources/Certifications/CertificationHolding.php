@@ -37,7 +37,7 @@ final readonly class CertificationHolding implements ShownForRecord
      * @param  ?string  $renewableFrom  The first day it may be renewed, when it is due for renewal; null where it never expires.
      * @param  ?string  $renewableUntil  The last day it may be renewed, after which it lapses and is earned again from the start; null where it never expires.
      * @param  CertificationGrant  $lastGrant  The grant that gave its latest period.
-     * @param  ?CertificationRefresher  $refresher  The certification's refresher course and that course's next class; null where the certification has no refresher course.
+     * @param  ?CertificationRefresher  $refresher  The certification's refresher program and that program's next session; null where the certification has no refresher program.
      * @param  ?CertificationRevocation  $revocation  When, by whom and why it was revoked; null while it is not.
      * @param  ?\DateTimeInterface  $lastUsedAt  When the holder last did something a permission this holding gives allowed (PRM-8); null where never, and for a certification that carries nothing. Given only to a caller who may see the holder's roles.
      * @param  list<Permission>  $carries  The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.

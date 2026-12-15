@@ -1,6 +1,6 @@
 {{--
     The field Reaches of the forms that give a role and change a holding (PRM-5), which reads as what the role reaches, so "Everything" is not a limit: Everything, then the
-    group Areas, the areas drawn as their tree (admin.places.areaOptions), then Courses, then Mailing lists,
+    group Areas, the areas drawn as their tree (admin.places.areaOptions), then Programs, then Mailing lists,
     each from $choices (App\Support\Admin\Roles\LimitChoices) as the API answered them; a group whose read was
     refused holds one disabled option that says so. Each option's value is the type and the id
     (App\Support\Admin\Roles\LimitChoice). $chosen is the value chosen to start with. $current is the limit the
@@ -36,7 +36,7 @@
     $keptFor = static fn (?HoldingLimitType $type): array => array_filter($kept, static fn (RoleGrantLimit $limit): bool => $type === null ? ! $limit->type instanceof HoldingLimitType : $limit->type === $type);
 @endphp
 <x-field :field="LimitChoice::FIELD" :id="$fieldId" label="Reaches" type="select" testid="roleLimit" :error="$limitFault"
-         hint="An area reaches that area and everything inside it. A course reaches the instructors' own classes and the certifications it grants. A mailing list limits sending to that list.">
+         hint="An area reaches that area and everything inside it. A program reaches the instructors' own classes and the certifications it grants. A mailing list limits sending to that list.">
         <option value="" @selected($chosen === '')>Everything</option>
         @foreach ($keptFor(null) as $keptValue => $keptLimit)
             <option value="{{ $keptValue }}" @selected($chosen === $keptValue)>{{ ucfirst(HoldingLimitWords::one($keptLimit)) }}</option>
@@ -54,7 +54,7 @@
                 @endforeach
             @endif
         </optgroup>
-        @foreach ([[HoldingLimitType::Course, 'Courses', $choices->courses], [HoldingLimitType::MailingList, 'Mailing lists', $choices->lists]] as [$type, $groupLabel, $records])
+        @foreach ([[HoldingLimitType::Program, 'Programs', $choices->programs], [HoldingLimitType::MailingList, 'Mailing lists', $choices->lists]] as [$type, $groupLabel, $records])
             <optgroup label="{{ $groupLabel }}">
                 @foreach ($keptFor($type) as $keptValue => $keptLimit)
                     <option value="{{ $keptValue }}" @selected($chosen === $keptValue)>{{ ucfirst(HoldingLimitWords::one($keptLimit)) }}</option>

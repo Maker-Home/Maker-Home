@@ -29,7 +29,7 @@ final class FormSamples
     public const string CONTROLLERS = 'App\\Http\\Controllers\\Api\\';
 
     /**
-     * A frame of the sample tags: tools and areas in access, people in members, events in events, hooks in system.
+     * A frame of the sample tags: tools and areas in access, people in members, sessions in sessions, hooks in system.
      */
     public static function frame(): ContractFrame
     {

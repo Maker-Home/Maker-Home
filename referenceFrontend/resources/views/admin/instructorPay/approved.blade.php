@@ -55,7 +55,7 @@
                                                    aria-label="Pay {{ EarningWords::about($line) }}, {{ EarningWords::amount($line) }}" data-testid="payLine">
                                         </td>
                                     @endif
-                                    <td>@if ($line->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->name }}</a>@else<span data-testid="dueClass">{{ EarningWords::about($line) }}</span>@endif</td>
+                                    <td>@if ($line->session !== null)<a href="{{ route('admin.sessions.show', ['sessionId' => $line->session->id]) }}" data-testid="dueClass">{{ $line->session->name }}</a>@else<span data-testid="dueClass">{{ EarningWords::about($line) }}</span>@endif</td>
                                     <td data-testid="earningType">{{ EarningWords::type($line, []) }}</td>
                                     <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                                     <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>

@@ -24,8 +24,8 @@ $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin/noShows')->middleware(RequireSignIn::ALIAS)->name('admin.noShows.')->group(function () use ($id): void {
     Route::get('/', ListBlocks::class)->name('index');
-    Route::put('/registrations/{eventRegistrationId}/excuse', ExcuseNoShow::class)->where('eventRegistrationId', $id)->name('excuse');
-    Route::delete('/registrations/{eventRegistrationId}/excuse', ClearNoShowExcuse::class)->where('eventRegistrationId', $id)->name('excuse.clear');
+    Route::put('/registrations/{registrationId}/excuse', ExcuseNoShow::class)->where('registrationId', $id)->name('excuse');
+    Route::delete('/registrations/{registrationId}/excuse', ClearNoShowExcuse::class)->where('registrationId', $id)->name('excuse.clear');
     Route::get('/appeals/{noShowAppealId}', ShowAppeal::class)->where('noShowAppealId', $id)->name('appeal');
     Route::post('/appeals/{noShowAppealId}/decline', DeclineAppeal::class)->where('noShowAppealId', $id)->name('appeal.decline');
     Route::get('/{registrationBlockId}', ShowBlock::class)->where('registrationBlockId', $id)->name('show');

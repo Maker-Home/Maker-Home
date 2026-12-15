@@ -60,7 +60,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The agreements are read with the person, in the one call.');
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The agreements are read with the person, in the one call.');
         $page->assertSeeInOrder(['Agreements', 'Record a paper signature', 'Agreement', 'Status', 'Version', 'Signed', 'Where', 'Scan',
             'Liability waiver', 'Current', '2', self::shownDay('-3 days'), 'Paper', 'Download',
             'Portal',
@@ -114,7 +114,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, self::agreementsIncluded([
             self::line('liabilityWaiverxxxxxxx', 'Liability waiver', true, [
                 $tablet(A::id('badge'), 'badge', $pointer, self::at('-1 day')),
-                $tablet(A::id('pass'), 'classPass', null, self::at('-2 days')),
+                $tablet(A::id('pass'), 'sessionPass', null, self::at('-2 days')),
                 $tablet(A::id('none'), null, $pointer, self::at('-3 days')),
                 self::signature(A::id('phone'), 'checkIn', 1, false, self::at('-4 days')),
             ]),
@@ -125,7 +125,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $html = (string) $page->getContent();
         $link = ', pointed by <a href="http://localhost/admin/people/'.$pointer.'" data-testid="tabletPointedBy">Pointing Instructor</a>';
         $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, badge shown'.$link.'</td>', $html);
-        $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, class pass shown</td>', $html, 'Nobody is named where the read gives nobody.');
+        $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, session pass shown</td>', $html, 'Nobody is named where the read gives nobody.');
         $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check-in tablet, no credential shown'.$link.'</td>', $html);
         $this->assertStringContainsString('data-testid="signaturePlace" data-label="Where">Check in</td>', $html, 'A signature made anywhere else reads as before.');
         $this->assertSame(2, substr_count($html, 'data-testid="tabletPointedBy"'));

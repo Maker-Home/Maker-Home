@@ -52,7 +52,7 @@
     its key may be used from, where it holds a key the person may see, and otherwise whether it is set up;
     an update pending, with when it was ordered, or one not taken, with its fault; and its hooks, the address
     its own subscription delivers to and when one was last taken. The head says until when it is unlocked,
-    and by whom or for which event; what the piece said it shows and since when, from its last report, or
+    and by whom or for which session; what the piece said it shows and since when, from its last report, or
     when it last reported it where the piece is not online (HW-14, HW-15); and, where it reports it, that
     the page it shows is not answering, in its own words. Under it, for a piece whose
     type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
@@ -172,7 +172,7 @@
                         <x-confirm-action item id="lockHardware" testid="lockHardware" label="Lock" :title="'Lock '.$piece->name.'?'" confirm="Lock" method="delete" tone="primary"
                                           :target="\App\Http\Controllers\Admin\Hardware\ShowHardware::DETAILS" :action="route('admin.hardware.lock', ['hardwareId' => $piece->id, ...$kept])" :etag="$act">
                             <x-slot:fields>@foreach ($kept as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
-                            <p class="mb-0">It locks now. An event that keeps it unlocked still does, until the event's time ends.</p>
+                            <p class="mb-0">It locks now. A session that keeps it unlocked still does, until the session's time ends.</p>
                         </x-confirm-action>
                     </x-permitted-action>
                 @endif

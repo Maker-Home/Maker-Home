@@ -37,7 +37,7 @@ final readonly class DocumentResources
      * @param  DocumentFiles  $files  The documents' files.
      * @param  DocumentVersions  $versions  The files each version held, and who may read each document.
      * @param  IntegrationKeyService  $keys  The public ids of the keys that made versions.
-     * @param  AttachedDocuments  $attached  The courses and certifications it goes with, and whose stewards write each.
+     * @param  AttachedDocuments  $attached  The programs and certifications it goes with, and whose stewards write each.
      * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
      * @param  PeopleSets  $sets  The names of the records the audiences name.
      */
@@ -52,7 +52,7 @@ final readonly class DocumentResources
     ) {}
 
     /**
-     * A document as its read gives it to the caller, with its body and its files, and the courses and
+     * A document as its read gives it to the caller, with its body and its files, and the programs and
      * certifications it goes with, in two statements more, and the PDF of the version it stands at in one more
      * where that is given as one.
      *
@@ -72,7 +72,7 @@ final readonly class DocumentResources
         $carriers = $this->attached->carriersOf($document);
 
         return $this->getResource($document, $current, $audience, $this->sets->recordNames($audience === null ? [] : [$audience]), $inUse, $this->yours($caller, $document), $current->body, $files, [
-            array_values(array_filter(array_map(Reference::ofAny(...), $carriers['courses']))),
+            array_values(array_filter(array_map(Reference::ofAny(...), $carriers['programs']))),
             array_map(Reference::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
     }
@@ -148,7 +148,7 @@ final readonly class DocumentResources
      * @param  DocumentYours  $yours  Which acts the caller may take on the document.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
-     * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The courses and the certifications it goes with; null for a row.
+     * @param  ?array{0: list<Reference>, 1: list<Reference>}  $carriers  The programs and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
     private function getResource(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, array $names, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentResource

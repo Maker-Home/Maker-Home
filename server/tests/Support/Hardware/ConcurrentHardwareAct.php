@@ -6,10 +6,10 @@ namespace Tests\Support\Hardware;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Hardware\HardwarePointing;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -55,7 +55,7 @@ final class ConcurrentHardwareAct
     public const string TURN_ON_PLAIN_HTTP = 'turnOnPlainHttp';
 
     /**
-     * Point the piece at an event, the subject being the piece's id, the event's and the id of the person
+     * Point the piece at a session, the subject being the piece's id, the session's and the id of the person
      * who points it, with a colon between each.
      */
     public const string POINT = 'point';
@@ -79,7 +79,7 @@ final class ConcurrentHardwareAct
      * @param  string  $act  One of this class's acts.
      * @param  string  $subject  The piece's public id; to make a key, the piece's id and the maker's with a
      *                           colon between; to locate it the piece's id and the tool's with a colon
-     *                           between; or to point it the piece's id, the event's and the person's with a
+     *                           between; or to point it the piece's id, the session's and the person's with a
      *                           colon between each.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the piece is not on file, or
@@ -113,9 +113,9 @@ final class ConcurrentHardwareAct
             return;
         }
         if ($act === self::POINT) {
-            $event = (new Event)->newQuery()->where('public_id', $toolId)->first() ?? throw new \RuntimeException('The event is not on file.');
+            $session = (new Session)->newQuery()->where('public_id', $toolId)->first() ?? throw new \RuntimeException('The event is not on file.');
             $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('The person is not on file.');
-            $pointed = $app->make(HardwarePointing::class)->point($piece, $event, ActedBy::person($person));
+            $pointed = $app->make(HardwarePointing::class)->point($piece, $session, ActedBy::person($person));
             fwrite(STDOUT, $pointed instanceof Refusal ? $pointed->code->value : 'done');
 
             return;

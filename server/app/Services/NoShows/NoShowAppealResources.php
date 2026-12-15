@@ -43,7 +43,7 @@ final readonly class NoShowAppealResources
      */
     public function of(NoShowAppeal $appeal): NoShowAppealResource
     {
-        $registration = Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail();
+        $registration = Registration::query()->whereKey($appeal->registration_id)->firstOrFail();
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey($appeal->declined_by_person_id === null ? [$registration->person_id] : [$registration->person_id, $appeal->declined_by_person_id])->get()->keyBy('id')->all();
         $person = $people[$registration->person_id] ?? throw new \LogicException('An appeal names a registration of a person on file.');
@@ -52,7 +52,7 @@ final readonly class NoShowAppealResources
             $counts = $counts || ($noShow->registration->id === $registration->id && $noShow->counts);
         }
         $block = null;
-        foreach (RegistrationBlock::query()->where('event_registration_id', $registration->id)->orderBy('id')->get()->all() as $each) {
+        foreach (RegistrationBlock::query()->where('registration_id', $registration->id)->orderBy('id')->get()->all() as $each) {
             if ($block === null || $block->state === RegistrationBlockState::Withdrawn) {
                 $block = $each;
             }

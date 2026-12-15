@@ -157,21 +157,21 @@ func TestAPhotoAddressNamesTheServerWithOrWithoutItsDefaultPort(t *testing.T) {
 	}
 }
 
-func TestEventsFollowsEveryPageUpTo100Events(t *testing.T) {
+func TestSessionsFollowsEveryPageUpTo100Sessions(t *testing.T) {
 	api := apitest.New(key)
 	defer api.Close()
 	now := time.Now()
 	for i := range 130 {
-		api.Events = append(api.Events, apitest.Event{Title: fmt.Sprintf("Event %d", i), Members: i%2 == 1, Canceled: i == 3, StartsAt: now, Day: now.Format(time.DateOnly)})
+		api.Sessions = append(api.Sessions, apitest.Session{Title: fmt.Sprintf("Session %d", i), Members: i%2 == 1, Canceled: i == 3, StartsAt: now, Day: now.Format(time.DateOnly)})
 	}
-	events, err := client(t, api).Events(context.Background(), "2", "3")
+	sessions, err := client(t, api).Sessions(context.Background(), "2", "3")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(events) != 100 || events[99].Title != "Event 99" || !events[1].Members || events[0].Members || !events[3].Canceled || !events[0].StartsAt.Equal(now.Truncate(time.Second)) || events[0].Day != now.Format(time.DateOnly) {
-		t.Fatalf("read %d events: %+v", len(events), events[:4])
+	if len(sessions) != 100 || sessions[99].Title != "Session 99" || !sessions[1].Members || sessions[0].Members || !sessions[3].Canceled || !sessions[0].StartsAt.Equal(now.Truncate(time.Second)) || sessions[0].Day != now.Format(time.DateOnly) {
+		t.Fatalf("read %d sessions: %+v", len(sessions), sessions[:4])
 	}
-	sent := api.Sent("/api/v1/events")
+	sent := api.Sent("/api/v1/sessions")
 	if len(sent) != 1 || sent[0].Query.Get("coming") != "true" || sent[0].Query.Get("limit") != "100" || sent[0].Query.Get("from") != "2" || sent[0].Query.Get("until") != "3" {
 		t.Fatalf("asked %v", sent)
 	}

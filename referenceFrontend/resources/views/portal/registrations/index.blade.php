@@ -1,18 +1,18 @@
 {{--
     The person's page of their registrations (App\Http\Controllers\Portal\Registrations\ShowRegistrations,
-    POR-8): first what is coming up ($coming), each with when and where, the documents its class's course
+    POR-8): first what is coming up ($coming), each with when and where, the documents its class's program
     carries that the server gives, each linked by its title with "Sign it before the class", or "Sign it"
     once it has started, beside each the server names as still theirs to sign (portal.documents.carried),
     and while anything is left the line "Still to sign:" with each and its Sign it
-    (portal.documents.stillToSign), Store items where the event lists any (portal.registrations.storeItems,
-    EVT-45), how it stands, Edit option where the event offers several options, which
+    (portal.documents.stillToSign), Store items where the session lists any (portal.registrations.storeItems,
+    EVT-45), how it stands, Edit option where the session offers several options, which
     opens App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel in the modal and redraws the list when
     it closes, or the same press drawn disabled with why it cannot be changed now (EVT-44), and "Cancel my
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
     gives back, or, where the server says it may be canceled no more, that it is too late and no cancel, Message the instructor first of a confirmed one's buttons where
     the server says its person may write (portal.registrations.messagesClosed, EVT-46),
     or, while the payment goes through, that sentence and no cancel; then the past and
-    canceled ones ($earlier), a page at a time, each leading to its event, under the list's bar (<x-list-bar>,
+    canceled ones ($earlier), a page at a time, each leading to its session, under the list's bar (<x-list-bar>,
     $bar, App\Http\Controllers\Portal\Registrations\RegistrationsList): Attendance and Sort, sent by its Apply,
     then Clear all, which with the pager redraw the bar and that list in place ($kept, the list's fields). A part the server refused says
     so in its words ($comingRefused, $earlierRefused); a refusal of a cancel is drawn above the list. Under
@@ -38,7 +38,7 @@
 @use('App\Http\Controllers\Portal\Registrations\CancelRegistration')
 @use('App\Http\Controllers\Portal\Registrations\RegistrationsReader')
 @use('App\Http\Controllers\Portal\Registrations\ShowRegistrations')
-@use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Http\Controllers\Public\Sessions\MemberSide')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Portal\OnItsWayWords')
 <x-layouts.portal :title="ShowRegistrations::TITLE">
@@ -73,7 +73,7 @@
                         <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
                         @include('portal.documents.carried', ['documents' => $row['documents'], 'links' => $row['links'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
                         @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'registrationStillToSign'])
-                        @include('portal.registrations.storeItems', ['eventId' => $row['eventId'], 'itemIds' => $row['itemIds']])
+                        @include('portal.registrations.storeItems', ['programId' => $row['programId'], 'itemIds' => $row['itemIds']])
                         @if (($bringing[$row['registrationId']] ?? null) !== null)
                             <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>
                         @endif
@@ -83,14 +83,14 @@
                         @else
                             <p class="mb-2"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
                             @if ($row['messageOpen'])
-                                <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $row['registrationId']])" modal target="comingList earlierList" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($row['messageCount']) }}</x-button></p>
+                                <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['registrationId' => $row['registrationId']])" modal target="comingList earlierList" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($row['messageCount']) }}</x-button></p>
                             @else
                                 @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $row['messagesUntil']])
                             @endif
                             @if (($row['level'] ?? null) !== null)
                                 <p class="mb-2">
                                     @if ($row['levelChangeOpen'])
-                                        <x-button small :href="route('portal.registrations.option', ['eventRegistrationId' => $row['registrationId']])" modal target="comingList earlierList" testid="changeOption">Edit option</x-button>
+                                        <x-button small :href="route('portal.registrations.option', ['registrationId' => $row['registrationId']])" modal target="comingList earlierList" testid="changeOption">Edit option</x-button>
                                     @else
                                         <x-permitted-action :when="false" label="Edit option" testid="changeOption" :words="$row['levelChangeWords']" />
                                     @endif
@@ -102,7 +102,7 @@
                                 @php($rowLinked = $linked[$row['registrationId']] ?? ['linked' => [], 'refused' => false])
                                 <x-confirm-action :id="'cancel'.$row['registrationId']" testid="cancelBox" label="Cancel my registration" :title="'Cancel your registration for '.$row['title'].'?'"
                                                   :confirm="$rowLinked['linked'] === [] ? 'Cancel my registration' : OnItsWayWords::button($rowLinked['linked'])" keep-label="Keep my registration" small
-                                                  :action="route('portal.registrations.cancel', ['eventRegistrationId' => $row['registrationId']])" :open="$rowLinked['refused']"
+                                                  :action="route('portal.registrations.cancel', ['registrationId' => $row['registrationId']])" :open="$rowLinked['refused']"
                                                   :target="\App\Http\Controllers\Portal\Registrations\ShowRegistrations::CANCELED"
                                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Registrations\CancelRegistration::form($row['registrationId']), $row['registrationTag'])">
                                     <x-slot:fields>
@@ -131,7 +131,7 @@
             @elseif ($earlier === [])
                 <div class="card-body"><x-empty icon="calendar-event" testid="nothingEarlier">{{ $filtered ? 'Nothing in this list.' : 'Nothing yet.' }}</x-empty></div>
             @else
-                <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
+                <x-table label="Past and canceled registrations" :headings="['Session', 'Who', 'Status', 'Registered']">
                     @foreach ($earlier as $registration)
                         @include('portal.registrations.earlierRow', ['appealCarried' => [], 'acknowledge' => []])
                     @endforeach

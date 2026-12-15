@@ -9,7 +9,7 @@ use App\Support\Permissions\GrantLimit;
 
 /**
  * Where a certification gives a permission (docs/design.md PRM-5, PRM-8): everywhere, within the area it
- * belongs to, or within the course whose instructor certification it is. The records it is given on
+ * belongs to, or within the program whose instructor certification it is. The records it is given on
  * are the answer's limits, as for a role held with a limit.
  */
 enum GrantedWithin: string
@@ -20,8 +20,8 @@ enum GrantedWithin: string
     /** The area it belongs to, with every area inside it. */
     case Area = 'area';
 
-    /** The course whose instructor certification it is. */
-    case Course = 'course';
+    /** The program whose instructor certification it is. */
+    case Program = 'program';
 
     /**
      * Where a permission given under a limit, or under none, is given.
@@ -35,7 +35,7 @@ enum GrantedWithin: string
         return match ($limit?->type) {
             null => self::Everywhere,
             HoldingLimitType::Area => self::Area,
-            HoldingLimitType::Course => self::Course,
+            HoldingLimitType::Program => self::Program,
             HoldingLimitType::MailingList => throw new \LogicException('A certification never gives a permission within a mailing list.'),
         };
     }

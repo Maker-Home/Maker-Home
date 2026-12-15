@@ -59,7 +59,7 @@ final class TeachingPayTest extends PortalTestCase
         $this->api->respond('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], 'reimbursedInYear' => [], ...$figures]);
         $this->api->respond('GET', $this->path('reimbursementRequests'), 200, A::list($requests));
         $this->api->respond('GET', $this->path('personEarnings'), 200, A::list($earnings, $nextLines));
-        $this->api->respond('GET', $this->path('taughtEvents'), 200, A::list($taught));
+        $this->api->respond('GET', $this->path('taughtSessions'), 200, A::list($taught));
         $this->api->respond('GET', $this->path('personPayments'), 200, A::list($payments));
     }
 
@@ -88,7 +88,7 @@ final class TeachingPayTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"r91c30ed2c256cead759f76098cbf1808"',
             'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
+            'session' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => null,
             'type' => 'pay',
             'amount' => self::money(5000),
@@ -116,6 +116,7 @@ final class TeachingPayTest extends PortalTestCase
         $day = $this->now->modify('-3 days')->setTime(10, 0);
 
         return [
+            'etag' => '"r5d2a742d69a61e00e7de0e4c773c9cf0"',
             'scheduledStartsAt' => $day->format(DATE_ATOM),
             'scheduledEndsAt' => $day->setTime(13, 0)->format(DATE_ATOM),
             'startedAt' => $started === null ? null : $day->modify($started)->format(DATE_ATOM),
@@ -162,7 +163,7 @@ final class TeachingPayTest extends PortalTestCase
         $this->assertStringContainsString('$125.00', $parts[ShowPay::FIGURES]);
         $this->assertStringContainsString('Classes taught in '.($year - 2), $parts[ShowPay::TAUGHT]);
         $this->assertSame((string) ($year - 2), (string) $this->lastQuery('instructorPay')['year']);
-        $this->assertSame((string) ($year - 2), (string) $this->lastQuery('taughtEvents')['year']);
+        $this->assertSame((string) ($year - 2), (string) $this->lastQuery('taughtSessions')['year']);
 
         $this->drawAfresh();
         $this->signInAsMember();
@@ -192,10 +193,10 @@ final class TeachingPayTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptPage([], [], [
-            ['etag' => '"rcad7c305acafed1b278a96e1c267037a"', 'event' => ['id' => A::id('hourly'), 'etag' => '"ra6e25ca21c1a81951d9a548748d0fd89"', 'name' => 'Welding one'], 'timed' => true,
+            ['etag' => '"rcad7c305acafed1b278a96e1c267037a"', 'session' => ['id' => A::id('hourly'), 'etag' => '"ra6e25ca21c1a81951d9a548748d0fd89"', 'name' => 'Welding one'], 'timed' => true,
                 ...$this->times('+5 minutes'),
                 'earned' => [self::money(7500)], 'approved' => [self::money(7500)], 'paid' => [self::money(5000)]],
-            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
+            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'session' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
                 ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ]);
 
@@ -250,14 +251,14 @@ final class TeachingPayTest extends PortalTestCase
         $request = [
             'id' => A::id('asked'), 'etag' => '"r2b1f0a9c8d7e6f5a4b3c2d1e0f9a8b7c"',
             'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
+            'session' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
             'amount' => self::money(4250), 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
             'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
         ];
         $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
             $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'details' => null, 'status' => 'approved']),
         ], [
-            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
+            ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'session' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
                 ...$this->times(), 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],
         ], [], null, [$request]);
 

@@ -18,10 +18,10 @@ final class WaiverWordRuleTest extends TestCase
 {
     public function test_a_planted_use_is_found_in_code_in_a_view_in_the_contract_and_in_a_browser_test(): void
     {
-        $this->assertSame(['waiverWord'], $this->rules("    public const string WAIVER = 'eventWaiver';", 'server/app/Support/Sample.php'));
+        $this->assertSame(['waiverWord'], $this->rules("    public const string WAIVER = 'sessionWaiver';", 'server/app/Support/Sample.php'));
         $this->assertSame(['waiverWord'], $this->rules('<p>Sign the waiver first.</p>', 'referenceFrontend/resources/views/public/sample.blade.php'));
         $this->assertSame(['waiverWord'], $this->rules('        "waiverAsked": {', 'api/openapi.json'));
-        $this->assertSame(['waiverWord'], $this->rules("    await page.getByTestId('eventWaiver').click();", 'tests/e2e/public/sample.spec.js'));
+        $this->assertSame(['waiverWord'], $this->rules("    await page.getByTestId('sessionWaiver').click();", 'tests/e2e/public/sample.spec.js'));
         $this->assertSame(['waiverWord'], $this->rules("        \$this->assertSame(true, \$row['waiverCurrent']);", 'server/tests/Feature/Sample.php'));
     }
 
@@ -29,7 +29,7 @@ final class WaiverWordRuleTest extends TestCase
     {
         $this->assertSame([], $this->rules('     * Whether the waiver is asked.', 'server/app/Support/Sample.php'));
         $this->assertSame([], $this->rules('        // The waiver, as it was.', 'server/app/Support/Sample.php'));
-        $this->assertSame([], $this->rules("        DB::statement('ALTER TABLE events RENAME COLUMN waiver_asked TO agreements_asked');", 'server/database/migrations/2026_01_01_000000_rename_things.php'));
+        $this->assertSame([], $this->rules("        DB::statement('ALTER TABLE sessions RENAME COLUMN waiver_asked TO agreements_asked');", 'server/database/migrations/2026_01_01_000000_rename_things.php'));
         $this->assertSame([], $this->rules("        'liabilityWaiver' => ['Liability waiver', 'The words.'],", 'server/database/fixtures/Samples/SampleSetWords.php'));
         $this->assertSame([], $this->rules("        \$this->assertSee('Liability waiver');", 'server/tests/Feature/Sample.php'));
         $this->assertSame([], $this->rules('        $document = $samples->agreements[SampleAgreements::WAIVER] ?? $samples->liabilityWaiver();', 'server/database/fixtures/Sample.php'));

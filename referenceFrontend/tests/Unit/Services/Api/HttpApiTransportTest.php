@@ -691,13 +691,13 @@ final class HttpApiTransportTest extends TestCase
         $this->http->fake(['*' => Factory::response(self::health())]);
 
         $answers = $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')
-            ->sendTogether(['health' => $this->call('/api/v1/health'), 'events' => $this->call('/api/v1/events', ['cursor' => 'a b', 'limit' => '5'])]);
+            ->sendTogether(['health' => $this->call('/api/v1/health'), 'sessions' => $this->call('/api/v1/sessions', ['cursor' => 'a b', 'limit' => '5'])]);
 
-        $this->assertSame(['health', 'events'], array_keys($answers));
-        $this->assertSame(200, $answers['events']->status());
+        $this->assertSame(['health', 'sessions'], array_keys($answers));
+        $this->assertSame(200, $answers['sessions']->status());
         $sent = $this->sentRequests();
         $this->assertCount(2, $sent);
-        $this->assertSame(['https://api.example/api/v1/health', 'https://api.example/api/v1/events?cursor=a%20b&limit=5'], array_map(static fn (SentRequest $one): string => $one->url(), $sent));
+        $this->assertSame(['https://api.example/api/v1/health', 'https://api.example/api/v1/sessions?cursor=a%20b&limit=5'], array_map(static fn (SentRequest $one): string => $one->url(), $sent));
         foreach ($sent as $one) {
             $this->assertSame('GET', $one->method());
             $this->assertSame('mhk_front_secret', $one->header('MH-Integration-Key')[0]);
@@ -713,8 +713,8 @@ final class HttpApiTransportTest extends TestCase
         $this->http->fake(['*' => Factory::response(self::health())]);
         $transport = $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9', '/', 'Browser/1.0');
 
-        $transport->send('GET', '/api/v1/events', ['limit' => '5'], null, ['If-None-Match' => '"r1"']);
-        $transport->sendTogether([$this->call('/api/v1/events', ['limit' => '5'], ['If-None-Match' => '"r1"'])]);
+        $transport->send('GET', '/api/v1/sessions', ['limit' => '5'], null, ['If-None-Match' => '"r1"']);
+        $transport->sendTogether([$this->call('/api/v1/sessions', ['limit' => '5'], ['If-None-Match' => '"r1"'])]);
 
         [$alone, $together] = $this->sentRequests();
         $this->assertSame($alone->method(), $together->method());
@@ -792,10 +792,10 @@ final class HttpApiTransportTest extends TestCase
     {
         $this->http->fake([
             'https://api.example/api/v1/health' => Factory::response('<html>Bad gateway</html>', 502),
-            'https://api.example/api/v1/events' => static fn (): never => throw new RequestException(new Response(new PsrResponse(500, [], 'partial'))),
+            'https://api.example/api/v1/sessions' => static fn (): never => throw new RequestException(new Response(new PsrResponse(500, [], 'partial'))),
         ]);
 
-        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/events')]);
+        $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether([$this->call('/api/v1/health'), $this->call('/api/v1/sessions')]);
 
         $this->assertSame('unexpected', $answers[0]->json('error.code'));
         $this->assertSame('unexpected', $answers[1]->json('error.code'));
@@ -865,7 +865,7 @@ final class HttpApiTransportTest extends TestCase
             : Factory::response(self::noCredential(), 401));
         $tokens = new FakeAccessTokens('staleToken', 'newToken');
 
-        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether(['health' => $this->call('/api/v1/health'), 'organization' => $this->call('/api/v1/organization'), 'events' => $this->call('/api/v1/events')]);
+        $answers = $this->transport($tokens, '198.51.100.7')->sendTogether(['health' => $this->call('/api/v1/health'), 'organization' => $this->call('/api/v1/organization'), 'sessions' => $this->call('/api/v1/sessions')]);
 
         $this->assertSame([200, 200, 200], array_values(array_map(static fn (Response $answer): int => $answer->status(), $answers)));
         $this->assertSame(1, $tokens->notTaken, 'One renewal for the round.');
@@ -965,7 +965,7 @@ final class HttpApiTransportTest extends TestCase
         $this->http = $http;
         $calls = [];
         foreach (range(1, 6) as $number) {
-            $calls[] = $this->call('/api/v1/events/'.$number);
+            $calls[] = $this->call('/api/v1/sessions/'.$number);
         }
 
         $answers = $this->transport(new FakeAccessTokens('token'), '198.51.100.7')->sendTogether($calls);
@@ -989,7 +989,7 @@ final class HttpApiTransportTest extends TestCase
         $this->deadline->start();
         $calls = [];
         foreach (range(1, 6) as $number) {
-            $calls[] = $this->call('/api/v1/events/'.$number);
+            $calls[] = $this->call('/api/v1/sessions/'.$number);
         }
 
         $answers = array_values($transport->sendTogether($calls));

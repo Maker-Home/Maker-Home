@@ -138,7 +138,7 @@ final readonly class MembershipPlanChanges
      * @param  RefundsUnderWay  $underWay  Whether a refund of the present term's line is under way.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  PresentTerms  $terms  The present term's line, what it stands at, and the term it pays for.
-     * @param  FirstTerms  $firstTerms  Whether its first term waits for a course.
+     * @param  FirstTerms  $firstTerms  Whether its first term waits for a program.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -594,7 +594,7 @@ final readonly class MembershipPlanChanges
         }
         // A first term that waits stands pending, and is told so before the standing is.
         if ($this->firstTerms->waitingOf([$membership]) !== []) {
-            return new Refusal(RefusalCode::TermNotStarted, 'Your plan can change once your first term has started.', 'The membership\'s first term waits for the course its plan names, so it has no days to prorate (MEM-24).');
+            return new Refusal(RefusalCode::TermNotStarted, 'Your plan can change once your first term has started.', 'The membership\'s first term waits for the program its plan names, so it has no days to prorate (MEM-24).');
         }
         if ($standing !== MembershipStatus::Good) {
             return new Refusal(RefusalCode::NotInGoodStanding, 'A plan is changed while the membership is paid up. Pay what is owed first.', 'The membership\'s own standing is not good (MEM-7).');

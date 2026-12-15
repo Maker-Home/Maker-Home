@@ -18,7 +18,7 @@ use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Str;
-use Tests\Support\Events\ClassTaught;
+use Tests\Support\Sessions\SessionTaught;
 
 /**
  * Choosing a password from a set-up link or a reset link (docs/design.md SEC-16, SEC-20, SEC-21, OPS-31):
@@ -144,7 +144,7 @@ final class NewPasswordTest extends SignInPagesTestCase
     public function test_a_set_up_link_of_a_person_who_teaches_a_class_goes_on_to_set_up_a_second_factor(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(ClassTaught::class)->by($person);
+        $this->app->make(SessionTaught::class)->by($person);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::SetUp);
         $this->follow($this->browse('GET', self::linkPath($issued->url)))->assertStatus(200);
 

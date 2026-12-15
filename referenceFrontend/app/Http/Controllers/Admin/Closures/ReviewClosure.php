@@ -29,7 +29,7 @@ final readonly class ReviewClosure
     /**
      * The page.
      *
-     * @param  Request  $request  The events' form, with what the pages took.
+     * @param  Request  $request  The sessions' form, with what the pages took.
      */
     public function __invoke(Request $request): Response
     {

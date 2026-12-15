@@ -6,11 +6,11 @@ namespace App\Services\Admin;
 
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiPool;
-use App\ApiClient\CourseList;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\MailingListViewList;
 use App\ApiClient\PendingCall;
+use App\ApiClient\ProgramList;
 use App\ApiClient\Refusal;
 use App\ApiClient\RoleGrant;
 use App\ApiClient\UnexpectedAnswer;
@@ -21,7 +21,7 @@ use App\Support\Admin\Roles\LimitChoices;
 
 /**
  * The records a holding of a role can be limited to, read from the API (docs/design.md PRM-5): the areas
- * the person may see ({@see Places}), drawn as their tree; the courses `listCourses` answers; and the
+ * the person may see ({@see Places}), drawn as their tree; the programs `listPrograms` answers; and the
  * mailing lists `listMailingLists` answers, one page of the largest size each. Which of them the API
  * answers is the API's: a read that is refused, or whose answer cannot be read, is null, and the form says
  * so in its group. The forms read all three; a list of holdings reads only the types its holdings are
@@ -31,14 +31,14 @@ use App\Support\Admin\Roles\LimitChoices;
  */
 final class RoleLimitChoices implements PooledReader
 {
-    /** The most courses and mailing lists read: the largest page a list gives (SEC-48). */
+    /** The most programs and mailing lists read: the largest page a list gives (SEC-48). */
     private const int READ = 200;
 
     /** @var ?PendingCall<AccessAreaList> The first page of the areas, added to the pool; null until asked. */
     private ?PendingCall $areasAsked = null;
 
-    /** @var ?PendingCall<CourseList> The courses, added to the pool; null until asked. */
-    private ?PendingCall $coursesAsked = null;
+    /** @var ?PendingCall<ProgramList> The programs, added to the pool; null until asked. */
+    private ?PendingCall $programsAsked = null;
 
     /** @var ?PendingCall<MailingListViewList> The mailing lists, added to the pool; null until asked. */
     private ?PendingCall $listsAsked = null;
@@ -54,7 +54,7 @@ final class RoleLimitChoices implements PooledReader
 
     /**
      * Add the reads of every choice a form offers to the request's pool, once: the first page of the
-     * areas, the courses and the mailing lists.
+     * areas, the programs and the mailing lists.
      */
     #[\Override]
     public function ask(): void
@@ -63,7 +63,7 @@ final class RoleLimitChoices implements PooledReader
             return;
         }
         $this->areasAsked = Places::askAreas($this->pool);
-        $this->coursesAsked = $this->pool->listCourses(limit: self::READ);
+        $this->programsAsked = $this->pool->listPrograms(limit: self::READ);
         $this->listsAsked = $this->pool->listMailingLists(limit: self::READ);
     }
 
@@ -74,11 +74,11 @@ final class RoleLimitChoices implements PooledReader
     public function all(): LimitChoices
     {
         $this->ask();
-        if ($this->areasAsked === null || $this->coursesAsked === null || $this->listsAsked === null) {
+        if ($this->areasAsked === null || $this->programsAsked === null || $this->listsAsked === null) {
             throw new \LogicException('The choices were not asked.');
         }
 
-        return new LimitChoices($this->areas($this->areasAsked), self::named($this->coursesAsked), self::named($this->listsAsked));
+        return new LimitChoices($this->areas($this->areasAsked), self::named($this->programsAsked), self::named($this->listsAsked));
     }
 
     /**
@@ -95,12 +95,12 @@ final class RoleLimitChoices implements PooledReader
             }
         }
         $areas = isset($types[HoldingLimitType::Area->value]) ? Places::askAreas($this->pool) : null;
-        $courses = isset($types[HoldingLimitType::Course->value]) ? $this->pool->listCourses(limit: self::READ) : null;
+        $programs = isset($types[HoldingLimitType::Program->value]) ? $this->pool->listPrograms(limit: self::READ) : null;
         $lists = isset($types[HoldingLimitType::MailingList->value]) ? $this->pool->listMailingLists(limit: self::READ) : null;
 
         return new LimitChoices(
             $areas !== null ? $this->areas($areas) : null,
-            $courses !== null ? self::named($courses) : null,
+            $programs !== null ? self::named($programs) : null,
             $lists !== null ? self::named($lists) : null,
         );
     }
@@ -127,7 +127,7 @@ final class RoleLimitChoices implements PooledReader
      * Each record's name by its id, in the order the API answers them, from a read asked; null where it is
      * refused or cannot be read.
      *
-     * @param  PendingCall<CourseList>|PendingCall<MailingListViewList>  $asked  The read asked.
+     * @param  PendingCall<ProgramList>|PendingCall<MailingListViewList>  $asked  The read asked.
      * @return ?array<string, string>
      */
     private static function named(PendingCall $asked): ?array

@@ -68,15 +68,15 @@ test('on a phone a row is a block: its name over its cells, two to a line', asyn
     await page.setViewportSize(PHONE);
     await openPage(page, PAGE);
 
-    const row = page.getByTestId('permsFormRow-courses');
-    const name = await row.getByRole('button', { name: 'Courses' }).boundingBox();
-    const view = await page.getByTestId('permsForm-courses-view').boundingBox();
-    const create = await page.getByTestId('permsForm-courses-create').boundingBox();
-    const edit = await page.getByTestId('permsForm-courses-edit').boundingBox();
+    const row = page.getByTestId('permsFormRow-programs');
+    const name = await row.getByRole('button', { name: 'Programs' }).boundingBox();
+    const view = await page.getByTestId('permsForm-programs-view').boundingBox();
+    const create = await page.getByTestId('permsForm-programs-create').boundingBox();
+    const edit = await page.getByTestId('permsForm-programs-edit').boundingBox();
 
     expect(view.y, 'the cells stand under the name').toBeGreaterThan(name.y + name.height - 1);
     expect(Math.abs(create.y - view.y), 'two cells to a line').toBeLessThan(2);
     expect(edit.y, 'the third cell starts the next line').toBeGreaterThan(view.y + view.height - 1);
-    await expect(page.getByTestId('permsForm-courses-view')).toContainText('View');
+    await expect(page.getByTestId('permsForm-programs-view')).toContainText('View');
     await checkNoSidewaysScroll(page);
 });

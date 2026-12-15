@@ -6,9 +6,9 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\People\GuardianshipRepository;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Registrations\RegistrationNotices;
 use App\Support\Notifications\NotificationCatalogue;
@@ -17,7 +17,7 @@ use App\Support\Notifications\Wording;
 use App\Support\Registrations\RegistrationSettings;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
-use Tests\Support\Registrations\CourseAgreementsAsked;
+use Tests\Support\Registrations\ProgramAgreementsAsked;
 
 /**
  * What a registration's confirmation says is still to sign (docs/design.md AGR-5, AGR-8, NTF-3, NTF-4): each
@@ -31,12 +31,12 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
  */
 final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
 {
-    use CourseAgreementsAsked;
+    use ProgramAgreementsAsked;
 
-    /** The first document the class's course asks, made by {@see classAsking()}. */
+    /** The first document the class's program asks, made by {@see classAsking()}. */
     private Document $quill;
 
-    /** The second document the class's course asks. */
+    /** The second document the class's program asks. */
     private Document $loft;
 
     #[\Override]
@@ -48,19 +48,19 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
 
     public function test_the_confirmation_to_the_person_registered_names_each_document_left_with_their_own_link_in_order(): void
     {
-        $event = $this->classAsking();
+        $session = $this->classAsking();
         $person = $this->people->person();
-        $registration = $this->registered($event, $person);
+        $registration = $this->registered($session, $person);
 
         $this->confirm($registration);
 
-        $this->assertSame("\n\n".$this->lines([$this->placeAgreement, $this->quill, $this->loft], fn (Document $document): string => $this->ownLink($document, $event)), $this->confirmationOf($registration, $person)[RegistrationNotices::TO_SIGN], 'A paragraph of its own.');
+        $this->assertSame("\n\n".$this->lines([$this->placeAgreement, $this->quill, $this->loft], fn (Document $document): string => $this->ownLink($document, $session)), $this->confirmationOf($registration, $person)[RegistrationNotices::TO_SIGN], 'A paragraph of its own.');
         $this->assertSame([], $this->stillToSignTo($person), 'The person was told in their own confirmation.');
     }
 
     public function test_nothing_left_to_sign_says_nothing(): void
     {
-        $event = $this->classAsking();
+        $session = $this->classAsking();
         $person = $this->people->person();
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(14);
         $other = $this->people->person();
@@ -70,9 +70,9 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
             $this->signDocument($document, $child, $guardian);
             $this->signDocument($document, $child);
         }
-        $own = $this->registered($event, $person);
-        $forChild = $this->registrations->registered($event, $child, [], $guardian)->registrations[0];
-        $byAnother = $this->registrations->registered($event, $other, [], $person)->registrations[0];
+        $own = $this->registered($session, $person);
+        $forChild = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
+        $byAnother = $this->registrations->registered($session, $other, [], $person)->registrations[0];
 
         foreach ([$own, $forChild, $byAnother] as $registration) {
             $this->confirm($registration);
@@ -85,11 +85,11 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
 
     public function test_a_guardian_s_confirmation_for_a_child_gives_the_child_s_page(): void
     {
-        $event = $this->classAsking();
+        $session = $this->classAsking();
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(14);
         $this->signDocument($this->quill, $child, $guardian);
         $this->signDocument($this->quill, $child);
-        $registration = $this->registrations->registered($event, $child, [], $guardian)->registrations[0];
+        $registration = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
 
         $this->confirm($registration);
 
@@ -99,17 +99,17 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
 
     public function test_an_adult_registered_by_another_adult_is_sent_the_confirmation_with_their_own_links_and_the_registrar_is_told_nothing_of_it(): void
     {
-        $event = $this->classAsking();
+        $session = $this->classAsking();
         $attendee = $this->people->person();
         $registrant = $this->people->person();
         $this->signDocument($this->placeAgreement, $attendee);
-        $registration = $this->registrations->registered($event, $attendee, [], $registrant)->registrations[0];
+        $registration = $this->registrations->registered($session, $attendee, [], $registrant)->registrations[0];
 
         $this->confirm($registration);
         $this->confirm($registration);
 
         $theirs = $this->confirmationOf($registration, $attendee);
-        $this->assertSame("\n\n".$this->lines([$this->quill, $this->loft], fn (Document $document): string => $this->ownLink($document, $event)), $theirs[RegistrationNotices::TO_SIGN]);
+        $this->assertSame("\n\n".$this->lines([$this->quill, $this->loft], fn (Document $document): string => $this->ownLink($document, $session)), $theirs[RegistrationNotices::TO_SIGN]);
         $this->assertSame([$attendee->display_name, 'you', $registrant->display_name.' registered you. '], [$theirs['name'], $theirs['person'], $theirs[RegistrationNotices::REGISTERED_BY]]);
         $registrars = $this->confirmationOf($registration, $registrant);
         $this->assertSame(['', ''], [$registrars[RegistrationNotices::TO_SIGN], $registrars[RegistrationNotices::REGISTERED_BY]], 'The registrant is told nothing of what the attendee has signed.');
@@ -121,20 +121,20 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
     public function test_while_the_setting_is_off_the_new_notice_is_not_sent_and_the_confirmation_still_names_what_is_left(): void
     {
         $this->settings->set(RegistrationSettings::SIGN_REMINDERS_ENABLED, false);
-        $event = $this->classAsking();
+        $session = $this->classAsking();
         $attendee = $this->people->person();
         $registrant = $this->people->person();
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $own = $this->registered($event, $registrant);
-        $theirs = $this->registrations->registered($event, $attendee, [], $registrant)->registrations[0];
-        $forChild = $this->registrations->registered($event, $child, [], $guardian)->registrations[0];
+        $own = $this->registered($session, $registrant);
+        $theirs = $this->registrations->registered($session, $attendee, [], $registrant)->registrations[0];
+        $forChild = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
 
         foreach ([$own, $theirs, $forChild] as $registration) {
             $this->confirm($registration);
         }
 
         $all = [$this->placeAgreement, $this->quill, $this->loft];
-        $this->assertSame("\n\n".$this->lines($all, fn (Document $document): string => $this->ownLink($document, $event)), $this->confirmationOf($own, $registrant)[RegistrationNotices::TO_SIGN], 'The person themself.');
+        $this->assertSame("\n\n".$this->lines($all, fn (Document $document): string => $this->ownLink($document, $session)), $this->confirmationOf($own, $registrant)[RegistrationNotices::TO_SIGN], 'The person themself.');
         $this->assertSame("\n\n".$this->lines($all, fn (Document $document): string => $this->childLink($document, $child)), $this->confirmationOf($forChild, $guardian)[RegistrationNotices::TO_SIGN], 'A guardian for the child.');
         $this->assertSame('', $this->confirmationOf($theirs, $registrant)[RegistrationNotices::TO_SIGN], 'Nothing of another adult.');
         $this->assertSame([], array_values(array_filter($this->notifier->sent, static fn (array $one): bool => $one['key'] === RegistrationNotices::STILL_TO_SIGN)));
@@ -142,12 +142,12 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
 
     public function test_a_child_registered_by_an_adult_who_is_not_their_guardian_tells_each_guardian_with_the_child_s_page(): void
     {
-        $event = $this->classAsking();
+        $session = $this->classAsking();
         ['guardian' => $first, 'minor' => $child] = $this->people->guardianAndMinor(13);
         $second = $this->people->person(39);
         $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($second, $child));
         $registrant = $this->people->person();
-        $registration = $this->registrations->registered($event, $child, [], $registrant)->registrations[0];
+        $registration = $this->registrations->registered($session, $child, [], $registrant)->registrations[0];
 
         $this->confirm($registration);
 
@@ -174,20 +174,20 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
     }
 
     /**
-     * A free class of a course for everyone, ten days from now, that asks the agreement and carries two
+     * A free class of a program for everyone, ten days from now, that asks the agreement and carries two
      * agreements nobody has signed, made here as {@see quill} and {@see loft}, in that order.
      */
-    private function classAsking(): Event
+    private function classAsking(): Session
     {
-        $event = $this->twoPriceClass(0, 0, 0);
-        $course = $this->courseOf($event);
+        $session = $this->twoPriceClass(0, 0, 0);
+        $program = $this->programOf($session);
         $this->quill = $this->agreement('Quill rack handling');
         $this->loft = $this->agreement('Orchard loft rules');
-        DB::transaction(function () use ($course): void {
-            $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$this->quill, $this->loft]));
+        DB::transaction(function () use ($program): void {
+            $this->assertNull($this->app->make(AttachedDocuments::class)->setOnProgram($program, [$this->quill, $this->loft]));
         });
 
-        return $event;
+        return $session;
     }
 
     /**
@@ -225,14 +225,14 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
     }
 
     /**
-     * The person registered's own page to sign a document's current version, which comes back to the event.
+     * The person registered's own page to sign a document's current version, which comes back to the session.
      *
      * @param  Document  $document  The document.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function ownLink(Document $document, Event $event): string
+    private function ownLink(Document $document, Session $session): string
     {
-        return self::FRONTEND.'/portal/agreements/'.$document->public_id.'/versions/1?event='.$event->public_id;
+        return self::FRONTEND.'/portal/agreements/'.$document->public_id.'/versions/1?event='.$session->public_id;
     }
 
     /**

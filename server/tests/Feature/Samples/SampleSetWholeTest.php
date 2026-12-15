@@ -75,13 +75,13 @@ final class SampleSetWholeTest extends TestCase
      */
     private function assertRegistrations(): void
     {
-        $past = DB::table('event_registrations')->whereExists(static fn (Builder $events): Builder => $events->from('events')->whereColumn('events.id', 'event_registrations.event_id')->where('events.ends_at', '<', now()))->count();
+        $past = DB::table('registrations')->whereExists(static fn (Builder $sessions): Builder => $sessions->from('sessions')->whereColumn('sessions.id', 'registrations.session_id')->where('sessions.ends_at', '<', now()))->count();
         $this->assertGreaterThan(30, $past);
-        $this->assertGreaterThan(0, DB::table('event_registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledEarly'])->count());
-        $this->assertSame(1, DB::table('event_registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledLate'])->count());
+        $this->assertGreaterThan(0, DB::table('registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledEarly'])->count());
+        $this->assertSame(1, DB::table('registrations')->where('cancel_reason', SampleSetWords::REASONS['canceledLate'])->count());
         $this->assertGreaterThan(0, DB::table('refunds')->where('reason', SampleSetWords::REASONS['refunded'])->count(), 'What was paid for a registration canceled in good time is given back.');
-        $together = DB::table('event_registrations as child')->join('guardianships', 'guardianships.person_id', '=', 'child.person_id')
-            ->join('event_registrations as guardian', static fn (JoinClause $join): JoinClause => $join->on('guardian.event_id', '=', 'child.event_id')->on('guardian.person_id', '=', 'guardianships.guardian_person_id'))
+        $together = DB::table('registrations as child')->join('guardianships', 'guardianships.person_id', '=', 'child.person_id')
+            ->join('registrations as guardian', static fn (JoinClause $join): JoinClause => $join->on('guardian.session_id', '=', 'child.session_id')->on('guardian.person_id', '=', 'guardianships.guardian_person_id'))
             ->whereNull('child.canceled_at')->count();
         $this->assertGreaterThan(0, $together, 'A young person is registered with their guardian.');
     }

@@ -9,7 +9,7 @@ use App\ApiClient\SearchGroup;
 /**
  * The two areas whose header holds the search box (docs/design.md D212): the admin's, which asks the
  * server for every group and lets the server leave out the groups the person may not search, and the
- * member's, which asks for the member's groups alone, events and documents. Each area has its own results
+ * member's, which asks for the member's groups alone, sessions and documents. Each area has its own results
  * page and its own page of one group, drawn in its own layout, and each line leads to the page of that
  * record in the same area.
  */
@@ -19,7 +19,7 @@ enum SearchArea: string
     case Member = 'member';
 
     /** The groups the member's area asks for, in their fixed order. */
-    private const array MEMBER_GROUPS = [SearchGroup::Events, SearchGroup::Documents];
+    private const array MEMBER_GROUPS = [SearchGroup::Sessions, SearchGroup::Documents];
 
     /**
      * The groups to ask the server for, by their keys with a comma between, as `listSearchGroups` takes
@@ -45,14 +45,14 @@ enum SearchArea: string
 
     /**
      * Whether a record's page opened from a line of this group steps through the group's lines
-     * (docs/design.md ADM-1): in the admin's area, the people and the events, whose pages already step
+     * (docs/design.md ADM-1): in the admin's area, the people and the sessions, whose pages already step
      * through their lists; the member's area steps through nothing.
      *
      * @param  SearchGroup  $group  The line's group.
      */
     public function steps(SearchGroup $group): bool
     {
-        return $this === self::Admin && in_array($group, [SearchGroup::People, SearchGroup::Events], true);
+        return $this === self::Admin && in_array($group, [SearchGroup::People, SearchGroup::Sessions], true);
     }
 
     /**
@@ -111,13 +111,13 @@ enum SearchArea: string
     public function lineRoute(SearchGroup $group, string $id): ?array
     {
         if ($this === self::Member) {
-            return $group === SearchGroup::Events ? ['events.event', ['eventId' => $id]] : null;
+            return $group === SearchGroup::Sessions ? ['sessions.show', ['sessionId' => $id]] : null;
         }
 
         return match ($group) {
             SearchGroup::People => ['admin.people.show', ['personId' => $id]],
-            SearchGroup::Events => ['admin.events.show', ['eventId' => $id]],
-            SearchGroup::Courses => ['admin.courses.show', ['courseId' => $id]],
+            SearchGroup::Sessions => ['admin.sessions.show', ['sessionId' => $id]],
+            SearchGroup::Programs => ['admin.programs.show', ['programId' => $id]],
             SearchGroup::Certifications => ['admin.certifications.show', ['certificationId' => $id]],
             SearchGroup::Plans => ['admin.plans.show', ['planId' => $id]],
             SearchGroup::Roles => ['admin.roles.show', ['roleId' => $id]],

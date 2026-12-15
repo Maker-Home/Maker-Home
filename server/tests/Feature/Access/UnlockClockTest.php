@@ -6,21 +6,21 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\Access\UnlockChanges;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Jobs\Access\AnnounceHardwareChanged;
 use App\Jobs\Access\AnnounceUnlockChanges;
 use App\Jobs\Access\QueueUnlockMoments;
 use App\Models\Areas\Area as Place;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Services\Access\UnlockMoments;
-use App\Services\Events\EventRepository;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
+use App\Services\Sessions\SessionRepository;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -29,9 +29,9 @@ use Tests\Feature\Areas\AreasTestCase;
 /**
  * A door or a tool that the clock unlocks or locks is told at its own second (docs/design.md HW-7, EVT-39,
  * HW-16): the job of each minute queues an announcement for each moment of the minute after next, an
- * event's span and an admin's unlock alike; that announcement tells the hardware at the place; a change of
- * an event's unlocks tells the hardware there at once and queues the moments before the clock looks next;
- * and an event keeps a tool switched on for anyone, as it keeps a door unlocked.
+ * session's span and an admin's unlock alike; that announcement tells the hardware at the place; a change of
+ * a session's unlocks tells the hardware there at once and queues the moments before the clock looks next;
+ * and a session keeps a tool switched on for anyone, as it keeps a door unlocked.
  *
  * The clock is stopped at the start of a minute.
  */
@@ -51,7 +51,7 @@ final class UnlockClockTest extends AreasTestCase
         $tool = $this->tool($as);
         $reader = $this->reader($as);
         $this->locate($as, $reader['id'], 'tool', $tool)->assertStatus(200);
-        $this->eventAt($door, CarbonImmutable::now()->addSeconds(75), 3600);
+        $this->sessionAt($door, CarbonImmutable::now()->addSeconds(75), 3600);
         $this->callOperationFromRead('POST', '/api/v1/hardware/'.$reader['id'].'/unlock', ['seconds' => 100], $as)->assertStatus(200);
         Bus::fake([AnnounceHardwareChanged::class]);
 
@@ -85,17 +85,17 @@ final class UnlockClockTest extends AreasTestCase
         $tool = $this->tool($as);
         $reader = $this->reader($as);
         $this->locate($as, $reader['id'], 'tool', $tool)->assertStatus(200);
-        $event = $this->eventAt(null, CarbonImmutable::now()->subMinutes(5), 0);
+        $session = $this->sessionAt(null, CarbonImmutable::now()->subMinutes(5), 0);
         $before = count($this->hooks->announced);
         Bus::fake([QueueUnlockMoments::class]);
-        // The events' book and the access part's answer to it hold the dispatcher they were made with.
-        foreach ([UnlockChanges::class, EventRepository::class] as $holdsBus) {
+        // The sessions' book and the access part's answer to it hold the dispatcher they were made with.
+        foreach ([UnlockChanges::class, SessionRepository::class] as $holdsBus) {
             $this->app->forgetInstance($holdsBus);
         }
         $this->forgetBuiltServices();
 
         $toolKey = $this->toolKey($tool);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([], [$toolKey => false], 900, 900, false, [], [$toolKey => 1800])));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([], [$toolKey => false], 900, 900, false, [], [$toolKey => 1800])));
 
         $told = array_values(array_filter(array_slice($this->hooks->announced, $before), static fn (array $hook): bool => $hook[0] === HookName::HardwareChanged));
         $this->assertSame([['hardwareId' => $reader['id']]], array_map(static fn (array $hook): array => $hook[1], $told));
@@ -106,21 +106,21 @@ final class UnlockClockTest extends AreasTestCase
     }
 
     /**
-     * An event whose window opens at a moment, keeping a door unlocked for so long, or none.
+     * A session whose window opens at a moment, keeping a door unlocked for so long, or none.
      *
      * @param  ?string  $doorId  The door's id; null for none.
      * @param  CarbonImmutable  $opens  When the window opens.
      * @param  int  $seconds  How long.
      */
-    private function eventAt(?string $doorId, CarbonImmutable $opens, int $seconds): Event
+    private function sessionAt(?string $doorId, CarbonImmutable $opens, int $seconds): Session
     {
-        $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['private' => false, 'registration' => EventRegistration::None], publish: true);
+        $session = $this->app->make(SessionFixture::class)->event('Door night', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['private' => false, 'registration' => SessionRegistration::None], publish: true);
         if ($doorId !== null) {
             $door = $this->areaKey($doorId);
-            $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
+            $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$door], [], 900, 900, false, [$door => $seconds])));
         }
 
-        return $event;
+        return $session;
     }
 
     /**

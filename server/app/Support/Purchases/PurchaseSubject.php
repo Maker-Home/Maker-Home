@@ -7,15 +7,15 @@ namespace App\Support\Purchases;
 use App\Enums\Purchases\PurchaseSubjectType;
 
 /**
- * What a purchase buys from (docs/design.md PAY-2): an event or a plan, by its public id, with its name as
+ * What a purchase buys from (docs/design.md PAY-2): a session or a plan, by its public id, with its name as
  * it is when the purchase is made.
  */
 final readonly class PurchaseSubject
 {
     /**
-     * @param  PurchaseSubjectType  $type  An event or a plan.
+     * @param  PurchaseSubjectType  $type  A session or a plan.
      * @param  string  $id  Its public id.
-     * @param  string  $name  The event's title or the plan's name.
+     * @param  string  $name  The session's title or the plan's name.
      *
      * @throws \InvalidArgumentException When the id or the name is blank.
      */

@@ -349,13 +349,13 @@ final class PersonAccessSectionTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::CertificationsCertificationHoldingCreate, PermissionKey::CertificationsCertificationHoldingRevoke);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
-        $past = self::certificationHolding('HoldingHoldingHolding3', 'Wood lathe', 'expired', refresher: ['course' => ['id' => 'CourseCourseCourseCou2', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Lathe refresher'], 'nextClass' => ['id' => 'EventEventEventEvent01', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d07"', 'title' => 'Lathe refresher', 'startsAt' => self::at('+9 days')]]);
+        $past = self::certificationHolding('HoldingHoldingHolding3', 'Wood lathe', 'expired', refresher: ['program' => ['id' => 'ProgramProgramProgramCou2', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Lathe refresher'], 'nextSession' => ['id' => 'EventEventEventEvent01', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d07"', 'title' => 'Lathe refresher', 'startsAt' => self::at('+9 days')]]);
         $past['lastGrant']['unmetRequirements'] = [
             ['type' => 'agreement', 'document' => ['id' => 'DocumentDocumentDocum1', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
         ];
         $past['lastGrant']['note'] = 'Checked <the> fence and the push stick.';
         $this->api->respond('GET', self::PERSON.'/certificationHoldings', 200, self::page([
-            self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'dueForRenewal', refresher: ['course' => ['id' => 'CourseCourseCourseCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextClass' => null]),
+            self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'dueForRenewal', refresher: ['program' => ['id' => 'ProgramProgramProgramCou1', 'etag' => '"re0d3b71d1cb9427beee364d9ff411d06"', 'name' => 'Laser refresher'], 'nextSession' => null]),
             self::certificationHolding('HoldingHoldingHolding2', 'Track saw', 'revoked', revocation: ['revokedAt' => self::at('-1 day'), 'revokedBy' => null, 'reason' => 'Ran it <i>without</i> the guard.']),
             $past,
         ]));
@@ -445,7 +445,7 @@ final class PersonAccessSectionTest extends AdminTestCase
             'id' => $id,
             'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'person' => ['id' => self::OTHER, 'etag' => '"r3e612094ce338f1d7a59f3db8b6a7924"', 'name' => 'Sample Person'], 'certification' => ['id' => 'Cert'.substr($id, 4), 'etag' => '"rfb3090567b87ead8306685b4becd4fe4"', 'name' => $name],
             'state' => $state, 'validFrom' => self::on('-1 year'), 'validUntil' => self::on('+20 days'), 'renewableFrom' => self::on('-40 days'), 'renewableUntil' => self::on('+110 days'),
-            'documents' => [], 'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null, 'unmetRequirements' => null],
+            'documents' => [], 'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'neededBy' => [], 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
         ];
     }

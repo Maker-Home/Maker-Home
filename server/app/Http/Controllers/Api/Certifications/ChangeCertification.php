@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * area's steward moves one only within their own area, and one given no area is a system admin's alone. A
  * new validity period takes effect today, so no holder's runs out at once. A deleted certification takes
  * no change. Of one that carries permissions, only a system admin changes how long it lasts or how it is
- * earned: its validity, its renewal, the courses that grant and refresh it, and its area (PRM-7). A change
+ * earned: its validity, its renewal, the programs that grant and refresh it, and its area (PRM-7). A change
  * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives. The
  * documents it carries, where sent, replace its whole; a steward names only those it carries already and those
  * they write (CNT-7). Its requirements, where sent, replace its whole, and any agreement in use may be named (CERT-15).
@@ -36,7 +36,7 @@ final readonly class ChangeCertification
     /**
      * @param  Certifications  $certifications  The certifications.
      * @param  NamedPlaces  $places  The area the body names.
-     * @param  CertificationReferences  $references  The courses the body names.
+     * @param  CertificationReferences  $references  The programs the body names.
      * @param  CertificationResources  $resources  The answer.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  AttachedDocuments  $documents  Checks the documents it is to carry.
@@ -57,13 +57,13 @@ final readonly class ChangeCertification
      *
      * @param  ChangeCertificationRequest  $request  What changes.
      * @param  CertificationRecord  $certificationId  The certification the path named.
-     * @return Certification|Refusal A refusal with code `unknownReference` for an area or a course not
+     * @return Certification|Refusal A refusal with code `unknownReference` for an area or a program not
      *                               found, `permissionMissing` for no area from a caller who may change
      *                               certifications only in some areas, or for a change of how long one
      *                               that carries permissions lasts or how it is earned from a caller who
      *                               does not hold the global admin permission, `notFound` for one deleted,
      *                               `limitNotAllowed` for no area on one whose permissions reach its area,
-     *                               or `invalidArgument` naming `courseId` for a course that requires it; what
+     *                               or `invalidArgument` naming `programId` for a program that requires it; what
      *                               {@see AttachedDocuments::checked()} refuses of the documents it is to carry,
      *                               and what {@see Requirements::checked()} refuses of what it is to require.
      */
@@ -77,11 +77,11 @@ final readonly class ChangeCertification
         if ($area instanceof Refusal) {
             return $area;
         }
-        $course = $this->references->courseOrNone($request->text('courseId'), 'courseId');
-        if ($course instanceof Refusal) {
-            return $course;
+        $program = $this->references->programOrNone($request->text('programId'), 'programId');
+        if ($program instanceof Refusal) {
+            return $program;
         }
-        $refresher = $this->references->courseOrNone($request->text('refresherCourseId'), 'refresherCourseId');
+        $refresher = $this->references->programOrNone($request->text('refresherProgramId'), 'refresherProgramId');
         if ($refresher instanceof Refusal) {
             return $refresher;
         }
@@ -105,11 +105,11 @@ final readonly class ChangeCertification
             renewalOpensDays: $request->number('renewalOpensDays'),
             renewableDaysAfterExpiry: $request->number('renewableDaysAfterExpiry'),
             renewalMethods: $request->renewalMethods(),
-            changesCourse: $request->sends('courseId'),
-            course: $course,
-            changesRefresherCourse: $request->sends('refresherCourseId'),
-            refresherCourse: $refresher,
-            removesFromCourseChannel: $request->removesFromCourseChannel(),
+            changesProgram: $request->sends('programId'),
+            program: $program,
+            changesRefresherProgram: $request->sends('refresherProgramId'),
+            refresherProgram: $refresher,
+            removesFromProgramChannel: $request->removesFromProgramChannel(),
             documents: $documents,
             requirements: $requirements,
         ), $by);

@@ -130,8 +130,8 @@ final readonly class MoneySamples implements SampleChapter
             if ($sample->pays()) {
                 array_push($actions, ...$this->dues($context, $sample, $outside));
             }
-            if (isset($context->classes[$sample->number])) {
-                $actions[] = $this->seat($context, $sample, $context->classes[$sample->number], $outside);
+            if (isset($context->sessionsTaken[$sample->number])) {
+                $actions[] = $this->seat($context, $sample, $context->sessionsTaken[$sample->number], $outside);
             }
             if ($sample->inCredit) {
                 $joined = $context->at($sample->joins);
@@ -351,19 +351,19 @@ final readonly class MoneySamples implements SampleChapter
      */
     private function seat(SampleContext $context, SamplePerson $sample, string $class, \ArrayObject $outside): SampleAction
     {
-        return new SampleAction(SampleClasses::invoicedAt($context, $class), $this->key(), function () use ($context, $sample, $class, $outside): int {
-            $event = $context->events[$class] ?? null;
-            $row = SampleSetWords::EVENTS[explode(':', $class)[0]];
-            $course = SampleSetWords::COURSES[(string) $row['course']];
-            $price = $sample->isCovered() ? $course[2] : (int) $course[3];
-            if ($event === null || $price <= 0) {
+        return new SampleAction(SampleSessions::invoicedAt($context, $class), $this->key(), function () use ($context, $sample, $class, $outside): int {
+            $session = $context->sessions[$class] ?? null;
+            $row = SampleSetWords::SESSIONS[explode(':', $class)[0]];
+            $program = SampleSetWords::PROGRAMS[(string) $row['program']];
+            $price = $sample->isCovered() ? $program[2] : (int) $program[3];
+            if ($session === null || $price <= 0) {
                 return 0;
             }
             $payer = $sample->guardian !== null ? $context->people[$sample->guardian] : $context->people[$sample->number];
             $invoice = self::accepted($this->ledger->raise(new NewInvoice(
                 $payer,
                 LedgerInvoiceType::ByHand,
-                [new PricedLine(new DueItem(InvoiceLineType::ClassSeat, $event->public_id, sprintf(SampleSetWords::REASONS['classSeat'], $row['title']), $this->money($price)))],
+                [new PricedLine(new DueItem(InvoiceLineType::ClassSeat, $session->public_id, sprintf(SampleSetWords::REASONS['classSeat'], $row['title']), $this->money($price)))],
                 $this->today($context),
             )));
             if ($outside['waived'] > 0) {

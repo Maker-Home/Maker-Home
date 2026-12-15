@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Contracts\People\PersonReferenceHolder;
-use App\Models\InstructorPay\EventPayShare;
+use App\Models\InstructorPay\SessionPayShare;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
@@ -45,12 +45,12 @@ final readonly class PayShareReferenceHolder implements PersonReferenceHolder
     public function moveReferences(PersonMerge $merge): void
     {
         $kept = [];
-        foreach (EventPayShare::query()->where('person_id', $merge->to->id)->orderBy('id')->get()->all() as $share) {
-            $kept[$share->event_id] = $share;
+        foreach (SessionPayShare::query()->where('person_id', $merge->to->id)->orderBy('id')->get()->all() as $share) {
+            $kept[$share->session_id] = $share;
         }
-        foreach (EventPayShare::query()->where('person_id', $merge->from->id)->orderBy('id')->get()->all() as $share) {
-            $theirs = $kept[$share->event_id] ?? null;
-            if ($theirs instanceof EventPayShare) {
+        foreach (SessionPayShare::query()->where('person_id', $merge->from->id)->orderBy('id')->get()->all() as $share) {
+            $theirs = $kept[$share->session_id] ?? null;
+            if ($theirs instanceof SessionPayShare) {
                 $theirs->percent += $share->percent;
                 $share->delete();
                 $theirs->save();

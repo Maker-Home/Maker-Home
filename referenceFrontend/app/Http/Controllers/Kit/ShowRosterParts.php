@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Kit;
 
 use App\Services\Admin\CurrentPerson;
-use App\Services\Events\RosterActions;
+use App\Services\Sessions\RosterActions;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;

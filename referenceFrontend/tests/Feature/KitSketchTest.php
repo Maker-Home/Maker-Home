@@ -15,7 +15,7 @@ use Tests\TestCase;
 
 /**
  * The parts of the kit the approved sketches need (resources/views/components): the shell's `lead` and
- * the headline block, the plain card, the soft button, the facts, the choices as rows, the event's panel
+ * the headline block, the plain card, the soft button, the facts, the choices as rows, the session's panel
  * and the registration panel rebuilt on the kit's own classes; the badge's parts, the QR icon, the badge
  * button, the badge tile and the badge page's layout; and the five pages that draw the sketches whole
  * (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), with the component
@@ -115,19 +115,19 @@ final class KitSketchTest extends TestCase
     public function test_the_event_panel_is_one_box_the_modal_takes_with_its_close_top_sides_and_foot(): void
     {
         $view = $this->blade(<<<'BLADE'
-            <x-feature::events.event-panel id="thePanel" testid="thePanel" title="Sample class" back="/events" mark="Sample category" jump-to="theRegisterMember">
+            <x-feature::sessions.session-panel id="thePanel" testid="thePanel" title="Sample class" back="/sessions" mark="Sample category" jump-to="theRegisterMember">
                 <p>The text.</p>
                 <x-slot:marks><span class="badge">A second mark</span></x-slot:marks>
                 <x-slot:facts><x-facts testid="theFacts"><x-facts.fact label="Where" value="Room one" /></x-facts></x-slot:facts>
                 <x-slot:notice>One sentence of notice.</x-slot:notice>
                 <x-slot:sides><p>The sides.</p></x-slot:sides>
                 <x-slot:foot>The closing line.</x-slot:foot>
-            </x-feature::events.event-panel>
+            </x-feature::sessions.session-panel>
             BLADE);
 
         $view->assertSeeInOrder([
-            '<section class="mh-event-panel" id="thePanel" data-mh-modal-body data-mh-modal-title="Sample class" data-mh-modal-title-id="thePanelTitle" aria-labelledby="thePanelTitle" data-testid="thePanel">',
-            '<a class="mh-modal__close" href="/events" data-mh-modal-close aria-label="Close" data-testid="thePanelClose">',
+            '<section class="mh-session-panel" id="thePanel" data-mh-modal-body data-mh-modal-title="Sample class" data-mh-modal-title-id="thePanelTitle" aria-labelledby="thePanelTitle" data-testid="thePanel">',
+            '<a class="mh-modal__close" href="/sessions" data-mh-modal-close aria-label="Close" data-testid="thePanelClose">',
             'icon-tabler-x',
             '<div class="mh-modal__event">',
             '<span class="badge bg-primary-lt">Sample category</span>',
@@ -144,7 +144,7 @@ final class KitSketchTest extends TestCase
 
     public function test_an_event_panel_draws_no_part_it_is_not_given(): void
     {
-        $html = (string) $this->blade('<x-feature::events.event-panel title="Sample class" back="/events" level="2" :tone="\App\Enums\CalendarTone::Open" mark="Drop-in" />');
+        $html = (string) $this->blade('<x-feature::sessions.session-panel title="Sample class" back="/sessions" level="2" :tone="\App\Enums\CalendarTone::Open" mark="Drop-in" />');
 
         $this->assertStringContainsString('<h2 class="mh-modal__heading" id="eventPanelTitle">Sample class</h2>', $html);
         $this->assertStringContainsString('<span class="badge bg-success-lt">Drop-in</span>', $html);
@@ -156,7 +156,7 @@ final class KitSketchTest extends TestCase
 
     public function test_the_registration_panel_stands_on_the_kits_own_classes_and_none_of_the_vendored_grid(): void
     {
-        $html = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
+        $html = (string) $this->blade('<x-feature::sessions.register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::sessions.register>');
 
         $this->assertMatchesRegularExpression('#<div class="mh-register" id="aPanel" role="group" aria-label="Register" data-testid="register">\s*<p class="mh-register__jump">#', $html);
         $this->assertStringContainsString('<div class="mh-register__sides">', $html);
@@ -166,7 +166,7 @@ final class KitSketchTest extends TestCase
 
     public function test_a_registration_panel_inside_an_event_panel_leaves_its_own_jump_out(): void
     {
-        $html = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false" :jump="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
+        $html = (string) $this->blade('<x-feature::sessions.register id="aPanel" label="Register" :signed-in="false" :jump="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::sessions.register>');
 
         $this->assertStringNotContainsString('mh-register__jump', $html);
         $this->assertStringContainsString('data-testid="registerRule"', $html);
@@ -175,9 +175,9 @@ final class KitSketchTest extends TestCase
 
     public function test_a_sides_price_can_be_green_and_the_members_sign_in_is_the_soft_button_on_the_panel_alone(): void
     {
-        $good = (string) $this->blade('<x-feature::events.register.side id="aSide" title="I am a member" price="Free" price-note="for members" good><p>Inside</p></x-feature::events.register.side>');
-        $plain = (string) $this->blade('<x-feature::events.register.side id="aSide" title="Not a member? Register here" price="$40"><p>Inside</p></x-feature::events.register.side>');
-        $panel = (string) $this->blade('<x-feature::events.register.sign-in id="aSignIn" return-to="/events/a" />');
+        $good = (string) $this->blade('<x-feature::sessions.register.side id="aSide" title="I am a member" price="Free" price-note="for members" good><p>Inside</p></x-feature::sessions.register.side>');
+        $plain = (string) $this->blade('<x-feature::sessions.register.side id="aSide" title="Not a member? Register here" price="$40"><p>Inside</p></x-feature::sessions.register.side>');
+        $panel = (string) $this->blade('<x-feature::sessions.register.sign-in id="aSignIn" return-to="/sessions/a" />');
         $page = (string) $this->blade('<x-feature::signIn.sign-in-form id="aForm" />');
 
         $this->assertMatchesRegularExpression('#<p class="mh-register__price mh-register__price--good" data-testid="price">\s*Free\s*<small>for members</small>#', $good);

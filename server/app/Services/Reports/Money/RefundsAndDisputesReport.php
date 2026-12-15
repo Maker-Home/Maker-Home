@@ -287,7 +287,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
         $opened = DisputeEvent::query()->where('state', PaymentDisputeState::Opened->value)->where('created_at', '<=', $at)->select('dispute_id');
         $disputes = Dispute::query()->where(static fn (Builder $query): Builder => $query->whereIn('id', array_filter(array_map(static fn (array $one): ?int => $one['refund']->dispute_id, $refunds)))->orWhereIn('id', $opened))
             ->where('created_at', '<=', $at)->orderBy('id')->get()->keyBy('id');
-        $events = DisputeEvent::query()->whereIn('dispute_id', $disputes->keys()->all())->where('created_at', '<=', $at)->orderBy('happened_at')->orderBy('id')->get()->groupBy('dispute_id');
+        $sessions = DisputeEvent::query()->whereIn('dispute_id', $disputes->keys()->all())->where('created_at', '<=', $at)->orderBy('happened_at')->orderBy('id')->get()->groupBy('dispute_id');
         $charges = Charge::query()->whereIn('id', $disputes->pluck('charge_id')->all())->get()->keyBy('id');
         $paidBy = Payment::query()->whereIn('reference', $charges->pluck('public_id')->all())->get()->keyBy('reference');
 
@@ -298,7 +298,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
                 continue;
             }
             $dispute = $refund->dispute_id === null ? null : $disputes->get($refund->dispute_id);
-            $lastOf = $dispute instanceof Dispute ? $events->get($dispute->id, collect())->last() : null;
+            $lastOf = $dispute instanceof Dispute ? $sessions->get($dispute->id, collect())->last() : null;
             $found[] = [
                 'personKey' => $payment->payer_person_id,
                 'paidBy' => $payment,
@@ -333,7 +333,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
         usort($found, static fn (array $one, array $other): int => $one['day'] <=> $other['day']);
         $open = [];
         foreach ($disputes as $dispute) {
-            $list = $events->get($dispute->id, collect());
+            $list = $sessions->get($dispute->id, collect());
             $last = $list->last();
             if (! $last instanceof DisputeEvent || $last->state !== PaymentDisputeState::Opened || in_array($dispute->id, $answered, true)) {
                 continue;
@@ -368,9 +368,9 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
     }
 
     /**
-     * A dispute's status in words, from its last event.
+     * A dispute's status in words, from its last session.
      *
-     * @param  DisputeEvent  $last  Its last event on file.
+     * @param  DisputeEvent  $last  Its last session on file.
      */
     private static function status(DisputeEvent $last): string
     {

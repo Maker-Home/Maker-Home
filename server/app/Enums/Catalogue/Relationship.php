@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
-use App\Contracts\Courses\CourseStudents;
+use App\Contracts\Programs\ProgramStudents;
 
 /**
  * A caller's relationship to a record, through which a permission is held for that record
@@ -71,37 +71,37 @@ enum Relationship: string
     case AgreementManager = 'agreementManager';
 
     /**
-     * The record is a document that goes with one certification or more and with no course, need not be signed
+     * The record is a document that goes with one certification or more and with no program, need not be signed
      * and is not in the menu, and the caller holds `certifications.certification.edit` for every certification it goes with, as
      * the permission function answers it for that certification, through a role or a certification that carries
-     * it, whole or limited to an area or a course (PRM-5): such a document is written by its certifications'
+     * it, whole or limited to an area or a program (PRM-5): such a document is written by its certifications'
      * stewards as well (CNT-7). It holds while the caller's roles' powers are live.
      */
     case CertificationSteward = 'certificationSteward';
 
-    // The events part.
+    // The sessions part.
 
     /**
-     * The caller teaches the event the record is, or is under: an instructor of a class (EVT-11). It holds
+     * The caller teaches the session the record is, or is under: an instructor of a session (EVT-11). It holds
      * only while the caller's roles' powers are live, as a role's do, a personal token's among them (SEC-2).
      */
     case Instructor = 'instructor';
 
     /**
-     * The caller is on the list of instructors of the course the record is (EVT-11, CERT-11): they hold the
-     * certification the course names for its teachers. It holds as `instructor` holds: only while the
+     * The caller is on the list of instructors of the program the record is (EVT-11, CERT-11): they hold the
+     * certification the program names for its teachers. It holds as `instructor` holds: only while the
      * caller's roles' powers are live, a personal token's among them, and never for a key or a token issued
      * for one record (SEC-2).
      */
-    case CourseInstructor = 'courseInstructor';
+    case ProgramInstructor = 'programInstructor';
 
-    // The courses part.
+    // The programs part.
 
     /**
-     * The record's person is a student of the caller through a course (EVT-1, PRM-15): registered for a
-     * class of it that the caller teaches now, or, where the course's roster scope is `notCompleted` and
+     * The record's person is a student of the caller through a program (EVT-1, PRM-15): registered for a
+     * session of it that the caller teaches now, or, where the program's roster scope is `notCompleted` and
      * the caller is on its list of instructors, a member in good standing who has not completed it, as the
-     * courses part answers it ({@see CourseStudents}). It shows the person's name
+     * programs part answers it ({@see ProgramStudents}). It shows the person's name
      * and what a roster shows of them, and nothing else of the member roll. It holds as `instructor`
      * holds: only while the caller's roles' powers are live, a personal token's among them, and never for
      * a key or a token issued for one record (SEC-2).
@@ -118,7 +118,7 @@ enum Relationship: string
     {
         return match ($this) {
             self::HouseholdUnder18, self::Guardian, self::Child => true,
-            self::Own, self::Payer, self::HouseholdAdult, self::Registrar, self::TaskListRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::CourseInstructor, self::Student => false,
+            self::Own, self::Payer, self::HouseholdAdult, self::Registrar, self::TaskListRole, self::Audience, self::ScopeSubject, self::AgreementManager, self::CertificationSteward, self::Instructor, self::ProgramInstructor, self::Student => false,
         };
     }
 
@@ -141,7 +141,7 @@ enum Relationship: string
             self::AgreementManager => "Whoever may set a document's signing, for a document that is signed",
             self::CertificationSteward => 'Whoever may edit a certification, for its documents',
             self::Instructor => 'An instructor of the class',
-            self::CourseInstructor => 'An instructor of the course',
+            self::ProgramInstructor => 'An instructor of the program',
             self::Student => 'An instructor, for their students',
         };
     }

@@ -31,9 +31,9 @@
    "title": "Event categories"
   },
   {
-   "name": "courses",
+   "name": "programs",
    "area": "events",
-   "title": "Courses"
+   "title": "Programs"
   },
   {
    "name": "events",
@@ -51,9 +51,9 @@
    "title": "Registrations"
   },
   {
-   "name": "classRequests",
+   "name": "sessionRequests",
    "area": "events",
-   "title": "Class requests"
+   "title": "Session requests"
   },
   {
    "name": "teachingOffers",
@@ -123,8 +123,8 @@
   "instructor": {
    "title": "An instructor of the class"
   },
-  "courseInstructor": {
-   "title": "An instructor of the course"
+  "programInstructor": {
+   "title": "An instructor of the program"
   },
   "student": {
    "title": "An instructor, for their students"
@@ -225,34 +225,34 @@
    "row": "checkIn",
    "column": "view"
   },
-  "events.classRequest.delete": {
+  "events.sessionRequest.delete": {
    "area": "events",
-   "group": "classRequests",
-   "resource": "classRequest",
+   "group": "sessionRequests",
+   "resource": "sessionRequest",
    "action": "delete",
-   "words": "Withdraw a class request",
-   "meaning": "Withdraw a class request",
-   "row": "classRequests",
+   "words": "Withdraw a session request",
+   "meaning": "Withdraw a session request",
+   "row": "sessionRequests",
    "column": "delete"
   },
-  "events.classRequest.edit": {
+  "events.sessionRequest.edit": {
    "area": "events",
-   "group": "classRequests",
-   "resource": "classRequest",
+   "group": "sessionRequests",
+   "resource": "sessionRequest",
    "action": "edit",
-   "words": "Edit class requests",
-   "meaning": "Edit class requests",
-   "row": "classRequests",
+   "words": "Edit session requests",
+   "meaning": "Edit session requests",
+   "row": "sessionRequests",
    "column": "edit"
   },
-  "events.classRequest.view": {
+  "events.sessionRequest.view": {
    "area": "events",
-   "group": "classRequests",
-   "resource": "classRequest",
+   "group": "sessionRequests",
+   "resource": "sessionRequest",
    "action": "view",
-   "words": "View class requests",
-   "meaning": "Read class requests: one's own, or every one for a role that sees events.",
-   "row": "classRequests",
+   "words": "View session requests",
+   "meaning": "Read session requests: one's own, or every one for a role that sees events.",
+   "row": "sessionRequests",
    "column": "view"
   },
   "events.closure.create": {
@@ -286,104 +286,104 @@
    "row": "closures",
    "column": "view"
   },
-  "events.course.create": {
+  "events.program.create": {
    "area": "events",
-   "group": "courses",
-   "resource": "course",
+   "group": "programs",
+   "resource": "program",
    "action": "create",
-   "words": "Create courses",
-   "meaning": "Create courses",
-   "row": "courses",
+   "words": "Create programs",
+   "meaning": "Create programs",
+   "row": "programs",
    "column": "create"
   },
-  "events.course.delete": {
+  "events.program.delete": {
    "area": "events",
-   "group": "courses",
-   "resource": "course",
+   "group": "programs",
+   "resource": "program",
    "action": "delete",
-   "words": "Delete courses",
-   "meaning": "Delete courses",
-   "row": "courses",
+   "words": "Delete programs",
+   "meaning": "Delete programs",
+   "row": "programs",
    "column": "delete"
   },
-  "events.course.edit": {
+  "events.program.edit": {
    "area": "events",
-   "group": "courses",
-   "resource": "course",
+   "group": "programs",
+   "resource": "program",
    "action": "edit",
-   "words": "Edit courses",
-   "meaning": "Edit courses",
-   "row": "courses",
+   "words": "Edit programs",
+   "meaning": "Edit programs",
+   "row": "programs",
    "column": "edit"
   },
-  "events.course.view": {
+  "events.program.view": {
    "area": "events",
-   "group": "courses",
-   "resource": "course",
+   "group": "programs",
+   "resource": "program",
    "action": "view",
-   "words": "View courses",
-   "meaning": "List every course, the reusable definitions of classes, with their defaults and age lines, and read a retired one. Anyone reads a course that is not retired. A person signed in has it for each course they can come to, which their list of courses and their search show them.",
-   "row": "courses",
+   "words": "View programs",
+   "meaning": "List every program, the reusable definitions of classes, with their defaults and age lines, and read a retired one. Anyone reads a program that is not retired. A person signed in has it for each program they can come to, which their list of programs and their search show them.",
+   "row": "programs",
    "column": "view"
   },
-  "events.courseInstructor.create": {
+  "events.programInstructor.create": {
    "area": "events",
-   "group": "courses",
-   "resource": "courseInstructor",
+   "group": "programs",
+   "resource": "programInstructor",
    "action": "create",
-   "words": "Add an instructor to a course",
-   "meaning": "Add an instructor to a course",
-   "row": "courses",
+   "words": "Add an instructor to a program",
+   "meaning": "Add an instructor to a program",
+   "row": "programs",
    "column": "create"
   },
-  "events.courseInstructor.delete": {
+  "events.programInstructor.delete": {
    "area": "events",
-   "group": "courses",
-   "resource": "courseInstructor",
+   "group": "programs",
+   "resource": "programInstructor",
    "action": "delete",
-   "words": "Take an instructor off a course",
-   "meaning": "Take an instructor off a course",
-   "row": "courses",
+   "words": "Take an instructor off a program",
+   "meaning": "Take an instructor off a program",
+   "row": "programs",
    "column": "delete"
   },
-  "events.courseInstructor.edit": {
+  "events.programInstructor.edit": {
    "area": "events",
-   "group": "courses",
-   "resource": "courseInstructor",
+   "group": "programs",
+   "resource": "programInstructor",
    "action": "edit",
-   "words": "Mark a course instructor active or not",
-   "meaning": "Mark a person on a course's list of instructors active or not active for it. An instructor marks themselves for a course they teach, while their second factor is live.",
-   "row": "courses",
+   "words": "Mark a program instructor active or not",
+   "meaning": "Mark a person on a program's list of instructors active or not active for it. An instructor marks themselves for a program they teach, while their second factor is live.",
+   "row": "programs",
    "column": "edit"
   },
-  "events.courseInstructor.view": {
+  "events.programInstructor.view": {
    "area": "events",
-   "group": "courses",
-   "resource": "courseInstructor",
+   "group": "programs",
+   "resource": "programInstructor",
    "action": "view",
-   "words": "View course instructors",
-   "meaning": "Read the list of a course's instructors, the people who hold the certification it names for its teachers. No relationship gives it: a person who reads a course as one who can come to it does not read who teaches it here.",
-   "row": "courses",
+   "words": "View program instructors",
+   "meaning": "Read the list of a program's instructors, the people who hold the certification it names for its teachers. No relationship gives it: a person who reads a program as one who can come to it does not read who teaches it here.",
+   "row": "programs",
    "column": "view"
   },
-  "events.courseText.edit": {
+  "events.programText.edit": {
    "area": "events",
-   "group": "courses",
-   "resource": "courseText",
+   "group": "programs",
+   "resource": "programText",
    "action": "edit",
-   "words": "Edit a course's text and picture",
-   "meaning": "Change a course's description and its picture, and nothing else of it: not its name, its rules, its prices, its seats or its categories. A person on the course's list of instructors holds it for that course alone.",
-   "row": "courses",
+   "words": "Edit a program's text and picture",
+   "meaning": "Change a program's description and its picture, and nothing else of it: not its name, its rules, its prices, its seats or its categories. A person on the program's list of instructors holds it for that program alone.",
+   "row": "programs",
    "column": "edit"
   },
   "events.demand.view": {
    "area": "events",
-   "group": "courses",
+   "group": "programs",
    "resource": "demand",
    "action": "view",
    "words": "View the demand for classes",
-   "meaning": "Read the demand for a course: how many people want it, the days and times they asked for, its waiting lists and its last classes, in numbers and never a name. A person on the course's list of instructors reads the numbers of that course.",
-   "row": "courses",
+   "meaning": "Read the demand for a program: how many people want it, the days and times they asked for, its waiting lists and its last classes, in numbers and never a name. A person on the program's list of instructors reads the numbers of that program.",
+   "row": "programs",
    "column": "view"
   },
   "events.event.cancel": {
@@ -810,8 +810,8 @@
    "resource": "eventRegistration",
    "action": "reissuePass",
    "verb": "reissuePass",
-   "words": "Send a new class pass",
-   "meaning": "Send a new class pass",
+   "words": "Send a new session pass",
+   "meaning": "Send a new session pass",
    "builtIn": true,
    "builtInFor": [
     "guardian",
@@ -846,8 +846,8 @@
    "resource": "eventRegistration",
    "action": "reissuePass",
    "verb": "reissuePass",
-   "words": "Send a new class pass",
-   "meaning": "Send a new class pass for any registration, in place of a lost one.",
+   "words": "Send a new session pass",
+   "meaning": "Send a new session pass for any registration, in place of a lost one.",
    "row": "registrations",
    "tick": "reissuePass"
   },
@@ -912,7 +912,7 @@
    "resource": "eventText",
    "action": "edit",
    "words": "Edit an event's text, links and picture",
-   "meaning": "Change the text about a general event and its picture, and set the links an event lists of its own, and nothing else of it: not its price, its seats, its refund terms, whether it is private or where it is posted. An instructor of the event holds it for that event alone, while their powers over it last. A class's text and picture are its course's; its links are its own.",
+   "meaning": "Change the text about an event and its picture, and set the links an event lists of its own, and nothing else of it: not its price, its seats, its refund terms, whether it is private or where it is posted. An instructor of the event holds it for that event alone, while their powers over it last. A class's text and picture are its program's; its links are its own.",
    "row": "events",
    "column": "edit"
   },
@@ -1077,7 +1077,7 @@
    "action": "create",
    "words": "Make a tablet's signature request",
    "sentence": "For a check-in tablet's key. A person can't use it.",
-   "meaning": "Make a signature request for the person who shows a badge or a class pass at a check-in tablet, to sign what the tablet's place requires. A check-in tablet's key holds it for every record, pointed at a class or not.",
+   "meaning": "Make a signature request for the person who shows a badge or a session pass at a check-in tablet, to sign what the tablet's place requires. A check-in tablet's key holds it for every record, pointed at a class or not.",
    "row": "checkIn",
    "column": "create"
   },
@@ -1146,18 +1146,18 @@
     "scopeSubject"
    ]
   },
-  "members.courseField.edit": {
+  "members.programField.edit": {
    "area": "members",
    "group": "people",
-   "resource": "courseField",
+   "resource": "programField",
    "action": "edit",
-   "words": "Edit a course's fields for its students",
-   "meaning": "Set a student's fields that their course lists. Held only within a course, where it reaches the holder's students through that course and the fields that course lists; held anywhere else, it gives nothing.",
+   "words": "Edit a program's fields for its students",
+   "meaning": "Set a student's fields that their program lists. Held only within a program, where it reaches the holder's students through that program and the fields that program lists; held anywhere else, it gives nothing.",
    "mayBeLimitedTo": [
-    "course"
+    "program"
    ],
    "row": "people",
-   "tick": "courseFields"
+   "tick": "programFields"
   },
   "members.dateOfBirth.edit": {
    "area": "members",
@@ -1543,12 +1543,12 @@
      "sentence": "Never their own. Another admin does."
     },
     {
-     "name": "courseFields",
-     "label": "Course fields",
+     "name": "programFields",
+     "label": "Program fields",
      "permissions": [
-      "members.courseField.edit"
+      "members.programField.edit"
      ],
-     "sentence": "Sets the fields a course lists, for that course's students. Give it with a course's instructor certification."
+     "sentence": "Sets the fields a program lists, for that program's students. Give it with a program's instructor certification."
     },
     {
      "name": "merge",
@@ -1631,10 +1631,10 @@
    "ticks": []
   },
   {
-   "name": "courses",
-   "title": "Courses",
+   "name": "programs",
+   "title": "Programs",
    "area": "events",
-   "group": "courses",
+   "group": "programs",
    "cells": [],
    "ticks": []
   },
@@ -1725,10 +1725,10 @@
    ]
   },
   {
-   "name": "classRequests",
-   "title": "Class requests",
+   "name": "sessionRequests",
+   "title": "Session requests",
    "area": "events",
-   "group": "classRequests",
+   "group": "sessionRequests",
    "cells": [],
    "ticks": []
   },
@@ -1836,21 +1836,21 @@
   "events.checkInTablet.create",
   "events.checkInTablet.delete",
   "events.checkInTablet.view",
-  "events.classRequest.delete",
-  "events.classRequest.edit",
-  "events.classRequest.view",
+  "events.sessionRequest.delete",
+  "events.sessionRequest.edit",
+  "events.sessionRequest.view",
   "events.closure.create",
   "events.closure.lift",
   "events.closure.view",
-  "events.course.create",
-  "events.course.delete",
-  "events.course.edit",
-  "events.course.view",
-  "events.courseInstructor.create",
-  "events.courseInstructor.delete",
-  "events.courseInstructor.edit",
-  "events.courseInstructor.view",
-  "events.courseText.edit",
+  "events.program.create",
+  "events.program.delete",
+  "events.program.edit",
+  "events.program.view",
+  "events.programInstructor.create",
+  "events.programInstructor.delete",
+  "events.programInstructor.edit",
+  "events.programInstructor.view",
+  "events.programText.edit",
   "events.demand.view",
   "events.event.cancel",
   "events.event.create",

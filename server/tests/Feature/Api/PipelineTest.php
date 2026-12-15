@@ -30,7 +30,7 @@ use App\Http\Middleware\RefuseUnknownInputIds;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Middleware\ResolvePathRecords;
-use App\Http\Middleware\RespondToPracticeClass;
+use App\Http\Middleware\RespondToPracticeSession;
 use App\Http\Middleware\SetResponseStatus;
 use App\Http\Middleware\WrapInTransaction;
 use App\Services\Audit\WorkingStore;
@@ -420,7 +420,7 @@ final class PipelineTest extends ApiTestCase
 
         $this->assertSame([
             KeepRequestMemo::class, IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, CheckPlainHttpCaller::class, RateLimit::class, CheckScope::class, CheckPermission::class,
-            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, RespondToPracticeClass::class, KeepIdempotency::class,
+            ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, ResolveInputIds::class, RespondToPracticeSession::class, KeepIdempotency::class,
             CheckReauthentication::class, WrapInTransaction::class, RefuseUnknownInputIds::class, DeclareRefusals::class, SetResponseStatus::class,
         ], $classes);
     }

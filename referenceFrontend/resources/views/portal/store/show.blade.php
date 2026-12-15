@@ -8,8 +8,8 @@
     The tiles after the first row of the first grid fetch their picture lazily. Under the grids, the card Recurring
     (<x-feature::billing.recurring>), whose End and Stop act in place and redraw it (ShowStore::RECURRING). The sentence that
     says what was done, or a refusal, is at the top. Works with script switched off.
-    Kept to an event or a course ($keptTo, its title or name, or '' where it could not be read; null for the
-    whole Store; $keptToCourse where it is a course), the page
+    Kept to a program ($keptTo, its name, or '' where it could not be read; null for the
+    whole Store), the page
     draws a line that names it and a link back to the whole Store over the grids, and neither card. All of
     it is one part (ShowStore::BODY), which that link redraws in place.
 --}}
@@ -28,7 +28,7 @@
     <div id="{{ ShowStore::BODY }}" data-mh-part>
     @if ($keptTo !== null)
         <p class="mb-3" data-testid="storeKeptTo">
-            {{ $keptTo === '' ? ($keptToCourse ? 'These items go with this course.' : 'These items go with your class.') : 'These items go with '.$keptTo.'.' }}
+            {{ $keptTo === '' ? 'These items go with this program.' : 'These items go with '.$keptTo.'.' }}
             <a href="{{ route('portal.store') }}" data-mh-target="{{ ShowStore::BODY }}" data-testid="storeWhole">All of the Store</a>
         </p>
     @else

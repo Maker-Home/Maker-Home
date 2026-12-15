@@ -12,11 +12,11 @@ final readonly class ApplyToTeachRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $courseId  The course applied for: in use, needing more instructors, and one the person is not an instructor of.
-     * @param  string  $note  What the person knows of the course, in a few words, for the admins who evaluate them.
+     * @param  string  $programId  The program applied for: in use, needing more instructors, and one the person is not an instructor of.
+     * @param  string  $note  What the person knows of the program, in a few words, for the admins who evaluate them.
      */
     public function __construct(
-        public string $courseId,
+        public string $programId,
         public string $note,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class ApplyToTeachRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            courseId: Decode::asString(Decode::field($data, 'courseId')),
+            programId: Decode::asString(Decode::field($data, 'programId')),
             note: Decode::asString(Decode::field($data, 'note')),
         );
     }
@@ -43,7 +43,7 @@ final readonly class ApplyToTeachRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['courseId'] = $this->courseId;
+        $fields['programId'] = $this->programId;
         $fields['note'] = $this->note;
 
         return $fields;

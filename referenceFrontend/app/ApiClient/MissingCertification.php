@@ -18,14 +18,14 @@ final readonly class MissingCertification
      * @param  string  $message  What lacks and what to do about it, one or two sentences.
      * @param  list<Reference>  $certifications  The certification lacking; or, where any of an area's would do, those, by name, at most 25.
      * @param  Reference|null  $area  The area that asks: the one that marks the certification as required, or whose certifications none is held of; null for one the tool lists.
-     * @param  Reference|null  $course  The course that would get it: the one that grants it for one not held, the refresher for one expired; null for none, and where any of an area's would do.
+     * @param  Reference|null  $program  The program that would get it: the one that grants it for one not held, the refresher for one expired; null for none, and where any of an area's would do.
      */
     public function __construct(
         public AccessReason|string $reason,
         public string $message,
         public array $certifications,
         public ?Reference $area,
-        public ?Reference $course,
+        public ?Reference $program,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class MissingCertification
             message: Decode::asString(Decode::field($data, 'message')),
             certifications: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
             area: (Decode::field($data, 'area')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'area'))),
-            course: (Decode::field($data, 'course')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
+            program: (Decode::field($data, 'program')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'program'))),
         );
     }
 
@@ -58,7 +58,7 @@ final readonly class MissingCertification
         $fields['message'] = $this->message;
         $fields['certifications'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->certifications);
         $fields['area'] = $this->area === null ? null : $this->area->toArray();
-        $fields['course'] = $this->course === null ? null : $this->course->toArray();
+        $fields['program'] = $this->program === null ? null : $this->program->toArray();
 
         return $fields;
     }

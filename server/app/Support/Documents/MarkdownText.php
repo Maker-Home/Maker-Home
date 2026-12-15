@@ -6,8 +6,8 @@ namespace App\Support\Documents;
 
 /**
  * Text written in the Markdown of a document ({@see DocumentText::MARKDOWN}) as plain text (docs/design.md
- * EVT-1, EVT-38, CNT-7), for every place that takes plain text: a course's or a general event's description
- * as an answer's `descriptionText`, a listing's text and a search's words. Each block (a paragraph, a
+ * EVT-1, EVT-38, CNT-7), for every place that takes plain text: a program's description, and a
+ * session's as it ran, as an answer's `descriptionText`, a listing's text and a search's words. Each block (a paragraph, a
  * heading, an item of a list) is one line, a line end inside a paragraph read as a space, and the empty
  * lines left out. The subset's marks are removed: a heading's #, a list's bullet or number, a quote's >, a
  * rule, a heading's underline, emphasis, a link's address and title (its text kept), a link's definition,

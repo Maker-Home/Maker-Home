@@ -8,7 +8,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 
 /**
  * One set of people as a record names it (docs/design.md MSG-3, CNT-1): the set and, for a set that
- * names a record, that record's public id (a plan, a role, a certification, an event).
+ * names a record, that record's public id (a plan, a role, a certification, a session).
  */
 final readonly class PeopleSetChoice
 {

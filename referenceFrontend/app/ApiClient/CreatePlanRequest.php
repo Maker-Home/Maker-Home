@@ -14,7 +14,7 @@ final readonly class CreatePlanRequest
      *
      * @param  string|null|Omitted  $description  What the plan is and who it is for, as plain text that the join pages show with its line breaks; null, or left out, for none.
      * @param  list<string>|Omitted  $areaIds  The areas a membership on the plan lets its people into, at most twenty-five, each once, sent whole; empty for every area. An area granted covers every area inside it and every tool in them, and lets the person through the areas above it on the way in. An id that is no area, or a retired area the plan does not grant already, is refused with unknownReference naming it. Left out, none.
-     * @param  string|null|Omitted  $firstTermStartsAfterCourseId  The course a new member's first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no course, or a retired course the plan does not name already, is refused with unknownReference, and a course that grants no certification with courseGrantsNothing. Left out, none.
+     * @param  string|null|Omitted  $firstTermStartsAfterProgramId  The program a new member's first term starts after (MEM-24): their first term, and the day they are paid through, count from the day they complete it, that is hold every certification it grants. Until then they are a member in good standing and nothing more is charged; the term starts anyway once the days the setting firstTermStartsWithinDays gives have run from their first day of cover. Null for none. An id that is no program, or a retired program the plan does not name already, is refused with unknownReference, and a program that grants no certification with programGrantsNothing. Left out, none.
      * @param  list<HoursPeriodInput>|Omitted  $hours  The weekly periods it is open in, at most twenty-one, sent whole; empty for every hour. Times are wall-clock in the organization's time zone. Two periods of one day may touch, one closing at 12:00 and the next opening at 12:00, and may not overlap: an overlap, a period that does not close after it opens, and a time not of the form HH:MM are refused as invalidArgument, naming the field at fault. Left out, none.
      */
     public function __construct(
@@ -27,7 +27,7 @@ final readonly class CreatePlanRequest
         public bool $publicCanBuy,
         public string|null|Omitted $description = Omitted::Field,
         public array|Omitted $areaIds = Omitted::Field,
-        public string|null|Omitted $firstTermStartsAfterCourseId = Omitted::Field,
+        public string|null|Omitted $firstTermStartsAfterProgramId = Omitted::Field,
         public array|Omitted $hours = Omitted::Field,
     ) {}
 
@@ -50,7 +50,7 @@ final readonly class CreatePlanRequest
             publicCanBuy: Decode::asBool(Decode::field($data, 'publicCanBuy')),
             description: array_key_exists('description', $data) ? (($data['description']) === null ? null : Decode::asString($data['description'])) : Omitted::Field,
             areaIds: array_key_exists('areaIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['areaIds']))) : Omitted::Field,
-            firstTermStartsAfterCourseId: array_key_exists('firstTermStartsAfterCourseId', $data) ? (($data['firstTermStartsAfterCourseId']) === null ? null : Decode::asString($data['firstTermStartsAfterCourseId'])) : Omitted::Field,
+            firstTermStartsAfterProgramId: array_key_exists('firstTermStartsAfterProgramId', $data) ? (($data['firstTermStartsAfterProgramId']) === null ? null : Decode::asString($data['firstTermStartsAfterProgramId'])) : Omitted::Field,
             hours: array_key_exists('hours', $data) ? (array_map(static fn (mixed $item): HoursPeriodInput => HoursPeriodInput::fromArray(Decode::asObject($item)), Decode::asList($data['hours']))) : Omitted::Field,
         );
     }
@@ -76,8 +76,8 @@ final readonly class CreatePlanRequest
         if ($this->areaIds !== Omitted::Field) {
             $fields['areaIds'] = $this->areaIds;
         }
-        if ($this->firstTermStartsAfterCourseId !== Omitted::Field) {
-            $fields['firstTermStartsAfterCourseId'] = $this->firstTermStartsAfterCourseId;
+        if ($this->firstTermStartsAfterProgramId !== Omitted::Field) {
+            $fields['firstTermStartsAfterProgramId'] = $this->firstTermStartsAfterProgramId;
         }
         if ($this->hours !== Omitted::Field) {
             $fields['hours'] = array_map(static fn (HoursPeriodInput $item): array => $item->toArray(), $this->hours);

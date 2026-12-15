@@ -17,6 +17,6 @@ enum HoldingLimitType: string
     /** One area: the area itself and every area inside it, with their tools and the hardware there (D126, D284, D285, ACC-29). */
     case Area = 'area';
 
-    /** One course: an instructor for their own classes, with the certifications the course grants or refreshes (CERT-1, CERT-4, CERT-9). */
-    case Course = 'course';
+    /** One program: an instructor for their own classes, with the certifications the program grants or refreshes (CERT-1, CERT-4, CERT-9). */
+    case Program = 'program';
 }

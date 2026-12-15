@@ -19,6 +19,6 @@ enum ImportLineType: string
     /** A membership's record. */
     case Memberships = 'memberships';
 
-    /** An event's record. */
+    /** A session's record. */
     case Events = 'events';
 }

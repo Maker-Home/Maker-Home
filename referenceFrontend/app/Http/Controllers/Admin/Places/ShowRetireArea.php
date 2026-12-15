@@ -9,7 +9,7 @@ use App\ApiClient\HardwareLocationType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RetirementItem;
 use App\ApiClient\RetirementPart;
-use App\Http\Controllers\Admin\Courses\CourseWords;
+use App\Http\Controllers\Admin\Programs\ProgramWords;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -24,25 +24,25 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/areas/{areaId}/delete`: the dialog that deletes an area (docs/design.md ACC-29). It reads
  * what deleting would move from the API (previewAreaRetirement) and names each: the areas, tools and
- * hardware inside, the coming events held in it with the day each starts, the events and courses
+ * hardware inside, the coming sessions held in it with the day each starts, the sessions and programs
  * whose access opens it, the certifications that belong to it and, where an area takes them, the age rules
- * that area takes, each part with how many more there are that the person can't see. It names the events
- * and courses whose door kept unlocked is turned off by the move, says how many people registered for the
- * published events moved are told of it and may cancel for a full refund, and says that past events keep
+ * that area takes, each part with how many more there are that the person can't see. It names the sessions
+ * and programs whose door kept unlocked is turned off by the move, says how many people registered for the
+ * published sessions moved are told of it and may cancel for a full refund, and says that past sessions keep
  * the area. Where the API says an area must take what moves, it asks "Move what is inside to", offering the areas
  * the person may manage that are not deleted, drawn as their tree, never the area itself or one inside it.
  * The area's page and the Areas page open it in a modal, and it is a page of its own with script off.
  */
 final readonly class ShowRetireArea
 {
-    /** How an event's day is shown: the weekday, the month and the day. */
+    /** How a session's day is shown: the weekday, the month and the day. */
     private const string DAY = 'l, F j';
 
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  Places  $places  The area, what deleting it moves and the areas to choose from.
      * @param  AdminResponses  $pages  The page when the API refuses.
-     * @param  OrganizationTime  $time  The organization's time zone, for an event's day.
+     * @param  OrganizationTime  $time  The organization's time zone, for a session's day.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -87,8 +87,8 @@ final readonly class ShowRetireArea
 
         $groups = $this->groups($preview, $place);
         $unlocks = [
-            ['testid' => 'unlockOffEvent', 'lines' => array_map(static fn (RetirementItem $item): string => 'Event: '.$item->name, $preview->eventUnlocksTurnedOff->items), 'more' => self::more($preview->eventUnlocksTurnedOff)],
-            ['testid' => 'unlockOffCourse', 'lines' => array_map(static fn (RetirementItem $item): string => 'Course: '.$item->name, $preview->courseUnlocksTurnedOff->items), 'more' => self::more($preview->courseUnlocksTurnedOff)],
+            ['testid' => 'unlockOffEvent', 'lines' => array_map(static fn (RetirementItem $item): string => 'Event: '.$item->name, $preview->sessionUnlocksTurnedOff->items), 'more' => self::more($preview->sessionUnlocksTurnedOff)],
+            ['testid' => 'unlockOffProgram', 'lines' => array_map(static fn (RetirementItem $item): string => 'Program: '.$item->name, $preview->programUnlocksTurnedOff->items), 'more' => self::more($preview->programUnlocksTurnedOff)],
         ];
 
         return new Response($this->views->make('admin.places.retire', [
@@ -97,7 +97,7 @@ final readonly class ShowRetireArea
             'unseen' => array_sum(array_map(static fn (array $group): int => $group['more'], $groups)) > 0,
             'hardware' => $preview->hardware->total > 0,
             'unlocks' => array_values(array_filter($unlocks, static fn (array $group): bool => $group['lines'] !== [] || $group['more'] > 0)),
-            'notified' => self::notified($preview->notifiedEvents, $preview->notifiedPeople),
+            'notified' => self::notified($preview->notifiedSessions, $preview->notifiedPeople),
             'moveToNeeded' => $preview->moveToNeeded,
             'areas' => $areas,
         ])->render());
@@ -115,18 +115,18 @@ final readonly class ShowRetireArea
 
     /**
      * What the dialog says of the people told of the move: how many people, and for how many of the
-     * events; null where nobody is told.
+     * sessions; null where nobody is told.
      *
-     * @param  int  $events  How many of the events moved are published.
+     * @param  int  $sessions  How many of the sessions moved are published.
      * @param  int  $people  How many people are registered for them.
      */
-    private static function notified(int $events, int $people): ?string
+    private static function notified(int $sessions, int $people): ?string
     {
-        if ($events === 0 || $people === 0) {
+        if ($sessions === 0 || $people === 0) {
             return null;
         }
         $who = $people === 1 ? '1 person' : $people.' people';
-        $which = $events === 1 ? 'one of these events' : $events.' of these events';
+        $which = $sessions === 1 ? 'one of these sessions' : $sessions.' of these sessions';
 
         return $who.' registered for '.$which.($people === 1 ? ' is' : ' are').' told of the move, and may cancel for a full refund.';
     }
@@ -148,23 +148,23 @@ final readonly class ShowRetireArea
         foreach ($place->ageLines ?? [] as $band) {
             $until[$band->fromAge] = $band->untilAge;
         }
-        $events = [];
-        foreach ($preview->comingEvents->items as $event) {
-            $events[] = 'Event: '.$event->name.', '.$event->startsAt->setTimezone($zone)->format(self::DAY);
+        $sessions = [];
+        foreach ($preview->comingSessions->items as $session) {
+            $sessions[] = 'Event: '.$session->name.', '.$session->startsAt->setTimezone($zone)->format(self::DAY);
         }
         $ages = [];
         // Without an area to take them, the age rules stay on the area deleted.
         foreach ($preview->moveToNeeded ? $preview->ageLines : [] as $line) {
-            $ages[] = 'Age rules, where the area you choose is less strict: '.CourseWords::band($line->fromAge, $until[$line->fromAge] ?? null).': '.PlaceAgeWords::inForce($line->line);
+            $ages[] = 'Age rules, where the area you choose is less strict: '.ProgramWords::band($line->fromAge, $until[$line->fromAge] ?? null).': '.PlaceAgeWords::inForce($line->line);
         }
 
         return array_values(array_filter([
             ['testid' => 'movesArea', 'lines' => $named($preview->areas, 'Area: %s, with everything inside it'), 'more' => $more($preview->areas)],
             ['testid' => 'movesTool', 'lines' => $named($preview->tools, 'Tool: %s'), 'more' => $more($preview->tools)],
             ['testid' => 'movesHardware', 'lines' => $named($preview->hardware, 'Hardware: %s'), 'more' => $more($preview->hardware)],
-            ['testid' => 'movesEvent', 'lines' => $events, 'more' => max(0, $preview->comingEvents->total - count($preview->comingEvents->items))],
-            ['testid' => 'movesEventAccess', 'lines' => $named($preview->eventAccess, 'Access of the event %s'), 'more' => $more($preview->eventAccess)],
-            ['testid' => 'movesCourseAccess', 'lines' => $named($preview->courseAccess, 'Access of the course %s'), 'more' => $more($preview->courseAccess)],
+            ['testid' => 'movesEvent', 'lines' => $sessions, 'more' => max(0, $preview->comingSessions->total - count($preview->comingSessions->items))],
+            ['testid' => 'movesEventAccess', 'lines' => $named($preview->sessionAccess, 'Access of the session %s'), 'more' => $more($preview->sessionAccess)],
+            ['testid' => 'movesProgramAccess', 'lines' => $named($preview->programAccess, 'Access of the program %s'), 'more' => $more($preview->programAccess)],
             ['testid' => 'movesCertification', 'lines' => $named($preview->certifications, 'Certification managed here: %s'), 'more' => $more($preview->certifications)],
             ['testid' => 'movesAgeLine', 'lines' => $ages, 'more' => 0],
         ], static fn (array $group): bool => $group['lines'] !== [] || $group['more'] > 0));

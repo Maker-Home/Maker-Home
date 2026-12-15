@@ -17,7 +17,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\RateLimit;
-use App\Models\Courses\Course;
+use App\Models\Programs\Program;
 use App\Models\Reports\SavedView;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
@@ -26,7 +26,7 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Database\Fixtures\CallerFixture;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route as Routes;
@@ -90,7 +90,7 @@ final class EveryRecordTest extends ApiTestCase
         $operations = $this->app->make(OperationDeclarations::class);
         $callers = $this->app->make(CallerFixture::class);
         $actors = $this->app->make(ActorContext::class);
-        $this->assertInstanceOf(Course::class, $actors->actingAs(FakeActorContext::person(), fn (): Course => $this->app->make(CourseFixture::class)->forMembers()));
+        $this->assertInstanceOf(Program::class, $actors->actingAs(FakeActorContext::person(), fn (): Program => $this->app->make(ProgramFixture::class)->forMembers()));
         $report = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($report);
         $read = 0;
@@ -101,7 +101,7 @@ final class EveryRecordTest extends ApiTestCase
             }
             $declared = $operations->read($route);
             if ($declared->operationId === 'listPeople') {
-                // A caller who reaches nobody through the relationship student is refused the list of people, as before; whom an instructor is given is held by the courses part's own tests.
+                // A caller who reaches nobody through the relationship student is refused the list of people, as before; whom an instructor is given is held by the programs part's own tests.
                 continue;
             }
             if (! in_array(TokenScope::Everything, $declared->scopes, true)) {
@@ -110,7 +110,7 @@ final class EveryRecordTest extends ApiTestCase
             }
             $signedIn = $actors->actingAs(FakeActorContext::person(), static fn (): array => $callers->signedIn());
             $headers = $signedIn['headers'];
-            // Each list has a record of its caller's to answer: the courses have one made above, and the caller has a saved view.
+            // Each list has a record of its caller's to answer: the programs have one made above, and the caller has a saved view.
             $this->assertInstanceOf(SavedView::class, $actors->actingAs(FakeActorContext::person(), fn (): SavedView|Refusal => DB::transaction(fn (): SavedView|Refusal => $this->app->make(SavedViews::class)->create($signedIn['person'], $report, 'A view', null, []))));
 
             $route->flushController();

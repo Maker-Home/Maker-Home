@@ -7,8 +7,8 @@ namespace Tests\Support\Registrations;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Models\Events\Event;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\CheckIns;
 use App\Support\ActedBy;
 use App\Support\Refusal;
@@ -58,7 +58,7 @@ final class ConcurrentCheckIn
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $registration = (new Registration)->newQuery()->where('public_id', $registrationId)->first() ?? throw new \RuntimeException('No such registration.');
-        $event = (new Event)->newQuery()->whereKey($registration->event_id)->first() ?? throw new \RuntimeException('No such event.');
+        $session = (new Session)->newQuery()->whereKey($registration->session_id)->first() ?? throw new \RuntimeException('No such event.');
         $checkIns = $app->make(CheckIns::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -67,7 +67,7 @@ final class ConcurrentCheckIn
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $result = $checkIns->checkIn($event, $registration, false, false, ActedBy::system());
+        $result = $checkIns->checkIn($session, $registration, false, false, ActedBy::system());
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'checkedIn');
     }
 }

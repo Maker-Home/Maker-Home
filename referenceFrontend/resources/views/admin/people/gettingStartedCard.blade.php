@@ -13,7 +13,7 @@
       Sign-in card's on the Account tab.
     - Orientation, last, since it is what sets up their access: "Completed" where the person holds what
       entering requires, "Registered for {class} on {day}" where a coming registration is for a class of a
-      course that grants it, "Not registered" otherwise ($orientation); Open Onboarding, which opens the
+      program that grants it, "Not registered" otherwise ($orientation); Open Onboarding, which opens the
       onboarding tool on the person (MEM-22), a page of its own, drawn disabled for a caller who may make
       none of the tool's calls.
     A line whose read the caller may not make is left out, as the Summary's are. The card is drawn while a
@@ -41,7 +41,7 @@
     if (($orientation ?? null) !== null) {
         $stands = match ($orientation['state']) {
             'completed' => 'Completed',
-            'registered' => 'Registered for '.$orientation['event'].($orientation['startsAt'] !== null ? ' on '.app(\App\Services\Admin\OrganizationTime::class)->showDay($orientation['startsAt']) : ''),
+            'registered' => 'Registered for '.$orientation['session'].($orientation['startsAt'] !== null ? ' on '.app(\App\Services\Admin\OrganizationTime::class)->showDay($orientation['startsAt']) : ''),
             default => 'Not registered',
         };
         $lines['orientation'] = ['title' => 'Orientation', 'done' => $orientation['state'] === 'completed', 'line' => $stands.'. Last: it sets up their access.'];

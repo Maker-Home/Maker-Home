@@ -93,7 +93,7 @@ final readonly class ShowSignatureRequest
      * @param  IdempotencyKeys  $keys  The key the form sends once.
      * @param  AdminFeedback  $feedback  What the press that signed left for the page.
      * @param  OrganizationTime  $time  The class's day on the person's own phone, in the organization's time zone.
-     * @param  Session  $session  What the last press left.
+     * @param  Session  $sessionStore  What the last press left.
      * @param  UrlGenerator  $urls  The form's address, and the page that says it no longer works.
      * @param  Factory  $views  Blade.
      */
@@ -103,7 +103,7 @@ final readonly class ShowSignatureRequest
         private IdempotencyKeys $keys,
         private AdminFeedback $feedback,
         private OrganizationTime $time,
-        private Session $session,
+        private Session $sessionStore,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -129,7 +129,7 @@ final readonly class ShowSignatureRequest
      */
     public function draw(Request $request, string $signatureRequestId, SigningPlace $place): Response|RedirectResponse
     {
-        $faults = FormFaults::fromSession($this->session);
+        $faults = FormFaults::fromSession($this->sessionStore);
         $credential = $place->keeper->for($signatureRequestId);
         if ($credential === null) {
             return $this->afterPress($faults, $place);
@@ -278,7 +278,7 @@ final readonly class ShowSignatureRequest
         return [
             'title' => $request->agreement->title ?? self::PLAIN_TITLE,
             'forName' => $request->forName,
-            'for' => $request->event === null ? 'For '.$request->forName : 'For '.$request->forName.' · '.$request->event->title.', '.$request->event->startsAt->setTimezone($zone)->format(self::DAY),
+            'for' => $request->session === null ? 'For '.$request->forName : 'For '.$request->forName.' · '.$request->session->title.', '.$request->session->startsAt->setTimezone($zone)->format(self::DAY),
         ];
     }
 

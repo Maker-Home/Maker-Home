@@ -4,54 +4,54 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Events\CourseInstructorList;
-use App\Models\Courses\Course;
+use App\Contracts\Sessions\ProgramInstructorList;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
+use App\Models\Programs\Program;
 use App\Services\InstructorApplications\InstructorApplicationReader;
 use App\Services\InstructorApplications\InstructorApplications;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
 
 /**
  * The chapter of instructor applications (docs/design.md EVT-41, CERT-11), made at the real now through
- * the courses and the instructor applications parts, as an admin and a member would: the first of the
- * set's courses in use with nobody active for it is given one active instructor; the next such course is
+ * the programs and the instructor applications parts, as an admin and a member would: the first of the
+ * set's programs in use with nobody active for it is given one active instructor; the next such program is
  * given one instructor, who is then marked not active; and the first sample member who signs in applies to
- * teach the first three courses in use that they may apply for, each left open for an admin to answer. A person
- * on a course's list already is given no course more, and a person with three applications open is given
+ * teach the first three programs in use that they may apply for, each left open for an admin to answer. A person
+ * on a program's list already is given no program more, and a person with three applications open is given
  * none more, so a second load on the same day adds nothing.
  */
 final readonly class InstructorApplicationSamples implements SampleChapter
 {
-    /** The roster number of the sample member who is the one active instructor of a course, one of the small set. */
+    /** The roster number of the sample member who is the one active instructor of a program, one of the small set. */
     private const int ACTIVE_TEACHER = 4;
 
-    /** The roster number of the sample member who is the one instructor of a course, and not active for it, one of the small set. */
+    /** The roster number of the sample member who is the one instructor of a program, and not active for it, one of the small set. */
     private const int RESTING_TEACHER = 67;
 
     /** The roster number of the sample member who applies to teach, the first sample member who signs in, a member in good standing. */
     private const int APPLICANT = 0;
 
-    /** How many courses the sample member applies to teach. */
+    /** How many programs the sample member applies to teach. */
     private const int APPLICATIONS = 3;
 
-    /** What the sample member says they know of the course. */
+    /** What the sample member says they know of the program. */
     private const string NOTE = 'I have used this machine at home for years and helped friends learn it.';
 
     /**
      * @param  InstructorApplications  $applications  Makes the application.
      * @param  InstructorApplicationReader  $reader  The applications open already.
-     * @param  Courses  $courses  Each course's record.
-     * @param  CourseInstructors  $courseInstructors  Puts a person on a course's list, and marks them not active.
-     * @param  CourseInstructorList  $lists  Who is on a course's list, and active for it.
+     * @param  Programs  $programs  Each program's record.
+     * @param  ProgramInstructors  $programInstructors  Puts a person on a program's list, and marks them not active.
+     * @param  ProgramInstructorList  $lists  Who is on a program's list, and active for it.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationReader $reader,
-        private Courses $courses,
-        private CourseInstructors $courseInstructors,
-        private CourseInstructorList $lists,
+        private Programs $programs,
+        private ProgramInstructors $programInstructors,
+        private ProgramInstructorList $lists,
     ) {}
 
     /**
@@ -96,8 +96,8 @@ final readonly class InstructorApplicationSamples implements SampleChapter
     }
 
     /**
-     * Give a course its one active instructor and another its one instructor not active, and apply to teach
-     * a course that needs more instructors.
+     * Give a program its one active instructor and another its one instructor not active, and apply to teach
+     * a program that needs more instructors.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -105,10 +105,10 @@ final readonly class InstructorApplicationSamples implements SampleChapter
     public function catchUp(SampleContext $context): int
     {
         $inUse = [];
-        foreach (array_values($context->courses) as $details) {
-            $course = $this->courses->record($details->id);
-            if ($course !== null && $course->retired_at === null) {
-                $inUse[] = $course;
+        foreach (array_values($context->programs) as $details) {
+            $program = $this->programs->record($details->id);
+            if ($program !== null && $program->retired_at === null) {
+                $inUse[] = $program;
             }
         }
         $made = 0;
@@ -118,13 +118,13 @@ final readonly class InstructorApplicationSamples implements SampleChapter
         if ($applicant === null) {
             return $made;
         }
-        $applied = count($this->reader->openForCourses($applicant->id, array_map(static fn (Course $course): int => $course->id, $inUse)));
-        foreach ($inUse as $course) {
+        $applied = count($this->reader->openForPrograms($applicant->id, array_map(static fn (Program $program): int => $program->id, $inUse)));
+        foreach ($inUse as $program) {
             if ($applied >= self::APPLICATIONS) {
                 break;
             }
             // The sample member is a member in good standing, so the refusal that names the members is not theirs.
-            if ($this->applications->apply($applicant, $course->public_id, self::NOTE, null) instanceof InstructorApplication) {
+            if ($this->applications->apply($applicant, $program->public_id, self::NOTE, null) instanceof InstructorApplication) {
                 $applied++;
                 $made++;
             }
@@ -134,28 +134,28 @@ final readonly class InstructorApplicationSamples implements SampleChapter
     }
 
     /**
-     * Put a person on the list of the first course in use that nobody is active for, active or marked not
-     * active; one on a course's list already is left as they are.
+     * Put a person on the list of the first program in use that nobody is active for, active or marked not
+     * active; one on a program's list already is left as they are.
      *
-     * @param  list<Course>  $inUse  The set's courses in use, in the set's order.
+     * @param  list<Program>  $inUse  The set's programs in use, in the set's order.
      * @param  ?Person  $person  The person; null where the load has none.
      * @param  bool  $active  Whether they stay active.
      * @return int How many were put on a list: one or none.
      */
     private function teacher(array $inUse, ?Person $person, bool $active): int
     {
-        if ($person === null || $this->lists->listCourses($person->id) !== []) {
+        if ($person === null || $this->lists->listPrograms($person->id) !== []) {
             return 0;
         }
-        foreach ($inUse as $course) {
-            if ($this->lists->listActiveInstructors($course->id) !== [] || $this->lists->listInstructors($course->id, [$person->id]) !== []) {
+        foreach ($inUse as $program) {
+            if ($this->lists->listActiveInstructors($program->id) !== [] || $this->lists->listInstructors($program->id, [$person->id]) !== []) {
                 continue;
             }
-            if ($this->courseInstructors->add(null, $course, $person) !== true) {
+            if ($this->programInstructors->add(null, $program, $person) !== true) {
                 return 0;
             }
             if (! $active) {
-                $this->courseInstructors->change($course, $person, false);
+                $this->programInstructors->change($program, $person, false);
             }
 
             return 1;

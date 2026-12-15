@@ -14,7 +14,7 @@ final readonly class SecondFactorAgain
     /**
      * The fields, as the contract names them.
      *
-     * @param  SecondFactorAgainState|string  $state  `ask`: the person gives their second factor again, by one of the `ways`. `setUpDue`: the person holds a role or teaches a class and has no second factor, so they set one up, which brings the powers back.
+     * @param  SecondFactorAgainState|string  $state  `ask`: the person gives their second factor again, by one of the `ways`. `setUpDue`: the person holds a role or teaches a session and has no second factor, so they set one up, which brings the powers back.
      * @param  list<AuthenticationWay|string>  $ways  The ways the person can give it at this frontend's address, for `ask`; empty for `setUpDue`, and for `ask` where the person's only factors are passkeys of another address and no recovery code is left. On a development machine everyone's one way is `password`.
      * @param  array<string, mixed>|null  $passkeyOptions  The options of the passkey challenge for the browser's passkey call, where `ways` holds `passkeyOrSecurityKey`; null otherwise. The challenge is kept for this browser for its one answer, and beginning again replaces it.
      * @param  bool  $elsewhere  Whether the person has passkeys and none of this frontend's address, so a page says that theirs belong to the sign-in pages at another address.

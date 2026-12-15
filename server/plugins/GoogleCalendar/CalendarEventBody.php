@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Plugins\GoogleCalendar;
 
-use App\Contracts\Capabilities\EventListingDate;
-use App\Contracts\Capabilities\EventListingRequest;
-use App\Enums\Events\EventRegistration;
+use App\Contracts\Capabilities\SessionListingDate;
+use App\Contracts\Capabilities\SessionListingRequest;
+use App\Enums\Sessions\SessionRegistration;
 
 /**
  * What one Google Calendar event says for one date of a listing, as the Event resource of Google's
@@ -75,10 +75,10 @@ final readonly class CalendarEventBody
      *
      * @param  string  $listingId  The plugin's id for the listing.
      * @param  int  $index  The date's index in time order, from nought.
-     * @param  EventListingRequest  $listing  What the listing says.
+     * @param  SessionListingRequest  $listing  What the listing says.
      * @return array<string, mixed>
      */
-    public static function of(string $listingId, int $index, EventListingRequest $listing): array
+    public static function of(string $listingId, int $index, SessionListingRequest $listing): array
     {
         $date = $listing->dates[$index];
 
@@ -104,13 +104,13 @@ final readonly class CalendarEventBody
      * The description: the text as HTML, each line break a `<br>`, then a line that says how a person comes,
      * with the link.
      *
-     * @param  EventListingRequest  $listing  What the listing says.
+     * @param  SessionListingRequest  $listing  What the listing says.
      */
-    public static function description(EventListingRequest $listing): string
+    public static function description(SessionListingRequest $listing): string
     {
         $how = match ($listing->registration) {
-            EventRegistration::Here => 'Register and pay: ',
-            EventRegistration::None => 'Free, no registration needed. Details: ',
+            SessionRegistration::Here => 'Register and pay: ',
+            SessionRegistration::None => 'Free, no registration needed. Details: ',
         };
         $text = implode('<br>', array_map(self::escaped(...), preg_split('/\r\n|\r|\n/', $listing->text) ?: [$listing->text]));
         $link = self::escaped($listing->url);
@@ -121,10 +121,10 @@ final readonly class CalendarEventBody
     /**
      * A time of a date in RFC 3339, in UTC.
      *
-     * @param  EventListingDate  $date  The date.
+     * @param  SessionListingDate  $date  The date.
      * @param  bool  $start  Its start, or else its end.
      */
-    private static function time(EventListingDate $date, bool $start): string
+    private static function time(SessionListingDate $date, bool $start): string
     {
         return ($start ? $date->startsAt : $date->endsAt)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
     }

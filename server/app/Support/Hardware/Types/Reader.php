@@ -92,10 +92,10 @@ final readonly class Reader implements HardwareTypeDefinition
     }
 
     /**
-     * Whether a piece is pointed at one event.
+     * Whether a piece is pointed at one session.
      */
     #[\Override]
-    public function isPointedAtEvent(): bool
+    public function isPointedAtSession(): bool
     {
         return false;
     }

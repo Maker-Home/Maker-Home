@@ -11,9 +11,9 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Certifications\CertificationNotices;
-use App\Services\ClassRequests\ClassRequestNotices;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleNotices;
+use App\Services\SessionRequests\SessionRequestNotices;
 use App\Support\ActedBy;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -54,18 +54,18 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
     {
         $member = $this->people->person();
         [, $asMember] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], $member);
-        $events = $this->holding(StartingRoles::EVENTS);
-        [, $asEvents] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], $events);
+        $sessions = $this->holding(StartingRoles::EVENTS);
+        [, $asSessions] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], $sessions);
         $admin = $this->holding(StartingRoles::SYSTEM_ADMIN);
         [, $asAdmin] = $this->signedInWithPersonalToken([Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], $admin);
 
         $memberItems = $this->listOf($member, $asMember);
-        $eventsItems = $this->listOf($events, $asEvents);
+        $sessionsItems = $this->listOf($sessions, $asSessions);
         $adminItems = $this->listOf($admin, $asAdmin);
 
         $this->assertSame([], array_keys(array_filter($memberItems, static fn (array $item): bool => $item['group'] === 'roles')), 'A person who holds no role is given no notice to one.');
-        $this->assertSame('roles', $eventsItems[ClassRequestNotices::SUGGESTED]['group']);
-        $this->assertArrayNotHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $eventsItems, 'The board\'s notice is not the events role\'s.');
+        $this->assertSame('roles', $sessionsItems[SessionRequestNotices::SUGGESTED]['group']);
+        $this->assertArrayNotHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $sessionsItems, 'The board\'s notice is not the events role\'s.');
         $this->assertArrayHasKey(RoleNotices::NEEDED_CERTIFICATION_STOPPED, $adminItems, 'A system admin is given every notice to a role.');
         $this->assertArrayHasKey(CertificationNotices::PERMISSIONS_CHANGED, $adminItems);
     }
@@ -175,8 +175,8 @@ final class NotificationGroupsTest extends NotificationChoicesTestCase
         [, $asHolder] = $this->signedIn([Permission::MessagesNotificationPreferenceMineEdit, Permission::MessagesNotificationPreferenceView, Permission::MessagesTextConsentView], person: $holder);
         $unknown = $this->callOperation('PUT', "/api/v1/people/{$member->public_id}/notificationPreferences/test.noSuchNotice", ['channels' => ['email']], $asMember);
 
-        $refused = $this->callOperation('PUT', "/api/v1/people/{$member->public_id}/notificationPreferences/".ClassRequestNotices::SUGGESTED, ['channels' => ['email']], $asMember);
-        $told = $this->callOperation('PUT', "/api/v1/people/{$holder->public_id}/notificationPreferences/".ClassRequestNotices::SUGGESTED, ['channels' => ['email']], $this->withRowTagOf("/api/v1/people/{$holder->public_id}/notificationPreferences?limit=200", 'notificationKey', ClassRequestNotices::SUGGESTED, $asHolder));
+        $refused = $this->callOperation('PUT', "/api/v1/people/{$member->public_id}/notificationPreferences/".SessionRequestNotices::SUGGESTED, ['channels' => ['email']], $asMember);
+        $told = $this->callOperation('PUT', "/api/v1/people/{$holder->public_id}/notificationPreferences/".SessionRequestNotices::SUGGESTED, ['channels' => ['email']], $this->withRowTagOf("/api/v1/people/{$holder->public_id}/notificationPreferences?limit=200", 'notificationKey', SessionRequestNotices::SUGGESTED, $asHolder));
 
         $this->assertSame([$unknown->status(), $unknown->json('error')], [$refused->status(), $refused->json('error')], 'A role notice the person is not told is answered as a key nothing declares.');
         $told->assertStatus(200)->assertJsonPath('chosenChannels', ['email']);

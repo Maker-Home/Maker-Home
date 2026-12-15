@@ -13,8 +13,8 @@ use Tests\TestCase;
 /**
  * The teaching offers part's record passes the audit census (docs/design.md AUD-9, R51): every column and
  * every reference declared, no column the database fills, no foreign key that acts; the database holds an
- * offer for a course or a class, an end that is whole, and one open offer for an instructor and a course
- * or a class; and the claims of what was announced are a working table, each of a course or a class.
+ * offer for a program or a class, an end that is whole, and one open offer for an instructor and a program
+ * or a class; and the claims of what was announced are a working table, each of a program or a class.
  */
 final class TeachingOffersCensusTest extends TestCase
 {
@@ -33,10 +33,10 @@ final class TeachingOffersCensusTest extends TestCase
         $definition = static fn (string $name): string => (string) DB::scalar('select pg_get_constraintdef(oid) from pg_constraint where conname = ?', [$name]);
         $index = static fn (string $name): string => (string) DB::scalar('select indexdef from pg_indexes where indexname = ?', [$name]);
 
-        $this->assertStringContainsString('event_id IS NOT NULL', $definition('teaching_offers_course_or_class'));
+        $this->assertStringContainsString('session_id IS NOT NULL', $definition('teaching_offers_program_or_class'));
         $this->assertStringContainsString("'withdrawn'", $definition('teaching_offers_ended_as_known'));
-        $this->assertStringContainsString('WHERE ((ended_at IS NULL) AND (event_id IS NULL))', $index('teaching_offers_one_open_per_course'));
-        $this->assertStringContainsString('WHERE ((ended_at IS NULL) AND (event_id IS NOT NULL))', $index('teaching_offers_one_open_per_class'));
-        $this->assertStringContainsString('<>', $definition('teacher_needed_announcements_course_or_class'));
+        $this->assertStringContainsString('WHERE ((ended_at IS NULL) AND (session_id IS NULL))', $index('teaching_offers_one_open_per_program'));
+        $this->assertStringContainsString('WHERE ((ended_at IS NULL) AND (session_id IS NOT NULL))', $index('teaching_offers_one_open_per_class'));
+        $this->assertStringContainsString('<>', $definition('teacher_needed_announcements_program_or_class'));
     }
 }

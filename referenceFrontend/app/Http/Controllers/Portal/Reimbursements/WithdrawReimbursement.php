@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /portal/payments/reimbursements/{reimbursementRequestId}`, on Billing, and
- * `DELETE /portal/teaching/{eventId}/reimbursements/{reimbursementRequestId}`, on a class's card: Withdraw,
+ * `DELETE /portal/teaching/{sessionId}/reimbursements/{reimbursementRequestId}`, on a class's card: Withdraw,
  * beside a reimbursement request that waits (`withdrawReimbursementRequest`, docs/design.md PAY-74), behind the
  * kit's "are you sure". The person's requests are drawn again where they were pressed, the one withdrawn reading
  * Withdrawn; a refusal is shown in that part, in the server's words. It goes with the request's version tag as
@@ -57,9 +57,9 @@ final readonly class WithdrawReimbursement
     {
         // Read by name: the card's path names the class before the request, and Billing's names no class.
         $reimbursementRequestId = (string) $request->route('reimbursementRequestId');
-        $eventId = $request->route('eventId');
-        $eventId = is_string($eventId) ? $eventId : null;
-        $page = $eventId === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $sessionId = $request->route('sessionId');
+        $sessionId = is_string($sessionId) ? $sessionId : null;
+        $page = $sessionId === null ? $this->urls->route('portal.payments') : $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         $form = self::form($reimbursementRequestId);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
@@ -70,6 +70,6 @@ final readonly class WithdrawReimbursement
             return $this->outcome->refused($request, $withdrawn, 'withdrawReimbursementRequest', $form, $page);
         }
 
-        return $this->outcome->shown($request, $page, $eventId === null ? ShowPayments::REIMBURSEMENTS : ShowTeachingCard::REIMBURSEMENTS);
+        return $this->outcome->shown($request, $page, $sessionId === null ? ShowPayments::REIMBURSEMENTS : ShowTeachingCard::REIMBURSEMENTS);
     }
 }

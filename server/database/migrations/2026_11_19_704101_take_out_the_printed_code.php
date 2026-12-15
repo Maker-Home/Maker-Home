@@ -35,8 +35,6 @@ use App\Enums\CredentialType;
 use App\Models\Access\AccessRecord;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Models\Registrations\EventCheckIn;
-use App\Models\Registrations\SignatureRequest;
 use App\Services\Audit\AuditedConnection;
 use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
@@ -69,14 +67,6 @@ return new class extends Migration
         app(ActorContext::class)->actingAs($system, function (): void {
             foreach ((new AccessRecord)->newQuery()->where('credential_type', self::TYPE)->orderBy('id')->get() as $record) {
                 $this->deleteKept($record);
-            }
-            foreach ((new EventCheckIn)->newQuery()->where('credential_type', self::TYPE)->orderBy('id')->get() as $checkIn) {
-                foreach ((new SignatureRequest)->newQuery()->where('event_check_in_id', $checkIn->getKey())->orderBy('id')->get() as $request) {
-                    $request->event_check_in_id = null;
-                    $request->save();
-                }
-                $checkIn->mergeCasts(['credential_type' => 'string']);
-                $checkIn->delete();
             }
             foreach ((new Hardware)->newQuery()->whereRaw('credential_types @> ?::jsonb', [json_encode([self::TYPE], JSON_THROW_ON_ERROR)])->orderBy('id')->get() as $piece) {
                 $this->stopReading($piece);

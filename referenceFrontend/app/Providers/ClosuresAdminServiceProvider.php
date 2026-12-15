@@ -17,7 +17,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * The admin screens for closures (docs/design.md EVT-27), in routes/web/adminClosures.php: the menu entry
- * Closures, in the group Events beside the events' own, offered to a person the API says may read
+ * Closures, last of the sessions' own in the group Events, offered to a person the API says may read
  * closures (`events.closure.view`), and the list of closures' declaration ({@see ClosureList}), so a
  * closure's page steps through it. The list and a closure's page are given what their last form left
  * ({@see FormFaults}); the pages that declare one are drawn with their refusal in place, and are given
@@ -32,7 +32,7 @@ final class ClosuresAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Closures', 'admin.closures.index', 15, 'listClosures'))->in(AdminMenuGroup::Events));
+            $menu->add((new AdminMenuEntry('Closures', 'admin.closures.index', 45, 'listClosures'))->in(AdminMenuGroup::Events));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ClosureList::declaration());

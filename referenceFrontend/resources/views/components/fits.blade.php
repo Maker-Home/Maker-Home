@@ -14,7 +14,7 @@
     `as` is the element drawn, a div by default; any other attribute is written on it as given, a bare one
     bare, and a class given is kept.
 
-        <x-fits when="renewalMethods[]:course refresherCourse" :current="$methodsChosen" data-testid="renewalDays">…</x-fits>
+        <x-fits when="renewalMethods[]:program refresherProgram" :current="$methodsChosen" data-testid="renewalDays">…</x-fits>
         <x-fits as="fieldset" enabled-when="donation:0" :current="$donation ? '1' : ''">… <x-fits.words>Not for a donation.</x-fits.words></x-fits>
 --}}
 @props(['when' => null, 'filled' => null, 'notZero' => null, 'enabledWhen' => null, 'current' => null, 'as' => 'div', 'disabled' => false])

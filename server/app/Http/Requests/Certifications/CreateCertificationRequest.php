@@ -32,17 +32,17 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::RENEWABLE_AFTER_WORDS, field: 'renewableDaysAfterExpiry')]
 #[InputDefault('renewableDaysAfterExpiry', Certification::RENEWABLE_DAYS_AFTER_EXPIRY)]
 #[Describes(CertificationFields::RENEWAL_METHODS_WORDS.' Left out for none, so that it is earned again from the start each time.', field: 'renewalMethods')]
-#[Describes(CertificationFields::COURSE_WORDS.' Left out for none.', field: 'courseId')]
-#[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherCourseId')]
-#[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
-#[InputDefault('removesFromCourseChannel', false)]
+#[Describes(CertificationFields::PROGRAM_WORDS.' Left out for none.', field: 'programId')]
+#[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherProgramId')]
+#[Describes(CertificationFields::PROGRAM_CHANNEL_WORDS, field: 'removesFromProgramChannel')]
+#[InputDefault('removesFromProgramChannel', false)]
 #[Describes(CertificationFields::DOCUMENTS_WORDS.' Left out, it carries none.', field: 'documentIds')]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
 #[Describes(RequirementFields::TYPE_WORDS, field: 'requirements.*.type')]
 #[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
 #[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
 #[NamedInput('requirements.*', RequirementFields::SCHEMA)]
-#[Example(['name' => 'Track saw', 'description' => 'Safe use of the track saw: the guard, the riving knife and the rail.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
+#[Example(['name' => 'Track saw', 'description' => 'Safe use of the track saw: the guard, the riving knife and the rail.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherProgram', 'grant']])]
 #[NotARecord('documentIds', 'The operation\'s own step judges each document in the list\'s order, one not on record, retired or not readable alike at its own place, so a place tells nothing of whether a document exists.')]
 final class CreateCertificationRequest extends ApiRequest
 {
@@ -146,26 +146,26 @@ final class CreateCertificationRequest extends ApiRequest
     }
 
     /**
-     * The course that grants it; null for none.
+     * The program that grants it; null for none.
      */
-    public function courseId(): ?string
+    public function programId(): ?string
     {
-        return CertificationFields::text($this->validated(), 'courseId');
+        return CertificationFields::text($this->validated(), 'programId');
     }
 
     /**
-     * The course that refreshes it; null for none.
+     * The program that refreshes it; null for none.
      */
-    public function refresherCourseId(): ?string
+    public function refresherProgramId(): ?string
     {
-        return CertificationFields::text($this->validated(), 'refresherCourseId');
+        return CertificationFields::text($this->validated(), 'refresherProgramId');
     }
 
     /**
-     * Whether it removes people from its course's channel.
+     * Whether it removes people from its program's channel.
      */
-    public function removesFromCourseChannel(): bool
+    public function removesFromProgramChannel(): bool
     {
-        return $this->validated('removesFromCourseChannel', InputDefault::of(self::class, 'removesFromCourseChannel')) === true;
+        return $this->validated('removesFromProgramChannel', InputDefault::of(self::class, 'removesFromProgramChannel')) === true;
     }
 }

@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * {@see JoinCards}), where a list is open to the public and its read was answered. Now that it shows
  * seats it may be kept for a minute at most. A person signed in here is sent on to the member's home,
  * which has the same calendar and what is theirs beside it. Each line of the calendar leads to the
- * event's own page, a page of its own.
+ * session's own page, a page of its own.
  */
 final readonly class ShowHome
 {
@@ -65,7 +65,7 @@ final readonly class ShowHome
         }
         // The page's reads go out together (codingStandards.md, Pages): the announcements, the lists and the
         // calendar's categories with the organization in the first round, which the calendar sends when it
-        // needs the organization's zone, and the events with the busy times in the second.
+        // needs the organization's zone, and the sessions with the busy times in the second.
         $this->announcements->ask();
         $this->lists->ask();
         $this->calendar->ask($request->query());

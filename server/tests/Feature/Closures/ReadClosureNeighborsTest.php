@@ -62,7 +62,7 @@ final class ReadClosureNeighborsTest extends ClosuresTestCase
             'a person without the permission' => [$this->signedIn()[1], 403],
             'a person who may only lift closures' => [$this->signedIn([Permission::EventsClosureLift])[1], 403],
             'a personal token whose person lacks it' => [$this->signedInWithPersonalToken()[1], 403],
-            'an integration key without it' => [$this->keyWith([Permission::EventsEventView]), 403],
+            'an integration key without it' => [$this->keyWith([Permission::EventsSessionView]), 403],
             'a personal token narrowed to reading members, of a person who holds the permission' => [$narrowed, 403],
         ];
         foreach ($refused as $who => [$headers, $status]) {

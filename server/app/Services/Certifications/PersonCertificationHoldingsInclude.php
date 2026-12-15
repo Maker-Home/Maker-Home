@@ -62,7 +62,7 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
         // who reaches them by a limit, the holdings the list of holdings gives, as each is read by its id (PRM-5).
         if (! $rows->every && $this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingMineView, $person) !== true) {
             $authorization = $this->limits->ofPerson($rows, $person);
-            if ($whole instanceof Refusal && $authorization->areaKeys === [] && $authorization->courseKeys === []) {
+            if ($whole instanceof Refusal && $authorization->areaKeys === [] && $authorization->programKeys === []) {
                 return $whole;
             }
         }
@@ -126,7 +126,7 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
     /**
      * The most statements of the page: the holdings, then their people, certifications and last grants, the
      * people who granted and revoked them, the classes they came from with
-     * their titles, and the refresher courses. Two more count the list's total.
+     * their titles, and the refresher programs. Two more count the list's total.
      */
     #[\Override]
     public function statements(): int

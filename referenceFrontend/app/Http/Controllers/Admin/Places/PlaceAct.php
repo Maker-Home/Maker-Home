@@ -41,7 +41,7 @@ final readonly class PlaceAct
     /** The field that marks a press as sent from the dialog that deletes an area. */
     public const string DIALOG_FIELD = 'fromDialog';
 
-    /** The field Delete it anyway sends, which saves a double booking at the area that takes a coming event. */
+    /** The field Delete it anyway sends, which saves a double booking at the area that takes a coming session. */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Classes\ShowClasses;
-use App\Http\Controllers\Portal\Classes\ShowCourse;
+use App\Http\Controllers\Portal\Classes\ShowProgram;
 use App\Http\Middleware\RespondToModal;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -14,15 +14,15 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * A person asks for a class, on the member's side (docs/design.md EVT-17, POR-8), with the client faked:
- * the menu's entry; the page of classes with a course in each state of its line and with none; the side's
- * two cards with requests and with none; a course's page in each of its four sides; asking, with the days
+ * the menu's entry; the page of classes with a program in each state of its line and with none; the side's
+ * two cards with requests and with none; a program's page in each of its four sides; asking, with the days
  * and times sent as ticked and with none; withdrawing from each page; the form of a suggestion and its
  * call; a refusal on its form; the three sentences said once; and each press acting in place.
  */
 final class ClassesTest extends PortalTestCase
 {
-    /** The courses of the page, at the API. */
-    private const string COURSES = '/api/v1/courses';
+    /** The programs of the page, at the API. */
+    private const string PROGRAMS = '/api/v1/programs';
 
     /** Now, for every test: noon of today. */
     private CarbonImmutable $now;
@@ -40,18 +40,18 @@ final class ClassesTest extends PortalTestCase
      */
     private function requestsPath(): string
     {
-        return '/api/v1/people/'.$this->personId.'/classRequests';
+        return '/api/v1/people/'.$this->personId.'/sessionRequests';
     }
 
     /**
-     * A course as the server answers it to a person who can come to it.
+     * A program as the server answers it to a person who can come to it.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
-    private static function course(string $word, string $name, array $fields = []): array
+    private static function program(string $word, string $name, array $fields = []): array
     {
         return [
             'id' => A::id($word),
@@ -66,7 +66,7 @@ final class ClassesTest extends PortalTestCase
                 ['fromAge' => 0, 'untilAge' => 16, 'line' => 'notAtAll'],
                 ['fromAge' => 16, 'untilAge' => null, 'line' => 'alone'],
             ]],
-            'descriptionText' => '', 'classReviewPictures' => [], 'grantedCertifications' => [],
+            'descriptionText' => '', 'type' => 'class', 'agreementsAsked' => true, 'sessionReviewPictures' => [], 'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],
             'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'itemIds' => [], 'keepsMaterialsFee' => false, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
@@ -78,7 +78,7 @@ final class ClassesTest extends PortalTestCase
     }
 
     /**
-     * What a course says to the person reading it.
+     * What a program says to the person reading it.
      *
      * @param  ?array<string, mixed>  $request  Their open request; null for none.
      * @param  bool  $may  Whether they may ask now.
@@ -87,29 +87,29 @@ final class ClassesTest extends PortalTestCase
      */
     private static function yours(?array $request = null, bool $may = true, ?array $missing = null): array
     {
-        return ['classRequest' => $request, 'mayRequest' => $may, 'missing' => $missing, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => false];
+        return ['sessionRequest' => $request, 'mayRequest' => $may, 'missing' => $missing, 'instructor' => null, 'instructorApplication' => null, 'mayApply' => false];
     }
 
     /**
      * An open request as the server answers it.
      *
      * @param  string  $word  The word its id is made from.
-     * @param  ?array{id: string, name: string}  $course  The course it asks for; null for a suggestion.
+     * @param  ?array{id: string, name: string}  $program  The program it asks for; null for a suggestion.
      * @param  list<string>  $weekdays  The days that suit.
      * @param  list<string>  $times  The times that suit.
      * @return array<string, mixed>
      */
-    private static function request(string $word, ?array $course, array $weekdays = [], array $times = []): array
+    private static function request(string $word, ?array $program, array $weekdays = [], array $times = []): array
     {
         return [
             'id' => A::id($word),
             'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"',
-            'course' => $course,
-            'suggestion' => $course === null ? ['name' => 'Sample suggested class', 'description' => 'Something new.', 'area' => null] : null,
+            'program' => $program,
+            'suggestion' => $program === null ? ['name' => 'Sample suggested class', 'description' => 'Something new.', 'area' => null] : null,
             'weekdays' => $weekdays,
             'timesOfDay' => $times,
             'status' => 'open',
-            'event' => null,
+            'session' => null,
             'createdAt' => A::MOMENT,
             'endedAt' => null,
             'messageCount' => 0,
@@ -141,7 +141,7 @@ final class ClassesTest extends PortalTestCase
      */
     private static function suggestionMessage(string $word, array $writer, string $as, string $text): array
     {
-        return ['id' => A::id($word), 'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"', 'classRequestId' => A::id('inArea'), 'writtenBy' => $writer, 'writtenByIntegrationKey' => null, 'writtenAs' => $as, 'text' => $text, 'createdAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"', 'sessionRequestId' => A::id('inArea'), 'writtenBy' => $writer, 'writtenByIntegrationKey' => null, 'writtenAs' => $as, 'text' => $text, 'createdAt' => A::MOMENT];
     }
 
     /**
@@ -149,14 +149,14 @@ final class ClassesTest extends PortalTestCase
      */
     private function scriptAreas(): void
     {
-        $this->api->respond('GET', '/api/v1/eventAreas', 200, A::list([
+        $this->api->respond('GET', '/api/v1/sessionAreas', 200, A::list([
             ['id' => A::id('wood'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => 'Wood shop'],
             ['id' => A::id('metal'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff02"', 'name' => 'Metal shop'],
         ]));
     }
 
     /**
-     * The class coming of a course, tomorrow evening.
+     * The class coming of a program, tomorrow evening.
      *
      * @return array<string, mixed>
      */
@@ -166,39 +166,39 @@ final class ClassesTest extends PortalTestCase
     }
 
     /**
-     * Script the page of classes: these courses, and these open requests.
+     * Script the page of classes: these programs, and these open requests.
      *
-     * @param  list<array<string, mixed>>  $courses  The courses.
+     * @param  list<array<string, mixed>>  $programs  The programs.
      * @param  list<array<string, mixed>>  $requests  The person's open requests.
      */
-    private function scriptList(array $courses, array $requests = []): void
+    private function scriptList(array $programs, array $requests = []): void
     {
         $this->scriptNoTeaching();
-        $this->api->respond('GET', self::COURSES, 200, A::list($courses));
+        $this->api->respond('GET', self::PROGRAMS, 200, A::list($programs));
         $this->api->respond('GET', $this->requestsPath(), 200, A::list($requests));
     }
 
     /**
-     * Script what the page reads of teaching, before the courses, for a person who teaches nothing: no
-     * class taught, no course whose list of instructors they are on, no course that needs teachers, and no
+     * Script what the page reads of teaching, before the programs, for a person who teaches nothing: no
+     * class taught, no program whose list of instructors they are on, no program that needs teachers, and no
      * application.
      */
     private function scriptNoTeaching(): void
     {
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
-        $this->api->respond('GET', self::COURSES, 200, A::list([]));
-        $this->api->respond('GET', self::COURSES, 200, A::list([]));
+        $this->api->respond('GET', self::PROGRAMS, 200, A::list([]));
+        $this->api->respond('GET', self::PROGRAMS, 200, A::list([]));
     }
 
     /**
-     * Script a course's page.
+     * Script a program's page.
      *
-     * @param  array<string, mixed>  $course  The course.
+     * @param  array<string, mixed>  $program  The program.
      */
-    private function scriptCourse(array $course): void
+    private function scriptProgram(array $program): void
     {
-        $this->api->respond('GET', self::COURSES.'/'.$course['id'], 200, $course);
+        $this->api->respond('GET', self::PROGRAMS.'/'.$program['id'], 200, $program);
     }
 
     public function test_the_menu_offers_classes_to_every_person_signed_in(): void
@@ -213,13 +213,13 @@ final class ClassesTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<a[^>]*href="'.preg_quote(url('/portal/classes'), '#').'"[^>]*aria-current="page"#', (string) $page->getContent());
     }
 
-    public function test_the_list_draws_each_course_with_its_line_and_its_button(): void
+    public function test_the_list_draws_each_program_with_its_line_and_its_button(): void
     {
         $this->signInAsMember();
         $this->scriptList([
-            self::course('coming', 'Laser basics', ['nextClass' => $this->nextClass(), 'yours' => self::yours(null, false, ['code' => 'classScheduled', 'words' => 'A class is coming. Register for it.']), 'categories' => [['id' => A::id('cat'), 'etag' => '"rf8796d6050ef8932af4f772b1d16c744"', 'name' => 'Laser']]]),
-            self::course('asked', 'Lathe basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), false)]),
-            self::course('quiet', 'Welding basics'),
+            self::program('coming', 'Laser basics', ['nextSession' => $this->nextClass(), 'yours' => self::yours(null, false, ['code' => 'sessionScheduled', 'words' => 'A class is coming. Register for it.']), 'categories' => [['id' => A::id('cat'), 'etag' => '"rf8796d6050ef8932af4f772b1d16c744"', 'name' => 'Laser']]]),
+            self::program('asked', 'Lathe basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), false)]),
+            self::program('quiet', 'Welding basics'),
         ], [self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics'])]);
 
         $page = $this->get('/portal/classes');
@@ -231,45 +231,45 @@ final class ClassesTest extends PortalTestCase
             'Class', 'Welding basics', 'Nothing scheduled', 'I\'m interested!',
         ]);
         $html = (string) $page->getContent();
-        $this->assertSame(3, substr_count($html, 'data-testid="course"'));
-        $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="course"', $html);
-        $page->assertSee('<span class="mh-seats" data-testid="courseLine">', false)
-            ->assertSee('<span class="mh-seats mh-seats--few" data-testid="courseLine">You&#039;re interested</span>', false)
-            ->assertSee('<span class="mh-seats mh-seats--none" data-testid="courseLine">Nothing scheduled</span>', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::COURSES)[2]['query']);
+        $this->assertSame(3, substr_count($html, 'data-testid="program"'));
+        $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="program"', $html);
+        $page->assertSee('<span class="mh-seats" data-testid="programLine">', false)
+            ->assertSee('<span class="mh-seats mh-seats--few" data-testid="programLine">You&#039;re interested</span>', false)
+            ->assertSee('<span class="mh-seats mh-seats--none" data-testid="programLine">Nothing scheduled</span>', false);
+        $this->assertSame([], $this->api->callsTo('GET', self::PROGRAMS)[2]['query']);
         $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', $this->requestsPath())[0]['query']);
     }
 
-    public function test_courses_with_a_class_scheduled_come_first_the_soonest_first(): void
+    public function test_programs_with_a_class_scheduled_come_first_the_soonest_first(): void
     {
         $this->signInAsMember();
         $later = ['id' => A::id('laterClass'), 'etag' => '"rafd0e76972bfebd82f893d98816a4ed1"', 'title' => 'Welding basics', 'startsAt' => $this->now->addDays(9)->format('Y-m-d\TH:i:s\Z')];
         $this->scriptList([
-            self::course('quietOne', 'Casting basics'),
-            self::course('soon', 'Laser basics', ['nextClass' => $this->nextClass()]),
-            self::course('quietTwo', 'Lathe basics'),
-            self::course('later', 'Welding basics', ['nextClass' => $later]),
-            self::course('sooner', 'Woodshop basics', ['nextClass' => ['id' => A::id('today'), 'etag' => '"r27b75e3af43e851404c680e438ffe241"', 'title' => 'Woodshop basics', 'startsAt' => $this->now->addHours(3)->format('Y-m-d\TH:i:s\Z')]]),
+            self::program('quietOne', 'Casting basics'),
+            self::program('soon', 'Laser basics', ['nextSession' => $this->nextClass()]),
+            self::program('quietTwo', 'Lathe basics'),
+            self::program('later', 'Welding basics', ['nextSession' => $later]),
+            self::program('sooner', 'Woodshop basics', ['nextSession' => ['id' => A::id('today'), 'etag' => '"r27b75e3af43e851404c680e438ffe241"', 'title' => 'Woodshop basics', 'startsAt' => $this->now->addHours(3)->format('Y-m-d\TH:i:s\Z')]]),
         ]);
 
         $this->get('/portal/classes')->assertOk()
             ->assertSeeTextInOrder(['Woodshop basics', 'Laser basics', 'Welding basics', 'Casting basics', 'Lathe basics']);
     }
 
-    public function test_the_list_reads_every_page_of_courses(): void
+    public function test_the_list_reads_every_page_of_programs(): void
     {
         $this->signInAsMember();
         $this->scriptNoTeaching();
-        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('first', 'Laser basics')], 'nextPage'));
-        $this->api->respond('GET', self::COURSES, 200, A::list([self::course('second', 'Lathe basics')]));
+        $this->api->respond('GET', self::PROGRAMS, 200, A::list([self::program('first', 'Laser basics')], 'nextPage'));
+        $this->api->respond('GET', self::PROGRAMS, 200, A::list([self::program('second', 'Lathe basics')]));
         $this->api->respond('GET', $this->requestsPath(), 200, A::list([]));
 
         $this->get('/portal/classes')->assertOk()->assertSeeTextInOrder(['Laser basics', 'Lathe basics']);
 
-        $this->assertSame(['cursor' => 'nextPage'], $this->api->callsTo('GET', self::COURSES)[3]['query']);
+        $this->assertSame(['cursor' => 'nextPage'], $this->api->callsTo('GET', self::PROGRAMS)[3]['query']);
     }
 
-    public function test_with_no_course_and_no_request_the_page_says_so(): void
+    public function test_with_no_program_and_no_request_the_page_says_so(): void
     {
         $this->signInAsMember();
         $this->scriptList([]);
@@ -277,8 +277,8 @@ final class ClassesTest extends PortalTestCase
         $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
-        $page->assertSee('data-testid="noCourses"', false)->assertSeeText('No classes to show')
-            ->assertSee('data-testid="noClassRequests"', false)->assertSeeText('Nothing yet')
+        $page->assertSee('data-testid="noPrograms"', false)->assertSeeText('No classes to show')
+            ->assertSee('data-testid="noSessionRequests"', false)->assertSeeText('Nothing yet')
             ->assertSee('href="'.url('/portal/classes/suggest').'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="suggestClassOpen">Suggest a class</a>', false);
     }
 
@@ -286,7 +286,7 @@ final class ClassesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptList([], [
-            self::request('forCourse', ['id' => A::id('lathe'), 'etag' => '"r49be594907a5d45d5d55ae835ee9632e"', 'name' => 'Lathe basics'], ['saturday', 'monday'], ['evening']),
+            self::request('forProgram', ['id' => A::id('lathe'), 'etag' => '"r49be594907a5d45d5d55ae835ee9632e"', 'name' => 'Lathe basics'], ['saturday', 'monday'], ['evening']),
             self::request('suggested', null),
         ]);
 
@@ -294,14 +294,14 @@ final class ClassesTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['You\'re interested in', 'Lathe basics', 'Monday, Saturday · Evening', 'Not interested', 'Remove your interest in Lathe basics?', 'Sample suggested class', 'Any day · Any time', 'Not interested', 'Suggest a class']);
-        $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('forCourse')).'"', false)->assertSee('name="_method" value="DELETE"', false);
-        $page->assertDontSee('data-testid="noClassRequests"', false);
+        $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('forProgram')).'"', false)->assertSee('name="_method" value="DELETE"', false);
+        $page->assertDontSee('data-testid="noSessionRequests"', false);
     }
 
-    public function test_a_course_page_offers_the_form_where_the_person_may_ask(): void
+    public function test_a_program_page_offers_the_form_where_the_person_may_ask(): void
     {
         $this->signInAsMember();
-        $this->scriptCourse(self::course('quiet', 'Welding basics'));
+        $this->scriptProgram(self::program('quiet', 'Welding basics'));
 
         $page = $this->get('/portal/classes/'.A::id('quiet'));
 
@@ -310,7 +310,7 @@ final class ClassesTest extends PortalTestCase
             'Length', '2 hours', 'Member price', 'Free', 'Price', '$40.00', 'Who can come', 'Ages 16 and up',
             'I\'m interested!', 'Days that suit you', 'Monday', 'Sunday', 'Times that suit you', 'Morning', 'Afternoon', 'Evening', 'Send',
             'You will be told first if it is scheduled.']);
-        $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'" data-testid="courseAskForm" data-mh-target="'.ShowCourse::SIDE.'"', false)
+        $page->assertSee('action="'.url('/portal/classes/'.A::id('quiet').'/requests').'" data-testid="programAskForm" data-mh-target="'.ShowProgram::SIDE.'"', false)
             ->assertSee('data-mh-modal-stays', false)
             ->assertSee('href="'.url('/portal/classes').'" data-mh-modal-close', false)
             ->assertDontSeeText('Next class');
@@ -318,73 +318,73 @@ final class ClassesTest extends PortalTestCase
         $this->assertSame(3, substr_count((string) $page->getContent(), 'name="timesOfDay[]"'));
     }
 
-    public function test_a_course_page_says_what_the_person_asked_with_withdraw(): void
+    public function test_a_program_page_says_what_the_person_asked_with_withdraw(): void
     {
         $this->signInAsMember();
-        $this->scriptCourse(self::course('asked', 'Lathe basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics'], ['tuesday'], ['morning', 'evening']), false)]));
+        $this->scriptProgram(self::program('asked', 'Lathe basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics'], ['tuesday'], ['morning', 'evening']), false)]));
 
         $page = $this->get('/portal/classes/'.A::id('asked'));
 
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['I\'m interested!', 'You\'re interested', 'Tuesday · Morning, Evening', 'Not interested', 'Remove your interest in Lathe basics?']);
         $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('mine')).'"', false)
-            ->assertSee('name="courseId" value="'.A::id('asked').'"', false)
-            ->assertDontSee('data-testid="courseAskForm"', false);
+            ->assertSee('name="programId" value="'.A::id('asked').'"', false)
+            ->assertDontSee('data-testid="programAskForm"', false);
     }
 
-    public function test_a_course_page_with_a_class_coming_leads_to_it(): void
+    public function test_a_program_page_with_a_class_coming_leads_to_it(): void
     {
         $this->signInAsMember();
-        $this->scriptCourse(self::course('coming', 'Laser basics', ['nextClass' => $this->nextClass(), 'yours' => self::yours(null, false, ['code' => 'classScheduled', 'words' => 'A class is coming. Register for it.'])]));
+        $this->scriptProgram(self::program('coming', 'Laser basics', ['nextSession' => $this->nextClass(), 'yours' => self::yours(null, false, ['code' => 'sessionScheduled', 'words' => 'A class is coming. Register for it.'])]));
 
         $page = $this->get('/portal/classes/'.A::id('coming'));
 
         self::assertPortalPage($page);
         $day = $this->now->addDay()->format('D j F');
         $page->assertSeeTextInOrder(['Next class', $day, 'I\'m interested!', 'A class is scheduled', $day, 'Details']);
-        $page->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-page data-testid="courseNextClass">'.$day.'</a>', false)
-            ->assertSee('href="'.url('/events/'.A::id('nextClass')).'" data-mh-page data-testid="courseScheduledDetails">Details</a>', false)
-            ->assertDontSee('data-testid="courseAskForm"', false)
+        $page->assertSee('href="'.url('/sessions/'.A::id('nextClass')).'" data-mh-page data-testid="programNextClass">'.$day.'</a>', false)
+            ->assertSee('href="'.url('/sessions/'.A::id('nextClass')).'" data-mh-page data-testid="programScheduledDetails">Details</a>', false)
+            ->assertDontSee('data-testid="programAskForm"', false)
             ->assertDontSeeText('A class is coming. Register for it.');
     }
 
-    public function test_a_course_page_says_what_stops_the_person_in_the_servers_words_and_offers_nothing(): void
+    public function test_a_program_page_says_what_stops_the_person_in_the_servers_words_and_offers_nothing(): void
     {
         $this->signInAsMember();
-        $this->scriptCourse(self::course('members', 'Members basics', ['yours' => self::yours(null, false, ['code' => 'scopeExcludes', 'words' => 'This sign-in cannot ask for classes.'])]));
+        $this->scriptProgram(self::program('members', 'Members basics', ['yours' => self::yours(null, false, ['code' => 'scopeExcludes', 'words' => 'This sign-in cannot ask for classes.'])]));
 
         $page = $this->get('/portal/classes/'.A::id('members'));
 
         self::assertPortalPage($page);
-        $page->assertSee('data-testid="courseMissing">This sign-in cannot ask for classes.</p>', false)
-            ->assertDontSee('data-testid="courseAskForm"', false)
-            ->assertDontSee('data-testid="courseAskDisabled"', false)
-            ->assertDontSee('data-testid="withdrawClassRequest"', false);
+        $page->assertSee('data-testid="programMissing">This sign-in cannot ask for classes.</p>', false)
+            ->assertDontSee('data-testid="programAskForm"', false)
+            ->assertDontSee('data-testid="programAskDisabled"', false)
+            ->assertDontSee('data-testid="withdrawSessionRequest"', false);
     }
 
-    public function test_a_nonmember_reads_a_course_for_members_whole_with_the_ask_and_register_drawn_disabled(): void
+    public function test_a_nonmember_reads_a_program_for_members_whole_with_the_ask_and_register_drawn_disabled(): void
     {
         $this->signInAsMember();
         $members = ['whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'yours' => self::yours(null, false, ['code' => 'audienceExcludes', 'words' => 'This is for members.'])];
-        $this->scriptCourse(self::course('members', 'Members basics', $members));
-        $this->api->respond('GET', self::COURSES.'/'.A::id('coming'), 200, self::course('coming', 'Members lathe', ['nextClass' => $this->nextClass(), ...$members]));
+        $this->scriptProgram(self::program('members', 'Members basics', $members));
+        $this->api->respond('GET', self::PROGRAMS.'/'.A::id('coming'), 200, self::program('coming', 'Members lathe', ['nextSession' => $this->nextClass(), ...$members]));
 
         $page = $this->get('/portal/classes/'.A::id('members'));
         $coming = $this->get('/portal/classes/'.A::id('coming'));
 
         self::assertPortalPage($page);
         $page->assertSeeText('How to use the sample machine safely.')
-            ->assertSee('disabled title="This is for members." data-testid="courseAskDisabled">I&#039;m interested!', false)
-            ->assertDontSee('data-testid="courseAskForm"', false);
+            ->assertSee('disabled title="This is for members." data-testid="programAskDisabled">I&#039;m interested!', false)
+            ->assertDontSee('data-testid="programAskForm"', false);
         $coming->assertSeeText('A class is scheduled')
-            ->assertSee('disabled title="This is for members." data-testid="courseScheduledRegister">Register', false)
-            ->assertDontSee('data-testid="courseScheduledDetails"', false);
+            ->assertSee('disabled title="This is for members." data-testid="programScheduledRegister">Register', false)
+            ->assertDontSee('data-testid="programScheduledDetails"', false);
     }
 
-    public function test_a_course_the_server_does_not_give_the_person_is_not_found(): void
+    public function test_a_program_the_server_does_not_give_the_person_is_not_found(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', self::COURSES.'/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such course.'));
+        $this->api->respond('GET', self::PROGRAMS.'/'.A::id('gone'), 404, A::refusal('notFound', 'There is no such program.'));
 
         $this->get('/portal/classes/'.A::id('gone'))->assertNotFound();
     }
@@ -398,9 +398,9 @@ final class ClassesTest extends PortalTestCase
             ->assertStatus(303)->assertRedirect(url('/portal/classes/'.A::id('quiet')));
 
         $call = $this->api->callsTo('POST', $this->requestsPath())[0];
-        $this->assertSame(['courseId' => A::id('quiet'), 'weekdays' => ['monday', 'saturday'], 'timesOfDay' => ['evening']], $call['body']);
+        $this->assertSame(['programId' => A::id('quiet'), 'weekdays' => ['monday', 'saturday'], 'timesOfDay' => ['evening']], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key']);
-        $this->scriptCourse(self::course('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday', 'saturday'], ['evening']), false)]));
+        $this->scriptProgram(self::program('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday', 'saturday'], ['evening']), false)]));
         $this->get('/portal/classes/'.A::id('quiet'))->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Interest saved');
         $this->get('/portal/classes/'.A::id('quiet'))->assertOk()->assertDontSeeText('Interest saved');
     }
@@ -412,7 +412,7 @@ final class ClassesTest extends PortalTestCase
 
         $this->post('/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32)])->assertStatus(303);
 
-        $this->assertSame(['courseId' => A::id('quiet'), 'weekdays' => [], 'timesOfDay' => []], $this->api->callsTo('POST', $this->requestsPath())[0]['body']);
+        $this->assertSame(['programId' => A::id('quiet'), 'weekdays' => [], 'timesOfDay' => []], $this->api->callsTo('POST', $this->requestsPath())[0]['body']);
     }
 
     public function test_a_refusal_is_shown_on_the_form_in_the_servers_words_with_the_boxes_kept(): void
@@ -423,7 +423,7 @@ final class ClassesTest extends PortalTestCase
         $this->post('/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['friday']])
             ->assertRedirect(url('/portal/classes/'.A::id('quiet')));
 
-        $this->scriptCourse(self::course('quiet', 'Welding basics'));
+        $this->scriptProgram(self::program('quiet', 'Welding basics'));
         $page = $this->get('/portal/classes/'.A::id('quiet'))->assertOk();
         $page->assertSeeTextInOrder(['I\'m interested!', 'You have already asked for this class.', 'Days that suit you']);
         $this->assertMatchesRegularExpression('#value="friday" checked#', (string) $page->getContent());
@@ -433,11 +433,11 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_on_the_list_comes_back_to_the_list_which_says_so_once(): void
     {
         $this->signInAsMember();
-        $this->api->respond('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'])->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
-        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/classRequests/'.A::id('mine')));
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/sessionRequests/'.A::id('mine')));
         $this->scriptList([]);
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Interest removed');
         $this->get('/portal/classes')->assertOk()->assertDontSeeText('Interest removed');
@@ -446,27 +446,27 @@ final class ClassesTest extends PortalTestCase
     public function test_withdraw_on_the_list_acts_in_place_redrawing_both_lists_and_saying_so(): void
     {
         $this->signInAsMember();
-        $this->api->respond('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
         $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
-        $this->scriptList([self::course('quiet', 'Welding basics')]);
+        $this->scriptList([self::program('quiet', 'Welding basics')]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
 
         $parts = InPlace::parts($html, ShowClasses::LISTS);
-        $this->assertStringContainsString('data-testid="noClassRequests"', $parts['classRequests']);
-        $this->assertStringContainsString('Welding basics', $parts['classCourses']);
+        $this->assertStringContainsString('data-testid="noSessionRequests"', $parts['sessionRequests']);
+        $this->assertStringContainsString('Welding basics', $parts['classPrograms']);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Interest removed</div>', $html);
     }
 
-    public function test_withdraw_on_a_course_page_comes_back_to_the_course_page(): void
+    public function test_withdraw_on_a_program_page_comes_back_to_the_program_page(): void
     {
         $this->signInAsMember();
-        $this->api->respond('DELETE', '/api/v1/classRequests/'.A::id('mine'), 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
+        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.A::id('mine'), 200, ['etag' => '"r7ad9292b87d0f7b874c0c9e600ab9ed0"', ...self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
 
-        $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'courseId' => A::id('asked')])->assertRedirect(url('/portal/classes/'.A::id('asked')));
+        $this->delete('/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'programId' => A::id('asked')])->assertRedirect(url('/portal/classes/'.A::id('asked')));
 
-        $this->scriptCourse(self::course('asked', 'Lathe basics'));
+        $this->scriptProgram(self::program('asked', 'Lathe basics'));
         $this->get('/portal/classes/'.A::id('asked'))->assertOk()->assertSeeText('Interest removed');
     }
 
@@ -503,7 +503,7 @@ final class ClassesTest extends PortalTestCase
 
         $page = $this->get('/portal/classes');
 
-        $page->assertSee('href="'.url('/portal/classes/suggestions/'.A::id('inArea').'/messages').'" data-mh-modal data-mh-target="classRequests" data-testid="messageSteward">Message the steward (2)</a>', false);
+        $page->assertSee('href="'.url('/portal/classes/suggestions/'.A::id('inArea').'/messages').'" data-mh-modal data-mh-target="sessionRequests" data-testid="messageSteward">Message the steward (2)</a>', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="messageSteward"'));
         $page->assertDontSee(url('/portal/classes/suggestions/'.A::id('noSteward').'/messages'), false)->assertSeeText('This area has no steward yet.');
     }
@@ -512,7 +512,7 @@ final class ClassesTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', $this->requestsPath(), 200, A::list([self::suggestionInArea('inArea', 2)]));
-        $this->api->respond('GET', '/api/v1/classRequests/'.A::id('inArea').'/messages', 200, A::list([
+        $this->api->respond('GET', '/api/v1/sessionRequests/'.A::id('inArea').'/messages', 200, A::list([
             self::suggestionMessage('reply', A::personSummary('steward', 'Sample Steward'), 'steward', 'Yes, on Saturdays.'),
             self::suggestionMessage('asked', A::personSummary('signedIn', 'Sample Member'), 'member', 'Could it use the bench room?'),
         ]));
@@ -522,10 +522,10 @@ final class ClassesTest extends PortalTestCase
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Messages about Dovetails', 'With the stewards of Wood shop', 'Sample Steward', 'Yes, on Saturdays.', 'You', 'Could it use the bench room?', 'Your message', 'Send']);
 
-        $this->api->respond('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages', 201, self::suggestionMessage('third', A::personSummary('signedIn', 'Sample Member'), 'member', 'Thanks.'));
+        $this->api->respond('POST', '/api/v1/sessionRequests/'.A::id('inArea').'/messages', 201, self::suggestionMessage('third', A::personSummary('signedIn', 'Sample Member'), 'member', 'Thanks.'));
         $this->post('/portal/classes/suggestions/'.A::id('inArea').'/messages', ['idempotencyKey' => str_repeat('m', 32), 'text' => 'Thanks.'])
             ->assertRedirect(url('/portal/classes/suggestions/'.A::id('inArea').'/messages'));
-        $this->assertSame(['text' => 'Thanks.'], $this->api->callsTo('POST', '/api/v1/classRequests/'.A::id('inArea').'/messages')[0]['body']);
+        $this->assertSame(['text' => 'Thanks.'], $this->api->callsTo('POST', '/api/v1/sessionRequests/'.A::id('inArea').'/messages')[0]['body']);
     }
 
     public function test_a_suggestion_is_sent_and_the_list_says_suggestion_sent_once(): void
@@ -552,23 +552,23 @@ final class ClassesTest extends PortalTestCase
         $this->scriptList([], [self::request('suggested', null, ['sunday'])]);
         $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Sample suggested class', InPlace::part($html, 'classRequests'));
+        $this->assertStringContainsString('Sample suggested class', InPlace::part($html, 'sessionRequests'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Suggestion sent</div>', $html);
     }
 
-    public function test_on_a_course_page_of_its_own_submit_acts_in_place_redrawing_the_side_and_saying_so(): void
+    public function test_on_a_program_page_of_its_own_submit_acts_in_place_redrawing_the_side_and_saying_so(): void
     {
         $this->signInAsMember();
-        $course = url('/portal/classes/'.A::id('quiet'));
+        $program = url('/portal/classes/'.A::id('quiet'));
         $this->api->respond('POST', $this->requestsPath(), 201, self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']));
 
-        $this->call('POST', '/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['monday'], 'timesOfDay' => ['evening']], [], [], InPlace::pressed(ShowCourse::SIDE, $course))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $course);
-        $this->scriptCourse(self::course('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']), false)]));
-        $html = (string) $this->get('/portal/classes/'.A::id('quiet'), InPlace::read(ShowCourse::SIDE))->assertOk()->getContent();
+        $this->call('POST', '/portal/classes/'.A::id('quiet').'/requests', ['idempotencyKey' => str_repeat('k', 32), 'weekdays' => ['monday'], 'timesOfDay' => ['evening']], [], [], InPlace::pressed(ShowProgram::SIDE, $program))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $program);
+        $this->scriptProgram(self::program('quiet', 'Welding basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('quiet'), 'etag' => '"r123f06689dee24644e3333a0efc88909"', 'name' => 'Welding basics'], ['monday'], ['evening']), false)]));
+        $html = (string) $this->get('/portal/classes/'.A::id('quiet'), InPlace::read(ShowProgram::SIDE))->assertOk()->getContent();
 
-        $side = InPlace::part($html, ShowCourse::SIDE);
-        $this->assertStringContainsString('data-testid="courseAsked"', $side);
+        $side = InPlace::part($html, ShowProgram::SIDE);
+        $this->assertStringContainsString('data-testid="programAsked"', $side);
         $this->assertMatchesRegularExpression('#data-mh-notice data-testid="done">[^<]*Interest saved#', $html, 'What the press did is the page\'s notice.');
     }
 

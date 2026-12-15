@@ -10,9 +10,9 @@ namespace App\Enums\Registrations;
  */
 enum RegistrationLink: string
 {
-    /** It rests on the one asked about: a later class that needs what that one gives. */
+    /** It rests on the one asked about: a later session that needs what that one gives. */
     case RestsOnThis = 'restsOnThis';
 
-    /** The one asked about rests on it: an earlier class that gives what that one needs. */
+    /** The one asked about rests on it: an earlier session that gives what that one needs. */
     case ThisRestsOn = 'thisRestsOn';
 }

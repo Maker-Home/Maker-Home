@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
  *
  * - **Documents for you:** the documents listed in the menu that the person may read (`listDocuments`), by
  *   title, a page of them at a time with a link to the next.
- * - **A card for each course** the person took, and then the links of the general events they took, from
- *   one page of their registrations (`listPersonEventRegistrations`, the newest made first), as
+ * - **A card for each program** the person took, and then the links of the sessions they took, from
+ *   one page of their registrations (`listPersonRegistrations`, the newest made first), as
  *   {@see DocumentsForYou} sorts them. Each card is a `<details>`, the first {@see self::OPEN} open, and
  *   every one while a search narrows them; where the answer has a next cursor, "Show older classes" draws
  *   the next page in place.
@@ -54,7 +54,7 @@ final readonly class ShowDocuments
     /** How many registrations one page reads: the list's most. */
     public const int CLASSES_PAGE = 200;
 
-    /** How many course cards are drawn open. */
+    /** How many program cards are drawn open. */
     public const int OPEN = 5;
 
     /** How many documents and links the page holds before it offers its search. */
@@ -69,7 +69,7 @@ final readonly class ShowDocuments
      * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
      * @param  Factory  $views  Blade.
      * @param  PortalPerson  $person  Who is signed in.
-     * @param  DocumentsForYou  $forYou  The course cards and the general events, from the registrations.
+     * @param  DocumentsForYou  $forYou  The program cards and the sessions, from the registrations.
      */
     public function __construct(
         private CurrentPerson $access,
@@ -94,7 +94,7 @@ final readonly class ShowDocuments
         $documents = $this->pool->listDocuments(inMenu: true, cursor: $cursor, limit: self::PAGE_SIZE, returnTotalSize: true)->answer();
         $token = $this->person->token();
         $registrations = $token instanceof CurrentToken
-            ? $this->pool->listPersonEventRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)->answer()
+            ? $this->pool->listPersonRegistrations($token->person->id, sort: RegistrationSort::MinusCreatedAt, cursor: $classesCursor, limit: self::CLASSES_PAGE, returnTotalSize: true)->answer()
             : $token ?? PortalRefusals::unreadable();
         $general = $documents instanceof Refusal ? [] : $documents->items;
         $taken = $registrations instanceof Refusal ? [] : $registrations->items;
@@ -104,12 +104,12 @@ final readonly class ShowDocuments
             'documents' => array_values(array_filter($general, static fn (Document $document): bool => DocumentsForYou::has($document->title, $term))),
             'nextCursor' => $documents instanceof Refusal ? null : $documents->nextCursor,
             'refused' => $documents instanceof Refusal ? $this->refusals->forPerson($documents, 'listDocuments') : null,
-            'courses' => $parts['courses'],
-            'events' => $parts['events'],
+            'programs' => $parts['programs'],
+            'sessions' => $parts['sessions'],
             'cursor' => $cursor,
             'classesCursor' => $classesCursor,
             'olderCursor' => $registrations instanceof Refusal ? null : $registrations->nextCursor,
-            'classesRefused' => $registrations instanceof Refusal ? $this->refusals->forPerson($registrations, 'listPersonEventRegistrations') : null,
+            'classesRefused' => $registrations instanceof Refusal ? $this->refusals->forPerson($registrations, 'listPersonRegistrations') : null,
             'term' => $term,
             'searchable' => count($general) + $this->forYou->count($taken) > self::SEARCH_FROM,
         ])->render());

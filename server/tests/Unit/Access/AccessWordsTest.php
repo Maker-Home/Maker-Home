@@ -8,7 +8,7 @@ use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
+use App\Models\Programs\Program;
 use App\Support\Access\AccessResult;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgreementNotCurrent;
@@ -18,8 +18,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The words a reader shows (docs/design.md ACC-3, ACC-8, PAY-23, EVT-34): each refusal's two lines word
- * for word, naming nobody; a class pass before its window says when the next opens on the organization's
- * clock, and a canceled class says so; a certification an area marks as required, not held, is named by
+ * for word, naming nobody; a session pass before its window says when the next opens on the organization's
+ * clock, and a canceled session says so; a certification an area marks as required, not held, is named by
  * its own name where that fits, and every other certification's words stay; an allowed answer's first line the display name, never split,
  * cut to fit with a mark at its end; and no line over twenty characters, whatever the name or the moment.
  */
@@ -192,8 +192,8 @@ final class AccessWordsTest extends TestCase
             ['Shop practices', null, 'Not certified', 'Shop practices'],
         ];
 
-        foreach ($expected as [$name, $course, $line1, $line2]) {
-            $lines = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, self::certification($name, $course), $building));
+        foreach ($expected as [$name, $program, $line1, $line2]) {
+            $lines = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, self::certification($name, $program), $building));
 
             $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2], $name);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));
@@ -219,17 +219,17 @@ final class AccessWordsTest extends TestCase
     {
         $building = self::area("Main\nbuilding");
         $certification = self::certification("Laser\n1\tand  2", "Laser\tclass  one\n");
-        $refresher = new Course;
+        $refresher = new Program;
         $refresher->name = "Laser\nrefresher\t";
-        $certification->setRelation('refresherCourse', $refresher);
+        $certification->setRelation('refresherProgram', $refresher);
 
         $named = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, $certification, $building));
-        $noCourse = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, self::certification("Shop\tpractices  and\nmore", null), null));
+        $noProgram = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, self::certification("Shop\tpractices  and\nmore", null), null));
         $anyOne = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, null, $building, [$certification]));
         $expired = AccessWords::refusal(AccessReason::CertificationExpired, shortfall: new CertificationShortfall(AccessReason::CertificationExpired, $certification, $building));
 
         $this->assertSame(['Laser 1 and 2 needed', 'Take Laser class one'], [$named->line1, $named->line2]);
-        $this->assertSame(['Not certified', 'Shop practices and m'], [$noCourse->line1, $noCourse->line2]);
+        $this->assertSame(['Not certified', 'Shop practices and m'], [$noProgram->line1, $noProgram->line2]);
         $this->assertSame(['Not certified', 'Main building'], [$anyOne->line1, $anyOne->line2]);
         $this->assertSame(['Cert expired', 'Take Laser refresher'], [$expired->line1, $expired->line2]);
     }
@@ -262,22 +262,22 @@ final class AccessWordsTest extends TestCase
     }
 
     /**
-     * A certification with the course that grants it and no refresher.
+     * A certification with the program that grants it and no refresher.
      *
      * @param  string  $name  Its name.
-     * @param  ?string  $course  The name of the course that grants it; null for none.
+     * @param  ?string  $program  The name of the program that grants it; null for none.
      */
-    private static function certification(string $name, ?string $course): Certification
+    private static function certification(string $name, ?string $program): Certification
     {
         $certification = new Certification;
         $certification->name = $name;
         $granting = null;
-        if ($course !== null) {
-            $granting = new Course;
-            $granting->name = $course;
+        if ($program !== null) {
+            $granting = new Program;
+            $granting->name = $program;
         }
-        $certification->setRelation('course', $granting);
-        $certification->setRelation('refresherCourse', null);
+        $certification->setRelation('program', $granting);
+        $certification->setRelation('refresherProgram', null);
 
         return $certification;
     }

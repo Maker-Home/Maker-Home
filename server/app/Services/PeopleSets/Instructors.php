@@ -7,21 +7,21 @@ namespace App\Services\PeopleSets;
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
-use App\Services\Courses\CourseInstructorCheck;
+use App\Services\Programs\ProgramInstructorCheck;
 
 /**
- * The instructors (docs/design.md MSG-3, CERT-11): the people on the list of instructors of any course not
- * retired, as the courses part says who is on a course's list, which is whoever holds the course's
- * certification for its teachers, current or due for renewal. A course's instructors are the people
- * certified to teach it, so a person whose holding lapsed, or whose only course is retired, is not in it.
+ * The instructors (docs/design.md MSG-3, CERT-11): the people on the list of instructors of any program not
+ * retired, as the programs part says who is on a program's list, which is whoever holds the program's
+ * certification for its teachers, current or due for renewal. A program's instructors are the people
+ * certified to teach it, so a person whose holding lapsed, or whose only program is retired, is not in it.
  * It is chosen with no record.
  */
 final readonly class Instructors implements PeopleSet
 {
     /**
-     * @param  CourseInstructorCheck  $instructors  Who is on a course's list, now or at a moment.
+     * @param  ProgramInstructorCheck  $instructors  Who is on a program's list, now or at a moment.
      */
-    public function __construct(private CourseInstructorCheck $instructors) {}
+    public function __construct(private ProgramInstructorCheck $instructors) {}
 
     /**
      * The set of instructors.
@@ -33,7 +33,7 @@ final readonly class Instructors implements PeopleSet
     }
 
     /**
-     * Whether the person was on the list of a course not retired at the moment.
+     * Whether the person was on the list of a program not retired at the moment.
      *
      * @param  Person  $person  The person.
      * @param  ?string  $recordId  Always null: the set names no record.
@@ -57,7 +57,7 @@ final readonly class Instructors implements PeopleSet
     }
 
     /**
-     * Everyone on the list of a course not retired now, in one statement.
+     * Everyone on the list of a program not retired now, in one statement.
      *
      * @param  ?string  $recordId  Always null: the set names no record.
      * @return list<Person>

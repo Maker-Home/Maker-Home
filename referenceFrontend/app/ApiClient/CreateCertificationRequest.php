@@ -19,11 +19,11 @@ final readonly class CreateCertificationRequest
      * @param  int|Omitted  $renewalOpensDays  How many days before a period's last day renewal opens, when a holding is due for renewal.
      * @param  int|Omitted  $renewableDaysAfterExpiry  How many days after a period's last day an expired holding can still be renewed, before it lapses and is earned again from the start.
      * @param  list<RenewalMethod>|Omitted  $renewalMethods  The ways it may be renewed, each once. Left out for none, so that it is earned again from the start each time.
-     * @param  string|null|Omitted  $courseId  The course whose completion grants it, by its id. Null for none. Left out for none.
-     * @param  string|null|Omitted  $refresherCourseId  The course that refreshes it, by its id. Null for none. Left out for none.
-     * @param  bool|Omitted  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.
+     * @param  string|null|Omitted  $programId  The program whose completion grants it, by its id. Null for none. Left out for none.
+     * @param  string|null|Omitted  $refresherProgramId  The program that refreshes it, by its id. Null for none. Left out for none.
+     * @param  bool|Omitted  $removesFromProgramChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the program that grants it, where the program has one. While it is false, that channel follows completion of the program alone and removes nobody.
      * @param  list<RequirementInput>|Omitted  $requirements  What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with invalidArgument. Empty for none. Left out for none.
-     * @param  list<string>|Omitted  $documentIds  The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a course. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.edit. Left out, it carries none.
+     * @param  list<string>|Omitted  $documentIds  The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a program. A document named twice is refused with invalidArgument, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.edit. Left out, it carries none.
      */
     public function __construct(
         public string $name,
@@ -33,9 +33,9 @@ final readonly class CreateCertificationRequest
         public int|Omitted $renewalOpensDays = Omitted::Field,
         public int|Omitted $renewableDaysAfterExpiry = Omitted::Field,
         public array|Omitted $renewalMethods = Omitted::Field,
-        public string|null|Omitted $courseId = Omitted::Field,
-        public string|null|Omitted $refresherCourseId = Omitted::Field,
-        public bool|Omitted $removesFromCourseChannel = Omitted::Field,
+        public string|null|Omitted $programId = Omitted::Field,
+        public string|null|Omitted $refresherProgramId = Omitted::Field,
+        public bool|Omitted $removesFromProgramChannel = Omitted::Field,
         public array|Omitted $requirements = Omitted::Field,
         public array|Omitted $documentIds = Omitted::Field,
     ) {}
@@ -57,9 +57,9 @@ final readonly class CreateCertificationRequest
             renewalOpensDays: array_key_exists('renewalOpensDays', $data) ? (Decode::asInt($data['renewalOpensDays'])) : Omitted::Field,
             renewableDaysAfterExpiry: array_key_exists('renewableDaysAfterExpiry', $data) ? (Decode::asInt($data['renewableDaysAfterExpiry'])) : Omitted::Field,
             renewalMethods: array_key_exists('renewalMethods', $data) ? (array_map(static fn (mixed $item): RenewalMethod => Decode::case(RenewalMethod::class, Decode::asString($item)), Decode::asList($data['renewalMethods']))) : Omitted::Field,
-            courseId: array_key_exists('courseId', $data) ? (($data['courseId']) === null ? null : Decode::asString($data['courseId'])) : Omitted::Field,
-            refresherCourseId: array_key_exists('refresherCourseId', $data) ? (($data['refresherCourseId']) === null ? null : Decode::asString($data['refresherCourseId'])) : Omitted::Field,
-            removesFromCourseChannel: array_key_exists('removesFromCourseChannel', $data) ? (Decode::asBool($data['removesFromCourseChannel'])) : Omitted::Field,
+            programId: array_key_exists('programId', $data) ? (($data['programId']) === null ? null : Decode::asString($data['programId'])) : Omitted::Field,
+            refresherProgramId: array_key_exists('refresherProgramId', $data) ? (($data['refresherProgramId']) === null ? null : Decode::asString($data['refresherProgramId'])) : Omitted::Field,
+            removesFromProgramChannel: array_key_exists('removesFromProgramChannel', $data) ? (Decode::asBool($data['removesFromProgramChannel'])) : Omitted::Field,
             requirements: array_key_exists('requirements', $data) ? (array_map(static fn (mixed $item): RequirementInput => RequirementInput::fromArray(Decode::asObject($item)), Decode::asList($data['requirements']))) : Omitted::Field,
             documentIds: array_key_exists('documentIds', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['documentIds']))) : Omitted::Field,
         );
@@ -92,14 +92,14 @@ final readonly class CreateCertificationRequest
         if ($this->renewalMethods !== Omitted::Field) {
             $fields['renewalMethods'] = array_map(static fn (RenewalMethod $item): string => $item->value, $this->renewalMethods);
         }
-        if ($this->courseId !== Omitted::Field) {
-            $fields['courseId'] = $this->courseId;
+        if ($this->programId !== Omitted::Field) {
+            $fields['programId'] = $this->programId;
         }
-        if ($this->refresherCourseId !== Omitted::Field) {
-            $fields['refresherCourseId'] = $this->refresherCourseId;
+        if ($this->refresherProgramId !== Omitted::Field) {
+            $fields['refresherProgramId'] = $this->refresherProgramId;
         }
-        if ($this->removesFromCourseChannel !== Omitted::Field) {
-            $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
+        if ($this->removesFromProgramChannel !== Omitted::Field) {
+            $fields['removesFromProgramChannel'] = $this->removesFromProgramChannel;
         }
         if ($this->requirements !== Omitted::Field) {
             $fields['requirements'] = array_map(static fn (RequirementInput $item): array => $item->toArray(), $this->requirements);

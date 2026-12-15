@@ -77,7 +77,7 @@ final class SampleCardsTest extends SampleSetTestCase
         $disputes = DB::table('disputes')->count();
         $charges = DB::table('charges')->count();
         $cards = DB::table('payment_methods')->count();
-        $registrations = DB::table('event_registrations')->count();
+        $registrations = DB::table('registrations')->count();
         $this->assertGreaterThan(0, $cards);
 
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
@@ -85,7 +85,7 @@ final class SampleCardsTest extends SampleSetTestCase
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('development payment plugin', $output);
         $this->assertSame($cards, DB::table('payment_methods')->count());
-        $this->assertSame($registrations, DB::table('event_registrations')->count());
+        $this->assertSame($registrations, DB::table('registrations')->count());
         $this->assertSame($charges, DB::table('charges')->count(), 'No member is charged again.');
         $this->assertSame($disputes, DB::table('disputes')->count(), 'No payment is disputed again.');
     }

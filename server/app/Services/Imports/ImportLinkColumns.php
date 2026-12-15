@@ -17,9 +17,9 @@ use Illuminate\Database\Query\Builder;
  * refused; while the person of a membership record's link is not there, it is neither written nor read,
  * a membership's link reads as naming no person, and those operations are refused too; while a link
  * cannot end for a move to another plan, or because the source switched its record off, a run that
- * ends a membership for that reason leaves its links live; while a link cannot name an event, a run reads
- * no event; while an event's link cannot keep the digest of what the import last wrote on it, none is kept
- * and a run brings every linked event up to date; while a link cannot name a registration, a run brings no
+ * ends a membership for that reason leaves its links live; while a link cannot name a session, a run reads
+ * no session; while a session's link cannot keep the digest of what the import last wrote on it, none is kept
+ * and a run brings every linked session up to date; while a link cannot name a registration, a run brings no
  * registration.
  *
  * A column or an end once seen is remembered for as long as this object lives; one not seen is asked
@@ -33,13 +33,13 @@ final class ImportLinkColumns
     /** The column that names the person of a membership record's link. */
     private const string PERSON_REFERENCE = 'person_reference';
 
-    /** The column that names the event of an event's link. */
-    private const string EVENT_ID = 'event_id';
+    /** The column that names the session of a session's link. */
+    private const string EVENT_ID = 'session_id';
 
     /** The column that names the registration of a registration's link. */
-    private const string EVENT_REGISTRATION_ID = 'event_registration_id';
+    private const string EVENT_REGISTRATION_ID = 'registration_id';
 
-    /** The column that keeps the digest of what the import last wrote on an event. */
+    /** The column that keeps the digest of what the import last wrote on a session. */
     private const string WRITTEN_DIGEST = 'written_digest';
 
     /** The check that holds a link's end to the ends it may have. */
@@ -70,15 +70,15 @@ final class ImportLinkColumns
     }
 
     /**
-     * Whether a link can name an event, and so whether a run reads events.
+     * Whether a link can name a session, and so whether a run reads sessions.
      */
-    public function linksEvents(): bool
+    public function linksSessions(): bool
     {
         return $this->has(self::EVENT_ID);
     }
 
     /**
-     * Whether a link can name a registration, and so whether a run brings the registrations of events.
+     * Whether a link can name a registration, and so whether a run brings the registrations of sessions.
      */
     public function linksRegistrations(): bool
     {
@@ -86,7 +86,7 @@ final class ImportLinkColumns
     }
 
     /**
-     * Whether an event's link keeps the digest of what the import last wrote on the event.
+     * Whether a session's link keeps the digest of what the import last wrote on the session.
      */
     public function keepsDigest(): bool
     {

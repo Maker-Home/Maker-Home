@@ -133,7 +133,7 @@ final readonly class AuditReader
      * to, and only in an ordinary field. One query answers for every record asked.
      *
      * @param  string  $recordType  The type of the records, as entries name it.
-     * @param  string  $field  The field that referred, as entries name it (`eventRegistrationId`).
+     * @param  string  $field  The field that referred, as entries name it (`registrationId`).
      * @param  list<string>  $publicIds  The records' public ids.
      * @return array<string, string> The public id referred to, by the record's public id; a record whose
      *                               making is not on the trail, or that referred to nothing, is not there.
@@ -190,7 +190,7 @@ final readonly class AuditReader
     /**
      * Of some records of one type, those that a change of one field after they were made reached, from
      * anywhere but one origin: the history a one-off reads to leave alone what a person has written since
-     * a record was made, such as a course's description since the import made it. A secret field is matched
+     * a record was made, such as a program's description since the import made it. A secret field is matched
      * by its name alone; its value is never read. One query answers for every record asked.
      *
      * @param  string  $recordType  The type of the records, as entries name it.

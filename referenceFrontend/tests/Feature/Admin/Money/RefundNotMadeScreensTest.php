@@ -16,7 +16,7 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * A refund for a canceled event that was not made, on the treasurer's task list of payments with no member
+ * A refund for a canceled session that was not made, on the treasurer's task list of payments with no member
  * (docs/design.md EVT-8, PAY-10, QUE-2, QUE-3): the item says why, with the amount owed, and offers the
  * payment's own Refund, not for a payment made outside this site, and Record a refund made outside. Each
  * opens the payment's form in a modal holding the amount owed and the item's lines, sends the amount as
@@ -50,9 +50,9 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/taskLists/paymentsWithNoMember')->assertOk()->getContent();
 
-        $this->assertStringContainsString('The refund of $25.00 for a canceled event failed at the payment company. Refund it again, or record a refund made outside.', $html);
-        $this->assertStringContainsString('$25.00 was paid outside this site for a canceled event. Give it back, then record a refund made outside.', $html);
-        $this->assertStringContainsString('$25.00 for a canceled event could not be refunded through the payment company. Refund it, or record a refund made outside.', $html);
+        $this->assertStringContainsString('The refund of $25.00 for a canceled session failed at the payment company. Refund it again, or record a refund made outside.', $html);
+        $this->assertStringContainsString('$25.00 was paid outside this site for a canceled session. Give it back, then record a refund made outside.', $html);
+        $this->assertStringContainsString('$25.00 for a canceled session could not be refunded through the payment company. Refund it, or record a refund made outside.', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="itemRefund"'), 'No Refund for the payment made outside.');
         $this->assertStringNotContainsString('href="http://localhost/admin/payments/'.A::id('outside').'/refund', $html);
         $this->assertSame(3, substr_count($html, 'data-testid="itemExternalRefund"'));
@@ -83,7 +83,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $form = (string) $this->get('/admin/payments/'.A::id('outside').'/externalRefund?lines['.A::id('line').']=2500')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="25\.00"/', $form);
         $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="2500"', $form);
-        $this->assertStringContainsString('At most $25.00, what is owed back for the canceled event.', $form);
+        $this->assertStringContainsString('At most $25.00, what is owed back for the canceled session.', $form);
         $this->api->forgetResponses();
         $path = '/api/v1/payments/'.A::id('outside').'/refunds';
         $this->api->respond('POST', $path, 201, M::refund('refund', 2500));
@@ -134,11 +134,11 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', $path, 201, M::refundOrder('order'));
 
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', [
-            'amount' => '25.00', 'reason' => 'The event was canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('n', 32),
+            'amount' => '25.00', 'reason' => 'The session was canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('n', 32),
             'itemLines' => [A::id('line') => '2500'], 'lines' => [A::id('live') => '15.00'],
         ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::ORDER_FROM_TASK_LIST);
 
-        $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'reason' => 'The event was canceled.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $this->api->callsTo('POST', $path)[0]['body']);
+        $this->assertSame(['amount' => ['amount' => 2500, 'currency' => 'USD'], 'reason' => 'The session was canceled.', 'lines' => [['lineId' => A::id('line'), 'amount' => 2500]]], $this->api->callsTo('POST', $path)[0]['body']);
     }
 
     public function test_after_a_part_refund_across_two_lines_each_form_sends_each_line_its_own_amount(): void
@@ -316,7 +316,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A payment's item whose refund for a canceled event was not made, as the task list lists it: $25.00 owed
+     * A payment's item whose refund for a canceled session was not made, as the task list lists it: $25.00 owed
      * on the line `line`.
      *
      * @param  string  $word  The word of the payment's id, which is the item's.
@@ -332,7 +332,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],
             'personEarning' => null,
-            'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
+            'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
     }
 

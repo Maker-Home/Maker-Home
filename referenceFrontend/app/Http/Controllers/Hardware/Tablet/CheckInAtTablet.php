@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /hardware/tablet/{eventId}/registrations/{eventRegistrationId}/checkIn`: a name pressed among the
+ * `POST /hardware/tablet/{sessionId}/registrations/{registrationId}/checkIn`: a name pressed among the
  * matches at a check-in tablet (docs/design.md HW-11, EVT-9): checks that person in with the press's
  * idempotency key, and goes back to the class's screen with the answer, the name's field and its
  * matches cleared ({@see TabletCheckIns::byName()}).
@@ -27,11 +27,11 @@ final readonly class CheckInAtTablet
      * The press.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $eventId  The class, from the path.
-     * @param  string  $eventRegistrationId  The registration, from the path.
+     * @param  string  $sessionId  The class, from the path.
+     * @param  string  $registrationId  The registration, from the path.
      */
-    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {
-        return $this->checkIns->byName($eventId, $eventRegistrationId, FormInput::text($request, IdempotencyKeys::FIELD));
+        return $this->checkIns->byName($sessionId, $registrationId, FormInput::text($request, IdempotencyKeys::FIELD));
     }
 }

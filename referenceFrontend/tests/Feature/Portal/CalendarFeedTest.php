@@ -42,8 +42,8 @@ final class CalendarFeedTest extends PortalTestCase
         parent::setUp();
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
     }
 
     public function test_before_an_address_is_made_the_card_offers_the_button_and_shows_no_address(): void
@@ -167,8 +167,8 @@ final class CalendarFeedTest extends PortalTestCase
     private function givePublicCalendar(): void
     {
         $this->api->fallback('GET', '/api/v1/organization', 200, ['calendarFeedUrl' => self::FEED] + A::organization('UTC'));
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([C::listedCategory('category', 'Sample category')]));
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/categories', 200, A::list([C::listedCategory('category', 'Sample category')]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
     }
 }

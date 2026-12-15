@@ -28,25 +28,25 @@
     (#onboardingCode), between the head and the steps, holds the code to sign (portal.teaching.signingPanel,
     given onboarding's target and words, $signing), empty with no code kept; public/assets/portal/walkIn.js
     draws its QR code. The steps show what was signed when the page was loaded, and the browser's reload
-    shows a signature made since. Then the fields ($steps keyed "field:" and the field's token), in the course's order:
+    shows a signature made since. Then the fields ($steps keyed "field:" and the field's token), in the program's order:
     the private photo, its button opening its form in the modal, with Use this photo before it where the
     step gives it, a press that redraws the head and the steps; and each other field with Confirm, a
     press that sends the value on record and redraws the steps, and Edit, which opens its form in the
     modal; each drawn disabled with the kit's sentence where the person may not set it, a refusal of a
-    press drawn in its row. Last, while not done, Grant ($steps['grant'], titled by the course's name or
+    press drawn in its row. Last, while not done, Grant ($steps['grant'], titled by the program's name or
     Orientation), which opens the confirm in the modal, drawn disabled, naming what is still needed, until
     every requirement is met. Each press
     that writes the person (the age, Use this photo, Confirm) carries $person's version tag as the page read
     it (App\Support\Admin\RecordTags); each redraws the steps, so the next press sends the new one.
 
-    Where the course or the class cannot be read, the step keyed "field:course" holds the server's refusal
+    Where the program or the class cannot be read, the step keyed "field:program" holds the server's refusal
     (`refused`), drawn in its own words in place of the fields' steps and Grant; where the organization's
     fields are refused, "field:profileFields" holds that refusal, drawn where they would be. Neither is
     counted in "{n} of {m} done" ($done of $of).
 
     Opened from a class ($fromClass), "Back to {class}" stands under the header, above the steps, a link
-    to the class's page; opened by a scan for more than one course ($openFor), "Open for {course}", a link
-    for each to the same person with that course. Neither is a part, so a save that redraws the parts keeps
+    to the class's page; opened by a scan for more than one program ($openFor), "Open for {program}", a link
+    for each to the same person with that program. Neither is a part, so a save that redraws the parts keeps
     them.
 --}}
 @use('App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson')
@@ -65,7 +65,7 @@
     @if ($openFor !== [])
         <div class="d-flex flex-column gap-2 mb-3" data-testid="onboardingOpenFor">
             @foreach ($openFor as $link)
-                <x-button variant="soft" :href="$link['href']" testid="onboardingOpenForCourse" class="w-100">{{ $link['words'] }}</x-button>
+                <x-button variant="soft" :href="$link['href']" testid="onboardingOpenForProgram" class="w-100">{{ $link['words'] }}</x-button>
             @endforeach
         </div>
     @endif
@@ -147,12 +147,12 @@
                             @if ($step['scan'] !== null)
                                 <x-permitted-action :when="$step['scan']['permitted']" label="Scan badge" testid="scanPanelButton">
                                     <div id="scanPanel" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden data-testid="stepCredentialScan">
-                                        <x-feature::events.scan-panel id="scan" testid="scanPanel" label="Scan badge" :answer="$step['scan']['answer']" :tone="$step['scan']['tone']">
+                                        <x-feature::sessions.scan-panel id="scan" testid="scanPanel" label="Scan badge" :answer="$step['scan']['answer']" :tone="$step['scan']['tone']">
                                             <video playsinline muted data-mh-scan-video></video>
-                                        </x-feature::events.scan-panel>
+                                        </x-feature::sessions.scan-panel>
                                         <form method="post" action="{{ $step['scan']['action'] }}" id="scanForm" hidden data-mh-target="{{ \App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson::STEPS }}">
                                             @csrf
-                                            <input type="hidden" name="{{ \App\Services\Events\RosterActions::CREDENTIAL }}" value="">
+                                            <input type="hidden" name="{{ \App\Services\Sessions\RosterActions::CREDENTIAL }}" value="">
                                         </form>
                                         <template id="scanNoCamera"><x-icon :name="\App\Enums\ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ \App\Enums\ScanTone::Warning->word() }}:</span> The camera could not be opened.</template>
                                     </div>

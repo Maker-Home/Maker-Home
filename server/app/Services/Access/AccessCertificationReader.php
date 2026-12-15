@@ -132,7 +132,7 @@ final readonly class AccessCertificationReader implements AccessCertifications
         }
         $certifications = [];
         if ($wanted !== []) {
-            foreach (Certification::query()->with(['course', 'refresherCourse'])->whereIn('id', array_values(array_unique($wanted)))->orderBy('name')->orderBy('id')->get() as $certification) {
+            foreach (Certification::query()->with(['program', 'refresherProgram'])->whereIn('id', array_values(array_unique($wanted)))->orderBy('name')->orderBy('id')->get() as $certification) {
                 $certifications[$certification->id] = $certification;
             }
         }

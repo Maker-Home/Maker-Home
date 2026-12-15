@@ -56,9 +56,9 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
             self::channel('plan', 'monthly', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']], removesPeople: false, problem: 'Chat could not be reached. Nothing was changed, and the next sync tries again.'),
             self::channel('gone', 'old-role', ['set' => 'roleHolders', 'record' => null]),
             self::channel('other', 'helpers', ['set' => 'instructors', 'record' => null]),
-            self::channel('later', 'laser-class', ['set' => 'courseRegistrants', 'record' => ['id' => A::id('laser'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec7"', 'name' => 'Laser cutting']]),
+            self::channel('later', 'laser-class', ['set' => 'programRegistrants', 'record' => ['id' => A::id('laser'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec7"', 'name' => 'Laser cutting']]),
         ], 'nextPage'));
-        $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list([...self::sets(), ['etag' => '"rbd51165ec69a254bf533cd0894180053"', 'set' => 'courseRegistrants', 'recordType' => 'course', 'words' => 'the people registered for one course']]));
+        $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list([...self::sets(), ['etag' => '"rbd51165ec69a254bf533cd0894180053"', 'set' => 'programRegistrants', 'recordType' => 'program', 'words' => 'the people registered for one program']]));
         $this->api->respond('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
 
         $page = $this->get('/admin/directorySyncs');
@@ -69,7 +69,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Directory', 'Channel', 'Removes people', 'Last synced', 'Status', 'Actions']);
         $page->assertSeeInOrder(['Member directory', 'Chat: <a href="http://localhost/admin/directorySyncs/'.A::id('members').'?from=%2Fadmin%2FdirectorySyncs" data-testid="directorySyncLink">members</a>', 'Private', 'Yes', '<time datetime="2030-01-15T09:30:00Z">', 'OK', 'Stop syncing'], false);
         $page->assertSeeInOrder(['Plan directory: Monthly plan', 'monthly</a>', 'No', 'Not yet', 'Chat could not be reached. Nothing was changed, and the next sync tries again.']);
-        $page->assertSee('Role directory: No longer on record')->assertSee('Instructor directory')->assertSee('The people registered for one course: Laser cutting');
+        $page->assertSee('Role directory: No longer on record')->assertSee('Instructor directory')->assertSee('The people registered for one program: Laser cutting');
         $page->assertSee('href="http://localhost/admin/directorySyncs/new" data-testid="addDirectorySync"', false)->assertSee('cursor=nextPage', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="channelPrivate"'));
         InPlace::part((string) $page->getContent(), ListDirectorySyncs::PART);
@@ -457,7 +457,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         ]));
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([
             ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan', 'price' => ['amount' => 2500, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 1,
-                'gracePeriodSeconds' => 1209600, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
+                'gracePeriodSeconds' => 1209600, 'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []],
         ]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Front desk')]));
     }

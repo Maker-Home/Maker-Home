@@ -22,7 +22,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The key of a notification the person chooses for, as the list of their choices gives it.', field: 'changes.*.notificationKey')]
 #[Describes('The version tag of the choice as the list of the person\'s choices gave it: a choice changed since is refused `changedSinceRead`, and nothing is written.', field: 'changes.*.etag')]
 #[Describes('The channels the person wants the notification on, in the order they want them tried, each one the notification goes on and each named once; an empty list switches it off, which a notification that cannot be switched off refuses, and text needs the person\'s consent to texts first.', field: 'changes.*.channels')]
-#[Example(['changes' => [['notificationKey' => 'course.teacherNeeded', 'etag' => '"l3f2a9c41d07b6e58a1c9d2e4f6a8b0c1"', 'channels' => []], ['notificationKey' => 'events.registered', 'etag' => '"l9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e"', 'channels' => ['email']]]])]
+#[Example(['changes' => [['notificationKey' => 'program.teacherNeeded', 'etag' => '"l3f2a9c41d07b6e58a1c9d2e4f6a8b0c1"', 'channels' => []], ['notificationKey' => 'events.registered', 'etag' => '"l9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e"', 'channels' => ['email']]]])]
 final class BatchChangePersonNotificationPreferencesRequest extends ApiRequest
 {
     /** The most changes one batch carries, which every notification there is today fits. */

@@ -18,7 +18,7 @@
     A check that was only asked (ACC-14), where nobody was at a door, carries the tag Ask beside its result.
     An ask about a person named by id showed no credential, so its Credential cell is left empty, not a dash.
     A door or a tool kept unlocked by itself (EVT-39, HW-16) carries the tag Unlocked in place of the
-    result, with "For" the event's title, a link to its page, and until when; or, for an admin's unlock,
+    result, with "For" the session's title, a link to its page, and until when; or, for an admin's unlock,
     "By" who unlocked it, a person's name linked to their page where the signed-in person may open it
     (<x-person-link>), or a key by its name, and until when; and "Until" alone where the API names neither,
     which the caller may not see. Its person, reason and credential are dashes.
@@ -78,9 +78,9 @@
                             </td>
                             <td>
                                 @if ($unlocked)
-                                    @php([$before, $after] = AccessRecordWords::unlockAnswer($record->event !== null, $record->unlockedBy !== null || $record->unlockedByIntegrationKey !== null, $record->unlockedUntil, $zone))
+                                    @php([$before, $after] = AccessRecordWords::unlockAnswer($record->session !== null, $record->unlockedBy !== null || $record->unlockedByIntegrationKey !== null, $record->unlockedUntil, $zone))
                                     <x-status tone="warning" data-testid="accessRecordUnlock">{{ AccessRecordWords::action($record->action) }}</x-status>
-                                    <span data-testid="accessRecordUnlockAnswer">{{ $before }}@if ($record->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $record->event->id]) }}">{{ $record->event->name }}</a>@elseif ($record->unlockedBy !== null)<x-person-link :person="$record->unlockedBy" plain />@elseif ($record->unlockedByIntegrationKey !== null){{ $record->unlockedByIntegrationKey->name }}@endif{{ $after }}</span>
+                                    <span data-testid="accessRecordUnlockAnswer">{{ $before }}@if ($record->session !== null)<a href="{{ route('admin.sessions.show', ['sessionId' => $record->session->id]) }}">{{ $record->session->name }}</a>@elseif ($record->unlockedBy !== null)<x-person-link :person="$record->unlockedBy" plain />@elseif ($record->unlockedByIntegrationKey !== null){{ $record->unlockedByIntegrationKey->name }}@endif{{ $after }}</span>
                                 @elseif ($record->allowed)
                                     <x-status tone="success">Allowed</x-status>
                                 @elseif ($record->reason === \App\ApiClient\AccessReason::SessionEnded)

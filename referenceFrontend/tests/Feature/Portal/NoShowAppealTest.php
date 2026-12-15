@@ -28,8 +28,8 @@ final class NoShowAppealTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([]));
     }
 
     public function test_the_home_offers_appeal_beside_the_warning_in_time_and_with_no_appeal_on_file(): void
@@ -62,7 +62,7 @@ final class NoShowAppealTest extends PortalTestCase
     public function test_the_registrations_offer_appeal_under_a_no_show_in_time_and_its_status_once_decided(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
             self::missed([], 'open', 'An open class'),
             self::missed(['appeal' => ['id' => A::id('granted'), 'etag' => '"re39332eeb0927592afd1e795338a2b61"', 'status' => 'granted']], 'granted', 'A granted class'),
             self::missed(['appeal' => ['id' => A::id('declined'), 'etag' => '"r192cb26ca19a06e8867cdcc502b1d5b7"', 'status' => 'declined']], 'declined', 'A declined class'),
@@ -124,9 +124,9 @@ final class NoShowAppealTest extends PortalTestCase
     public function test_a_guardian_appeals_their_childs_no_show_and_comes_back_to_their_registrations(): void
     {
         $this->signInAsMember(['guardianOf' => [['id' => A::id('child'), 'etag' => '"r85f75dd29e8c4b71b985492fc0cefc2b"', 'name' => 'Sample Child']]]);
-        $childs = '/api/v1/eventRegistrations/'.A::id('childMissed');
+        $childs = '/api/v1/registrations/'.A::id('childMissed');
         $this->api->respond('GET', $childs, 200, self::missed([], 'childMissed', 'A class for children', 'child', 'Sample Child'));
-        $this->api->respond('GET', '/api/v1/events/'.A::id('childMissedEvent'), 200, C::given(C::event('childMissedEvent', 'A class for children', self::ended())));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('childMissedEvent'), 200, C::given(C::session('childMissedEvent', 'A class for children', self::ended())));
         $this->get('/portal/noShows/'.A::id('childMissed').'/appeal')->assertOk()->assertSee('A class for children')->assertSee('href="http://localhost/portal/registrations" data-mh-modal-close>Cancel</a>', false);
         $this->api->respond('POST', $childs.'/noShowAppeals', 201, self::appeal());
 
@@ -141,7 +141,7 @@ final class NoShowAppealTest extends PortalTestCase
      */
     private function signInWithWarning(): void
     {
-        $this->signInAsMember(['noShowWarning' => ['registrationId' => A::id('missed'), 'event' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')]]);
+        $this->signInAsMember(['noShowWarning' => ['registrationId' => A::id('missed'), 'session' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')]]);
     }
 
     /**
@@ -150,7 +150,7 @@ final class NoShowAppealTest extends PortalTestCase
     private function scriptModal(): void
     {
         $this->api->respond('GET', $this->registrationPath(), 200, self::missed());
-        $this->api->respond('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'Sample laser class', self::ended())));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('missedEvent'), 200, C::given(C::session('missedEvent', 'Sample laser class', self::ended())));
     }
 
     /**
@@ -158,7 +158,7 @@ final class NoShowAppealTest extends PortalTestCase
      */
     private function registrationPath(): string
     {
-        return '/api/v1/eventRegistrations/'.A::id('missed');
+        return '/api/v1/registrations/'.A::id('missed');
     }
 
     /**
@@ -194,12 +194,12 @@ final class NoShowAppealTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r85c946dbc9e89d90f3c2d0dfab9f9d6c"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r08de66634352dafc00057568ddf4910e"', 'name' => $title],
+            'etag' => '"r85c946dbc9e89d90f3c2d0dfab9f9d6c"', 'session' => ['id' => A::id($word.'Event'), 'etag' => '"r08de66634352dafc00057568ddf4910e"', 'name' => $title],
             'person' => A::personSummary($person, $name), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
             'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
-            'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
+            'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 
@@ -213,7 +213,7 @@ final class NoShowAppealTest extends PortalTestCase
         return [
             'id' => A::id('appeal'),
             'etag' => '"ra269504529a821c3ffbeefa9521ccbfc"', 'person' => A::personSummary('signedIn', 'Sample Member'),
-            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'event' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
+            'registration' => ['id' => A::id('missed'), 'etag' => '"r4511225180027d482ec12dbb4888afa8"', 'session' => ['id' => A::id('missedEvent'), 'etag' => '"r8c06265b617a4e7c26a6a9dca9ceb9a6"', 'name' => 'Sample laser class'], 'endsOn' => self::ended()->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null,
         ];
     }

@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
  * signs once. The box that says they agree must be ticked: without it nothing is sent, and the page says
  * so ({@see AgreementTick}).
  * The server records where it was signed. Signed, it goes back to where the page was opened from, the
- * event's panel or the profile, which then shows it signed; refused, back to the page, with the server's
+ * session's panel or the profile, which then shows it signed; refused, back to the page, with the server's
  * words and the name typed put back. Refused because the document no longer asks to be signed
  * ({@see NoLongerAsked}), it goes on to where it would have come back to, with the server's words drawn as a refusal.
  */
@@ -55,7 +55,7 @@ final readonly class SignAgreement
     /**
      * Sign.
      *
-     * @param  Request  $request  The form: its idempotency key, the tick box, the name as signed, and the event to come back to.
+     * @param  Request  $request  The form: its idempotency key, the tick box, the name as signed, and the session to come back to.
      * @param  string  $documentId  The agreement's document id, from the path.
      * @param  string  $versionNumber  The version's number, from the path.
      */

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Closures;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ClosureEventAction;
+use App\ApiClient\ClosureSessionAction;
 use App\ApiClient\DeclareClosureRequest;
-use App\ApiClient\DeclareClosureRequestEvents;
+use App\ApiClient\DeclareClosureRequestSessions;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * `POST /admin/closures`: declare a closure (declareClosure, docs/design.md EVT-27), from the check's
  * form, with its idempotency key: the period, the reason, the announcement with its ticks
  * ({@see AnnouncementInput::toClosureAnnouncement()}), and each
- * event to cancel or whose instructor to ask; an event kept is not sent. The server asks a fresh
+ * session to cancel or whose instructor to ask; a session kept is not sent. The server asks a fresh
  * reauthentication, which leads to the dialog as on every admin form ({@see Reauthentications::roundTrip()}),
  * whose answer sends the form again. Once declared, the closure's page says so once. A refusal is drawn on the page whose
  * field it names ({@see ClosurePages::refused()}).
@@ -68,21 +68,21 @@ final readonly class DeclareClosure
         if ($period instanceof ShownRefusal) {
             return $this->pages->period($draft, $period);
         }
-        $events = [];
-        foreach ($draft->choices as $eventId => $choice) {
-            $action = ClosureEventAction::tryFrom($choice);
+        $sessions = [];
+        foreach ($draft->choices as $sessionId => $choice) {
+            $action = ClosureSessionAction::tryFrom($choice);
             if ($action !== null) {
-                $events[] = new DeclareClosureRequestEvents($eventId, $action);
+                $sessions[] = new DeclareClosureRequestSessions($sessionId, $action);
             }
         }
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
-        $declared = $this->api->declareClosure(new DeclareClosureRequest($period[0], $period[1], $draft->reason, $draft->announcement->toClosureAnnouncement(), $events), $key);
+        $declared = $this->api->declareClosure(new DeclareClosureRequest($period[0], $period[1], $draft->reason, $draft->announcement->toClosureAnnouncement(), $sessions), $key);
         if ($declared instanceof Refusal) {
             $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($declared, 'declareClosure'), 'declareClosure', [], $request);
             if ($shown instanceof RedirectResponse) {
                 return $shown;
             }
-            $sentIds = array_map(static fn (DeclareClosureRequestEvents $event): string => $event->eventId, $events);
+            $sentIds = array_map(static fn (DeclareClosureRequestSessions $session): string => $session->sessionId, $sessions);
 
             return $this->pages->refused($draft, $sentIds, $shown, $key, $this->keys->forForm($request, ClosurePages::FORM));
         }

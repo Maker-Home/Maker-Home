@@ -9,7 +9,7 @@ use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRecordType;
-use App\Http\Controllers\Admin\Events\ShowEvent;
+use App\Http\Controllers\Admin\Sessions\ShowSession;
 use App\Services\Admin\CurrentPerson;
 use Illuminate\Contracts\Routing\UrlGenerator;
 
@@ -23,14 +23,14 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * plugin's fault to that plugin's page, where the task names it, and otherwise to the plugins;
  * a task of the security events to its own page, which reads it by its id; a payment waiting for a
  * decision and a dispute each to its own page, even where the task is about a person ({@see OWN_PAGE}).
- * A course that is not meeting demand, or that needs a teacher, leads to the Demand tab of Class demand
- * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
+ * A program that has unmet demand, or that needs a teacher, leads to the Demand tab of the Demand page
+ * filtered to programs like it; a class that needs a teacher to its page; an offer to teach to its row of
  * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
  * to its page, and an appeal of a no-show to its page; a line of what an instructor earned to its row of
  * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved.
  * A task of the task list out of step with the source, about the person a membership billed here covers,
  * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
- * of an event waiting to be posted by hand leads to its event's page, at its card "Posted to" (EVT-38). A
+ * of a session waiting to be posted by hand leads to its session's page, at its card "Posted to" (EVT-38). A
  * feedback report leads to its own page (ADM-19). A task of Violations to review leads to the person's newest
  * counting violation's page, beside the person's own page (VIO-5).
  * The one map from a type of record to its screen is here.
@@ -51,19 +51,19 @@ final readonly class RecordLinks
         'payment' => ['admin.payments.show', 'readPayment', 'The payment'],
         'dispute' => ['admin.disputes.show', 'readDispute', 'The dispute'],
         'recoveryCase' => ['admin.recoveryCases.show', 'readRecoveryCase', 'The recovery case'],
-        'courseNotMeetingDemand' => ['admin.classDemand.index', 'listCourses', 'Class demand'],
-        'courseNeedsTeacher' => ['admin.classDemand.index', 'listCourses', 'Class demand'],
-        'classNeedsTeacher' => ['admin.events.show', 'readEventNeighbors', 'The class'],
-        'teachingOffer' => ['admin.classDemand.offers', 'listTeachingOffers', 'The offer'],
+        'programUnmetDemand' => ['admin.demand.index', 'listPrograms', 'Demand'],
+        'programNeedsTeacher' => ['admin.demand.index', 'listPrograms', 'Demand'],
+        'classNeedsTeacher' => ['admin.sessions.show', 'readSessionNeighbors', 'The class'],
+        'teachingOffer' => ['admin.demand.offers', 'listTeachingOffers', 'The offer'],
         'registrationBlock' => ['admin.noShows.show', 'readRegistrationBlock', 'The block'],
         'noShowAppeal' => ['admin.noShows.appeal', 'readNoShowAppeal', 'The appeal'],
-        'instructorApplication' => ['admin.classDemand.applications', 'listInstructorApplications', 'The application'],
+        'instructorApplication' => ['admin.demand.applications', 'listInstructorApplications', 'The application'],
         'personEarning' => ['admin.instructorPay.index', 'listAllPersonEarnings', 'The instructor\'s pay'],
         'personEarningApproved' => ['admin.instructorPay.approved', 'listPersonPaymentsDue', 'The instructor\'s pay'],
         'reimbursementRequest' => ['admin.reimbursements.index', 'listReimbursementRequests', 'The reimbursement request'],
         'reimbursementRequestOwed' => ['admin.reimbursements.toPay', 'listPersonPaymentsDue', 'The reimbursement to pay'],
         'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
-        'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
+        'sessionListing' => ['admin.sessions.show', 'readSessionNeighbors', 'The session'],
         'feedbackReport' => ['admin.feedback.show', 'readFeedbackReport', 'The report'],
         'violation' => ['admin.violations.show', 'readViolation', 'The violation'],
     ];
@@ -72,7 +72,7 @@ final readonly class RecordLinks
      * The types of record that lead to their own page even where the task is about a person: a payment
      * waiting for the treasurer's decision, a dispute and a case of a failed payment are worked on their
      * own pages (W-16, W-123, PAY-26), and an offer to teach, which is about its instructor, is answered
-     * on the Offers tab of Class demand (EVT-18), as an instructor application, about the person who
+     * on the Offers tab of the Demand page (EVT-18), as an instructor application, about the person who
      * applied, is on the Applications tab (EVT-41), and a block from registering and an appeal of a
      * no-show, each about its person, are decided on their own pages (EVT-21, EVT-22), and a line of what
      * an instructor earned, about its instructor, is reviewed on the treasurer's page of instructor pay
@@ -122,8 +122,8 @@ final readonly class RecordLinks
             $item->sourceRoll !== null => 'sourceRoll',
             $type === 'logEntry' && $item->staleBackup === true => 'staleBackup',
             $type === 'pluginFault' && $item->pluginId !== null => 'pluginFaultAt',
-            $type === 'course' && $taskList === TaskListKey::ClassDemand->value => 'courseNotMeetingDemand',
-            $type === 'course' && $taskList === TaskListKey::NeedsTeacher->value => 'courseNeedsTeacher',
+            $type === 'program' && $taskList === TaskListKey::Demand->value => 'programUnmetDemand',
+            $type === 'program' && $taskList === TaskListKey::NeedsTeacher->value => 'programNeedsTeacher',
             $type === 'event' && $taskList === TaskListKey::NeedsTeacher->value => 'classNeedsTeacher',
             $type === 'personEarning' && $item->personEarning?->status === PersonEarningStatus::Approved => 'personEarningApproved',
             $type === 'reimbursementRequest' && $item->reimbursementRequest?->state === ReimbursementRequestState::Approved => 'reimbursementRequestOwed',
@@ -144,13 +144,13 @@ final readonly class RecordLinks
             'payment' => ['paymentId' => $id],
             'dispute' => ['disputeId' => $id],
             'recoveryCase' => ['recoveryCaseId' => $id],
-            'courseNotMeetingDemand' => ['notMeetingDemand' => 'yes'],
-            'courseNeedsTeacher' => ['needsTeacher' => 'yes'],
-            'classNeedsTeacher' => ['eventId' => $id],
+            'programUnmetDemand' => ['unmetDemand' => 'yes'],
+            'programNeedsTeacher' => ['needsTeacher' => 'yes'],
+            'classNeedsTeacher' => ['sessionId' => $id],
             'registrationBlock' => ['registrationBlockId' => $id],
             'noShowAppeal' => ['noShowAppealId' => $id],
             'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
-            'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->event->id],
+            'sessionListing' => ['sessionId' => $item->sessionListing === null ? $id : $item->sessionListing->session->id],
             'feedbackReport' => ['feedbackReportId' => $id],
             'violation' => ['violationId' => $id],
             default => [],
@@ -162,7 +162,7 @@ final readonly class RecordLinks
             'instructorApplication' => '#application-'.$id,
             'personEarning', 'personEarningApproved' => '#earning-'.$id,
             'reimbursementRequest' => '#reimbursementRequest-'.$id,
-            'eventListing' => '#'.ShowEvent::LISTINGS,
+            'sessionListing' => '#'.ShowSession::LISTINGS,
             default => '',
         };
 

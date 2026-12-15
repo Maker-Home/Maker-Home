@@ -1,4 +1,4 @@
-// Rows of a list ticked and put in order, such as the documents a course or a certification carries
+// Rows of a list ticked and put in order, such as the documents a program or a certification carries
 // (docs/design.md CNT-7; resources/views/admin/documents/carriedFields.blade.php, the group Documents of
 // their Edit). A list marked data-mh-order holds rows marked data-mh-order-row, each with its tick
 // (data-mh-order-tick), its field of position (inside data-mh-order-position) and its title
@@ -11,7 +11,7 @@
 // form is. It is only an enhancement: with script off every field shows and the positions typed set the
 // order. It works on a list drawn in the page, on one a modal shows (each time the dialog shows nodes,
 // mh:modal-shown) and on one a part redrawn in place brings (mh:parts), loaded by the Edit's own page,
-// by each page that opens it in a modal, a certification's, and by a course's page, which is its form.
+// by each page that opens it in a modal, a certification's, and by a program's page, which is its form.
 //
 // A list of rows with no tick, as the kit's list of like rows draws one with `ordered` (<x-repeater>, a
 // class's links), holds every row in its order: Move up and Move down show on each only where there are two

@@ -29,31 +29,26 @@ use App\Services\Reports\Access\ToolTimeOutOfServiceReport;
 use App\Services\Reports\Agreements\AgreementSignaturesExpiringReport;
 use App\Services\Reports\Agreements\AgreementSignaturesReport;
 use App\Services\Reports\Agreements\AgreementStatusReport;
-use App\Services\Reports\Agreements\AgreementsUnsignedForEventsReport;
+use App\Services\Reports\Agreements\AgreementsUnsignedForSessionsReport;
 use App\Services\Reports\Agreements\ReportAgreements;
 use App\Services\Reports\Board\BoardSummaryReport;
 use App\Services\Reports\Board\TaskListsWaitingReport;
 use App\Services\Reports\Certifications\CertificationGrantsReport;
 use App\Services\Reports\Certifications\CertificationHoldersReport;
 use App\Services\Reports\Certifications\ToolCertifiedMembersReport;
-use App\Services\Reports\Events\ClassReviewCommentsReport;
-use App\Services\Reports\Events\ClassReviewsReport;
-use App\Services\Reports\Events\CoursesNotTaughtReport;
-use App\Services\Reports\Events\EventActivityReport;
-use App\Services\Reports\Events\NonmembersWhoJoinedReport;
 use App\Services\Reports\Lists\AccessRecordListReport;
 use App\Services\Reports\Lists\AuditTrailReport;
 use App\Services\Reports\Lists\CertificationHoldingListReport;
 use App\Services\Reports\Lists\CertificationListReport;
-use App\Services\Reports\Lists\CourseListReport;
 use App\Services\Reports\Lists\IntegrationKeyListReport;
 use App\Services\Reports\Lists\InvoiceListReport;
 use App\Services\Reports\Lists\ListFilters;
-use App\Services\Reports\Lists\ManagedEventListReport;
+use App\Services\Reports\Lists\ManagedSessionListReport;
 use App\Services\Reports\Lists\MembershipListReport;
 use App\Services\Reports\Lists\NoSensitiveValues;
 use App\Services\Reports\Lists\PaymentListReport;
 use App\Services\Reports\Lists\PeopleListReport;
+use App\Services\Reports\Lists\ProgramListReport;
 use App\Services\Reports\Lists\RecurringItemListReport;
 use App\Services\Reports\Lists\ToolListReport;
 use App\Services\Reports\Lists\VotingRollReport;
@@ -95,6 +90,11 @@ use App\Services\Reports\SavedViewResources;
 use App\Services\Reports\SavedViews;
 use App\Services\Reports\Security\AdminRolesReport;
 use App\Services\Reports\Security\SecurityEventsReport;
+use App\Services\Reports\Sessions\NonmembersWhoJoinedReport;
+use App\Services\Reports\Sessions\ProgramsNotTaughtReport;
+use App\Services\Reports\Sessions\SessionActivityReport;
+use App\Services\Reports\Sessions\SessionReviewCommentsReport;
+use App\Services\Reports\Sessions\SessionReviewsReport;
 use App\Services\Reports\System\FailedJobsReport;
 use App\Services\Reports\System\PluginFaultsReport;
 use App\Services\Reports\Violations\ViolationsReport;
@@ -124,7 +124,7 @@ use Illuminate\Support\ServiceProvider;
  * It binds the catalogue, to which every part adds its definitions from its own service provider
  * ({@see ReportDefinitions::add()}), and the catalogue of metrics, to which every part adds its sources
  * the same way ({@see MetricSources::add()}), and adds the lists of people, memberships, invoices,
- * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record, the events, the certifications and the courses, so each can be saved as a view and exported (REP-3), the board summary with the queues waiting too long (REP-4, REP-5), the access record's entries by hour and refusals by reason with each tool's time out of service, and the security events with every admin's roles, the broadcasts' results, the notifications not delivered and the mailing lists' sizes, with the plugins' faults and the failed jobs (REP-4). It declares its settings with their checks, its two notices, the purpose its
+ * payments, the audit trail, the tools, the integration keys, the recurring items, the holdings of certifications, the access record, the sessions, the certifications and the programs, so each can be saved as a view and exported (REP-3), the board summary with the queues waiting too long (REP-4, REP-5), the access record's entries by hour and refusals by reason with each tool's time out of service, and the security events with every admin's roles, the broadcasts' results, the notifications not delivered and the mailing lists' sizes, with the plugins' faults and the failed jobs (REP-4). It declares its settings with their checks, its two notices, the purpose its
  * downloads' files are kept for, resolves and declares the path parameters `reportKey`, `reportRunId`,
  * `savedViewId` and `reportScheduleId`, names an export and a schedule for the board's notices of them,
  * registers its holder of references to people for a merge, fails a heavy run whose job failed for good and
@@ -153,7 +153,7 @@ final class ReportsServiceProvider extends ServiceProvider
         $this->app->singleton(AgreementSignaturesExpiringReport::class);
         $this->app->singleton(AgreementSignaturesReport::class);
         $this->app->singleton(AgreementStatusReport::class);
-        $this->app->singleton(AgreementsUnsignedForEventsReport::class);
+        $this->app->singleton(AgreementsUnsignedForSessionsReport::class);
         $this->app->singleton(AuditTrailReport::class);
         $this->app->singleton(BoardSummaryReport::class);
         $this->app->singleton(BroadcastResultsReport::class);
@@ -161,11 +161,11 @@ final class ReportsServiceProvider extends ServiceProvider
         $this->app->singleton(CertificationHoldersReport::class);
         $this->app->singleton(CertificationHoldingListReport::class);
         $this->app->singleton(CertificationListReport::class);
-        $this->app->singleton(ClassReviewCommentsReport::class);
-        $this->app->singleton(ClassReviewsReport::class);
-        $this->app->singleton(CourseListReport::class);
-        $this->app->singleton(CoursesNotTaughtReport::class);
-        $this->app->singleton(EventActivityReport::class);
+        $this->app->singleton(SessionReviewCommentsReport::class);
+        $this->app->singleton(SessionReviewsReport::class);
+        $this->app->singleton(ProgramListReport::class);
+        $this->app->singleton(ProgramsNotTaughtReport::class);
+        $this->app->singleton(SessionActivityReport::class);
         $this->app->singleton(FailedJobsReport::class);
         $this->app->singleton(HouseholdsReport::class);
         $this->app->singleton(IncomeByTypeReport::class);
@@ -176,7 +176,7 @@ final class ReportsServiceProvider extends ServiceProvider
         $this->app->singleton(LapsedMembersReport::class);
         $this->app->singleton(ListFilters::class);
         $this->app->singleton(ListSizesReport::class);
-        $this->app->singleton(ManagedEventListReport::class);
+        $this->app->singleton(ManagedSessionListReport::class);
         $this->app->singleton(MemberCounts::class);
         $this->app->singleton(MembersByAgeBandReport::class);
         $this->app->singleton(MembersNotSeenReport::class);
@@ -264,18 +264,18 @@ final class ReportsServiceProvider extends ServiceProvider
         $definitions->add(fn (): ReportDefinition => $this->app->make(RecurringItemListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationHoldingListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AccessRecordListReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(ManagedEventListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ManagedSessionListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationListReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(CourseListReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ProgramListReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AgreementStatusReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AgreementSignaturesReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(AgreementSignaturesExpiringReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(AgreementsUnsignedForEventsReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(EventActivityReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(CoursesNotTaughtReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(AgreementsUnsignedForSessionsReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(SessionActivityReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ProgramsNotTaughtReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(NonmembersWhoJoinedReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(ClassReviewsReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(ClassReviewCommentsReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(SessionReviewsReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(SessionReviewCommentsReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationHoldersReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(CertificationGrantsReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ToolCertifiedMembersReport::class));

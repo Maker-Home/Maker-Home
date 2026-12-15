@@ -6,42 +6,42 @@ namespace Tests\Feature\Access;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceType;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Programs\Program;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\Memberships\PlanService;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
 use App\Services\Registrations\CheckIns;
-use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationAddressConfirmations;
+use App\Services\Registrations\SessionPasses;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
-use App\Support\Events\BookedAreaInput;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
-use App\Support\Events\EventSchedule;
 use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
-use App\Support\Registrations\ClassPassText;
+use App\Support\Registrations\SessionPassText;
+use App\Support\Sessions\BookedAreaInput;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
+use App\Support\Sessions\SessionSchedule;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
-use Database\Fixtures\CourseFixture;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\SessionFixture;
 use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -58,7 +58,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * `instructorNotPresent` until an instructor of the class is let in, inside the window, at that door or at
  * an area inside it, and not for an instructor of another class, a scan of theirs refused, an ask, a scan
  * before the window opened, one at another building's door, or one of a person no longer named on the
- * class; a tool set to wait opens once an instructor of the class started a session on it inside the
+ * class; a tool set to wait opens once an instructor of the session started a session on it inside the
  * window, ended or not, or checked the person in inside its window, and not for a session on another
  * tool, a check-in made days ahead, a row waiting to sign, or a
  * check-in by a key, by an admin who does not teach the class, or by a person since taken off it; a
@@ -94,33 +94,33 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $atInner = $this->readerAt($admin['headers'], 'area', $inner);
         $otherBuilding = $this->area($admin['headers']);
         $atOther = $this->readerAt($admin['headers'], 'area', $otherBuilding);
-        $access = new EventAccess([$this->areaKey($outside)], [], 900, 900, true);
+        $access = new SessionAccess([$this->areaKey($outside)], [], 900, 900, true);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $classes = [];
+        $sessions = [];
         foreach (['at the door', 'inside it', 'refused', 'asked', 'too early', 'another building', 'no longer named', 'not waiting'] as $case) {
-            $classes[$case] = $this->classWithPass($case === 'not waiting' ? new EventAccess([$this->areaKey($outside)], [], 900, 900, false) : $access, $start);
-            $classes[$case]['teacher'] = $this->teacher($classes[$case]['event'], $case === 'refused' ? $this->app->make(AccessCheckFixture::class)->lapsed() : null);
+            $sessions[$case] = $this->classWithPass($case === 'not waiting' ? new SessionAccess([$this->areaKey($outside)], [], 900, 900, false) : $access, $start);
+            $sessions[$case]['teacher'] = $this->teacher($sessions[$case]['event'], $case === 'refused' ? $this->app->make(AccessCheckFixture::class)->lapsed() : null);
         }
-        $member = $this->memberRegistered($classes['at the door']['event']);
-        $elsewhere = $this->memberRegistered($classes['at the door']['event'], $this->memberOf($otherBuilding));
-        $replacement = $this->teacherOnCourse($classes['no longer named']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
+        $member = $this->memberRegistered($sessions['at the door']['event']);
+        $elsewhere = $this->memberRegistered($sessions['at the door']['event'], $this->memberOf($otherBuilding));
+        $replacement = $this->teacherOnProgram($sessions['no longer named']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
 
         $this->travelTo($start->subMinutes(20));
-        $this->assertTrue($this->scan($this->badgeOf($classes['too early']['teacher']), $atOutside['key'])->json('allowed'), 'Let in before the window opened.');
+        $this->assertTrue($this->scan($this->badgeOf($sessions['too early']['teacher']), $atOutside['key'])->json('allowed'), 'Let in before the window opened.');
         $this->travelTo($start);
-        $this->assertSame('instructorNotPresent', $this->scan($classes['at the door']['text'], $atOutside['key'])->json('reason'), 'Nobody of the class is in.');
+        $this->assertSame('instructorNotPresent', $this->scan($sessions['at the door']['text'], $atOutside['key'])->json('reason'), 'Nobody of the class is in.');
         $this->assertSame('instructorNotPresent', $this->scan($this->badgeOf($member), $atOutside['key'])->json('reason'), 'A member\'s registration waits as a pass does.');
         $this->assertSame('instructorNotPresent', $this->scan($this->badgeOf($elsewhere), $atOutside['key'])->json('reason'), 'So does that of a member in good standing whose plan does not cover the door.');
-        $this->assertTrue($this->scan($this->badgeOf($classes['at the door']['teacher']), $atOutside['key'])->json('allowed'));
-        $this->assertTrue($this->scan($this->badgeOf($classes['inside it']['teacher']), $atInner['key'])->json('allowed'));
-        $this->assertFalse($this->scan($this->badgeOf($classes['refused']['teacher']), $atOutside['key'])->json('allowed'));
-        $this->ask($this->badgeOf($classes['asked']['teacher']), $atOutside['key'])->assertJsonPath('allowed', true);
-        $this->assertTrue($this->scan($this->badgeOf($classes['another building']['teacher']), $atOther['key'])->json('allowed'));
-        $this->assertTrue($this->scan($this->badgeOf($classes['no longer named']['teacher']), $atOutside['key'])->json('allowed'));
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($classes['no longer named']['event'], [$replacement]));
+        $this->assertTrue($this->scan($this->badgeOf($sessions['at the door']['teacher']), $atOutside['key'])->json('allowed'));
+        $this->assertTrue($this->scan($this->badgeOf($sessions['inside it']['teacher']), $atInner['key'])->json('allowed'));
+        $this->assertFalse($this->scan($this->badgeOf($sessions['refused']['teacher']), $atOutside['key'])->json('allowed'));
+        $this->ask($this->badgeOf($sessions['asked']['teacher']), $atOutside['key'])->assertJsonPath('allowed', true);
+        $this->assertTrue($this->scan($this->badgeOf($sessions['another building']['teacher']), $atOther['key'])->json('allowed'));
+        $this->assertTrue($this->scan($this->badgeOf($sessions['no longer named']['teacher']), $atOutside['key'])->json('allowed'));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($sessions['no longer named']['event'], [$replacement]));
         $this->travel(2)->seconds();
 
-        $reasons = array_map(fn (array $class): mixed => $this->scan($class['text'], $atOutside['key'])->json('allowed') === true ? 'allowed' : 'instructorNotPresent', $classes);
+        $reasons = array_map(fn (array $session): mixed => $this->scan($session['text'], $atOutside['key'])->json('allowed') === true ? 'allowed' : 'instructorNotPresent', $sessions);
         $this->assertSame([
             'at the door' => 'allowed',
             'inside it' => 'allowed',
@@ -142,21 +142,21 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $atShop = $this->readerAt($admin['headers'], 'area', $shop);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $class = $this->classWithPass(new EventAccess([$this->areaKey($shop)], [], 900, 900, true), $start);
-        $teacher = $this->teacher($class['event']);
+        $session = $this->classWithPass(new SessionAccess([$this->areaKey($shop)], [], 900, 900, true), $start);
+        $teacher = $this->teacher($session['event']);
         // The class books the shop, the outside door, for its second hour alone (EVT-25).
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($class['event'], new EventSchedule(null, null, [
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session['event'], new SessionSchedule(null, null, [
             new BookedAreaInput($shop, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ], new EventPlaceInput(EventPlaceType::Area), 'Held in the shop for its second hour.')));
+        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in the shop for its second hour.')));
 
         $this->travelTo($start->addMinutes(10));
         $this->assertTrue($this->scan($this->badgeOf($teacher), $atShop['key'])->json('allowed'), 'The instructor is let in before the part\'s window opens.');
-        $this->assertSame('passNotValidNow', $this->scan($class['text'], $atShop['key'])->json('reason'), 'The door is shut to the pass outside its part.');
+        $this->assertSame('passNotValidNow', $this->scan($session['text'], $atShop['key'])->json('reason'), 'The door is shut to the pass outside its part.');
         $this->travelTo($start->addMinutes(50));
-        $this->assertSame('instructorNotPresent', $this->scan($class['text'], $atShop['key'])->json('reason'), 'Let in before the part\'s window opened does not count.');
+        $this->assertSame('instructorNotPresent', $this->scan($session['text'], $atShop['key'])->json('reason'), 'Let in before the part\'s window opened does not count.');
         $this->assertTrue($this->scan($this->badgeOf($teacher), $atShop['key'])->json('allowed'));
         $this->travel(2)->seconds();
-        $this->assertTrue($this->scan($class['text'], $atShop['key'])->json('allowed'), 'Let in inside the part\'s window.');
+        $this->assertTrue($this->scan($session['text'], $atShop['key'])->json('allowed'), 'Let in inside the part\'s window.');
     }
 
     public function test_a_tool_that_waits_opens_once_an_instructor_of_the_class_starts_a_session_on_it_or_checks_the_person_in(): void
@@ -171,43 +171,43 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $signed = $this->app->make(SignedAgreementFixture::class);
         $apart = $this->stored(Place::class)->where('public_id', $this->area($admin['headers']))->firstOrFail();
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $waits = new EventAccess([], [$this->toolKey($tool) => true], 900, 900, false);
-        $classes = [];
+        $waits = new SessionAccess([], [$this->toolKey($tool) => true], 900, 900, false);
+        $sessions = [];
         foreach (['a session', 'checked in', 'checked in early', 'by an admin', 'by a key', 'by one taken off', 'not waiting'] as $case) {
-            $classes[$case] = $this->classWithPass($case === 'not waiting' ? new EventAccess([], [$this->toolKey($tool) => false], 900, 900, false) : $waits, $start);
-            $classes[$case]['teacher'] = $this->teacher($classes[$case]['event']);
+            $sessions[$case] = $this->classWithPass($case === 'not waiting' ? new SessionAccess([], [$this->toolKey($tool) => false], 900, 900, false) : $waits, $start);
+            $sessions[$case]['teacher'] = $this->teacher($sessions[$case]['event']);
         }
         $signed->requireOn($apart, $signed->agreement());
         // Every class asks it, so the people registered so far sign it.
-        foreach ($classes as $class) {
-            $signed->current($this->stored(Person::class)->whereKey($class['registration']->person_id)->firstOrFail());
+        foreach ($sessions as $session) {
+            $signed->current($this->stored(Person::class)->whereKey($session['registration']->person_id)->firstOrFail());
         }
-        $classes['waiting to sign'] = $this->classWithPass($waits, $start, signs: false);
-        $classes['waiting to sign']['teacher'] = $this->teacher($classes['waiting to sign']['event']);
-        $member = $this->memberRegistered($classes['a session']['event']);
-        $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView])->key;
-        $replacement = $this->teacherOnCourse($classes['by one taken off']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
+        $sessions['waiting to sign'] = $this->classWithPass($waits, $start, signs: false);
+        $sessions['waiting to sign']['teacher'] = $this->teacher($sessions['waiting to sign']['event']);
+        $member = $this->memberRegistered($sessions['a session']['event']);
+        $key = KeysAlone::make($this->app, $this->app->make(PersonFixture::class), [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView])->key;
+        $replacement = $this->teacherOnProgram($sessions['by one taken off']['event'], $this->app->make(AccessCheckFixture::class)->inGoodStanding());
 
         $this->travelTo($start->subDays(2));
-        $this->checkIn($classes['checked in early'], ActedBy::person($classes['checked in early']['teacher']), allowEarly: true);
+        $this->checkIn($sessions['checked in early'], ActedBy::person($sessions['checked in early']['teacher']), allowEarly: true);
         $this->travelTo($start);
-        $this->assertSame('instructorNotPresent', $this->scan($classes['a session']['text'], $atTool['key'])->json('reason'));
+        $this->assertSame('instructorNotPresent', $this->scan($sessions['a session']['text'], $atTool['key'])->json('reason'));
         $this->assertSame('instructorNotPresent', $this->scan($this->badgeOf($member), $atTool['key'])->json('reason'));
-        $this->assertTrue($this->scan($this->badgeOf($classes['a session']['teacher']), $atOtherTool['key'])->json('allowed'));
-        $this->assertSame('instructorNotPresent', $this->scan($classes['a session']['text'], $atTool['key'])->json('reason'), 'A session on another tool does not count.');
+        $this->assertTrue($this->scan($this->badgeOf($sessions['a session']['teacher']), $atOtherTool['key'])->json('allowed'));
+        $this->assertSame('instructorNotPresent', $this->scan($sessions['a session']['text'], $atTool['key'])->json('reason'), 'A session on another tool does not count.');
         // A badge's code is used once, so the next code is of a later second.
         $this->travel(2)->seconds();
-        $this->assertTrue($this->scan($this->badgeOf($classes['a session']['teacher']), $atTool['key'])->json('allowed'), 'The instructor starts a session, which the scan ends.');
-        $this->checkIn($classes['checked in'], ActedBy::person($classes['checked in']['teacher']));
-        $this->checkIn($classes['by an admin'], ActedBy::person($this->app->make(PersonFixture::class)->person()));
-        $this->checkIn($classes['by a key'], ActedBy::key($key));
-        $this->checkIn($classes['by one taken off'], ActedBy::person($classes['by one taken off']['teacher']));
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($classes['by one taken off']['event'], [$replacement]));
-        $waiting = $this->checkIn($classes['waiting to sign'], ActedBy::person($classes['waiting to sign']['teacher']));
+        $this->assertTrue($this->scan($this->badgeOf($sessions['a session']['teacher']), $atTool['key'])->json('allowed'), 'The instructor starts a session, which the scan ends.');
+        $this->checkIn($sessions['checked in'], ActedBy::person($sessions['checked in']['teacher']));
+        $this->checkIn($sessions['by an admin'], ActedBy::person($this->app->make(PersonFixture::class)->person()));
+        $this->checkIn($sessions['by a key'], ActedBy::key($key));
+        $this->checkIn($sessions['by one taken off'], ActedBy::person($sessions['by one taken off']['teacher']));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($sessions['by one taken off']['event'], [$replacement]));
+        $waiting = $this->checkIn($sessions['waiting to sign'], ActedBy::person($sessions['waiting to sign']['teacher']));
         $this->assertNull($waiting->checked_in_at, 'The person has arrived and waits to sign.');
         $signed->requireOn($apart);
 
-        $reasons = array_map(fn (array $class): mixed => $this->scan($class['text'], $atTool['key'])->json('allowed') === true ? 'allowed' : 'instructorNotPresent', $classes);
+        $reasons = array_map(fn (array $session): mixed => $this->scan($session['text'], $atTool['key'])->json('allowed') === true ? 'allowed' : 'instructorNotPresent', $sessions);
         $this->assertSame([
             'a session' => 'allowed',
             'checked in' => 'allowed',
@@ -230,7 +230,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
         $atTool = $this->readerAt($admin['headers'], 'tool', $tool);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $open = new EventAccess([$this->areaKey($door)], [$this->toolKey($tool) => false], 900, 900, false);
+        $open = new SessionAccess([$this->areaKey($door)], [$this->toolKey($tool) => false], 900, 900, false);
         $checks = $this->app->make(AccessCheckFixture::class);
         $byAdmin = $checks->lapsed();
         $registration = $this->classWithPass($open, $start, $byAdmin, proven: false)['registration'];
@@ -238,9 +238,9 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $this->app->make(RegistrationFixture::class)->registered($this->classWithPass($open, $start)['event'], $themselves);
         $both = $checks->lapsed();
         $this->classWithPass($open, $start, $both, proven: false);
-        $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, true), $start, $both);
+        $this->classWithPass(new SessionAccess([$this->areaKey($door)], [], 900, 900, true), $start, $both);
         $waits = $checks->lapsed();
-        $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, true), $start, $waits);
+        $this->classWithPass(new SessionAccess([$this->areaKey($door)], [], 900, 900, true), $start, $waits);
 
         $this->travelTo($start);
         $refused = $this->scan($this->badgeOf($byAdmin), $atDoor['key']);
@@ -262,7 +262,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $atOutside = $this->readerAt($admin['headers'], 'area', $outside);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         $member = $this->app->make(AccessCheckFixture::class)->lapsed();
-        $first = $this->classWithPass(new EventAccess([$this->areaKey($outside)], [], 900, 900, true), $start, $member);
+        $first = $this->classWithPass(new SessionAccess([$this->areaKey($outside)], [], 900, 900, true), $start, $member);
         $this->teacher($first['event']);
         $reader = $this->app->make(RegistrationAccessReader::class);
 
@@ -273,7 +273,7 @@ final class InstructorFirstCheckTest extends AreasTestCase
         [$alone, $readAlone] = $this->countedCheck($member, $atOutside['key']);
         $this->travelBack();
         foreach (range(1, 4) as $more) {
-            $other = $this->classWithPass(new EventAccess([$this->areaKey($outside)], [], 900, 900, true), $start->addMinutes($more), $member);
+            $other = $this->classWithPass(new SessionAccess([$this->areaKey($outside)], [], 900, 900, true), $start->addMinutes($more), $member);
             $this->teacher($other['event']);
         }
         $this->travelTo($start->addSeconds(4));
@@ -310,50 +310,50 @@ final class InstructorFirstCheckTest extends AreasTestCase
      * and a person registered for it by an admin, current in every agreement asked unless told
      * otherwise; a nonmember is given a pass of a text of this test's own.
      *
-     * @param  EventAccess  $access  What its registrations open.
+     * @param  SessionAccess  $access  What its registrations open.
      * @param  CarbonImmutable  $start  Its start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
      * @param  bool  $signs  Whether the person registered is made current in the agreements the areas at the top list.
-     * @return array{event: Event, registration: Registration, text: string} The pass's text is empty for a member's.
+     * @return array{event: Session, registration: Registration, text: string} The pass's text is empty for a member's.
      */
-    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true): array
+    private function classWithPass(SessionAccess $access, CarbonImmutable $start, ?Person $person = null, bool $proven = true, bool $signs = true): array
     {
-        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
-        $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
-        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $access));
+        $program = $this->app->make(ProgramFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $programId = ($this->app->make(Programs::class)->find($program->public_id) ?? throw new \LogicException('The program is on record.'))->id;
+        $session = $this->app->make(SessionFixture::class)->event('Sample class', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['programId' => $programId]);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, $access));
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();
         if ($signs) {
             $this->app->make(SignedAgreementFixture::class)->current($registrant);
         }
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $registrant, $people->person());
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($session, $registrant, $people->person());
         if ($proven) {
             $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
         }
-        if (! ClassPasses::isFor($registration)) {
-            return ['event' => $event, 'registration' => $registration, 'text' => ''];
+        if (! SessionPasses::isFor($registration)) {
+            return ['event' => $session, 'registration' => $registration, 'text' => ''];
         }
-        $text = ClassPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
-        $this->app->make(ClassPasses::class)->issueKnown($registration, $text);
+        $text = SessionPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
+        $this->app->make(SessionPasses::class)->issueKnown($registration, $text);
 
-        return ['event' => $event, 'registration' => $registration, 'text' => $text->text()];
+        return ['event' => $session, 'registration' => $registration, 'text' => $text->text()];
     }
 
     /**
      * A member registered for a class by an admin with the address proven: one whose membership has lapsed
      * unless another is given.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  ?Person  $member  Who; a new member whose membership has lapsed where none is given.
      */
-    private function memberRegistered(Event $event, ?Person $member = null): Person
+    private function memberRegistered(Session $session, ?Person $member = null): Person
     {
         $member ??= $this->app->make(AccessCheckFixture::class)->lapsed();
         $people = $this->app->make(PersonFixture::class);
         $this->app->make(SignedAgreementFixture::class)->current($member);
-        $this->app->make(RegistrationAddressConfirmations::class)->press($this->app->make(RegistrationFixture::class)->byAdmin($event, $member, $people->person()));
+        $this->app->make(RegistrationAddressConfirmations::class)->press($this->app->make(RegistrationFixture::class)->byAdmin($session, $member, $people->person()));
 
         return $member;
     }
@@ -375,44 +375,44 @@ final class InstructorFirstCheckTest extends AreasTestCase
     }
 
     /**
-     * The only instructor of a class, put on its course's list first: a member in good standing unless
+     * The only instructor of a class, put on its program's list first: a member in good standing unless
      * another person is given.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  ?Person  $person  Who teaches it.
      */
-    private function teacher(Event $event, ?Person $person = null): Person
+    private function teacher(Session $session, ?Person $person = null): Person
     {
-        $person = $this->teacherOnCourse($event, $person ?? $this->app->make(AccessCheckFixture::class)->inGoodStanding());
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$person]));
+        $person = $this->teacherOnProgram($session, $person ?? $this->app->make(AccessCheckFixture::class)->inGoodStanding());
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$person]));
 
         return $person;
     }
 
     /**
-     * Put a person on the list of instructors of a class's course.
+     * Put a person on the list of instructors of a class's program.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The person.
      */
-    private function teacherOnCourse(Event $event, Person $person): Person
+    private function teacherOnProgram(Session $session, Person $person): Person
     {
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->stored(Course::class)->whereKey($event->course_id)->sole(), $person));
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $this->stored(Program::class)->whereKey($session->program_id)->sole(), $person));
 
         return $person;
     }
 
     /**
-     * Check a class's registration in, through the check-ins' own service.
+     * Check a session's registration in, through the check-ins' own service.
      *
-     * @param  array{event: Event, registration: Registration, text: string}  $class  The class.
+     * @param  array{event: Session, registration: Registration, text: string}  $session  The class.
      * @param  ActedBy  $by  Who checks them in.
      * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the class is taken.
      */
-    private function checkIn(array $class, ActedBy $by, bool $allowEarly = false): EventCheckIn
+    private function checkIn(array $session, ActedBy $by, bool $allowEarly = false): CheckIn
     {
-        $checkIn = $this->app->make(CheckIns::class)->checkIn($class['event'], $class['registration'], false, true, $by, allowEarly: $allowEarly);
-        $this->assertInstanceOf(EventCheckIn::class, $checkIn);
+        $checkIn = $this->app->make(CheckIns::class)->checkIn($session['event'], $session['registration'], false, true, $by, allowEarly: $allowEarly);
+        $this->assertInstanceOf(CheckIn::class, $checkIn);
 
         return $checkIn;
     }

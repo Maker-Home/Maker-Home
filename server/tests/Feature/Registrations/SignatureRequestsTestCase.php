@@ -13,10 +13,10 @@ use App\Http\Requests\Registrations\SignSignatureRequestAgreementRequest;
 use App\Jobs\Registrations\SendSignatureRequestLink;
 use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\SignatureRequestLinks;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationTarget;
@@ -75,24 +75,24 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      *
      * @param  ?Person  $person  Who arrives; a new member when null.
      * @param  list<Person>  $others  More people registered for the class, who do not arrive.
-     * @return array{event: Event, teacher: Person, person: Person, registration: Registration, checkInId: string, as: array<string, string>}
+     * @return array{event: Session, teacher: Person, person: Person, registration: Registration, checkInId: string, as: array<string, string>}
      */
     protected function arrivedWaiting(?Person $person = null, array $others = []): array
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $person ??= $this->member(null);
-        $registration = $this->registered($event, $person);
+        $registration = $this->registered($session, $person);
         foreach ($others as $other) {
-            $this->registered($event, $other);
+            $this->registered($session, $other);
         }
         $this->newAgreement();
-        $this->travelTo($event->starts_at);
+        $this->travelTo($session->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
-        $arrived = $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
+        $arrived = $this->checkIn($session, $registration, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
 
-        return ['event' => $event, 'teacher' => $teacher, 'person' => $person, 'registration' => $registration, 'checkInId' => (string) $arrived->json('id'), 'as' => $as];
+        return ['event' => $session, 'teacher' => $teacher, 'person' => $person, 'registration' => $registration, 'checkInId' => (string) $arrived->json('id'), 'as' => $as];
     }
 
     /**
@@ -117,7 +117,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function press(string $checkInId, array $as, ?string $key = null, array $body = ['delivery' => 'code']): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventCheckIns/'.$checkInId.'/signatureRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'sign-code-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/checkIns/'.$checkInId.'/signatureRequests', $body, [...$as, 'Idempotency-Key' => $key ?? 'sign-code-'.$this->unknownId()->value]);
     }
 
     /**
@@ -255,8 +255,8 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      *
      * @param  string  $checkInId  Its id.
      */
-    protected function checkInNow(string $checkInId): EventCheckIn
+    protected function checkInNow(string $checkInId): CheckIn
     {
-        return $this->stored(EventCheckIn::class)->where('public_id', $checkInId)->sole();
+        return $this->stored(CheckIn::class)->where('public_id', $checkInId)->sole();
     }
 }

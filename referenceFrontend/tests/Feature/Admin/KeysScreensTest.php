@@ -234,15 +234,15 @@ final class KeysScreensTest extends AdminScreenTestCase
         $boxes = self::permissionBoxes((string) $this->get('/admin/keys/new')->assertOk()->getContent());
 
         $this->assertNull($boxes['system.role.view']['withheld']);
-        foreach (['members.personList.view', 'members.secondFactor.reset', 'events.event.publish', 'system.globalAdmin'] as $notGiven) {
+        foreach (['members.personList.view', 'members.secondFactor.reset', 'events.session.publish', 'system.globalAdmin'] as $notGiven) {
             $this->assertSame('Your roles don\'t give you this.', $boxes[$notGiven]['withheld'], $notGiven.' is drawn disabled with its words.');
         }
 
-        $again = (string) $this->withSession(['_old_input' => ['permissions' => ['system.role.view', 'events.event.publish']]])->get('/admin/keys/new')->assertOk()->getContent();
+        $again = (string) $this->withSession(['_old_input' => ['permissions' => ['system.role.view', 'events.session.publish']]])->get('/admin/keys/new')->assertOk()->getContent();
         $boxes = self::permissionBoxes($again);
         $this->assertTrue($boxes['system.role.view']['checked'], 'What was ticked and may be given comes back ticked.');
-        $this->assertFalse($boxes['events.event.publish']['checked'], 'What the maker lacks does not come back ticked after a refusal.');
-        $this->assertDoesNotMatchRegularExpression('/<input type="hidden" name="permissions\[\]" value="events\.event\.publish"/', $again, 'Nor is it kept in a hidden field, so it is never sent.');
+        $this->assertFalse($boxes['events.session.publish']['checked'], 'What the maker lacks does not come back ticked after a refusal.');
+        $this->assertDoesNotMatchRegularExpression('/<input type="hidden" name="permissions\[\]" value="sessions\.session\.publish"/', $again, 'Nor is it kept in a hidden field, so it is never sent.');
     }
 
     /**

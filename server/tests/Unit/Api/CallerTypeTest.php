@@ -35,7 +35,7 @@ final class CallerTypeTest extends TestCase
     public function test_a_key_alone_is_a_key_when_general_and_a_visitor_when_a_frontends_or_of_no_type_read(): void
     {
         $id = self::id('3');
-        $general = new VerifiedIntegrationKey($id, IntegrationKeyType::of([Permission::EventsEventView]));
+        $general = new VerifiedIntegrationKey($id, IntegrationKeyType::of([Permission::EventsSessionView]));
         $frontend = new VerifiedIntegrationKey($id, IntegrationKeyType::of([Permission::SystemCallerAddressState]));
 
         $this->assertSame(CallerType::Key, $general->alone()->type());

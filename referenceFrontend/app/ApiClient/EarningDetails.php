@@ -14,12 +14,12 @@ final readonly class EarningDetails
     /**
      * The fields, as the contract names them.
      *
-     * @param  PayArrangement  $terms  The terms the class kept when its attendance was submitted, which were applied.
-     * @param  int  $scheduledSeconds  The class's scheduled length: its end less its start.
+     * @param  PayArrangement  $terms  The terms the session kept when its attendance was submitted, which were applied.
+     * @param  int  $scheduledSeconds  The session's scheduled length: its end less its start.
      * @param  int  $taughtSeconds  What this instructor taught: the stop recorded or else the scheduled end, less the start recorded or else the scheduled start.
      * @param  int  $headCount  The people checked in, each once, with the guests who came with them.
-     * @param  Money  $feesCollected  What the class's seats were paid, less what was given back, before tax; with the materials fees where the terms count them.
-     * @param  int  $percent  This instructor's whole percent of what the class earned as a whole. Pay by the hour is not divided.
+     * @param  Money  $feesCollected  What the session's seats were paid, less what was given back, before tax; with the materials fees where the terms count them.
+     * @param  int  $percent  This instructor's whole percent of what the session earned as a whole. Pay by the hour is not divided.
      */
     public function __construct(
         public PayArrangement $terms,

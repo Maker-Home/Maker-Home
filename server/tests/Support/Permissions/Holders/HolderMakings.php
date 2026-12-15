@@ -76,8 +76,8 @@ final readonly class HolderMakings
             'badge enrollments' => fn (): array => array_map(fn (int $person): array => $call('enrollBadge', ['personId' => $this->world->personId($person)], ['publicKey' => PhoneKey::make()->publicKey(), 'name' => 'Holders phone'], $this->callers->personToken($person)), $people),
             'a passkey' => fn (): mixed => $this->passkey($this->world->subject),
             'a hardware release' => fn (): array => $call('uploadHardwareRelease', ['hardwareType' => 'reader', 'releaseVersion' => '0.4.0'], ['_binary' => 'releaseProgram']),
-            'a course picture' => fn (): array => $call('setCoursePicture', ['courseId' => $this->firstOf('courses')], ['_binary' => 'picture']),
-            'an event picture' => fn (): array => $call('setEventPicture', ['eventId' => (string) $this->db->table('events')->whereNull('course_id')->whereNull('canceled_at')->orderBy('title')->orderBy('id')->value('public_id')], ['_binary' => 'picture']),
+            'a program picture' => fn (): array => $call('setProgramPicture', ['programId' => $this->firstOf('programs')], ['_binary' => 'picture']),
+            'an event picture' => fn (): array => $call('setSessionPicture', ['sessionId' => (string) $this->db->table('sessions')->whereNull('program_id')->whereNull('canceled_at')->orderBy('title')->orderBy('id')->value('public_id')], ['_binary' => 'picture']),
             'an item picture' => fn (): array => $call('addItemPicture', ['itemId' => $this->firstOf('items')], ['_binary' => 'picture']),
             'a document file' => fn (): array => $call('addDocumentFile', ['documentId' => (string) $this->db->table('documents')->where('signing', false)->whereNull('retired_at')->orderBy('created_at')->orderBy('id')->value('public_id'), 'documentFileName' => 'holders.png'], ['_binary' => 'picture']),
             'photos' => fn (): array => array_map(fn (int $person): array => [
@@ -241,27 +241,27 @@ final readonly class HolderMakings
     }
 
     /**
-     * Fill the first event to come by title that takes registrations here and has someone on it, by
+     * Fill the first session to come by title that takes registrations here and has someone on it, by
      * setting its seats to those taken, and put the subject on its waitlist.
      *
      * @param  \Closure(string, array<string, string>, ?array<string, mixed>, ?string=): array<string, mixed>  $call  Calls an operation as All permissions, or as the token given.
      * @return array<string, mixed>
      *
-     * @throws \LogicException When there is no such event.
+     * @throws \LogicException When there is no such session.
      */
     private function waitlistEntry(\Closure $call): array
     {
-        $found = $this->db->selectOne("select e.public_id, (select count(*) from event_registrations r where r.event_id = e.id and r.canceled_at is null) as taken from events e where e.registration = 'here'"
+        $found = $this->db->selectOne("select e.public_id, (select count(*) from registrations r where r.session_id = e.id and r.canceled_at is null) as taken from sessions e where e.registration = 'here'"
             .' and e.canceled_at is null and e.published_at is not null and e.seat_limit is not null and e.starts_at > '.HolderWorld::now()
-            .' and exists (select 1 from event_registrations r where r.event_id = e.id and r.canceled_at is null)'
-            .' and not exists (select 1 from event_registrations r where r.event_id = e.id and r.person_id = ?) order by e.title, e.id limit 1', [$this->world->subject]);
+            .' and exists (select 1 from registrations r where r.session_id = e.id and r.canceled_at is null)'
+            .' and not exists (select 1 from registrations r where r.session_id = e.id and r.person_id = ?) order by e.title, e.id limit 1', [$this->world->subject]);
         if (! is_object($found)) {
             throw new \LogicException('No event to come has someone registered.');
         }
-        $event = (string) ((array) $found)['public_id'];
-        $call('changeEvent', ['eventId' => $event], ['seats' => (int) ((array) $found)['taken']]);
+        $session = (string) ((array) $found)['public_id'];
+        $call('changeSession', ['sessionId' => $session], ['seats' => (int) ((array) $found)['taken']]);
 
-        return $call('joinEventWaitlist', ['eventId' => $event], ['quantity' => 1], $this->callers->personToken($this->world->subject));
+        return $call('joinSessionWaitlist', ['sessionId' => $session], ['quantity' => 1], $this->callers->personToken($this->world->subject));
     }
 
     /**

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * CERT-13, SEC-59): a grant behind a recent reauthentication starts a holding whose period starts today,
  * with the note, who granted it, a hook and a line in the trail; a second grant while it is current is
  * refused, and once it is due or expired renews it from the day after the old period ends; after a lapse
- * it starts again that day. A certification a course grants is granted by hand too; one not renewed by a new grant and one
+ * it starts again that day. A certification a program grants is granted by hand too; one not renewed by a new grant and one
  * deleted are refused. A revocation records who, when and why, is answered as it is when repeated, and the
  * next grant starts a new holding. A repeat with the same idempotency key grants once, and a field not
  * declared or a blank note is refused.
@@ -96,12 +96,12 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $this->assertSame(false, $this->announced(HookName::CertificationGranted)[3]['renewal'], 'A grant after a lapse is no renewal.');
     }
 
-    public function test_a_certification_granted_by_a_course_is_granted_by_hand_too_and_one_not_renewed_so_and_one_deleted_are_refused(): void
+    public function test_a_certification_granted_by_a_program_is_granted_by_hand_too_and_one_not_renewed_so_and_one_deleted_are_refused(): void
     {
         $admin = $this->keeper();
         $person = $this->people->person();
-        $byClass = $this->certification($admin['headers'], ['courseId' => $this->course()]);
-        $byCourse = $this->certification($admin['headers'], ['validityDays' => 20, 'renewalOpensDays' => 5, 'renewalMethods' => ['course']]);
+        $byClass = $this->certification($admin['headers'], ['programId' => $this->program()]);
+        $byProgram = $this->certification($admin['headers'], ['validityDays' => 20, 'renewalOpensDays' => 5, 'renewalMethods' => ['program']]);
         $forever = $this->certification($admin['headers']);
         $deleted = $this->certification($admin['headers']);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, headers: $admin['headers'])->assertStatus(200);
@@ -110,10 +110,10 @@ final class CertificationHoldingOperationsTest extends CertificationsTestCase
         $this->grant($admin['headers'], $person, $deleted)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->grant($admin['headers'], $person, $forever)->assertStatus(200)->assertJsonPath('validUntil', null)->assertJsonPath('renewableUntil', null);
         $this->grant($admin['headers'], $person, $forever)->assertStatus(409)->assertJsonPath('error.message', 'This person holds this certification already, and it does not expire.');
-        $this->grant($admin['headers'], $person, $byCourse)->assertStatus(200);
+        $this->grant($admin['headers'], $person, $byProgram)->assertStatus(200);
         $this->travel(17)->days();
         $admin = $this->keeper();
-        $this->grant($admin['headers'], $person, $byCourse)->assertStatus(422)->assertJsonPath('error.code', 'renewalMethodNotAllowed');
+        $this->grant($admin['headers'], $person, $byProgram)->assertStatus(422)->assertJsonPath('error.code', 'renewalMethodNotAllowed');
 
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $this->stored(Certification::class)->where('public_id', $byClass)->value('id'))->count());
     }

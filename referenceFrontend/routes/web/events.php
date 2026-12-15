@@ -10,4 +10,4 @@ declare(strict_types=1);
 use App\Http\Controllers\Events\RedirectToHome;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/events', RedirectToHome::class)->name('events');
+Route::get('/sessions', RedirectToHome::class)->name('events');

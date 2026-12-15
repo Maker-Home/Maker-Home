@@ -28,14 +28,14 @@ final class FinishNoIdentityDocumentImageMigrationTest extends IdentityChecksTes
         try {
             $now = now();
             $marker = 'k-'.bin2hex(random_bytes(4));
-            foreach (['recordIdentityCheck', 'createEvent'] as $operation) {
+            foreach (['recordIdentityCheck', 'createSession'] as $operation) {
                 $window->during(static fn (): bool => DB::table('idempotency_keys')->insert(['caller' => 'someone', 'operation_id' => $operation, 'key' => $marker, 'request_fingerprint' => 'f', 'status' => 201, 'body' => '{"identityCheck":{"hasImage":false}}', 'created_at' => $now]));
             }
 
             $this->migrate($window);
 
             $this->assertSame(0, DB::table('idempotency_keys')->where('key', $marker)->where('operation_id', 'recordIdentityCheck')->count(), 'The answer of the shape of before is forgotten.');
-            $this->assertSame(1, DB::table('idempotency_keys')->where('key', $marker)->where('operation_id', 'createEvent')->count(), 'Another operation\'s answer stays.');
+            $this->assertSame(1, DB::table('idempotency_keys')->where('key', $marker)->where('operation_id', 'createSession')->count(), 'Another operation\'s answer stays.');
         } finally {
             DB::rollBack();
         }

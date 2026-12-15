@@ -51,13 +51,13 @@ final class OpenedFromTest extends TestCase
     public function test_the_place_and_a_searchs_place_are_kept_from_the_query_or_else_from_the_form_sent_again_after_the_dialog(): void
     {
         $search = '/admin/search/people?words=ada';
-        $query = Request::create('/admin/events/x?'.http_build_query([ListUrl::FIELD => $search, Stepping::AT => '3']), 'PATCH', [ListUrl::FIELD => '/admin/other', Stepping::AT => '9']);
-        $sentAgain = Request::create('/admin/events/x', 'PATCH', [ListUrl::FIELD => $search, Stepping::AT => '3']);
+        $query = Request::create('/admin/sessions/x?'.http_build_query([ListUrl::FIELD => $search, Stepping::AT => '3']), 'PATCH', [ListUrl::FIELD => '/admin/other', Stepping::AT => '9']);
+        $sentAgain = Request::create('/admin/sessions/x', 'PATCH', [ListUrl::FIELD => $search, Stepping::AT => '3']);
 
         $this->assertSame([ListUrl::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($query), 'The query comes first.');
         $this->assertSame([ListUrl::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($sentAgain), 'The form sent again to the bare address keeps both.');
-        $this->assertSame([ListUrl::FIELD => $search], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [ListUrl::FIELD => $search, Stepping::AT => '0x3'])), 'A place that is no whole number is dropped.');
-        $this->assertSame([], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [Stepping::AT => '3'])), 'A search\'s place alone, with no way back, is nothing.');
+        $this->assertSame([ListUrl::FIELD => $search], OpenedFrom::keptOrSent(Request::create('/admin/sessions/x', 'PATCH', [ListUrl::FIELD => $search, Stepping::AT => '0x3'])), 'A place that is no whole number is dropped.');
+        $this->assertSame([], OpenedFrom::keptOrSent(Request::create('/admin/sessions/x', 'PATCH', [Stepping::AT => '3'])), 'A search\'s place alone, with no way back, is nothing.');
     }
 
     /**

@@ -15,7 +15,7 @@ use App\Support\Settings\SettingChecks;
  * The settings of the rate limits part, by name, with their defaults (docs/design.md SEC-7, SEC-28,
  * SEC-54). The numbers of every limit are settings, never code: one setting a class for its sources, one
  * for the failures of its sources in a minute, and one more for a class that is also counted by target.
- * Each counts calls in its class's window, a minute but for a class that counts them a day. So are the numbers at
+ * Each counts calls in its session's window, a minute but for a class that counts them a day. So are the numbers at
  * which a security event reaches a person: one setting a type, the count in one window, and how long it
  * stays on its list.
  */
@@ -219,11 +219,11 @@ final class RateLimitSettings
             RateLimitClass::Integration => 60,
             RateLimitClass::AccessCheck => 40,
             RateLimitClass::IncomingNotification => 10,
-            RateLimitClass::ClassScheduling => 10,
+            RateLimitClass::SessionScheduling => 10,
             // One tablet's key is shared by everyone at a class's door, and each person who arrives before
             // check-in opens is refused: a number that a line of early arrivals does not reach.
             RateLimitClass::CheckIn => 40,
-            RateLimitClass::EventWalkInCode => 5,
+            RateLimitClass::WalkInCode => 5,
             RateLimitClass::FeedbackReport => 5,
             RateLimitClass::RegistrationMessage => 5,
         };
@@ -268,8 +268,8 @@ final class RateLimitSettings
     }
 
     /**
-     * The calls one source may make in its class's window until the setting is changed: ten classes a
-     * day for an instructor's scheduling, twenty event walk-in codes an hour for an instructor at the
+     * The calls one source may make in its session's window until the setting is changed: ten classes a
+     * day for an instructor's scheduling, twenty walk-in codes an hour for an instructor at the
      * door, ten feedback reports an hour for a person, and five messages about registrations an hour for a person. A reader is allowed a check a second, three times a scan every three seconds at a busy door.
      * The steps of signing in that check nothing are allowed several a sign-in, for the pages a person
      * draws on the way, and for several people behind one address.
@@ -289,9 +289,9 @@ final class RateLimitSettings
             RateLimitClass::Integration => 600,
             RateLimitClass::AccessCheck => 60,
             RateLimitClass::IncomingNotification => 300,
-            RateLimitClass::ClassScheduling => 10,
+            RateLimitClass::SessionScheduling => 10,
             RateLimitClass::CheckIn => 120,
-            RateLimitClass::EventWalkInCode => 20,
+            RateLimitClass::WalkInCode => 20,
             RateLimitClass::FeedbackReport => 10,
             RateLimitClass::RegistrationMessage => 5,
         };

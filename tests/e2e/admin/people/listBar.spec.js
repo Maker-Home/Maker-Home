@@ -1,8 +1,8 @@
 // The bar over the list of people (docs/design.md ADM-1), at 360 pixels, with script and without: the four
 // filters shown from the start are drawn, not set, and a built-in view opens in two presses and names
 // itself on the Views button. On the invoices, a range of days set to Last 30 days sends the preset alone
-// by Apply, in place, and its pill reads it. An admin adds Registered for course and applies a course,
-// then adds Did not complete course, which stands alone, for the same course, and the bar names both.
+// by Apply, in place, and its pill reads it. An admin adds Registered for program and applies a program,
+// then adds Did not complete program, which stands alone, for the same program, and the bar names both.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -61,26 +61,26 @@ test('a range of days set to Last 30 days is sent alone by Apply, in place, and 
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
 
-test('an admin filters by who registered for a course, then by who did not complete it, and the bar names both', async ({ page, request }) => {
+test('an admin filters by who registered for a program, then by who did not complete it, and the bar names both', async ({ page, request }) => {
     const word = ownWord('Bound');
-    await runFixture(request, 'adminCourseDocumentsScreens', 'course', { word });
+    await runFixture(request, 'adminProgramDocumentsScreens', 'program', { word });
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/people');
     const bar = page.getByTestId('listBar');
     const add = bar.getByTestId('addFilter');
 
     await add.locator('summary').click();
-    await add.getByRole('button', { name: 'Registered for course', exact: true }).click();
-    await bar.locator('details[data-field="registeredForCourseId"]').getByLabel(new RegExp(word)).check();
+    await add.getByRole('button', { name: 'Registered for program', exact: true }).click();
+    await bar.locator('details[data-field="registeredForProgramId"]').getByLabel(new RegExp(word)).check();
     await bar.getByTestId('apply').click();
-    await expect(page).toHaveURL(/\/admin\/people\?registeredForCourseId=[A-Za-z0-9]+$/);
+    await expect(page).toHaveURL(/\/admin\/people\?registeredForProgramId=[A-Za-z0-9]+$/);
 
     await page.getByTestId('addFilter').locator('summary').click();
-    await page.getByTestId('addFilter').getByRole('button', { name: 'Did not complete course', exact: true }).click();
-    await page.locator('details[data-field="notCompletedCourseId"]').getByLabel(new RegExp(word)).check();
+    await page.getByTestId('addFilter').getByRole('button', { name: 'Did not complete program', exact: true }).click();
+    await page.locator('details[data-field="notCompletedProgramId"]').getByLabel(new RegExp(word)).check();
     await page.getByTestId('apply').click();
 
-    await expect(page).toHaveURL(/\/admin\/people\?registeredForCourseId=[A-Za-z0-9]+&notCompletedCourseId=[A-Za-z0-9]+$/);
-    await expect(page.getByTestId('pill-registeredForCourseId').locator('summary')).toHaveText(new RegExp(`^Registered for course: .*${word}`));
-    await expect(page.getByTestId('pill-notCompletedCourseId').locator('summary')).toHaveText(new RegExp(`^Did not complete course: .*${word}`));
+    await expect(page).toHaveURL(/\/admin\/people\?registeredForProgramId=[A-Za-z0-9]+&notCompletedProgramId=[A-Za-z0-9]+$/);
+    await expect(page.getByTestId('pill-registeredForProgramId').locator('summary')).toHaveText(new RegExp(`^Registered for program: .*${word}`));
+    await expect(page.getByTestId('pill-notCompletedProgramId').locator('summary')).toHaveText(new RegExp(`^Did not complete program: .*${word}`));
 });

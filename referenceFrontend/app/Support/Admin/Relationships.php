@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarInstructor;
 use App\ApiClient\Guardian;
 use App\ApiClient\Person;
 use App\ApiClient\PersonReference;
 use App\ApiClient\Relationship;
+use App\ApiClient\Session;
+use App\ApiClient\SessionInstructor;
 use App\Services\Admin\CurrentPerson;
 
 /**
@@ -52,16 +52,16 @@ final class Relationships
     }
 
     /**
-     * What the signed-in person is to an event whose record the page read: one of its instructors, as the
+     * What the signed-in person is to a session whose record the page read: one of its instructors, as the
      * read names them.
      *
-     * @param  CalendarEvent  $event  The event, as the page read it.
+     * @param  Session  $session  The session, as the page read it.
      * @param  ?string  $viewerId  The signed-in person's id; null for nobody.
      * @return list<Relationship>
      */
-    public static function toEvent(CalendarEvent $event, ?string $viewerId): array
+    public static function toSession(Session $session, ?string $viewerId): array
     {
-        return self::named($viewerId, [Relationship::Instructor->value => array_map(static fn (CalendarInstructor $instructor): string => $instructor->id, $event->instructors ?? [])]);
+        return self::named($viewerId, [Relationship::Instructor->value => array_map(static fn (SessionInstructor $instructor): string => $instructor->id, $session->instructors ?? [])]);
     }
 
     /**

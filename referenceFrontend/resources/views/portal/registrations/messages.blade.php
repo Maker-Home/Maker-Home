@@ -16,7 +16,7 @@
         <x-modal-page :title="$title" id="registrationMessages" testid="registrationMessagesForm" save="Send"
                       :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :save-disabled="$saveDisabled">
             <x-slot:line>{{ $line ?? '' }}</x-slot:line>
-            <x-feature::events.message-thread :rows="$rows" />
+            <x-feature::sessions.message-thread :rows="$rows" />
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
             <x-field :form="$form" :faults="$faults" field="text" :label="$label" type="textarea" required rows="4" :maxlength="ShowRegistrationMessages::MOST" testid="messageText" />
         </x-modal-page>
@@ -25,7 +25,7 @@
         @if (($line ?? null) !== null)
             <p class="text-secondary">{{ $line }}</p>
         @endif
-        <x-feature::events.message-thread :rows="$rows" />
+        <x-feature::sessions.message-thread :rows="$rows" />
         @if ($closed !== null)
             <p class="text-secondary mb-0" data-testid="messagesClosed">{{ $closed }}</p>
         @endif

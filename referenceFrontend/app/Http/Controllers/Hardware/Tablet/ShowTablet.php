@@ -21,9 +21,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /hardware/tablet`: a check-in tablet that is not pointed at a class (docs/design.md HW-11, HW-12,
  * HW-7, AGR-5): "Sign an agreement", full screen with no menu and nothing a touch could follow, and
- * nothing of anyone. A person scans their badge or class pass, and signs what the tablet's place asks
+ * nothing of anyone. A person scans their badge or session pass, and signs what the tablet's place asks
  * that they have not signed ({@see ScanToSignAtTablet}). Where the tablet's read of itself says it is
- * pointed, it goes to that class's screen ({@see ShowTabletClass}).
+ * pointed, it goes to that class's screen ({@see ShowTabletSession}).
  *
  * The screen ({@see self::signScreen()}, which {@see ShowTabletAgreements} draws too for a pointed
  * tablet): the heading, the line under it that reads the page again every half of the tablet's pace as
@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * an instructor points it; the answer of the last scan, cleared after its seconds; then the scan panel,
  * whose field is always drawn empty, and that a person with no badge or pass asks an admin. A read that is
  * refused is said in the server's words in the line; one not answered for
- * {@see ShowTabletClass::STALE_SECONDS} says signing is not working. Where the tablet's key may not make
+ * {@see ShowTabletSession::STALE_SECONDS} says signing is not working. Where the tablet's key may not make
  * a request to sign, the field is drawn disabled, no camera is opened, and the line says so. An opened
  * camera is released when a scan is sent and after {@see CAMERA_IDLE_SECONDS} untouched. The page is
  * never stored.
@@ -79,7 +79,7 @@ final readonly class ShowTablet
             return $current;
         }
         if (! $current instanceof Refusal && $current->hardware?->pointedAt !== null) {
-            return new RedirectResponse($this->urls->route('hardware.tablet.class', ['eventId' => $current->hardware->pointedAt->eventId]), 303);
+            return new RedirectResponse($this->urls->route('hardware.tablet.session', ['sessionId' => $current->hardware->pointedAt->sessionId]), 303);
         }
 
         return $this->signScreen($api, $current, null, null);
@@ -91,22 +91,22 @@ final readonly class ShowTablet
      *
      * @param  ApiClient  $api  The tablet's client.
      * @param  CurrentIntegrationKey|Refusal  $current  The tablet's read of itself, or its refusal.
-     * @param  ?string  $eventId  The class it is pointed at; null for the tablet's own page.
+     * @param  ?string  $sessionId  The class it is pointed at; null for the tablet's own page.
      * @param  ?string  $title  The class's title, where it is known.
      */
-    public function signScreen(ApiClient $api, CurrentIntegrationKey|Refusal $current, ?string $eventId, ?string $title): Response
+    public function signScreen(ApiClient $api, CurrentIntegrationKey|Refusal $current, ?string $sessionId, ?string $title): Response
     {
         $time = new OrganizationTime($api);
 
         return new Response($this->views->make('hardware.tablet.sign', [
             'refusal' => $current instanceof Refusal ? $this->refusals->forPerson($current, 'readCurrentIntegrationKey') : null,
-            'readAgain' => ShowTabletClass::readAgain($current instanceof Refusal ? $this->state->pace() : $current->heartbeatIntervalSeconds),
+            'readAgain' => ShowTabletSession::readAgain($current instanceof Refusal ? $this->state->pace() : $current->heartbeatIntervalSeconds),
             'takesSignatures' => $current instanceof Refusal || in_array(OperationPermission::of('createHardwareSignatureRequest'), $current->grantedPermissions, true),
             'answer' => $this->answers->shown(),
-            'scanAction' => $eventId === null
+            'scanAction' => $sessionId === null
                 ? $this->urls->route('hardware.tablet.signScan')
-                : $this->urls->route('hardware.tablet.agreements.scan', ['eventId' => $eventId]),
-            'back' => $eventId === null ? null : ['action' => $this->urls->route('hardware.tablet.class', ['eventId' => $eventId]), 'title' => $title],
+                : $this->urls->route('hardware.tablet.agreements.scan', ['sessionId' => $sessionId]),
+            'back' => $sessionId === null ? null : ['action' => $this->urls->route('hardware.tablet.session', ['sessionId' => $sessionId]), 'title' => $title],
             'siteName' => $time->name(),
             'organizationLogo' => $time->logo($time->name()),
         ])->render(), 200, ['Cache-Control' => self::NOT_KEPT]);

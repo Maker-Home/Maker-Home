@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace App\Services\Portal;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\CreateSignatureRequestRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
+use App\ApiClient\Session;
 use App\ApiClient\SignatureRequest;
 use App\ApiClient\SignatureRequestDelivery;
 use App\ApiClient\SignatureRequestStatus;
 use App\Enums\CodePanelState;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Events\RosterActions;
+use App\Services\Sessions\RosterActions;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Events\RosterLine;
+use App\Support\Sessions\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,12 +27,12 @@ use Illuminate\Http\Request;
  * The signature requests of a roster (docs/design.md AGR-6, POR-12, EVT-9): Show code to sign on the row of
  * a person waiting to sign, and Email the link on their sheet, each making a signature request
  * (`createSignatureRequest`) and coming back to the roster; the kit's code panel of the newest code this
- * browser made for the class, read from the class's requests (`listEventSignatureRequests`); and, for each
+ * browser made for the class, read from the class's requests (`listSessionSignatureRequests`); and, for each
  * person waiting, the line that says where their newest link went. The teaching card and the admin's
  * attendance page both draw it, each with its own routes.
  *
  * The code's secret, which the server gives once, is kept in the session store on the frontend's own
- * server, encrypted, under {@see self::SESSION} by the event ({@see SigningCodeKeeper}), and nowhere else: never in an address of the
+ * server, encrypted, under {@see self::SESSION} by the session ({@see SigningCodeKeeper}), and nowhere else: never in an address of the
  * roster, a link, a field or the log. The page puts it into the page only inside the address the script
  * draws the QR code from. It is kept while that code is open, with the moment the code runs out beside it,
  * and any read of the keeper past that moment drops it ({@see self::dropRunOut()}). It is forgotten sooner
@@ -45,7 +45,7 @@ use Illuminate\Http\Request;
  */
 final readonly class TeachingSignatureRequests
 {
-    /** The session key the codes are kept under, by their event's id. */
+    /** The session key the codes are kept under, by their session's id. */
     public const string SESSION = 'teaching.signingCodes';
 
     /** The form field that says how the request reaches the person: `code` or `email`. */
@@ -212,13 +212,13 @@ final readonly class TeachingSignatureRequests
      * was sent from, with what was typed.
      *
      * @param  Request  $request  The form, with its idempotency key, the document it asks and, for an email, the address typed.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  string  $registrationId  The registration, which names the form.
      * @param  string  $checkInId  The check-in that waits to sign.
      * @param  string  $backTo  The roster's address.
      * @param  string  $sheetAt  The person's sheet, where a refusal of the email goes back to.
      */
-    public function make(Request $request, string $eventId, string $registrationId, string $checkInId, string $backTo, string $sheetAt): RedirectResponse
+    public function make(Request $request, string $sessionId, string $registrationId, string $checkInId, string $backTo, string $sheetAt): RedirectResponse
     {
         $email = FormInput::sent($request, self::DELIVERY) === SignatureRequestDelivery::Email->value;
         $documentId = FormInput::filled($request, self::DOCUMENT);
@@ -237,22 +237,22 @@ final readonly class TeachingSignatureRequests
             return $this->outcome->done($request, $backTo, self::SENT);
         }
         if ($made->secret !== null && $made->secret !== '') {
-            $this->keep($eventId, ['id' => $made->id, 'checkInId' => $checkInId, 'name' => $made->forName, 'secret' => $made->secret, 'expiresAt' => $made->expiresAt->getTimestamp()]);
+            $this->keep($sessionId, ['id' => $made->id, 'checkInId' => $checkInId, 'name' => $made->forName, 'secret' => $made->secret, 'expiresAt' => $made->expiresAt->getTimestamp()]);
         }
 
         return new RedirectResponse($backTo, 303);
     }
 
     /**
-     * Close the panel: forget the code kept for the event, and go back to the roster. It calls nothing:
+     * Close the panel: forget the code kept for the session, and go back to the roster. It calls nothing:
      * the code runs out by itself.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  string  $backTo  The roster's address.
      */
-    public function close(string $eventId, string $backTo): RedirectResponse
+    public function close(string $sessionId, string $backTo): RedirectResponse
     {
-        $this->forget($eventId);
+        $this->forget($sessionId);
 
         return new RedirectResponse($backTo, 303);
     }
@@ -275,19 +275,19 @@ final readonly class TeachingSignatureRequests
      * offers what the server names as left, and the check-in is the server's.
      *
      * @param  Request  $request  The request, for the key each press carries.
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<RosterLine>  $lines  The roster.
      * @param  \Closure(string, string): string  $requestAt  The address a request for a registration and its check-in is made at.
      * @param  string  $close  The address Close sends to.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
      * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, rows: array<string, array{action: string, key: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, key: string}>}>, words: ?array{steps?: list<string>, used?: string}}
      */
-    public function of(Request $request, CalendarEvent $event, array $lines, \Closure $requestAt, string $close, bool $permitted): array
+    public function of(Request $request, Session $session, array $lines, \Closure $requestAt, string $close, bool $permitted): array
     {
         $waiting = array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->waiting() && $line->checkInId !== null));
-        $kept = $this->kept()[$event->id] ?? null;
-        $requests = $waiting === [] && $kept === null ? [] : $this->requests($event->id);
-        $panel = $this->panel($event->id, $kept, $requests);
+        $kept = $this->kept()[$session->id] ?? null;
+        $requests = $waiting === [] && $kept === null ? [] : $this->requests($session->id);
+        $panel = $this->panel($session->id, $kept, $requests);
         $sent = self::sentLines($requests ?? [], $this->organization->zone());
         $rows = [];
         $newCode = null;
@@ -367,28 +367,28 @@ final readonly class TeachingSignatureRequests
     /**
      * The class's requests, newest first; null where they cannot be read.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @return ?list<SignatureRequest>
      */
-    private function requests(string $eventId): ?array
+    private function requests(string $sessionId): ?array
     {
-        $list = $this->api->listEventSignatureRequests($eventId, null, self::MOST);
+        $list = $this->api->listSessionSignatureRequests($sessionId, null, self::MOST);
 
         return $list instanceof Refusal ? null : $list->items;
     }
 
     /**
-     * The panel of the code kept for the event: open with the address to draw while its secret is kept,
+     * The panel of the code kept for the session: open with the address to draw while its secret is kept,
      * signed with the name it was for, or ended. The secret is forgotten once the code is not open, and
      * the code once the panel has said it was signed or ended, or once it is not among the class's
      * requests. Nothing is forgotten where the requests cannot be read.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  ?array{id: string, checkInId: string, name: string, secret: ?string, expiresAt: ?int}  $kept  The code kept; null for none.
      * @param  ?list<SignatureRequest>  $requests  The class's requests, newest first; null where they cannot be read.
      * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string} Null where no panel is drawn, with the document the code asks and its title where the request names it.
      */
-    private function panel(string $eventId, ?array $kept, ?array $requests): ?array
+    private function panel(string $sessionId, ?array $kept, ?array $requests): ?array
     {
         if ($kept === null || $requests === null) {
             return null;
@@ -401,16 +401,16 @@ final readonly class TeachingSignatureRequests
             }
         }
         if ($found === null) {
-            $this->forget($eventId);
+            $this->forget($sessionId);
 
             return null;
         }
         $name = $found->forName !== '' ? $found->forName : $kept['name'];
 
         $shown = match ($found->status) {
-            SignatureRequestStatus::Open => $this->open($eventId, $found, $kept['secret'], $name),
-            SignatureRequestStatus::Signed => $this->done($eventId, CodePanelState::Used, $name),
-            default => $this->done($eventId, CodePanelState::Ended, $name),
+            SignatureRequestStatus::Open => $this->open($sessionId, $found, $kept['secret'], $name),
+            SignatureRequestStatus::Signed => $this->done($sessionId, CodePanelState::Used, $name),
+            default => $this->done($sessionId, CodePanelState::Ended, $name),
         };
 
         return $shown === null ? null : [...$shown, 'documentId' => $found->agreement?->documentId, 'title' => $found->agreement?->title];
@@ -420,16 +420,16 @@ final readonly class TeachingSignatureRequests
      * The open panel, with the address its QR code is drawn from and the minutes the code lasts; none
      * where the secret is no longer kept.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  SignatureRequest  $signatureRequest  The request.
      * @param  ?string  $secret  Its secret, where it is kept.
      * @param  string  $name  The name it is for.
      * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int}
      */
-    private function open(string $eventId, SignatureRequest $signatureRequest, #[\SensitiveParameter] ?string $secret, string $name): ?array
+    private function open(string $sessionId, SignatureRequest $signatureRequest, #[\SensitiveParameter] ?string $secret, string $name): ?array
     {
         if ($secret === null) {
-            $this->forget($eventId);
+            $this->forget($sessionId);
 
             return null;
         }
@@ -446,14 +446,14 @@ final readonly class TeachingSignatureRequests
     /**
      * The panel of a code signed or ended, said once: the code is forgotten.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  CodePanelState  $state  Used or ended.
      * @param  string  $name  The name it was for.
      * @return array{state: CodePanelState, name: string, address: ?string, minutes: int}
      */
-    private function done(string $eventId, CodePanelState $state, string $name): array
+    private function done(string $sessionId, CodePanelState $state, string $name): array
     {
-        $this->forget($eventId);
+        $this->forget($sessionId);
 
         return ['state' => $state, 'name' => $name, 'address' => null, 'minutes' => self::MINUTES];
     }
@@ -469,7 +469,7 @@ final readonly class TeachingSignatureRequests
     {
         $lines = [];
         foreach ($requests as $signatureRequest) {
-            $checkInId = $signatureRequest->eventCheckInId;
+            $checkInId = $signatureRequest->checkInId;
             if ($checkInId === null || isset($lines[$checkInId]) || $signatureRequest->delivery !== SignatureRequestDelivery::Email || $signatureRequest->createdAt === null) {
                 continue;
             }
@@ -480,28 +480,28 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * Keep a code just made for its event, in place of one kept before for it.
+     * Keep a code just made for its session, in place of one kept before for it.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  array{id: string, checkInId: string, name: string, secret: string, expiresAt: int}  $entry  The request, its check-in, the name it is for, its secret and when it runs out.
      */
-    private function keep(string $eventId, #[\SensitiveParameter] array $entry): void
+    private function keep(string $sessionId, #[\SensitiveParameter] array $entry): void
     {
-        $this->codes->keep(self::SESSION, $eventId, ['id' => $entry['id'], 'about' => $entry['checkInId'], 'name' => $entry['name'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']]);
+        $this->codes->keep(self::SESSION, $sessionId, ['id' => $entry['id'], 'about' => $entry['checkInId'], 'name' => $entry['name'], 'secret' => $entry['secret'], 'expiresAt' => $entry['expiresAt']]);
     }
 
     /**
-     * Forget the code kept for an event.
+     * Forget the code kept for a session.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    private function forget(string $eventId): void
+    private function forget(string $sessionId): void
     {
-        $this->codes->forget(self::SESSION, $eventId);
+        $this->codes->forget(self::SESSION, $sessionId);
     }
 
     /**
-     * Every code kept, by event, each with the check-in it waits on ({@see SigningCodeKeeper::kept()}).
+     * Every code kept, by session, each with the check-in it waits on ({@see SigningCodeKeeper::kept()}).
      *
      * @return array<string, array{id: string, checkInId: string, name: string, secret: ?string, expiresAt: ?int}>
      */

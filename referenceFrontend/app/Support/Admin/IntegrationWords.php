@@ -62,7 +62,7 @@ final readonly class IntegrationWords
         'readsMemberships' => 'Reads memberships',
         'readsInvoices' => 'Reads invoices',
         'readsPayments' => 'Reads payments',
-        'readsEvents' => 'Reads events',
+        'readsEvents' => 'Reads sessions',
         'readsLists' => 'Reads mailing lists',
         'readsChangesSince' => 'Can read only what changed since the last run',
     ];
@@ -93,12 +93,12 @@ final readonly class IntegrationWords
             null => 'Adds a check to access',
             Capability::PaymentInterface => 'Payments',
             Capability::MessageTransportInterface => 'Messages',
-            Capability::EventPublisherInterface => 'Event listings',
+            Capability::SessionPublisherInterface => 'Event listings',
             Capability::ImportSourceInterface => 'Import',
             Capability::StorageInterface => 'Stored files',
             Capability::ChallengeInterface => 'CAPTCHA',
             Capability::BackupDestinationInterface => 'Backups',
-            Capability::LearningInterface => 'Courses',
+            Capability::LearningInterface => 'Programs',
             Capability::AccessControllerInterface => 'Door system',
             Capability::AccountingExporterInterface => 'Accounting',
             Capability::AgreementSignerInterface => 'Agreement signing',
@@ -421,7 +421,7 @@ final readonly class IntegrationWords
             'payments' => 'Payment',
             'groups' => 'Group',
             'plans' => 'Plan',
-            'courses' => 'Course',
+            'programs' => 'Program',
             default => Words::of($type),
         };
     }

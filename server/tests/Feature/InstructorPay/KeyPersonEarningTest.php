@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
 use App\Support\IntegrationKeys\MadeKey;
 use Illuminate\Database\QueryException;
@@ -56,19 +56,19 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
     {
         $this->freezeTime();
         $teacher = $this->people->withSignIn();
-        [$event, $line] = $this->taughtLine($teacher, 5000, approved: false);
+        [$session, $line] = $this->taughtLine($teacher, 5000, approved: false);
         $made = $this->payKey();
         $unable = KeysAlone::make($this->app, $this->people, [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $idempotency = 'set-'.$this->unknownId()->value;
 
         $this->setTo($line, 4000, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertCount(1, $this->earningsOf($event)[$teacher->id], 'Nothing is written.');
+        $this->assertCount(1, $this->earningsOf($session)[$teacher->id], 'Nothing is written.');
         $first = $this->setTo($line, 4000, KeysAlone::headers($made), $idempotency)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1000)->assertJsonPath('status', 'approved');
         $again = $this->setTo($line, 4000, KeysAlone::headers($made), $idempotency)->assertStatus(201);
 
         $this->assertSame($first->json(), $again->json(), 'The repeat answers the first.');
-        $lines = $this->earningsOf($event)[$teacher->id];
+        $lines = $this->earningsOf($session)[$teacher->id];
         $this->assertCount(2, $lines, 'One correction.');
         $correction = $lines[1];
         $this->assertSame([null, $made->key->id], [$correction->made_by_person_id, $correction->made_by_integration_key_id]);
@@ -78,23 +78,23 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
             $this->assertSame([null, $made->key->id], [$approval->approved_by_person_id, $approval->approved_by_integration_key_id]);
             $this->assertActorIsTheKey($approval->public_id, $made);
         }
-        $this->assertSame([4000], array_values($this->totalsOf($event)));
+        $this->assertSame([4000], array_values($this->totalsOf($session)));
         KeyColumnChecks::assertHeld($this, $this->app, 'person_earnings', $correction->id, 'made', $teacher->id);
     }
 
     public function test_a_figure_a_key_set_stands_when_a_fact_changes_after_it_and_the_lines_worked_out_name_nobody(): void
     {
         $this->freezeTime();
-        [$event, $teacher, $seat] = $this->feeClass();
-        $pay = $this->earningsOf($event)[$teacher->id][0];
+        [$session, $teacher, $seat] = $this->feeClass();
+        $pay = $this->earningsOf($session)[$teacher->id][0];
         $this->assertSame([null, null], [$pay->made_by_person_id, $pay->made_by_integration_key_id], 'A pay line the system worked out names nobody.');
 
         $this->setTo($pay, 2500, KeysAlone::headers($this->payKey()))->assertStatus(201)->assertJsonPath('amount.amount', 0);
         $this->refund($this->paymentOf($seat), 1000);
         $this->workEarnings();
 
-        $this->assertSame([$teacher->id => 2500], $this->totalsOf($event), 'The figure the key set stands.');
-        $last = $this->earningsOf($event)[$teacher->id][2];
+        $this->assertSame([$teacher->id => 2500], $this->totalsOf($session), 'The figure the key set stands.');
+        $last = $this->earningsOf($session)[$teacher->id][2];
         $this->assertSame([0, 'A refund of $10.00 came after this was set.'], [$last->amount, $last->reason]);
         $this->assertSame([null, null], [$last->made_by_person_id, $last->made_by_integration_key_id], 'A line the system worked out names nobody.');
     }
@@ -103,20 +103,20 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
     {
         $this->freezeTime();
         $teacher = $this->people->withSignIn();
-        [$event, $line] = $this->taughtLine($teacher, 5000, approved: false);
+        [$session, $line] = $this->taughtLine($teacher, 5000, approved: false);
         $made = $this->payKey();
         $correctionId = (string) $this->setTo($line, 4500, KeysAlone::headers($made))->assertStatus(201)->json('id');
         [, $other] = $this->taughtLine($teacher, 3000);
         [, $seeing] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
-        $seen = $this->linesListed($event, $seeing);
+        $seen = $this->linesListed($session, $seeing);
         $this->assertSame([$made->key->public_id, $made->key->public_id], [$seen[$correctionId]['madeByIntegrationKey']['id'] ?? null, $seen[$correctionId]['approvedByIntegrationKey']['id'] ?? null]);
         $this->assertSame([null, $made->key->public_id], [$seen[$line->public_id]['madeByIntegrationKey']['id'] ?? null, $seen[$line->public_id]['approvedByIntegrationKey']['id'] ?? null], 'The system worked the pay line out, and the key approved it.');
-        $approvedByAPerson = $this->linesListed($this->stored(Event::class)->whereKey($other->event_id)->sole(), $seeing)[$other->public_id];
+        $approvedByAPerson = $this->linesListed($this->stored(Session::class)->whereKey($other->session_id)->sole(), $seeing)[$other->public_id];
         $this->assertSame([null, null], [$approvedByAPerson['madeByIntegrationKey'], $approvedByAPerson['approvedByIntegrationKey']]);
         $keysOf = static fn (array $line): array => [$line['madeByIntegrationKey']['id'] ?? null, $line['approvedByIntegrationKey']['id'] ?? null];
-        $this->assertSame(array_map($keysOf, $seen), array_map($keysOf, $this->linesListed($event, $unseeing)), 'A reader who may not read keys is given the same keys.');
+        $this->assertSame(array_map($keysOf, $seen), array_map($keysOf, $this->linesListed($session, $unseeing)), 'A reader who may not read keys is given the same keys.');
     }
 
     public function test_a_key_approves_and_sets_a_line_that_pays_its_maker_as_its_maker_does_and_any_other(): void
@@ -125,13 +125,13 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         $made = $this->payKey();
         $maker = $this->stored(Person::class)->where('public_id', $made->key->made_by_person)->sole();
         $teacher = $this->people->withSignIn();
-        $event = $this->aClass();
-        $this->teach($event, [$teacher, $maker]);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
-        $this->submitLast($event, $teacher);
+        $session = $this->aClass();
+        $this->teach($session, [$teacher, $maker]);
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
+        $this->submitLast($session, $teacher);
         $this->freezeTime();
-        $makers = $this->earningsOf($event)[$maker->id][0];
-        $theirs = $this->earningsOf($event)[$teacher->id][0];
+        $makers = $this->earningsOf($session)[$maker->id][0];
+        $theirs = $this->earningsOf($session)[$teacher->id][0];
 
         $this->approve($makers, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('status', 'approved');
         $this->approve($theirs, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('status', 'approved');
@@ -139,10 +139,10 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
 
         $this->assertSame([null, $made->key->id], $this->approvers($makers));
         $this->assertSame([null, $made->key->id], $this->approvers($theirs));
-        $this->assertSame(4000, $this->totalsOf($event)[$maker->id]);
+        $this->assertSame(4000, $this->totalsOf($session)[$maker->id]);
         [, $own] = $this->treasurer($teacher);
         $this->setTo($theirs, 4500, $own)->assertStatus(201);
-        $this->assertSame(4500, $this->totalsOf($event)[$teacher->id], 'The treasurer sets their own line, as the key sets its maker\'s.');
+        $this->assertSame(4500, $this->totalsOf($session)[$teacher->id], 'The treasurer sets their own line, as the key sets its maker\'s.');
     }
 
     public function test_a_line_a_key_approved_is_paid_and_voided_as_one_a_person_approved(): void
@@ -214,14 +214,14 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
     /**
      * The lines of a class as a caller lists them, by their ids.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  array<string, string>  $as  The caller's headers.
      * @return array<string, array<string, mixed>>
      */
-    private function linesListed(Event $event, array $as): array
+    private function linesListed(Session $session, array $as): array
     {
         $lines = [];
-        foreach ((array) $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id, headers: $as)->assertStatus(200)->json('items') as $item) {
+        foreach ((array) $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id, headers: $as)->assertStatus(200)->json('items') as $item) {
             $lines[(string) $item['id']] = $item;
         }
 

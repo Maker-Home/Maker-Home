@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\SignInStore;
-use App\Http\Controllers\Public\Events\HeldPurchases;
-use App\Http\Controllers\Public\Events\PanelChoices;
+use App\Http\Controllers\Public\Sessions\HeldPurchases;
+use App\Http\Controllers\Public\Sessions\PanelChoices;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\DevBar\DevBarChoice;
 use App\Services\Purchases\PurchaseSessions;
@@ -48,8 +48,8 @@ final readonly class SessionSignInStore implements SignInStore
     private const string FLASHED_BEFORE = '_flash.old';
 
     /**
-     * The session keys of what this browser kept for whoever started it: the seats held at events, the
-     * joinings, the checkouts, and the discount codes and donations chosen on events' panels. A sign-in
+     * The session keys of what this browser kept for whoever started it: the seats held at sessions, the
+     * joinings, the checkouts, and the discount codes and donations chosen on sessions' panels. A sign-in
      * forgets them all.
      *
      * @var list<string>

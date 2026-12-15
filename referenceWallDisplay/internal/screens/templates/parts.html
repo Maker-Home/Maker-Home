@@ -11,13 +11,13 @@
 <div class="title"><h1>Who's here</h1></div>
 <p class="since">{{.}}</p>
 </section>{{end}}
-{{define "upcomingEvents"}}<section class="upcomingEvents">
-<div class="title"><h1>Upcoming events</h1></div>
-{{if .Lines}}<ol class="events">
+{{define "upcomingSessions"}}<section class="upcomingSessions">
+<div class="title"><h1>Upcoming sessions</h1></div>
+{{if .Lines}}<ol class="sessions">
 {{range $i, $line := .Lines}}{{if $line.NewDay}}{{if $i}}</ol></li>
 {{end}}<li class="days"><h2 class="day">{{$line.Day}}</h2><ol>
-{{end}}<li class="event"><span class="time">{{$line.Time}}</span><span class="what">{{$line.Title}}</span>{{if $line.Members}}<span class="members">Members</span>{{end}}</li>
+{{end}}<li class="session"><span class="time">{{$line.Time}}</span><span class="what">{{$line.Title}}</span>{{if $line.Members}}<span class="members">Members</span>{{end}}</li>
 {{end}}</ol></li>
 </ol>
-{{else}}<p class="empty">No events in the next two weeks</p>
+{{else}}<p class="empty">No sessions in the next two weeks</p>
 {{end}}</section>{{end}}

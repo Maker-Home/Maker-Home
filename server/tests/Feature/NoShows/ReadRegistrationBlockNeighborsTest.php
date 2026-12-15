@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * readRegistrationBlockNeighbors (docs/design.md ADM-1, EVT-21, R129, SEC-10, SEC-28): a block's place in the
  * list of blocks from registering under the list's own filters, the newest made first. The blocks on either
  * side are those beside it on the list's own pages, each named by what the list's row shows of it, its
- * person's name and the missed class; every type of caller the list answers steps through it, across a page; a
+ * person's name and the missed session; every type of caller the list answers steps through it, across a page; a
  * block the filters keep out holds its place; a caller who holds the list's permission alone steps through
  * every block, whoever its person is, since a block is read by its own permission; every caller the list
  * refuses is refused in the same words and counted the same, and an id that names nothing as reading it is;
@@ -251,7 +251,7 @@ final class ReadRegistrationBlockNeighborsTest extends RegistrationBlocksTestCas
         $person = (array) $row['person'];
         $registration = (array) $row['registration'];
 
-        return ((string) $person['name']).', '.((string) $registration['event']['name']);
+        return ((string) $person['name']).', '.((string) $registration['session']['name']);
     }
 
     /**

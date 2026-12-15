@@ -375,7 +375,7 @@ final class MoneyWords
     public static function purchaseType(PurchaseType|string $type): string
     {
         return match ($type) {
-            PurchaseType::EventRegistration => 'A place at an event',
+            PurchaseType::Registration => 'A place at a session',
             PurchaseType::Membership => 'A membership',
             default => Words::of($type),
         };
@@ -407,7 +407,7 @@ final class MoneyWords
     {
         return match ($type) {
             ClaimingOrderType::Purchase => 'Purchase',
-            ClaimingOrderType::EventRegistration => 'Registration',
+            ClaimingOrderType::Registration => 'Registration',
             default => Words::of($type),
         };
     }

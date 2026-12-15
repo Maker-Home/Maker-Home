@@ -15,11 +15,11 @@ enum HardwareLayout: string
     /** Who is in the building (HW-10). */
     case WhosHere = 'whosHere';
 
-    /** The events of the next two weeks, as a visitor sees them (EVT-2). */
-    case UpcomingEvents = 'upcomingEvents';
+    /** The sessions of the next two weeks, as a visitor sees them (EVT-2). */
+    case UpcomingSessions = 'upcomingSessions';
 
-    /** Who is in the building and the events of the next two weeks, side by side on one screen (HW-14). */
-    case WhosHereAndUpcomingEvents = 'whosHereAndUpcomingEvents';
+    /** Who is in the building and the sessions of the next two weeks, side by side on one screen (HW-14). */
+    case WhosHereAndUpcomingSessions = 'whosHereAndUpcomingSessions';
 
     /** The entrance station's Sign an agreement, drawn by the frontend for hardware that is a browser (HW-12, HW-14). */
     case SignAgreement = 'signAgreement';
@@ -32,8 +32,8 @@ enum HardwareLayout: string
     public function permissions(): array
     {
         return match ($this) {
-            self::WhosHere, self::WhosHereAndUpcomingEvents => [Permission::AccessPresenceView],
-            self::UpcomingEvents => [],
+            self::WhosHere, self::WhosHereAndUpcomingSessions => [Permission::AccessPresenceView],
+            self::UpcomingSessions => [],
             self::SignAgreement => [Permission::EventsSignatureRequestCreate],
         };
     }

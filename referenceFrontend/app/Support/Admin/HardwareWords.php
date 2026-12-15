@@ -236,8 +236,8 @@ final readonly class HardwareWords
 
         return match ($case) {
             HardwareLayout::WhosHere => "Who's here",
-            HardwareLayout::UpcomingEvents => 'Upcoming events',
-            HardwareLayout::WhosHereAndUpcomingEvents => "Who's here and upcoming events",
+            HardwareLayout::UpcomingSessions => 'Upcoming sessions',
+            HardwareLayout::WhosHereAndUpcomingSessions => "Who's here and upcoming sessions",
             HardwareLayout::SignAgreement => 'Sign an agreement',
             null => $layout === '' ? 'None' : Words::of($layout),
         };
@@ -591,7 +591,7 @@ final readonly class HardwareWords
     }
 
     /**
-     * What a piece's page and its row say while it is unlocked: until when, and by whom or for which event;
+     * What a piece's page and its row say while it is unlocked: until when, and by whom or for which session;
      * at a tool, that anyone can use it. Null while it is locked.
      *
      * @param  Hardware  $hardware  The piece.

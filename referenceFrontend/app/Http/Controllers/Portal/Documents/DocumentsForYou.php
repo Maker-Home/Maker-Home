@@ -5,104 +5,104 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Documents;
 
 use App\ApiClient\DocumentSummary;
-use App\ApiClient\EventLink;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\SessionLink;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Events\EventToSign;
+use App\Services\Sessions\SessionDocumentsToSign;
 use App\Support\Admin\MembershipWords;
 
 /**
  * What the person's registrations give the Documents page (docs/design.md POR-15, CNT-7, EVT-11), from one
- * page of `listPersonEventRegistrations` as the server answers it to them, and nothing else:
+ * page of `listPersonRegistrations` as the server answers it to them, and nothing else:
  *
- * - **A card for each course** the person registered for, by the registration's `course`: the course's
- *   documents, each once however many classes of the course the person took, in the order the newest
+ * - **A card for each program** the person registered for, by the registration's `program`: the program's
+ *   documents, each once however many classes of the program the person took, in the order the newest
  *   class gives them, with the page that signs each one the server names as still theirs to sign; then,
  *   for each of those classes whose `links` the server gives with something in them, newest first, its
- *   links under "From your class, {day}". The cards are in the order of each course's newest class. A
- *   course whose classes gave neither is not drawn.
- * - **The general events** (no course) whose `links` hold something, newest first, each by its name and day.
+ *   links under "From your class, {day}". The cards are in the order of each program's newest class. A
+ *   program whose classes gave neither is not drawn.
+ * - **The sessions** (no program) whose `links` hold something, newest first, each by its name and day.
  *
  * A canceled registration gives nothing: the person did not take that class. A search term narrows both to
- * what has it in its title, without regard to case; a course or an event whose own name has it is kept
+ * what has it in its title, without regard to case; a program or a session whose own name has it is kept
  * whole. Nothing is counted or decided here that the server did not answer.
  */
 final readonly class DocumentsForYou
 {
     /**
      * @param  OrganizationTime  $organization  The time zone a class's day is shown in.
-     * @param  EventToSign  $toSign  The page that signs each document still to sign.
+     * @param  SessionDocumentsToSign  $toSign  The page that signs each document still to sign.
      */
     public function __construct(
         private OrganizationTime $organization,
-        private EventToSign $toSign,
+        private SessionDocumentsToSign $toSign,
     ) {}
 
     /**
-     * The course cards and the general events of a page of registrations, narrowed by a term where one is given.
+     * The program cards and the sessions of a page of registrations, narrowed by a term where one is given.
      *
      * @param  list<Registration>  $registrations  The person's registrations, as the server listed them.
      * @param  string  $term  What to narrow to; empty for everything.
-     * @return array{courses: list<array{id: string, name: string, documents: list<DocumentSummary>, toSign: list<array{documentId: string, href: string}>, classes: list<array{heading: string, links: list<EventLink>}>}>, events: list<array{heading: string, links: list<EventLink>}>}
+     * @return array{programs: list<array{id: string, name: string, documents: list<DocumentSummary>, toSign: list<array{documentId: string, href: string}>, classes: list<array{heading: string, links: list<SessionLink>}>}>, sessions: list<array{heading: string, links: list<SessionLink>}>}
      */
     public function of(array $registrations, string $term): array
     {
-        $courses = [];
-        $events = [];
+        $programs = [];
+        $sessions = [];
         foreach (self::newestFirst($registrations) as $registration) {
             $links = $registration->links ?? [];
-            if ($registration->course === null) {
+            if ($registration->program === null) {
                 if ($links !== []) {
-                    $events[] = ['heading' => $this->heading($registration->event->name, $registration), 'title' => $registration->event->name, 'links' => $links];
+                    $sessions[] = ['heading' => $this->heading($registration->session->name, $registration), 'title' => $registration->session->name, 'links' => $links];
                 }
 
                 continue;
             }
-            $id = $registration->course->id;
-            $courses[$id] ??= ['id' => $id, 'name' => $registration->course->name, 'documents' => [], 'toSign' => [], 'classes' => []];
+            $id = $registration->program->id;
+            $programs[$id] ??= ['id' => $id, 'name' => $registration->program->name, 'documents' => [], 'toSign' => [], 'classes' => []];
             foreach ($registration->documents ?? [] as $document) {
-                $courses[$id]['documents'][$document->id] ??= $document;
+                $programs[$id]['documents'][$document->id] ??= $document;
             }
             $signs = $this->toSign->ofRegistration($registration, null);
             foreach ($registration->toSign ?? [] as $index => $sign) {
                 if (isset($signs[$index])) {
-                    $courses[$id]['toSign'][$sign->documentId] ??= ['documentId' => $sign->documentId, 'href' => $signs[$index]['href']];
+                    $programs[$id]['toSign'][$sign->documentId] ??= ['documentId' => $sign->documentId, 'href' => $signs[$index]['href']];
                 }
             }
             if ($links !== []) {
-                $courses[$id]['classes'][] = ['heading' => $this->heading('From your class', $registration), 'links' => $links];
+                $programs[$id]['classes'][] = ['heading' => $this->heading('From your class', $registration), 'links' => $links];
             }
         }
 
         $cards = [];
-        foreach ($courses as $course) {
-            $whole = self::has($course['name'], $term);
-            $documents = array_values(array_filter($course['documents'], static fn (DocumentSummary $document): bool => $whole || self::has($document->title, $term)));
+        foreach ($programs as $program) {
+            $whole = self::has($program['name'], $term);
+            $documents = array_values(array_filter($program['documents'], static fn (DocumentSummary $document): bool => $whole || self::has($document->title, $term)));
             $classes = [];
-            foreach ($course['classes'] as $class) {
+            foreach ($program['classes'] as $class) {
                 $kept = self::links($class['links'], $whole, $term);
                 if ($kept !== []) {
                     $classes[] = ['heading' => $class['heading'], 'links' => $kept];
                 }
             }
             if ($documents !== [] || $classes !== []) {
-                $cards[] = ['id' => $course['id'], 'name' => $course['name'], 'documents' => $documents, 'toSign' => array_values($course['toSign']), 'classes' => $classes];
+                $cards[] = ['id' => $program['id'], 'name' => $program['name'], 'documents' => $documents, 'toSign' => array_values($program['toSign']), 'classes' => $classes];
             }
         }
         $general = [];
-        foreach ($events as $event) {
-            $kept = self::links($event['links'], self::has($event['title'], $term), $term);
+        foreach ($sessions as $session) {
+            $kept = self::links($session['links'], self::has($session['title'], $term), $term);
             if ($kept !== []) {
-                $general[] = ['heading' => $event['heading'], 'links' => $kept];
+                $general[] = ['heading' => $session['heading'], 'links' => $kept];
             }
         }
 
-        return ['courses' => $cards, 'events' => $general];
+        return ['programs' => $cards, 'sessions' => $general];
     }
 
     /**
-     * How many documents and links a page of registrations gives, each course's document once, before any
+     * How many documents and links a page of registrations gives, each program's document once, before any
      * term narrows them: what decides whether the page offers its search.
      *
      * @param  list<Registration>  $registrations  The person's registrations, as the server listed them.
@@ -111,14 +111,14 @@ final readonly class DocumentsForYou
     {
         $shown = $this->of($registrations, '');
         $count = 0;
-        foreach ($shown['courses'] as $course) {
-            $count += count($course['documents']);
-            foreach ($course['classes'] as $class) {
+        foreach ($shown['programs'] as $program) {
+            $count += count($program['documents']);
+            foreach ($program['classes'] as $class) {
                 $count += count($class['links']);
             }
         }
-        foreach ($shown['events'] as $event) {
-            $count += count($event['links']);
+        foreach ($shown['sessions'] as $session) {
+            $count += count($session['links']);
         }
 
         return $count;
@@ -136,16 +136,16 @@ final readonly class DocumentsForYou
     }
 
     /**
-     * The links a term keeps: all of them where their class or event is kept whole.
+     * The links a term keeps: all of them where their class or session is kept whole.
      *
-     * @param  list<EventLink>  $links  The links.
+     * @param  list<SessionLink>  $links  The links.
      * @param  bool  $whole  Whether all are kept.
      * @param  string  $term  The term.
-     * @return list<EventLink>
+     * @return list<SessionLink>
      */
     private static function links(array $links, bool $whole, string $term): array
     {
-        return array_values(array_filter($links, static fn (EventLink $link): bool => $whole || self::has($link->title, $term)));
+        return array_values(array_filter($links, static fn (SessionLink $link): bool => $whole || self::has($link->title, $term)));
     }
 
     /**
@@ -158,7 +158,7 @@ final readonly class DocumentsForYou
     private static function newestFirst(array $registrations): array
     {
         $taken = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state !== RegistrationState::Canceled));
-        usort($taken, static fn (Registration $one, Registration $other): int => $other->eventStartsAt <=> $one->eventStartsAt);
+        usort($taken, static fn (Registration $one, Registration $other): int => $other->sessionStartsAt <=> $one->sessionStartsAt);
 
         return $taken;
     }
@@ -172,6 +172,6 @@ final readonly class DocumentsForYou
      */
     private function heading(string $words, Registration $registration): string
     {
-        return $words.', '.MembershipWords::day($registration->eventStartsAt->setTimezone($this->organization->zone())->format('Y-m-d'));
+        return $words.', '.MembershipWords::day($registration->sessionStartsAt->setTimezone($this->organization->zone())->format('Y-m-d'));
     }
 }

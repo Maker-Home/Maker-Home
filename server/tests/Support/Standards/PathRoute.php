@@ -11,7 +11,7 @@ final readonly class PathRoute
 {
     /**
      * @param  string  $method  The method.
-     * @param  string  $path  The path after `/api/v1`, such as `/events/{eventId}/publish`.
+     * @param  string  $path  The path after `/api/v1`, such as `/sessions/{sessionId}/publish`.
      * @param  string  $operationId  The operation's id.
      * @param  bool  $firstParty  Whether only a first-party frontend calls it.
      * @param  bool  $respondsWithPage  Whether its GET answers a page of `items`.

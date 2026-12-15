@@ -238,7 +238,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
     /**
      * The other types of call the plugin reports, beside the charge's ({@see chargeCall()}): one of each
-     * type, a saved card's event among them where it reports one. Each entry is the call as it arrives,
+     * type, a saved card's session among them where it reports one. Each entry is the call as it arrives,
      * the texts of it that are never kept, and how many reports processing what is kept of it gives.
      * Empty for a plugin that receives no calls.
      *

@@ -39,7 +39,7 @@
     $credential = static fn (AccessCredentialType|string|null $type): string => match ($type instanceof AccessCredentialType ? $type->value : $type) {
         null => 'no credential shown',
         'badge' => 'badge shown',
-        'classPass' => 'class pass shown',
+        'sessionPass' => 'session pass shown',
         default => strtolower(Words::of($type)).' shown',
     };
     $where = static fn (AgreementSignature $signature): string => $place($signature->place)

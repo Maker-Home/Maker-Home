@@ -2,7 +2,7 @@
 
 /*
  * The operations of the pricing tag (docs/design.md PAY-17, PAY-65 to PAY-72, INT-10): the tax table, with
- * the class a service, a general event's own line and a course's line are set apart in, the discount codes, and the public price quote. Loaded under /api/v1 in the api group.
+ * the class a service and a program's line are set apart in, the discount codes, and the public price quote. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -21,10 +21,9 @@ use App\Http\Controllers\Api\Pricing\QuotePrice;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCodeNeighbors;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
-use App\Http\Controllers\Api\Pricing\SetCourseTaxClass;
-use App\Http\Controllers\Api\Pricing\SetEventTaxClass;
 use App\Http\Controllers\Api\Pricing\SetItemTaxClass;
 use App\Http\Controllers\Api\Pricing\SetLineTypeTaxClass;
+use App\Http\Controllers\Api\Pricing\SetProgramTaxClass;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -66,23 +65,14 @@ Route::put('/items/{itemId}/taxClass', [SetItemTaxClass::class, '__invoke'])->mi
     DeclareRefusals::using(RefusalCode::UnknownReference),
     RequireIfMatch::of('itemId'),
 ]);
-// A draft or private event is refused, before anything is looked for, to a caller who does not read every event.
-Route::put('/events/{eventId}/lineTypes/{lineType}/taxClass', [SetEventTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('events.event.view'),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse),
-    RequireIfMatch::of('eventId'),
-]);
-// A course whose read does not give it to the caller is refused before anything is looked for.
-Route::put('/courses/{courseId}/lineTypes/{lineType}/taxClass', [SetCourseTaxClass::class, '__invoke'])->middleware([
-    CheckPermission::byPath(), AlsoAsks::using('events.course.view'),
+// A program whose read does not give it to the caller is refused before anything is looked for.
+Route::put('/programs/{programId}/lineTypes/{lineType}/taxClass', [SetProgramTaxClass::class, '__invoke'])->middleware([
+    CheckPermission::byPath(), AlsoAsks::using('events.program.view'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
-    RequireIfMatch::of('courseId'),
+    RequireIfMatch::of('programId'),
 ]);
 Route::post('/taxClasses/{taxClassKey}/taxes', [AddTaxRate::class, '__invoke'])->middleware([
     CheckPermission::partOf('taxClass'),
@@ -129,7 +119,7 @@ Route::patch('/discountCodes/{discountCodeId}', [ChangeDiscountCode::class, '__i
     RequireIfMatch::of('discountCodeId'),
 ]);
 Route::post('/quotePrice', [QuotePrice::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.eventRegistration.mine.create'),
+    CheckPermission::public(), AlsoAsks::using('events.registration.mine.create'),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

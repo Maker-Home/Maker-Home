@@ -18,6 +18,6 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('portal/household')->middleware(RequireSignIn::ALIAS)->name('portal.household')->group(function (): void {
     Route::get('/', ShowHousehold::class);
     Route::get('/people/{personId}', ShowHouseholdPerson::class)->where('personId', '[A-Za-z0-9]{22}')->name('.person');
-    Route::post('/people/{personId}/registrations/{eventRegistrationId}/cancellation', CancelHouseholdRegistration::class)
-        ->where(['personId' => '[A-Za-z0-9]{22}', 'eventRegistrationId' => '[A-Za-z0-9]{22,64}'])->name('.person.cancel');
+    Route::post('/people/{personId}/registrations/{registrationId}/cancellation', CancelHouseholdRegistration::class)
+        ->where(['personId' => '[A-Za-z0-9]{22}', 'registrationId' => '[A-Za-z0-9]{22,64}'])->name('.person.cancel');
 });

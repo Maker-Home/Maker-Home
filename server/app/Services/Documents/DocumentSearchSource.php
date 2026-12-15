@@ -10,9 +10,9 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Search\SearchFieldType;
-use App\Models\Courses\CourseDocument;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
+use App\Models\Programs\ProgramDocument;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Audit\ChangedRecord;
@@ -33,13 +33,13 @@ use Psr\Clock\ClockInterface;
  * Documents, for search (docs/design.md ADM-13, ADM-14, CNT-1, CNT-2, CNT-7): found by the title and the text of
  * the version each stands at. A search document holds those two, whether the document is retired and the set of
  * people it is shown to, which is the document's own, recorded facts all, and never a file: for a set read with
- * its document, such as the people registered for a class of its course, the courses it goes with in its place,
- * kept current as a course's list of documents changes.
+ * its document, such as the people registered for a session of its program, the programs it goes with in its place,
+ * kept current as a program's list of documents changes.
  *
  * An admin who may see every document asks for every document, a retired one among them, which is past. Anyone
  * else signed in asks only for the documents that are not retired and are shown to everyone, to a set the
  * permission function says they are in, asked once for each set, or to the people registered for a class of a
- * course the person reaches, those courses worked out once, by conditions the words cannot change. Each line is
+ * program the person reaches, those programs worked out once, by conditions the words cannot change. Each line is
  * read from the document as it stands now and asked of the documents' reading rule again for the whole page at
  * once ({@see ReadableDocuments::among()}), so a document retired or given another set since shows nothing.
  */
@@ -52,9 +52,9 @@ final readonly class DocumentSearchSource implements SearchSource
      * @param  DocumentVersions  $versions  The version each document stands at, and who may read it.
      * @param  Authorizer  $permissions  Who may see every document, and who is in a document's set of people.
      * @param  ReadableDocuments  $readable  Which of the documents found the caller may read.
-     * @param  PeopleSets  $sets  The courses a document for the people registered for its course follows, and those a person reaches.
+     * @param  PeopleSets  $sets  The programs a document for the people registered for its program follows, and those a person reaches.
      * @param  PersonRepository  $people  The caller's person.
-     * @param  ClockInterface  $clock  The moment a person's courses are read at.
+     * @param  ClockInterface  $clock  The moment a person's programs are read at.
      */
     public function __construct(
         private DocumentVersions $versions,
@@ -108,7 +108,7 @@ final readonly class DocumentSearchSource implements SearchSource
     #[\Override]
     public function watches(): array
     {
-        return [(new Document)->getAuditRecordType(), (new DocumentVersion)->getAuditRecordType(), (new CourseDocument)->getAuditRecordType()];
+        return [(new Document)->getAuditRecordType(), (new DocumentVersion)->getAuditRecordType(), (new ProgramDocument)->getAuditRecordType()];
     }
 
     /**
@@ -123,8 +123,8 @@ final readonly class DocumentSearchSource implements SearchSource
         if ($record->type === (new Document)->getAuditRecordType()) {
             return [$record->publicId];
         }
-        if ($record->type === (new CourseDocument)->getAuditRecordType()) {
-            return array_values(array_map(strval(...), Document::query()->whereIn('id', CourseDocument::query()->where('public_id', $record->publicId)->select('document_id'))->pluck('public_id')->all()));
+        if ($record->type === (new ProgramDocument)->getAuditRecordType()) {
+            return array_values(array_map(strval(...), Document::query()->whereIn('id', ProgramDocument::query()->where('public_id', $record->publicId)->select('document_id'))->pluck('public_id')->all()));
         }
 
         return array_values(array_map(strval(...), Document::query()->whereIn('id', DocumentVersion::query()->where('public_id', $record->publicId)->select('document_id'))->pluck('public_id')->all()));
@@ -217,7 +217,7 @@ final readonly class DocumentSearchSource implements SearchSource
         $person = null;
         foreach ($this->versions->oneForEachAudience() as $named) {
             if ($named->audience->key->readsWithDocument()) {
-                // Who reads one of these follows the document's courses: the condition names the courses the
+                // Who reads one of these follows the document's programs: the condition names the programs the
                 // person reaches, worked out once, and each line found is asked of the permission function again.
                 if (TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false) && ($person ??= $this->people->find($caller->personId->value)) !== null) {
                     foreach ($this->sets->listRecordsContainingPerson($named->audience, $person, \DateTimeImmutable::createFromInterface($this->clock->now())) as $recordId) {
@@ -296,7 +296,7 @@ final readonly class DocumentSearchSource implements SearchSource
 
     /**
      * What a search document's audience holds for each record a set read with its document follows, such as each
-     * course of a document for the people registered for its course: the set's key and the record's id, so a
+     * program of a document for the people registered for its program: the set's key and the record's id, so a
      * caller's ask names the records they reach and grows with those, never with the documents.
      *
      * @param  string  $set  The set's key.

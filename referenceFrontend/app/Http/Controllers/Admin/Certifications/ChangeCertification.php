@@ -37,7 +37,7 @@ use Illuminate\Http\Response;
  * decides which group a save reads).
  *
  * - Where only the certification's own fields changed (its name, description, area, figures, ways of
- *   renewal, courses, by hand, the course's channel, its requirements and its documents), they are sent in
+ *   renewal, programs, by hand, the program's channel, its requirements and its documents), they are sent in
  *   one changeCertification call with the tag the page was drawn with ({@see CertificationInput}, CNT-7).
  * - Where what it carries changed (its permissions, where they reach), nothing is saved: the answer is the
  *   review ({@see review()}), which shows what holders would gain and lose and carries the whole form as
@@ -170,7 +170,7 @@ final readonly class ChangeCertification
                     $figures['renewalOpensDays'] ?? Omitted::Field,
                     $figures['renewableDaysAfterExpiry'] ?? Omitted::Field,
                     CertificationInput::methods($request),
-                    removesFromCourseChannel: FormInput::ticked($request, 'removesFromCourseChannel'),
+                    removesFromProgramChannel: FormInput::ticked($request, 'removesFromProgramChannel'),
                     requirements: CertificationInput::requirements($request),
                     documentIds: CarriedDocuments::toSend($request) ?? Omitted::Field,
                 ), $tag);

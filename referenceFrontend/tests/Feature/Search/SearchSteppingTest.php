@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 
 /**
  * Stepping through a search's results from a record's page (docs/design.md ADM-1, D212, readSearchNeighbors),
- * with the client faked: a line of the people and of the events carries the address of its group's page
+ * with the client faked: a line of the people and of the sessions carries the address of its group's page
  * of lines and its place among them, on the page of every group's first lines and on a group's page, where
  * the place counts the pages before; a line of another group carries neither. A person's page opened from
  * a search draws Back to the search's page and Previous and Next to the neighbors the server answers, with
@@ -27,20 +27,20 @@ final class SearchSteppingTest extends AdminTestCase
     /** The path of the read of the person's neighbors in the search. */
     private const string NEIGHBORS = '/api/v1/searchGroups/people/results/'.self::OTHER.'/neighbors';
 
-    public function test_a_line_of_the_people_and_of_the_events_carries_its_groups_page_and_its_place_and_a_course_neither(): void
+    public function test_a_line_of_the_people_and_of_the_events_carries_its_groups_page_and_its_place_and_a_program_neither(): void
     {
         $this->holding();
         $this->api->respond('GET', '/api/v1/searchGroups', 200, AdminSearchTest::found([
             AdminSearchTest::group('people', [AdminSearchTest::line('ada', 'Ada Sample'), AdminSearchTest::line('adam', 'Adam Sample')]),
-            AdminSearchTest::group('events', [AdminSearchTest::line('open', 'Ada night')]),
-            AdminSearchTest::group('courses', [AdminSearchTest::line('wood', 'Ada basics')]),
+            AdminSearchTest::group('sessions', [AdminSearchTest::line('open', 'Ada night')]),
+            AdminSearchTest::group('programs', [AdminSearchTest::line('wood', 'Ada basics')]),
         ]));
 
         $html = (string) $this->get('/admin/search?search=ada')->assertOk()->getContent();
 
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('adam').'?from='.rawurlencode(self::FROM).'&amp;at=2"', $html, 'The second line under its heading is at 2.');
-        $this->assertStringContainsString('href="http://localhost/admin/events/'.A::id('open').'?from='.rawurlencode('/admin/search/events?search=ada').'&amp;at=1"', $html);
-        $this->assertStringContainsString('href="http://localhost/admin/courses/'.A::id('wood').'"', $html, 'A course\'s page does not step, so its line carries nothing.');
+        $this->assertStringContainsString('href="http://localhost/admin/sessions/'.A::id('open').'?from='.rawurlencode('/admin/search/sessions?search=ada').'&amp;at=1"', $html);
+        $this->assertStringContainsString('href="http://localhost/admin/programs/'.A::id('wood').'"', $html, 'A program\'s page does not step, so its line carries nothing.');
     }
 
     public function test_a_line_on_a_groups_second_page_carries_that_page_and_counts_the_page_before(): void
@@ -103,7 +103,7 @@ final class SearchSteppingTest extends AdminTestCase
     {
         return [
             'a search of another site' => ['?from='.rawurlencode('https://elsewhere.example'.self::FROM).'&at=2', null],
-            'another group\'s page' => ['?from='.rawurlencode('/admin/search/events?search=ada').'&at=2', '/admin/search/events?search=ada'],
+            'another group\'s page' => ['?from='.rawurlencode('/admin/search/sessions?search=ada').'&at=2', '/admin/search/sessions?search=ada'],
             'the member\'s page of the group' => ['?from='.rawurlencode('/portal/search/people?search=ada').'&at=2', null],
             'a place of 0' => ['?from='.rawurlencode(self::FROM).'&at=0', self::FROM],
             'a place of 251' => ['?from='.rawurlencode(self::FROM).'&at=251', self::FROM],
@@ -118,7 +118,7 @@ final class SearchSteppingTest extends AdminTestCase
 
         self::assertBackAlone((string) $this->get('/admin/people/'.self::OTHER.$query)->assertOk()->getContent(), $back);
         $this->assertSame([], $this->api->callsTo('GET', self::NEIGHBORS));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/searchGroups/events/results/'.self::OTHER.'/neighbors'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/searchGroups/sessions/results/'.self::OTHER.'/neighbors'));
     }
 
     public function test_a_read_that_fails_draws_back_alone(): void

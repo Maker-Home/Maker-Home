@@ -98,7 +98,7 @@ final readonly class ShowSignAgreement
     /**
      * The page.
      *
-     * @param  Request  $request  The page's request, which may name the event to come back to.
+     * @param  Request  $request  The page's request, which may name the session to come back to.
      * @param  string  $documentId  The agreement's document id; a key, in a link sent before.
      * @param  string  $versionNumber  The version's number.
      *

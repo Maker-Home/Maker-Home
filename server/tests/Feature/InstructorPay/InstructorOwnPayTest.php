@@ -10,7 +10,7 @@ use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\PayArrangementTables;
-use App\Services\InstructorPay\TaughtEventReader;
+use App\Services\InstructorPay\TaughtSessionReader;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -58,7 +58,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
     public function test_a_correction_below_nothing_is_netted_and_each_currency_is_added_up_apart_in_both_reads(): void
     {
         $teacher = $this->people->withSignIn();
-        [$event, $line] = $this->taughtLine($teacher, 5000);
+        [$session, $line] = $this->taughtLine($teacher, 5000);
         [, $treasurerAs] = $this->treasurer();
         $this->record($teacher, [$line], $treasurerAs)->assertStatus(201);
         // Set lower after the payment: a correction of -2000, approved and owed back.
@@ -67,12 +67,12 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $other = $this->money(0)->currency === 'EUR' ? 'GBP' : 'EUR';
         // No class of the organization is priced in another currency, so the line is written past the audit
         // path, in a migration's window.
-        DB::transaction(function () use ($teacher, $event, $line, $treasurer, $other): void {
-            $this->app->make(MigrationWindow::class)->during(static function () use ($teacher, $event, $line, $treasurer, $other): void {
-                DB::table('person_earnings')->insert(['public_id' => bin2hex(random_bytes(11)), 'person_id' => $teacher->id, 'event_id' => $event->id, 'type' => PersonEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
+        DB::transaction(function () use ($teacher, $session, $line, $treasurer, $other): void {
+            $this->app->make(MigrationWindow::class)->during(static function () use ($teacher, $session, $line, $treasurer, $other): void {
+                DB::table('person_earnings')->insert(['public_id' => bin2hex(random_bytes(11)), 'person_id' => $teacher->id, 'session_id' => $session->id, 'type' => PersonEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
             });
         });
-        $foreign = $this->stored(PersonEarning::class)->where('event_id', $event->id)->where('currency', $other)->sole();
+        $foreign = $this->stored(PersonEarning::class)->where('session_id', $session->id)->where('currency', $other)->sole();
         $currency = $this->money(0)->currency;
         // Each list is in the order of the currency's code.
         $byCode = static function (array $amounts): array {
@@ -99,7 +99,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->assertSame($ordered([$currency => -2000, $other => 700]), $byCode((array) $pay->json('due')), 'Each currency is added up apart, never together.');
         $this->assertSame([], $pay->json('waiting'));
 
-        $taught = $this->taughtOf($teacher, $as, $this->yearOf($event));
+        $taught = $this->taughtOf($teacher, $as, $this->yearOf($session));
         $this->assertCount(1, $taught);
         $this->assertSame($ordered([$currency => 3000, $other => 700]), $byCode($taught[0]['earned']), 'The correction is netted in its currency, the other added up apart.');
         $this->assertSame($ordered([$currency => 3000, $other => 700]), $byCode($taught[0]['approved']));
@@ -108,27 +108,27 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
 
     public function test_the_taught_classes_give_the_persons_own_times_and_never_a_co_instructors(): void
     {
-        [$event, $teaching] = $this->taughtClass(2);
+        [$session, $teaching] = $this->taughtClass(2);
         [$mine, $theirs] = $teaching;
-        $this->arrange($event, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
-        $this->travelTo($event->starts_at->addMinutes(10));
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
+        $this->arrange($session, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
+        $this->travelTo($session->starts_at->addMinutes(10));
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/timeEntries/'.$theirs->public_id.'/start', headers: $this->asInstructor($theirs))->assertStatus(200);
         $theirStart = now()->toImmutable();
-        $this->travelTo($event->starts_at->addMinutes(20));
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
+        $this->travelTo($session->starts_at->addMinutes(20));
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/timeEntries/'.$mine->public_id.'/start', headers: $this->asInstructor($mine))->assertStatus(200);
         $myStart = now()->toImmutable();
         $this->travelBack();
-        $this->submitLast($event, $mine);
+        $this->submitLast($session, $mine);
         $this->freezeTime();
         $this->assertNotSame($theirStart->format(DATE_RFC3339), $myStart->format(DATE_RFC3339));
 
-        $listed = $this->taughtOf($mine, $this->asInstructor($mine), $this->yearOf($event));
+        $listed = $this->taughtOf($mine, $this->asInstructor($mine), $this->yearOf($session));
         $this->assertCount(1, $listed);
-        $this->assertSame([$event->public_id, true], [$listed[0]['event']['id'], $listed[0]['timed']]);
+        $this->assertSame([$session->public_id, true], [$listed[0]['session']['id'], $listed[0]['timed']]);
         $this->assertSame($myStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['startedAt']))->format(DATE_RFC3339), 'Their own start.');
         $this->assertNotNull($listed[0]['stoppedAt'], 'The submission stopped them.');
-        $this->assertSame($event->starts_at->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['scheduledStartsAt']))->format(DATE_RFC3339));
-        $theirsListed = $this->taughtOf($theirs, $this->asInstructor($theirs), $this->yearOf($event));
+        $this->assertSame($session->starts_at->format(DATE_RFC3339), (new \DateTimeImmutable((string) $listed[0]['scheduledStartsAt']))->format(DATE_RFC3339));
+        $theirsListed = $this->taughtOf($theirs, $this->asInstructor($theirs), $this->yearOf($session));
         $this->assertSame($theirStart->format(DATE_RFC3339), (new \DateTimeImmutable((string) $theirsListed[0]['startedAt']))->format(DATE_RFC3339), 'The other instructor reads their own start.');
         $currency = $this->money(0)->currency;
         // Started twenty minutes in, stopped by the submission at thirty: ten minutes at 3600 an hour.
@@ -149,7 +149,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->assertSame($this->yearOf($flat), $this->yearOf($unpaid));
 
         $listed = $this->taughtOf($teacher, $this->asInstructor($teacher), $this->yearOf($flat));
-        $this->assertSame([$unpaid->public_id, $flat->public_id], array_map(static fn (array $item): string => $item['event']['id'], $listed), 'The latest submitted first.');
+        $this->assertSame([$unpaid->public_id, $flat->public_id], array_map(static fn (array $item): string => $item['session']['id'], $listed), 'The latest submitted first.');
         $this->assertSame([false, []], [$listed[0]['timed'], $listed[0]['earned']], 'A class with no arrangement is listed, with nothing earned.');
         $this->assertFalse($listed[1]['timed']);
         $this->assertSame([null, null], [$listed[1]['startedAt'], $listed[1]['stoppedAt']], 'A class not timed has no times.');
@@ -159,21 +159,21 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $submitted = $this->fresh($flat)->attendance_submitted_at;
         $this->assertNotNull($submitted);
         $this->travelTo($submitted);
-        $this->assertCount(2, (array) $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/taughtEvents', headers: $this->asInstructor($teacher))->assertStatus(200)->json('items'), 'This year by default.');
+        $this->assertCount(2, (array) $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/taughtSessions', headers: $this->asInstructor($teacher))->assertStatus(200)->json('items'), 'This year by default.');
     }
 
     public function test_another_person_is_refused_both_reads_and_a_caller_who_reads_instructor_pay_reads_anyones(): void
     {
         $teacher = $this->people->withSignIn();
-        [$event] = $this->taughtLine($teacher, 5000);
+        [$session] = $this->taughtLine($teacher, 5000);
         $other = $this->people->withSignIn();
         $this->taughtLine($other, 3000);
         $as = $this->asInstructor($teacher);
         [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
         [, $viewer] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $year = $this->yearOf($event);
+        $year = $this->yearOf($session);
 
-        foreach (['/instructorPay', '/taughtEvents'] as $read) {
+        foreach (['/instructorPay', '/taughtSessions'] as $read) {
             $this->callOperation('GET', '/api/v1/people/'.$other->public_id.$read, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.$read, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.$read, headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -187,33 +187,33 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
     public function test_a_page_of_taught_classes_is_read_in_as_many_statements_however_many(): void
     {
         $teacher = $this->people->withSignIn();
-        $events = [];
+        $sessions = [];
         foreach ([1, 2, 3, 4] as $index) {
-            [$events[]] = $this->taughtLine($teacher, 1000 * $index);
+            [$sessions[]] = $this->taughtLine($teacher, 1000 * $index);
         }
         [$timed, $teaching] = $this->taughtClass(2);
         $this->teach($timed, [$teacher, ...$teaching]);
         $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
         $this->submitLast($timed, $teacher);
         $this->freezeTime();
-        $events[] = $this->fresh($timed);
-        $reader = $this->app->make(TaughtEventReader::class);
-        $two = [$events[0], $events[4]];
+        $sessions[] = $this->fresh($timed);
+        $reader = $this->app->make(TaughtSessionReader::class);
+        $two = [$sessions[0], $sessions[4]];
         $reader->getResources($teacher, $two);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $reader->getResources($teacher, $two)), $this->statementsOf(static fn (): array => $reader->getResources($teacher, $events)));
+        $this->assertSame($this->statementsOf(static fn (): array => $reader->getResources($teacher, $two)), $this->statementsOf(static fn (): array => $reader->getResources($teacher, $sessions)));
     }
 
     public function test_while_the_migration_is_pending_no_class_is_listed(): void
     {
         $teacher = $this->people->withSignIn();
-        [$event] = $this->taughtLine($teacher, 5000);
-        $year = $this->yearOf($event);
+        [$session] = $this->taughtLine($teacher, 5000);
+        $year = $this->yearOf($session);
         $as = $this->asInstructor($teacher);
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('DROP TABLE event_submitted_pay_arrangements, event_submitted_pay_shares');
+                DB::statement('DROP TABLE session_submitted_pay_arrangements, session_submitted_pay_shares');
             });
             $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
 
@@ -234,6 +234,6 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
     private function taughtOf(Person $person, array $as, int $year): array
     {
         /** @var list<array<string, mixed>> */
-        return (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/taughtEvents?year='.$year, headers: $as)->assertStatus(200)->json('items');
+        return (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/taughtSessions?year='.$year, headers: $as)->assertStatus(200)->json('items');
     }
 }

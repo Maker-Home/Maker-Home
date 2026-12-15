@@ -138,8 +138,8 @@ final readonly class Disputes
             return;
         }
         $taken = $amount !== null && $amount->amount > 0 && $amount->currency === $payment->currency ? $amount->amount : $payment->amount;
-        $events = $this->eventsOf($dispute);
-        $lostOn = $this->days->dayOf($events[count($events) - 1]->happened_at);
+        $sessions = $this->eventsOf($dispute);
+        $lostOn = $this->days->dayOf($sessions[count($sessions) - 1]->happened_at);
         $recorded = $this->ledger->refundAsMade($payment, 'dispute:'.$dispute->public_id, 'Taken back by the payment company: a dispute lost.', $taken, disputeKey: $dispute->id, by: ActedBy::system(), givenBackOn: $lostOn);
         if ($recorded instanceof Refusal) {
             $this->log->error('A dispute lost could not be recorded on the ledger, and waits for an admin', ['disputeId' => $dispute->public_id, 'code' => $recorded->code->value]);
@@ -170,9 +170,9 @@ final readonly class Disputes
             return [];
         }
         $keys = array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->id, $disputes)));
-        $events = [];
-        foreach (DisputeEvent::query()->whereIn('dispute_id', $keys)->orderBy('happened_at')->orderBy('id')->get() as $event) {
-            $events[$event->dispute_id][] = new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyResource($event->amount, (string) $event->currency));
+        $sessions = [];
+        foreach (DisputeEvent::query()->whereIn('dispute_id', $keys)->orderBy('happened_at')->orderBy('id')->get() as $session) {
+            $sessions[$session->dispute_id][] = new PaymentReportsDisputeEvent($session->state, $session->happened_at, $session->amount === null ? null : new MoneyResource($session->amount, (string) $session->currency));
         }
         $written = array_values(DisputeNote::query()->whereIn('dispute_id', $keys)->orderBy('id')->get()->all());
         $integrationKeys = $this->integrationKeys->referencesOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
@@ -188,11 +188,11 @@ final readonly class Disputes
         $payments = $this->ledgerReader->paymentsByReference(array_values(array_map(static fn (Charge $charge): string => $charge->public_id, $charges->all())));
         $statuses = $this->statusesOf($disputes);
 
-        return array_map(static function (Dispute $dispute) use ($events, $notes, $payers, $charges, $payments, $statuses): DisputeView {
+        return array_map(static function (Dispute $dispute) use ($sessions, $notes, $payers, $charges, $payments, $statuses): DisputeView {
             $payer = $payers->get($dispute->personKey()) ?? throw new \LogicException('A dispute names a payer on file.');
             $charge = $charges->get($dispute->charge_id) ?? throw new \LogicException('A dispute names a charge on file.');
 
-            return new DisputeView($dispute, $payer, $charge->publicId(), ($payments[$charge->public_id] ?? null)?->publicId(), $statuses[$dispute->id], $events[$dispute->id] ?? [], $notes[$dispute->id] ?? []);
+            return new DisputeView($dispute, $payer, $charge->publicId(), ($payments[$charge->public_id] ?? null)?->publicId(), $statuses[$dispute->id], $sessions[$dispute->id] ?? [], $notes[$dispute->id] ?? []);
         }, $disputes);
     }
 
@@ -257,8 +257,8 @@ final readonly class Disputes
         }
         $statuses = array_fill_keys(array_map(static fn (Dispute $dispute): int => $dispute->id, $disputes), PaymentDisputeState::Opened);
         // The oldest first, so the newest of each is the last written.
-        foreach (DisputeEvent::query()->whereIn('dispute_id', array_keys($statuses))->orderBy('happened_at')->orderBy('id')->get() as $event) {
-            $statuses[$event->dispute_id] = $event->state;
+        foreach (DisputeEvent::query()->whereIn('dispute_id', array_keys($statuses))->orderBy('happened_at')->orderBy('id')->get() as $session) {
+            $statuses[$session->dispute_id] = $session->state;
         }
 
         return $statuses;

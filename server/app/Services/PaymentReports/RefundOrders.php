@@ -230,7 +230,7 @@ final readonly class RefundOrders
      *                                                            id, adding up to the amount; null to spread it.
      * @param  string  $reason  Why.
      * @param  ActedBy  $by  The admin or the integration key who orders it; the system for a refund it
-     *                       orders itself, as the refund of a registration that an event no person canceled
+     *                       orders itself, as the refund of a registration that a session no person canceled
      *                       reaches (EVT-8).
      * @param  bool  $movesPaidThroughBack  Whether the term it gives back no longer counts toward the
      *                                      paid-through day once the money went back.

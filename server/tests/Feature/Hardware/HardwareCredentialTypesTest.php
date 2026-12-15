@@ -39,7 +39,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 final class HardwareCredentialTypesTest extends KeyActsTestCase
 {
     /** The codes a camera reads, which a reader starts from. */
-    private const array CODES = ['badge', 'classPass'];
+    private const array CODES = ['badge', 'sessionPass'];
 
     public function test_an_admin_sets_what_a_reader_reads_and_the_same_types_in_another_order_write_nothing(): void
     {
@@ -60,7 +60,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareCreate, Permission::AccessHardwareDelete, Permission::AccessHardwareEdit, Permission::AccessHardwareInstallRelease, Permission::AccessHardwareReleaseEdit, Permission::AccessHardwareReleaseDelete, Permission::AccessHardwareView]);
 
-        $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'classPass']])->assertJsonPath('credentialTypes', ['badge', 'classPass', 'accessCard']);
+        $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'sessionPass']])->assertJsonPath('credentialTypes', ['badge', 'sessionPass', 'accessCard']);
         $this->add($as, ['credentialTypes' => ['accessCard']])->assertJsonPath('credentialTypes', ['accessCard']);
         $this->add($as)->assertJsonPath('credentialTypes', self::CODES);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader of nothing', 'type' => 'reader', 'credentialTypes' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
@@ -75,7 +75,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         foreach ([
             'none' => [],
             'a type twice' => ['badge', 'badge'],
-            'four' => ['badge', 'classPass', 'accessCard', 'badge'],
+            'four' => ['badge', 'sessionPass', 'accessCard', 'badge'],
             'a type not in the catalogue' => ['phone'],
             'a text in place of a list' => 'badge',
             'a list keyed by name' => ['first' => 'badge'],

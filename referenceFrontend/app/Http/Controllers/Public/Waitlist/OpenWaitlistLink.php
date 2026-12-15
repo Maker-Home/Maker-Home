@@ -69,6 +69,6 @@ final readonly class OpenWaitlistLink
         }
         $this->tokens->keep($exchanged);
 
-        return new RedirectResponse($this->urls->route('waitlistLinks.show', ['eventWaitlistEntryId' => $exchanged->recordId], false), 303);
+        return new RedirectResponse($this->urls->route('waitlistLinks.show', ['sessionWaitlistEntryId' => $exchanged->recordId], false), 303);
     }
 }

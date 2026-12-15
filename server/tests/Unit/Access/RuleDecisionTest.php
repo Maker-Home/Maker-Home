@@ -9,10 +9,10 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
-use App\Enums\Events\AgeLine;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Memberships\MembershipStatus;
+use App\Enums\Sessions\AgeLine;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -26,9 +26,9 @@ use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Access\RuleVerdict;
 use App\Support\Areas\AreaChain;
-use App\Support\Events\EventAccess;
-use App\Support\Events\TimeSpan;
 use App\Support\People\AgeBand;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\TimeSpan;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
@@ -40,14 +40,14 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  * The decider's step 8, the rules plugins add (docs/design.md ACC-2, ACC-3, INT-10, P5), with a scripted
  * set of rules: none asks nothing and changes nothing; an allow and no opinion change neither an answer
  * that allowed nor one that refused; a denial refuses an answer that allowed, its plugin and code kept, and
- * never lets in one refused at any earlier step, a class pass's among them; a failure refuses with its own
+ * never lets in one refused at any earlier step, a session pass's among them; a failure refuses with its own
  * reason and no code; each rule's reason comes in the rules' order after every earlier reason; no rule is
  * asked where the answer ended before it; the request holds public ids alone, the moment in UTC; and each
  * reason has its two lines.
  */
 final class RuleDecisionTest extends TestCase
 {
-    /** The row key of the class pass asked about. */
+    /** The row key of the session pass asked about. */
     private const int PASS = 7;
 
     private \DateTimeImmutable $at;
@@ -210,12 +210,12 @@ final class RuleDecisionTest extends TestCase
 
                 return $this->badge();
             }, [AccessReason::CertificationMissing]],
-            'class pass not valid here' => [function (): AccessResult {
+            'session pass not valid here' => [function (): AccessResult {
                 $this->registrations->passes[self::PASS] = $this->registration([3]);
 
                 return $this->pass($this->room);
             }, [AccessReason::PassNotValidHere]],
-            'class pass and its agreements' => [function (): AccessResult {
+            'session pass and its agreements' => [function (): AccessResult {
                 $this->registrations->passes[self::PASS] = $this->registration([2]);
                 $this->steps->agreements->notCurrentInOne();
 
@@ -275,9 +275,9 @@ final class RuleDecisionTest extends TestCase
         $cases = [
             'unknown' => [new AccessQuestion(null, $this->at, true, null, AccessCredentialType::Badge, 1, $this->lathe), AccessReason::CredentialUnknown],
             'credential refused' => [new AccessQuestion($this->person, $this->at, true, AccessReason::BadgeReplayed, AccessCredentialType::Badge, 1, $this->lathe), AccessReason::BadgeReplayed],
-            'pass out of service' => [new AccessQuestion($this->person, $this->at, false, null, AccessCredentialType::ClassPass, self::PASS, $this->room), AccessReason::OutOfService],
-            'pass at a tool in use' => [new AccessQuestion($this->person, $this->at, true, null, AccessCredentialType::ClassPass, self::PASS, $this->lathe, inUse: true), AccessReason::InUse],
-            'pass not found' => [new AccessQuestion($this->person, $this->at, true, null, AccessCredentialType::ClassPass, 99, $this->room), AccessReason::CredentialUnknown],
+            'pass out of service' => [new AccessQuestion($this->person, $this->at, false, null, AccessCredentialType::SessionPass, self::PASS, $this->room), AccessReason::OutOfService],
+            'pass at a tool in use' => [new AccessQuestion($this->person, $this->at, true, null, AccessCredentialType::SessionPass, self::PASS, $this->lathe, inUse: true), AccessReason::InUse],
+            'pass not found' => [new AccessQuestion($this->person, $this->at, true, null, AccessCredentialType::SessionPass, 99, $this->room), AccessReason::CredentialUnknown],
         ];
 
         foreach ($cases as $case => [$question, $reason]) {
@@ -330,14 +330,14 @@ final class RuleDecisionTest extends TestCase
     }
 
     /**
-     * Ask about the person's class pass at a place.
+     * Ask about the person's session pass at a place.
      *
      * @param  Tool|Area  $place  Where.
      * @param  ?\DateTimeImmutable  $at  When; the test's moment where none is given.
      */
     private function pass(Tool|Area $place, ?\DateTimeImmutable $at = null): AccessResult
     {
-        return $this->decision->decide(new AccessQuestion($this->person, $at ?? $this->at, true, null, AccessCredentialType::ClassPass, self::PASS, $place, new AreaChain([$this->room, $this->building])));
+        return $this->decision->decide(new AccessQuestion($this->person, $at ?? $this->at, true, null, AccessCredentialType::SessionPass, self::PASS, $place, new AreaChain([$this->room, $this->building])));
     }
 
     /**
@@ -359,7 +359,7 @@ final class RuleDecisionTest extends TestCase
      */
     private function registration(array $areas): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess($areas, [], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new SessionAccess($areas, [], 900, 900, false), new TimeSpan($this->at, $this->at->modify('+2 hours')), [], null);
     }
 
     /**

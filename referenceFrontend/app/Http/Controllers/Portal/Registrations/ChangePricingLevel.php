@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Registrations;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangeEventRegistrationPricingLevelRequest;
+use App\ApiClient\ChangeRegistrationPricingLevelRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Public\Events\ChargeOutcome;
-use App\Http\Controllers\Public\Events\ChargeWait;
+use App\Http\Controllers\Public\Sessions\ChargeOutcome;
+use App\Http\Controllers\Public\Sessions\ChargeWait;
 use App\Services\Admin\FormOutcome;
 use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\KeptPurchase;
@@ -24,8 +24,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/registrations/{eventRegistrationId}/option`: the press of Change option
- * (docs/design.md EVT-44, W-134, `changeEventRegistrationPricingLevel`). Where the new option costs the same
+ * `POST /portal/registrations/{registrationId}/option`: the press of Change option
+ * (docs/design.md EVT-44, W-134, `changeRegistrationPricingLevel`). Where the new option costs the same
  * or less, the server changes it at once, and the page it was opened from says so, with what goes back, in
  * the server's amounts. Where it costs more, the server answers a purchase of the difference: a person's own
  * press goes on to the checkout page, which comes back to their registrations once it is paid; an admin's or
@@ -75,26 +75,26 @@ final readonly class ChangePricingLevel
      * Change it.
      *
      * @param  Request  $request  The form: the option, the page it was opened from, its idempotency key and the registration's tag.
-     * @param  string  $eventRegistrationId  The registration, from the path.
+     * @param  string  $registrationId  The registration, from the path.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
         $place = OptionChangePlace::tryFrom(FormInput::text($request, OptionChangePlace::FIELD)) ?? OptionChangePlace::Registrations;
-        $formPage = $this->urls->route('portal.registrations.option', ['eventRegistrationId' => $eventRegistrationId, OptionChangePlace::FIELD => $place->value], false);
+        $formPage = $this->urls->route('portal.registrations.option', ['registrationId' => $registrationId, OptionChangePlace::FIELD => $place->value], false);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeEventRegistrationPricingLevel', self::FORM, $formPage);
+            return $this->outcome->untagged($request, 'changeRegistrationPricingLevel', self::FORM, $formPage);
         }
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
         $levelId = FormInput::text($request, self::FIELD);
         $payWith = FormInput::text($request, OptionChangeWords::PAY_WITH);
         $carried = FormInput::group($request, OptionChangeWords::SHOWN)[$levelId] ?? null;
         $shown = in_array($payWith, [OptionChangeWords::SAVED, OptionChangeWords::CHARGE], true) && is_string($carried) ? AmountShown::sent($carried) : null;
-        $changed = $this->api->changeEventRegistrationPricingLevel($eventRegistrationId, new ChangeEventRegistrationPricingLevelRequest($levelId, $shown ?? Omitted::Field), $key, $etag);
+        $changed = $this->api->changeRegistrationPricingLevel($registrationId, new ChangeRegistrationPricingLevelRequest($levelId, $shown ?? Omitted::Field), $key, $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeEventRegistrationPricingLevel', self::FORM, $formPage, ['eventRegistrationId' => $eventRegistrationId]);
+            return $this->outcome->refused($request, $changed, 'changeRegistrationPricingLevel', self::FORM, $formPage, ['registrationId' => $registrationId]);
         }
-        [$route, $parameters] = $place->back($changed->registration->event->id);
+        [$route, $parameters] = $place->back($changed->registration->session->id);
         $backTo = $this->urls->route($route, $parameters, false);
         if ($changed->charge !== null) {
             $outcome = $this->charges->settle($changed->charge);
@@ -112,7 +112,7 @@ final readonly class ChangePricingLevel
         if ($place->paidByCode()) {
             $this->payments->keep($started->purchase->id, $started->secret);
 
-            return $this->outcome->to($this->urls->route('portal.registrations.optionCode', ['purchaseId' => $started->purchase->id, OptionChangePlace::FIELD => $place->value, OptionChangePlace::EVENT => $changed->registration->event->id], false));
+            return $this->outcome->to($this->urls->route('portal.registrations.optionCode', ['purchaseId' => $started->purchase->id, OptionChangePlace::FIELD => $place->value, OptionChangePlace::EVENT => $changed->registration->session->id], false));
         }
         $checkout = $this->checkouts->start($this->api, $request, new KeptPurchase($started->purchase->id, $started->secret, true), AmountShown::answered($started->purchase->amountDue), $started->purchase, $backTo, self::BACK_LABEL, $key.'-checkout');
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Support\Admin\Events\PricingLevelForm;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\Sessions\PricingLevelForm;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\ViewMarkup;
 use Tests\TestCase;
@@ -57,16 +57,16 @@ final class KitMarkupTest extends TestCase
      */
     private const array NOT_MOVED = [
         'notice' => [
-            'admin/courses/show.blade.php',
-            'admin/events/show.blade.php',
+            'admin/programs/show.blade.php',
+            'admin/sessions/show.blade.php',
             'components/refusal.blade.php',
         ],
         'button' => [
-            'admin/events/listings/card.blade.php',
-            'admin/events/repeatFields.blade.php',
             'admin/money/paymentSettings/index.blade.php',
             'admin/people/identityChecksCard.blade.php',
-            'components/calendar/event.blade.php',
+            'admin/sessions/listings/card.blade.php',
+            'admin/sessions/repeatFields.blade.php',
+            'components/calendar/session.blade.php',
             'components/confirm-action.blade.php',
             'components/list-bar/pill.blade.php',
             'components/modal-page.blade.php',
@@ -74,18 +74,18 @@ final class KitMarkupTest extends TestCase
             'components/stepping.blade.php',
             'components/tour/start.blade.php',
             'devBar/callPart.blade.php',
-            'events/linkRow.blade.php',
             'features/badge/badge-dialog.blade.php',
-            'features/events/roster/sheet.blade.php',
             'features/onboarding/onboarding/step.blade.php',
             'features/permissions/permissions/info.blade.php',
             'features/permissions/permissions/row.blade.php',
+            'features/sessions/roster/sheet.blade.php',
             'hardware/tablet/sign.blade.php',
             'kit/tour.blade.php',
             'portal/classes/index.blade.php',
             'portal/referrals/show.blade.php',
             'portal/registrations/calendarFeed.blade.php',
-            'public/events/nonmemberSide.blade.php',
+            'public/sessions/nonmemberSide.blade.php',
+            'sessions/linkRow.blade.php',
         ],
         'field' => [
             'admin/announcements/fields.blade.php',
@@ -94,11 +94,6 @@ final class KitMarkupTest extends TestCase
             'admin/clients/registered.blade.php',
             'admin/documents/carriedFields.blade.php',
             'admin/documents/textFields.blade.php',
-            'admin/events/listings/card.blade.php',
-            'admin/events/listings/choices.blade.php',
-            'admin/events/listings/defaults.blade.php',
-            'admin/events/rangeChoice.blade.php',
-            'admin/events/repeatFields.blade.php',
             'admin/hardware/credentialTypeTicks.blade.php',
             'admin/hooks/hookChoices.blade.php',
             'admin/hooks/secret.blade.php',
@@ -106,14 +101,17 @@ final class KitMarkupTest extends TestCase
             'admin/keys/made.blade.php',
             'admin/keys/networks.blade.php',
             'admin/money/paymentSettings/index.blade.php',
+            'admin/sessions/listings/card.blade.php',
+            'admin/sessions/listings/choices.blade.php',
+            'admin/sessions/listings/defaults.blade.php',
+            'admin/sessions/rangeChoice.blade.php',
+            'admin/sessions/repeatFields.blade.php',
             'admin/settings/index.blade.php',
-            'admin/shared/eventAccessFields.blade.php',
-            'admin/shared/eventAccessUnlock.blade.php',
             'admin/shared/profileFieldInput.blade.php',
+            'admin/shared/sessionAccessFields.blade.php',
+            'admin/shared/sessionAccessUnlock.blade.php',
             'admin/store/assign.blade.php',
             'admin/taskLists/settings.blade.php',
-            'events/completion.blade.php',
-            'events/linkRow.blade.php',
             'features/permissions/permissions/all.blade.php',
             'features/permissions/permissions/box.blade.php',
             'features/permissions/permissions/row.blade.php',
@@ -127,24 +125,26 @@ final class KitMarkupTest extends TestCase
             'portal/security/made.blade.php',
             'portal/security/show.blade.php',
             'portal/teaching/pay/show.blade.php',
-            'public/events/attendees.blade.php',
             'public/lists/manage.blade.php',
+            'public/sessions/attendees.blade.php',
+            'sessions/completion.blade.php',
+            'sessions/linkRow.blade.php',
         ],
         'badge' => [
             'admin/audit/index.blade.php',
-            'admin/courses/index.blade.php',
-            'admin/courses/show.blade.php',
             'admin/directorySyncs/index.blade.php',
             'admin/documents/carriedList.blade.php',
             'admin/documents/index.blade.php',
-            'admin/events/index.blade.php',
             'admin/hardware/index.blade.php',
             'admin/home/index.blade.php',
             'admin/imports/show.blade.php',
             'admin/noShows/tables.blade.php',
             'admin/plugins/index.blade.php',
+            'admin/programs/index.blade.php',
+            'admin/programs/show.blade.php',
             'admin/reports/show.blade.php',
             'admin/roles/index.blade.php',
+            'admin/sessions/index.blade.php',
             'components/tabs.blade.php',
             'features/permissions/permissions/card.blade.php',
             'features/permissions/permissions/single.blade.php',
@@ -158,20 +158,16 @@ final class KitMarkupTest extends TestCase
             'kit/sketch.blade.php',
             'kit/sketches/badge.blade.php',
             'portal/badge/show.blade.php',
-            'portal/classes/course.blade.php',
+            'portal/classes/program.blade.php',
             'public/home.blade.php',
         ],
         // A row of links that unfolds its own fields, a row of <x-repeater>: no list drops from it.
         'dropdown' => [
-            'events/linkRow.blade.php',
+            'sessions/linkRow.blade.php',
         ],
         'buttonPlace' => [
             'admin/certifications/find.blade.php',
             'admin/closures/index.blade.php',
-            'admin/courses/findInstructor.blade.php',
-            'admin/events/attendance.blade.php',
-            'admin/events/findInstructor.blade.php',
-            'admin/events/findRegistrant.blade.php',
             'admin/home/index.blade.php',
             'admin/instructorPay/payment.blade.php',
             'admin/instructorPay/recordPayment.blade.php',
@@ -179,15 +175,19 @@ final class KitMarkupTest extends TestCase
             'admin/lists/findPerson.blade.php',
             'admin/money/payments/show.blade.php',
             'admin/people/find.blade.php',
+            'admin/programs/findInstructor.blade.php',
             'admin/refused.blade.php',
             'admin/reports/views.blade.php',
+            'admin/sessions/attendance.blade.php',
+            'admin/sessions/findInstructor.blade.php',
+            'admin/sessions/findRegistrant.blade.php',
             'admin/taskLists/findAssignee.blade.php',
             'confirmLink/refused.blade.php',
             'kit/inPlace.blade.php',
             'kit/inPlaceGuests.blade.php',
             'kit/shell.blade.php',
             'kit/sketch.blade.php',
-            'portal/classes/course.blade.php',
+            'portal/classes/program.blade.php',
             'portal/membership/review.blade.php',
             'portal/notifications/texts.blade.php',
             'portal/onboarding/grant.blade.php',
@@ -346,7 +346,7 @@ final class KitMarkupTest extends TestCase
         $html = (string) $this->blade('<x-repeater name="pricingLevels" thing="pricing level" :rows="$rows" :blank="$blank" row="admin.shared.pricingLevelRow" testid="levelRow" :columns="[\'Level and description\' => \'text\', \'Member\' => \'money\', \'Seats\' => \'count\']" :with="$with" />', [
             'rows' => [0 => ['name' => 'Regular'] + $blank, 1 => ['name' => 'Kit'] + $blank],
             'blank' => $blank,
-            'with' => ['form' => 'course', 'faults' => new FormFaults, 'currency' => 'USD', 'taxChoices' => null],
+            'with' => ['form' => 'program', 'faults' => new FormFaults, 'currency' => 'USD', 'taxChoices' => null],
         ]);
         $template = (int) strpos($html, '<template');
         $rows = substr($html, 0, $template);
@@ -360,7 +360,7 @@ final class KitMarkupTest extends TestCase
 
     public function test_a_repeater_with_no_rows_draws_none_and_add_alone_with_the_template_add_copies(): void
     {
-        $html = (string) $this->blade('<x-repeater name="children" thing="child" :rows="[]" :blank="[]" row="public.events.childRow" :with="$with" />', ['with' => ['faults' => new FormFaults]]);
+        $html = (string) $this->blade('<x-repeater name="children" thing="child" :rows="[]" :blank="[]" row="public.sessions.childRow" :with="$with" />', ['with' => ['faults' => new FormFaults]]);
         $template = (int) strpos($html, '<template');
 
         $this->assertSame(0, preg_match_all('#data-mh-repeater-row(?!s)#', substr($html, 0, $template)), 'With none, no row is drawn.');

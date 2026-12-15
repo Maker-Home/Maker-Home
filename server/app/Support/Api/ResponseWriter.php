@@ -441,7 +441,7 @@ final readonly class ResponseWriter
     /**
      * Whether a reference is given to the caller (SEC-10): a mention of any record but a person always; a person
      * to a person signed in and to an integration key, which a mention opens nothing to; to a caller not signed
-     * in, only its own person ({@see PersonMentions}). A person on a class's roster is recorded for a repeat to
+     * in, only its own person ({@see PersonMentions}). A person on a session's roster is recorded for a repeat to
      * ask again. Showing a mention stamps no role as used and counts no person answered. Where it is not given,
      * `$hiddenBy` is set to the key that reads a person.
      *

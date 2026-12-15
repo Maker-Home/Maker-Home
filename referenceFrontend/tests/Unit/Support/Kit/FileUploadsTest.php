@@ -19,21 +19,21 @@ final class FileUploadsTest extends TestCase
     private const array TAKE_A_FILE = [
         'Admin/Documents/AddDocumentFile.php',
         'Admin/Documents/PublishDocumentVersion.php',
-        'Admin/Events/EventPictureInput.php',
         'Admin/Hardware/UploadHardwareRelease.php',
         'Admin/People/AttachScan.php',
         'Admin/People/PersonPhotoInput.php',
         'Admin/People/RecordPaperSignature.php',
+        'Admin/Programs/PictureInput.php',
         'Admin/Settings/SetOrganizationLogo.php',
         'Admin/Store/AddItemPicture.php',
         'Admin/Violations/AddViolationFile.php',
         'Admin/Violations/RecordViolation.php',
         'Feedback/SendFeedback.php',
-        'Portal/ClassReviews/AddClassReviewPicture.php',
         'Portal/Onboarding/SetPrivatePhoto.php',
         'Portal/Profile/UpdateProfile.php',
         'Portal/Reimbursements/AskReimbursement.php',
-        'Public/ClassReviews/AddClassReviewLinkPicture.php',
+        'Portal/Reviews/AddSessionReviewPicture.php',
+        'Public/Reviews/AddSessionReviewLinkPicture.php',
     ];
 
     public function test_a_file_that_arrived_whole_is_its_bytes_and_its_name(): void

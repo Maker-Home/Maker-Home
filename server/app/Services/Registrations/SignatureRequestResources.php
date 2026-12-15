@@ -11,24 +11,24 @@ use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
-use App\Http\Resources\Registrations\SignatureRequestEvent;
 use App\Http\Resources\Registrations\SignatureRequestPlace;
+use App\Http\Resources\Registrations\SignatureRequestSession;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
+use App\Models\Sessions\Session;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Services\Documents\DocumentVersions;
-use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Sessions\SessionRepository;
 use App\Support\People\MaskedEmail;
 use Psr\Clock\ClockInterface;
 
@@ -44,7 +44,7 @@ final readonly class SignatureRequestResources
 {
     /**
      * @param  SignatureRequests  $requests  Where each stands, and the signatures given through them.
-     * @param  EventRepository  $repository  An event's title as it stands.
+     * @param  SessionRepository  $repository  A session's title as it stands.
      * @param  AgreementDocuments  $agreementRepository  The current version of a request's own agreement.
      * @param  AgreementSignatures  $signatures  Who still signs an agreement for each person.
      * @param  ClockInterface  $clock  The time now.
@@ -58,7 +58,7 @@ final readonly class SignatureRequestResources
      */
     public function __construct(
         private SignatureRequests $requests,
-        private EventRepository $repository,
+        private SessionRepository $repository,
         private AgreementDocuments $agreementRepository,
         private AgreementSignatures $signatures,
         private ClockInterface $clock,
@@ -175,19 +175,19 @@ final readonly class SignatureRequestResources
         if ($requests === []) {
             return [];
         }
-        $checkIns = EventCheckIn::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->event_check_in_id, $requests))))->get()->keyBy('id')->all();
-        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
-        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
+        $checkIns = CheckIn::query()->whereKey(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->check_in_id, $requests))))->get()->keyBy('id')->all();
+        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (CheckIn $checkIn): int => $checkIn->registration_id, $checkIns))))->get()->keyBy('id')->all();
+        $sessions = Session::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))))->get()->keyBy('id')->all();
         $personKeys = [...array_map(static fn (Registration $registration): int => $registration->person_id, $registrations), ...array_values(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))];
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->keys->referencesOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $titles = [];
         $toSign = [];
-        foreach ($events as $event) {
-            $titles[$event->id] = $this->repository->rulesOf($event)->title;
-            $atEvent = array_filter($registrations, static fn (Registration $registration): bool => $registration->event_id === $event->id);
-            $toSign[$event->id] = $this->checks->toSignOfPeople($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $atEvent)))));
+        foreach ($sessions as $session) {
+            $titles[$session->id] = $this->repository->rulesOf($session)->title;
+            $atSession = array_filter($registrations, static fn (Registration $registration): bool => $registration->session_id === $session->id);
+            $toSign[$session->id] = $this->checks->toSignOfPeople($session, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $atSession)))));
         }
         $askedVersions = $this->requests->askedVersionsOf($requests);
         $agreementRowKeys = array_map(static fn (DocumentVersion $version): int => $version->document_id, [...array_values($askedVersions), ...array_values($signedVersions)]);
@@ -195,9 +195,9 @@ final readonly class SignatureRequestResources
 
         $asked = [];
         foreach ($requests as $index => $request) {
-            $checkIn = $checkIns[(int) $request->event_check_in_id];
-            $registration = $registrations[$checkIn->event_registration_id];
-            $event = $events[$registration->event_id];
+            $checkIn = $checkIns[(int) $request->check_in_id];
+            $registration = $registrations[$checkIn->registration_id];
+            $session = $sessions[$registration->session_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
             $asked[$index] = [$people[$registration->person_id], $version === null ? null : ($agreements[$version->document_id] ?? null)];
@@ -208,9 +208,9 @@ final readonly class SignatureRequestResources
 
         $resources = [];
         foreach ($requests as $index => $request) {
-            $checkIn = $checkIns[(int) $request->event_check_in_id];
-            $registration = $registrations[$checkIn->event_registration_id];
-            $event = $events[$registration->event_id];
+            $checkIn = $checkIns[(int) $request->check_in_id];
+            $registration = $registrations[$checkIn->registration_id];
+            $session = $sessions[$registration->session_id];
             $person = $people[$registration->person_id];
             $signature = $statuses[$request->id] === SignatureRequestStatus::Signed ? ($signatures[$request->id] ?? null) : null;
             $version = $signature === null ? ($askedVersions[$request->id] ?? null) : ($signedVersions[$signature->document_version_id] ?? null);
@@ -224,7 +224,7 @@ final readonly class SignatureRequestResources
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
-                new SignatureRequestEvent($event->publicId(), $titles[$event->id], $event->starts_at, $toSign[$event->id][$person->id] ?? []),
+                new SignatureRequestSession($session->publicId(), $titles[$session->id], $session->starts_at, $toSign[$session->id][$person->id] ?? []),
                 null,
                 $secret,
                 $checkIn->publicId(),
@@ -235,7 +235,7 @@ final readonly class SignatureRequestResources
                 $request->address_typed,
                 $signature?->signed_at,
                 $request->made_by_integration_key_id === null ? null : ($keys[$request->made_by_integration_key_id] ?? null),
-                $event,
+                $session,
             );
         }
 
@@ -246,7 +246,7 @@ final readonly class SignatureRequestResources
      * What the place of the check-in tablet each of some requests made for a person was made at still asks
      * its person to sign now, for those made at a tablet, read in a fixed number of statements however many:
      * the place of the tablet the request's key stands for, each agreement it requires that is asked of the person
-     * (AGR-4) and they are not current in, in the place's order, with who still signs it, as a class's check-in gives it. A request
+     * (AGR-4) and they are not current in, in the place's order, with who still signs it, as a session's check-in gives it. A request
      * whose key or tablet is gone asks nothing.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each made for a person.

@@ -13,7 +13,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/people`: the people of the roll whose name or email address holds the words searched
- * for, for the line of pills that names who teaches a new event (docs/design.md EVT-11): the first of them as
+ * for, for the line of pills that names who teaches a new session (docs/design.md EVT-11): the first of them as
  * listPeople answers its search, each by name.
  */
 #[RespondsWith(PageReason::ScriptCall)]

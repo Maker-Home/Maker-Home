@@ -7,7 +7,7 @@ namespace App\Support\Calendar;
 /**
  * One month of the calendar, as whole weeks from Sunday to Saturday, with the days that fill its first
  * and last week from the months beside it. Which days have something on is given; this decides nothing
- * about events. Every day is a date in the organization's time zone, as `$today` carries it.
+ * about sessions. Every day is a date in the organization's time zone, as `$today` carries it.
  */
 final readonly class CalendarMonth
 {

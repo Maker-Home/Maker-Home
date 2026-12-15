@@ -18,7 +18,7 @@ final readonly class LineTypePathResolver implements PathRecordResolver
      * The type a value names.
      *
      * @param  string  $value  The path segment.
-     * @param  array<string, object>  $resolvedBefore  Not read: the event or the course a path names before it,
+     * @param  array<string, object>  $resolvedBefore  Not read: the session or the program a path names before it,
      *                                                 if any, is its own parameter's.
      */
     #[\Override]

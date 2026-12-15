@@ -6,27 +6,27 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionRegistration;
 use App\Enums\SignIn\SignInFactor;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
 use App\Services\Permissions\RoleGrantService;
+use App\Services\Programs\ProgramInstructors;
 use App\Services\Registrations\AttendanceSubmissions;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Files\FileRefused;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,17 +34,17 @@ use Tests\Support\Files\LocalStorageInTest;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The photos a class's roster and its page are given (docs/design.md POR-12, MEM-13, EVT-11, PRM-15,
+ * The photos a session's roster and its page are given (docs/design.md POR-12, MEM-13, EVT-11, PRM-15,
  * SEC-10). The roster's photo of a person is their private photo, or where there is none the one they
  * gave, given to an admin who reads the roster and to an instructor of that class, only for a
  * registration confirmed, and the list says of each row whether it is given. It is the one way an
  * instructor is given a person's photo, and only while their second factor is live and never with a
- * personal token, and gives them nothing else of the event: not its purchases, its waiting list or its
- * access records, which the events role reads. An instructor of another class of the same course, one taken off the class, another
+ * personal token, and gives them nothing else of the session: not its purchases, its waiting list or its
+ * access records, which the events role reads. An instructor of another session of the same program, one taken off the class, another
  * member, an adult of the person's household and a guardian are refused exactly as for an id that names
- * nobody, and a visitor is refused, and so is an instructor once their right over the class has ended. A
+ * nobody, and a visitor is refused, and so is an instructor once their right over the session has ended. A
  * caller who does not teach the class is given only a person whose name they may see, and each read of an
- * private photo is recorded. A class's page says of each person named on it whether they gave a
+ * private photo is recorded. A session's page says of each person named on it whether they gave a
  * photo, and gives it, never their private photo, to every caller who may read the class whole.
  */
 final class RosterPhotoTest extends RegistrationsTestCase
@@ -61,8 +61,8 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
     public function test_an_admin_who_reads_the_roster_is_given_the_private_photo_or_else_the_one_given_and_the_list_says_which(): void
     {
-        [$event] = $this->twoClasses();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
+        [$session] = $this->twoClasses();
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRosterView]);
         [$both, $givenOnly, $none, $unpaid] = [$this->people->person(), $this->people->person(), $this->people->person(), $this->people->person()];
         $privatePhoto = $this->privatePhoto($both);
         $this->givenPhoto($both);
@@ -70,19 +70,19 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->privatePhoto($unpaid);
         $rows = [];
         foreach ([$both, $givenOnly, $none] as $person) {
-            $rows[$person->id] = $this->registrations->byAdmin($event, $person, $admin);
+            $rows[$person->id] = $this->registrations->byAdmin($session, $person, $admin);
         }
-        $rows[$unpaid->id] = $this->registrations->byAdmin($event, $unpaid, $admin, withoutCharge: false);
+        $rows[$unpaid->id] = $this->registrations->byAdmin($session, $unpaid, $admin, withoutCharge: false);
 
         $this->assertSame($privatePhoto, $this->photoOf($rows[$both->id], $as)->assertStatus(200)->streamedContent());
         $this->assertSame($given, $this->photoOf($rows[$givenOnly->id], $as)->assertStatus(200)->streamedContent());
         $this->photoOf($rows[$none->id], $as)->assertStatus(404);
         $this->photoOf($rows[$unpaid->id], $as)->assertStatus(404);
         $listed = [];
-        foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items') as $item) {
+        foreach ((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items') as $item) {
             $listed[$item['id']] = $item['photoUrl'] !== null;
             if ($item['photoUrl'] !== null) {
-                $this->assertStringStartsWith((string) config('app.url').'/api/v1/eventRegistrations/'.$item['id'].'/photo?v=', $item['photoUrl'], 'The address is readEventRegistrationPhoto\'s.');
+                $this->assertStringStartsWith((string) config('app.url').'/api/v1/registrations/'.$item['id'].'/photo?v=', $item['photoUrl'], 'The address is readRegistrationPhoto\'s.');
             }
         }
         $this->assertSame([true, true, false, false], [$listed[$rows[$both->id]->public_id], $listed[$rows[$givenOnly->id]->public_id], $listed[$rows[$none->id]->public_id], $listed[$rows[$unpaid->id]->public_id]]);
@@ -90,24 +90,24 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
     public function test_an_instructor_of_the_class_is_given_it_for_a_registration_confirmed_and_for_none_canceled_or_waiting_to_be_paid(): void
     {
-        [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [$session] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $as = $this->live($teacher);
         [$confirmed, $unpaid, $canceled] = [$this->people->person(), $this->people->person(), $this->people->person()];
         $picture = $this->privatePhoto($confirmed);
         $this->privatePhoto($unpaid);
         $this->privatePhoto($canceled);
-        $ofConfirmed = $this->registrations->byAdmin($event, $confirmed, $admin);
-        $ofUnpaid = $this->registrations->byAdmin($event, $unpaid, $admin, withoutCharge: false);
-        $ofCanceled = $this->registrations->byAdmin($event, $canceled, $admin);
+        $ofConfirmed = $this->registrations->byAdmin($session, $confirmed, $admin);
+        $ofUnpaid = $this->registrations->byAdmin($session, $unpaid, $admin, withoutCharge: false);
+        $ofCanceled = $this->registrations->byAdmin($session, $canceled, $admin);
         $this->registrations->canceled($ofCanceled, $admin);
 
         $this->assertSame($picture, $this->photoOf($ofConfirmed, $as)->assertStatus(200)->streamedContent());
         // The instructor reaches the registrations of their own class, so one with no photo for them is not found;
         // an id of none they do not reach, holding no key for every registration, and it is refused.
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/registrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         foreach (['waiting to be paid' => $ofUnpaid, 'canceled' => $ofCanceled] as $which => $registration) {
             $this->photoOf($registration, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
@@ -119,31 +119,31 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
     public function test_an_instructor_of_another_class_one_taken_off_another_member_a_household_adult_and_a_guardian_are_not_given_it(): void
     {
-        [$event, $sibling] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [$session, $sibling] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         ['adult' => $adult, 'payer' => $payer] = $this->fixture->family();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(16);
         $this->privatePhoto($adult);
         $this->privatePhoto($minor);
-        $ofAdult = $this->registrations->byAdmin($event, $adult, $admin);
-        $ofMinor = $this->registrations->byAdmin($event, $minor, $admin);
+        $ofAdult = $this->registrations->byAdmin($session, $adult, $admin);
+        $ofMinor = $this->registrations->byAdmin($session, $minor, $admin);
         $other = $this->people->withSignIn();
         $this->teach($sibling, [$other]);
         $leaving = $this->people->withSignIn();
-        $this->teach($event, [$leaving]);
+        $this->teach($session, [$leaving]);
         $asLeaving = $this->live($leaving);
         $this->photoOf($ofAdult, $asLeaving)->assertStatus(200);
-        $this->teach($event, [$this->people->person()]);
+        $this->teach($session, [$this->people->person()]);
 
         $callers = [
-            'an instructor of another class of the course' => [$this->live($other), $ofAdult],
+            'an instructor of another class of the program' => [$this->live($other), $ofAdult],
             'an instructor taken off the class' => [$asLeaving, $ofAdult],
             'another member' => [$this->live($this->people->withSignIn()), $ofAdult],
             'the payer of the household' => [$this->live($payer), $ofAdult],
             'a guardian' => [$this->live($guardian), $ofMinor],
         ];
         foreach ($callers as $who => [$as, $registration]) {
-            $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(403);
+            $unknown = $this->callOperation('GET', '/api/v1/registrations/'.$this->unknownId()->value.'/photo', headers: $as)->assertStatus(403);
             $refused = $this->photoOf($registration, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
             $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), "{$who} is refused exactly as for an id that names nobody.");
         }
@@ -152,42 +152,42 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
     public function test_an_instructor_reads_the_photo_but_not_the_purchases_waiting_list_or_access_records_which_the_events_role_reads(): void
     {
-        [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [$session] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $asTeacher = $this->live($teacher);
         $person = $this->people->person();
         $picture = $this->privatePhoto($person);
-        $registration = $this->registrations->byAdmin($event, $person, $admin);
-        $eventsAdmin = $this->people->withSignIn();
-        $asEventsAdmin = $this->live($eventsAdmin);
+        $registration = $this->registrations->byAdmin($session, $person, $admin);
+        $sessionsAdmin = $this->people->withSignIn();
+        $asSessionsAdmin = $this->live($sessionsAdmin);
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::EVENTS))->sole();
-        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($eventsAdmin, $role, null, ActedBy::system()));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($sessionsAdmin, $role, null, ActedBy::system()));
         $asMember = $this->live($this->people->withSignIn());
         $lists = ['purchases', 'waitlistEntries', 'accessRecords'];
 
         $this->assertSame($picture, $this->photoOf($registration, $asTeacher)->assertStatus(200)->streamedContent());
-        $this->assertSame($picture, $this->photoOf($registration, $asEventsAdmin)->assertStatus(200)->streamedContent());
+        $this->assertSame($picture, $this->photoOf($registration, $asSessionsAdmin)->assertStatus(200)->streamedContent());
         foreach ($lists as $list) {
-            $path = '/api/v1/events/'.$event->public_id.'/'.$list;
+            $path = '/api/v1/sessions/'.$session->public_id.'/'.$list;
             $asMemberAnswer = $this->callOperation('GET', $path, headers: $asMember);
             $this->assertSame([403, 'permissionMissing'], [$asMemberAnswer->status(), $asMemberAnswer->json('error.code')], $list);
             $asTeacherAnswer = $this->callOperation('GET', $path, headers: $asTeacher);
             $this->assertSame([$asMemberAnswer->status(), $asMemberAnswer->json('error.code'), $asMemberAnswer->json('error.permission')], [$asTeacherAnswer->status(), $asTeacherAnswer->json('error.code'), $asTeacherAnswer->json('error.permission')], "An instructor is answered for {$list} as any member is.");
-            $this->callOperation('GET', $path, headers: $asEventsAdmin)->assertStatus(200);
+            $this->callOperation('GET', $path, headers: $asSessionsAdmin)->assertStatus(200);
         }
     }
 
     public function test_an_instructor_is_given_it_only_with_a_live_second_factor_and_never_with_a_personal_token(): void
     {
-        [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [$session] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $person = $this->people->person();
         $this->privatePhoto($person);
-        $registration = $this->registrations->byAdmin($event, $person, $admin);
+        $registration = $this->registrations->byAdmin($session, $person, $admin);
 
         $this->photoOf($registration, $this->callers->signedIn($teacher, secondFactor: false)['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         [, $personal] = $this->signedInWithPersonalToken(person: $teacher);
@@ -197,7 +197,7 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
     public function test_a_class_page_gives_each_instructors_own_photo_to_whoever_reads_it_whole_and_never_the_private_photo(): void
     {
-        [$event] = $this->twoClasses();
+        [$session] = $this->twoClasses();
         $givingTeacher = $this->people->person();
         $orientedTeacher = $this->people->person();
         $notTeaching = $this->people->person();
@@ -205,41 +205,41 @@ final class RosterPhotoTest extends RegistrationsTestCase
         $this->privatePhoto($givingTeacher);
         $this->privatePhoto($orientedTeacher);
         $this->givenPhoto($notTeaching);
-        $this->teach($event, [$givingTeacher, $orientedTeacher]);
+        $this->teach($session, [$givingTeacher, $orientedTeacher]);
         $forMembers = $this->membersClass(price: 0);
         $this->teach($forMembers, [$givingTeacher]);
         [, $asMember] = $this->signedIn(person: $this->member());
 
         $instructors = [];
-        foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->json('instructors') as $instructor) {
+        foreach ((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->json('instructors') as $instructor) {
             $instructors[$instructor['id']] = $instructor['photoUrl'] !== null;
             if ($instructor['photoUrl'] !== null) {
-                $this->assertStringStartsWith((string) config('app.url').'/api/v1/events/'.$event->public_id.'/instructors/'.$instructor['id'].'/photo?v=', $instructor['photoUrl'], 'The address is readEventInstructorPhoto\'s.');
+                $this->assertStringStartsWith((string) config('app.url').'/api/v1/sessions/'.$session->public_id.'/instructors/'.$instructor['id'].'/photo?v=', $instructor['photoUrl'], 'The address is readSessionInstructorPhoto\'s.');
             }
         }
         $this->assertSame([true, false], [$instructors[$givingTeacher->public_id], $instructors[$orientedTeacher->public_id]], 'Whether each gave a photo; the private photo counts for nothing here.');
-        $this->assertSame($given, $this->instructorPhoto($event, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor is given it.');
-        $this->instructorPhoto($event, $orientedTeacher, [])->assertStatus(404);
-        $this->instructorPhoto($event, $notTeaching, [])->assertStatus(404);
+        $this->assertSame($given, $this->instructorPhoto($session, $givingTeacher, [])->assertStatus(200)->streamedContent(), 'A visitor is given it.');
+        $this->instructorPhoto($session, $orientedTeacher, [])->assertStatus(404);
+        $this->instructorPhoto($session, $notTeaching, [])->assertStatus(404);
         $this->instructorPhoto($forMembers, $givingTeacher, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertSame($given, $this->instructorPhoto($forMembers, $givingTeacher, $asMember)->assertStatus(200)->streamedContent(), 'A member reads a class for members whole.');
     }
 
     public function test_a_caller_who_does_not_teach_the_class_is_refused_a_photo_they_may_not_see(): void
     {
-        [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [$session] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         [$oriented, $giving] = [$this->people->person(), $this->people->person()];
         $this->privatePhoto($oriented);
         $this->givenPhoto($giving);
-        $ofOriented = $this->registrations->byAdmin($event, $oriented, $admin);
-        $ofGiving = $this->registrations->byAdmin($event, $giving, $admin);
-        [, $blind] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::EventsEventRosterView]);
-        [, $sees] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
+        $ofOriented = $this->registrations->byAdmin($session, $oriented, $admin);
+        $ofGiving = $this->registrations->byAdmin($session, $giving, $admin);
+        [, $blind] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::EventsRosterView]);
+        [, $sees] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRosterView]);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
 
-        $unknown = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(404);
+        $unknown = $this->callOperation('GET', '/api/v1/registrations/'.$this->unknownId()->value.'/photo', headers: $blind)->assertStatus(404);
         $refused = $this->photoOf($ofOriented, $blind)->assertStatus(404);
         $this->assertSame(array_diff_key((array) $unknown->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), 'A photo the caller may not see is answered exactly as an id that names nothing.');
         $this->photoOf($ofOriented, $sees)->assertStatus(200);
@@ -249,17 +249,17 @@ final class RosterPhotoTest extends RegistrationsTestCase
 
     public function test_the_roster_photo_is_not_given_once_the_instructors_right_over_the_class_has_ended(): void
     {
-        [$event] = $this->twoClasses();
-        [$admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::EventsEventRegistrationCancel]);
+        [$session] = $this->twoClasses();
+        [$admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::EventsRegistrationCancel]);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $person = $this->people->person();
         $this->privatePhoto($person);
-        $registration = $this->registrations->byAdmin($event, $person, $admin);
-        $this->travelTo($event->ends_at->addMinute());
+        $registration = $this->registrations->byAdmin($session, $person, $admin);
+        $this->travelTo($session->ends_at->addMinute());
         $this->photoOf($registration, $this->live($teacher))->assertStatus(200);
 
-        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($event, ActedBy::person($teacher))));
+        $this->assertInstanceOf(Session::class, DB::transaction(fn (): Session|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($session, ActedBy::person($teacher))));
 
         $this->photoOf($registration, $this->live($teacher))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
@@ -269,25 +269,25 @@ final class RosterPhotoTest extends RegistrationsTestCase
         [$submitted, $canceled] = $this->twoClasses();
         $named = $this->people->person();
         $given = $this->givenPhoto($named);
-        $meetup = $this->events->event('A meetup', [$this->category], EventFixture::area($this->ground->area()), $this->at(4), ['registration' => EventRegistration::None]);
-        $draft = $this->events->event('A draft', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), publish: false);
-        $private = $this->events->event('A private one', [$this->category], EventFixture::area($this->ground->area()), $this->at(6), ['private' => true], publish: false);
-        foreach ([$meetup, $draft, $private] as $event) {
-            $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$named]));
+        $meetup = $this->sessions->event('A meetup', [$this->category], SessionFixture::area($this->ground->area()), $this->at(4), ['registration' => SessionRegistration::None]);
+        $draft = $this->sessions->event('A draft', [$this->category], SessionFixture::area($this->ground->area()), $this->at(5), publish: false);
+        $private = $this->sessions->event('A private one', [$this->category], SessionFixture::area($this->ground->area()), $this->at(6), ['private' => true], publish: false);
+        foreach ([$meetup, $draft, $private] as $session) {
+            $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$named]));
         }
         $this->teach($submitted, [$named]);
         $this->teach($canceled, [$named]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($canceled, 'The room flooded.'));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($canceled, 'The room flooded.'));
         $this->travelTo($submitted->ends_at->addMinute());
-        $this->assertInstanceOf(Event::class, DB::transaction(fn (): Event|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, ActedBy::person($named))));
+        $this->assertInstanceOf(Session::class, DB::transaction(fn (): Session|Refusal => $this->app->make(AttendanceSubmissions::class)->submit($submitted, ActedBy::person($named))));
 
-        foreach (['an event nobody registers for here' => $meetup, 'a canceled class' => $canceled, 'a class over and submitted' => $submitted] as $which => $event) {
-            $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('instructors.0.photoUrl', fn (mixed $url): bool => is_string($url));
-            $this->assertSame($given, $this->instructorPhoto($event, $named, [])->assertStatus(200)->streamedContent(), "The page of {$which} and its photo agree.");
+        foreach (['an event nobody registers for here' => $meetup, 'a canceled class' => $canceled, 'a class over and submitted' => $submitted] as $which => $session) {
+            $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonPath('instructors.0.photoUrl', fn (mixed $url): bool => is_string($url));
+            $this->assertSame($given, $this->instructorPhoto($session, $named, [])->assertStatus(200)->streamedContent(), "The page of {$which} and its photo agree.");
         }
         $this->instructorPhoto($draft, $named, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->instructorPhoto($private, $named, [])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($meetup, []));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($meetup, []));
         $this->instructorPhoto($meetup, $named, [])->assertStatus(404);
     }
 
@@ -295,10 +295,10 @@ final class RosterPhotoTest extends RegistrationsTestCase
     {
         $named = $this->people->person();
         $given = $this->givenPhoto($named);
-        $draft = $this->events->event('A draft', [$this->category], EventFixture::area($this->ground->area()), $this->at(5), publish: false);
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($draft, [$named]));
-        [, $reader] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsEventView, Permission::EventsEventPublisherView]));
+        $draft = $this->sessions->event('A draft', [$this->category], SessionFixture::area($this->ground->area()), $this->at(5), publish: false);
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($draft, [$named]));
+        [, $reader] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::EventsSessionView, Permission::EventsSessionPublisherView]));
         [, $member] = $this->signedIn(person: $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail());
 
         foreach (['an admin' => $reader, 'a key' => $key] as $who => $headers) {
@@ -310,34 +310,34 @@ final class RosterPhotoTest extends RegistrationsTestCase
     }
 
     /**
-     * Two classes of one course, open to everyone, a week apart.
+     * Two classes of one program, open to everyone, a week apart.
      *
-     * @return array{0: Event, 1: Event}
+     * @return array{0: Session, 1: Session}
      */
     private function twoClasses(): array
     {
-        $course = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
+        $program = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(0));
         $area = $this->ground->area();
 
         return [
-            $this->events->twoPriceClass($area, $this->category, $course, $this->at(10)),
-            $this->events->twoPriceClass($area, $this->category, $course, $this->at(17)),
+            $this->sessions->twoPriceClass($area, $this->category, $program, $this->at(10)),
+            $this->sessions->twoPriceClass($area, $this->category, $program, $this->at(17)),
         ];
     }
 
     /**
-     * Set who teaches a class, as the events part sets it, each put on the class's course's list first.
+     * Set who teaches a class, as the events part sets it, each put on the class's program's list first.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<Person>  $people  Who teaches it.
      */
-    private function teach(Event $event, array $people): void
+    private function teach(Session $session, array $people): void
     {
-        $course = $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail();
+        $program = $this->stored(Program::class)->whereKey($session->program_id)->firstOrFail();
         foreach ($people as $person) {
-            $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
+            $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $program, $person));
         }
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, $people));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, $people));
     }
 
     /**
@@ -363,20 +363,20 @@ final class RosterPhotoTest extends RegistrationsTestCase
      */
     private function photoOf(Registration $registration, array $headers): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'/photo', headers: $headers);
+        return $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'/photo', headers: $headers);
     }
 
     /**
-     * Read the photo of an instructor of an event.
+     * Read the photo of an instructor of a session.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  The instructor.
      * @param  array<string, string>  $headers  The caller's; none for a visitor.
      * @return TestResponse<Response>
      */
-    private function instructorPhoto(Event $event, Person $person, array $headers): TestResponse
+    private function instructorPhoto(Session $session, Person $person, array $headers): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/instructors/'.$person->public_id.'/photo', headers: $headers);
+        return $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/instructors/'.$person->public_id.'/photo', headers: $headers);
     }
 
     /**

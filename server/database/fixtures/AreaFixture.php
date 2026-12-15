@@ -7,10 +7,10 @@ namespace Database\Fixtures;
 use App\Contracts\RandomSource;
 use App\Models\Areas\Area;
 use App\Services\Areas\Areas;
-use App\Services\Events\EventAreas;
-use App\Support\Events\AreaDetails;
+use App\Services\Sessions\SessionAreas;
 use App\Support\People\PostalAddress;
 use App\Support\Refusal;
+use App\Support\Sessions\AreaDetails;
 use Carbon\CarbonImmutable;
 
 /**
@@ -25,12 +25,12 @@ final readonly class AreaFixture
 {
     /**
      * @param  Areas  $areas  The areas.
-     * @param  EventAreas  $eventAreas  Each area as the events part reads it.
+     * @param  SessionAreas  $sessionAreas  Each area as the events part reads it.
      * @param  RandomSource  $random  The tail of every name.
      */
     public function __construct(
         private Areas $areas,
-        private EventAreas $eventAreas,
+        private SessionAreas $sessionAreas,
         private RandomSource $random,
     ) {}
 
@@ -73,9 +73,9 @@ final readonly class AreaFixture
     }
 
     /**
-     * Retire an area this fixture made and leave on it what still names it: the coming events held in it,
+     * Retire an area this fixture made and leave on it what still names it: the coming sessions held in it,
      * the access that opens it and the certifications that belong to it, as an area retired before retiring
-     * moved them, or one a past event names, is left. Retiring through the service moves them, or refuses
+     * moved them, or one a past session names, is left. Retiring through the service moves them, or refuses
      * without an area to take them (ACC-29), so this marks the area itself, through its model and the
      * audit path, for a test of how a reader treats a retired area that a record still names.
      *
@@ -103,7 +103,7 @@ final readonly class AreaFixture
      */
     private function getDetails(Area $area): AreaDetails
     {
-        return $this->eventAreas->find($area->public_id) ?? throw new \LogicException('The area is not on record.');
+        return $this->sessionAreas->find($area->public_id) ?? throw new \LogicException('The area is not on record.');
     }
 
     /**

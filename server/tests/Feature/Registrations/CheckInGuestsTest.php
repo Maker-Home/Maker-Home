@@ -4,24 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Events\RosterCounts;
+use App\Contracts\Sessions\RosterCounts;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventAudience;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventRepository;
-use App\Services\Events\EventResources;
 use App\Services\Registrations\CheckInGuestsPresentColumn;
-use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\Registrations;
-use App\Support\Events\EventInput;
-use App\Support\Events\PricingLevelInput;
+use App\Services\Registrations\SessionPasses;
+use App\Services\Sessions\SessionResources;
 use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationsMade;
-use Carbon\CarbonImmutable;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 
@@ -39,25 +34,25 @@ final class CheckInGuestsTest extends AttendanceTestCase
 {
     public function test_a_check_in_by_a_tap_and_one_by_a_scan_start_with_every_guest(): void
     {
-        $event = $this->guestClass(3);
-        $tapped = $this->withGuests($event, 2);
-        $scanned = $this->withGuests($event, 3, $this->people->person(name: 'Sample Guest Bringer'));
-        $pass = $this->app->make(ClassPasses::class)->issue($scanned)->text();
-        $this->travelTo($event->starts_at);
+        $session = $this->guestClass(3);
+        $tapped = $this->withGuests($session, 2);
+        $scanned = $this->withGuests($session, 3, $this->people->person(name: 'Sample Guest Bringer'));
+        $pass = $this->app->make(SessionPasses::class)->issue($scanned)->text();
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
 
-        $this->checkIn($event, $tapped, $as)->assertStatus(201)->assertJsonPath('guestCount', 2)->assertJsonPath('guestsPresent', 2);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value])
-            ->assertStatus(201)->assertJsonPath('credentialType', 'classPass')->assertJsonPath('guestCount', 3)->assertJsonPath('guestsPresent', 3);
+        $this->checkIn($session, $tapped, $as)->assertStatus(201)->assertJsonPath('guestCount', 2)->assertJsonPath('guestsPresent', 2);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['credential' => $pass], [...$as, 'Idempotency-Key' => 'scan-'.$this->unknownId()->value])
+            ->assertStatus(201)->assertJsonPath('credentialType', 'sessionPass')->assertJsonPath('guestCount', 3)->assertJsonPath('guestsPresent', 3);
     }
 
     public function test_guests_present_are_lowered_to_each_bound_and_raised_again_and_a_field_left_out_leaves_them(): void
     {
-        $event = $this->guestClass(3);
-        $registration = $this->withGuests($event, 3);
-        $this->travelTo($event->starts_at);
+        $session = $this->guestClass(3);
+        $registration = $this->withGuests($session, 3);
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
-        $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $as)->assertStatus(201)->json('id');
+        $path = '/api/v1/checkIns/'.$this->checkIn($session, $registration, $as)->assertStatus(201)->json('id');
 
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 0], $as)->assertStatus(200)->assertJsonPath('guestsPresent', 0);
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => -1], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['guestsPresent']]]);
@@ -72,26 +67,26 @@ final class CheckInGuestsTest extends AttendanceTestCase
 
     public function test_after_attendance_is_submitted_the_guests_present_are_changed_no_more(): void
     {
-        $event = $this->guestClass(2);
-        $registration = $this->withGuests($event, 2);
-        $this->travelTo($event->starts_at);
+        $session = $this->guestClass(2);
+        $registration = $this->withGuests($session, 2);
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
-        $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $as)->assertStatus(201)->json('id');
-        $this->travelTo($event->ends_at->modify('+1 minute'));
+        $path = '/api/v1/checkIns/'.$this->checkIn($session, $registration, $as)->assertStatus(201)->json('id');
+        $this->travelTo($session->ends_at->modify('+1 minute'));
         $as = $this->taker();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
 
         $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1], $as)->assertStatus(409)->assertJsonPath('error.code', 'attendanceSubmitted');
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $as)->assertStatus(200)->assertJsonPath('items.0.guestsPresent', 2);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkIns', headers: $as)->assertStatus(200)->assertJsonPath('items.0.guestsPresent', 2);
     }
 
     public function test_a_registration_whose_guests_are_lowered_after_its_check_in_answers_the_lower(): void
     {
-        $event = $this->guestClass(3);
-        $registration = $this->withGuests($event, 3);
-        $this->travelTo($event->starts_at);
+        $session = $this->guestClass(3);
+        $registration = $this->withGuests($session, 3);
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
-        $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('guestsPresent', 3);
+        $this->checkIn($session, $registration, $as)->assertStatus(201)->assertJsonPath('guestsPresent', 3);
 
         DB::transaction(function () use ($registration): void {
             $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
@@ -99,59 +94,59 @@ final class CheckInGuestsTest extends AttendanceTestCase
             $stored->save();
         });
 
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/checkIns', headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkIns', headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.guestCount', 1)->assertJsonPath('items.0.guestsPresent', 1);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertJsonPath('guestsCheckedInCount', 1);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertJsonPath('guestsCheckedInCount', 1);
     }
 
     public function test_the_counts_say_the_guests_apart_where_some_did_not_come(): void
     {
-        $event = $this->guestClass(3);
-        $first = $this->withGuests($event, 3);
-        $second = $this->withGuests($event, 2);
-        $this->withGuests($event, 1);
-        $this->travelTo($event->starts_at);
+        $session = $this->guestClass(3);
+        $first = $this->withGuests($session, 3);
+        $second = $this->withGuests($session, 2);
+        $this->withGuests($session, 1);
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
-        $this->checkIn($event, $first, $as)->assertStatus(201);
-        $this->callOperationFromRead('PATCH', '/api/v1/eventCheckIns/'.$this->checkIn($event, $second, $as)->assertStatus(201)->json('id'), ['guestsPresent' => 1], $as)->assertStatus(200);
+        $this->checkIn($session, $first, $as)->assertStatus(201);
+        $this->callOperationFromRead('PATCH', '/api/v1/checkIns/'.$this->checkIn($session, $second, $as)->assertStatus(201)->json('id'), ['guestsPresent' => 1], $as)->assertStatus(200);
 
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('registeredCount', 3)->assertJsonPath('registeredGuestCount', 6)
             ->assertJsonPath('checkedInCount', 2)->assertJsonPath('guestsCheckedInCount', 4);
     }
 
     public function test_a_class_that_takes_no_guests_answers_zero_everywhere(): void
     {
-        $event = $this->aClass();
-        $registration = $this->registered($event);
-        $this->travelTo($event->starts_at);
+        $session = $this->aClass();
+        $registration = $this->registered($session);
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
 
-        $this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('guestCount', 0)->assertJsonPath('guestsPresent', 0);
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)
+        $this->checkIn($session, $registration, $as)->assertStatus(201)->assertJsonPath('guestCount', 0)->assertJsonPath('guestsPresent', 0);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('registeredCount', 1)->assertJsonPath('registeredGuestCount', 0)
             ->assertJsonPath('checkedInCount', 1)->assertJsonPath('guestsCheckedInCount', 0);
     }
 
     public function test_while_the_column_is_pending_a_check_in_is_written_and_answered_with_every_guest_present(): void
     {
-        $event = $this->guestClass(2);
-        $registration = $this->withGuests($event, 2);
-        $this->travelTo($event->starts_at);
+        $session = $this->guestClass(2);
+        $registration = $this->withGuests($session, 2);
+        $this->travelTo($session->starts_at);
         $as = $this->taker();
 
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE event_check_ins DROP COLUMN guests_present');
+                DB::statement('ALTER TABLE check_ins DROP COLUMN guests_present');
             });
             $this->swap(CheckInGuestsPresentColumn::class, new CheckInGuestsPresentColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(RosterCounts::class);
-            $this->app->forgetInstance(EventResources::class);
+            $this->app->forgetInstance(SessionResources::class);
 
-            $path = '/api/v1/eventCheckIns/'.$this->checkIn($event, $registration, $as)->assertStatus(201)->assertJsonPath('guestsPresent', 2)->json('id');
+            $path = '/api/v1/checkIns/'.$this->checkIn($session, $registration, $as)->assertStatus(201)->assertJsonPath('guestsPresent', 2)->json('id');
             $this->callOperationFromRead('PATCH', $path, ['guestsPresent' => 1, 'late' => true], $as)->assertStatus(200)->assertJsonPath('late', true)->assertJsonPath('guestsPresent', 2);
-            $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)
+            $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)
                 ->assertJsonPath('registeredGuestCount', 2)->assertJsonPath('guestsCheckedInCount', 2);
         } finally {
             DB::rollBack();
@@ -159,27 +154,14 @@ final class CheckInGuestsTest extends AttendanceTestCase
     }
 
     /**
-     * A free general event for everyone that asks no agreement and takes guests, published, three days from now,
-     * two hours long: a class always asks agreements, and so takes none (R569).
+     * A free session of an event for everyone that asks no agreement and takes guests, published, three days
+     * from now, two hours long: a class always asks agreements, and so takes none (R569).
      *
      * @param  int  $guestLimit  How many guests one registration may bring.
      */
-    private function guestClass(int $guestLimit): Event
+    private function guestClass(int $guestLimit): Session
     {
-        $start = CarbonImmutable::instance($this->at(3));
-        $book = $this->app->make(EventRepository::class);
-        $made = $book->create(
-            new EventInput(['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'], title: 'Sample open evening', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 20,
-                pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], agreementsAsked: false, ageLines: [], guestLimit: $guestLimit),
-            null,
-            EventFixture::inAreas(),
-            EventFixture::timesIn($this->ground->area(), $start->toDateTimeImmutable(), $start->modify('+2 hours')->toDateTimeImmutable()),
-        );
-        $this->assertInstanceOf(Event::class, $made);
-        $published = $this->app->make(EventFixture::class)->publish($made);
-        $this->assertInstanceOf(Event::class, $published);
-
-        return $published;
+        return $this->app->make(SessionFixture::class)->event('Sample open evening', [$this->category], SessionFixture::area($this->ground->area()), $this->at(3), ['seats' => 20, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0), 'agreementsAsked' => false, 'guestLimit' => $guestLimit]);
     }
 
     /**
@@ -189,20 +171,20 @@ final class CheckInGuestsTest extends AttendanceTestCase
      */
     private function taker(): array
     {
-        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null))[1];
     }
 
     /**
      * A person registered for a class with some guests, and confirmed.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  int  $guests  How many guests they bring.
      * @param  ?Person  $person  Who; a new member when null.
      */
-    private function withGuests(Event $event, int $guests, ?Person $person = null): Registration
+    private function withGuests(Session $session, int $guests, ?Person $person = null): Registration
     {
         $person ??= $this->member(null);
-        $made = $this->app->make(Registrations::class)->register(new RegistrationAsk($event, $person, [], $person, guestCount: $guests));
+        $made = $this->app->make(Registrations::class)->register(new RegistrationAsk($session, $person, [], $person, guestCount: $guests));
         $this->assertInstanceOf(RegistrationsMade::class, $made);
         $this->assertNotNull($made->registrations[0]->confirmed_at);
 

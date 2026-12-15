@@ -46,13 +46,13 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Offers to teach (docs/design.md EVT-18, W-51): a course that people want and that has no class coming,
- * and a class that is coming with no instructor, need a teacher; the course's instructors are told, one
+ * Offers to teach (docs/design.md EVT-18, W-51): a program that people want and that has no class coming,
+ * and a class that is coming with no instructor, need a teacher; the program's instructors are told, one
  * offers, and an admin who manages events accepts or declines.
  *
  * It keeps one answer of whether the offers' table is there yet, resolves the path parameter
  * `teachingOfferId`, registers its holder of references to people for a merge, names an offer in a notice
- * to a role by its course, declares the setting of the warning days with its check, the events role's
+ * to a role by its program, declares the setting of the warning days with its check, the events role's
  * task lists of what needs a teacher and of offers to teach, the six notices, and the hourly job that
  * announces what needs a teacher.
  */
@@ -90,7 +90,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('teachingOfferId', fn (): PathRecordResolver => $this->app->make(TeachingOfferPathResolver::class));
         $this->app->make(PathRecords::class)->registerResource('teachingOfferId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'teachingOfferId', TeachingOffer::class, ListPersonTeachingOffers::class, fn (TeachingOffer $offer): TeachingOfferResource => $this->app->make(TeachingOfferResources::class)->of([$offer])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TeachingOfferReferenceHolder::class));
-        $this->app->make(RecordNames::class)->add('teachingOfferId', fn (string $id): ?string => $this->app->make(TeachingOfferReader::class)->courseNameOf($id));
+        $this->app->make(RecordNames::class)->add('teachingOfferId', fn (string $id): ?string => $this->app->make(TeachingOfferReader::class)->programNameOf($id));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (TeachingOfferSettings::declarations() as $declaration) {
             $settings->declare($declaration);

@@ -8,11 +8,11 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\InstructorPay\CorrectPersonEarningRequest;
 use App\Http\Requests\InstructorPay\ListAllPersonEarningsRequest;
 use App\Jobs\InstructorPay\WorkOutPersonEarnings;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\Ledger;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
@@ -61,71 +61,71 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function treasurer(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
+        return $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsProgramView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
     }
 
     /**
      * Set a class's own arrangement as the treasurer does.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  array<string, mixed>  $body  The arrangement and the shares.
      */
-    protected function arrange(Event $event, array $body): void
+    protected function arrange(Session $session, array $body): void
     {
         [, $as] = $this->treasurer();
-        $this->setEvent($event, $body, $as)->assertStatus(200);
+        $this->setSession($session, $body, $as)->assertStatus(200);
     }
 
     /**
-     * Check a registration in at a class as an admin who runs events, at the class's start; the clock is put back.
+     * Check a registration in at a class as an admin who runs events, at the session's start; the clock is put back.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Registration  $registration  The registration.
      * @return string The check-in's id.
      */
-    protected function checkedIn(Event $event, Registration $registration): string
+    protected function checkedIn(Session $session, Registration $registration): string
     {
-        $this->travelTo($event->starts_at->addMinutes(5));
-        $made = $this->checkIn($event, $registration, $this->eventsAdmin())->assertStatus(201);
+        $this->travelTo($session->starts_at->addMinutes(5));
+        $made = $this->checkIn($session, $registration, $this->sessionsAdmin())->assertStatus(201);
         $this->travelBack();
 
         return (string) $made->json('id');
     }
 
     /**
-     * An admin who runs events and takes attendance at any time, check-ins among it, the header that names them.
+     * An admin who runs sessions and takes attendance at any time, check-ins among it, the header that names them.
      *
      * @return array<string, string>
      */
-    protected function eventsAdmin(): array
+    protected function sessionsAdmin(): array
     {
-        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate], person: $this->member(null))[1];
     }
 
     /**
-     * Submit a class's attendance as its instructor does, half an hour into it; the clock is put back.
+     * Submit a session's attendance as its instructor does, half an hour into it; the clock is put back.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $teacher  Its instructor.
      */
-    protected function submitLast(Event $event, Person $teacher): void
+    protected function submitLast(Session $session, Person $teacher): void
     {
-        $this->travelTo($event->starts_at->addMinutes(30));
+        $this->travelTo($session->starts_at->addMinutes(30));
         [, $as] = $this->signedIn(person: $teacher);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(200);
         $this->travelBack();
     }
 
     /**
      * Each instructor's lines of a class, by the instructor's row key, the oldest first.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @return array<int, list<PersonEarning>>
      */
-    protected function earningsOf(Event $event): array
+    protected function earningsOf(Session $session): array
     {
         $lines = [];
-        foreach ($this->stored(PersonEarning::class)->where('event_id', $event->id)->orderBy('id')->get()->all() as $line) {
+        foreach ($this->stored(PersonEarning::class)->where('session_id', $session->id)->orderBy('id')->get()->all() as $line) {
             $lines[$line->person_id][] = $line;
         }
 
@@ -135,12 +135,12 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     /**
      * What each instructor's lines of a class total, by the instructor's row key.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @return array<int, int>
      */
-    protected function totalsOf(Event $event): array
+    protected function totalsOf(Session $session): array
     {
-        return array_map(static fn (array $lines): int => array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $lines)), $this->earningsOf($event));
+        return array_map(static fn (array $lines): int => array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $lines)), $this->earningsOf($session));
     }
 
     /**
@@ -176,11 +176,11 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     /**
      * A member registered for a class with a price, their seat paid with their saved method.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    protected function paidSeat(Event $event): Registration
+    protected function paidSeat(Session $session): Registration
     {
-        $registration = $this->registrations->registered($event, $this->member())->registrations[0];
+        $registration = $this->registrations->registered($session, $this->member())->registrations[0];
         $this->work();
         $paid = $this->stored(Registration::class)->whereKey($registration->id)->sole();
         $this->assertNotNull($paid->confirmed_at, 'The seat is paid.');
@@ -191,11 +191,11 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     /**
      * A class as it is stored now.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    protected function fresh(Event $event): Event
+    protected function fresh(Session $session): Session
     {
-        return $this->stored(Event::class)->whereKey($event->id)->sole();
+        return $this->stored(Session::class)->whereKey($session->id)->sole();
     }
 
     /**
@@ -237,30 +237,30 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     /**
      * A class paid all of its fees, its one seat of 2500 paid, its attendance submitted.
      *
-     * @return array{0: Event, 1: Person, 2: Registration} The class, its instructor and the seat.
+     * @return array{0: Session, 1: Person, 2: Registration} The class, its instructor and the seat.
      */
     protected function feeClass(): array
     {
-        $event = $this->membersClass(price: 2500, days: 3);
+        $session = $this->membersClass(price: 2500, days: 3);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($event);
-        $this->submitLast($event, $teacher);
+        $this->teach($session, [$teacher]);
+        $this->arrange($session, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+        $seat = $this->paidSeat($session);
+        $this->submitLast($session, $teacher);
 
-        return [$event, $teacher, $seat];
+        return [$session, $teacher, $seat];
     }
 
     /**
      * A line of a class as the treasurer lists it.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  PersonEarning  $line  The line.
      * @return array<string, mixed>
      */
-    protected function listedLine(Event $event, PersonEarning $line): array
+    protected function listedLine(Session $session, PersonEarning $line): array
     {
-        $found = array_values(array_filter($this->listed($event), static fn (array $item): bool => $item['id'] === $line->public_id));
+        $found = array_values(array_filter($this->listed($session), static fn (array $item): bool => $item['id'] === $line->public_id));
         $this->assertCount(1, $found);
 
         return $found[0];
@@ -269,14 +269,14 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     /**
      * List every line of a class as the treasurer.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @return list<array<string, mixed>>
      */
-    protected function listed(Event $event): array
+    protected function listed(Session $session): array
     {
         [, $as] = $this->treasurer();
 
         /** @var list<array<string, mixed>> */
-        return (array) $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id, headers: $as)->assertStatus(200)->json('items');
+        return (array) $this->callOperation('GET', '/api/v1/personEarnings?sessionId='.$session->public_id, headers: $as)->assertStatus(200)->json('items');
     }
 }

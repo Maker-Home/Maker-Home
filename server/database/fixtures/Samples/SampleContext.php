@@ -5,15 +5,15 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
-use App\Support\Events\AreaDetails;
-use App\Support\Events\CourseDetails;
-use App\Support\Events\EventCategoryDetails;
+use App\Models\Sessions\Session;
+use App\Support\Sessions\AreaDetails;
+use App\Support\Sessions\CategoryDetails;
+use App\Support\Sessions\ProgramDetails;
 
 /**
  * What one load of the sample set knows as it goes: its size and its moments, and what each chapter
@@ -21,14 +21,14 @@ use App\Support\Events\EventCategoryDetails;
  */
 final class SampleContext
 {
-    /** @var array<string, AreaDetails> The areas events are held in, by their keys. */
+    /** @var array<string, AreaDetails> The areas sessions are held in, by their keys. */
     public array $areas = [];
 
-    /** @var array<string, EventCategoryDetails> The categories, by their keys. */
+    /** @var array<string, CategoryDetails> The categories, by their keys. */
     public array $categories = [];
 
-    /** @var array<string, CourseDetails> The courses, retired ones too, by their keys. */
-    public array $courses = [];
+    /** @var array<string, ProgramDetails> The programs, retired ones too, by their keys. */
+    public array $programs = [];
 
     /** @var array<string, Plan> The plans, by their keys. */
     public array $plans = [];
@@ -48,19 +48,19 @@ final class SampleContext
     /** @var array<int, Household> The households this load makes, by their numbers. */
     public array $households = [];
 
-    /** @var array<string, list<PlannedEvent>> The events this load plans to make, by row. */
+    /** @var array<string, list<PlannedSession>> The sessions this load plans to make, by row. */
     public array $planned = [];
 
-    /** @var array<string, Event> The events this load made, by row and step: `row:step`. */
-    public array $events = [];
+    /** @var array<string, Session> The sessions this load made, by row and step: `row:step`. */
+    public array $sessions = [];
 
     /** @var array<int, string> The event each person who took a class took, by roster number: `row:step`. */
-    public array $classes = [];
+    public array $sessionsTaken = [];
 
-    /** @var array<int, list<string>> The events each person missed, by roster number: `row:step`. */
+    /** @var array<int, list<string>> The sessions each person missed, by roster number: `row:step`. */
     public array $noShows = [];
 
-    /** @var list<Person> The people with a record and no membership who register for events, in the set's order. */
+    /** @var list<Person> The people with a record and no membership who register for sessions, in the set's order. */
     public array $registrants = [];
 
     /** @var array<string, Document> The agreements, by their keys. */

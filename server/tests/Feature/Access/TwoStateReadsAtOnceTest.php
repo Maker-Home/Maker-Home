@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Enums\Access\AccessAction;
-use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
-use App\Services\Events\EventRepository;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionRepository;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Feature\Areas\AreasTestCase;
@@ -42,8 +42,8 @@ final class TwoStateReadsAtOnceTest extends AreasTestCase
         $doorKey = $this->stored(Place::class)->where('public_id', $door)->firstOrFail()->id;
         // The other processes read the running clock, so the span is around now and long enough to hold them.
         $opens = CarbonImmutable::now()->utc()->subMinutes(10)->startOfSecond();
-        $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$doorKey], [], 900, 900, false, [$doorKey => 3600])));
+        $session = $this->app->make(SessionFixture::class)->event('Door night', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$doorKey], [], 900, 900, false, [$doorKey => 3600])));
         $key = $this->stored(IntegrationKey::class)->whereNull('revoked_at')->whereIn('hardware_id', DB::table('hardware')->select('id')->where('public_id', $reader['id']))->sole();
 
         $responses = $this->together(['key' => $reader['key'], 'address' => $this->address], 2);
@@ -61,7 +61,7 @@ final class TwoStateReadsAtOnceTest extends AreasTestCase
         $this->assertSame([$opens->addHour()->getTimestamp(), $opens->addHour()->getTimestamp()], $untils);
         $entries = $this->stored(AccessRecord::class)->where('integration_key_id', $key->id)->where('action', AccessAction::Unlock->value)->get()->all();
         $this->assertCount(1, $entries, 'One entry for the reader and the span.');
-        $this->assertSame($event->id, $entries[0]->event_id);
+        $this->assertSame($session->id, $entries[0]->session_id);
     }
 
     /**

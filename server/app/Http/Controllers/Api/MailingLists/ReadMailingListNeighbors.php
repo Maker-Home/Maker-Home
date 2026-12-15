@@ -75,7 +75,7 @@ final readonly class ReadMailingListNeighbors
     /**
      * An id that names no list, answered as reading it answers it: the refusal of a list the caller may not
      * read to a caller who does not read every list, and not found to one who does, counted as a security
-     * event either way. The route gives it as its answer to a missing record, which the step that resolves a
+     * session either way. The route gives it as its answer to a missing record, which the step that resolves a
      * path asks of a public operation.
      *
      * @param  Caller  $caller  Who is asking.

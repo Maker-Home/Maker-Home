@@ -6,7 +6,7 @@ namespace App\Enums\Registrations;
 
 /**
  * What the writer of a message about a registration was to it when they wrote (docs/design.md EVT-46), kept
- * as a fact. The first three, and the person's own link, are the student's side; an instructor of the class
+ * as a fact. The first three, and the person's own link, are the student's side; an instructor of the session
  * is the other; an admin who manages events writes to both.
  */
 enum RegistrationMessageWrittenAs: string
@@ -20,7 +20,7 @@ enum RegistrationMessageWrittenAs: string
     /** The person who registered and paid for them. */
     case Registrar = 'registrar';
 
-    /** An instructor named on the class. */
+    /** An instructor named on the session. */
     case Instructor = 'instructor';
 
     /** An admin who manages events, or an integration key given the permission. */

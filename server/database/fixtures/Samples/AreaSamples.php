@@ -7,17 +7,17 @@ namespace Database\Fixtures\Samples;
 use App\Models\Areas\Area;
 use App\Services\Areas\AreaHours;
 use App\Services\Areas\Areas;
-use App\Services\EventCategories\EventCategories;
-use App\Services\Events\EventAreas;
+use App\Services\Categories\Categories;
+use App\Services\Sessions\SessionAreas;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
 use Database\Fixtures\AccessBenchFixture;
 
 /**
- * The second chapter of the sample set: the areas events are held in and the categories of event. The
+ * The second chapter of the sample set: the areas sessions are held in and the categories of session. The
  * sample site and building, with the areas inside it, are the access bench's, made here where they are
- * not there yet; each area events are held in is found by its name among the sample's own areas,
+ * not there yet; each area sessions are held in is found by its name among the sample's own areas,
  * wherever they now stand ({@see SampleAreas}), and one that is not there in use is made inside the
  * building. An area of the same name that is not the sample's is never read or built on. The retired area is made inside the site and retired once,
  * where no area of its name is there yet. Each category is found by its name among those in use,
@@ -30,16 +30,16 @@ final readonly class AreaSamples implements SampleChapter
      * @param  AccessBenchFixture  $bench  Makes the sample site, building and areas where they are not there yet.
      * @param  Areas  $areas  Makes the areas.
      * @param  SampleAreas  $sampleAreas  Finds the sample's own areas, wherever they now stand.
-     * @param  EventAreas  $eventAreas  Each area as the events part reads it.
-     * @param  EventCategories  $categories  The categories.
+     * @param  SessionAreas  $sessionAreas  Each area as the events part reads it.
+     * @param  Categories  $categories  The categories.
      * @param  AreaHours  $hours  The areas' hours.
      */
     public function __construct(
         private AccessBenchFixture $bench,
         private Areas $areas,
         private SampleAreas $sampleAreas,
-        private EventAreas $eventAreas,
-        private EventCategories $categories,
+        private SessionAreas $sessionAreas,
+        private Categories $categories,
         private AreaHours $hours,
     ) {}
 
@@ -62,7 +62,7 @@ final readonly class AreaSamples implements SampleChapter
     }
 
     /**
-     * Find or make every area events are held in, and every category.
+     * Find or make every area sessions are held in, and every category.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -84,7 +84,7 @@ final readonly class AreaSamples implements SampleChapter
                 $area = $name === SampleSetWords::BUILDING ? $this->parent($name) : self::accepted($this->areas->create($name, $this->parent(SampleSetWords::BUILDING), null));
                 $made++;
             }
-            $context->areas[$key] = $this->eventAreas->find($area->public_id) ?? throw new \LogicException('A sample area is not on record.');
+            $context->areas[$key] = $this->sessionAreas->find($area->public_id) ?? throw new \LogicException('A sample area is not on record.');
         }
         if ($this->sampleAreas->named(SampleSetWords::RETIRED_AREA) === null) {
             $retired = self::accepted($this->areas->create(SampleSetWords::RETIRED_AREA, $this->parent(SampleSetWords::SITE), null));
@@ -101,7 +101,7 @@ final readonly class AreaSamples implements SampleChapter
                 $category = $this->categories->create($name);
                 $made++;
             }
-            $context->categories[$key] = EventCategories::getDetails($category);
+            $context->categories[$key] = Categories::getDetails($category);
         }
 
         return $made;

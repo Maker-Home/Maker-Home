@@ -7,12 +7,12 @@ namespace App\Services\TeachingOffers;
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Enums\Catalogue\HookName;
 use App\Enums\TeachingOffers\TeachingOfferEnd;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRules;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\Notifications\NoticeValues;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRules;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -21,18 +21,18 @@ use App\Support\Notifications\Recipient;
 /**
  * Who is told that their offer to teach was accepted or declined (docs/design.md EVT-18, NTF-1): the
  * instructor of the offer the hook `teachingOffer.accepted` or `teachingOffer.declined` names, by the
- * channels they chose, with the course's name and, for an acceptance, the class and its first start, or,
+ * channels they chose, with the program's name and, for an acceptance, the class and its first start, or,
  * for a refusal, the admin's reason. Nobody is told where the offer no longer ended as the hook says.
  */
 final readonly class InstructorOfTeachingOffer implements NotificationReceivers
 {
-    /** The parameter that names the course. */
-    public const string COURSE = 'course';
+    /** The parameter that names the program. */
+    public const string PROGRAM = 'program';
 
     /** The parameter that names the class. */
     public const string CLASS_TITLE = 'class';
 
-    /** The parameter that gives when the class starts. */
+    /** The parameter that gives when the session starts. */
     public const string START = 'start';
 
     /** The parameter that gives the admin's reason. */
@@ -44,15 +44,15 @@ final readonly class InstructorOfTeachingOffer implements NotificationReceivers
     /**
      * @param  TeachingOfferReader  $reader  The offer.
      * @param  TeacherNeeds  $needs  The class's first start.
-     * @param  EventRules  $rules  The class's title.
-     * @param  EventDays  $days  The organization's time of a moment.
+     * @param  SessionRules  $rules  The session's title.
+     * @param  SessionDays  $days  The organization's time of a moment.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      */
     public function __construct(
         private TeachingOfferReader $reader,
         private TeacherNeeds $needs,
-        private EventRules $rules,
-        private EventDays $days,
+        private SessionRules $rules,
+        private SessionDays $days,
         private NoticeValues $values,
     ) {}
 
@@ -74,18 +74,18 @@ final readonly class InstructorOfTeachingOffer implements NotificationReceivers
             return [];
         }
         $person = Person::query()->whereKey($offer->person_id)->first();
-        $course = Course::query()->whereKey($offer->course_id)->first();
-        if ($person === null || $course === null) {
+        $program = Program::query()->whereKey($offer->program_id)->first();
+        if ($person === null || $program === null) {
             return [];
         }
-        $values = [self::COURSE => $course->name];
+        $values = [self::PROGRAM => $program->name];
         if ($end === TeachingOfferEnd::Accepted) {
-            $event = $offer->event_id === null ? null : Event::query()->whereKey($offer->event_id)->first();
-            if ($event === null) {
+            $session = $offer->session_id === null ? null : Session::query()->whereKey($offer->session_id)->first();
+            if ($session === null) {
                 return [];
             }
-            $first = $this->needs->firstStart($event);
-            $values[self::CLASS_TITLE] = $this->rules->one($event)->title;
+            $first = $this->needs->firstStart($session);
+            $values[self::CLASS_TITLE] = $this->rules->one($session)->title;
             $values[self::START] = $this->days->local($first)->format(self::START_WORDS);
         } else {
             $values[self::REASON] = (string) $offer->end_reason;

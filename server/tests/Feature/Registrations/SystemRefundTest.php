@@ -11,8 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
-use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
-use App\Models\Events\Event;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -20,10 +19,11 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\PaymentReports\RefundOrders;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\IntegrationKeys\MadeKey;
@@ -37,9 +37,9 @@ use Tests\Support\MemoryLogger;
 
 /**
  * A refund the system orders names nobody (docs/design.md PAY-10, EVT-8, PRM-14): where no person canceled
- * an event, the refund of each paid registration, whoever registered the person, is ordered and confirmed
+ * a session, the refund of each paid registration, whoever registered the person, is ordered and confirmed
  * by nobody, carried out, and its ledger refund names nobody, and the read and the list answer both names
- * empty; its audit entry is the system's. An event an admin canceled names the admin throughout. A refund a
+ * empty; its audit entry is the system's. A session an admin canceled names the admin throughout. A refund a
  * person ordered is never confirmed by nobody, and the database's check holds an order's confirmer to its
  * state. A disputed charge refuses the refund, and the registration is canceled whatever, logged at warning.
  * Payments, so each protection has its test.
@@ -50,7 +50,7 @@ final class SystemRefundTest extends AttendanceTestCase
     {
         [$registration, $person] = $this->keyRegistrationPaid();
 
-        $this->cancelEvent($registration, null);
+        $this->cancelSession($registration, null);
 
         $this->assertRefundedByNobody($registration, $person);
     }
@@ -58,13 +58,13 @@ final class SystemRefundTest extends AttendanceTestCase
     public function test_an_event_canceled_by_no_person_refunds_a_registration_a_person_made_in_the_name_of_nobody(): void
     {
         $person = $this->member();
-        $event = $this->membersClass(price: 2500);
-        $registration = $this->registrations->registered($event, $person)->registrations[0];
+        $session = $this->membersClass(price: 2500);
+        $registration = $this->registrations->registered($session, $person)->registrations[0];
         $this->work();
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        $owing = $this->owingRegistration($event, $admin);
+        [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
+        $owing = $this->owingRegistration($session, $admin);
 
-        $this->cancelEvent($registration, null);
+        $this->cancelSession($registration, null);
 
         $this->assertRefundedByNobody($registration, $person);
         foreach ([$registration, $owing] as $one) {
@@ -77,10 +77,10 @@ final class SystemRefundTest extends AttendanceTestCase
     {
         [$registration, $person] = $this->keyRegistrationPaid();
         $admin = $this->people->person();
-        [, $as] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        $owing = $this->owingRegistration($this->stored(Event::class)->whereKey($registration->event_id)->sole(), $as);
+        [, $as] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
+        $owing = $this->owingRegistration($this->stored(Session::class)->whereKey($registration->session_id)->sole(), $as);
 
-        $this->cancelEvent($registration, $admin);
+        $this->cancelSession($registration, $admin);
 
         $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
         $this->assertSame([$admin->id, $admin->id], [$order->ordered_by_person_id, $order->confirmed_by_person_id]);
@@ -148,7 +148,7 @@ final class SystemRefundTest extends AttendanceTestCase
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
 
-        $this->cancelEvent($registration, null);
+        $this->cancelSession($registration, null);
 
         $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
         $this->assertNotNull($stored->canceled_at, 'The registration is canceled whatever its refund.');
@@ -188,18 +188,18 @@ final class SystemRefundTest extends AttendanceTestCase
     }
 
     /**
-     * A member registered for a paid event by an admin, who leaves them owing its invoice.
+     * A member registered for a paid session by an admin, who leaves them owing its invoice.
      *
-     * @param  Event  $event  The event, with a price.
+     * @param  Session  $session  The session, with a price.
      * @param  array<string, string>  $admin  The headers of the admin signed in.
      */
-    private function owingRegistration(Event $event, array $admin): Registration
+    private function owingRegistration(Session $session, array $admin): Registration
     {
         $person = $this->member();
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 
-        return $this->stored(Registration::class)->where('person_id', $person->id)->where('event_id', $event->id)->sole();
+        return $this->stored(Registration::class)->where('person_id', $person->id)->where('session_id', $session->id)->sole();
     }
 
     /**
@@ -224,9 +224,9 @@ final class SystemRefundTest extends AttendanceTestCase
     {
         $made = $this->key();
         $person = $this->member();
-        $event = $this->membersClass(price: 2500);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])->assertStatus(201);
-        $registration = $this->stored(Registration::class)->where('person_id', $person->id)->where('event_id', $event->id)->sole();
+        $session = $this->membersClass(price: 2500);
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], ['MH-Integration-Key' => $made->text->text(), 'Idempotency-Key' => 'key-'.$this->unknownId()->value])->assertStatus(201);
+        $registration = $this->stored(Registration::class)->where('person_id', $person->id)->where('session_id', $session->id)->sole();
         [, $own] = $this->signedIn(person: $person);
         $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
         $this->payInvoiceFromRead($invoice->public_id, [...$own, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);
@@ -237,18 +237,18 @@ final class SystemRefundTest extends AttendanceTestCase
     }
 
     /**
-     * Cancel a registration's event and run the listener on its hook, as a worker does.
+     * Cancel a registration's session and run the listener on its hook, as a worker does.
      *
      * @param  Registration  $registration  The registration.
-     * @param  ?Person  $by  The admin who canceled the event; null for none.
+     * @param  ?Person  $by  The admin who canceled the session; null for none.
      */
-    private function cancelEvent(Registration $registration, ?Person $by): void
+    private function cancelSession(Registration $registration, ?Person $by): void
     {
-        $event = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
-        $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, $by?->public_id, null);
+        $session = $this->stored(Session::class)->whereKey($registration->session_id)->sole();
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'The instructor is ill.'));
+        $hook = new HookAnnouncement($this->unknownId(), HookName::SessionCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['sessionId' => $session->public_id], [], [], null, $by?->public_id, null);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {
-            $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle($hook);
+            $this->app->make(CancelRegistrationsOfCanceledSession::class)->handle($hook);
 
             return true;
         });
@@ -272,7 +272,7 @@ final class SystemRefundTest extends AttendanceTestCase
      */
     private function key(): MadeKey
     {
-        $permissions = [Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel];
+        $permissions = [Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel];
         $maker = $this->people->person();
         $this->grantPermissionsTo($maker, [Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
 

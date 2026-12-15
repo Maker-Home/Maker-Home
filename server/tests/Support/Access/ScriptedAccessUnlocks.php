@@ -56,32 +56,32 @@ final class ScriptedAccessUnlocks implements AccessUnlocks
     }
 
     /**
-     * No event is summed up in a unit test of the decider.
+     * No session is summed up in a unit test of the decider.
      *
-     * @param  list<int>  $eventKeys  The events, by row key.
+     * @param  list<int>  $sessionKeys  The sessions, by row key.
      * @param  Caller  $caller  Who is asking.
      * @return array<int, Reference>
      */
     #[\Override]
-    public function listSummaries(array $eventKeys, Caller $caller): array
+    public function listSummaries(array $sessionKeys, Caller $caller): array
     {
         return [];
     }
 
     /**
-     * Give a span: an event whose window opens at a moment, kept unlocked for so long.
+     * Give a span: a session whose window opens at a moment, kept unlocked for so long.
      *
      * @param  int  $areaKey  The area's row key.
-     * @param  int  $eventKey  The event's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @param  \DateTimeImmutable  $opensAt  When the window opens.
      * @param  int  $seconds  The time stored.
-     * @param  bool  $published  Whether the event is published.
+     * @param  bool  $published  Whether the session is published.
      * @param  bool  $private  Whether it is private.
      * @param  bool  $canceled  Whether it is canceled.
      * @param  bool  $atTool  Whether the place is a tool, the key a tool's.
      */
-    public function give(int $areaKey, int $eventKey, \DateTimeImmutable $opensAt, int $seconds, bool $published = true, bool $private = false, bool $canceled = false, bool $atTool = false): void
+    public function give(int $areaKey, int $sessionKey, \DateTimeImmutable $opensAt, int $seconds, bool $published = true, bool $private = false, bool $canceled = false, bool $atTool = false): void
     {
-        $this->spans[] = new UnlockCandidate($areaKey, $eventKey, $published, $private, $canceled, $opensAt, $seconds, $atTool);
+        $this->spans[] = new UnlockCandidate($areaKey, $sessionKey, $published, $private, $canceled, $opensAt, $seconds, $atTool);
     }
 }

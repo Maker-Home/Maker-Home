@@ -54,7 +54,7 @@ final class WordsTest extends TestCase
             {{-- The kind of hardware. --}}
             <input name="kind" value="{{ $piece->kind }}" data-mh-shown-when="place[kind]:room" data-testid="hardwareKind">
             <a href="?kind=reader">Readers</a>
-            @php($chosen = old('place.kind', HardwareWords::kind($kind) ?? EventInput::KIND))
+            @php($chosen = old('place.kind', HardwareWords::kind($kind) ?? SessionInput::KIND))
             BLADE));
 
         $this->assertSame(['<legend>Kind</legend>', 'Record kind', 'Kinds of task'], $drawn);

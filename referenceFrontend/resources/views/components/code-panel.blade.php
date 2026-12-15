@@ -1,7 +1,7 @@
 {{--
     The code panel on the instructor's card, under the scan panel: the code a person scans with their own
     phone, and what is so with it, in one of four states (`state`, App\Enums\CodePanelState). Its words
-    are the event walk-in's unless the page gives its own: `steps`, the lines of the open code, and
+    are the session walk-in's unless the page gives its own: `steps`, the lines of the open code, and
     `used` and `ended`, the line of each of those states; the code to sign gives all three.
 
     Open: a square place for the code, which is the slot (the page draws the code there), on a white

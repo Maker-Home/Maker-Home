@@ -1,5 +1,5 @@
 {{--
-    The fields of a subscription's form: its address and the events of the catalogue it is told of, each in
+    The fields of a subscription's form: its address and the sessions of the catalogue it is told of, each in
     words with the hook's own name beside it, which the receiving system reads, with a line that says what a
     message holds. $chosen is the hooks already chosen, by name; $url is what the field holds; $refusal
     marks a field at fault.

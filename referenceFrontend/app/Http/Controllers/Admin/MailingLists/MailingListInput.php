@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 /**
  * What the mailing list form holds (docs/design.md MSG-3): its name, what it is for, its type, and for a
  * computed list the set of people it follows with the record a set of one plan, role, certification or
- * event names, or for a subscribed list whether the public may ask to join it. A record is chosen in the
+ * session names, or for a subscribed list whether the public may ask to join it. A record is chosen in the
  * field of its type ({@see self::recordField()}), so each type keeps its own choice while the set
  * changes. A form that cannot be sent at all (no type, a computed list with no set, a set that names a
  * record with none chosen) is answered here as the API answers a malformed field, on that field; the API

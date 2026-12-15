@@ -1,11 +1,11 @@
 {{--
     A certification's own fields, on its page and on a new one's (admin.certifications.show, CERT-1, CERT-6):
     the name, the description, its area, drawn as the tree of $areas, how many days a period lasts, left
-    empty for one that never expires, the ways it renews, each course-related way with a hint naming the
-    course that renews by it, how many days before its end renewal opens and how many after its end it can
-    still be renewed, read only Granted by and Refreshed by, the courses that grant and refresh it, each a
-    link to the course's page, which is where they are set, and whether people are removed from the
-    course's channel when it expires or is revoked. The form asks only what fits (<x-fits>): the ways, the
+    empty for one that never expires, the ways it renews, each program-related way with a hint naming the
+    program that renews by it, how many days before its end renewal opens and how many after its end it can
+    still be renewed, read only Granted by and Refreshed by, the programs that grant and refresh it, each a
+    link to the program's page, which is where they are set, and whether people are removed from the
+    program's channel when it expires or is revoked. The form asks only what fits (<x-fits>): the ways, the
     days and Refreshed by only while Valid for holds a figure, the days only while a way is ticked, and a
     way's hint and Refreshed by only while that way is ticked; a field hidden keeps what it holds and is
     sent as drawn.
@@ -23,15 +23,15 @@
     $methodsChosen = $typed
         ? array_map('strval', (array) old('renewalMethods', []))
         : array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification?->renewalMethods ?? []);
-    $removesFromChannel = $typed ? old('removesFromCourseChannel') === '1' : ($certification?->removesFromCourseChannel ?? false);
+    $removesFromChannel = $typed ? old('removesFromProgramChannel') === '1' : ($certification?->removesFromProgramChannel ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
     $validityTyped = $typed ? (string) old('validityDays', '') : $drawnValidity;
     $areasOff = $areas === null ? ($areasRefused?->message ?? \App\Support\Kit\NoPermission::WORDS) : null;
     // The days of renewal are asked while any way of renewal is ticked.
     $everyMethod = implode(' ', array_map(static fn (RenewalMethod $method): string => $method->value, RenewalMethod::cases()));
     $methodHints = [
-        RenewalMethod::RefresherCourse->value => CertificationWords::renewedBy($certification, RenewalMethod::RefresherCourse),
-        RenewalMethod::Course->value => CertificationWords::renewedBy($certification, RenewalMethod::Course),
+        RenewalMethod::RefresherProgram->value => CertificationWords::renewedBy($certification, RenewalMethod::RefresherProgram),
+        RenewalMethod::Program->value => CertificationWords::renewedBy($certification, RenewalMethod::Program),
     ];
 @endphp
 <div data-testid="certificationFields">
@@ -75,27 +75,27 @@
     <div class="mb-3" data-testid="certificationGrantedBy">
         <div class="form-label">Granted by</div>
         <p class="form-control-plaintext py-0 mb-0">
-            @if ($certification?->course !== null)
-                <a href="{{ route('admin.courses.show', ['courseId' => $certification->course->id]) }}">{{ $certification->course->name }}</a>
+            @if ($certification?->program !== null)
+                <a href="{{ route('admin.programs.show', ['programId' => $certification->program->id]) }}">{{ $certification->program->name }}</a>
             @else
                 None
             @endif
         </p>
-        <div class="form-hint">Set on the course's page.</div>
+        <div class="form-hint">Set on the program's page.</div>
     </div>
     <x-fits filled="validityDays" :current="$validityTyped">
-        <x-fits class="mb-3" :when="'renewalMethods[]:'.RenewalMethod::RefresherCourse->value" :current="$methodsChosen" data-testid="certificationRefreshedBy">
+        <x-fits class="mb-3" :when="'renewalMethods[]:'.RenewalMethod::RefresherProgram->value" :current="$methodsChosen" data-testid="certificationRefreshedBy">
             <div class="form-label">Refreshed by</div>
             <p class="form-control-plaintext py-0 mb-0">
-                @if ($certification?->refresherCourse !== null)
-                    <a href="{{ route('admin.courses.show', ['courseId' => $certification->refresherCourse->id]) }}">{{ $certification->refresherCourse->name }}</a>
+                @if ($certification?->refresherProgram !== null)
+                    <a href="{{ route('admin.programs.show', ['programId' => $certification->refresherProgram->id]) }}">{{ $certification->refresherProgram->name }}</a>
                 @else
                     None
                 @endif
             </p>
-            <div class="form-hint">Set on the course's page.</div>
+            <div class="form-hint">Set on the program's page.</div>
         </x-fits>
     </x-fits>
-    <input type="hidden" name="removesFromCourseChannel" value="0">
-    <x-field :form="$form" :faults="$faults" field="removesFromCourseChannel" id="certificationCourseChannel" label="Remove people from the course's channel when this certification expires or is revoked" type="checkbox" value="1" :checked="$removesFromChannel" hint="Turning this on removes from the course's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told." testid="certificationRemovesFromCourseChannel" />
+    <input type="hidden" name="removesFromProgramChannel" value="0">
+    <x-field :form="$form" :faults="$faults" field="removesFromProgramChannel" id="certificationProgramChannel" label="Remove people from the program's channel when this certification expires or is revoked" type="checkbox" value="1" :checked="$removesFromChannel" hint="Turning this on removes from the program's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told." testid="certificationRemovesFromProgramChannel" />
 </div>

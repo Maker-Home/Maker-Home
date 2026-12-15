@@ -269,9 +269,9 @@ final readonly class PermissionGrid
 
     /**
      * The keys a holding limited to one record of a type can carry: what a certification within an area,
-     * or within a course, gives.
+     * or within a program, gives.
      *
-     * @param  string  $type  The type of record, as the catalogue names it (`area`, `course`, `mailingList`).
+     * @param  string  $type  The type of record, as the catalogue names it (`area`, `program`, `mailingList`).
      * @return list<string>
      */
     public function limitedTo(string $type): array

@@ -18,10 +18,10 @@
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page operation="recordIdentityCheck" :title="$title" id="identityCheck" testid="identityCheckForm" save="Record"
-                  :back="route('admin.people.show', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
-                  :action="route('admin.people.identityChecks.store', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])"
+                  :back="route('admin.people.show', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request())])"
+                  :action="route('admin.people.identityChecks.store', ['personId' => $person->id, ...\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request())])"
                   :refusal="$faults->refusalFor($form)">
-        @foreach (\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
+        @foreach (\App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request()) as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @if (! $locked)
             <input type="hidden" name="{{ PersonInput::DRAWN }}[legalName]" value="{{ $person->legalName ?? '' }}">

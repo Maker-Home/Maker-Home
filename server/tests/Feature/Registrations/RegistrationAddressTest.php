@@ -11,20 +11,20 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SignInSessionRepository;
-use App\Enums\Events\AgeLine;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Sessions\AgeLine;
 use App\Models\Agreements\AgreementSignature;
-use App\Models\Events\Event;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SessionPurchase;
+use App\Models\Sessions\Session;
 use App\Models\SignIn\SignInSession;
-use App\Services\Registrations\EventPurchaseNotices;
 use App\Services\Registrations\RegistrationLinks;
+use App\Services\Registrations\SessionPurchaseNotices;
 use App\Support\People\NewPerson;
 use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
@@ -39,20 +39,20 @@ use Illuminate\Support\Facades\DB;
  * link that manages a registration names nobody before the press, and reads and cancels its registration
  * after a link and after an admin's merge.
  */
-final class RegistrationAddressTest extends EventPurchasesTestCase
+final class RegistrationAddressTest extends SessionPurchasesTestCase
 {
     public function test_where_nobody_is_on_file_the_press_with_no_tag_gives_a_first_sign_in_address_and_a_second_press_answers_the_same(): void
     {
-        $event = $this->openClass();
-        [$purchase, $text, $body] = $this->paidBy($event, $this->nonmember());
+        $session = $this->openClass();
+        [$purchase, $text, $body] = $this->paidBy($session, $this->nonmember());
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress';
+        $path = '/api/v1/registrations/'.$registration->public_id.'/confirmAddress';
 
         $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($buyer), 'Opening the link changes nothing.');
         $this->assertNull($registration->address_confirmed_at);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $token)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $token)->assertStatus(403);
 
         // The link's token draws no version of the registration, so the press is asked no tag.
         $first = $this->callOperation('POST', $path, null, $token)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
@@ -67,12 +67,12 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
 
         $this->callOperation('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'created')->assertJsonPath('confirmedAt', $first->json('confirmedAt'));
         $this->assertEquals($proven->address_confirmed_at, $this->stored(Registration::class)->whereKey($registration->id)->sole()->address_confirmed_at, 'A second press changes nothing.');
-        $this->assertSame('created', $this->stored(EventPurchase::class)->where('purchase_id', $purchase->id)->sole()->address_outcome?->value, 'What it gave is kept.');
+        $this->assertSame('created', $this->stored(SessionPurchase::class)->where('purchase_id', $purchase->id)->sole()->address_outcome?->value, 'What it gave is kept.');
     }
 
     public function test_where_one_record_is_on_file_the_registration_is_its_and_nothing_typed_is_written_into_it(): void
     {
-        $event = $this->openClass(seats: 4, agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
+        $session = $this->openClass(seats: 4, agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
         $holder = $this->people->withSignIn();
         $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($holder)?->value;
         $born = $this->app->make(PersonAges::class)->today();
@@ -80,9 +80,9 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
             'dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'),
             'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]],
         ];
-        $stranger = $this->buy($event, $this->nonmember($typed))->assertStatus(201);
+        $stranger = $this->buy($session, $this->nonmember($typed))->assertStatus(201);
         $body = $this->nonmember(['email' => $address, ...$typed]);
-        $known = $this->buy($event, $body)->assertStatus(201);
+        $known = $this->buy($session, $body)->assertStatus(201);
         $this->assertSame(array_keys((array) $stranger->json('purchase')), array_keys((array) $known->json('purchase')), 'The same answer whatever is on file.');
         $this->assertStringNotContainsString($holder->display_name, (string) $known->getContent(), 'Nothing of the record on file is shown.');
         $id = (string) $known->json('purchase.id');
@@ -94,12 +94,12 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->pay($id, $secret);
         $purchase = $this->purchase($id);
         $this->runConfirmations($id);
-        $text = implode(' ', $this->notifier->to(EventPurchaseNotices::CONFIRMED, $address)[0]->values());
+        $text = implode(' ', $this->notifier->to(SessionPurchaseNotices::CONFIRMED, $address)[0]->values());
         [$own, $child] = array_values($this->stored(Registration::class)->where('purchase_id', $purchase->id)->orderBy('id')->get()->all());
         $manage = $this->exchanged($this->secretIn($text, RegistrationLinks::MANAGE_PATH));
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person', null);
+        $this->callOperation('GET', '/api/v1/registrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person', null);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$own->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$own->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
             ->assertStatus(200)->assertJsonPath('account', 'linked');
 
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
@@ -120,14 +120,14 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertFalse($this->app->make(AgreementRepository::class)->isCurrent($kept, $this->placeAgreement, $this->at(10)), 'The record on file is not current in the agreement.');
         $this->assertSame($body['dateOfBirth'], (string) $buyer->date_of_birth, 'What was typed stays on the record the purchase made.');
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $holder->public_id);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$own->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperation('GET', '/api/v1/registrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $holder->public_id);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$own->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('givenBack.amount', 4000);
     }
 
     public function test_a_record_the_move_brought_holding_the_address_is_on_file_and_keeps_it(): void
     {
-        $event = $this->openClass(seats: 4);
+        $session = $this->openClass(seats: 4);
         $address = 'brought-'.bin2hex(random_bytes(4)).'@example.org';
         $records = $this->app->make(PersonRepository::class);
         $brought = DB::transaction(static fn (): Person => $records->create(new NewPerson('Sample Brought', email: $address, emailConfirmed: true)));
@@ -136,10 +136,10 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
             $source->save();
             (new ImportLink(['plugin_id' => $source->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.bin2hex(random_bytes(5)), 'person_id' => $brought->id]))->save();
         });
-        [$purchase, $text] = $this->paidBy($event, $this->nonmember(['email' => $address]));
+        [$purchase, $text] = $this->paidBy($session, $this->nonmember(['email' => $address]));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
             ->assertStatus(200)->assertJsonPath('account', 'linked');
 
         $this->assertSame($brought->id, $this->stored(Registration::class)->whereKey($registration->id)->sole()->person_id, 'The seat is the brought record\'s.');
@@ -150,14 +150,14 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
 
     public function test_a_buyer_whose_address_an_admin_changed_is_not_linked_and_nothing_is_marked(): void
     {
-        $event = $this->openClass(seats: 4);
-        [$purchase, $text] = $this->paidBy($event, $this->nonmember());
+        $session = $this->openClass(seats: 4);
+        [$purchase, $text] = $this->paidBy($session, $this->nonmember());
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $records = $this->app->make(PersonRepository::class);
         DB::transaction(static fn (): Person|Refusal => $records->updateDetails($buyer, new UpdateDetailsRequest(changesEmail: true, email: 'another-'.bin2hex(random_bytes(4)).'@example.org')));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH));
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress';
+        $path = '/api/v1/registrations/'.$registration->public_id.'/confirmAddress';
 
         $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
         $this->callOperationFromRead('POST', $path, null, $token)->assertStatus(200)->assertJsonPath('account', 'notLinked')->assertJsonPath('confirmedAt', null);
@@ -168,13 +168,13 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
 
     public function test_the_manage_token_works_on_after_an_admins_merge_and_a_browser_of_the_record_merged_away_is_ended(): void
     {
-        $event = $this->openClass(seats: 4);
+        $session = $this->openClass(seats: 4);
         $holder = $this->people->withSignIn();
         $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($holder)?->value;
-        [$purchase, $text] = $this->paidBy($event, $this->nonmember(['email' => $address]));
+        [$purchase, $text] = $this->paidBy($session, $this->nonmember(['email' => $address]));
         $registration = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $manage = $this->exchanged($this->secretIn($text, RegistrationLinks::MANAGE_PATH));
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))
             ->assertStatus(200)->assertJsonPath('account', 'linked');
         $browser = $this->callers->signedIn($holder)['session'];
         $other = $this->people->withSignIn();
@@ -183,33 +183,33 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
 
         $this->assertInstanceOf(Person::class, $merged);
         $this->assertFalse($this->app->make(SignInSessionRepository::class)->isLive($this->stored(SignInSession::class)->whereKey($browser->id)->sole()), 'The browser of the record merged away is ended.');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $other->public_id);
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $other->public_id);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$manage, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
     }
 
     public function test_the_link_that_manages_a_registration_names_nobody_before_the_press_and_reaches_no_other(): void
     {
-        $event = $this->openClass(seats: 4);
-        [$purchase, $text] = $this->paidBy($event, $this->nonmember());
-        [$otherPurchase] = $this->paidBy($event, $this->nonmember());
+        $session = $this->openClass(seats: 4);
+        [$purchase, $text] = $this->paidBy($session, $this->nonmember());
+        [$otherPurchase] = $this->paidBy($session, $this->nonmember());
         $mine = $this->stored(Registration::class)->where('purchase_id', $purchase->id)->sole();
         $other = $this->stored(Registration::class)->where('purchase_id', $otherPurchase->id)->sole();
         $token = $this->exchanged($this->secretIn($text, RegistrationLinks::MANAGE_PATH));
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
 
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$mine->public_id, headers: $token)->assertStatus(200)
             ->assertJsonPath('id', $mine->public_id)->assertJsonPath('state', 'confirmed')->assertJsonPath('registeredBy', null)->assertJsonPath('person', null)->assertJsonPath('mayCancel', true)
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertStringNotContainsString($buyer->display_name, (string) $read->getContent(), 'The name typed is not shown before the press.');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$other->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/confirmAddress', null, $token)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/registrations/'.$other->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$other->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/confirmAddress', null, $token)->assertStatus(403);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('person.name', $buyer->display_name);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/confirmAddress', null, $this->exchanged($this->secretIn($text, RegistrationLinks::CONFIRM_ADDRESS_PATH)))->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/registrations/'.$mine->public_id, headers: $token)->assertStatus(200)->assertJsonPath('person.name', $buyer->display_name);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$mine->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$mine->public_id.'/cancel', [], [...$token, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled')->assertJsonPath('registration.mayCancel', false);
         $this->assertNull($this->stored(Registration::class)->whereKey($other->id)->sole()->canceled_at);
     }
@@ -217,17 +217,17 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
     /**
      * A nonmember who bought a seat and paid, and the confirmation they were sent.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  array<string, mixed>  $body  What they typed.
      * @return array{0: Purchase, 1: string, 2: array<string, mixed>} The purchase, the confirmation's values as one text, and the body.
      */
-    private function paidBy(Event $event, array $body): array
+    private function paidBy(Session $session, array $body): array
     {
-        $started = $this->buy($event, $body)->assertStatus(201);
+        $started = $this->buy($session, $body)->assertStatus(201);
         $id = (string) $started->json('purchase.id');
         $this->pay($id, (string) $started->json('secret'));
         $this->assertSame(1, $this->runConfirmations($id));
-        $sent = $this->notifier->to(EventPurchaseNotices::CONFIRMED, (string) $body['email']);
+        $sent = $this->notifier->to(SessionPurchaseNotices::CONFIRMED, (string) $body['email']);
         $this->assertNotSame([], $sent);
         $last = $sent[count($sent) - 1];
 

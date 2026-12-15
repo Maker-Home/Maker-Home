@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\NoShows;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -16,7 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * A registration is given to clients in several shapes, and each of its writes takes the tag of any shape its
  * caller is given (docs/design.md API-26, EVT-3, EVT-10, EVT-21): its read, its item of its person's
- * registrations, its item of its event's roster, its row of its person's no-shows, and its event's `yours`,
+ * registrations, its item of its session's roster, its row of its person's no-shows, and its session's `yours`,
  * which carries the read. From each shape a write is refused without a tag and from a tag another's change
  * moved past, with nothing written, and taken from the shape's tag now, with no read of the registration
  * between. A tag is taken only where its own shape is unchanged for the caller, and a summary's never is.
@@ -29,12 +29,12 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
 {
     /** What the admin who decides no-shows holds. */
     private const array DECIDING = [
-        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
+        Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
     ];
 
     /** What the admin who cancels from the roster holds: not the registration's read. */
     private const array ROSTER = [
-        Permission::EventsEventRosterView, Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
+        Permission::EventsRosterView, Permission::EventsRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
     ];
 
     public function test_each_write_is_taken_from_each_shape_its_caller_is_given_with_no_read_between(): void
@@ -42,7 +42,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
         $this->freezeTime();
         foreach ($this->cases() as $name => $make) {
             $case = $make();
-            $stored = static fn (): mixed => DB::table('event_registrations')->where('id', $case['registration']->id)->first();
+            $stored = static fn (): mixed => DB::table('registrations')->where('id', $case['registration']->id)->first();
             $send = fn (array $headers): TestResponse => $this->callOperation($case['method'], $case['uri'], $case['body'], [...$case['as'], ...$headers]);
             $before = $stored();
 
@@ -68,19 +68,19 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
     public function test_a_change_seen_only_in_the_roster_refuses_the_rows_old_tag_and_takes_the_reads(): void
     {
         $this->freezeTime();
-        $class = $this->aClass();
-        $registration = $this->registered($class);
-        $this->travelTo($class->starts_at);
+        $session = $this->aClass();
+        $registration = $this->registered($session);
+        $this->travelTo($session->starts_at);
         $as = $this->admin();
-        $this->checkIn($class, $registration, $as)->assertStatus(201);
+        $this->checkIn($session, $registration, $as)->assertStatus(201);
         $read = $this->readTag($registration, $as);
-        $row = $this->rosterTag($class, $registration, $as);
-        $path = '/api/v1/eventRegistrations/'.$registration->public_id.'/completion';
+        $row = $this->rosterTag($session, $registration, $as);
+        $path = '/api/v1/registrations/'.$registration->public_id.'/completion';
 
         // Marked completed before the attendance is submitted: the roster shows it, the read does not yet.
         $this->callOperation('PUT', $path, ['status' => 'completed'], [...$as, 'If-Match' => $row])->assertStatus(200);
         $this->assertSame($read, $this->readTag($registration, $as), 'The read is as it was.');
-        $this->assertNotSame($row, $this->rosterTag($class, $registration, $as), 'The roster moved.');
+        $this->assertNotSame($row, $this->rosterTag($session, $registration, $as), 'The roster moved.');
 
         $this->callOperation('DELETE', $path, null, [...$as, 'If-Match' => $row])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('completed_at'), 'The old row tag clears nothing.');
@@ -97,7 +97,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
         $summary = (string) ($row['registration']['etag'] ?? '');
         $this->assertNotSame('', $summary, 'The no-show names its registration by a summary that carries a tag.');
 
-        $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], [...$as, 'If-Match' => $summary])
+        $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], [...$as, 'If-Match' => $summary])
             ->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
 
         $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->value('no_show_excused_at'));
@@ -113,35 +113,35 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
     {
         $coming = function (): array {
             $person = $this->member();
-            $class = $this->aClass(4);
+            $session = $this->aClass(4);
 
-            return [$person, $class, $this->registered($class, $person), $this->signedIn(person: $person)[1]];
+            return [$person, $session, $this->registered($session, $person), $this->signedIn(person: $person)[1]];
         };
         $cancel = static fn (Registration $registration, array $as, \Closure $tag, \Closure $meanwhile, ?array $body = null): array => [
-            'registration' => $registration, 'method' => 'POST', 'uri' => '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel',
+            'registration' => $registration, 'method' => 'POST', 'uri' => '/api/v1/registrations/'.$registration->public_id.'/cancel',
             'body' => $body ?? [], 'as' => $as, 'tag' => $tag, 'meanwhile' => $meanwhile,
         ];
         $ofNoShow = static fn (Registration $registration, string $method, string $suffix, ?array $body, array $as, \Closure $tag, \Closure $meanwhile): array => [
-            'registration' => $registration, 'method' => $method, 'uri' => '/api/v1/eventRegistrations/'.$registration->public_id.$suffix,
+            'registration' => $registration, 'method' => $method, 'uri' => '/api/v1/registrations/'.$registration->public_id.$suffix,
             'body' => $body, 'as' => $as, 'tag' => $tag, 'meanwhile' => $meanwhile,
         ];
 
         return [
-            'cancelEventRegistration from yours' => function () use ($coming, $cancel): array {
+            'cancelRegistration from yours' => function () use ($coming, $cancel): array {
                 [$person, $class, $registration, $as] = $coming();
 
                 return $cancel($registration, $as, fn (): string => $this->yoursTag($class, $as), function () use ($person): void {
                     $this->rename($person);
                 });
             },
-            'cancelEventRegistration from the person\'s registrations' => function () use ($coming, $cancel): array {
+            'cancelRegistration from the person\'s registrations' => function () use ($coming, $cancel): array {
                 [$person, , $registration, $as] = $coming();
 
                 return $cancel($registration, $as, fn (): string => $this->listTag($person, $registration, $as), function () use ($person): void {
                     $this->rename($person);
                 });
             },
-            'cancelEventRegistration from the roster' => function () use ($coming, $cancel): array {
+            'cancelRegistration from the roster' => function () use ($coming, $cancel): array {
                 [$person, $class, $registration] = $coming();
                 [, $as] = $this->signedIn(self::ROSTER);
 
@@ -152,7 +152,7 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
             'acknowledgeNoShow from yours' => function () use ($ofNoShow): array {
                 [$person, $registration] = $this->missedOne();
                 [, $as] = $this->signedIn(person: $person);
-                $class = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
+                $class = $this->stored(Session::class)->whereKey($registration->session_id)->sole();
 
                 return $ofNoShow($registration, 'POST', '/acknowledgeNoShow', null, $as, fn (): string => $this->yoursTag($class, $as), function () use ($person): void {
                     $this->rename($person);
@@ -194,18 +194,18 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
      */
     private function readTag(Registration $registration, array $as): string
     {
-        return (string) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->json('etag');
+        return (string) $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200)->json('etag');
     }
 
     /**
-     * The tag of the registration the caller holds for an event, as its `yours` carries it.
+     * The tag of the registration the caller holds for a session, as its `yours` carries it.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  array<string, string>  $as  The caller's headers.
      */
-    private function yoursTag(Event $event, array $as): string
+    private function yoursTag(Session $session, array $as): string
     {
-        return (string) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.registration.etag');
+        return (string) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('yours.registration.etag');
     }
 
     /**
@@ -217,19 +217,19 @@ final class RegistrationShapeTagsTest extends NoShowAppealsTestCase
      */
     private function listTag(Person $person, Registration $registration, array $as): string
     {
-        return (string) $this->itemOf('/api/v1/people/'.$person->public_id.'/eventRegistrations?limit=200', static fn (array $item): bool => ($item['id'] ?? null) === $registration->public_id, $as)['etag'];
+        return (string) $this->itemOf('/api/v1/people/'.$person->public_id.'/registrations?limit=200', static fn (array $item): bool => ($item['id'] ?? null) === $registration->public_id, $as)['etag'];
     }
 
     /**
-     * The tag of a registration's item of its event's roster, as the caller is given it.
+     * The tag of a registration's item of its session's roster, as the caller is given it.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Registration  $registration  The registration.
      * @param  array<string, string>  $as  The caller's headers.
      */
-    private function rosterTag(Event $event, Registration $registration, array $as): string
+    private function rosterTag(Session $session, Registration $registration, array $as): string
     {
-        return (string) $this->itemOf('/api/v1/events/'.$event->public_id.'/registrations?limit=200', static fn (array $item): bool => ($item['id'] ?? null) === $registration->public_id, $as)['etag'];
+        return (string) $this->itemOf('/api/v1/sessions/'.$session->public_id.'/registrations?limit=200', static fn (array $item): bool => ($item['id'] ?? null) === $registration->public_id, $as)['etag'];
     }
 
     /**

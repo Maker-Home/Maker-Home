@@ -10,9 +10,9 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventDays;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -20,11 +20,11 @@ use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
 /**
- * The five notices of a place on an event's waitlist (docs/design.md EVT-31, MSG-2): joining, from an
+ * The five notices of a place on a session's waitlist (docs/design.md EVT-31, MSG-2): joining, from an
  * address alone; a seat offered; the reminder of an offer about to run out; an offer that passed; and, where
  * everyone waiting is told, a seat that opened, which goes to whoever signs up first. None can be turned
  * off, and none carries anything a person typed. The link of the first four is a secret parameter, made in
- * the worker that sends it; the seat that opened links to the event's own page. The offer and its reminder
+ * the worker that sends it; the seat that opened links to the session's own page. The offer and its reminder
  * go only while the offer they are about is still live, and the seat that opened only while the place is
  * still told of that opening; the notifier sends nothing twice for one cause.
  */
@@ -48,8 +48,8 @@ final readonly class WaitlistNotices
     /** The five keys. */
     private const array KEYS = [self::JOINED, self::OFFERED, self::REMINDER, self::PASSED, self::OPENED];
 
-    /** The path of the frontend's page of an event, before its id. */
-    private const string EVENT_PAGE_PATH = '/events/';
+    /** The path of the frontend's page of a session, before its id. */
+    private const string EVENT_PAGE_PATH = '/sessions/';
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
@@ -58,23 +58,23 @@ final readonly class WaitlistNotices
         'until' => 'Friday 3 May at 6:00 pm',
         'terms' => 'It is held for you until Friday 3 May at 6:00 pm.',
         'link' => 'https://members.example.org/waitlist/open?secret=sample',
-        'eventLink' => 'https://members.example.org/events/sample',
+        'sessionLink' => 'https://members.example.org/sessions/sample',
     ];
 
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  WaitlistReader  $reader  The place as it stands when the notice is sent.
      * @param  WaitlistLinks  $links  Makes the link.
-     * @param  RegistrationNotices  $registrationNotices  The event's facts, as every notice of a registration says them.
-     * @param  EventDays  $days  The organization's time of a moment.
-     * @param  SettingsReader  $settings  The frontend's address, for the link to an event's page.
+     * @param  RegistrationNotices  $registrationNotices  The session's facts, as every notice of a registration says them.
+     * @param  SessionDays  $days  The organization's time of a moment.
+     * @param  SettingsReader  $settings  The frontend's address, for the link to a session's page.
      */
     public function __construct(
         private Notifier $notifier,
         private WaitlistReader $reader,
         private WaitlistLinks $links,
         private RegistrationNotices $registrationNotices,
-        private EventDays $days,
+        private SessionDays $days,
         private SettingsReader $settings,
     ) {}
 
@@ -90,7 +90,7 @@ final readonly class WaitlistNotices
             self::entry(self::OFFERED, [Channel::Email, Channel::ChatDirectMessage], 'A seat has opened at {event}', 'A seat has opened at {event}, {when}. {terms} Take it or pass it on: {link}'),
             self::entry(self::REMINDER, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], 'Your seat at {event} is held until {until}', 'Your seat at {event} is held until {until}. Take it: {link}'),
             self::entry(self::PASSED, [Channel::Email, Channel::ChatDirectMessage], 'The seat at {event} is no longer held for you', 'The seat at {event} is no longer held for you. You keep your place.'),
-            self::entry(self::OPENED, [Channel::Email, Channel::ChatDirectMessage], 'A seat has opened at {event}', 'A seat has opened at {event}, {when}. It goes to whoever signs up first: {eventLink}'),
+            self::entry(self::OPENED, [Channel::Email, Channel::ChatDirectMessage], 'A seat has opened at {event}', 'A seat has opened at {event}, {when}. It goes to whoever signs up first: {sessionLink}'),
         ];
     }
 
@@ -122,8 +122,8 @@ final readonly class WaitlistNotices
         if ($key === self::OPENED && $entry->opening_told_at?->format('U.u') !== $cause) {
             return false;
         }
-        $event = Event::query()->whereKey($entry->event_id)->firstOrFail();
-        $details = $this->registrationNotices->getEventDetails($event);
+        $session = Session::query()->whereKey($entry->session_id)->firstOrFail();
+        $details = $this->registrationNotices->getSessionDetails($session);
         $until = $entry->offer_expires_at === null ? '' : $this->days->local($entry->offer_expires_at)->format('l j F \a\t g:i a');
         $parameters = ['event' => $details['event'], 'when' => $details['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
         $secrets = [];
@@ -132,7 +132,7 @@ final readonly class WaitlistNotices
             if ($frontend === '') {
                 return false;
             }
-            $parameters = ['event' => $details['event'], 'when' => $details['when'], 'eventLink' => $frontend.self::EVENT_PAGE_PATH.$event->public_id];
+            $parameters = ['event' => $details['event'], 'when' => $details['when'], 'sessionLink' => $frontend.self::EVENT_PAGE_PATH.$session->public_id];
         } elseif ($key !== self::PASSED) {
             $link = $this->links->link($entry);
             if ($link === null) {

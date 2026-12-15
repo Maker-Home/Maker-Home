@@ -12,7 +12,7 @@ use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
-use Tests\Feature\Admin\Events\EventsScreenTestCase;
+use Tests\Feature\Admin\Sessions\SessionsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\PricingLevelAnswers;
@@ -24,7 +24,7 @@ use Tests\Support\PricingLevelAnswers;
  * and saying what became of the appeal; each drawn disabled with the page's words for a person who may
  * not decide blocks; "Appealed" in the tables, leading to the page; and the task leading there.
  */
-final class NoShowAppealScreensTest extends EventsScreenTestCase
+final class NoShowAppealScreensTest extends SessionsScreenTestCase
 {
     /** The appeal the tests open. */
     private const string APPEAL = 'AppealAppealAppealAp01';
@@ -45,7 +45,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     private const string API_APPEAL = '/api/v1/noShowAppeals/'.self::APPEAL;
 
     /** Every permission the page asks for. */
-    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView, PermissionKey::EventsEventRegistrationClearNoShowExcuse, PermissionKey::EventsEventRegistrationExcuseNoShow, PermissionKey::EventsNoShowAppealDecline, PermissionKey::EventsRegistrationBlockApprove, PermissionKey::EventsRegistrationBlockDecline, PermissionKey::EventsRegistrationBlockEnd];
+    private const array EVERY = [PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView, PermissionKey::EventsRegistrationClearNoShowExcuse, PermissionKey::EventsRegistrationExcuseNoShow, PermissionKey::EventsNoShowAppealDecline, PermissionKey::EventsRegistrationBlockApprove, PermissionKey::EventsRegistrationBlockDecline, PermissionKey::EventsRegistrationBlockEnd];
 
     public function test_an_appeal_that_waits_shows_its_facts_the_tables_and_excuse_end_block_and_decline(): void
     {
@@ -131,7 +131,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_excuse_and_end_block_act_in_place_and_say_the_appeal_is_granted(): void
     {
         $this->holding(...self::EVERY);
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
+        $this->api->respond('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
         $this->api->respond('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
         $from = 'http://localhost'.self::PAGE;
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
@@ -155,7 +155,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
 
     public function test_excuse_and_end_block_carry_the_tags_of_the_registration_and_the_block_as_the_page_reads_them(): void
     {
-        $this->holding(...[...self::EVERY, PermissionKey::EventsEventRegistrationView]);
+        $this->holding(...[...self::EVERY, PermissionKey::EventsRegistrationView]);
         $this->scriptAppeal(self::appeal());
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealHead');
@@ -163,21 +163,21 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#id="appealExcuse".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::excusedRegistration()['etag']), '#').'">#s', $head, 'Excuse carries the registration\'s tag as its read gives it.');
         $this->assertMatchesRegularExpression('#id="appealEndBlock".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::block()['etag']), '#').'">#s', $head, 'End block carries the block\'s tag as its read gives it.');
         $this->assertMatchesRegularExpression('#id="appealDecline".*?<input type="hidden" name="etag" value="'.preg_quote(e(self::appeal()['etag']), '#').'">#s', $head);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/registrations/'.self::NO_SHOW));
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/registrationBlocks/'.self::BLOCK));
     }
 
     public function test_the_facts_say_the_no_show_decided_on_as_the_registrations_read_gives_it(): void
     {
-        $this->holding(...[...self::EVERY, PermissionKey::EventsEventRegistrationView]);
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, ['etag' => '"r64dac586aa967636953f982501f842e0"', ...self::excusedRegistration(), 'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null]]);
+        $this->holding(...[...self::EVERY, PermissionKey::EventsRegistrationView]);
+        $this->api->respond('GET', '/api/v1/registrations/'.self::NO_SHOW, 200, ['etag' => '"r64dac586aa967636953f982501f842e0"', ...self::excusedRegistration(), 'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null]]);
         $this->scriptAppeal(self::appeal());
 
         $details = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'appealFacts');
 
         $this->assertStringContainsString('data-testid="appealNoShowCounts">', $details);
         $this->assertMatchesRegularExpression('#data-testid="appealNoShowCounts">\s*No-show 2\s*</dd>#', $details, 'Whether it counts, with its step, is drawn from the one read the page makes.');
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/registrations/'.self::NO_SHOW));
     }
 
     public function test_without_the_permission_to_decide_each_act_is_drawn_disabled_with_the_kits_words(): void
@@ -220,7 +220,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_task_lists_item_names_the_appeal_and_leads_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $item = ['taskListKey' => 'noShows', 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null];
+        $item = ['taskListKey' => 'noShows', 'since' => self::at('-1 day'), 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null];
         $this->api->respond('GET', '/api/v1/taskLists/noShows/tasks', 200, A::list([
             ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
             ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],
@@ -286,7 +286,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows/'.self::BLOCK);
         $this->api->fallback('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
-        $this->api->fallback('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
+        $this->api->fallback('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
         $this->api->fallback('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());
         $sent = ['reason' => 'Their car broke down.', 'noShowAppealId' => self::APPEAL, 'grantsAppeal' => '1', 'etag' => '"r0a0b0c0d0e0f00112233445566778899"'];
 
@@ -301,7 +301,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $declined = $this->api->callsTo('POST', self::API_APPEAL.'/decline');
         $this->assertCount(1, $declined);
         $this->assertSame([str_repeat('e', 32), '"r0a0b0c0d0e0f00112233445566778899"', ['reason' => 'Late again.']], [$declined[0]['headers']['Idempotency-Key'], $declined[0]['headers']['If-Match'], $declined[0]['body']]);
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow'));
+        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow'));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end'));
     }
 
@@ -328,7 +328,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         }
         $this->assertSame([], $this->api->callsTo('POST', self::API_APPEAL.'/decline'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end'));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/registrations/'.self::NO_SHOW.'/excuseNoShow'));
     }
 
     /**
@@ -342,7 +342,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->api->respond('GET', self::API_APPEAL, 200, $appeal);
         $this->api->respond('GET', '/api/v1/people/'.self::PERSON.'/noShows', 200, A::list([self::noShow(['appeal' => ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'status' => $appeal['status']]])]));
         $this->api->respond('GET', '/api/v1/registrationBlocks', 200, A::list([self::block()]));
-        $this->api->fallback('GET', '/api/v1/eventRegistrations/'.self::NO_SHOW, 200, self::excusedRegistration());
+        $this->api->fallback('GET', '/api/v1/registrations/'.self::NO_SHOW, 200, self::excusedRegistration());
         $this->api->fallback('GET', '/api/v1/registrationBlocks/'.self::BLOCK, 200, self::block());
     }
 
@@ -358,7 +358,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         return [
             'id' => self::APPEAL,
             'etag' => '"r43b818c843acb011d0606f455de827a1"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'],
-            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'status' => 'pending', 'reason' => 'My car broke down on the way.', 'appealedAt' => self::at('-1 day'),
             'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null, 'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'], ...$fields,
         ];
@@ -375,7 +375,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     {
         return [
             'etag' => '"rcbf06270196a96df08857b7d5b672848"',
-            'registration' => ['id' => $registrationId, 'etag' => '"r08180b4e42774d5974ec2e2d7e7f825c"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'registration' => ['id' => $registrationId, 'etag' => '"r08180b4e42774d5974ec2e2d7e7f825c"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShow' => ['counts' => true, 'step' => 2, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => self::at('+4 days'), 'appeal' => null, ...$noShow],
             'noShowExcuse' => null,
             'block' => ['id' => self::BLOCK, 'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'status' => 'active'],
@@ -392,7 +392,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         return [
             'id' => self::BLOCK,
             'etag' => '"r9dbdb83f517a1a0f887fef37b3320516"', 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'status' => 'active',
-            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
+            'registration' => ['id' => self::NO_SHOW, 'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'], 'endsOn' => (new \DateTimeImmutable('-3 days'))->format('Y-m-d')],
             'noShowCount' => 2, 'days' => 30, 'startsAt' => self::at('-2 days'), 'endsAt' => self::at('+28 days'),
             'decidedBy' => A::personSummary('board', 'Sample Board'), 'decidedAt' => self::at('-2 days'), 'declineReason' => null, 'endedBy' => null, 'endReason' => null,
         ];
@@ -417,11 +417,11 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => self::NO_SHOW,
-            'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'event' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'],
+            'etag' => '"r9d1b3240a8235544491890305eb342d0"', 'session' => ['id' => self::EVENT, 'etag' => '"r0dd0b109d8b55ee328c02307bf7ab2ec"', 'name' => 'Laser basics'],
             'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
-            'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => self::at('-1 minute')], 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
+            'noShow' => ['counts' => false, 'step' => null, 'acknowledgedAt' => null, 'excusedAt' => self::at('-1 minute')], 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

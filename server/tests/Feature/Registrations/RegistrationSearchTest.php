@@ -51,18 +51,18 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
 
     public function test_a_person_on_the_waiting_list_is_not_found(): void
     {
-        $event = $this->aClass(courseId: $this->ground->membersCourse($this->money(0), 1)->id);
+        $session = $this->aClass(programId: $this->ground->membersProgram($this->money(0), 1)->id);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         $seated = $this->member(null);
-        $this->registered($event, $seated);
+        $this->registered($session, $seated);
         $waiting = $this->member(null);
         [, $theirs] = $this->signedIn(person: $waiting);
-        $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', ['quantity' => 1], [...$theirs, 'Idempotency-Key' => 'join-'.$this->unknownId()->value])->assertStatus(201);
         [, $as] = $this->signedIn(person: $teacher);
 
-        $this->assertSame([], $this->search($event, $this->tailOf($waiting), $as)->assertStatus(200)->json('items'));
-        $this->assertCount(1, (array) $this->search($event, $this->tailOf($seated), $as)->assertStatus(200)->json('items'));
+        $this->assertSame([], $this->search($session, $this->tailOf($waiting), $as)->assertStatus(200)->json('items'));
+        $this->assertCount(1, (array) $this->search($session, $this->tailOf($seated), $as)->assertStatus(200)->json('items'));
     }
 
     public function test_spaces_and_hyphens_are_not_letters_of_a_name(): void
@@ -84,8 +84,8 @@ final class RegistrationSearchTest extends CheckInTabletTestCase
         $tablet = $this->hardwareOf();
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $name = $this->tailOf($at['people'][0]);
-        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
-        [, $holder] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView]);
+        [, $holder] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView]);
 
         $this->assertCount(1, (array) $this->search($at['event'], $name, $at['teacher'])->assertStatus(200)->json('items'), 'The instructor finds them.');
         $this->assertCount(1, (array) $this->search($at['event'], $name, $this->asHardware($tablet))->assertStatus(200)->json('items'), 'The tablet pointed at the class finds them.');

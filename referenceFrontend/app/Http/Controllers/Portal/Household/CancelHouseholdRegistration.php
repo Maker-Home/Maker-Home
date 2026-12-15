@@ -12,9 +12,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/household/people/{personId}/registrations/{eventRegistrationId}/cancellation`: the
+ * `POST /portal/household/people/{personId}/registrations/{registrationId}/cancellation`: the
  * signed-in person cancels a registration they made and paid for another person on their family account,
- * from that person's page of the account (docs/design.md EVT-7, PRM-15, `cancelEventRegistration`), and
+ * from that person's page of the account (docs/design.md EVT-7, PRM-15, `cancelRegistration`), and
  * goes back to it. Whether they may is the server's alone: it gives the cancel to whoever registered the
  * seat, and what is given back goes to the method that paid, or to the payer's credit
  * ({@see Cancellations}). Each registration's box is a form of its own ({@see self::form()}).
@@ -30,11 +30,11 @@ final readonly class CancelHouseholdRegistration
     /**
      * The name of one registration's cancel box, as its refusal names it.
      *
-     * @param  string  $eventRegistrationId  The registration's id.
+     * @param  string  $registrationId  The registration's id.
      */
-    public static function form(string $eventRegistrationId): string
+    public static function form(string $registrationId): string
     {
-        return self::FORM.'-'.$eventRegistrationId;
+        return self::FORM.'-'.$registrationId;
     }
 
     /**
@@ -61,10 +61,10 @@ final readonly class CancelHouseholdRegistration
      *
      * @param  Request  $request  The form, with its idempotency key and the registration's version tag.
      * @param  string  $personId  The person whose page it is, from the path.
-     * @param  string  $eventRegistrationId  The registration's id, from the path.
+     * @param  string  $registrationId  The registration's id, from the path.
      */
-    public function __invoke(Request $request, string $personId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $personId, string $registrationId): RedirectResponse
     {
-        return $this->cancellations->cancel($request, $eventRegistrationId, self::form($eventRegistrationId), $this->urls->route('portal.household.person', ['personId' => $personId]), done: self::DONE);
+        return $this->cancellations->cancel($request, $registrationId, self::form($registrationId), $this->urls->route('portal.household.person', ['personId' => $personId]), done: self::DONE);
     }
 }

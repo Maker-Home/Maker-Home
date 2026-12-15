@@ -24,15 +24,15 @@ final class CatalogueMarksTest extends RegistrationsTestCase
      * appeals), and the private-photo split's person photo beside them.
      */
     private const array UNDER_18 = [
-        'events.eventRegistration.mine.acknowledgeNoShow' => ['guardian'],
-        'events.eventRegistration.mine.cancel' => ['guardian'],
-        'events.eventRegistration.mine.changePricingLevel' => ['guardian'],
-        'events.eventRegistration.mine.create' => ['guardian'],
-        'events.eventRegistration.mine.reissuePass' => ['guardian'],
-        'events.eventRegistration.mine.view' => ['guardian'],
-        'events.eventRegistrationMessage.mine.create' => ['guardian'],
-        'events.eventRegistrationMessage.mine.view' => ['guardian'],
         'events.noShowAppeal.mine.create' => ['guardian'],
+        'events.registration.mine.acknowledgeNoShow' => ['guardian'],
+        'events.registration.mine.cancel' => ['guardian'],
+        'events.registration.mine.changePricingLevel' => ['guardian'],
+        'events.registration.mine.create' => ['guardian'],
+        'events.registration.mine.reissuePass' => ['guardian'],
+        'events.registration.mine.view' => ['guardian'],
+        'events.registrationMessage.mine.create' => ['guardian'],
+        'events.registrationMessage.mine.view' => ['guardian'],
         'members.agreementSignature.mine.create' => ['guardian'],
         'members.agreementSignature.mine.view' => ['guardian'],
         'members.person.mine.edit' => ['guardian'],
@@ -42,7 +42,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
     ];
 
     /** What good standing gives: two keys for every record beside a role, and the two of a member's own referrals. */
-    private const array GOOD_STANDING = ['access.tool.view', 'events.eventArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
+    private const array GOOD_STANDING = ['access.tool.view', 'events.sessionArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     public function test_the_list_of_permissions_carries_the_relationships_that_hold_under_18_and_what_good_standing_gives(): void
     {

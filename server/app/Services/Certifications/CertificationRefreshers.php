@@ -7,42 +7,42 @@ namespace App\Services\Certifications;
 use App\Http\Resources\Certifications\CertificationRefresher;
 use App\Http\Resources\Reference;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Services\ClassRequests\NextClasses;
+use App\Models\Programs\Program;
+use App\Services\SessionRequests\NextSessions;
 
 /**
- * The refresher of each certification, with the refresher course's next class (docs/design.md CERT-7,
- * CERT-8, CERT-10): what a holding answers and what the notices of expiry name. The next class is the one
- * a course's own answer gives ({@see NextClasses}), read once for all the refresher courses asked about.
+ * The refresher of each certification, with the refresher program's next class (docs/design.md CERT-7,
+ * CERT-8, CERT-10): what a holding answers and what the notices of expiry name. The next session is the one
+ * a program's own answer gives ({@see NextSessions}), read once for all the refresher programs asked about.
  */
 final readonly class CertificationRefreshers
 {
     /**
-     * @param  NextClasses  $next  Each refresher course's next class.
+     * @param  NextSessions  $next  Each refresher program's next class.
      */
-    public function __construct(private NextClasses $next) {}
+    public function __construct(private NextSessions $next) {}
 
     /**
      * The refresher of each of some certifications.
      *
      * @param  list<Certification>  $certifications  The certifications, saved.
-     * @return array<int, CertificationRefresher> By the certifications' row keys; one with no refresher course is left out.
+     * @return array<int, CertificationRefresher> By the certifications' row keys; one with no refresher program is left out.
      */
     public function of(array $certifications): array
     {
-        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Certification $certification): ?int => $certification->refresher_course_id, $certifications))));
-        if ($courseKeys === []) {
+        $programKeys = array_values(array_unique(array_filter(array_map(static fn (Certification $certification): ?int => $certification->refresher_program_id, $certifications))));
+        if ($programKeys === []) {
             return [];
         }
-        $courses = Course::query()->whereKey($courseKeys)->get()->keyBy('id')->all();
-        $next = $this->next->of(array_values($courses));
+        $programs = Program::query()->whereKey($programKeys)->get()->keyBy('id')->all();
+        $next = $this->next->of(array_values($programs));
         $refreshers = [];
         foreach ($certifications as $certification) {
-            $course = $certification->refresher_course_id === null ? null : ($courses[$certification->refresher_course_id] ?? null);
-            if (! $course instanceof Course) {
+            $program = $certification->refresher_program_id === null ? null : ($programs[$certification->refresher_program_id] ?? null);
+            if (! $program instanceof Program) {
                 continue;
             }
-            $refreshers[$certification->id] = new CertificationRefresher(Reference::of($course), $next[$course->id] ?? null);
+            $refreshers[$certification->id] = new CertificationRefresher(Reference::of($program), $next[$program->id] ?? null);
         }
 
         return $refreshers;

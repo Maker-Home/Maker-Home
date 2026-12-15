@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructorPay/classes/{eventId}/earnings/{personEarningId}/corrections`: Change
+ * `POST /admin/instructorPay/classes/{sessionId}/earnings/{personEarningId}/corrections`: Change
  * amount's Save (docs/design.md INS-5, correctPersonEarning): the figure the instructor is to have for
  * the class in all, nothing allowed, and the reason, with the key the form carries, and back to the
  * Waiting tab at the page it was opened from (`cursor`, which the form carries), from which the server
@@ -46,13 +46,13 @@ final readonly class ChangeEarningAmount
      * Send it.
      *
      * @param  Request  $request  The form, with `amount`, `reason`, the currency, the idempotency key and the tab's page.
-     * @param  string  $eventId  The class, from the path.
+     * @param  string  $sessionId  The class, from the path.
      * @param  string  $personEarningId  The line, from the path.
      */
-    public function __invoke(Request $request, string $eventId, string $personEarningId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId, string $personEarningId): RedirectResponse
     {
         $cursor = InstructorPayTabs::cursorOf($request);
-        $backTo = $this->urls->route('admin.instructorPay.amount', array_filter(['eventId' => $eventId, 'personEarningId' => $personEarningId, 'cursor' => $cursor]));
+        $backTo = $this->urls->route('admin.instructorPay.amount', array_filter(['sessionId' => $sessionId, 'personEarningId' => $personEarningId, 'cursor' => $cursor]));
         $currency = MoneyForms::currency($request);
         $typed = FormInput::filled($request, 'amount');
         $amount = $typed === null ? null : MoneyAmount::minorUnits($typed, $currency);

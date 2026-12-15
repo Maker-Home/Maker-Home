@@ -7,23 +7,23 @@ namespace App\Services\Registrations;
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\CredentialScan;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\PlaceAgreementsReader;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaChain;
 use App\Support\Refusal;
@@ -32,7 +32,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A signature request made at a check-in tablet from a badge or a class pass shown to it (docs/design.md
+ * A signature request made at a check-in tablet from a badge or a session pass shown to it (docs/design.md
  * HW-11, HW-12, AGR-6, ACC-30), or at a wall display whose screen is Sign an agreement, which is read here
  * as a tablet is (HW-14): the person scans, and is asked to sign, whole and on its own page, the first
  * agreement the tablet's place requires that they are not current in. Whether the tablet is pointed at a
@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
  * may be, with every area above it ({@see Area::chain()}), after the agreements required for entering the building and using tools; a tablet located nowhere asks those and what every area at the top lists ({@see PlaceAgreementsReader::agreementsAt()}). It is read
  * when it is asked, never stored.
  *
- * A scan takes a badge and a class pass, of those the tablet's record reads, and never an access card,
+ * A scan takes a badge and a session pass, of those the tablet's record reads, and never an access card,
  * whatever the record says (ACC-24): a credential of any other type is answered as a code that belongs to
  * nobody. A pass is taken only while it works (EVT-35): its registration confirmed and not refunded, its
  * class neither canceled nor over, as the access check reads it; any other pass is answered as nobody's too. A badge names its person, and a pass the person of its registration.
@@ -59,14 +59,14 @@ use Psr\Log\LoggerInterface;
 final readonly class HardwareSignatureRequests
 {
     /** The types of credential a tablet takes to make a request, whatever its record reads beside them. */
-    private const array TAKEN = [AccessCredentialType::Badge, AccessCredentialType::ClassPass];
+    private const array TAKEN = [AccessCredentialType::Badge, AccessCredentialType::SessionPass];
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the scan and the request are made in. Its default connection is asked at each call.
      * @param  CredentialScan  $scan  Whose the text is, and its use.
-     * @param  EventDays  $days  The moment now.
+     * @param  SessionDays  $days  The moment now.
      * @param  AccessRegistrations  $registrations  The registration a pass is for, as the access check reads it.
-     * @param  EventRepository  $events  Whether a pass's class is over.
+     * @param  SessionRepository  $sessions  Whether a pass's class is over.
      * @param  PlaceAgreementsReader  $requirements  The agreements a place requires, as a door there asks them.
      * @param  AgreementSignatures  $signatures  Whether the person is current in each.
      * @param  AskedAgreements  $asked  Which of them are asked of the person.
@@ -76,9 +76,9 @@ final readonly class HardwareSignatureRequests
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CredentialScan $scan,
-        private EventDays $days,
+        private SessionDays $days,
         private AccessRegistrations $registrations,
-        private EventRepository $events,
+        private SessionRepository $sessions,
         private PlaceAgreementsReader $requirements,
         private AgreementSignatures $signatures,
         private AskedAgreements $asked,
@@ -87,7 +87,7 @@ final readonly class HardwareSignatureRequests
     ) {}
 
     /**
-     * Make a code for the person whose badge or class pass a tablet scanned, to sign the first agreement its
+     * Make a code for the person whose badge or session pass a tablet scanned, to sign the first agreement its
      * place requires that they are not current in now.
      *
      * @param  Hardware  $tablet  The check-in tablet the key stands for, not retired.
@@ -109,7 +109,7 @@ final readonly class HardwareSignatureRequests
                 return self::notAccepted(CredentialNotAcceptedReason::of($scanned->refusal));
             }
             $person = $scanned->person;
-            if ($scanned->type === AccessCredentialType::ClassPass) {
+            if ($scanned->type === AccessCredentialType::SessionPass) {
                 $person = $this->personOfPass($scanned->credentialKey);
                 if ($person === null) {
                     return self::notAccepted(CredentialNotAcceptedReason::CredentialUnknown);
@@ -170,22 +170,22 @@ final readonly class HardwareSignatureRequests
 
     /**
      * The person of the registration a pass is for, while the pass works as EVT-35 has it and the access
-     * check reads it ({@see AccessRegistrations::findByClassPass()}): the registration confirmed and not refunded,
+     * check reads it ({@see AccessRegistrations::findBySessionPass()}): the registration confirmed and not refunded,
      * its class neither canceled nor over; null otherwise.
      *
-     * @param  ?int  $classPassKey  The pass's row key, as its resolver answered it.
+     * @param  ?int  $sessionPassKey  The pass's row key, as its resolver answered it.
      *
      * @throws \LogicException When a pass found names no registration on record, which nothing writes.
      */
-    private function personOfPass(?int $classPassKey): ?Person
+    private function personOfPass(?int $sessionPassKey): ?Person
     {
-        $access = $classPassKey === null ? null : $this->registrations->findByClassPass($classPassKey);
+        $access = $sessionPassKey === null ? null : $this->registrations->findBySessionPass($sessionPassKey);
         $registration = $access === null ? null : Registration::query()->whereKey($access->registrationKey)->first();
         if ($access === null || $registration === null) {
-            throw new \LogicException('A class pass found names a registration on record.');
+            throw new \LogicException('A session pass found names a registration on record.');
         }
-        if ($access->state !== RegistrationState::Confirmed || $access->eventCanceled || $access->refunded
-            || $this->events->isOver(Event::query()->whereKey($registration->event_id)->firstOrFail())) {
+        if ($access->state !== RegistrationState::Confirmed || $access->sessionCanceled || $access->refunded
+            || $this->sessions->isOver(Session::query()->whereKey($registration->session_id)->firstOrFail())) {
             return null;
         }
         $person = Person::query()->whereKey($registration->person_id)->first();

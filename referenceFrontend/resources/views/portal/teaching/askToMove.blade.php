@@ -1,7 +1,7 @@
 {{--
     Ask to move (App\Http\Controllers\Portal\Teaching\ShowAskToMove, EVT-11, POR-12), a page of its own
     made for a phone (<x-modal-page>): the class's date, start time and end time ($times), filled with what
-    stands and kept as typed after a refusal. Where the course's length is known ($endShown not null) the
+    stands and kept as typed after a refusal. Where the program's length is known ($endShown not null) the
     end is shown, worked out from the start, and is not a field; then its Areas ($areas,
     admin.events.areas, EVT-25), each with the part it is held for, filled with what stands and
     chosen among $areaChoices, drawn where it offers any; Reason; and Send request. Where the move would be made at once ($atOnce) the page is Move this class
@@ -11,7 +11,7 @@
     name and a value, so it works with script off. Any other refusal is drawn at the top in the server's
     words and at each field it names. $idempotencyKey is the key the form sends, so a second press asks once.
 --}}
-@use('App\ApiClient\EventChangeRequestType')
+@use('App\ApiClient\SessionChangeRequestType')
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Portal\Teaching\RequestChange')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -22,14 +22,14 @@
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="askToMove" testid="askToMoveForm" :save="$save"
                   :back="$back" :action="$action" :refusal="$doubleBooked ? null : $refusal">
-        <x-slot:line>{{ $event->title }}</x-slot:line>
+        <x-slot:line>{{ $session->title }}</x-slot:line>
         <x-slot:actions>
             @if ($doubleBooked)
                 <x-button :name="RequestChange::DOUBLE_BOOKING" value="1" testid="moveAnyway">Move anyway</x-button>
             @endif
         </x-slot:actions>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <input type="hidden" name="type" value="{{ EventChangeRequestType::Move->value }}">
+        <input type="hidden" name="type" value="{{ SessionChangeRequestType::Move->value }}">
         @if ($atOnce)
             <input type="hidden" name="{{ RequestChange::AT_ONCE }}" value="1">
         @endif
@@ -46,9 +46,9 @@
             @endif
         </x-field-row>
         @if ($areaChoices !== [])
-            @include('admin.events.areas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => $areas, 'areaChoices' => $areaChoices])
+            @include('admin.sessions.areas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => $areas, 'areaChoices' => $areaChoices])
         @endif
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" required />
-        @include('admin.events.doubleBooking', ['refusal' => $refusal])
+        @include('admin.sessions.doubleBooking', ['refusal' => $refusal])
     </x-modal-page>
 </x-layouts.portal>

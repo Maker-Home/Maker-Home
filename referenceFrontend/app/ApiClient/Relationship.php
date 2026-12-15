@@ -24,7 +24,7 @@ enum Relationship: string
     case AgreementManager = 'agreementManager';
     case CertificationSteward = 'certificationSteward';
     case Instructor = 'instructor';
-    case CourseInstructor = 'courseInstructor';
+    case ProgramInstructor = 'programInstructor';
     case Student = 'student';
 
     /**
@@ -46,7 +46,7 @@ enum Relationship: string
             self::AgreementManager => 'Whoever may set a document\'s signing, for a document that is signed',
             self::CertificationSteward => 'Whoever may edit a certification, for its documents',
             self::Instructor => 'An instructor of the class',
-            self::CourseInstructor => 'An instructor of the course',
+            self::ProgramInstructor => 'An instructor of the program',
             self::Student => 'An instructor, for their students',
         };
     }

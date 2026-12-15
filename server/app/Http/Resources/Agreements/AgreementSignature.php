@@ -40,7 +40,7 @@ final readonly class AgreementSignature implements PersonRecordResource
      * @param  AgreementSigningPlace  $place  Where it was signed.
      * @param  ?AccessCredentialType  $credentialType  At a check-in tablet, the type of credential the
      *                                                 person showed to be checked in, kept as it was at
-     *                                                 signing: `badge`, `classPass` or `accessCard`; null
+     *                                                 signing: `badge`, `sessionPass` or `accessCard`; null
      *                                                 where none was shown, and at every other place.
      * @param  string  $nameAsSigned  The name as typed by whoever signed: the legal name, given only to a
      *                                caller who sees the person's profile.
@@ -57,7 +57,7 @@ final readonly class AgreementSignature implements PersonRecordResource
      *                        counts neither their own signature of when they were under 18 nor a
      *                        guardian's. The guardian who signed is named from a signature that counts.
      * @param  ?Reference  $pointedBy  At a check-in tablet, the person who had pointed the tablet at
-     *                                 the class at the moment of signing, kept as it was then, named as
+     *                                 the session at the moment of signing, kept as it was then, named as
      *                                 their record says now; null where nobody on record had, and at
      *                                 every other place. Given only to a caller who sees what admins
      *                                 record of the person, and left out where the caller may not see

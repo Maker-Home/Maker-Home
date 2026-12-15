@@ -11,7 +11,7 @@ namespace App\Support\Admin;
  * docs/codingStandards.md, Pages). Save sends the rows as the setting's whole value, in the order of their
  * positions, a row left wholly empty left out; the server checks the value against the setting's own
  * definition and names what is wrong in its words. The API gives a setting no shape of its own, so the
- * settings drawn this way are named here, by key, with their fields: the questions of class reviews
+ * settings drawn this way are named here, by key, with their fields: the questions of session reviews
  * (EVT-47) first.
  */
 final readonly class SettingRows
@@ -27,7 +27,7 @@ final readonly class SettingRows
      *                                                                                                                                                                                         The settings drawn as rows, by key.
      */
     private const array SHAPES = [
-        'classReviewQuestions' => [
+        'reviewQuestions' => [
             'thing' => 'question',
             'most' => 10,
             'mostWords' => 'A review asks 10 questions at most.',

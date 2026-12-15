@@ -820,7 +820,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
             'select p.id from people p where p.merged_into_person_id is null and p.date_of_birth < '.HolderWorld::now().' - interval \'18 years\''
             .' and exists (select 1 from memberships m where m.person_id = p.id and m.canceled_at is null and (m.ends_on is null or m.ends_on > '.HolderWorld::now().'))'
             .' and not exists (select 1 from household_members x where x.person_id = p.id) and not exists (select 1 from guardianships g where g.guardian_person_id = p.id or g.person_id = p.id)'
-            .' and exists (select 1 from event_registrations r where r.person_id = p.id) and '.HolderWorld::noRole()
+            .' and exists (select 1 from registrations r where r.person_id = p.id) and '.HolderWorld::noRole()
             // One with a saved payment method and a membership that renews is preferred, so a path of either names theirs.
             .' order by exists (select 1 from payment_methods s where s.person_id = p.id and s.ended_at is null) desc,'
             .' exists (select 1 from memberships r where r.person_id = p.id and r.canceled_at is null and r.assignment_reason is null) desc, p.display_name limit 2',

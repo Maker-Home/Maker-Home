@@ -83,7 +83,7 @@ final class SampleRoster
                 'privatePhoto' => $standing === SamplePerson::GOOD && ($place === 0 || ($place >= 12 && $place < 16)),
                 'changesNotices' => $place < 20,
                 'signsMemberAgreement' => $place < 30 || $place >= 36,
-                'takesClass' => $standing === SamplePerson::GOOD && $place >= 12 && $place < 20,
+                'takesSession' => $standing === SamplePerson::GOOD && $place >= 12 && $place < 20,
                 'noShows' => match ($place) {
                     20 => 2,
                     21 => 3,
@@ -95,7 +95,7 @@ final class SampleRoster
         }
         // The regular plan by the year: 15 in good standing, one in grace.
         foreach ([...array_fill(0, 15, SamplePerson::GOOD), SamplePerson::GRACE] as $place => $standing) {
-            $make(['planKey' => 'regularYearly', 'standing' => $standing, 'joins' => self::joining($standing, $place), 'phase' => $standing === SamplePerson::GRACE ? 6 : ($place * 23) % 330, 'listed' => $place < 4, 'photo' => $place < 2, 'takesClass' => $place === 3 || $place === 4, 'inCredit' => $place === 5]);
+            $make(['planKey' => 'regularYearly', 'standing' => $standing, 'joins' => self::joining($standing, $place), 'phase' => $standing === SamplePerson::GRACE ? 6 : ($place * 23) % 330, 'listed' => $place < 4, 'photo' => $place < 2, 'takesSession' => $place === 3 || $place === 4, 'inCredit' => $place === 5]);
         }
         // The supporting plan: four in good standing, one in grace, one lapsed.
         foreach ([SamplePerson::GOOD, SamplePerson::GOOD, SamplePerson::GOOD, SamplePerson::GOOD, SamplePerson::GRACE, SamplePerson::LAPSED] as $place => $standing) {
@@ -137,7 +137,7 @@ final class SampleRoster
                 29 => $next - 1,
                 default => null,
             };
-            $make(['takesClass' => true, 'signsIn' => $place === 0, 'guardian' => $guardian, 'age' => $guardian !== null ? 14 + ($place % 3) : 24 + ($place * 7) % 45]);
+            $make(['takesSession' => true, 'signsIn' => $place === 0, 'guardian' => $guardian, 'age' => $guardian !== null ? 14 + ($place % 3) : 24 + ($place * 7) % 45]);
         }
         // Six on record with nothing else: two of them share a member's number.
         for ($place = 0; $place < 6; $place++) {

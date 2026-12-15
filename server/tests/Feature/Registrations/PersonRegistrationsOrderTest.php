@@ -6,10 +6,10 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\RegistrationSort;
-use App\Http\Requests\Registrations\ListPersonEventRegistrationsRequest;
-use App\Models\Events\Event;
+use App\Http\Requests\Registrations\ListPersonRegistrationsRequest;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RegistrationResources;
 use App\Support\Api\Page;
@@ -22,11 +22,11 @@ use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The order of a person's registrations and when each one's event starts (docs/design.md ADM-2, POR-8,
+ * The order of a person's registrations and when each one's session starts (docs/design.md ADM-2, POR-8,
  * API-5): the newest first without a sort or with `-createdAt`, and the oldest first with `createdAt`, each in pages that
  * neither repeat nor skip one; a cursor given under one sort is refused under the other; the attendance
  * filter keeps its order under `-createdAt`; two made at one moment come by their row across a page's
- * edge under each sort; each registration answers when its event
+ * edge under each sort; each registration answers when its session
  * starts; and a page is read and answered in the same statements
  * whatever its limit.
  *
@@ -47,7 +47,7 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        $this->app->forgetInstance(ListPersonEventRegistrationsRequest::class);
+        $this->app->forgetInstance(ListPersonRegistrationsRequest::class);
 
         return $response;
     }
@@ -101,9 +101,9 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
         $person = $this->member(null);
         [$first, , $third] = $this->threeRegistrations($person);
         foreach ([$first, $third] as $registration) {
-            $event = $this->stored(Event::class)->whereKey($registration->event_id)->sole();
-            $this->travelTo($event->starts_at);
-            $this->checkIn($event, $registration, $this->attendanceTaker())->assertStatus(201);
+            $session = $this->stored(Session::class)->whereKey($registration->session_id)->sole();
+            $this->travelTo($session->starts_at);
+            $this->checkIn($session, $registration, $this->attendanceTaker())->assertStatus(201);
         }
 
         $kept = $this->callOperation('GET', $this->listOf($person).'?attendance=attended&sort=-createdAt', headers: $this->reader($person))->assertStatus(200);
@@ -115,11 +115,11 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         [$first] = $this->threeRegistrations($person);
-        $starts = $this->stored(Event::class)->whereKey($first->event_id)->sole()->starts_at;
+        $starts = $this->stored(Session::class)->whereKey($first->session_id)->sole()->starts_at;
 
         $items = array_column((array) $this->callOperation('GET', $this->listOf($person), headers: $this->reader($person))->assertStatus(200)->json('items'), null, 'id');
 
-        $this->assertTrue(CarbonImmutable::parse((string) $items[$first->public_id]['eventStartsAt'])->equalTo($starts));
+        $this->assertTrue(CarbonImmutable::parse((string) $items[$first->public_id]['sessionStartsAt'])->equalTo($starts));
     }
 
     public function test_a_page_is_read_in_the_same_statements_whatever_its_limit(): void
@@ -170,7 +170,7 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
      */
     private function attendanceTaker(): array
     {
-        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null))[1];
     }
 
     /**
@@ -180,7 +180,7 @@ final class PersonRegistrationsOrderTest extends AttendanceTestCase
      */
     private function listOf(Person $person): string
     {
-        return '/api/v1/people/'.$person->public_id.'/eventRegistrations';
+        return '/api/v1/people/'.$person->public_id.'/registrations';
     }
 
     /**

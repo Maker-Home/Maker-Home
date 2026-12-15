@@ -9,7 +9,7 @@ use App\ApiClient\Document;
 use App\ApiClient\DocumentList;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Courses\ChangeCourse;
+use App\Http\Controllers\Admin\Programs\ChangeProgram;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
  * `GET /admin/people/{personId}/paperSignatures/new`: the page that records an agreement the person signed
  * on paper, with its scan (docs/design.md AGR-2, AGR-7, D317, recordPaperSignature, setSignatureScan): an
  * act's page that is its form, opened from the Agreements card of the person's page, with Back alone to
- * that page, carrying the list it was opened from ({@see ChangeCourse::listOf()}), Record where Save stands,
+ * that page, carrying the list it was opened from ({@see ChangeProgram::listOf()}), Record where Save stands,
  * and no More and no Discard. Without the permission to record one its fields and Record are drawn disabled
  * with the kit's sentence ({@see NoPermission}); the API still decides when the form is sent. The agreements to choose from are the documents that must be
  * signed, as the API lists them (listDocuments, `signing`), the deleted ones left out, read when the form

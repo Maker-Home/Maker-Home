@@ -6,17 +6,17 @@ namespace App\Services\NoShows;
 
 use App\Contracts\SettingsReader;
 use App\Enums\NoShows\NoShowAppealStatus;
-use App\Models\Events\Event;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
 use App\Support\NoShows\NoShowAppealState;
 use App\Support\NoShows\NoShowSettings;
 
 /**
  * Where no-shows stand for an appeal (docs/design.md EVT-22), worked out and never stored (P6). Appeals of
- * a class's no-shows close at the start of the organization's day that the setting's days plus one after
+ * a session's no-shows close at the start of the organization's day that the setting's days plus one after
  * the day its attendance was submitted. An appeal is declined where an admin declined it; granted where
  * its no-show was excused, or the block it called for was ended early, at or after the appeal was made;
  * withdrawn where its no-show stopped counting otherwise; and pending else, so an excuse cleared makes it
@@ -29,12 +29,12 @@ final readonly class NoShowAppealStatusService
 
     /**
      * @param  SettingsReader  $settings  The days to appeal.
-     * @param  EventDays  $days  The organization's days.
+     * @param  SessionDays  $days  The organization's days.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
      */
     public function __construct(
         private SettingsReader $settings,
-        private EventDays $days,
+        private SessionDays $days,
         private NoShowAppealsTable $table,
     ) {}
 
@@ -54,15 +54,15 @@ final readonly class NoShowAppealStatusService
             return array_map(static fn (): NoShowAppealState => new NoShowAppealState(null, null, null, null), $registrations);
         }
         $submitted = [];
-        foreach (Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get(['id', 'attendance_submitted_at'])->all() as $event) {
-            $submitted[$event->id] = $event->attendance_submitted_at;
+        foreach (Session::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))))->get(['id', 'attendance_submitted_at'])->all() as $session) {
+            $submitted[$session->id] = $session->attendance_submitted_at;
         }
         /** @var array<int, NoShowAppeal> $appeals */
-        $appeals = NoShowAppeal::query()->whereIn('event_registration_id', array_keys($registrations))->get()->keyBy('event_registration_id')->all();
+        $appeals = NoShowAppeal::query()->whereIn('registration_id', array_keys($registrations))->get()->keyBy('registration_id')->all();
         $ended = $appeals === [] ? [] : self::endedEarly(array_keys($appeals));
         $standings = [];
         foreach ($registrations as $key => $registration) {
-            $at = $submitted[$registration->event_id] ?? null;
+            $at = $submitted[$registration->session_id] ?? null;
             $closesAt = $at === null ? null : $this->closesAfter($at);
             $appeal = $appeals[$key] ?? null;
             $standings[$key] = new NoShowAppealState(
@@ -77,13 +77,13 @@ final readonly class NoShowAppealStatusService
     }
 
     /**
-     * When appeals of a class's no-shows close, given when its attendance was submitted.
+     * When appeals of a session's no-shows close, given when its attendance was submitted.
      *
      * @param  \DateTimeInterface  $submittedAt  When its attendance was submitted.
      */
     public function closesAfter(\DateTimeInterface $submittedAt): \DateTimeImmutable
     {
-        return $this->days->startOf(EventDays::daysAfter($this->days->dayOf($submittedAt), $this->settings->integer(NoShowSettings::APPEAL_DAYS) + 1));
+        return $this->days->startOf(SessionDays::daysAfter($this->days->dayOf($submittedAt), $this->settings->integer(NoShowSettings::APPEAL_DAYS) + 1));
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class NoShowAppealStatusService
      */
     public function lastDayBefore(\DateTimeImmutable $closesAt): string
     {
-        return $this->days->local($this->days->startOf(EventDays::daysAfter($this->days->dayOf($closesAt), -1)))->format(self::DAY_FORMAT);
+        return $this->days->local($this->days->startOf(SessionDays::daysAfter($this->days->dayOf($closesAt), -1)))->format(self::DAY_FORMAT);
     }
 
     /**
@@ -122,6 +122,6 @@ final readonly class NoShowAppealStatusService
     public static function endedEarly(array $registrationKeys): array
     {
         /** @var array<int, RegistrationBlock> */
-        return RegistrationBlock::query()->whereIn('event_registration_id', $registrationKeys)->whereNotNull('end_reason')->get()->keyBy('event_registration_id')->all();
+        return RegistrationBlock::query()->whereIn('registration_id', $registrationKeys)->whereNotNull('end_reason')->get()->keyBy('registration_id')->all();
     }
 }

@@ -9,29 +9,29 @@ use App\Http\Resources\Registrations\EarlierRegistration;
 use App\Http\Resources\Registrations\LinkedRegistration;
 use App\Http\Resources\Registrations\RegistrationRestsOn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRules;
-use App\Support\Events\EventRuleSet;
-use App\Support\Registrations\ClassSeat;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRules;
 use App\Support\Registrations\LinkedSeat;
 use App\Support\Registrations\RestingOn;
+use App\Support\Registrations\SessionSeat;
+use App\Support\Sessions\SessionRuleSet;
 
 /**
  * What a registration rests on and which registrations are linked to it, as the API gives them
- * (docs/design.md CERT-5, EVT-7): each registration by its id with its event's id and title, the earlier
+ * (docs/design.md CERT-5, EVT-7): each registration by its id with its session's id and title, the earlier
  * one it rests on with the day it ends and a linked one with the day it starts, where
  * the organization is.
  */
 final readonly class OnItsWayResources
 {
     /**
-     * @param  EventRules  $rules  Each event's title, a class's its course's name.
-     * @param  EventDays  $days  The day a moment falls on where the organization is.
+     * @param  SessionRules  $rules  Each session's title, a class's its program's name.
+     * @param  SessionDays  $days  The day a moment falls on where the organization is.
      * @param  CertificationsOnTheWay  $onItsWay  What each registration rests on, and which are linked to it.
      */
     public function __construct(
-        private EventRules $rules,
-        private EventDays $days,
+        private SessionRules $rules,
+        private SessionDays $days,
         private CertificationsOnTheWay $onItsWay,
     ) {}
 
@@ -49,8 +49,8 @@ final readonly class OnItsWayResources
         }
         $found = $this->onItsWay->restsOnAndLinked($registrations);
         $seats = array_merge(
-            array_map(static fn (RestingOn $resting): ClassSeat => $resting->earlier, array_merge([], ...array_values($found['restsOn']))),
-            array_map(static fn (LinkedSeat $linked): ClassSeat => $linked->seat, array_merge([], ...array_values($found['linked']))),
+            array_map(static fn (RestingOn $resting): SessionSeat => $resting->earlier, array_merge([], ...array_values($found['restsOn']))),
+            array_map(static fn (LinkedSeat $linked): SessionSeat => $linked->seat, array_merge([], ...array_values($found['linked']))),
         );
         $titles = $this->titles($seats);
         $resources = [];
@@ -72,14 +72,14 @@ final readonly class OnItsWayResources
      */
     public function restsOn(array $restsOn): array
     {
-        return $this->restsOnWith($restsOn, $this->titles(array_map(static fn (RestingOn $resting): ClassSeat => $resting->earlier, $restsOn)));
+        return $this->restsOnWith($restsOn, $this->titles(array_map(static fn (RestingOn $resting): SessionSeat => $resting->earlier, $restsOn)));
     }
 
     /**
-     * What a registration rests on, in the order given, with its events' titles read already.
+     * What a registration rests on, in the order given, with its sessions' titles read already.
      *
      * @param  list<RestingOn>  $restsOn  What it rests on.
-     * @param  array<int, string>  $titles  The titles of the events, by the event's row key.
+     * @param  array<int, string>  $titles  The titles of the sessions, by the session's row key.
      * @return list<RegistrationRestsOn>
      */
     private function restsOnWith(array $restsOn, array $titles): array
@@ -88,7 +88,7 @@ final readonly class OnItsWayResources
             Reference::of($resting->certification),
             new EarlierRegistration(
                 $resting->earlier->registration->publicId(),
-                Reference::byId($resting->earlier->event->publicId(), $titles[$resting->earlier->event->id]),
+                Reference::byId($resting->earlier->session->publicId(), $titles[$resting->earlier->session->id]),
                 $this->days->dayOf($resting->earlier->end),
             ),
         ), $restsOn);
@@ -102,22 +102,22 @@ final readonly class OnItsWayResources
      */
     public function linked(array $linked): array
     {
-        return $this->linkedWith($linked, $this->titles(array_map(static fn (LinkedSeat $one): ClassSeat => $one->seat, $linked)));
+        return $this->linkedWith($linked, $this->titles(array_map(static fn (LinkedSeat $one): SessionSeat => $one->seat, $linked)));
     }
 
     /**
-     * The registrations linked to a registration, in the order given, with their events' titles read
+     * The registrations linked to a registration, in the order given, with their sessions' titles read
      * already.
      *
      * @param  list<LinkedSeat>  $linked  Their seats, each with how it is linked.
-     * @param  array<int, string>  $titles  The titles of the events, by the event's row key.
+     * @param  array<int, string>  $titles  The titles of the sessions, by the session's row key.
      * @return list<LinkedRegistration>
      */
     private function linkedWith(array $linked, array $titles): array
     {
         return array_map(fn (LinkedSeat $one): LinkedRegistration => new LinkedRegistration(
             $one->seat->registration->publicId(),
-            Reference::byId($one->seat->event->publicId(), $titles[$one->seat->event->id]),
+            Reference::byId($one->seat->session->publicId(), $titles[$one->seat->session->id]),
             $this->days->dayOf($one->seat->start),
             $one->link,
         ), $linked);
@@ -127,32 +127,32 @@ final readonly class OnItsWayResources
      * The registrations linked to a registration, as a refusal of its cancel carries them.
      *
      * @param  list<LinkedSeat>  $linked  Their seats, each with how it is linked.
-     * @return list<array{id: string, eventId: string, eventTitle: string, startsOn: string, link: string}>
+     * @return list<array{id: string, sessionId: string, sessionTitle: string, startsOn: string, link: string}>
      */
     public function linkedFields(array $linked): array
     {
         return array_map(static fn (LinkedRegistration $one): array => [
             'id' => $one->id->value,
-            'eventId' => $one->event->id->value,
-            'eventTitle' => $one->event->name,
+            'sessionId' => $one->session->id->value,
+            'sessionTitle' => $one->session->name,
             'startsOn' => $one->startsOn,
             'link' => $one->link->value,
         ], $this->linked($linked));
     }
 
     /**
-     * The titles of the seats' events.
+     * The titles of the seats' sessions.
      *
-     * @param  list<ClassSeat>  $seats  The seats.
-     * @return array<int, string> By the event's row key.
+     * @param  list<SessionSeat>  $seats  The seats.
+     * @return array<int, string> By the session's row key.
      */
     private function titles(array $seats): array
     {
-        $events = [];
+        $sessions = [];
         foreach ($seats as $seat) {
-            $events[$seat->event->id] = $seat->event;
+            $sessions[$seat->session->id] = $seat->session;
         }
 
-        return $events === [] ? [] : array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events)));
+        return $sessions === [] ? [] : array_map(static fn (SessionRuleSet $set): string => $set->title, $this->rules->of(array_values($sessions)));
     }
 }

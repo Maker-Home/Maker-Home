@@ -34,7 +34,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         parent::setUp();
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certificationHoldings', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
@@ -50,8 +50,8 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'system.role.view', self::ADMIN]);
         $id = A::id('guide');
         $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
-            'permissions' => ['members.courseField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], 'permissionsWithin' => 'course',
-            'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser engraver']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']], 'courses' => []],
+            'permissions' => ['members.programField.edit', 'members.identityCheck.create', 'members.identityCheck.view'], 'permissionsWithin' => 'program',
+            'requiredBy' => ['tools' => [['id' => A::id('laser'), 'etag' => self::SAMPLE_TAG, 'name' => 'Laser engraver']], 'areas' => [['id' => A::id('wood'), 'etag' => self::SAMPLE_TAG, 'name' => 'Wood shop']], 'programs' => []],
         ]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
@@ -61,30 +61,30 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $card = InPlace::part((string) $page->getContent(), ShowCertification::FORM_PART);
         $this->assertStringContainsString('App permissions granted', $card);
         $this->assertStringContainsString('Opens: Laser engraver, Wood shop.', $card);
-        $this->assertStringContainsString('Permissions: Members 3 of 84, within its course.', $card);
+        $this->assertStringContainsString('Permissions: Members 3 of 84, within its program.', $card);
         $this->assertTrue(self::permissionBoxes($card)['members.identityCheck.view']['checked'], 'What it carries is ticked in the group of the form.');
         $this->assertStringContainsString('Who may grant it: people who hold these permissions by a role.', $card);
         $page->assertDontSee('editCertificationPermissions', false);
     }
 
-    public function test_the_card_names_the_courses_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void
+    public function test_the_card_names_the_programs_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $id = A::id('guide');
-        $course = static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name];
+        $program = static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name];
         $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
-            'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => [$course('advanced', 'Advanced laser'), $course('engrave', 'Engraving')]],
-            'instructorCourses' => [$course('orientation', 'Orientation')],
+            'requiredBy' => ['tools' => [], 'areas' => [], 'programs' => [$program('advanced', 'Advanced laser'), $program('engrave', 'Engraving')]],
+            'instructorPrograms' => [$program('orientation', 'Orientation')],
         ]));
         $this->api->respond('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
-            'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => []], 'instructorCourses' => null,
+            'requiredBy' => ['tools' => [], 'areas' => [], 'programs' => []], 'instructorPrograms' => null,
         ]));
 
         $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
         $none = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::FORM_PART);
 
-        $this->assertStringContainsString('data-testid="certificationNeededFirstFor">Needed first for: <a href="http://localhost/admin/courses/'.A::id('advanced').'">Advanced laser</a>, <a href="http://localhost/admin/courses/'.A::id('engrave').'">Engraving</a>.</p>', $card);
-        $this->assertStringContainsString('data-testid="certificationLetsYouTeach">Lets you teach: <a href="http://localhost/admin/courses/'.A::id('orientation').'">Orientation</a>.</p>', $card);
+        $this->assertStringContainsString('data-testid="certificationNeededFirstFor">Needed first for: <a href="http://localhost/admin/programs/'.A::id('advanced').'">Advanced laser</a>, <a href="http://localhost/admin/programs/'.A::id('engrave').'">Engraving</a>.</p>', $card);
+        $this->assertStringContainsString('data-testid="certificationLetsYouTeach">Lets you teach: <a href="http://localhost/admin/programs/'.A::id('orientation').'">Orientation</a>.</p>', $card);
         $this->assertStringNotContainsString('Needed first for', $none);
         $this->assertStringNotContainsString('Lets you teach', $none);
     }
@@ -144,7 +144,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view', 'members.person.view', 'members.personPhoto.view']);
         $personId = A::id('eli');
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
-        $certification = ['certificationId' => A::id('guide'), 'name' => 'Orientation instructor', 'within' => 'course', 'countsUntil' => $until, 'lastUsedAt' => null];
+        $certification = ['certificationId' => A::id('guide'), 'name' => 'Orientation instructor', 'within' => 'program', 'countsUntil' => $until, 'lastUsedAt' => null];
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('eli', 'Eli Sample'));
         $this->api->respond('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([
@@ -153,7 +153,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
 
         $person = $this->get('/admin/roles/people/'.$personId)->assertOk();
 
-        $person->assertSee('data-testid="personHeld-members-personList-viewAside">From Orientation instructor (certification, counts until '.MembershipWords::day($until).'), within its course<', false);
+        $person->assertSee('data-testid="personHeld-members-personList-viewAside">From Orientation instructor (certification, counts until '.MembershipWords::day($until).'), within its program<', false);
 
         $this->api->respond('GET', '/api/v1/permissions/members.personList.view/holders', 200, A::list([
             ['etag' => self::SAMPLE_TAG, 'person' => A::personSummary('eli', 'Eli Sample'), 'roles' => [A::roleSummary('front', 'Front desk')], 'certifications' => [['countsUntil' => null, 'within' => 'everywhere'] + $certification], 'limitedTo' => []],
@@ -203,8 +203,8 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     {
         return $fields + [
             'id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere',
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere',
             'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
@@ -227,7 +227,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
             'id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'person' => A::personSummary($personWord, $personName), 'certification' => ['id' => A::id($certificationWord), 'etag' => self::SAMPLE_TAG, 'name' => $certificationName],
             'state' => 'current', 'validFrom' => CarbonImmutable::now('UTC')->modify('-1 year')->format('Y-m-d'), 'validUntil' => $until,
             'renewableFrom' => null, 'renewableUntil' => null, 'documents' => [],
-            'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => self::SAMPLE_TAG, 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => CarbonImmutable::now('UTC')->modify('-1 year')->format('Y-m-d'), 'sourceEvent' => null, 'unmetRequirements' => null],
+            'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => self::SAMPLE_TAG, 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => A::MOMENT, 'periodStartsOn' => CarbonImmutable::now('UTC')->modify('-1 year')->format('Y-m-d'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'lastUsedAt' => $lastUsedAt, 'carries' => ['members.person.identify', 'members.personList.view'],
         ];
     }

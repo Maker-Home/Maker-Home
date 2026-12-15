@@ -19,14 +19,14 @@ final readonly class KeyGrant
     /**
      * @param  list<Permission>  $granted  What the key holds now.
      * @param  bool  $everyRecord  Whether it holds them all for every record; false where those an instructor
-     *                             holds are held at one event alone.
-     * @param  ?int  $eventKey  Where it holds them at one event alone, the row key of the event it reaches
-     *                          now; null where it reaches none, or holds them for every record.
+     *                             holds are held at one session alone.
+     * @param  ?int  $sessionKey  Where it holds them at one session alone, the row key of the session it reaches
+     *                            now; null where it reaches none, or holds them for every record.
      */
     private function __construct(
         public array $granted,
         public bool $everyRecord,
-        public ?int $eventKey,
+        public ?int $sessionKey,
     ) {}
 
     /**
@@ -44,11 +44,11 @@ final readonly class KeyGrant
      * now, and the rest of its permissions for every record.
      *
      * @param  list<Permission>  $granted  What it holds.
-     * @param  ?int  $eventKey  The row key of the event; null where it reaches none, and holds those an
-     *                          instructor holds nowhere.
+     * @param  ?int  $sessionKey  The row key of the session; null where it reaches none, and holds those an
+     *                            instructor holds nowhere.
      */
-    public static function atOneEvent(array $granted, ?int $eventKey): self
+    public static function atOneSession(array $granted, ?int $sessionKey): self
     {
-        return new self($granted, false, $eventKey);
+        return new self($granted, false, $sessionKey);
     }
 }

@@ -28,7 +28,7 @@ final class TaskListSettingsTest extends AdminTestCase
     private const string TASK_LIST = '/api/v1/taskLists/securityEvents';
 
     /** A task list of the catalogue that the scripted server declares no part for, so it answers not found. */
-    private const string UNDECLARED = 'classDemand';
+    private const string UNDECLARED = 'demand';
 
     private const string HELPERS = 'RoleHelpersHelpers0001';
 

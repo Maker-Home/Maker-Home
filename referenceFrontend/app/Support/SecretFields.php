@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * failure on a page that takes a secret is drawn as the plain error page, never as the framework's
  * development page, which prints the request's body.
  *
- * A code scanned on the teaching card (`credential`, docs/design.md POR-12), a badge's or a class pass's,
+ * A code scanned on the teaching card (`credential`, docs/design.md POR-12), a badge's or a session pass's,
  * is a credential and is kept out of the same places as a sign-in secret.
  *
  * An access card's number, typed or scanned into an admin's form (docs/design.md ACC-6, ACC-18), is a
@@ -64,10 +64,10 @@ final class SecretFields
     public const array KEPT_OUT = [...self::NAMES, ...self::CARD_NAMES];
 
     /**
-     * The pages a link lands on with its secret in the query, the landing of an event walk-in code
-     * (docs/design.md EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the class pass's page, whose
+     * The pages a link lands on with its secret in the query, the landing of a session walk-in code
+     * (docs/design.md EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the session pass's page, whose
      * pass is in the address after `#` (EVT-33), and the pages a pay link, a mailing list's links, a no-show's
-     * appeal link (EVT-22) and a class review's link (EVT-47) open after it, which send no referrer either (docs/design.md SEC-32).
+     * appeal link (EVT-22) and a session review's link (EVT-47) open after it, which send no referrer either (docs/design.md SEC-32).
      *
      * @var list<string>
      */

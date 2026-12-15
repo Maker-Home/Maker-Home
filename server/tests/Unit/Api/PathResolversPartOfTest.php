@@ -33,13 +33,13 @@ final class PathResolversPartOfTest extends TestCase
         'accessCardId' => 'personId', 'authenticatorId' => 'personId', 'badgeEnrollmentId' => 'personId', 'roleGrantId' => 'personId',
         'passkeyId' => 'personId', 'paymentMethodId' => 'personId', 'personalTokenId' => 'personId', 'affiliationId' => 'personId', 'signInSessionId' => 'personId',
         'documentFileId' => 'documentId', 'documentVersionNumber' => 'documentId',
-        'coursePictureId' => 'courseId', 'eventPictureId' => 'eventId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'receiptId' => 'reimbursementRequestId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey',
+        'programPictureId' => 'programId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'receiptId' => 'reimbursementRequestId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey',
         'agreementSignatureId' => null, 'affiliationTypeId' => null, 'violationId' => null, 'violationTypeId' => null, 'announcementId' => null, 'areaId' => null, 'blockedAddressId' => null, 'broadcastId' => null,
-        'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'classRequestId' => null, 'classReviewId' => null, 'classReviewPictureId' => null,
-        'clientId' => null, 'closureId' => null, 'courseId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
+        'certificationHoldingId' => null, 'certificationId' => null, 'chargeId' => null, 'checkoutId' => null, 'sessionRequestId' => null, 'sessionReviewId' => null, 'sessionReviewPictureId' => null,
+        'clientId' => null, 'closureId' => null, 'programId' => null, 'creditPayoutOrderId' => null, 'directorySyncId' => null,
         'discountCodeClaimId' => null, 'discountCodeId' => null, 'disputeId' => null, 'documentFileName' => null, 'documentId' => null,
-        'eventCategoryId' => null, 'eventChangeRequestId' => null, 'eventCheckInId' => null, 'eventId' => null, 'eventRegistrationId' => null,
-        'eventWaitlistEntryId' => null, 'eventWalkInCodeId' => null, 'feedbackReportId' => null, 'freeMonthGrantId' => null, 'guardianPersonId' => null, 'hardwareId' => null,
+        'categoryId' => null, 'sessionChangeRequestId' => null, 'checkInId' => null, 'sessionId' => null, 'registrationId' => null,
+        'sessionWaitlistEntryId' => null, 'walkInCodeId' => null, 'feedbackReportId' => null, 'freeMonthGrantId' => null, 'guardianPersonId' => null, 'hardwareId' => null,
         'hardwareReleaseId' => null, 'hardwareType' => null, 'heldPaymentId' => null, 'householdId' => null, 'importRunId' => null,
         'incomingWebhookId' => null, 'instructorApplicationId' => null, 'personEarningId' => null, 'personPaymentId' => null, 'integrationKeyId' => null,
         'invoiceId' => null, 'itemId' => null, 'itemUnitId' => null, 'itemWaitlistEntryId' => null, 'jobQueueItemId' => null,
@@ -58,7 +58,7 @@ final class PathResolversPartOfTest extends TestCase
      * The resolvers that read the record before them only to join their own to it, so an id of their type resolves
      * under any parent and is judged as a first record, by the parameter each is registered for.
      */
-    private const array JOIN_ONLY = ['classReviewPictureId', 'clientId', 'documentFileName', 'hardwareId', 'mailingListId', 'notificationKey'];
+    private const array JOIN_ONLY = ['sessionReviewPictureId', 'clientId', 'documentFileName', 'hardwareId', 'mailingListId', 'notificationKey'];
 
     public function test_every_path_parameter_is_in_the_table_and_its_resolver_declares_what_the_table_says(): void
     {
@@ -81,7 +81,7 @@ final class PathResolversPartOfTest extends TestCase
         }
 
         $this->assertSame([], $wrong);
-        $this->assertCount(18, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
+        $this->assertCount(17, array_filter(self::PARTS, static fn (?string $parent): bool => $parent !== null));
     }
 
     public function test_a_part_reads_its_parent_before_it_and_answers_none_without_it(): void

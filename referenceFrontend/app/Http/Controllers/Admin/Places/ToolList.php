@@ -9,7 +9,7 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\ToolList as Tools;
-use App\Http\Controllers\Admin\Events\AreaChoices;
+use App\Http\Controllers\Admin\Sessions\AreaChoices;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;

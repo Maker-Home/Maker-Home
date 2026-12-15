@@ -10,11 +10,11 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Items\IncludedUnitType;
 use App\Models\Items\Item;
 use App\Models\Permissions\Role;
-use App\Services\Courses\Courses;
 use App\Services\Items\IncludedUnits;
 use App\Services\Items\Items;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Services\Programs\Programs;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -28,9 +28,9 @@ use Database\Fixtures\AreaPermissions;
 
 /**
  * The sample units included with a role and with a certification (docs/design.md SVC-11), made at the end
- * of a load, once the courses have their instructors: a Shop steward role, which manages certifications,
+ * of a load, once the programs have their instructors: a Shop steward role, which manages certifications,
  * given to one sample member for the wood shop alone, includes two totes; and the instructor certification
- * of the first sample course that has one includes one locker. Each row is made where its item has none of
+ * of the first sample program that has one includes one locker. Each row is made where its item has none of
  * its type, so a second load makes nothing.
  */
 final readonly class IncludedSourceSamples
@@ -58,7 +58,7 @@ final readonly class IncludedSourceSamples
      * @param  IncludedUnits  $included  The rows an item has, and whether a role or a certification may have one yet.
      * @param  RoleService  $roles  Finds or makes the role.
      * @param  RoleGrantService  $grants  Gives it.
-     * @param  Courses  $courses  The course whose instructor certification includes a locker.
+     * @param  Programs  $programs  The program whose instructor certification includes a locker.
      * @param  GrantedCertifications  $certifications  That certification's id.
      */
     public function __construct(
@@ -66,7 +66,7 @@ final readonly class IncludedSourceSamples
         private IncludedUnits $included,
         private RoleService $roles,
         private RoleGrantService $grants,
-        private Courses $courses,
+        private Programs $programs,
         private GrantedCertifications $certifications,
     ) {}
 
@@ -164,15 +164,15 @@ final readonly class IncludedSourceSamples
     }
 
     /**
-     * The public id of the instructor certification of the first sample course that has one; null where
+     * The public id of the instructor certification of the first sample program that has one; null where
      * none has one yet.
      *
      * @param  SampleContext  $context  The load.
      */
     private function instructorCertification(SampleContext $context): ?string
     {
-        foreach ($context->courses as $details) {
-            $key = $this->courses->record($details->id)?->instructor_certification_id;
+        foreach ($context->programs as $details) {
+            $key = $this->programs->record($details->id)?->instructor_certification_id;
             $certification = $key === null ? null : ($this->certifications->getByKeys([$key])[$key] ?? null);
             if ($certification !== null && $certification->retired_at === null) {
                 return $certification->public_id;

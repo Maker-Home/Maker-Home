@@ -12,8 +12,8 @@ final readonly class SetRegistrationCompletionRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  CompletionStatus  $status  completed: they finished the class, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.
-     * @param  list<string>|Omitted  $certificationIds  The certifications the person earned, each one the class's course grants; left out for all that it grants. Sent only with completed.
+     * @param  CompletionStatus  $status  completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.
+     * @param  list<string>|Omitted  $certificationIds  The certifications the person earned, each one the session's program grants; left out for all that it grants. Sent only with completed.
      * @param  string|Omitted  $note  Why they did not complete it, and what is left to do, for whoever teaches them next. Required with incomplete, and sent with nothing else.
      */
     public function __construct(

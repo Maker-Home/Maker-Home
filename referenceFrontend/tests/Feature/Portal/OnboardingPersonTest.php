@@ -12,8 +12,8 @@ use Illuminate\Http\UploadedFile;
 use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
-use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\ProgramAnswers;
 use Tests\Support\RequirementAnswers as R;
 
 /**
@@ -115,8 +115,8 @@ final class OnboardingPersonTest extends PortalTestCase
     private function orientationCertification(): array
     {
         return ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**
@@ -129,7 +129,7 @@ final class OnboardingPersonTest extends PortalTestCase
     {
         return ['id' => A::id('holding'), 'etag' => '"r18594a2453ebcf6c640a9d7ecf64e2dd"', 'person' => ['id' => self::NEW_MEMBER, 'etag' => '"ra58df5f375f992e4183e78b009807856"', 'name' => 'Sam'], 'certification' => ['id' => A::id('orientation'), 'etag' => '"r748e59a7a8ff484c13e6951266ee7c38"', 'name' => 'Orientation'],
             'state' => 'current', 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'documents' => [], 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"r77ab5ad916ab8d9763ebb47b4416ad10"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null, 'unmetRequirements' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"r77ab5ad916ab8d9763ebb47b4416ad10"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"rb245feecb423200b8b7a58525fde8937"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => $at, 'updatedAt' => $at];
     }
 
@@ -274,9 +274,9 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_opened_from_a_class_the_page_leads_back_to_it_above_the_steps(): void
     {
         $this->scriptPage(self::newMember([self::agreement(false)]));
-        $event = C::event('tourClass', 'New member tour', $this->now->setTime(18, 0));
-        $this->api->respond('GET', '/api/v1/events/'.A::id('tourClass'), 200, $event);
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $session = C::session('tourClass', 'New member tour', $this->now->setTime(18, 0));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('tourClass'), 200, $session);
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));
 
         $html = (string) $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('tourClass'))->assertOk()->getContent();
 
@@ -288,13 +288,13 @@ final class OnboardingPersonTest extends PortalTestCase
     public function test_a_class_the_server_refuses_or_a_malformed_id_leads_back_to_no_class(): void
     {
         $this->scriptPage(self::newMember([self::agreement(false)]));
-        $this->api->respond('GET', '/api/v1/events/'.A::id('hiddenClass'), 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('hiddenClass'), 404, A::refusal('notFound', 'There is no such session.'));
 
         $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'='.A::id('hiddenClass'))->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false);
         $this->get(self::PAGE.'?'.ShowOnboardingPerson::FROM_CLASS.'=not-an-id')->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false);
 
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.A::id('hiddenClass')));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/not-an-id'), 'A malformed id is never read.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/sessions/'.A::id('hiddenClass')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/not-an-id'), 'A malformed id is never read.');
     }
 
     public function test_opened_from_the_tools_first_page_it_leads_back_to_no_class(): void
@@ -302,7 +302,7 @@ final class OnboardingPersonTest extends PortalTestCase
         $this->scriptPage(self::newMember([self::agreement(false)]));
 
         $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="onboardingBackToClass"', false)->assertDontSee('>Back to', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id('tourClass')));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.A::id('tourClass')));
     }
 
     public function test_the_orientation_is_not_drawn_where_entering_requires_nothing(): void

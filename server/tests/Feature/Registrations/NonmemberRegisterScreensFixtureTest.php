@@ -14,7 +14,7 @@ use Database\Fixtures\NonmemberRegisterScreensFixture;
  * and its two links as the frontend's paths; the link that manages it reads that one registration, the
  * link that proves its address is of its own type, and a second call makes a set of its own.
  */
-final class NonmemberRegisterScreensFixtureTest extends EventPurchasesTestCase
+final class NonmemberRegisterScreensFixtureTest extends SessionPurchasesTestCase
 {
     public function test_it_makes_a_registration_bought_with_nothing_to_pay_and_the_two_links_of_its_confirmation(): void
     {
@@ -31,10 +31,10 @@ final class NonmemberRegisterScreensFixtureTest extends EventPurchasesTestCase
         $this->assertNotSame($made['registrationId'], $again['registrationId'], 'A second call makes its own.');
 
         $manage = $this->exchanged($this->secretIn(self::FRONTEND.$made['manage'], '/registrations/manage'));
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made['registrationId'], headers: $manage)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/registrations/'.$made['registrationId'], headers: $manage)->assertStatus(200)
             ->assertJsonPath('state', 'confirmed')->assertJsonPath('person', null);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$again['registrationId'], headers: $manage)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/registrations/'.$again['registrationId'], headers: $manage)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $confirm = $this->exchanged($this->secretIn(self::FRONTEND.$made['confirm'], '/registrations/confirmAddress'));
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$made['registrationId'], headers: $confirm)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/registrations/'.$made['registrationId'], headers: $confirm)->assertStatus(403);
     }
 }

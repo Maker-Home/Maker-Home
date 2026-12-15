@@ -17,10 +17,10 @@ use App\Support\Api\ResponseWithheld;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
-use Database\Fixtures\CourseFixture;
 use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -54,7 +54,7 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
     {
         $holder = $this->person([Permission::MembersPersonView]);
 
-        $this->assertSame('notFound', $this->callOperation('GET', '/api/v1/events/'.$this->none())->assertStatus(404)->json('error.code'));
+        $this->assertSame('notFound', $this->callOperation('GET', '/api/v1/sessions/'.$this->none())->assertStatus(404)->json('error.code'));
         $this->assertSame('notFound', $this->callOperation('GET', '/api/v1/people/'.$this->none(), headers: $holder)->assertStatus(404)->json('error.code'));
     }
 
@@ -294,9 +294,9 @@ final class RecordRefusalTest extends IntegrationKeysTestCase
     public function test_an_id_of_the_body_that_names_nobody_and_a_person_not_reached_are_answered_alike_as_unknown_and_each_counted(): void
     {
         $caller = $this->people->withSignIn();
-        $this->grantPermissions($caller, [Permission::EventsCourseInstructorCreate]);
+        $this->grantPermissions($caller, [Permission::EventsProgramInstructorCreate]);
         $as = $this->callers->signedIn($caller)['headers'];
-        $path = '/api/v1/courses/'.$this->app->make(CourseFixture::class)->forMembers()->public_id.'/instructors';
+        $path = '/api/v1/programs/'.$this->app->make(ProgramFixture::class)->forMembers()->public_id.'/instructors';
         $before = $this->refusals('person:'.$caller->public_id);
 
         $stranger = $this->callOperation('POST', $path, ['personId' => $this->people->person()->public_id], $as);

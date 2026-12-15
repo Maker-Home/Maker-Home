@@ -46,7 +46,7 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::ORGANIZATION_HEADLINE => 'A sample headline',
             SystemSettings::ORGANIZATION_INTRODUCTION => 'A sample line under it.',
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => "Tools for members.\nClasses every week.",
-            SystemSettings::ORGANIZATION_ABOUT_TEACHING => "Members teach the classes.\nPick a course below.",
+            SystemSettings::ORGANIZATION_ABOUT_TEACHING => "Members teach the classes.\nPick a program below.",
             SystemSettings::ORGANIZATION_POSTAL_ADDRESS => "2201 Sample Row, Suite 3\nSampletown, FL 33601",
             PeopleSettings::AGE_BANDS => [0, 13, 21],
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
@@ -62,7 +62,7 @@ final class ReadOrganizationTest extends SystemTestCase
         unset($answer['notSet']);
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
-            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a course below.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
+            'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a program below.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
             'calendarFeedUrl' => $answer['calendarFeedUrl'],
             'readsAccessCards' => $answer['readsAccessCards'],
             'checkoutChallengeRequired' => false,

@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\EventListingDue;
 use App\ApiClient\PersonEarningStatus;
 use App\ApiClient\RefundNotMadeCause;
 use App\ApiClient\ReimbursementRequestState;
+use App\ApiClient\SessionListingDue;
 use App\ApiClient\SourceRollJudgedBy;
 use App\ApiClient\SourceRollWanted;
 use App\ApiClient\SourceRollWriteOutcome;
-use App\ApiClient\TaskEventListing;
 use App\ApiClient\TaskFirstTerm;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskPersonEarning;
 use App\ApiClient\TaskRefundNotMade;
 use App\ApiClient\TaskReimbursementRequest;
+use App\ApiClient\TaskSessionListing;
 use App\ApiClient\TaskSourceRoll;
 use App\ApiClient\TaskSourceRollWrite;
 use App\ApiClient\TaskUnitToClear;
@@ -26,14 +26,14 @@ use App\ApiClient\TaskViolationReview;
  * What each task list is called on a page (docs/design.md QUE-1, QUE-3): one table, which the admin's home
  * and a task list's own page both read, with the words for one task and for several. A task list with no words
  * here, or a key a newer server sends that this frontend's client does not know, reads as its key in
- * words ({@see Words::of()}). A task about a course or a class is called by what its task list says of it.
- * A payment's task whose refund for a canceled event was not made says why, with the amount owed back.
+ * words ({@see Words::of()}). A task about a program or a class is called by what its task list says of it.
+ * A payment's task whose refund for a canceled session was not made says why, with the amount owed back.
  * A task of instructor pay says whose pay it is, how much, for which class, and where it stands. An
  * task of the task list out of step with the source says what the source should show of its person, the
  * two days paid through where both are given, whose record at the source judges them, and what the
- * hourly write of the roll last did for them. A task of the listings to post names its event and what is
+ * hourly write of the roll last did for them. A task of the listings to post names its session and what is
  * due at its place. A task of the members without access yet names the plan, the day the first term started
- * and the course not completed. A task of Violations to review says the person's points and the threshold they reach.
+ * and the program not completed. A task of Violations to review says the person's points and the threshold they reach.
  */
 final class TaskListWords
 {
@@ -51,7 +51,7 @@ final class TaskListWords
         'certificationNotEarned' => ['Certification not earned', 'Certifications not earned'],
         'instructorRequests' => ['Request from an instructor', 'Requests from instructors'],
         'attendanceDue' => ['Attendance due', 'Attendance due'],
-        'classDemand' => ['Course not meeting demand', 'Courses not meeting demand'],
+        'demand' => ['Program with unmet demand', 'Programs with unmet demand'],
         'needsTeacher' => ['Needs a teacher', 'Need a teacher'],
         'teachingOffers' => ['Offer to teach', 'Offers to teach'],
         'noShows' => ['No-show to confirm', 'No-shows to confirm'],
@@ -70,8 +70,8 @@ final class TaskListWords
      *                                           task about that type is called there.
      */
     private const array RECORDS = [
-        'classDemand' => ['course' => 'A course not meeting demand'],
-        'needsTeacher' => ['course' => 'A course that needs a teacher', 'event' => 'A class that needs a teacher'],
+        'demand' => ['program' => 'A program with unmet demand'],
+        'needsTeacher' => ['program' => 'A program that needs a teacher', 'event' => 'A session that needs a teacher'],
     ];
 
     /**
@@ -103,7 +103,7 @@ final class TaskListWords
     }
 
     /**
-     * What a payment's task whose refund for a canceled event was not made says (docs/design.md EVT-8,
+     * What a payment's task whose refund for a canceled session was not made says (docs/design.md EVT-8,
      * QUE-3): why, with what is owed back, and what the treasurer does about it.
      *
      * @param  TaskRefundNotMade  $owed  The task's refund not made.
@@ -113,10 +113,10 @@ final class TaskListWords
         $amount = MoneyWords::money($owed->owed);
 
         return match ($owed->cause) {
-            RefundNotMadeCause::RefundFailed => "The refund of {$amount} for a canceled event failed at the payment company. Refund it again, or record a refund made outside.",
-            RefundNotMadeCause::PaidExternally => "{$amount} was paid outside this site for a canceled event. Give it back, then record a refund made outside.",
-            RefundNotMadeCause::RefundRefused => "{$amount} for a canceled event could not be refunded through the payment company. Refund it, or record a refund made outside.",
-            default => "{$amount} for a canceled event is not refunded yet. Refund it, or record a refund made outside.",
+            RefundNotMadeCause::RefundFailed => "The refund of {$amount} for a canceled session failed at the payment company. Refund it again, or record a refund made outside.",
+            RefundNotMadeCause::PaidExternally => "{$amount} was paid outside this site for a canceled session. Give it back, then record a refund made outside.",
+            RefundNotMadeCause::RefundRefused => "{$amount} for a canceled session could not be refunded through the payment company. Refund it, or record a refund made outside.",
+            default => "{$amount} for a canceled session is not refunded yet. Refund it, or record a refund made outside.",
         };
     }
 
@@ -130,7 +130,7 @@ final class TaskListWords
      */
     public static function personEarning(TaskPersonEarning $earning, ?string $instructor): string
     {
-        $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->event->name;
+        $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->session->name;
 
         return $line.match ($earning->status) {
             PersonEarningStatus::Approved => ', approved, not paid',
@@ -161,7 +161,7 @@ final class TaskListWords
     public static function reimbursementRequest(TaskReimbursementRequest $asked, ?string $person): string
     {
         $amount = MoneyAmount::shown($asked->amount->amount, $asked->amount->currency);
-        $about = $asked->description.($asked->event === null ? '' : ', for '.$asked->event->name);
+        $about = $asked->description.($asked->session === null ? '' : ', for '.$asked->session->name);
 
         return $asked->state === ReimbursementRequestState::Approved
             ? ($person ?? 'Someone').': '.$amount.' paid out for '.$about.', approved, not paid'
@@ -181,13 +181,13 @@ final class TaskListWords
 
     /**
      * What a task of the list Members without access yet says of its member (docs/design.md MEM-24, QUE-3):
-     * the plan, the day their first term started at the limit, and the course they have not completed.
+     * the plan, the day their first term started at the limit, and the program they have not completed.
      *
      * @param  TaskFirstTerm  $firstTerm  The task's membership.
      */
     public static function firstTerm(TaskFirstTerm $firstTerm): string
     {
-        return $firstTerm->plan->name.'. Term started '.MembershipWords::day($firstTerm->startedOn).'; '.$firstTerm->course->name.' not completed';
+        return $firstTerm->plan->name.'. Term started '.MembershipWords::day($firstTerm->startedOn).'; '.$firstTerm->program->name.' not completed';
     }
 
     /**
@@ -257,18 +257,18 @@ final class TaskListWords
     }
 
     /**
-     * What a task of the list "Listings to post" says (docs/design.md EVT-38, QUE-3): its event, and
+     * What a task of the list "Listings to post" says (docs/design.md EVT-38, QUE-3): its session, and
      * what is due at its place.
      *
-     * @param  TaskEventListing  $listing  The task's listing.
+     * @param  TaskSessionListing  $listing  The task's listing.
      */
-    public static function eventListing(TaskEventListing $listing): string
+    public static function eventListing(TaskSessionListing $listing): string
     {
         $place = $listing->publisher->name;
 
-        return $listing->event->name.': '.match ($listing->due) {
-            EventListingDue::Change => 'change at '.$place,
-            EventListingDue::Cancel => 'cancel at '.$place,
+        return $listing->session->name.': '.match ($listing->due) {
+            SessionListingDue::Change => 'change at '.$place,
+            SessionListingDue::Cancel => 'cancel at '.$place,
             default => 'post to '.$place,
         };
     }

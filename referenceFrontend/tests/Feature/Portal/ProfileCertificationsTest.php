@@ -13,7 +13,7 @@ use Tests\Support\InPlace;
 /**
  * The card Certifications on the portal's profile and on a guardian's page of their child (docs/design.md
  * POR-9, CERT-7): each certification held that counts now with when it ends, those that have stopped
- * counting below them, muted, the refresher course's page where one may be renewed now, and a sentence with
+ * counting below them, muted, the refresher program's page where one may be renewed now, and a sentence with
  * the Classes page where none is held, every state as `listPersonCertificationHoldings` answers it; under
  * one that counts and carries permissions, what else the person loses when it expires (CERT-8).
  */
@@ -43,13 +43,13 @@ final class ProfileCertificationsTest extends PortalTestCase
             $this->assertNotFalse($found, $words.' stands in its place.');
             $at = (int) $found;
         }
-        $this->assertStringNotContainsString('Renew:', $card, 'None of these names a refresher course.');
+        $this->assertStringNotContainsString('Renew:', $card, 'None of these names a refresher program.');
     }
 
-    public function test_a_certification_that_may_be_renewed_now_links_its_refresher_course(): void
+    public function test_a_certification_that_may_be_renewed_now_links_its_refresher_program(): void
     {
         $this->signInAsMember();
-        $refresher = ['course' => ['id' => A::id('laserRefresh'), 'etag' => '"r3b3efd842f981b71a5f0c4a465eaa6b8"', 'name' => 'Laser refresher'], 'nextClass' => null];
+        $refresher = ['program' => ['id' => A::id('laserRefresh'), 'etag' => '"r3b3efd842f981b71a5f0c4a465eaa6b8"', 'name' => 'Laser refresher'], 'nextSession' => null];
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
             self::holding('laser', 'Laser engraver', 'dueForRenewal', self::day('+20 days'), refresher: $refresher),
             self::holding('lathe', 'Wood lathe', 'current', self::day('+200 days'), refresher: $refresher),
@@ -218,7 +218,7 @@ final class ProfileCertificationsTest extends PortalTestCase
             'etag' => '"rf883dbfda007f7940b517ae33b2b4630"', 'person' => ['id' => A::id('member'), 'etag' => '"r7646dc93c3d4d08a2b4e44cd4dc009ca"', 'name' => 'Sample Member'], 'certification' => ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'name' => $name],
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => $validUntil,
             'renewableFrom' => $validUntil === null ? null : self::day('-40 days'), 'renewableUntil' => $validUntil === null ? null : self::day('+110 days'),
-            'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"r53d2b93be756a1298a998b7a6a84be7b"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null, 'unmetRequirements' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"r53d2b93be756a1298a998b7a6a84be7b"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'neededBy' => [], 'createdAt' => $moment, 'updatedAt' => $moment,
         ];
     }

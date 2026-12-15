@@ -12,7 +12,7 @@ namespace App\ApiClient;
 enum HardwareLayout: string
 {
     case WhosHere = 'whosHere';
-    case UpcomingEvents = 'upcomingEvents';
-    case WhosHereAndUpcomingEvents = 'whosHereAndUpcomingEvents';
+    case UpcomingSessions = 'upcomingSessions';
+    case WhosHereAndUpcomingSessions = 'whosHereAndUpcomingSessions';
     case SignAgreement = 'signAgreement';
 }

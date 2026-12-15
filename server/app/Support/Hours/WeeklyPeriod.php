@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Hours;
 
-use App\Enums\ClassRequests\Weekday;
+use App\Enums\SessionRequests\Weekday;
 
 /**
  * One period of a week's hours (docs/design.md ACC-16): a day, and the minute of that day it opens and the

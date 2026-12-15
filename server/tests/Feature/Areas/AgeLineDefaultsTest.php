@@ -14,8 +14,8 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Events\AgeLineSettings;
 use App\Support\People\PeopleSettings;
+use App\Support\Sessions\AgeLineSettings;
 use App\Support\SettingDeclarations;
 use Tests\Support\StaticSettings;
 

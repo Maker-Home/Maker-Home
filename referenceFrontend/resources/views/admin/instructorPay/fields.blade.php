@@ -1,9 +1,9 @@
 {{--
-    The group Instructor pay of a course's page and of a class's page (INS-3), as $pay says
+    The group Instructor pay of a program's page and of a class's page (INS-3), as $pay says
     (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup), inside the form named $form. Its fields
     are sent under `pay` (App\Http\Controllers\Admin\InstructorPay\PayArrangementInput), with the
     signature of what it drew, so a save sends the arrangement only where it changed. On a class it opens
-    with From the course, ticked while the class follows its course; the fields hide while it is ticked
+    with From the program, ticked while the class follows its program; the fields hide while it is ticked
     (<x-fits>). The type comes first, the flat fee chosen where nothing is set; the fields of the types not
     chosen hide, and only the chosen type's are sent. $shownWhen, where given, is the choice of the form the
     whole group stands for, drawn as $shownCurrent. An amount is typed in $pay['currency']. $pay['shares'], for a
@@ -11,9 +11,9 @@
     fault is drawn on its field (`pay.amount` on the chosen type's). After a refusal of the form that kept
     what was typed, the fields hold it; otherwise they hold the arrangement as it stands. The whole group
     is drawn disabled with the kit's sentence where $pay['whyOff'] says so, so none of it is sent; $off
-    disables it too, for an event of a run while another range than This event is chosen. Where
+    disables it too, for a session of a run while another range than This session is chosen. Where
     $pay['once'] says it is the one set of a class whose attendance was submitted with none set (INS-3),
-    a line under the legend says so, and From the course is not drawn.
+    a line under the legend says so, and From the program is not drawn.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementInput')
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
@@ -29,7 +29,7 @@
     };
     $type = $entered('type');
     $materials = $again ? old($group.'.materialsFeeCounts') === '1' : $drawn['materialsFeeCounts'];
-    $fromCourse = $pay['fromCourse'] === null ? null : ($again ? old($group.'.'.PayArrangementInput::FROM_COURSE) === '1' : $pay['fromCourse']);
+    $fromProgram = $pay['fromProgram'] === null ? null : ($again ? old($group.'.'.PayArrangementInput::FROM_PROGRAM) === '1' : $pay['fromProgram']);
     $amountFault = $faults->fieldFor($form, $group.'.amount') ?? $faults->fieldFor($form, $group.'.amount.amount');
     $amountFields = [
         'flat' => 'Amount',
@@ -38,7 +38,7 @@
     ];
     $sharesFault = $faults->fieldFor($form, $group.'.'.PayArrangementInput::SHARES);
     $enteredShares = $again ? old($group.'.'.PayArrangementInput::SHARES, []) : [];
-    $fieldsWhen = $fromCourse === null ? null : $group.'['.PayArrangementInput::FROM_COURSE.']:';
+    $fieldsWhen = $fromProgram === null ? null : $group.'['.PayArrangementInput::FROM_PROGRAM.']:';
     $typeNow = $type === '' ? null : $type;
     $hoursNow = $entered('hours') === '' ? null : $entered('hours');
 @endphp
@@ -49,12 +49,12 @@
     @endif
     <input type="hidden" name="{{ $group }}[{{ PayArrangementInput::DRAWN }}]" value="{{ $pay['signature'] }}">
     <input type="hidden" name="{{ $group }}[{{ MoneyForms::CURRENCY }}]" value="{{ $pay['currency'] }}">
-    @if ($fromCourse !== null)
+    @if ($fromProgram !== null)
         <div class="mb-3">
-            <x-field :field="$group.'.'.PayArrangementInput::FROM_COURSE" :name="$group.'['.PayArrangementInput::FROM_COURSE.']'" :id="$form.'-pay-fromCourse'" label="From the course" type="checkbox" value="1" :checked="$fromCourse" testid="payFromCourseChoice" />
+            <x-field :field="$group.'.'.PayArrangementInput::FROM_PROGRAM" :name="$group.'['.PayArrangementInput::FROM_PROGRAM.']'" :id="$form.'-pay-fromProgram'" label="From the program" type="checkbox" value="1" :checked="$fromProgram" testid="payFromProgramChoice" />
         </div>
     @endif
-    <x-fits :when="$fieldsWhen" :current="$fromCourse === true ? '1' : ''" data-testid="payOwnFields">
+    <x-fits :when="$fieldsWhen" :current="$fromProgram === true ? '1' : ''" data-testid="payOwnFields">
         <x-choices class="mb-3" :name="$group.'[type]'" :id="$form.'-pay-type'" label="Type" required stacked :hide-label="false" :value="$type" :choices="PayArrangementWords::TYPES" :error="$faults->fieldFor($form, $group.'.type')" />
         @foreach ($amountFields as $chosen => $label)
             @php

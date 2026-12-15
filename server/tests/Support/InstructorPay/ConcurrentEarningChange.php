@@ -45,13 +45,13 @@ final class ConcurrentEarningChange
     /**
      * The `php -r` code that works a class out again, as the job does.
      *
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function workingOut(string $eventId, string $gate): string
+    public static function workingOut(string $sessionId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.var_export($gate, true).', null, null, null, '.var_export($eventId, true).');';
+            .'\\'.self::class.'::run('.var_export($gate, true).', null, null, null, '.var_export($sessionId, true).');';
     }
 
     /**
@@ -61,11 +61,11 @@ final class ConcurrentEarningChange
      * @param  ?string  $earningId  The line's public id, to set a figure.
      * @param  ?string  $personId  The public id of who sets it.
      * @param  ?int  $figure  The figure.
-     * @param  ?string  $eventId  The class's public id, to work it out again.
+     * @param  ?string  $sessionId  The session's public id, to work it out again.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $gate, ?string $earningId, ?string $personId, ?int $figure, ?string $eventId = null): void
+    public static function run(string $gate, ?string $earningId, ?string $personId, ?int $figure, ?string $sessionId = null): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -75,11 +75,11 @@ final class ConcurrentEarningChange
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $app->instance(ActorContext::class, new FakeActorContext($eventId === null ? FakeActorContext::person() : FakeActorContext::job('queuedJob:instructorPay')));
+        $app->instance(ActorContext::class, new FakeActorContext($sessionId === null ? FakeActorContext::person() : FakeActorContext::job('queuedJob:instructorPay')));
         $earnings = $app->make(PersonEarnings::class);
         $act = null;
-        if ($eventId !== null) {
-            $act = static fn (): int => $earnings->workOutAgain($eventId);
+        if ($sessionId !== null) {
+            $act = static fn (): int => $earnings->workOutAgain($sessionId);
         } else {
             $earning = $app->make(PersonEarningReader::class)->find((string) $earningId) ?? throw new \RuntimeException('No such line.');
             $by = $app->make(PersonRepository::class)->find((string) $personId) ?? throw new \RuntimeException('No such person.');

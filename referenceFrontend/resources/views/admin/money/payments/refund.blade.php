@@ -40,7 +40,7 @@
                 <input type="hidden" name="{{ RefundOfItem::FIELD }}[{{ $itemLineId }}]" value="{{ $itemLineOwed }}">
             @endforeach
         @endif
-        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount to refund, in '.$upTo->currency" width="short" :value="MoneyAmount::typed(($fromItem['owed'] ?? $upTo)->amount, $upTo->currency)" required :hint="match (true) { $fromItem !== null => 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled event. Tax included.', $payment->awaitingDecision => 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.', default => 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.', }" autocomplete="off" />
+        <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount to refund, in '.$upTo->currency" width="short" :value="MoneyAmount::typed(($fromItem['owed'] ?? $upTo)->amount, $upTo->currency)" required :hint="match (true) { $fromItem !== null => 'At most '.MoneyWords::money($fromItem['owed']).', what is owed back for the canceled session. Tax included.', $payment->awaitingDecision => 'At most '.MoneyWords::money($upTo).', the credit this payment left. Tax included.', default => 'At most '.MoneyWords::money($upTo).', what is left of the payment to refund. Tax included.', }" autocomplete="off" />
         <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" value="" required hint="Kept with the refund. Admins read it." />
         @if (! $payment->awaitingDecision && $fromItem === null && $payment->paidLines !== [])
             <fieldset class="mb-3" data-testid="refundLines">

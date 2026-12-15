@@ -23,7 +23,7 @@ interface RefundedMembershipTerms
      *                                                                         day, `Y-m-d`, as its line
      *                                                                         holds them: no last day for
      *                                                                         a first term that waited for
-     *                                                                         a course (MEM-24), which
+     *                                                                         a program (MEM-24), which
      *                                                                         matches the span its payment
      *                                                                         recorded with no end; by the
      *                                                                         membership's row key; a

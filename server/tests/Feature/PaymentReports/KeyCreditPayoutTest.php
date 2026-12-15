@@ -46,7 +46,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
     /** What a key, or an admin, who pays credit out is given. */
     private const array PAYS_OUT = [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
-    /** The handler of a class's seat, made to throw so a payment is kept as credit awaiting a decision. */
+    /** The handler of a session's seat, made to throw so a payment is kept as credit awaiting a decision. */
     private ?RecordingPaidLineHandler $seats = null;
 
     public function test_a_key_orders_and_confirms_a_payout_once_and_the_credit_is_spent_once_in_the_name_of_the_key(): void

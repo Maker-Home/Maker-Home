@@ -1,7 +1,7 @@
 {{--
     Grant, the last step of onboarding (App\Http\Controllers\Portal\Onboarding\ShowGrant, MEM-22, CERT-15),
     the confirm that the person's page opens in the modal, made for a phone. It names $certifications,
-    those the course grants, or with no course those required to enter, that the person does not hold, in the list's order, and sends
+    those the program grants, or with no program those required to enter, that the person does not hold, in the list's order, and sends
     their ids; Note, a long field, is filled in with $note and open to change; under it, that a grant is not
     undone here. Grant sends it, behind "Confirm it is you", with $idempotencyKey; Cancel goes back. A
     refusal comes back here at the top, in the server's words, after what was granted before it, with the

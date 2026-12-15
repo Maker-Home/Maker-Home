@@ -67,7 +67,7 @@
 @use('App\ApiClient\RequirementType')
 @use('App\ApiClient\ToolSessionMode')
 @use('App\Http\Controllers\Admin\Certifications\RequirementRows')
-@use('App\Http\Controllers\Admin\Courses\CourseWords')
+@use('App\Http\Controllers\Admin\Programs\ProgramWords')
 @use('App\Http\Controllers\Admin\Places\ChangePlace')
 @use('App\Http\Controllers\Admin\Places\PlaceAct')
 @use('App\Http\Controllers\Admin\Places\SavePlace')
@@ -338,14 +338,14 @@
                                 @endif
                                 <input type="hidden" name="{{ ChangePlace::DRAWN_AGE_LINES }}" value="{{ $drawnAgeLines }}">
                                 @if ($refused?->knownCode() === RefusalCode::ChangedSinceRead)
-                                    <p data-testid="ageLinesNow">Current age rules: {{ implode('; ', array_map(static fn ($band): string => CourseWords::band($band->fromAge, $band->untilAge).': '.PlaceAgeWords::inForce($band->line), $bandsShown)) }}.</p>
+                                    <p data-testid="ageLinesNow">Current age rules: {{ implode('; ', array_map(static fn ($band): string => ProgramWords::band($band->fromAge, $band->untilAge).': '.PlaceAgeWords::inForce($band->line), $bandsShown)) }}.</p>
                                 @endif
                                 @foreach ($bandsShown as $band)
                                     @php
                                         $at = $band->fromAge;
                                         $chosen = is_array($sentLines) && is_string($sentLines[$at][ChangePlace::LINE] ?? null) ? $sentLines[$at][ChangePlace::LINE] : PlaceAgeWords::value($band->line);
                                         $fault = $faults->fieldFor($form, ChangePlace::AGE_LINES.'.'.$at.'.fromAge') ?? $faults->fieldFor($form, ChangePlace::AGE_LINES.'.'.$at.'.'.ChangePlace::LINE);
-                                        $bandName = CourseWords::band($band->fromAge, $band->untilAge);
+                                        $bandName = ProgramWords::band($band->fromAge, $band->untilAge);
                                     @endphp
                                     <div class="mb-3" data-testid="ageLineRow">
                                         <div class="form-label" aria-hidden="true">{{ $bandName }}</div>
@@ -395,7 +395,7 @@
                                         </ul>
                                     </div>
                                 @endforeach
-                                <p class="form-hint mt-3 mb-0">These hours hold for members. A class's registration and a class pass keep to the class's times.</p>
+                                <p class="form-hint mt-3 mb-0">These hours hold for members. A class's registration and a session pass keep to the class's times.</p>
                             </fieldset>
                         </x-card>
                     @endif

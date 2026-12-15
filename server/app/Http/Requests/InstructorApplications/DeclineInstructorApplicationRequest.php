@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\InstructorApplications;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
@@ -24,7 +24,7 @@ final class DeclineInstructorApplicationRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['reason' => ['required', 'string', 'min:1', 'max:'.EventFields::REASON_MAX]];
+        return ['reason' => ['required', 'string', 'min:1', 'max:'.SessionFields::REASON_MAX]];
     }
 
     /**

@@ -8,7 +8,7 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Access\UnlockMoments;
 
 /**
- * After a change of an event's unlocks at some places, queues the moments there from now to the end of the
+ * After a change of a session's unlocks at some places, queues the moments there from now to the end of the
  * clock's next window (docs/design.md HW-7, EVT-39), each to be announced at its own second. Run twice, it
  * queues twice, which costs one more read of the hardware there.
  */

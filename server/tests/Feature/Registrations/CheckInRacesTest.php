@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Registrations\CheckIns;
 use App\Support\ActedBy;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Badges\PhoneKey;
@@ -24,7 +24,7 @@ use Tests\Support\TestClock;
  * Two check-ins of one registration sent together (docs/design.md EVT-9), as two taps on
  * one name at once: each runs in a process of its own, released together from a gate, and the lock on the
  * registration's row makes one row, the other answered that the person is checked in already. A mark of
- * completion made while a submission of the class's attendance holds the event's row waits for it and
+ * completion made while a submission of the session's attendance holds the session's row waits for it and
  * reads it (EVT-10), so no mark is left that the submission never gave effect to. One
  * badge's code scanned twice at once checks in once: the second scan waits on the first's claim of the
  * code and finds it taken (POR-12, ACC-5).
@@ -37,8 +37,8 @@ final class CheckInRacesTest extends AttendanceTestCase
     public function test_two_check_ins_of_one_registration_at_once_make_one_row(): void
     {
         $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
-        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
-        $registration = $this->registered($event);
+        $session = $this->sessions->event('Safety class one', [$this->category], SessionFixture::area($this->ground->area()), $start, ['programId' => $this->ground->membersProgram($this->money(0), 10)->id]);
+        $registration = $this->registered($session);
         $gate = 'test.gate:checkIn-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
@@ -49,38 +49,38 @@ final class CheckInRacesTest extends AttendanceTestCase
         $sorted = $responses;
         sort($sorted);
         $this->assertSame(['alreadyCheckedIn', 'checkedIn'], $sorted);
-        $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
+        $this->assertSame(1, $this->stored(CheckIn::class)->where('registration_id', $registration->id)->count());
     }
 
     public function test_one_badge_code_scanned_twice_at_once_checks_in_once(): void
     {
         $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
-        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
+        $session = $this->sessions->event('Safety class one', [$this->category], SessionFixture::area($this->ground->area()), $start, ['programId' => $this->ground->membersProgram($this->money(0), 10)->id]);
         $person = $this->member(null);
-        $registration = $this->registered($event, $person);
+        $registration = $this->registered($session, $person);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
+        $this->teach($session, [$teacher]);
         [, $as] = $this->signedIn(person: $teacher);
         $key = PhoneKey::make();
         $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($person, $key->publicKey(), 'Sample phone');
         $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
         $code = $key->code($person->public_id, $enrollment->public_id, CarbonImmutable::now()->getTimestamp() - 1);
         $gate = 'test.gate:scan-'.bin2hex(random_bytes(4));
-        $call = ['eventId' => $event->public_id, 'code' => $code, 'headers' => $as, 'gate' => $gate];
+        $call = ['sessionId' => $session->public_id, 'code' => $code, 'headers' => $as, 'gate' => $gate];
 
         $responses = $this->runTogether($gate, [ConcurrentScan::command($call), ConcurrentScan::command($call)]);
 
         sort($responses);
         $this->assertSame(['201 checkedIn', '422 credentialNotAccepted'], $responses);
-        $this->assertSame(1, $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->count());
+        $this->assertSame(1, $this->stored(CheckIn::class)->where('registration_id', $registration->id)->count());
     }
 
     public function test_a_mark_of_completion_made_while_attendance_is_being_submitted_waits_for_it_and_is_refused(): void
     {
         $start = CarbonImmutable::now()->addMinutes(5)->toDateTimeImmutable();
-        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
-        $registration = $this->registered($event);
-        $this->assertInstanceOf(EventCheckIn::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, false, true, ActedBy::system()));
+        $session = $this->sessions->event('Safety class one', [$this->category], SessionFixture::area($this->ground->area()), $start, ['programId' => $this->ground->membersProgram($this->money(0), 10)->id]);
+        $registration = $this->registered($session);
+        $this->assertInstanceOf(CheckIn::class, $this->app->make(CheckIns::class)->checkIn($session, $registration, false, true, ActedBy::system()));
         $teacher = $this->people->person();
         $gate = 'test.gate:completion-'.bin2hex(random_bytes(4));
         $submission = $this->connection();
@@ -92,10 +92,10 @@ final class CheckInRacesTest extends AttendanceTestCase
         $this->assertStringStartsWith('ready ', $ready, 'The process did not get ready.');
         $pid = (int) substr(trim($ready), 6);
 
-        // Where a submission stands once it holds the event's row and has set its moment, before it commits.
+        // Where a submission stands once it holds the session's row and has set its moment, before it commits.
         $submission->beginTransaction();
-        $submission->prepare('SELECT id FROM events WHERE id = ? FOR UPDATE')->execute([$event->id]);
-        $submission->prepare('UPDATE events SET attendance_submitted_at = now() WHERE id = ?')->execute([$event->id]);
+        $submission->prepare('SELECT id FROM sessions WHERE id = ? FOR UPDATE')->execute([$session->id]);
+        $submission->prepare('UPDATE sessions SET attendance_submitted_at = now() WHERE id = ?')->execute([$session->id]);
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
         $waiting = $gatekeeper->prepare('SELECT count(*) FROM pg_locks WHERE pid = ? AND NOT granted');
         $deadline = microtime(true) + 30.0;

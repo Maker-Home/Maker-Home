@@ -121,7 +121,7 @@ final class KitInPlaceTest extends TestCase
     {
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<script src="/assets/modal\.js\?v=\d+" defer></script>\s*<script src="/assets/parts\.js\?v=\d+" defer></script>#', $html, 'The parts\' script loads after the modal\'s, so it hears the modal\'s events.');
+        $this->assertMatchesRegularExpression('#<script src="/assets/modal\.js\?v=\d+" defer></script>\s*<script src="/assets/parts\.js\?v=\d+" defer></script>#', $html, 'The parts\' script loads after the modal\'s, so it hears the modal\'s sessions.');
         $this->assertSame(1, substr_count($html, 'data-mh-notices'));
         $this->assertStringContainsString('<div class="mh-notices" data-mh-notices role="status" aria-live="polite" data-testid="notices"></div>', $html);
     }

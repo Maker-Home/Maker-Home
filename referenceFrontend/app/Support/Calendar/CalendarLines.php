@@ -4,32 +4,32 @@ declare(strict_types=1);
 
 namespace App\Support\Calendar;
 
-use App\ApiClient\CalendarAsk;
-use App\ApiClient\CalendarEvent as Answer;
-use App\ApiClient\CalendarNamed;
-use App\ApiClient\EventAskType;
-use App\ApiClient\EventPicture;
-use App\ApiClient\EventPlaceType;
-use App\ApiClient\EventPriceFor;
-use App\ApiClient\EventRegistration;
-use App\ApiClient\EventSeatsStatus;
-use App\ApiClient\EventType;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
+use App\ApiClient\ProgramPicture;
+use App\ApiClient\ProgramType;
+use App\ApiClient\Session as Answer;
+use App\ApiClient\SessionAsk;
+use App\ApiClient\SessionAskType;
+use App\ApiClient\SessionNamed;
+use App\ApiClient\SessionPlaceType;
+use App\ApiClient\SessionPriceFor;
+use App\ApiClient\SessionRegistration;
+use App\ApiClient\SessionSeatsStatus;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
 use App\Support\Admin\MoneyAmount;
 
 /**
- * A line of the calendar from an event as listEvents answers it (docs/design.md EVT-2, EVT-6, EVT-28,
+ * A line of the calendar from a session as listSessions answers it (docs/design.md EVT-2, EVT-6, EVT-28,
  * EVT-29). Every fact is the server's: its type, how a person comes, how its seats stand and how many are
  * left, which price the caller pays (`priceFor`), what it asks, a move and a canceling. This chooses only
  * the words a screen puts on them, and works out nothing: no count, no price, no standing.
  *
- * - **The first mark:** "Drop-in" for an event nobody registers for; else its first category, or "Class".
+ * - **The first mark:** "Drop-in" for a session nobody registers for; else its first category, or "Class".
  * - **More marks:** two more of its categories at most, then "Registration required" where a person must register, "Moved" and "Canceled".
  * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the agreements,
- *   which nearly every event asks, and being for members are said on the event's page.
+ *   which nearly every session asks, and being for members are said on the session's page.
  * - **The price:** the one the caller pays, with the member's small under it for anyone else, "member
  *   price" under it for a member who pays something, and "Free" alone where it is zero.
  * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, or "Full".
@@ -37,10 +37,10 @@ use App\Support\Admin\MoneyAmount;
  *   signed-in caller may register; "Details" otherwise, and always for a visitor.
  * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
  *   caller's, whether it is confirmed or its payment is still going through.
- * - **For members:** an event for members that the server answers in its short form, to a caller outside
+ * - **For members:** a session for members that the server answers in its short form, to a caller outside
  *   its audience, is its title and its time under the one mark "For members", with "Canceled" after it where
  *   it is canceled, no place, no seats, no price and the button "Details", which opens its page.
- * - **The picture:** the event's own, as the API gives it, which the list draws small beside the line, at
+ * - **The picture:** the session's own, as the API gives it, which the list draws small beside the line, at
  *   its public address for a visitor (App\Support\Kit\PictureUrl).
  */
 final class CalendarLines
@@ -51,52 +51,52 @@ final class CalendarLines
     /** What the one button of a line says where the server says the caller may register. */
     public const string REGISTER = 'Register';
 
-    /** The one mark of an event for members that the server answers in its short form. */
+    /** The one mark of a session for members that the server answers in its short form. */
     public const string FOR_MEMBERS = 'For members';
 
-    /** The mark of an event a person must register for. */
+    /** The mark of a session a person must register for. */
     public const string REGISTRATION_REQUIRED = 'Registration required';
 
     /** How many categories a line shows after its first mark. */
     public const int MORE_CATEGORIES = 2;
 
     /**
-     * The line for one event, on the day it starts.
+     * The line for one session, on the day it starts.
      *
-     * @param  Answer  $event  The event, as listEvents answers it.
-     * @param  string  $href  The event's own page.
+     * @param  Answer  $session  The session, as listSessions answers it.
+     * @param  string  $href  The session's own page.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @param  ?EventPicture  $picture  Its picture as the API gives it; null for none.
+     * @param  ?ProgramPicture  $picture  Its picture as the API gives it; null for none.
      * @param  bool  $publicPicture  Whether the picture is drawn at its public address, for a visitor.
      */
-    public static function line(Answer $event, string $href, \DateTimeZone $zone, ?EventPicture $picture = null, bool $publicPicture = false): CalendarEvent
+    public static function line(Answer $session, string $href, \DateTimeZone $zone, ?ProgramPicture $picture = null, bool $publicPicture = false): CalendarSession
     {
-        if (! $event->whole) {
-            return new CalendarEvent($href, self::FOR_MEMBERS, CalendarTone::Plain, $event->title, $event->startsAt->setTimezone($zone), $event->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
-                marks: $event->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)]);
+        if (! $session->whole) {
+            return new CalendarSession($href, self::FOR_MEMBERS, CalendarTone::Plain, $session->title, $session->startsAt->setTimezone($zone), $session->endsAt->setTimezone($zone), '', null, CalendarSeats::NoSignUp, null, null, self::ACTION, false,
+                marks: $session->cancellation === null ? [] : [new CalendarMark('Canceled', CalendarTone::Stopped)]);
         }
-        [$type, $tone, $usedCategory] = self::firstMark($event);
-        $member = $event->priceFor === EventPriceFor::Member;
-        [$seatsWords, $seats] = self::seats($event);
-        $mayRegister = $event->yours !== null && $event->yours->mayRegister;
+        [$type, $tone, $usedCategory] = self::firstMark($session);
+        $member = $session->priceFor === SessionPriceFor::Member;
+        [$seatsWords, $seats] = self::seats($session);
+        $mayRegister = $session->yours !== null && $session->yours->mayRegister;
 
-        return new CalendarEvent(
+        return new CalendarSession(
             $href,
             $type,
             $tone,
-            $event->title,
-            $event->startsAt->setTimezone($zone),
-            $event->endsAt->setTimezone($zone),
-            self::place($event),
+            $session->title,
+            $session->startsAt->setTimezone($zone),
+            $session->endsAt->setTimezone($zone),
+            self::place($session),
             $seatsWords,
             $seats,
-            self::price($event, $member),
-            self::otherPrice($event, $member),
+            self::price($session, $member),
+            self::otherPrice($session, $member),
             $mayRegister ? self::REGISTER : self::ACTION,
             $mayRegister,
-            $event->yours?->registration !== null,
-            asks: array_values(array_map(static fn (CalendarAsk $ask): string => $ask->words, array_filter($event->asks ?? [], static fn (CalendarAsk $ask): bool => $ask->type === EventAskType::Age))),
-            marks: self::marks($event, $usedCategory),
+            $session->yours?->registration !== null,
+            asks: array_values(array_map(static fn (SessionAsk $ask): string => $ask->words, array_filter($session->asks ?? [], static fn (SessionAsk $ask): bool => $ask->type === SessionAskType::Age))),
+            marks: self::marks($session, $usedCategory),
             picture: $picture,
             publicPicture: $publicPicture,
         );
@@ -105,16 +105,16 @@ final class CalendarLines
     /**
      * The first mark, its colour, and the category it names, if it names one.
      *
-     * @param  Answer  $event  The event.
-     * @return array{0: string, 1: CalendarTone, 2: ?CalendarNamed}
+     * @param  Answer  $session  The session.
+     * @return array{0: string, 1: CalendarTone, 2: ?SessionNamed}
      */
-    private static function firstMark(Answer $event): array
+    private static function firstMark(Answer $session): array
     {
-        $class = $event->type === EventType::ClassValue;
-        if ($event->registration === EventRegistration::None) {
+        $class = $session->type === ProgramType::ClassValue;
+        if ($session->registration === SessionRegistration::None) {
             return ['Drop-in', CalendarTone::Open, null];
         }
-        $category = $event->categories[0] ?? null;
+        $category = $session->categories[0] ?? null;
         if ($category !== null) {
             return [$category->name, $class ? CalendarTone::Teaching : CalendarTone::Plain, $category];
         }
@@ -125,21 +125,21 @@ final class CalendarLines
     /**
      * The marks after the first: two more categories at most, then a move and a canceling.
      *
-     * @param  Answer  $event  The event.
-     * @param  ?CalendarNamed  $usedCategory  The category the first mark names, if any.
+     * @param  Answer  $session  The session.
+     * @param  ?SessionNamed  $usedCategory  The category the first mark names, if any.
      * @return list<CalendarMark>
      */
-    private static function marks(Answer $event, ?CalendarNamed $usedCategory): array
+    private static function marks(Answer $session, ?SessionNamed $usedCategory): array
     {
-        $others = array_values(array_filter($event->categories ?? [], static fn (CalendarNamed $category): bool => $category->id !== $usedCategory?->id));
-        $marks = array_map(static fn (CalendarNamed $category): CalendarMark => new CalendarMark($category->name, CalendarTone::Plain), array_slice($others, 0, self::MORE_CATEGORIES));
-        if ($event->registration !== EventRegistration::None) {
+        $others = array_values(array_filter($session->categories ?? [], static fn (SessionNamed $category): bool => $category->id !== $usedCategory?->id));
+        $marks = array_map(static fn (SessionNamed $category): CalendarMark => new CalendarMark($category->name, CalendarTone::Plain), array_slice($others, 0, self::MORE_CATEGORIES));
+        if ($session->registration !== SessionRegistration::None) {
             $marks[] = new CalendarMark(self::REGISTRATION_REQUIRED, CalendarTone::Plain);
         }
-        if ($event->move !== null) {
+        if ($session->move !== null) {
             $marks[] = new CalendarMark('Moved', CalendarTone::Lacking);
         }
-        if ($event->cancellation !== null) {
+        if ($session->cancellation !== null) {
             $marks[] = new CalendarMark('Canceled', CalendarTone::Stopped);
         }
 
@@ -149,15 +149,15 @@ final class CalendarLines
     /**
      * Where it is, as plain words: the area's name, "Online", or the words of a place elsewhere.
      *
-     * @param  Answer  $event  The event.
+     * @param  Answer  $session  The session.
      * @return string Empty where the server names no place.
      */
-    private static function place(Answer $event): string
+    private static function place(Answer $session): string
     {
-        return match ($event->place?->type) {
-            EventPlaceType::Area => $event->place->area === null ? '' : $event->place->area->name,
-            EventPlaceType::Online => 'Online',
-            EventPlaceType::Elsewhere => $event->place->words ?? '',
+        return match ($session->place?->type) {
+            SessionPlaceType::Area => $session->place->area === null ? '' : $session->place->area->name,
+            SessionPlaceType::Online => 'Online',
+            SessionPlaceType::Elsewhere => $session->place->words ?? '',
             default => '',
         };
     }
@@ -165,54 +165,54 @@ final class CalendarLines
     /**
      * How its seats stand, in words and as the dot's colour, from the server's own standing.
      *
-     * @param  Answer  $event  The event.
+     * @param  Answer  $session  The session.
      * @return array{0: ?string, 1: CalendarSeats}
      */
-    private static function seats(Answer $event): array
+    private static function seats(Answer $session): array
     {
-        if ($event->cancellation !== null) {
+        if ($session->cancellation !== null) {
             return [null, CalendarSeats::NoSignUp];
         }
-        $left = $event->seats->left ?? 0;
+        $left = $session->seats->left ?? 0;
         $leftWords = $left === 1 ? '1 seat left' : $left.' seats left';
 
-        return match ($event->seats?->status) {
-            EventSeatsStatus::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
-            EventSeatsStatus::Many => [$leftWords, CalendarSeats::Plenty],
-            EventSeatsStatus::Few => [$leftWords, CalendarSeats::Few],
-            EventSeatsStatus::Full => ['Full', CalendarSeats::Full],
+        return match ($session->seats?->status) {
+            SessionSeatsStatus::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
+            SessionSeatsStatus::Many => [$leftWords, CalendarSeats::Plenty],
+            SessionSeatsStatus::Few => [$leftWords, CalendarSeats::Few],
+            SessionSeatsStatus::Full => ['Full', CalendarSeats::Full],
             default => [null, CalendarSeats::Plenty],
         };
     }
 
     /**
-     * The price the caller pays, as the server says which: "Free" where it is zero; where the event offers
+     * The price the caller pays, as the server says which: "Free" where it is zero; where the session offers
      * several pricing levels, "From" the least the caller would pay.
      *
-     * @param  Answer  $event  The event.
+     * @param  Answer  $session  The session.
      * @param  bool  $member  Whether the server says the caller pays the member's price.
      * @return ?string Null where the price is not stated.
      */
-    private static function price(Answer $event, bool $member): ?string
+    private static function price(Answer $session, bool $member): ?string
     {
-        if ($event->severalPricingLevels === true) {
+        if ($session->severalPricingLevels === true) {
             // Several levels: the least the caller would pay, as "From" that amount (EVT-43).
-            return $event->lowestPrice === null ? null : 'From '.self::amount($event->lowestPrice);
+            return $session->lowestPrice === null ? null : 'From '.self::amount($session->lowestPrice);
         }
-        $level = self::level($event);
+        $level = self::level($session);
         $own = $member ? $level?->memberPrice : $level?->nonmemberPrice;
 
         return $own === null ? null : self::amount($own);
     }
 
     /**
-     * The event's one pricing level, where it offers one; null where none is given.
+     * The session's one pricing level, where it offers one; null where none is given.
      *
-     * @param  Answer  $event  The event.
+     * @param  Answer  $session  The session.
      */
-    private static function level(Answer $event): ?PricingLevel
+    private static function level(Answer $session): ?PricingLevel
     {
-        foreach ($event->pricingLevels ?? [] as $level) {
+        foreach ($session->pricingLevels ?? [] as $level) {
             if (! $level->retired) {
                 return $level;
             }
@@ -224,18 +224,18 @@ final class CalendarLines
     /**
      * The line small under the price: "member price" for a member, once, under the amount they pay, and
      * none under "Free", which says all there is; for anyone else, the member's price,
-     * "members $160.00" or "members free". None for an event nobody registers for, nor where both prices
-     * are free, nor where the event offers several pricing levels.
+     * "members $160.00" or "members free". None for a session nobody registers for, nor where both prices
+     * are free, nor where the session offers several pricing levels.
      *
-     * @param  Answer  $event  The event.
+     * @param  Answer  $session  The session.
      * @param  bool  $member  Whether the server says the caller pays the member's price.
      */
-    private static function otherPrice(Answer $event, bool $member): ?string
+    private static function otherPrice(Answer $session, bool $member): ?string
     {
-        if ($event->registration !== EventRegistration::Here || $event->severalPricingLevels === true) {
+        if ($session->registration !== SessionRegistration::Here || $session->severalPricingLevels === true) {
             return null;
         }
-        $level = self::level($event);
+        $level = self::level($session);
         if ($member) {
             $own = $level?->memberPrice;
 

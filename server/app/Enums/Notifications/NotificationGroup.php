@@ -12,7 +12,7 @@ namespace App\Enums\Notifications;
  */
 enum NotificationGroup: string
 {
-    /** Registrations, waitlists, class passes, signatures asked for a class, reviews and no-shows, messages with instructors, teaching, and certifications. */
+    /** Registrations, waitlists, session passes, signatures asked for a session, reviews and no-shows, messages with instructors, teaching, and certifications. */
     case ClassesAndEvents = 'classesAndEvents';
 
     /** Payments, cards, invoices and refunds, the membership and household, agreements, items rented, and messages from the staff. */

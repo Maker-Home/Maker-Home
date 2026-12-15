@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
-use App\Http\Requests\Registrations\ListPersonEventRegistrationsRequest;
+use App\Http\Requests\Registrations\ListPersonRegistrationsRequest;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Who reads a person's registrations (docs/design.md ADM-2, POR-8, PRM-15, D142): a role at the view
- * level of events reads every person's, as a list, one by one, and as the registration lines of their
+ * level of sessions reads every person's, as a list, one by one, and as the registration lines of their
  * activity; an admin without it reads none of them, each answered as a person or a registration that
  * is not there; the person, their guardian and an adult on their family account read them as before; an
  * integration key that holds the permission reads them; and an admin's personal token reads as its
@@ -40,7 +40,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        $this->app->forgetInstance(ListPersonEventRegistrationsRequest::class);
+        $this->app->forgetInstance(ListPersonRegistrationsRequest::class);
         $this->app->forgetInstance(ListPersonActivityRequest::class);
 
         return $response;
@@ -50,7 +50,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $as] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
+        [, $as] = $this->signedIn([Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
 
         $this->assertReads($as, $person, $registration);
     }
@@ -61,8 +61,8 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
         $registration = $this->registered($this->aClass(), $person);
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $activity = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity', headers: $as)->assertStatus(200);
         $this->assertNotContains('registration', (array) $activity->json('offeredTypes'));
         $this->assertNotContains('registration', array_column((array) $activity->json('items'), 'type'));
@@ -75,7 +75,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
-        $forEveryone = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(4));
+        $forEveryone = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at(4));
         $childs = $this->registrations->registered($forEveryone, $child, [], $guardian)->registrations[0];
         $adult = $this->people->withSignIn(35);
         $households = $this->app->make(HouseholdRepository::class);
@@ -85,9 +85,9 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
 
         foreach ([[$person, $person, $own], [$guardian, $child, $childs], [$adult, $person, $own]] as [$reader, $of, $registration]) {
             $as = $this->signedIn(person: $reader)[1];
-            $listed = $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/eventRegistrations', headers: $as)->assertStatus(200);
+            $listed = $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/registrations', headers: $as)->assertStatus(200);
             $this->assertSame([$registration->public_id], array_column((array) $listed->json('items'), 'id'));
-            $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200);
+            $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200);
         }
     }
 
@@ -95,10 +95,10 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], person: $this->member(null));
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
-            'permissions' => [Permission::EventsEventRegistrationView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value, Permission::MembersActivityView->value],
+            'permissions' => [Permission::EventsRegistrationView->value, Permission::MembersPersonView, Permission::MembersPersonPhotoView->value, Permission::MembersActivityView->value],
             'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
         ], $admin);
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
@@ -110,7 +110,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $registration = $this->registered($this->aClass(), $person);
-        [, $as] = $this->signedInWithPersonalToken([Permission::EventsEventRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], $this->withFactor());
+        [, $as] = $this->signedInWithPersonalToken([Permission::EventsRegistrationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersActivityView], $this->withFactor());
 
         $this->assertReads($as, $person, $registration);
     }
@@ -137,10 +137,10 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
      */
     private function assertReads(array $as, Person $person, Registration $registration): void
     {
-        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as);
+        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $as);
         $this->assertSame(200, $listed->getStatusCode(), (string) $listed->getContent());
         $this->assertSame([$registration->public_id], array_column((array) $listed->json('items'), 'id'));
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonPath('id', $registration->public_id);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonPath('id', $registration->public_id);
         $activity = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/activity?types=registration', headers: $as)->assertStatus(200);
         $this->assertContains('registration', (array) $activity->json('offeredTypes'));
         $this->assertSame([['registration', 'registered', $registration->public_id]], array_map(static fn (array $line): array => [$line['type'], $line['what'], $line['recordId']], (array) $activity->json('items')));

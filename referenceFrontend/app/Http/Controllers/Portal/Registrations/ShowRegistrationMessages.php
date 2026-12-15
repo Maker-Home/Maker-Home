@@ -22,8 +22,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/registrations/{eventRegistrationId}/messages`: the messages about a registration, between the
- * person's side and the class's instructors (docs/design.md EVT-46, W-136, `readEventRegistration` with its
+ * `GET /portal/registrations/{registrationId}/messages`: the messages about a registration, between the
+ * person's side and the class's instructors (docs/design.md EVT-46, W-136, `readRegistration` with its
  * include `messages`). Message the instructor on a person's registrations, a child's and the class's page
  * opens it in the modal, and a notice's link opens it as a page of its own. "Messages about {class}", the
  * thread newest first, each with who wrote it, when and its words, then "Your message" and Send
@@ -47,7 +47,7 @@ final readonly class ShowRegistrationMessages
      * @param  IdempotencyKeys  $keys  The key the form carries.
      * @param  OrganizationTime  $organization  The time zone a moment is said in.
      * @param  UrlGenerator  $urls  Where the form goes, and the way back.
-     * @param  Session  $session  What the last sending of the form left.
+     * @param  Session  $sessionStore  What the last sending of the form left.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -58,7 +58,7 @@ final readonly class ShowRegistrationMessages
         private IdempotencyKeys $keys,
         private OrganizationTime $organization,
         private UrlGenerator $urls,
-        private Session $session,
+        private Session $sessionStore,
         private Factory $views,
     ) {}
 
@@ -66,30 +66,30 @@ final readonly class ShowRegistrationMessages
      * The page.
      *
      * @param  Request  $request  The request, for the key the form carries.
-     * @param  string  $eventRegistrationId  The registration, from the path.
+     * @param  string  $registrationId  The registration, from the path.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $registrationId): Response
     {
         $this->access->token();
-        $registration = $this->pool->readEventRegistration($eventRegistrationId, RegistrationInclude::Messages->value)->answer();
+        $registration = $this->pool->readRegistration($registrationId, RegistrationInclude::Messages->value)->answer();
         if ($registration instanceof Refusal) {
-            return $this->responses->refusedPage($registration, 'readEventRegistration', 'Messages');
+            return $this->responses->refusedPage($registration, 'readRegistration', 'Messages');
         }
         $zone = $this->organization->zone();
         $token = $this->person->token();
         $closed = ! $registration->mayMessage && $registration->mayMessageUntil !== null && $registration->mayMessageUntil <= new \DateTimeImmutable;
 
         return new Response($this->views->make('portal.registrations.messages', [
-            'title' => self::TITLE.$registration->event->name,
+            'title' => self::TITLE.$registration->session->name,
             'line' => null,
             'rows' => MessageThread::rows($registration->included->messages->items ?? [], $token instanceof CurrentToken ? $token->person->id : null, $zone),
             'open' => $registration->mayMessage,
             'closed' => $closed && $registration->mayMessageUntil !== null ? MessageThread::closed($registration->mayMessageUntil, $zone) : null,
             'label' => 'Your message',
             'saveDisabled' => null,
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
             'form' => SendRegistrationMessage::FORM,
-            'action' => $this->urls->route('portal.registrations.messages.send', ['eventRegistrationId' => $registration->id]),
+            'action' => $this->urls->route('portal.registrations.messages.send', ['registrationId' => $registration->id]),
             'back' => $this->urls->route('portal.registrations'),
             'idempotencyKey' => $this->keys->forForm($request, SendRegistrationMessage::FORM),
         ])->render());

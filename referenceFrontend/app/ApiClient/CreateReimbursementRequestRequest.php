@@ -16,14 +16,14 @@ final readonly class CreateReimbursementRequestRequest
      * @param  string  $description  What it was for, in one short line.
      * @param  ReimbursementMethod  $method  How the person asks to be paid back: paidOut, handed over by check, cash or transfer, or credit on their account. The treasurer may change it at approval.
      * @param  list<string>  $receiptsBase64  The receipt: one to three pictures of it, a photo or a screenshot, each the bytes of a PNG, JPEG or WebP picture of at most 5 MB and 8,192 pixels on a side, in base64, the standard alphabet, padded.
-     * @param  string|Omitted  $eventId  The class it is asked on, which must name the person as an instructor, canceled or not and its attendance submitted or not. Left out for none. A class that is not there or does not name the person is refused with unknownReference.
+     * @param  string|Omitted  $sessionId  The session it is asked on, which must name the person as an instructor, canceled or not and its attendance submitted or not. Left out for none. A session that is not there or does not name the person is refused with unknownReference.
      */
     public function __construct(
         public CreateReimbursementRequestRequestAmount $amount,
         public string $description,
         public ReimbursementMethod $method,
         public array $receiptsBase64,
-        public string|Omitted $eventId = Omitted::Field,
+        public string|Omitted $sessionId = Omitted::Field,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class CreateReimbursementRequestRequest
             description: Decode::asString(Decode::field($data, 'description')),
             method: Decode::case(ReimbursementMethod::class, Decode::asString(Decode::field($data, 'method'))),
             receiptsBase64: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'receiptsBase64'))),
-            eventId: array_key_exists('eventId', $data) ? (Decode::asString($data['eventId'])) : Omitted::Field,
+            sessionId: array_key_exists('sessionId', $data) ? (Decode::asString($data['sessionId'])) : Omitted::Field,
         );
     }
 
@@ -56,8 +56,8 @@ final readonly class CreateReimbursementRequestRequest
         $fields['description'] = $this->description;
         $fields['method'] = $this->method->value;
         $fields['receiptsBase64'] = $this->receiptsBase64;
-        if ($this->eventId !== Omitted::Field) {
-            $fields['eventId'] = $this->eventId;
+        if ($this->sessionId !== Omitted::Field) {
+            $fields['sessionId'] = $this->sessionId;
         }
 
         return $fields;

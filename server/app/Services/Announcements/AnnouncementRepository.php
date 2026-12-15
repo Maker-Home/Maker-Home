@@ -139,7 +139,7 @@ final readonly class AnnouncementRepository
      * Check an announcement before it is written: its start fixed, the moment now where none is given, its
      * end after that start, and each destination and pinned destination listed by its transport now. It asks
      * the transports over the network, so it opens no transaction and locks nothing itself, and a caller asks
-     * it before locking any event or announcement. Through the API the layer's own transaction is open when
+     * it before locking any session or announcement. Through the API the layer's own transaction is open when
      * it is asked.
      *
      * @param  AnnouncementWriting  $writing  The announcement and its ticks.

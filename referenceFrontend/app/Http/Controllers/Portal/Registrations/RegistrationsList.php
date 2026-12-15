@@ -13,7 +13,7 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * A person's registrations as their list declares itself, on My registrations and on a guardian's page of
- * a child's (docs/design.md ADM-1, POR-8, listPersonEventRegistrations): the attendance, shown from the
+ * a child's (docs/design.md ADM-1, POR-8, listPersonRegistrations): the attendance, shown from the
  * start, and the orders by when each was made, newest or oldest first. The list is the person's own, or
  * their child's, which the server gives the guardian, so each is shown with the list's own call and asks
  * no permission beyond it. A child's list is kept to the child its path names, which has no pill. Neither
@@ -25,7 +25,7 @@ final readonly class RegistrationsList
     public const string ROUTE = 'portal.registrations';
 
     /** The operation that answers the list. */
-    public const string OPERATION = 'listPersonEventRegistrations';
+    public const string OPERATION = 'listPersonRegistrations';
 
     /** The named route of a child's registrations. */
     public const string CHILD = 'portal.profile.child.registrations';

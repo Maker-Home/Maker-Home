@@ -11,15 +11,15 @@ use App\Enums\Imports\ImportLinkType;
 use App\Models\Certifications\Certification;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Imports\ImportLinks;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -42,21 +42,21 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $person_id
  * @property ?int $household_id
  * @property ?int $membership_id
- * @property ?int $event_id
- * @property ?int $event_registration_id
+ * @property ?int $session_id
+ * @property ?int $registration_id
  * @property ?int $certification_id
  * @property ?int $plan_id
- * @property ?int $course_id
+ * @property ?int $program_id
  * @property ?CarbonImmutable $ended_at When it ended; null while it leads to its record.
  * @property ?ImportLinkEnd $end_type Why it ended; null while it leads to its record.
  * @property ?string $linked_chat_account The chat account the import last tied the person of a person's record to; null for none.
  * @property ?string $person_reference For a membership's record, the source's id for the record of the person it is of; null otherwise, or where no run has placed it since the column came.
- * @property ?string $written_digest For an event's record, the digest of what the import last wrote on the event; null otherwise, or where no run has written it since the column came.
+ * @property ?string $written_digest For a session's record, the digest of what the import last wrote on the session; null otherwise, or where no run has written it since the column came.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('import_links')]
-#[Fillable(['plugin_id', 'type', 'source_reference', 'person_id', 'household_id', 'membership_id', 'event_id', 'event_registration_id', 'certification_id', 'plan_id', 'course_id', 'linked_chat_account', 'ended_at', 'end_type', 'person_reference', 'written_digest'])]
+#[Fillable(['plugin_id', 'type', 'source_reference', 'person_id', 'household_id', 'membership_id', 'session_id', 'registration_id', 'certification_id', 'plan_id', 'program_id', 'linked_chat_account', 'ended_at', 'end_type', 'person_reference', 'written_digest'])]
 final class ImportLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -80,11 +80,11 @@ final class ImportLink extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'household_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,
-            'event_id' => AuditClass::Ordinary,
-            'event_registration_id' => AuditClass::Ordinary,
+            'session_id' => AuditClass::Ordinary,
+            'registration_id' => AuditClass::Ordinary,
             'certification_id' => AuditClass::Ordinary,
             'plan_id' => AuditClass::Ordinary,
-            'course_id' => AuditClass::Ordinary,
+            'program_id' => AuditClass::Ordinary,
             'linked_chat_account' => AuditClass::Sensitive,
             'ended_at' => AuditClass::Ordinary,
             'end_type' => AuditClass::Ordinary,
@@ -108,11 +108,11 @@ final class ImportLink extends Model implements AuditedRecord
             'person_id' => AuditReference::toRecord(Person::class),
             'household_id' => AuditReference::toRecord(Household::class),
             'membership_id' => AuditReference::toRecord(Membership::class),
-            'event_id' => AuditReference::toRecord(Event::class),
-            'event_registration_id' => AuditReference::toRecord(Registration::class),
+            'session_id' => AuditReference::toRecord(Session::class),
+            'registration_id' => AuditReference::toRecord(Registration::class),
             'certification_id' => AuditReference::toRecord(Certification::class),
             'plan_id' => AuditReference::toRecord(Plan::class),
-            'course_id' => AuditReference::toRecord(Course::class),
+            'program_id' => AuditReference::toRecord(Program::class),
         ];
     }
 
@@ -153,11 +153,11 @@ final class ImportLink extends Model implements AuditedRecord
             'person_id' => 'integer',
             'household_id' => 'integer',
             'membership_id' => 'integer',
-            'event_id' => 'integer',
-            'event_registration_id' => 'integer',
+            'session_id' => 'integer',
+            'registration_id' => 'integer',
             'certification_id' => 'integer',
             'plan_id' => 'integer',
-            'course_id' => 'integer',
+            'program_id' => 'integer',
             'ended_at' => 'immutable_datetime',
             'end_type' => ImportLinkEnd::class,
             'created_at' => 'immutable_datetime',

@@ -21,7 +21,7 @@ use App\Support\Refusal;
 
 /**
  * A type of purchase for the ground's tests, whose answers a test sets: what it refuses, the agreements it
- * asks, whether placing throws or cannot give it, and the event it names. It places a purchase by putting
+ * asks, whether placing throws or cannot give it, and the session it names. It places a purchase by putting
  * a buyer not on record on record from what was typed, and bills each line for the purchase's subject. It
  * counts what it is asked. Placing it can take two locks in turn on its first try, so a test makes it a
  * deadlock's victim.
@@ -58,8 +58,8 @@ final class TestPurchaseType implements PurchaseType
     /** Why it cannot be given, where placing answers so; null to place it. */
     public ?string $notGiven = null;
 
-    /** The event's id it names to the guard; null for none. */
-    public ?string $eventId = null;
+    /** The session's id it names to the guard; null for none. */
+    public ?string $sessionId = null;
 
     /** How many times its locks were taken. */
     public int $locks = 0;
@@ -182,14 +182,14 @@ final class TestPurchaseType implements PurchaseType
     }
 
     /**
-     * The event a test set.
+     * The session a test set.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function getEventId(PurchaseContext $purchase): ?string
+    public function getSessionId(PurchaseContext $purchase): ?string
     {
-        return $this->eventId;
+        return $this->sessionId;
     }
 
     /**

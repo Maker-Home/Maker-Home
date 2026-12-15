@@ -9,10 +9,10 @@ use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\Registrations\SignatureRequestStatus;
-use App\Models\Events\Event;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Registrations\ClassPasses;
+use App\Models\Sessions\Session;
+use App\Services\Registrations\SessionPasses;
 use App\Services\Registrations\SignatureRequests;
 use App\Support\Access\AccessWords;
 use App\Support\Api\Caller;
@@ -24,9 +24,9 @@ use Tests\ApiTestCase;
  * stopped: pointed at a class, it checks a person in there by a scanned pass and by a registration found by
  * a typed name, and makes an agreement request in its own name that reads open while it reaches the class; it
  * is refused what takes attendance or lists the roster; at another class, before it is pointed, once it is
- * released, once the class's window has closed and at a canceled class it reaches nothing, refused naming the
+ * released, once the session's window has closed and at a canceled session it reaches nothing, refused naming the
  * permission, and at the window's last second it still reaches the class; it makes no agreement
- * request at another class's check-in, once released or once the window has closed; and a browser that
+ * request at another session's check-in, once released or once the window has closed; and a browser that
  * is the tablet, through a frontend, reaches the class as the key alone does.
  */
 final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
@@ -42,9 +42,9 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $found = $this->search($at['event'], $this->tailOf($at['people'][0]), $as)->assertStatus(200);
         $this->assertSame([['registrationId' => $byName->public_id, 'name' => AccessWords::shortName($at['people'][0]->display_name)]], ApiTestCase::withoutTags($found->json('items')), 'The match holds its id and the name shortened, and nothing else.');
         $arrived = $this->checkIn($at['event'], $byName, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
-        $pass = $this->app->make(ClassPasses::class)->issue($byPass)->text();
-        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $pass], $this->asHardware($tablet))
-            ->assertStatus(201)->assertJsonPath('eventRegistrationId', $byPass->public_id)->assertJsonPath('credentialType', 'classPass');
+        $pass = $this->app->make(SessionPasses::class)->issue($byPass)->text();
+        $this->callOperation('POST', '/api/v1/sessions/'.$at['event']->public_id.'/checkIns', ['credential' => $pass], $this->asHardware($tablet))
+            ->assertStatus(201)->assertJsonPath('registrationId', $byPass->public_id)->assertJsonPath('credentialType', 'sessionPass');
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('status', 'open');
 
         $this->assertNotNull($made->json('secret'), 'The code\'s secret is answered this once.');
@@ -61,20 +61,20 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $checkInId = (string) $this->checkIn($at['event'], $at['registrations'][0], $at['teacher'])->assertStatus(201)->json('id');
         $as = $this->asHardware($tablet);
-        $eventPath = '/api/v1/events/'.$at['event']->public_id;
+        $sessionPath = '/api/v1/sessions/'.$at['event']->public_id;
 
         foreach ([
-            ['POST', $eventPath.'/submitAttendance', []],
-            ['PATCH', '/api/v1/eventCheckIns/'.$checkInId, ['late' => true]],
-            ['DELETE', '/api/v1/eventCheckIns/'.$checkInId, null],
-            ['GET', $eventPath.'/checkIns', null],
-            ['GET', $eventPath.'/registrations', null],
+            ['POST', $sessionPath.'/submitAttendance', []],
+            ['PATCH', '/api/v1/checkIns/'.$checkInId, ['late' => true]],
+            ['DELETE', '/api/v1/checkIns/'.$checkInId, null],
+            ['GET', $sessionPath.'/checkIns', null],
+            ['GET', $sessionPath.'/registrations', null],
         ] as [$method, $path, $body]) {
             $this->answered($this->callOperation($method, $path, $body, $as), 403, "{$method} {$path}")->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->assertSame(1, $this->stored(EventCheckIn::class)->where('public_id', $checkInId)->count(), 'The check-in stands.');
+        $this->assertSame(1, $this->stored(CheckIn::class)->where('public_id', $checkInId)->count(), 'The check-in stands.');
         $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyOf($tablet)->publicId());
-        $this->assertNotTrue($this->app->make(Authorizer::class)->checkAllRecords($caller, Permission::EventsEventCheckInCreate), 'A path that names no class gives it nothing.');
+        $this->assertNotTrue($this->app->make(Authorizer::class)->checkAllRecords($caller, Permission::EventsCheckInCreate), 'A path that names no class gives it nothing.');
     }
 
     public function test_it_reaches_nothing_at_another_class_before_pointing_after_release_and_at_a_canceled_class(): void
@@ -103,7 +103,7 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
-        $closes = $at['event']->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds'));
+        $closes = $at['event']->ends_at->addSeconds((int) $this->stored(Session::class)->whereKey($at['event']->id)->value('access_ends_after_seconds'));
         $name = $this->tailOf($at['people'][0]);
 
         $this->travelTo($closes->subSecond());
@@ -126,7 +126,7 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
         $this->press($mine, $this->asHardware($tablet))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
-        $this->travelTo($at['event']->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
+        $this->travelTo($at['event']->ends_at->addSeconds((int) $this->stored(Session::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
         $this->press($mine, $this->asHardware($tablet))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'No request is made.');
@@ -140,7 +140,7 @@ final class CheckInTabletAuthorizationTest extends CheckInTabletTestCase
         $frontend = FrontendCredentials::fresh();
         $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
         $browser = ['MH-Integration-Key' => $frontend->frontendKey, 'MH-Caller-Key' => $tablet['key'], 'MH-Caller-Address' => '127.0.0.1'];
-        $other = $this->eventWithAgeLines([], $this->at(3, 20));
+        $other = $this->sessionWithAgeLines([], $this->at(3, 20));
 
         $this->search($at['event'], $this->tailOf($at['people'][0]), $browser)->assertStatus(200)->assertJsonPath('items.0.registrationId', $at['registrations'][0]->public_id);
         $this->checkIn($at['event'], $at['registrations'][1], [...$browser, 'Idempotency-Key' => 'browser-'.bin2hex(random_bytes(6))])->assertStatus(201);

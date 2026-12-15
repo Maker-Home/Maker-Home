@@ -30,7 +30,7 @@ final class PersonEarningTagsTest extends PersonPaymentsTestCase
     use GuardedWrites;
 
     /** What a key that approves and sets the lines holds, as the treasurer does. */
-    private const array TREASURER = [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+    private const array TREASURER = [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::EventsProgramView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_each_of_the_treasurers_writes_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
@@ -108,7 +108,7 @@ final class PersonEarningTagsTest extends PersonPaymentsTestCase
 
         return [
             'line' => (array) $line,
-            'lines' => DB::table('person_earnings')->where('event_id', $line?->event_id)->count(),
+            'lines' => DB::table('person_earnings')->where('session_id', $line?->session_id)->count(),
             'approvals' => DB::table('person_earning_approvals')->where('person_earning_id', $line?->id)->count(),
         ];
     }

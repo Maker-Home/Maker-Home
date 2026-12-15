@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Classes;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\ClassRequest;
-use App\ApiClient\ClassRequestList;
-use App\ApiClient\ClassRequestStatus;
-use App\ApiClient\Course;
-use App\ApiClient\CourseList;
 use App\ApiClient\PendingCall;
+use App\ApiClient\Program;
+use App\ApiClient\ProgramList;
 use App\ApiClient\Refusal;
+use App\ApiClient\SessionRequest;
+use App\ApiClient\SessionRequestList;
+use App\ApiClient\SessionRequestStatus;
 
 /**
  * What the member's page of classes lists (docs/design.md EVT-17), every page of each that the server
- * has: the courses the person can come to (`listCourses`), in the server's order, and the person's open
- * requests (`listPersonClassRequests`), newest first. A refusal of any page is the answer.
+ * has: the programs the person can come to (`listPrograms`), in the server's order, and the person's open
+ * requests (`listPersonSessionRequests`), newest first. A refusal of any page is the answer.
  */
 final readonly class ClassesReader
 {
@@ -29,56 +29,56 @@ final readonly class ClassesReader
     public function __construct(private ApiPool $pool) {}
 
     /**
-     * The first page of the courses, added to the request's pool, as {@see courses()} reads it.
+     * The first page of the programs, added to the request's pool, as {@see programs()} reads it.
      *
-     * @return PendingCall<CourseList>
+     * @return PendingCall<ProgramList>
      */
-    public function askCourses(): PendingCall
+    public function askPrograms(): PendingCall
     {
-        return $this->pool->listCourses();
+        return $this->pool->listPrograms();
     }
 
     /**
      * The first page of a person's open requests, added to the request's pool, as {@see openRequests()} reads it.
      *
      * @param  string  $personId  The person.
-     * @return PendingCall<ClassRequestList>
+     * @return PendingCall<SessionRequestList>
      */
     public function askOpenRequests(string $personId): PendingCall
     {
-        return $this->pool->listPersonClassRequests($personId, null, ClassRequestStatus::Open);
+        return $this->pool->listPersonSessionRequests($personId, null, SessionRequestStatus::Open);
     }
 
     /**
-     * Every course the person can come to.
+     * Every program the person can come to.
      *
-     * @param  ?PendingCall<CourseList>  $first  The first page, asked ({@see askCourses()}); null to read it here.
-     * @return list<Course>|Refusal
+     * @param  ?PendingCall<ProgramList>  $first  The first page, asked ({@see askPrograms()}); null to read it here.
+     * @return list<Program>|Refusal
      */
-    public function courses(?PendingCall $first = null): array|Refusal
+    public function programs(?PendingCall $first = null): array|Refusal
     {
-        $courses = [];
+        $programs = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listCourses(cursor: $cursor)->answer();
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(cursor: $cursor)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
-            $courses = [...$courses, ...$page->items];
+            $programs = [...$programs, ...$page->items];
             $cursor = $page->nextCursor;
             $pages++;
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
-        return $courses;
+        return $programs;
     }
 
     /**
-     * Every open request of the person, for a course or a suggestion.
+     * Every open request of the person, for a program or a suggestion.
      *
      * @param  string  $personId  The person signed in.
-     * @param  ?PendingCall<ClassRequestList>  $first  The first page, asked ({@see askOpenRequests()}); null to read it here.
-     * @return list<ClassRequest>|Refusal
+     * @param  ?PendingCall<SessionRequestList>  $first  The first page, asked ({@see askOpenRequests()}); null to read it here.
+     * @return list<SessionRequest>|Refusal
      */
     public function openRequests(string $personId, ?PendingCall $first = null): array|Refusal
     {
@@ -86,7 +86,7 @@ final readonly class ClassesReader
         $cursor = null;
         $pages = 0;
         do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPersonClassRequests($personId, null, ClassRequestStatus::Open, null, $cursor)->answer();
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPersonSessionRequests($personId, null, SessionRequestStatus::Open, null, $cursor)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

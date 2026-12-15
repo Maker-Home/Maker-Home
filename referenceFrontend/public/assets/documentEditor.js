@@ -7,10 +7,10 @@
 // pair of radio buttons inside the form, which is not sent with it. The pages that write a document's text
 // load it, with public/assets/documentEditor.css: a document's page, which is its form, New document and a
 // certification's New document (resources/views/admin/documents/show.blade.php, with and without a
-// document), and Publish version of an agreement (publish.blade.php). So do the pages that write a course's
-// or a general event's description, which is Markdown with no files (docs/design.md EVT-1, EVT-11): a
-// course's page (admin/courses/show.blade.php), an event's page (admin/events/show.blade.php), and an
-// instructor's Edit the course (portal/teaching/courseText.blade.php), with the pages that open it in the
+// document), and Publish version of an agreement (publish.blade.php). So do the pages that write a program's
+// or an event's description, which is Markdown with no files (docs/design.md EVT-1, EVT-11): a
+// program's page (admin/programs/show.blade.php), an event's page (admin/events/show.blade.php), and an
+// instructor's Edit the program (portal/teaching/programText.blade.php), with the pages that open it in the
 // modal, a class's teaching card and the page of classes. No other page does.
 //
 // The text area follows the editor as it changes, not only as the form is sent: at every change of what the

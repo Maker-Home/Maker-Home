@@ -20,7 +20,7 @@ use App\Services\Access\CredentialScan;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Registrations\ClassPasses;
+use App\Services\Registrations\SessionPasses;
 use App\Support\Access\ScannedCredential;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
@@ -45,7 +45,7 @@ use Tests\Support\TableText;
  * and said to be suspended; a merged person's badge is nobody's; a key that may list people is answered
  * and, past the check-in class's failure number, held while another caller goes on; a member without
  * the permission and a personal token are refused; the same code shown again is used already; an expired
- * code, a revoked phone and a text that is no code are refused with their reasons, and a class pass and an
+ * code, a revoked phone and a text that is no code are refused with their reasons, and a session pass and an
  * access card's number as codes that belong to nobody; past the failure number every scan is refused
  * before the code is looked at, a code of another type counted toward it; nothing but the code's one use is written,
  * and the notice of a new phone is still owed to a reader; and nothing of what was scanned is in any
@@ -175,15 +175,15 @@ final class IdentifyPersonTest extends AttendanceTestCase
         }
     }
 
-    public function test_a_class_pass_and_an_access_cards_number_are_codes_that_belong_to_nobody_and_past_the_failure_number_a_badge_is_not_looked_at(): void
+    public function test_a_session_pass_and_an_access_cards_number_are_codes_that_belong_to_nobody_and_past_the_failure_number_a_badge_is_not_looked_at(): void
     {
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::CheckIn), 2);
         $person = $this->member(null);
         $cards = $this->app->make(AccessCardFixture::class);
         $number = $cards->newNumber();
         $cards->assign($person, $number);
-        $guest = $this->registrations->registered($this->eventWithAgeLines([], $this->at(3)), $this->people->person(name: 'Sample Guest One'))->registrations[0];
-        $pass = $this->app->make(ClassPasses::class)->issue($guest)->text();
+        $guest = $this->registrations->registered($this->sessionWithAgeLines([], $this->at(3)), $this->people->person(name: 'Sample Guest One'))->registrations[0];
+        $pass = $this->app->make(SessionPasses::class)->issue($guest)->text();
         $phone = $this->phoneOf($person);
         $as = $this->holding(StartingRoles::MEMBERSHIP);
 
@@ -202,13 +202,13 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $phone = $this->phoneOf($person);
         $as = $this->holding(StartingRoles::MEMBERSHIP);
         $records = DB::table('access_records')->count();
-        $checkIns = DB::table('event_check_ins')->count();
+        $checkIns = DB::table('check_ins')->count();
         $audit = DB::table('audit_entries')->count();
 
         $this->identify($this->codeOf($phone, $person, 2), $as)->assertStatus(200);
 
         $this->assertSame(1, DB::table('badge_enrollment_uses')->where('badge_enrollment_id', $phone['enrollment']->id)->count(), 'The code is used once.');
-        $this->assertSame([$records, $checkIns, $audit], [DB::table('access_records')->count(), DB::table('event_check_ins')->count(), DB::table('audit_entries')->count()], 'No access record, check-in or audit entry is written.');
+        $this->assertSame([$records, $checkIns, $audit], [DB::table('access_records')->count(), DB::table('check_ins')->count(), DB::table('audit_entries')->count()], 'No access record, check-in or audit entry is written.');
         $atReader = DB::transaction(fn (): ScannedCredential => $this->app->make(CredentialScan::class)->scan($this->codeOf($phone, $person, 1), now()->toDateTimeImmutable()));
         $this->assertSame([null, AccessNotice::NewPhoneEnrolled], [$atReader->refusal, $atReader->notice]);
     }

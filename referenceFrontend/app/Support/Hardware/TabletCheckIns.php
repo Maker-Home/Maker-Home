@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Hardware;
 
+use App\ApiClient\CheckIn;
 use App\ApiClient\CheckInRegistrationRequest;
 use App\ApiClient\CreateHardwareSignatureRequestRequest;
 use App\ApiClient\CreateSignatureRequestRequest;
-use App\ApiClient\EventCheckIn;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -80,35 +80,35 @@ final readonly class TabletCheckIns
     /**
      * Check a person in by the code they scanned.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  string  $credential  The code, as scanned.
      */
-    public function scan(string $eventId, #[\SensitiveParameter] string $credential): RedirectResponse
+    public function scan(string $sessionId, #[\SensitiveParameter] string $credential): RedirectResponse
     {
-        return $this->checkIn($eventId, null, $credential, bin2hex($this->random->bytes(self::KEY_BYTES)));
+        return $this->checkIn($sessionId, null, $credential, bin2hex($this->random->bytes(self::KEY_BYTES)));
     }
 
     /**
      * Check a person in by their registration, the name they pressed.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  string  $registrationId  The registration.
      * @param  string  $idempotencyKey  The press's key.
      */
-    public function byName(string $eventId, string $registrationId, string $idempotencyKey): RedirectResponse
+    public function byName(string $sessionId, string $registrationId, string $idempotencyKey): RedirectResponse
     {
-        return $this->checkIn($eventId, $registrationId, null, $idempotencyKey);
+        return $this->checkIn($sessionId, $registrationId, null, $idempotencyKey);
     }
 
     /**
      * Make the request to sign by a code for a check-in that waits to sign, which asks the first document
      * left, and open the tablet's signing page for it.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  string  $checkInId  The check-in.
      * @param  string  $idempotencyKey  The press's key.
      */
-    public function startSigning(string $eventId, string $checkInId, string $idempotencyKey): RedirectResponse
+    public function startSigning(string $sessionId, string $checkInId, string $idempotencyKey): RedirectResponse
     {
         $api = $this->state->client();
         if ($api === null) {
@@ -122,14 +122,14 @@ final readonly class TabletCheckIns
             }
             $this->answers->keep($this->refused($made, 'createSignatureRequest')[0], ScanTone::Refused);
 
-            return $this->back($eventId);
+            return $this->back($sessionId);
         }
         if ($made->secret === null) {
             $this->answers->keep(TabletWords::STALE, ScanTone::Refused);
 
-            return $this->back($eventId);
+            return $this->back($sessionId);
         }
-        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, $checkInId);
+        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $sessionId, $checkInId);
 
         return $this->outcome->showKept($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]));
     }
@@ -138,10 +138,10 @@ final readonly class TabletCheckIns
      * Make a request to sign from the code a person scanned at "Sign an agreement", and open the tablet's
      * signing page for it; or keep the answer for the screen and go back to it.
      *
-     * @param  ?string  $eventId  The class whose "Sign an agreement" it was scanned at; null for the tablet's own page.
+     * @param  ?string  $sessionId  The class whose "Sign an agreement" it was scanned at; null for the tablet's own page.
      * @param  string  $credential  The code, as scanned.
      */
-    public function scanToSign(?string $eventId, #[\SensitiveParameter] string $credential): RedirectResponse
+    public function scanToSign(?string $sessionId, #[\SensitiveParameter] string $credential): RedirectResponse
     {
         $api = $this->state->client();
         if ($api === null) {
@@ -156,14 +156,14 @@ final readonly class TabletCheckIns
             $shown = $this->refusals->forPerson($made, 'createHardwareSignatureRequest');
             $this->answers->keep($shown->message, $shown->knownCode() === RefusalCode::AlreadySigned ? ScanTone::Accepted : ScanTone::Refused);
 
-            return $this->backToSign($eventId);
+            return $this->backToSign($sessionId);
         }
         if ($made->secret === null) {
             $this->answers->keep(TabletWords::SIGNING_STALE, ScanTone::Refused);
 
-            return $this->backToSign($eventId);
+            return $this->backToSign($sessionId);
         }
-        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, null);
+        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $sessionId, null);
 
         return $this->outcome->showKept($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]));
     }
@@ -171,12 +171,12 @@ final readonly class TabletCheckIns
     /**
      * Check a person in, by a code or by a registration, and keep the answer for the screen.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      * @param  ?string  $registrationId  The registration pressed; null for a scan.
      * @param  ?string  $credential  The code scanned; null for a name pressed.
      * @param  string  $idempotencyKey  The press's key.
      */
-    private function checkIn(string $eventId, ?string $registrationId, #[\SensitiveParameter] ?string $credential, string $idempotencyKey): RedirectResponse
+    private function checkIn(string $sessionId, ?string $registrationId, #[\SensitiveParameter] ?string $credential, string $idempotencyKey): RedirectResponse
     {
         $api = $this->state->client();
         if ($api === null) {
@@ -187,29 +187,29 @@ final readonly class TabletCheckIns
             return $current;
         }
         if ($current instanceof Refusal) {
-            return $this->keepRefused($current, 'readCurrentIntegrationKey', $eventId);
+            return $this->keepRefused($current, 'readCurrentIntegrationKey', $sessionId);
         }
         $pointed = $current->hardware?->pointedAt;
-        if ($pointed === null || $pointed->eventId !== $eventId) {
+        if ($pointed === null || $pointed->sessionId !== $sessionId) {
             return $this->outcome->showKept($this->urls->route('hardware.tablet'));
         }
         $window = $pointed->checkIn;
         if ($window === null) {
             $this->answers->keep(TabletWords::STALE, ScanTone::Refused);
 
-            return $this->back($eventId);
+            return $this->back($sessionId);
         }
-        $answer = $api->checkInRegistration($eventId, new CheckInRegistrationRequest(
-            eventRegistrationId: $registrationId ?? Omitted::Field,
+        $answer = $api->checkInRegistration($sessionId, new CheckInRegistrationRequest(
+            registrationId: $registrationId ?? Omitted::Field,
             credential: $credential ?? Omitted::Field,
         ), $idempotencyKey === '' ? null : $idempotencyKey);
-        if ($answer instanceof EventCheckIn) {
+        if ($answer instanceof CheckIn) {
             $first = $answer->toSign[0] ?? null;
             $first !== null
                 ? $this->answers->keep(TabletWords::toSign($answer->person->name, $first->title), ScanTone::Warning, $answer->id, $first->title)
                 : $this->answers->keep(TabletWords::checkedIn($answer->person->name), ScanTone::Accepted);
 
-            return $this->back($eventId);
+            return $this->back($sessionId);
         }
         $forgotten = $this->state->forgottenOn($answer);
         if ($forgotten !== null) {
@@ -220,10 +220,10 @@ final readonly class TabletCheckIns
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
             $this->answers->keep(TabletWords::tooEarly($answer->error->opensAt ?? $window->opensAt, $now, (new OrganizationTime($api))->zone()), ScanTone::Warning);
 
-            return $this->back($eventId);
+            return $this->back($sessionId);
         }
 
-        return $this->keepRefused($answer, 'checkInRegistration', $eventId);
+        return $this->keepRefused($answer, 'checkInRegistration', $sessionId);
     }
 
     /**
@@ -231,14 +231,14 @@ final readonly class TabletCheckIns
      *
      * @param  Refusal  $refusal  The refusal.
      * @param  string  $operation  The operation, for the log.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    private function keepRefused(Refusal $refusal, string $operation, string $eventId): RedirectResponse
+    private function keepRefused(Refusal $refusal, string $operation, string $sessionId): RedirectResponse
     {
         [$words, $tone] = $this->refused($refusal, $operation);
         $this->answers->keep($words, $tone);
 
-        return $this->back($eventId);
+        return $this->back($sessionId);
     }
 
     /**
@@ -263,20 +263,20 @@ final readonly class TabletCheckIns
     /**
      * Back to "Sign an agreement": the class's, or the tablet's own page.
      *
-     * @param  ?string  $eventId  The class; null for the tablet's own page.
+     * @param  ?string  $sessionId  The class; null for the tablet's own page.
      */
-    private function backToSign(?string $eventId): RedirectResponse
+    private function backToSign(?string $sessionId): RedirectResponse
     {
-        return $this->outcome->showKept($eventId === null ? $this->urls->route('hardware.tablet') : $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId]));
+        return $this->outcome->showKept($sessionId === null ? $this->urls->route('hardware.tablet') : $this->urls->route('hardware.tablet.agreements', ['sessionId' => $sessionId]));
     }
 
     /**
      * Back to the class's screen.
      *
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    private function back(string $eventId): RedirectResponse
+    private function back(string $sessionId): RedirectResponse
     {
-        return $this->outcome->showKept($this->urls->route('hardware.tablet.class', ['eventId' => $eventId]));
+        return $this->outcome->showKept($this->urls->route('hardware.tablet.session', ['sessionId' => $sessionId]));
     }
 }

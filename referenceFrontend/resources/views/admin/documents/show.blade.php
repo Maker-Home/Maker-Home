@@ -122,7 +122,7 @@
                         <x-slot:side>
                             <x-card title="Who can read it" id="documentAudienceTitle" testid="documentAudience" :level="3">
                                 <div data-testid="audienceGroup">
-                                    @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByCourse' => false])
+                                    @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByProgram' => false])
                                 </div>
                             </x-card>
                             @if ($certification === null)
@@ -238,7 +238,7 @@
                                 @if (! $fieldsOpen['audience'] && $open)
                                     <div class="form-hint mb-2" data-testid="audienceNoPermission">{{ NoPermission::WORDS }}</div>
                                 @endif
-                                @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByCourse' => ($document->courses ?? []) !== []])
+                                @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices, 'carriedByProgram' => ($document->programs ?? []) !== []])
                             </fieldset>
                         </x-card>
                         <x-card title="Where it is shown" id="documentMenuTitle" testid="documentMenu" :level="3">

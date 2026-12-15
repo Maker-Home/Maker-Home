@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\Events\RecordedTimesRemoval;
-use App\Models\TimeEntries\EventTimeEntry;
+use App\Contracts\Sessions\RecordedTimesRemoval;
+use App\Models\TimeEntries\TimeEntry;
 
 /**
  * The time entries of a class given another start (docs/design.md INS-2, EVT-11): each is removed through
@@ -17,12 +17,12 @@ final readonly class TimeEntryRemoval implements RecordedTimesRemoval
     /**
      * Remove each entry of the class.
      *
-     * @param  int  $eventKey  The class's row key.
+     * @param  int  $sessionKey  The session's row key.
      */
     #[\Override]
-    public function deleteForEvent(int $eventKey): void
+    public function deleteForSession(int $sessionKey): void
     {
-        foreach (EventTimeEntry::query()->where('event_id', $eventKey)->orderBy('id')->lockForUpdate()->get()->all() as $entry) {
+        foreach (TimeEntry::query()->where('session_id', $sessionKey)->orderBy('id')->lockForUpdate()->get()->all() as $entry) {
             $entry->delete();
         }
     }

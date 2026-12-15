@@ -1,5 +1,5 @@
 {{--
-    A temporary password just set for a person (App\Http\Controllers\Admin\Sessions\SetTemporaryPassword,
+    A temporary password just set for a person (App\Http\Controllers\Admin\SignInSessions\SetTemporaryPassword,
     docs/design.md SEC-69), in the style of a key just made (admin.keys.made): the password as text, when it
     ends, and what happens next. It is shown on this page and on no other, and nothing keeps it. This is
     always a whole page, the answer to the press that sent the form, never stored

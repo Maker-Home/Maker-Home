@@ -8,28 +8,28 @@ use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Courses\InstructorEditableField;
 use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Enums\Programs\InstructorEditableField;
 use App\Enums\SignIn\SignInFactor;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonPrivatePhoto;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
-use App\Services\Courses\CourseEditableFields;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
+use App\Models\Sessions\Session;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\LegalNameLocks;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
+use App\Services\Programs\ProgramEditableFields;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\ActedBy;
-use App\Support\Courses\EditableFieldItem;
 use App\Support\Files\FileRefused;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\GrantLimit;
+use App\Support\Programs\EditableFieldItem;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -83,18 +83,18 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         }
     }
 
-    public function test_nobody_sets_their_own_date_of_birth_through_a_course_they_teach_and_take(): void
+    public function test_nobody_sets_their_own_date_of_birth_through_a_program_they_teach_and_take(): void
     {
         foreach ($this->mighty() as $who => [$self, $as]) {
-            [$course, $event] = $this->courseListing([InstructorEditableField::DateOfBirth]);
-            $this->teach($event, [$self]);
-            $this->registrations->byAdmin($event, $self, $this->people->person());
+            [$program, $session] = $this->programListing([InstructorEditableField::DateOfBirth]);
+            $this->teach($session, [$self]);
+            $this->registrations->byAdmin($session, $self, $this->people->person());
             $student = $this->people->person();
-            $this->registrations->byAdmin($event, $student, $this->people->person());
+            $this->registrations->byAdmin($session, $student, $this->people->person());
 
-            $this->courseFields($self, $course, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
-                ->assertJsonPath('error.message', 'You can only set the fields your course lists, for the people you teach in it.');
-            $this->courseFields($student, $course, $as)->assertStatus(200);
+            $this->programFields($self, $program, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
+                ->assertJsonPath('error.message', 'You can only set the fields your program lists, for the people you teach in it.');
+            $this->programFields($student, $program, $as)->assertStatus(200);
             $this->assertNotEquals($this->fresh($student)->date_of_birth, $this->fresh($self)->date_of_birth, $who);
         }
     }
@@ -142,16 +142,16 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     public function test_while_the_import_source_is_in_charge_no_date_of_birth_saved_age_or_legal_name_changes(): void
     {
         $charged = $this->people->person();
-        [$course, $event] = $this->courseListing([InstructorEditableField::DateOfBirth]);
-        $this->registrations->byAdmin($event, $charged, $this->people->person());
+        [$program, $session] = $this->programListing([InstructorEditableField::DateOfBirth]);
+        $this->registrations->byAdmin($session, $charged, $this->people->person());
         $this->inCharge($charged);
         foreach ($this->mighty() as [$self, $as]) {
-            $this->teach($event, [$self]);
+            $this->teach($session, [$self]);
             $this->generalChange($charged, ['legalName' => 'Not While Imported'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
             $this->statedAge($charged, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
             $this->dateOfBirth($charged, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
             $this->legalName($charged, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-            $this->courseFields($charged, $course, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+            $this->programFields($charged, $program, $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         }
         $this->assertEquals($charged->date_of_birth, $this->fresh($charged)->date_of_birth);
         $this->assertSame($charged->legal_name, $this->fresh($charged)->legal_name);
@@ -275,16 +275,16 @@ final class PrivateDetailsTest extends RegistrationsTestCase
 
     public function test_a_roster_gives_the_private_photo_to_an_instructor_and_to_who_sees_it_and_to_any_other_reader_the_photo_given(): void
     {
-        [, $event] = $this->courseListing([]);
+        [, $session] = $this->programListing([]);
         $person = $this->people->person();
         $private = $this->privatePhoto($person);
         $given = $this->givenPhoto($person);
-        $registration = $this->registrations->byAdmin($event, $person, $this->people->person());
+        $registration = $this->registrations->byAdmin($session, $person, $this->people->person());
         $instructor = $this->people->withSignIn();
-        $this->teach($event, [$instructor]);
+        $this->teach($session, [$instructor]);
         [, $asInstructor] = $this->holding([], $instructor);
-        [, $seesIt] = $this->holding([Permission::EventsEventRosterView, Permission::EventsEventRegistrationView, Permission::MembersPersonView]);
-        [, $readsRoster] = $this->holding([Permission::EventsEventRosterView, Permission::EventsEventRegistrationView]);
+        [, $seesIt] = $this->holding([Permission::EventsRosterView, Permission::EventsRegistrationView, Permission::MembersPersonView]);
+        [, $readsRoster] = $this->holding([Permission::EventsRosterView, Permission::EventsRegistrationView]);
 
         $this->assertSame($private, $this->rosterPhoto($registration, $asInstructor)->assertStatus(200)->streamedContent());
         $this->assertSame($private, $this->rosterPhoto($registration, $seesIt)->assertStatus(200)->streamedContent());
@@ -293,39 +293,39 @@ final class PrivateDetailsTest extends RegistrationsTestCase
 
     public function test_an_instructor_reads_a_students_private_photo(): void
     {
-        [, $event] = $this->courseListing([]);
+        [, $session] = $this->programListing([]);
         $student = $this->people->person();
         $private = $this->privatePhoto($student);
-        $registration = $this->registrations->byAdmin($event, $student, $this->people->person());
+        $registration = $this->registrations->byAdmin($session, $student, $this->people->person());
         $instructor = $this->people->withSignIn();
-        $this->teach($event, [$instructor]);
+        $this->teach($session, [$instructor]);
         [, $as] = $this->holding([], $instructor);
 
         $this->assertSame($private, $this->readPrivatePhoto($student, $as)->assertStatus(200)->streamedContent());
         $this->assertSame($private, $this->rosterPhoto($registration, $as)->assertStatus(200)->streamedContent());
     }
 
-    public function test_a_key_is_refused_its_makers_date_of_birth_through_a_course_the_maker_teaches_and_takes(): void
+    public function test_a_key_is_refused_its_makers_date_of_birth_through_a_program_the_maker_teaches_and_takes(): void
     {
-        [$course, $event] = $this->courseListing([InstructorEditableField::DateOfBirth]);
+        [$program, $session] = $this->programListing([InstructorEditableField::DateOfBirth]);
         [$maker] = $this->holding(self::everyPermissionARoleCanBeGranted());
-        $this->teach($event, [$maker]);
-        $this->registrations->byAdmin($event, $maker, $this->people->person());
+        $this->teach($session, [$maker]);
+        $this->registrations->byAdmin($session, $maker, $this->people->person());
         $before = $this->fresh($maker)->date_of_birth;
 
-        $this->courseFields($maker, $course, $this->keyOf($maker))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->programFields($maker, $program, $this->keyOf($maker))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertEquals($before, $this->fresh($maker)->date_of_birth);
     }
 
-    public function test_an_instructor_holding_only_the_courses_permission_sets_a_students_private_photo_and_never_their_own(): void
+    public function test_an_instructor_holding_only_the_programs_permission_sets_a_students_private_photo_and_never_their_own(): void
     {
-        [$course, $event] = $this->courseListing([InstructorEditableField::PrivatePhoto]);
+        [$program, $session] = $this->programListing([InstructorEditableField::PrivatePhoto]);
         $instructor = $this->people->withSignIn();
-        $this->teach($event, [$instructor]);
-        $this->registrations->byAdmin($event, $instructor, $this->people->person());
+        $this->teach($session, [$instructor]);
+        $this->registrations->byAdmin($session, $instructor, $this->people->person());
         $student = $this->people->person();
-        $this->registrations->byAdmin($event, $student, $this->people->person());
-        [, $as] = $this->holding([Permission::MembersCourseFieldEdit], $instructor, new GrantLimit(HoldingLimitType::Course, $course->public_id));
+        $this->registrations->byAdmin($session, $student, $this->people->person());
+        [, $as] = $this->holding([Permission::MembersProgramFieldEdit], $instructor, new GrantLimit(HoldingLimitType::Program, $program->public_id));
 
         $this->setPrivatePhoto($instructor, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $instructor->id)->count());
@@ -380,36 +380,36 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     }
 
     /**
-     * A course that lists some fields its instructors may set, and a class of it.
+     * A program that lists some fields its instructors may set, and a session of it.
      *
      * @param  list<InstructorEditableField>  $fields  The fields listed.
-     * @return array{0: Course, 1: Event}
+     * @return array{0: Program, 1: Session}
      */
-    private function courseListing(array $fields): array
+    private function programListing(array $fields): array
     {
-        $course = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(0));
-        $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at(10));
-        $stored = $this->stored(Course::class)->whereKey($event->course_id)->sole();
+        $program = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(0));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at(10));
+        $stored = $this->stored(Program::class)->whereKey($session->program_id)->sole();
         DB::transaction(function () use ($stored, $fields): void {
-            $this->app->make(CourseEditableFields::class)->set($stored, array_map(static fn (InstructorEditableField $field): array => [new EditableFieldItem($field), null], $fields));
+            $this->app->make(ProgramEditableFields::class)->set($stored, array_map(static fn (InstructorEditableField $field): array => [new EditableFieldItem($field), null], $fields));
         });
 
-        return [$stored, $event];
+        return [$stored, $session];
     }
 
     /**
-     * Make people instructors of a class and its course.
+     * Make people instructors of a class and its program.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<Person>  $people  The instructors.
      */
-    private function teach(Event $event, array $people): void
+    private function teach(Session $session, array $people): void
     {
-        $course = $this->stored(Course::class)->whereKey($event->course_id)->sole();
+        $program = $this->stored(Program::class)->whereKey($session->program_id)->sole();
         foreach ($people as $person) {
-            $this->app->make(CourseInstructors::class)->add(null, $course, $person);
+            $this->app->make(ProgramInstructors::class)->add(null, $program, $person);
         }
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, $people));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, $people));
     }
 
     /**
@@ -468,7 +468,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      */
     private function rosterPhoto(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'/photo', headers: $as);
+        return $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'/photo', headers: $as);
     }
 
     /**
@@ -521,16 +521,16 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     }
 
     /**
-     * Set a person's date of birth through a course.
+     * Set a person's date of birth through a program.
      *
      * @param  Person  $person  The person.
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      * @param  array<string, string>  $as  The caller's headers.
      * @return TestResponse<Response>
      */
-    private function courseFields(Person $person, Course $course, array $as): TestResponse
+    private function programFields(Person $person, Program $program, array $as): TestResponse
     {
-        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/courseFields', ['course' => $course->public_id, 'dateOfBirth' => $this->people->bornYearsAgo(27)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
+        return $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/programFields', ['program' => $program->public_id, 'dateOfBirth' => $this->people->bornYearsAgo(27)->format('Y-m-d')], $this->withTagOf('/api/v1/people/'.$person->public_id, $as));
     }
 
     /**

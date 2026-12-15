@@ -10,7 +10,7 @@ use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A membership whose first term waits for the course its plan names, pending until it starts, on the member's
+ * A membership whose first term waits for the program its plan names, pending until it starts, on the member's
  * home, Billing page and the page that cancels it (docs/design.md MEM-24, D312): the home and the card say when
  * the membership starts, with the limit's day where one is set, Switch plan is drawn disabled with the words that
  * say when it can be pressed, nothing is said to be due until the term starts, and canceling says the membership
@@ -31,7 +31,7 @@ final class FirstTermBillingTest extends PortalTestCase
             ->assertSee('data-testid="cancelMembershipLink"', false);
     }
 
-    public function test_the_home_says_when_the_membership_starts_and_with_no_limit_names_the_course_alone(): void
+    public function test_the_home_says_when_the_membership_starts_and_with_no_limit_names_the_program_alone(): void
     {
         $this->signInAsMember([], [['firstTermStartsBy' => null] + self::waiting()]);
 
@@ -66,7 +66,7 @@ final class FirstTermBillingTest extends PortalTestCase
     {
         return [
             'paidThrough' => null,
-            'firstTermStartsAfterCourse' => ['id' => A::id('orientation'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Sample orientation'],
+            'firstTermStartsAfterProgram' => ['id' => A::id('orientation'), 'etag' => '"r350b2c0d4deeb08ae6ca12a5fc98299c"', 'name' => 'Sample orientation'],
             'firstTermStartsBy' => self::day('+50 days'),
         ] + self::membershipResponse('pending');
     }

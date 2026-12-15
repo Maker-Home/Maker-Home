@@ -26,7 +26,7 @@ enum RegistrationSort: string
      */
     public function columns(): array
     {
-        return $this->isDescending() ? ['event_registrations.created_at', 'event_registrations.id'] : ['created_at', 'id'];
+        return $this->isDescending() ? ['registrations.created_at', 'registrations.id'] : ['created_at', 'id'];
     }
 
     /**

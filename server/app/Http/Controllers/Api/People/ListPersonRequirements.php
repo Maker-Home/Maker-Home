@@ -36,19 +36,19 @@ use Psr\Clock\ClockInterface;
  * read in two ways and no other.
  *
  * Naming the certifications, one to ten, it is given to a caller who may grant each to the person, as granting asks
- * it: by a role, within its limit, or through a certification that carries the permission, within its course. Each
+ * it: by a role, within its limit, or through a certification that carries the permission, within its program. Each
  * certification's list comes under it, in the order named, and a certification the caller may not grant is answered
  * as one not found.
  *
  * Naming none, it is the onboarding tool's ({@see OnboardingReads}): given to a caller who may act on the person in
  * one of the tool's steps, for what the tool grants alone, the certifications that entering requires or, with a
- * course the caller reaches the person through, those the course grants. Each requirement comes once, under the
+ * program the caller reaches the person through, those the program grants. Each requirement comes once, under the
  * certifications whose lists hold it, and whether it is met is left out for a caller who reaches the person only
- * through a course and may not act on its step.
+ * through a program and may not act on its step.
  *
  * Either way a person the caller may not see is refused as one that does not exist is, and the answer names the
  * certifications read. No relationship gives the read (CERT-15): an instructor reaches their student, whom they may
- * see (PRM-15), and is then asked what their course carries, as anyone is.
+ * see (PRM-15), and is then asked what their program carries, as anyone is.
  */
 final readonly class ListPersonRequirements
 {
@@ -74,15 +74,15 @@ final readonly class ListPersonRequirements
     ) {}
 
     /**
-     * @param  ListPersonRequirementsRequest  $request  The certifications, or the course the onboarding tool is opened for.
+     * @param  ListPersonRequirementsRequest  $request  The certifications, or the program the onboarding tool is opened for.
      * @param  Person  $personId  The person the path named.
      * @return PersonRequirementList|Refusal Naming the certifications: a refusal with code `permissionMissing`
      *                                       naming the permission to grant for a caller who may grant nothing,
      *                                       and `unknownReference` naming `certificationId` for a certification
      *                                       not found, deleted, or one the caller may not grant. Naming none:
      *                                       `permissionMissing` for a caller who may act on the person in no step
-     *                                       of the onboarding tool, and `unknownReference` naming `courseId` for
-     *                                       a course not in use or one through which the caller does not reach
+     *                                       of the onboarding tool, and `unknownReference` naming `programId` for
+     *                                       a program not in use or one through which the caller does not reach
      *                                       the person.
      */
     public function __invoke(ListPersonRequirementsRequest $request, Person $personId): PersonRequirementList|Refusal
@@ -96,7 +96,7 @@ final readonly class ListPersonRequirements
         if ($everyone instanceof Refusal) {
             return $this->asAtRecords($request, $personId, $everyone);
         }
-        $certifications = $this->onboarding->granted($caller, $personId, $request->courseId(), ListPersonRequirementsRequest::COURSE, $everyone);
+        $certifications = $this->onboarding->granted($caller, $personId, $request->programId(), ListPersonRequirementsRequest::PROGRAM, $everyone);
         if ($certifications instanceof Refusal) {
             return $certifications;
         }

@@ -48,7 +48,7 @@
                                                          type="checkbox" :value="$line->id" checked :disabled="$boxesOff" testid="payLine" />
                                             </td>
                                         @endif
-                                        <td data-testid="toPayFor">{{ $line->reimbursementRequest->name ?? EarningWords::about($line) }}@if ($line->event !== null)<span class="d-block text-secondary small">{{ $line->event->name }}</span>@endif</td>
+                                        <td data-testid="toPayFor">{{ $line->reimbursementRequest->name ?? EarningWords::about($line) }}@if ($line->session !== null)<span class="d-block text-secondary small">{{ $line->session->name }}</span>@endif</td>
                                         <td data-testid="toPayLineAmount">{{ EarningWords::amount($line) }}</td>
                                     </tr>
                                 @endforeach

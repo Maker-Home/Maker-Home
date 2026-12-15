@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * the caller may see, revoked ones included, by the certification's name, each as it stands today with
  * its last grant. A person reads their own on the portal, an adult of a household those of its people, and
  * an admin reads them on the person's page. An area's steward is given only the holdings of the
- * certifications of their area, and an instructor for their own classes those their course
+ * certifications of their area, and an instructor for their own classes those their program
  * grants or refreshes. A person the caller may see nothing of here is answered as an id that names nobody.
  * Its first page is also an include of the person's read, `certificationHoldings`, whose cursor this list
  * goes on from.

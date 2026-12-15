@@ -10,11 +10,11 @@ use App\Enums\AuditClass;
 use App\Enums\TeachingOffers\TeachingOfferEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -23,10 +23,10 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An offer to teach (docs/design.md EVT-18): one of a course's instructors offers to teach the course,
+ * An offer to teach (docs/design.md EVT-18): one of a program's instructors offers to teach the program,
  * which people asked for and has no class coming, with the starts they can teach, or to teach a class of
  * it that is coming with no instructor; with a note, and how it ended, when, by whom and an admin's reason.
- * An offer for a course names the class made of it once it is accepted. Whether it is open is worked out
+ * An offer for a program names the class made of it once it is accepted. Whether it is open is worked out
  * from how it ended, never stored apart. Written only through {@see TeachingOffers}.
  *
  * It belongs to its instructor, whose relationship to a caller the permission function reads (PRM-15).
@@ -34,9 +34,9 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The instructor who offers.
- * @property int $course_id The course.
- * @property ?int $event_id For an offer for a class, that class; for one for a course, the class made when it was accepted; null until then.
- * @property string $starts For an offer for a course, the starts offered, each in UTC as ISO 8601 with a comma between; empty for an offer for a class.
+ * @property int $program_id The program.
+ * @property ?int $session_id For an offer for a class, that class; for one for a program, the class made when it was accepted; null until then.
+ * @property string $starts For an offer for a program, the starts offered, each in UTC as ISO 8601 with a comma between; empty for an offer for a class.
  * @property ?string $note The instructor's note, as typed; null for none.
  * @property ?CarbonImmutable $ended_at When it ended; null while it is open.
  * @property ?TeachingOfferEnd $ended_as How it ended; null while it is open.
@@ -47,7 +47,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('teaching_offers')]
-#[Fillable(['person_id', 'course_id', 'event_id', 'starts', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'])]
+#[Fillable(['person_id', 'program_id', 'session_id', 'starts', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason'])]
 final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -66,7 +66,7 @@ final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'course_id', 'event_id', 'starts', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'program_id', 'session_id', 'starts', 'note', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -83,8 +83,8 @@ final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toOwner(Person::class),
-            'course_id' => AuditReference::toRecord(Course::class),
-            'event_id' => AuditReference::toRecord(Event::class),
+            'program_id' => AuditReference::toRecord(Program::class),
+            'session_id' => AuditReference::toRecord(Session::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
@@ -100,9 +100,9 @@ final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
     }
 
     /**
-     * Whether it is an offer to teach a course, and not a class of it.
+     * Whether it is an offer to teach a program, and not a session of it.
      */
-    public function forCourse(): bool
+    public function forProgram(): bool
     {
         return $this->starts !== '';
     }
@@ -146,8 +146,8 @@ final class TeachingOffer extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'course_id' => 'integer',
-            'event_id' => 'integer',
+            'program_id' => 'integer',
+            'session_id' => 'integer',
             'ended_at' => 'immutable_datetime',
             'ended_as' => TeachingOfferEnd::class,
             'ended_by_person_id' => 'integer',

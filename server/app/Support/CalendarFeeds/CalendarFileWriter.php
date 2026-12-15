@@ -10,7 +10,7 @@ namespace App\Support\CalendarFeeds;
  *
  * - The object (RFC 5545 section 3.4, 3.6): `VCALENDAR` holding `VERSION:2.0` (3.7.4), the product
  *   (`PRODID`, 3.7.3), `NAME` (RFC 7986 section 5.1) and `REFRESH-INTERVAL` as a duration (RFC 7986
- *   section 5.7, 3.3.6 of RFC 5545), then one `VEVENT` an event.
+ *   section 5.7, 3.3.6 of RFC 5545), then one `VEVENT` a session.
  * - A `VEVENT` (3.6.1): `UID` (3.8.4.7), `DTSTAMP` (3.8.7.2), `DTSTART` (3.8.2.4), `DTEND` (3.8.2.2),
  *   `SUMMARY` (3.8.1.12), `STATUS` as `CONFIRMED` or `CANCELLED` (3.8.1.11), and, where given,
  *   `LOCATION` (3.8.1.7) and `URL` (3.8.4.6).
@@ -41,7 +41,7 @@ final readonly class CalendarFileWriter
      * The whole file.
      *
      * @param  string  $name  What the feed is called in a calendar program.
-     * @param  list<CalendarFeedEntry>  $entries  Its events, in the order they are written.
+     * @param  list<CalendarFeedEntry>  $entries  Its sessions, in the order they are written.
      */
     public static function write(string $name, array $entries): string
     {

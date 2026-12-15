@@ -26,7 +26,7 @@ enum TaskListKey: string
     case AttendanceDue = 'attendanceDue';
     case InstructorRequests = 'instructorRequests';
     case NoShows = 'noShows';
-    case ClassDemand = 'classDemand';
+    case Demand = 'demand';
     case NeedsTeacher = 'needsTeacher';
     case TeachingOffers = 'teachingOffers';
     case InstructorApplications = 'instructorApplications';

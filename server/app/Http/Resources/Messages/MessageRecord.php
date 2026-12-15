@@ -41,7 +41,7 @@ final readonly class MessageRecord implements PersonRecordResource
      * @param  MessageState  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
      * @param  ?Reference  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
-     * @param  ?PublicId  $eventRegistrationId  The registration whose thread it is of (EVT-46), from which the thread is read whole; null for any other message.
+     * @param  ?PublicId  $registrationId  The registration whose thread it is of (EVT-46), from which the thread is read whole; null for any other message.
      * @param  ?string  $body  Given by the read alone.
      */
     public function __construct(
@@ -60,7 +60,7 @@ final readonly class MessageRecord implements PersonRecordResource
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public MessageState $state,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public bool $test,
         #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] #[References('broadcast')] public ?Reference $broadcast,
-        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?PublicId $eventRegistrationId,
+        #[Visibility(VisibilityClass::Messages)] #[AlwaysPresent] public ?PublicId $registrationId,
         /** @var ?string Its text as it was sent, plain text, each secret it carried written as its name in brackets; null for a message whose content is not kept: one recorded before content was kept, and one no transport was handed. Given by the read alone. */
         #[Visibility(VisibilityClass::Messages)] #[ReadAlone] public ?string $body = null,
     ) {}

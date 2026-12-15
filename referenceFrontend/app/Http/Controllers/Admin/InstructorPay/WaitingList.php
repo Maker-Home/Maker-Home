@@ -11,7 +11,7 @@ use App\ApiClient\PersonEarningStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
-use App\Http\Controllers\Admin\Events\ClassChoices;
+use App\Http\Controllers\Admin\Sessions\RecentSessionChoices;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListQuery;
@@ -35,7 +35,7 @@ final readonly class WaitingList
     public const string INSTRUCTOR = 'personId';
 
     /** The address's field of the class. */
-    public const string CLASS_FIELD = 'eventId';
+    public const string CLASS_FIELD = 'sessionId';
 
     /** The most reimbursement requests that wait the tab shows. */
     public const int REQUESTS = 50;
@@ -57,7 +57,7 @@ final readonly class WaitingList
             operation: self::OPERATION,
             filters: [
                 ListFilter::person(self::INSTRUCTOR, 'Instructor')->shownFromStart(),
-                ListFilter::record(self::CLASS_FIELD, 'Class', ClassChoices::class)->shownFromStart(),
+                ListFilter::record(self::CLASS_FIELD, 'Class', RecentSessionChoices::class)->shownFromStart(),
             ],
         );
     }
@@ -73,8 +73,8 @@ final readonly class WaitingList
     {
         return $this->pool->listReimbursementRequests(
             personId: $query->get(self::INSTRUCTOR),
-            eventId: $query->get(self::CLASS_FIELD),
-            onClass: true,
+            sessionId: $query->get(self::CLASS_FIELD),
+            onSession: true,
             state: ReimbursementRequestState::Waiting->value,
             limit: self::REQUESTS,
             returnTotalSize: true,
@@ -90,7 +90,7 @@ final readonly class WaitingList
     {
         return $this->pool->listAllPersonEarnings(
             personId: $query->get(self::INSTRUCTOR),
-            eventId: $query->get(self::CLASS_FIELD),
+            sessionId: $query->get(self::CLASS_FIELD),
             status: PersonEarningStatus::Waiting,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,

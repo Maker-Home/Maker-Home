@@ -13,7 +13,7 @@ enum AgreementRequiredFor: string
     /** Joining asks it before paying, and a membership whose cover begins after the day it was set stays pending until it is signed (MEM-4, MEM-6). */
     case Membership = 'membership';
 
-    /** Every class and general event asks it at registration, at purchase and at check-in, wherever it is held, except one held online (AGR-5, AGR-6). */
+    /** Every session, of a class or an event, asks it at registration, at purchase and at check-in, wherever it is held, except one held online (AGR-5, AGR-6). */
     case Events = 'events';
 
     /** Every door and tool asks it, through the access decision (ACC-2). */

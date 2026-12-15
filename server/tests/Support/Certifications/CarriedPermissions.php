@@ -26,7 +26,7 @@ trait CarriedPermissions
 {
     /**
      * Give a certification what it carries, directly: each permission held one by one, reaching everywhere or
-     * within its area or its course.
+     * within its area or its program.
      *
      * @param  Certification  $certification  The certification.
      * @param  list<Permission>  $permissions  What it carries.

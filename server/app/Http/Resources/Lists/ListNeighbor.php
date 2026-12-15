@@ -23,7 +23,7 @@ final readonly class ListNeighbor
 
     /**
      * @param  PublicId|RecordKey  $id  The record's id, or its key where its type is named by a key.
-     * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, an event's title, a course's name, an invoice's or a payment's short reference, the payer's name and the amount of a refund, a charge or a dispute, the payer's name and what is affected of a case of a failed payment, the amount of an order to pay credit out, or the name of a blocked person and the class they missed.
+     * @param  string  $name  What the list calls it: a person's name, the name of a membership's holder, a session's title, a program's name, an invoice's or a payment's short reference, the payer's name and the amount of a refund, a charge or a dispute, the payer's name and what is affected of a case of a failed payment, the amount of an order to pay credit out, or the name of a blocked person and the session they missed.
      */
     public function __construct(
         PublicId|RecordKey $id,

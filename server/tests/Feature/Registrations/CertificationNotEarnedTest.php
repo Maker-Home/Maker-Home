@@ -4,23 +4,23 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Enums\Events\EventPlaceType;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Models\Certifications\Certification;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
-use App\Services\Events\EventRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
-use App\Support\Events\BookedAreaInput;
-use App\Support\Events\EventPlaceInput;
-use App\Support\Events\EventSchedule;
-use App\Support\Events\EventTimesInput;
 use App\Support\Refusal;
+use App\Support\Sessions\BookedAreaInput;
+use App\Support\Sessions\SessionPlaceInput;
+use App\Support\Sessions\SessionSchedule;
+use App\Support\Sessions\SessionTimesInput;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -31,10 +31,10 @@ use Tests\Support\Purchases\ShownPurchaseTotal;
  * earlier class's attendance is submitted without the person's completion, the notice is pushed, and where
  * the later registration is due to be canceled at once, as with no class to take first, it is a task of the
  * list of certifications not earned from that moment until the system cancels it (the window and the
- * system's cancel are PrerequisiteWindowTest's); so is one whose class starts with the
+ * system's cancel are PrerequisiteWindowTest's); so is one whose session starts with the
  * certification not held. It leaves when the certification is
  * granted or the registration is canceled. A registration confirmed after its earlier seat went is an item
- * at once, as is one whose earlier class is canceled or moved past it, and each stands. A class that has
+ * at once, as is one whose earlier session is canceled or moved past it, and each stands. A class that has
  * started is judged by the certification as it stood then. The task list reads in a fixed number of
  * statements. The notice about a child goes to the child and their guardians. An admin's registration
  * past the requirement is never an item. The read of a registration says what it rests on and what is
@@ -80,9 +80,9 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
     public function test_an_admins_registration_past_the_requirement_is_no_item(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $registration = $this->registrations->byAdmin($later, $member, $this->people->withSignIn());
         $first = $later;
@@ -98,25 +98,25 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         [$safety, $earlier, $later, $member, $resting] = $this->resting();
         [, $as] = $this->signedIn(person: $member);
         $seat = $this->registrationOf($earlier, $member);
-        $book = $this->app->make(EventRepository::class);
+        $book = $this->app->make(SessionRepository::class);
         $days = $this->app->make(MembershipDays::class);
         $ends = $earlier->ends_at;
 
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$resting->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'event' => ['id' => $earlier->public_id, 'name' => $book->rulesOf($earlier)->title], 'endsOn' => $days->dayOf($ends)]]])
+        $this->callOperation('GET', '/api/v1/registrations/'.$resting->public_id, headers: $as)->assertStatus(200)
+            ->assertJsonPath('restsOn', [['certification' => ['id' => $safety->public_id, 'name' => $safety->name], 'registration' => ['id' => $seat->public_id, 'session' => ['id' => $earlier->public_id, 'name' => $book->rulesOf($earlier)->title], 'endsOn' => $days->dayOf($ends)]]])
             ->assertJsonPath('linked.0.id', $seat->public_id)->assertJsonPath('linked.0.link', 'thisRestsOn');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$seat->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/registrations/'.$seat->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('restsOn', [])
-            ->assertJsonPath('linked.0.id', $resting->public_id)->assertJsonPath('linked.0.event.id', $later->public_id)->assertJsonPath('linked.0.link', 'restsOnThis');
+            ->assertJsonPath('linked.0.id', $resting->public_id)->assertJsonPath('linked.0.session.id', $later->public_id)->assertJsonPath('linked.0.link', 'restsOnThis');
     }
 
     public function test_a_registration_confirmed_after_its_earlier_seat_went_is_an_item_at_once_and_stands(): void
     {
         foreach (['person', 'admin'] as $who) {
-            $earlierCourse = $this->course();
-            $safety = $this->grants($earlierCourse);
-            $earlier = $this->classOf($earlierCourse, 3);
-            $later = $this->classOf($this->course(3000, $safety), 10);
+            $earlierProgram = $this->program();
+            $safety = $this->grants($earlierProgram);
+            $earlier = $this->classOf($earlierProgram, 3);
+            $later = $this->classOf($this->program(3000, $safety), 10);
             $member = $this->member();
             [, $as] = $this->signedIn(person: $member);
             $seat = $this->registrations->registered($earlier, $member)->registrations[0];
@@ -143,14 +143,14 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
     public function test_an_item_is_made_at_once_when_the_earlier_class_is_canceled_or_moved_past_the_later_one_and_the_later_registration_stands(): void
     {
-        $book = $this->app->make(EventRepository::class);
+        $book = $this->app->make(SessionRepository::class);
         foreach (['canceled', 'moved'] as $what) {
             [, $earlier, $later, , $resting] = $this->resting();
             if ($what === 'canceled') {
-                $this->assertInstanceOf(Event::class, $book->cancel($earlier, 'The instructor is away.'));
+                $this->assertInstanceOf(Session::class, $book->cancel($earlier, 'The instructor is away.'));
             } else {
                 $start = $this->at(12);
-                $this->assertInstanceOf(Event::class, $book->schedule($earlier, EventSchedule::whole(new EventTimesInput($start, $start->modify('+2 hours'), [new BookedAreaInput($this->ground->area()->id)]), new EventPlaceInput(EventPlaceType::Area), 'The room is being painted.'), true));
+                $this->assertInstanceOf(Session::class, $book->schedule($earlier, SessionSchedule::whole(new SessionTimesInput($start, $start->modify('+2 hours'), [new BookedAreaInput($this->ground->area()->id)]), new SessionPlaceInput(SessionPlaceType::Area), 'The room is being painted.'), true));
             }
 
             $this->assertNotNull($this->item($resting), $what);
@@ -160,10 +160,10 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
     public function test_a_certification_held_when_the_later_class_started_makes_no_item_when_it_expires_or_is_revoked_afterwards(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse, 30);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram, 30);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $seat = $this->registrations->registered($earlier, $member)->registrations[0];
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
@@ -194,10 +194,10 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
 
     public function test_the_notice_about_a_child_goes_to_the_child_and_their_guardians_and_none_goes_where_another_seat_still_gives_it(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         [, $as] = $this->signedIn(person: $guardian);
         $this->registrations->registered($earlier, $guardian);
@@ -205,7 +205,7 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->register($guardian, $later, $as, ['attendeeIds' => [$child->public_id]])->assertStatus(201);
         $other = $this->member();
         $this->registrations->registered($earlier, $other);
-        $this->registrations->registered($this->classOf($earlierCourse, 4), $other);
+        $this->registrations->registered($this->classOf($earlierProgram, 4), $other);
         $this->register($other, $later, $this->signedIn(person: $other)[1])->assertStatus(201);
         $this->submit($earlier);
 
@@ -240,16 +240,16 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
     }
 
     /**
-     * A member with a seat in an earlier class and a registration in a later one that rests on it.
+     * A member with a seat in an earlier session and a registration in a later one that rests on it.
      *
-     * @return array{0: Certification, 1: Event, 2: Event, 3: Person, 4: Registration}
+     * @return array{0: Certification, 1: Session, 2: Session, 3: Person, 4: Registration}
      */
     private function resting(): array
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $this->registrations->registered($earlier, $member);
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);

@@ -20,7 +20,7 @@ use App\Support\Violations\ViolationTally;
  * What a person's own read says of them beyond what a row of a list says (docs/design.md R581, R585), read
  * for one caller and never stored: their values of the fields the organization defines, their household
  * with its people, the memberships that cover them and have not ended, the roles they hold now, and what
- * they owe and have in credit, and their warning for a missed class. Each is worked out only where the caller sees its visibility class of the
+ * they owe and have in credit, and their warning for a missed session. Each is worked out only where the caller sees its visibility class of the
  * person, so what a caller may not see is never read, their money above all.
  */
 final readonly class PersonWhole
@@ -36,9 +36,9 @@ final readonly class PersonWhole
      * @param  list<RoleGrantView>  $roles  The holdings of theirs that count now, oldest first.
      * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person, which decides whether who gave a role is named.
      * @param  ?PayerBalance  $balance  What they owe and have in credit; null where it was not worked out.
-     * @param  ?NoShowWarningView  $noShowWarning  Their warning for a missed class not acknowledged; null for none, and where it was not worked out.
+     * @param  ?NoShowWarningView  $noShowWarning  Their warning for a missed session not acknowledged; null for none, and where it was not worked out.
      * @param  ?ViolationTally  $violations  Their tally of violations; null where it was not worked out.
-     * @param  list<ProfileField>  $listed  The organization's fields whose class the caller does not see that they are given the values of all the same, as a course they teach the person in lists them (EVT-1).
+     * @param  list<ProfileField>  $listed  The organization's fields whose class the caller does not see that they are given the values of all the same, as a program they teach the person in lists them (EVT-1).
      */
     public function __construct(
         public array $worked,

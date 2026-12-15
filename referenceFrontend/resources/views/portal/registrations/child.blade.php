@@ -2,7 +2,7 @@
     A guardian's page of their child's registrations (App\Http\Controllers\Portal\Registrations\ShowChildRegistrations,
     POR-8, EVT-22), titled "{child}'s registrations" ($title), back to the child's page. One part, the
     registrations of the page of the list read ($list, ShowChildRegistrations::LIST): first those of the
-    page coming up ($coming), each with when it starts, the documents its class's course carries that the
+    page coming up ($coming), each with when it starts, the documents its class's program carries that the
     server gives (portal.documents.carried), and, while the server names anything still to sign for the
     child (the registration's `toSign`), "Still to sign:" with each by its title and Sign for {child},
     a link to the guardian's page that signs it (portal.documents.stillToSign), how it stands and what it
@@ -20,7 +20,7 @@
 --}}
 @use('App\Http\Controllers\Portal\Registrations\RegistrationsReader')
 @use('App\Http\Controllers\Portal\Registrations\ShowChildRegistrations')
-@use('App\Http\Controllers\Public\Events\MemberSide')
+@use('App\Http\Controllers\Public\Sessions\MemberSide')
 <x-layouts.portal :title="$title">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
@@ -54,7 +54,7 @@
                                     @else
                                         <p class="mb-2"><x-status tone="success">{{ RegistrationsReader::stateWords(\App\ApiClient\RegistrationState::Confirmed) }}</x-status></p>
                                         @if ($row['messageOpen'])
-                                            <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['eventRegistrationId' => $row['registrationId']])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($row['messageCount']) }}</x-button></p>
+                                            <p class="mb-2"><x-button small :href="route('portal.registrations.messages', ['registrationId' => $row['registrationId']])" modal :target="\App\Http\Controllers\Portal\Registrations\ShowChildRegistrations::LIST" testid="messageInstructor">{{ \App\Support\Portal\MessageThread::button($row['messageCount']) }}</x-button></p>
                                         @else
                                             @include('portal.registrations.messagesClosed', ['open' => false, 'until' => $row['messagesUntil']])
                                         @endif
@@ -68,7 +68,7 @@
                     @if ($earlier === [])
                         <div class="card-body"><x-empty icon="calendar-event" testid="childNothingEarlier">{{ $filtered ? 'Nothing in this list.' : 'Nothing yet.' }}</x-empty></div>
                     @else
-                        <x-table label="Past and canceled registrations" :headings="['Event', 'Who', 'Status', 'Registered']">
+                        <x-table label="Past and canceled registrations" :headings="['Session', 'Who', 'Status', 'Registered']">
                             @foreach ($earlier as $registration)
                                 @include('portal.registrations.earlierRow', ['passKeys' => [], 'passSent' => null])
                             @endforeach

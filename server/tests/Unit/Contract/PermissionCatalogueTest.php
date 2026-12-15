@@ -40,7 +40,7 @@ final class PermissionCatalogueTest extends TestCase
             'meaning' => 'Read people\'s records.', 'mayBeLimitedTo' => ['area'], 'row' => 'people', 'column' => 'view'], $permissions['members.person.view']);
         $this->assertSame(['area' => 'members', 'group' => 'people', 'resource' => 'person', 'action' => 'view', 'words' => 'View people', 'meaning' => 'View people',
             'builtIn' => true, 'builtInFor' => ['own', 'payer']], $permissions['members.person.mine.view'], 'A mine key takes its twin\'s words and names its operations\' people.');
-        $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own'], 'title' => 'An instructor of the class, for their own entry'], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
+        $this->assertSame(['forEach' => ['eventId' => 'instructor', 'personId' => 'own'], 'title' => 'An instructor of the session, for their own entry'], $permissions['events.timeEntry.mine.start']['builtInFor'][0], 'A pair that must hold at once is one holder.');
         $this->assertSame('events', $permissions['events.timeEntry.mine.start']['group'], 'A resource no route names takes its group from the facts.');
         $this->assertSame(['memberships', 'sendSetUpLink', 'sendSetUpLink'], [$permissions['members.person.sendSetUpLink']['group'], $permissions['members.person.sendSetUpLink']['verb'], $permissions['members.person.sendSetUpLink']['tick']], 'A verb is drawn in the group of its own operation, on a tick of its row.');
         $this->assertArrayNotHasKey('column', $permissions['members.person.sendSetUpLink'], 'A verb is in no cell.');
@@ -228,7 +228,7 @@ final class PermissionCatalogueTest extends TestCase
     }
 
     /**
-     * The samples' tags: two in members, one in events, one in access and one in system.
+     * The samples' tags: two in members, one in sessions, one in access and one in system.
      */
     private static function frame(): ContractFrame
     {

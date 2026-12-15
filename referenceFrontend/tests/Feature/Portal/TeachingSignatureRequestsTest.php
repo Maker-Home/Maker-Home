@@ -47,15 +47,15 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
@@ -284,20 +284,20 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
     }
 
     /**
-     * The class, this evening, as readEvent answers it to the person who teaches it.
+     * The class, this evening, as readSession answers it to the person who teaches it.
      *
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
      * @return array<string, mixed>
      */
     private function classResponse(array $fields = []): array
     {
-        return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
+        return C::session(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'photoUrl' => null]],
@@ -314,15 +314,15 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     private function scriptClass(array $registrant = [], array $fields = []): void
     {
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classResponse($fields));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id, 200, $this->classResponse($fields));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
             'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'guestCount' => 0,
             'passIssuedAt' => null, 'photoUrl' => null, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'notCompletedAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'earnedCertifications' => [], 'noShow' => false, ...$registrant,
         ]]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),
-            'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
+            'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'registrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
@@ -334,7 +334,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
      */
     private function scriptRequests(array $requests): void
     {
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/signatureRequests', 200, A::list($requests));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/signatureRequests', 200, A::list($requests));
     }
 
     /**
@@ -364,8 +364,8 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"re4ab574e544cd0688b99d4f43a347e40"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
             'agreement' => ['documentId' => A::id('liability'), 'versionNumber' => 1, 'title' => 'Liability agreement', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []], 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rf663c5f0090a15c1fe0052d024119071"', 'title' => 'Woodshop basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'toSign' => []],
-            'eventCheckInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member'],
+            'session' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rf663c5f0090a15c1fe0052d024119071"', 'title' => 'Woodshop basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'toSign' => []],
+            'checkInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];
     }
@@ -415,7 +415,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
      */
     private function createPath(): string
     {
-        return '/api/v1/eventCheckIns/'.A::id('zedC').'/signatureRequests';
+        return '/api/v1/checkIns/'.A::id('zedC').'/signatureRequests';
     }
 
     /**

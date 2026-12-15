@@ -5,21 +5,23 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Sessions\ProgramType;
 use App\Models\Ledger\InvoiceLine;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Events\SeatsTaken;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationFilter;
+use App\Support\Sessions\SeatsTaken;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Registrations for events as they stand (docs/design.md EVT-3, EVT-6, POR-8, ADM-1): one by its id, the
- * live ones of a person or an event, a page of them, the seats they take, and the lines of the invoice a
+ * Registrations for sessions as they stand (docs/design.md EVT-3, EVT-6, POR-8, ADM-1): one by its id, the
+ * live ones of a person or a session, a page of them, the seats they take, and the lines of the invoice a
  * registration's seat is on. It reads and never writes.
  */
 final readonly class RegistrationReader
@@ -56,39 +58,39 @@ final readonly class RegistrationReader
     }
 
     /**
-     * The seats the registrations not canceled take of some events, as {@see SeatsTaken} asks: one each,
+     * The seats the registrations not canceled take of some sessions, as {@see SeatsTaken} asks: one each,
      * and one for each guest it brings.
      *
-     * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, int> By row key; an event with none is left out.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
+     * @return array<int, int> By row key; a session with none is left out.
      */
-    public function seatsTaken(array $eventKeys): array
+    public function seatsTaken(array $sessionKeys): array
     {
-        if ($eventKeys === []) {
+        if ($sessionKeys === []) {
             return [];
         }
 
-        return array_map(static fn (mixed $count): int => (int) $count, Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
-            ->selectRaw('event_id, count(*) + sum(guest_count) as taken')->groupBy('event_id')->pluck('taken', 'event_id')->all());
+        return array_map(static fn (mixed $count): int => (int) $count, Registration::query()->whereIn('session_id', $sessionKeys)->whereNull('canceled_at')
+            ->selectRaw('session_id, count(*) + sum(guest_count) as taken')->groupBy('session_id')->pluck('taken', 'session_id')->all());
     }
 
     /**
-     * The seats the registrations not canceled take of each pricing level at some events, as
+     * The seats the registrations not canceled take of each pricing level at some sessions, as
      * {@see SeatsTaken()} counts them: each registration and its guests, under the level it names.
      *
-     * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, array<int, int>> By the events' row keys, then by the levels' row keys; an event or a level none takes is left out.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
+     * @return array<int, array<int, int>> By the sessions' row keys, then by the levels' row keys; a session or a level none takes is left out.
      */
-    public function seatsTakenByLevel(array $eventKeys): array
+    public function seatsTakenByLevel(array $sessionKeys): array
     {
-        if ($eventKeys === []) {
+        if ($sessionKeys === []) {
             return [];
         }
         $taken = [];
-        foreach (Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
-            ->selectRaw('event_id, pricing_level_id, count(*) + sum(guest_count) as taken')->groupBy('event_id', 'pricing_level_id')->toBase()->get() as $row) {
-            /** @var object{event_id: int, pricing_level_id: int, taken: int|string} $row */
-            $taken[(int) $row->event_id][(int) $row->pricing_level_id] = (int) $row->taken;
+        foreach (Registration::query()->whereIn('session_id', $sessionKeys)->whereNull('canceled_at')
+            ->selectRaw('session_id, pricing_level_id, count(*) + sum(guest_count) as taken')->groupBy('session_id', 'pricing_level_id')->toBase()->get() as $row) {
+            /** @var object{session_id: int, pricing_level_id: int, taken: int|string} $row */
+            $taken[(int) $row->session_id][(int) $row->pricing_level_id] = (int) $row->taken;
         }
 
         return $taken;
@@ -106,19 +108,19 @@ final readonly class RegistrationReader
     }
 
     /**
-     * The registrations not canceled that some people hold for one event.
+     * The registrations not canceled that some people hold for one session.
      *
-     * @param  int  $eventKey  The event's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, Registration> By the person's row key; one with none is left out.
      */
-    public function liveOfPeople(int $eventKey, array $personKeys): array
+    public function liveOfPeople(int $sessionKey, array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
         }
         $live = [];
-        foreach (Registration::query()->where('event_id', $eventKey)->whereIn('person_id', $personKeys)->whereNull('canceled_at')->get() as $registration) {
+        foreach (Registration::query()->where('session_id', $sessionKey)->whereIn('person_id', $personKeys)->whereNull('canceled_at')->get() as $registration) {
             $live[$registration->person_id] = $registration;
         }
 
@@ -126,75 +128,75 @@ final readonly class RegistrationReader
     }
 
     /**
-     * The events among some that each of some people holds a registration for that is not canceled, in one
+     * The sessions among some that each of some people holds a registration for that is not canceled, in one
      * statement for them all.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, list<int>> By the person's row key, the events' row keys, each once; a person who holds none is left out.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
+     * @return array<int, list<int>> By the person's row key, the sessions' row keys, each once; a person who holds none is left out.
      */
-    public function liveEventKeysOfEach(array $personKeys, array $eventKeys): array
+    public function liveSessionKeysOfEach(array $personKeys, array $sessionKeys): array
     {
         $held = [];
-        if ($personKeys === [] || $eventKeys === []) {
+        if ($personKeys === [] || $sessionKeys === []) {
             return $held;
         }
-        foreach (Registration::query()->whereIn('person_id', $personKeys)->whereIn('event_id', $eventKeys)->whereNull('canceled_at')->toBase()->get(['person_id', 'event_id'])->all() as $row) {
+        foreach (Registration::query()->whereIn('person_id', $personKeys)->whereIn('session_id', $sessionKeys)->whereNull('canceled_at')->toBase()->get(['person_id', 'session_id'])->all() as $row) {
             $row = (array) $row;
-            $held[(int) $row['person_id']][(int) $row['event_id']] = (int) $row['event_id'];
+            $held[(int) $row['person_id']][(int) $row['session_id']] = (int) $row['session_id'];
         }
 
         return array_map(array_values(...), $held);
     }
 
     /**
-     * The registrations not canceled that one person holds for some events.
+     * The registrations not canceled that one person holds for some sessions.
      *
      * @param  int  $personKey  The person's row key.
-     * @param  list<int>  $eventKeys  The events' row keys.
-     * @return array<int, Registration> By the event's row key; one with none is left out.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
+     * @return array<int, Registration> By the session's row key; one with none is left out.
      */
-    public function liveOfEvents(int $personKey, array $eventKeys): array
+    public function liveOfSessions(int $personKey, array $sessionKeys): array
     {
-        if ($eventKeys === []) {
+        if ($sessionKeys === []) {
             return [];
         }
         $live = [];
-        foreach (Registration::query()->where('person_id', $personKey)->whereIn('event_id', $eventKeys)->whereNull('canceled_at')->get() as $registration) {
-            $live[$registration->event_id] = $registration;
+        foreach (Registration::query()->where('person_id', $personKey)->whereIn('session_id', $sessionKeys)->whereNull('canceled_at')->get() as $registration) {
+            $live[$registration->session_id] = $registration;
         }
 
         return $live;
     }
 
     /**
-     * The events one person holds a registration for that is not canceled.
+     * The sessions one person holds a registration for that is not canceled.
      *
      * @param  int  $personKey  The person's row key.
-     * @return list<int> The events' row keys, each once, in no order a caller relies on.
+     * @return list<int> The sessions' row keys, each once, in no order a caller relies on.
      */
-    public function liveEventKeysOf(int $personKey): array
+    public function liveSessionKeysOf(int $personKey): array
     {
-        return array_values(array_unique(array_map(static fn (mixed $key): int => (int) $key, Registration::query()->where('person_id', $personKey)->whereNull('canceled_at')->pluck('event_id')->all())));
+        return array_values(array_unique(array_map(static fn (mixed $key): int => (int) $key, Registration::query()->where('person_id', $personKey)->whereNull('canceled_at')->pluck('session_id')->all())));
     }
 
     /**
-     * The people registered for one event at a moment: those whose registration was confirmed by then and
+     * The people registered for one session at a moment: those whose registration was confirmed by then and
      * not canceled by then, as {@see Registration::state()} reads its moments, a seat canceled for a refund
      * among the canceled. Read in one statement.
      *
-     * @param  int  $eventKey  The event's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  ?list<int>  $personKeys  Only these people; null for everyone.
      * @return list<int> The people's row keys, each once, the first registered first.
      */
-    public function registeredAt(int $eventKey, \DateTimeImmutable $at, ?array $personKeys = null): array
+    public function registeredAt(int $sessionKey, \DateTimeImmutable $at, ?array $personKeys = null): array
     {
         if ($personKeys === []) {
             return [];
         }
         $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT);
-        $query = Registration::query()->where('event_id', $eventKey)->where('confirmed_at', '<=', $when)
+        $query = Registration::query()->where('session_id', $sessionKey)->where('confirmed_at', '<=', $when)
             ->where(static function (Builder $query) use ($when): void {
                 $query->whereNull('canceled_at')->orWhere('canceled_at', '>', $when);
             });
@@ -206,69 +208,69 @@ final readonly class RegistrationReader
     }
 
     /**
-     * Of some events, those some people are registered for at a moment, by the rule {@see registeredAt()} reads
-     * one event's people by: a registration confirmed by then and not canceled by then. Read in one statement.
+     * Of some sessions, those some people are registered for at a moment, by the rule {@see registeredAt()} reads
+     * one session's people by: a registration confirmed by then and not canceled by then. Read in one statement.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @param  list<int>  $eventKeys  The events' row keys.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return list<int> The events' row keys, each once.
+     * @return list<int> The sessions' row keys, each once.
      */
-    public function eventsRegisteredForAt(array $personKeys, array $eventKeys, \DateTimeImmutable $at): array
+    public function sessionsRegisteredForAt(array $personKeys, array $sessionKeys, \DateTimeImmutable $at): array
     {
-        if ($personKeys === [] || $eventKeys === []) {
+        if ($personKeys === [] || $sessionKeys === []) {
             return [];
         }
         $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT);
-        $query = Registration::query()->whereIn('event_id', $eventKeys)->whereIn('person_id', $personKeys)->where('confirmed_at', '<=', $when)
+        $query = Registration::query()->whereIn('session_id', $sessionKeys)->whereIn('person_id', $personKeys)->where('confirmed_at', '<=', $when)
             ->where(static function (Builder $query) use ($when): void {
                 $query->whereNull('canceled_at')->orWhere('canceled_at', '>', $when);
             });
 
-        return array_values(array_unique(array_map(intval(...), $query->distinct()->pluck('event_id')->all())));
+        return array_values(array_unique(array_map(intval(...), $query->distinct()->pluck('session_id')->all())));
     }
 
     /**
-     * The people registered for any class of some courses at a moment, by the rule {@see confirmedForClassesAt()}
+     * The people registered for any class of some programs at a moment, by the rule {@see confirmedForClassesAt()}
      * states. Read in one statement.
      *
-     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  list<int>  $programKeys  The programs' row keys.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<int> The people's row keys, each once, the first registered first.
      */
-    public function registeredForCoursesAt(array $courseKeys, \DateTimeImmutable $at): array
+    public function registeredForProgramsAt(array $programKeys, \DateTimeImmutable $at): array
     {
-        if ($courseKeys === []) {
+        if ($programKeys === []) {
             return [];
         }
-        $query = $this->confirmedForClassesAt($at)->whereIn('events.course_id', $courseKeys);
+        $query = $this->confirmedForClassesAt($at)->whereIn('sessions.program_id', $programKeys);
 
-        return array_values(array_unique(array_map(intval(...), $query->orderBy('event_registrations.id')->pluck('event_registrations.person_id')->all())));
+        return array_values(array_unique(array_map(intval(...), $query->orderBy('registrations.id')->pluck('registrations.person_id')->all())));
     }
 
     /**
-     * The courses some people were registered for a class of at a moment, by the rule
+     * The programs some people were registered for a class of at a moment, by the rule
      * {@see confirmedForClassesAt()} states, whatever their number. Read in one statement.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return list<string> The courses' public ids, each once.
+     * @return list<string> The programs' public ids, each once.
      */
-    public function coursesRegisteredForAt(array $personKeys, \DateTimeImmutable $at): array
+    public function programsRegisteredForAt(array $personKeys, \DateTimeImmutable $at): array
     {
         if ($personKeys === []) {
             return [];
         }
-        $query = $this->confirmedForClassesAt($at)->join('courses', 'courses.id', '=', 'events.course_id')
-            ->whereIn('event_registrations.person_id', $personKeys);
+        $query = $this->confirmedForClassesAt($at)->join('programs', 'programs.id', '=', 'sessions.program_id')
+            ->whereIn('registrations.person_id', $personKeys);
 
-        return array_values(array_map(strval(...), $query->distinct()->pluck('courses.public_id')->all()));
+        return array_values(array_map(strval(...), $query->distinct()->pluck('programs.public_id')->all()));
     }
 
     /**
-     * The one rule of who is registered for a class of a course at a moment: a registration confirmed by then and
-     * not canceled by then, as {@see registeredAt()} reads one event's, for a class of a course that is not
-     * canceled by then, a draft as well as one published (the import brings a draft class with its
+     * The one rule of who is registered for a session of a program at a moment: a registration confirmed by then and
+     * not canceled by then, as {@see registeredAt()} reads one event's, for a session of a program that is not
+     * canceled by then, a draft as well as one published (the import brings a draft session with its
      * registrations), before, during or after it, whether or not the person came.
      *
      * @param  \DateTimeImmutable  $at  The moment.
@@ -278,26 +280,26 @@ final readonly class RegistrationReader
     {
         $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT);
 
-        return Registration::query()->join('events', 'events.id', '=', 'event_registrations.event_id')
-            ->whereNotNull('events.course_id')
+        return Registration::query()->join('sessions', 'sessions.id', '=', 'registrations.session_id')
+            ->whereIn('sessions.program_id', Program::query()->select('id')->where('type', ProgramType::ClassProgram->value))
             ->where(static function (Builder $query) use ($when): void {
-                $query->whereNull('events.canceled_at')->orWhere('events.canceled_at', '>', $when);
+                $query->whereNull('sessions.canceled_at')->orWhere('sessions.canceled_at', '>', $when);
             })
-            ->where('event_registrations.confirmed_at', '<=', $when)
+            ->where('registrations.confirmed_at', '<=', $when)
             ->where(static function (Builder $query) use ($when): void {
-                $query->whereNull('event_registrations.canceled_at')->orWhere('event_registrations.canceled_at', '>', $when);
+                $query->whereNull('registrations.canceled_at')->orWhere('registrations.canceled_at', '>', $when);
             });
     }
 
     /**
-     * The registrations not canceled of one event, the oldest first.
+     * The registrations not canceled of one session, the oldest first.
      *
-     * @param  int  $eventKey  The event's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @return list<Registration>
      */
-    public function liveOfEvent(int $eventKey): array
+    public function liveOfSession(int $sessionKey): array
     {
-        return array_values(Registration::query()->where('event_id', $eventKey)->whereNull('canceled_at')->orderBy('id')->get()->all());
+        return array_values(Registration::query()->where('session_id', $sessionKey)->whereNull('canceled_at')->orderBy('id')->get()->all());
     }
 
     /**
@@ -324,8 +326,8 @@ final readonly class RegistrationReader
         if ($filter->personKey !== null) {
             $query->where('person_id', $filter->personKey);
         }
-        if ($filter->eventKey !== null) {
-            $query->where('event_id', $filter->eventKey);
+        if ($filter->sessionKey !== null) {
+            $query->where('session_id', $filter->sessionKey);
         }
         if ($shown !== null) {
             $kept = array_map(static fn (Registration $registration): int => $registration->id, $shown(array_values((clone $query)->get()->all())));

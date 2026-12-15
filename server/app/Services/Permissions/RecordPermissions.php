@@ -387,7 +387,7 @@ final readonly class RecordPermissions
         if ($result !== true || ($declared->pathPersonClasses === [] && ! $record instanceof Person)) {
             return $result;
         }
-        // A class's roster names each person on it to its instructors (EVT-11), whom no role need show.
+        // A session's roster names each person on it to its instructors (EVT-11), whom no role need show.
         if ($declared->permission !== null && $this->persons->isInstructorOf($caller, $declared->permission, $record)) {
             return $result;
         }

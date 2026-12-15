@@ -38,69 +38,67 @@ enum PermissionResource: string
 
     case CertificationsCertificationHolding = 'certifications.certificationHolding';
 
+    case EventsAttendance = 'events.attendance';
+
     case EventsCalendarFeed = 'events.calendarFeed';
+
+    case EventsCategory = 'events.category';
+
+    case EventsCheckIn = 'events.checkIn';
 
     case EventsCheckInSignatureRequest = 'events.checkInSignatureRequest';
 
     case EventsCheckInTablet = 'events.checkInTablet';
 
-    case EventsClassRequest = 'events.classRequest';
-
-    case EventsClassReview = 'events.classReview';
-
-    case EventsClassReviewPicture = 'events.classReviewPicture';
-
-    case EventsClassReviewSummary = 'events.classReviewSummary';
-
-    case EventsClassScheduling = 'events.classScheduling';
-
     case EventsClosure = 'events.closure';
 
-    case EventsCourse = 'events.course';
-
-    case EventsCourseInstructor = 'events.courseInstructor';
-
-    case EventsCourseText = 'events.courseText';
-
     case EventsDemand = 'events.demand';
-
-    case EventsEvent = 'events.event';
-
-    case EventsEventArea = 'events.eventArea';
-
-    case EventsEventAttendance = 'events.eventAttendance';
-
-    case EventsEventCategory = 'events.eventCategory';
-
-    case EventsEventChangeRequest = 'events.eventChangeRequest';
-
-    case EventsEventChangeRequestList = 'events.eventChangeRequestList';
-
-    case EventsEventCheckIn = 'events.eventCheckIn';
-
-    case EventsEventPublisher = 'events.eventPublisher';
-
-    case EventsEventPurchase = 'events.eventPurchase';
-
-    case EventsEventRegistration = 'events.eventRegistration';
-
-    case EventsEventRegistrationMessage = 'events.eventRegistrationMessage';
-
-    case EventsEventRegistrationSearch = 'events.eventRegistrationSearch';
-
-    case EventsEventRoster = 'events.eventRoster';
-
-    case EventsEventText = 'events.eventText';
-
-    case EventsEventWaitlistEntry = 'events.eventWaitlistEntry';
-
-    case EventsEventWalkInCode = 'events.eventWalkInCode';
 
     case EventsInstructorApplication = 'events.instructorApplication';
 
     case EventsNoShowAppeal = 'events.noShowAppeal';
 
+    case EventsProgram = 'events.program';
+
+    case EventsProgramInstructor = 'events.programInstructor';
+
+    case EventsProgramText = 'events.programText';
+
+    case EventsRegistration = 'events.registration';
+
     case EventsRegistrationBlock = 'events.registrationBlock';
+
+    case EventsRegistrationMessage = 'events.registrationMessage';
+
+    case EventsRegistrationSearch = 'events.registrationSearch';
+
+    case EventsRoster = 'events.roster';
+
+    case EventsSession = 'events.session';
+
+    case EventsSessionArea = 'events.sessionArea';
+
+    case EventsSessionChangeRequest = 'events.sessionChangeRequest';
+
+    case EventsSessionChangeRequestList = 'events.sessionChangeRequestList';
+
+    case EventsSessionLink = 'events.sessionLink';
+
+    case EventsSessionPublisher = 'events.sessionPublisher';
+
+    case EventsSessionPurchase = 'events.sessionPurchase';
+
+    case EventsSessionRequest = 'events.sessionRequest';
+
+    case EventsSessionReview = 'events.sessionReview';
+
+    case EventsSessionReviewPicture = 'events.sessionReviewPicture';
+
+    case EventsSessionReviewSummary = 'events.sessionReviewSummary';
+
+    case EventsSessionScheduling = 'events.sessionScheduling';
+
+    case EventsSessionWaitlistEntry = 'events.sessionWaitlistEntry';
 
     case EventsSignatureRequest = 'events.signatureRequest';
 
@@ -109,6 +107,8 @@ enum PermissionResource: string
     case EventsTimeEntry = 'events.timeEntry';
 
     case EventsWaitlistPurchase = 'events.waitlistPurchase';
+
+    case EventsWalkInCode = 'events.walkInCode';
 
     case MembersActivity = 'members.activity';
 
@@ -121,8 +121,6 @@ enum PermissionResource: string
     case MembersAgreementSignature = 'members.agreementSignature';
 
     case MembersAppData = 'members.appData';
-
-    case MembersCourseField = 'members.courseField';
 
     case MembersDateOfBirth = 'members.dateOfBirth';
 
@@ -173,6 +171,8 @@ enum PermissionResource: string
     case MembersPrivatePhoto = 'members.privatePhoto';
 
     case MembersProfileField = 'members.profileField';
+
+    case MembersProgramField = 'members.programField';
 
     case MembersRecurringItem = 'members.recurringItem';
 
@@ -377,49 +377,48 @@ enum PermissionResource: string
             self::CertificationsCertification => 'certifications',
             self::CertificationsCertificationDocument => 'certifications',
             self::CertificationsCertificationHolding => 'certifications',
+            self::EventsAttendance => 'registrations',
             self::EventsCalendarFeed => 'calendarFeeds',
+            self::EventsCategory => 'categories',
+            self::EventsCheckIn => 'registrations',
             self::EventsCheckInSignatureRequest => 'registrations',
             self::EventsCheckInTablet => 'registrations',
-            self::EventsClassRequest => 'classRequests',
-            self::EventsClassReview => 'classReviews',
-            self::EventsClassReviewPicture => 'classReviews',
-            self::EventsClassReviewSummary => 'classReviews',
-            self::EventsClassScheduling => 'events',
             self::EventsClosure => 'closures',
-            self::EventsCourse => 'courses',
-            self::EventsCourseInstructor => 'courses',
-            self::EventsCourseText => 'courses',
-            self::EventsDemand => 'courses',
-            self::EventsEvent => 'events',
-            self::EventsEventArea => 'events',
-            self::EventsEventAttendance => 'registrations',
-            self::EventsEventCategory => 'eventCategories',
-            self::EventsEventChangeRequest => 'eventChangeRequests',
-            self::EventsEventChangeRequestList => 'eventChangeRequests',
-            self::EventsEventCheckIn => 'registrations',
-            self::EventsEventPublisher => 'eventListings',
-            self::EventsEventPurchase => 'eventPurchases',
-            self::EventsEventRegistration => 'registrations',
-            self::EventsEventRegistrationMessage => 'eventRegistrationMessages',
-            self::EventsEventRegistrationSearch => 'registrations',
-            self::EventsEventRoster => 'registrations',
-            self::EventsEventText => 'events',
-            self::EventsEventWaitlistEntry => 'eventWaitlistEntries',
-            self::EventsEventWalkInCode => 'registrations',
+            self::EventsDemand => 'programs',
             self::EventsInstructorApplication => 'instructorApplications',
             self::EventsNoShowAppeal => 'noShows',
+            self::EventsProgram => 'programs',
+            self::EventsProgramInstructor => 'programs',
+            self::EventsProgramText => 'programs',
+            self::EventsRegistration => 'registrations',
             self::EventsRegistrationBlock => 'noShows',
+            self::EventsRegistrationMessage => 'registrationMessages',
+            self::EventsRegistrationSearch => 'registrations',
+            self::EventsRoster => 'registrations',
+            self::EventsSession => 'sessions',
+            self::EventsSessionArea => 'sessions',
+            self::EventsSessionChangeRequest => 'sessionChangeRequests',
+            self::EventsSessionChangeRequestList => 'sessionChangeRequests',
+            self::EventsSessionLink => 'sessions',
+            self::EventsSessionPublisher => 'sessionListings',
+            self::EventsSessionPurchase => 'sessionPurchases',
+            self::EventsSessionRequest => 'sessionRequests',
+            self::EventsSessionReview => 'sessionReviews',
+            self::EventsSessionReviewPicture => 'sessionReviews',
+            self::EventsSessionReviewSummary => 'sessionReviews',
+            self::EventsSessionScheduling => 'sessions',
+            self::EventsSessionWaitlistEntry => 'sessionWaitlistEntries',
             self::EventsSignatureRequest => 'registrations',
             self::EventsTeachingOffer => 'teachingOffers',
             self::EventsTimeEntry => 'timeEntries',
             self::EventsWaitlistPurchase => 'waitlistPurchases',
+            self::EventsWalkInCode => 'registrations',
             self::MembersActivity => 'activity',
             self::MembersAdminMessage => 'people',
             self::MembersAffiliation => 'affiliations',
             self::MembersAffiliationType => 'affiliations',
             self::MembersAgreementSignature => 'agreements',
             self::MembersAppData => 'appData',
-            self::MembersCourseField => 'people',
             self::MembersDateOfBirth => 'people',
             self::MembersFreeMonthGrant => 'memberships',
             self::MembersGuardian => 'guardians',
@@ -445,6 +444,7 @@ enum PermissionResource: string
             self::MembersPlan => 'memberships',
             self::MembersPrivatePhoto => 'people',
             self::MembersProfileField => 'people',
+            self::MembersProgramField => 'people',
             self::MembersRecurringItem => 'recurringItems',
             self::MembersReferral => 'referrals',
             self::MembersReferralCode => 'referrals',

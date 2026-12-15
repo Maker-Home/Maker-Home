@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\Items;
 
 use App\Support\Contract\QueryBoolean;
-use Illuminate\Validation\Validator;
 
 /**
  * The fields that say which items the list of the Store keeps (docs/design.md SVC-1, SVC-13, POR-20, EVT-45,
- * ADM-1): only the donations, or only the items that are no donation; only the items a course or a general
- * event lists, not both; each optional, as the list and an item's place in it both read them.
+ * ADM-1): only the donations, or only the items that are no donation; only the items a program lists; each optional, as the list and an item's place in it both read them.
  */
 trait ItemListFields
 {
-    /** What a course's or an event's id is. */
+    /** What a program's or a session's id is. */
     private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
     /**
@@ -26,24 +24,7 @@ trait ItemListFields
     {
         return [
             'donation' => ['sometimes', new QueryBoolean],
-            'courseId' => ['sometimes', 'string', self::ID_PATTERN],
-            'eventId' => ['sometimes', 'string', self::ID_PATTERN],
-        ];
-    }
-
-    /**
-     * The check the rules cannot state: the list is kept to a course or to an event, not both.
-     *
-     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
-     */
-    public function after(): array
-    {
-        return [
-            'eventId' => function (Validator $validator): void {
-                if ($this->has('courseId') && $this->has('eventId')) {
-                    $validator->errors()->add('eventId', 'Keep the list to a course or to an event, not both.');
-                }
-            },
+            'programId' => ['sometimes', 'string', self::ID_PATTERN],
         ];
     }
 
@@ -62,21 +43,11 @@ trait ItemListFields
     }
 
     /**
-     * The course whose listed items are asked for; null for none.
+     * The program whose listed items are asked for; null for none.
      */
-    public function courseId(): ?string
+    public function programId(): ?string
     {
-        $id = $this->validated('courseId');
-
-        return is_string($id) ? $id : null;
-    }
-
-    /**
-     * The event whose listed items are asked for; null for none.
-     */
-    public function eventId(): ?string
-    {
-        $id = $this->validated('eventId');
+        $id = $this->validated('programId');
 
         return is_string($id) ? $id : null;
     }

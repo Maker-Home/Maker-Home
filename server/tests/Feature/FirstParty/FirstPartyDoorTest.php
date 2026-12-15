@@ -56,7 +56,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
 
     public function test_no_key_is_answered_permission_missing_naming_the_mark_and_opens_no_session(): void
     {
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
         $headers = $this->frontend->headers();
         unset($headers[KeyOnlyCallerIdentifier::KEY_HEADER]);
 
@@ -64,18 +64,18 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
 
         $this->assertMarkMissing($response);
         $this->assertNull($response->headers->get(FirstPartyCall::HANDLE_HEADER));
-        $this->assertSame($sessions, DB::table('sessions')->count());
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count());
     }
 
     public function test_a_frontends_key_without_the_mark_is_answered_permission_missing_and_opens_no_session(): void
     {
         $unmarked = $this->app->make(IntegrationKeyService::class)->make('Unmarked', [Permission::SystemCallerAddressState], null, null, $this->people->person()->publicId());
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers(more: [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()]));
 
         $this->assertMarkMissing($response);
-        $this->assertSame($sessions, DB::table('sessions')->count());
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count());
         $this->assertSame(0, DB::table('security_events')->where('subject', $unmarked->key->public_id)->count(), 'Nothing is counted against the key.');
     }
 

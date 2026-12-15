@@ -8,7 +8,7 @@ use App\Support\Registrations\WalkInCodeSent;
 
 /**
  * The field `walkInCode` that both ways of registering take (docs/design.md EVT-40): an object of the
- * event walk-in code's id and its secret, declared once so the two operations send the same object.
+ * walk-in code's id and its secret, declared once so the two operations send the same object.
  */
 final class WalkInCodeFields
 {
@@ -19,7 +19,7 @@ final class WalkInCodeFields
     public const string SCHEMA = 'walkInCodeInput';
 
     /** What the contract says of the object. */
-    public const string WORDS = 'The event walk-in code the instructor\'s card showed, for a person let in at the door: its id and its secret. It seats the person and the people registered with them, at most the seats of any one call, and no guest comes with it. It lifts, for each of them, registration that has closed, an event that has started, a full event, a certification the course requires and an event for members. A code that is wrong, of another event, or no longer open is refused, one answer whatever the cause. Left out for none.';
+    public const string WORDS = 'The walk-in code the instructor\'s card showed, for a person let in at the door: its id and its secret. It seats the person and the people registered with them, at most the seats of any one call, and no guest comes with it. It lifts, for each of them, registration that has closed, a session that has started, a full session, a certification the program requires and a session for members. A code that is wrong, of another session, or no longer open is refused, one answer whatever the cause. Left out for none.';
 
     /** The most characters an id or a secret has. */
     private const int MOST_CHARACTERS = 200;

@@ -17,7 +17,7 @@ use Illuminate\Validation\Validator;
  * whole list, which replaces what it read, each type one its hardware's type may read (HW-2).
  */
 #[Describes('The types of credential it reads, one or more, each once, sent whole: what its maker says it reads, each one its type may read (x-catalogues.hardwareTypes, credentialTypes). A credential of another type shown to it is answered as one that belongs to nobody, so a reader that has no card reader never reads an access card\'s number.', field: 'credentialTypes', checkedBeyondRules: true)]
-#[Example(['credentialTypes' => ['badge', 'classPass', 'accessCard']])]
+#[Example(['credentialTypes' => ['badge', 'sessionPass', 'accessCard']])]
 final class SetHardwareCredentialTypesRequest extends ApiRequest
 {
     /**

@@ -34,10 +34,10 @@ final class MenuGroupsTest extends TestCase
             return $entries;
         })(array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group))));
 
-        $this->assertSame(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
+        $this->assertSame(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
         $this->assertSame(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], $in(AdminMenuGroup::System));
         $this->assertSame(['API documentation', 'Plugin interfaces', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], $in(AdminMenuGroup::Developer), 'What a person writing against the API reads, then their own tokens, then the kit where it is served.');
-        $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Accounting postings', 'Payment settings'], $in(AdminMenuGroup::Money));
+        $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Accounting postings', 'Payment settings'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], $in(AdminMenuGroup::Communications));
         $this->assertSame(['Reports', 'Audit trail', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));
@@ -52,12 +52,12 @@ final class MenuGroupsTest extends TestCase
         }
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
-            array_fill_keys(['Events/Classes', 'Closures', 'Courses', 'Class demand', 'No-shows', 'Class reviews', 'Event settings'], AdminMenuGroup::Events),
-            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Accounting postings', 'Payment settings'], AdminMenuGroup::Money),
+            array_fill_keys(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Event settings'], AdminMenuGroup::Events),
+            array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Reimbursements', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Accounting postings', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Notifications', 'Messages', 'Mailing lists', 'Broadcasts', 'Announcements', 'Directory sync'], AdminMenuGroup::Communications),
             array_fill_keys(['Reports', 'Audit trail', 'Violations'], AdminMenuGroup::ReportsAndRecords),
-            array_fill_keys(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Event categories', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], AdminMenuGroup::SetUp),
+            array_fill_keys(['Plans', 'Store', 'Units', 'Discount codes', 'Tax rates', 'Profile fields', 'Affiliations', 'Violation types', 'Documents', 'Hardware', 'Roles', 'Task lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'Jobs', 'System status', 'System log', 'Backups', 'Limits and blocks', 'Search', 'Feedback'], AdminMenuGroup::System),
             array_fill_keys(['API documentation', 'Plugin interfaces', 'API keys', 'Apps', 'Webhooks', 'Personal access tokens', 'Frontend components'], AdminMenuGroup::Developer),
         );
@@ -65,14 +65,14 @@ final class MenuGroupsTest extends TestCase
         ksort($groups);
 
         $this->assertSame($map, $groups, 'Daily work first, then what the organization sets up, then what the people who run the software set up.');
-        foreach (['Add a course', 'Payments board', 'Billing runs', 'Upcoming renewals', 'Webhook deliveries', 'Incoming webhooks', 'Public checkout', 'Imports', 'Rooms', 'Shops', 'Readers', 'Sign-in sessions'] as $label) {
+        foreach (['Add a program', 'Payments board', 'Billing runs', 'Upcoming renewals', 'Webhook deliveries', 'Incoming webhooks', 'Public checkout', 'Imports', 'Rooms', 'Shops', 'Readers', 'Sign-in sessions'] as $label) {
             $this->assertArrayNotHasKey($label, $groups, "{$label} is reached from a page, not from the menu.");
         }
     }
 
-    public function test_the_group_events_holds_the_events_and_the_courses_in_order(): void
+    public function test_the_group_events_holds_the_sessions_and_the_programs_in_order(): void
     {
-        $this->assertSame(['Events/Classes', 'Closures', 'Courses', 'Class demand', 'No-shows', 'Class reviews', 'Event settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
+        $this->assertSame(['Sessions', 'Categories', 'Programs', 'Demand', 'Reviews', 'Instructor pay', 'No-shows', 'Closures', 'Event settings'], array_map(static fn (AdminMenuEntry $entry): string => $entry->label, array_values(array_filter(
             $this->app->make(AdminMenu::class)->entries(),
             static fn (AdminMenuEntry $entry): bool => $entry->group === AdminMenuGroup::Events,
         ))));

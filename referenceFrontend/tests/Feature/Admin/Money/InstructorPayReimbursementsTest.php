@@ -48,7 +48,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         return [
             'id' => A::id($word), 'etag' => self::TAG,
             'person' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
+            'session' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'paidOut',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
             'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
@@ -70,7 +70,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/reimbursements/'.A::id('asked').'/approve?from=instructorPay" data-mh-modal="" data-mh-target="reimbursementsWaiting"', false);
         $page->assertSee('href="http://localhost/admin/reimbursements/'.A::id('asked').'/decline?from=instructorPay" data-mh-modal="" data-mh-target="reimbursementsWaiting"', false);
         $asked = $this->api->callsTo('GET', self::REQUESTS)[0]['query'];
-        $this->assertSame(['waiting', 'true'], [$asked['state'] ?? null, $asked['onClass'] ?? null], 'The card holds the requests that name a class.');
+        $this->assertSame(['waiting', 'true'], [$asked['state'] ?? null, $asked['onSession'] ?? null], 'The card holds the requests that name a session.');
 
     }
 
@@ -130,7 +130,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $line = [
             'id' => A::id('back'), 'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
             'person' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
-            'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
+            'session' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => '"r6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d"', 'name' => 'Plywood and glue'],
             'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'details' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
@@ -143,7 +143,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Type', 'Laser engraver basics', 'Reimbursement', 'Paid back against a receipt: Plywood and glue', '$42.50', 'Void']);
         $page->assertSee('href="http://localhost/admin/reimbursements/'.A::id('asked').'/void?from=instructorPay" data-mh-modal="" data-mh-target="approvedList"', false);
         $asked = $this->api->callsTo('GET', self::REQUESTS)[0]['query'];
-        $this->assertSame(['approved', 'true'], [$asked['state'] ?? null, $asked['onClass'] ?? null]);
+        $this->assertSame(['approved', 'true'], [$asked['state'] ?? null, $asked['onSession'] ?? null]);
         $path = self::REQUESTS.'/'.A::id('asked').'/void';
         $this->api->respond('POST', $path, 200, self::request('asked', ['state' => 'voided', 'reason' => 'Wrong class.']));
 

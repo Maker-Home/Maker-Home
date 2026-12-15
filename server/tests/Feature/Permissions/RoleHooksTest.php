@@ -30,7 +30,7 @@ final class RoleHooksTest extends PermissionsTestCase
     {
         $admin = $this->limitedAdmin();
         $person = $this->person();
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $endsAt = CarbonImmutable::now()->addWeek()->startOfSecond();
 
         $grant = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($person, $role, $endsAt, ActedBy::person($admin)));

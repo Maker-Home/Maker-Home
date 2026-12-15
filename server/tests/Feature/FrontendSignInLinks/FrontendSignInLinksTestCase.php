@@ -207,7 +207,7 @@ abstract class FrontendSignInLinksTestCase extends SecondFactorPagesTestCase
      */
     protected function hasRow(string $handle): bool
     {
-        return DB::table('sessions')->where('id', $handle)->exists();
+        return DB::table('laravel_sessions')->where('id', $handle)->exists();
     }
 
     /**

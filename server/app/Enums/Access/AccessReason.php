@@ -58,19 +58,19 @@ enum AccessReason: string
      */
     case SessionEnded = 'sessionEnded';
 
-    /** A class pass shown outside every window of its class: before the first opens, or after the last has closed (EVT-34). */
+    /** A session pass shown outside every window of its session: before the first opens, or after the last has closed (EVT-34). */
     case PassNotValidNow = 'passNotValidNow';
 
-    /** A class pass shown at a tool or an area its class does not name (EVT-34). */
+    /** A session pass shown at a tool or an area its session does not name (EVT-34). */
     case PassNotValidHere = 'passNotValidHere';
 
-    /** A class pass whose registration is not confirmed, or is canceled, or whose class is canceled (EVT-35). */
+    /** A session pass whose registration is not confirmed, or is canceled, or whose session is canceled (EVT-35). */
     case RegistrationCanceled = 'registrationCanceled';
 
-    /** A class pass shown at a door before the address its registration's confirmation went to was proven (EVT-4, EVT-34). */
+    /** A session pass shown at a door before the address its registration's confirmation went to was proven (EVT-4, EVT-34). */
     case AddressNotConfirmed = 'addressNotConfirmed';
 
-    /** A place its class sets to wait for an instructor, and no instructor is there (EVT-34, D122). */
+    /** A place its session sets to wait for an instructor, and no instructor is there (EVT-34, D122). */
     case InstructorNotPresent = 'instructorNotPresent';
 
     /**

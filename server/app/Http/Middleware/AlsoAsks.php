@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The permissions an operation's own code asks a second time, and those no path names because only a field, a
  * report or a page reads them (docs/design.md API-10, PRM-11): declared on its route so the contract carries
- * them and the catalogue holds each. Declared as `AlsoAsks::using('events.event.create')`.
+ * them and the catalogue holds each. Declared as `AlsoAsks::using('events.session.create')`.
  *
  * It enforces nothing and passes the request on: the operation's own code asks each of the permission function
  * alone, with no step of a token's scope.
@@ -33,7 +33,7 @@ final readonly class AlsoAsks
 
     /**
      * A mine key that no path names, with whom it is built in for, to name among {@see using()}'s keys:
-     * `AlsoAsks::using('events.event.view', AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience))`.
+     * `AlsoAsks::using('events.session.view', AlsoAsks::builtIn('events.session.mine.view', Relationship::Audience))`.
      * A mine key has no holders but those its operations name, so one only a second ask names names them here.
      *
      * @param  string  $key  The mine key, as `area.resource.mine.action`.

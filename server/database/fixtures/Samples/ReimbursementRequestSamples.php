@@ -6,9 +6,9 @@ namespace Database\Fixtures\Samples;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Reimbursements\ReimbursementMethod;
-use App\Models\Events\Event;
-use App\Models\Events\EventInstructor;
 use App\Models\Reimbursements\ReimbursementRequest;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionInstructor;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
@@ -105,7 +105,7 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
     private function fromBilling(SampleContext $context): int
     {
         $first = $context->people[self::FROM_BILLING[0][0]] ?? null;
-        if ($first === null || (new ReimbursementRequest)->newQuery()->where('person_id', $first->id)->whereNull('event_id')->exists()) {
+        if ($first === null || (new ReimbursementRequest)->newQuery()->where('person_id', $first->id)->whereNull('session_id')->exists()) {
             return 0;
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
@@ -139,15 +139,15 @@ final readonly class ReimbursementRequestSamples implements SampleChapter
         if ($teacher === null) {
             return 0;
         }
-        $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
-        $class = (new Event)->newQuery()->whereIn('id', $taught)->whereNotNull('attendance_submitted_at')->orderByDesc('id')->first();
-        if (! $class instanceof Event || (new ReimbursementRequest)->newQuery()->where('event_id', $class->id)->exists()) {
+        $taught = (new SessionInstructor)->newQuery()->where('person_id', $teacher->id)->select('session_id');
+        $session = (new Session)->newQuery()->whereIn('id', $taught)->whereNotNull('attendance_submitted_at')->orderByDesc('id')->first();
+        if (! $session instanceof Session || (new ReimbursementRequest)->newQuery()->where('session_id', $session->id)->exists()) {
             return 0;
         }
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $made = 0;
         foreach ([['Plywood and wood glue for the students', 4250, false], ['Solder and flux', 1800, true]] as [$description, $amount, $approve]) {
-            $request = $this->requests->create($teacher, $class->public_id, new Money($amount, $currency), $description, ReimbursementMethod::PaidOut, [self::receipt()]);
+            $request = $this->requests->create($teacher, $session->public_id, new Money($amount, $currency), $description, ReimbursementMethod::PaidOut, [self::receipt()]);
             if (! $request instanceof ReimbursementRequest) {
                 return $made;
             }

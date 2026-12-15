@@ -1,5 +1,5 @@
 {{--
-    The facts of an event, each a label and its value (<x-facts.fact>), as a list a screen reader reads
+    The facts of a session, each a label and its value (<x-facts.fact>), as a list a screen reader reads
     as names and values: four in a row, two by two on a phone and in a panel of one side. `testid`
     names it for the tests.
 

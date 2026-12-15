@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Courses\CourseFields;
+use App\Http\Requests\Programs\ProgramFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Validator;
@@ -13,12 +13,12 @@ use Illuminate\Validation\Validator;
 /**
  * The input of reading what some certifications require of a person (docs/design.md CERT-15, MEM-22): the
  * certifications, by their ids with a comma between, one to ten, each once; or none, for what the onboarding
- * tool grants, with the course it is opened for where it is opened for one. Not both.
+ * tool grants, with the program it is opened for where it is opened for one. Not both.
  */
-#[Describes('The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool\'s: the certifications are those the tool grants, those that entering requires or, with courseId, those the course grants, and each requirement is answered once.', field: 'certificationId', checkedBeyondRules: true)]
-#[Describes('Only without certificationId: the course the onboarding tool is opened for, whose certifications are read. A course not in use, or one through which the caller does not reach the person, is refused with unknownReference.', field: 'courseId', checkedBeyondRules: true)]
+#[Describes('The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool\'s: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.', field: 'certificationId', checkedBeyondRules: true)]
+#[Describes('Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.', field: 'programId', checkedBeyondRules: true)]
 #[Filter('certificationId', reads: 'from')]
-#[Filter('courseId', reads: 'certifications')]
+#[Filter('programId', reads: 'certifications')]
 final class ListPersonRequirementsRequest extends ApiRequest
 {
     /** The most certifications read at once. */
@@ -27,8 +27,8 @@ final class ListPersonRequirementsRequest extends ApiRequest
     /** The field that names them. */
     public const string FIELD = 'certificationId';
 
-    /** The field that names the course the onboarding tool is opened for. */
-    public const string COURSE = 'courseId';
+    /** The field that names the program the onboarding tool is opened for. */
+    public const string PROGRAM = 'programId';
 
     /** What one id looks like. */
     private const string ID = '[A-Za-z0-9]{22}';
@@ -43,19 +43,19 @@ final class ListPersonRequirementsRequest extends ApiRequest
     {
         return [
             self::FIELD => ['sometimes', 'string', 'regex:/^'.self::ID.'(?:,'.self::ID.'){0,'.(self::MOST - 1).'}$/'],
-            self::COURSE => ['sometimes', 'string', CourseFields::ID_PATTERN],
+            self::PROGRAM => ['sometimes', 'string', ProgramFields::ID_PATTERN],
         ];
     }
 
     /**
-     * The checks the rules cannot state: each certification is named once, and a course only where none is.
+     * The checks the rules cannot state: each certification is named once, and a program only where none is.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
         $sent = $this->input(self::FIELD);
-        $both = $this->has(self::FIELD) && $this->has(self::COURSE);
+        $both = $this->has(self::FIELD) && $this->has(self::PROGRAM);
 
         return [
             self::FIELD => static function (Validator $validator) use ($sent): void {
@@ -64,9 +64,9 @@ final class ListPersonRequirementsRequest extends ApiRequest
                     $validator->errors()->add(self::FIELD, 'Each certification is named once.');
                 }
             },
-            self::COURSE => static function (Validator $validator) use ($both): void {
+            self::PROGRAM => static function (Validator $validator) use ($both): void {
                 if ($both) {
-                    $validator->errors()->add(self::COURSE, 'Name a course only where no certification is named.');
+                    $validator->errors()->add(self::PROGRAM, 'Name a program only where no certification is named.');
                 }
             },
         ];
@@ -85,11 +85,11 @@ final class ListPersonRequirementsRequest extends ApiRequest
     }
 
     /**
-     * The course the onboarding tool is opened for; null for none.
+     * The program the onboarding tool is opened for; null for none.
      */
-    public function courseId(): ?string
+    public function programId(): ?string
     {
-        $sent = $this->validated(self::COURSE);
+        $sent = $this->validated(self::PROGRAM);
 
         return is_string($sent) ? $sent : null;
     }

@@ -40,9 +40,9 @@ final class CertificationListFiltersTest extends CertificationsTestCase
         $carriesTwo = $this->certification($admin['headers'], ['name' => "Two {$word}"]);
         $none = $this->certification($admin['headers'], ['name' => "None {$word}"]);
         DB::transaction(function () use ($carriesOne, $carriesTwo): void {
-            (new CertificationPermission(['certification_id' => $this->keyOf($carriesOne), 'permission' => Permission::EventsEventView->value]))->save();
+            (new CertificationPermission(['certification_id' => $this->keyOf($carriesOne), 'permission' => Permission::EventsSessionView->value]))->save();
             (new CertificationPermission(['certification_id' => $this->keyOf($carriesTwo), 'permission' => Permission::MembersPersonView->value]))->save();
-            (new CertificationPermission(['certification_id' => $this->keyOf($carriesTwo), 'permission' => Permission::EventsEventView->value]))->save();
+            (new CertificationPermission(['certification_id' => $this->keyOf($carriesTwo), 'permission' => Permission::EventsSessionView->value]))->save();
         });
 
         $this->assertEqualsCanonicalizing([$carriesOne, $carriesTwo], $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'true']));
@@ -83,7 +83,7 @@ final class CertificationListFiltersTest extends CertificationsTestCase
         $many = $this->ids->next()->value;
         foreach ([$few => 2, $many => 6] as $word => $count) {
             foreach (range(1, $count) as $n) {
-                $this->certification($admin['headers'], ['name' => "Rows {$word} {$n}", 'areaId' => $this->area($admin['headers']), 'courseId' => $this->course()]);
+                $this->certification($admin['headers'], ['name' => "Rows {$word} {$n}", 'areaId' => $this->area($admin['headers']), 'programId' => $this->program()]);
             }
         }
         $query = ['carriesPermissions' => 'false', 'requiredToEnter' => 'false'];

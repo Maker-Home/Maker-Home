@@ -27,7 +27,7 @@ use App\Support\Refusal;
 
 /**
  * A registration's messages as an include of its read (docs/design.md API-25, EVT-46): the first page of the
- * list of the messages about it, newest first, 10 to a page, which listEventRegistrationMessages goes on from.
+ * list of the messages about it, newest first, 10 to a page, which listRegistrationMessages goes on from.
  * Both build their page here, so a page and its cursor are the same wherever they are read, and the answer of
  * a message written is built here too. The include is given by the list's own permission, to the person, a
  * guardian, whoever registered them, the link that manages it and an instructor named on the class, as the
@@ -151,7 +151,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::EventsEventRegistrationMessageView, Permission::EventsEventRegistrationMessageMineView];
+        return [Permission::EventsRegistrationMessageView, Permission::EventsRegistrationMessageMineView];
     }
 
     /**
@@ -200,7 +200,7 @@ final readonly class RegistrationMessagesInclude implements RecordInclude
     #[\Override]
     public function getListOperationId(): string
     {
-        return 'listEventRegistrationMessages';
+        return 'listRegistrationMessages';
     }
 
     /**

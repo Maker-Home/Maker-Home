@@ -11,18 +11,18 @@ use App\Enums\Registrations\WaitlistEntryState;
 use App\Enums\Registrations\WaitlistPurchaseState;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryResource;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Events\EventRules;
-use App\Services\Events\PricingLevels;
+use App\Models\Registrations\SessionWaitlistEntry;
+use App\Models\Sessions\Session;
 use App\Services\Purchases\Purchases;
+use App\Services\Sessions\PricingLevels;
+use App\Services\Sessions\SessionRules;
 use App\Support\Api\Caller;
-use App\Support\Events\EventRuleSet;
+use App\Support\Sessions\SessionRuleSet;
 
 /**
- * The answers of places on waitlists (docs/design.md EVT-31): each with its event's title and where it
+ * The answers of places on waitlists (docs/design.md EVT-31): each with its session's title and where it
  * stands, worked out now; whole, or the first fields alone for a caller nobody signed in who has just
  * joined; with its address and missed offers only for an admin who lists who is registered; and for a
  * place that took its seat by a purchase, where that purchase stands, by the purchases part's own reading.
@@ -31,16 +31,16 @@ final readonly class WaitlistResources
 {
     /**
      * @param  WaitlistReader  $reader  Where each stands, and its place in line.
-     * @param  RegistrationChecks  $checks  Whether each event still takes registrations.
-     * @param  EventRules  $rules  Each event's title.
-     * @param  Authorizer  $permissions  Whether a reader lists who is registered for every event.
+     * @param  RegistrationChecks  $checks  Whether each session still takes registrations.
+     * @param  SessionRules  $rules  Each session's title.
+     * @param  Authorizer  $permissions  Whether a reader lists who is registered for every session.
      * @param  Purchases  $purchases  Where the purchase an accepted place opened stands.
      * @param  PricingLevels  $levels  The pricing level each place waits for.
      */
     public function __construct(
         private WaitlistReader $reader,
         private RegistrationChecks $checks,
-        private EventRules $rules,
+        private SessionRules $rules,
         private Authorizer $permissions,
         private Purchases $purchases,
         private PricingLevels $levels,
@@ -48,30 +48,30 @@ final readonly class WaitlistResources
 
     /**
      * A place as its read gives it to the caller: whole, with its address and missed offers for one who lists
-     * who is registered for every event.
+     * who is registered for every session.
      *
-     * @param  EventWaitlistEntry  $entry  The place.
+     * @param  SessionWaitlistEntry  $entry  The place.
      * @param  Caller  $caller  Who reads it.
      */
-    public function read(EventWaitlistEntry $entry, Caller $caller): WaitlistEntryResource
+    public function read(SessionWaitlistEntry $entry, Caller $caller): WaitlistEntryResource
     {
-        return $this->of([$entry], true, $this->permissions->checkAllRecords($caller, Permission::EventsEventWaitlistEntryView) === true)[0];
+        return $this->of([$entry], true, $this->permissions->checkAllRecords($caller, Permission::EventsSessionWaitlistEntryView) === true)[0];
     }
 
     /**
-     * The events of a person's places not ended that no longer take registrations, for a list in the
+     * The sessions of a person's places not ended that no longer take registrations, for a list in the
      * state closed.
      *
      * @param  Person  $person  The person.
-     * @return list<int> The events' row keys.
+     * @return list<int> The sessions' row keys.
      */
-    public function closedEventKeysOf(Person $person): array
+    public function closedSessionKeysOf(Person $person): array
     {
-        $keys = EventWaitlistEntry::query()->where('person_id', $person->id)->whereNull('ended_at')->distinct()->pluck('event_id')->all();
+        $keys = SessionWaitlistEntry::query()->where('person_id', $person->id)->whereNull('ended_at')->distinct()->pluck('session_id')->all();
         $closed = [];
-        foreach (Event::query()->whereKey($keys)->get() as $event) {
-            if ($this->checks->openRefusal($event) !== null) {
-                $closed[] = $event->id;
+        foreach (Session::query()->whereKey($keys)->get() as $session) {
+            if ($this->checks->openRefusal($session) !== null) {
+                $closed[] = $session->id;
             }
         }
 
@@ -81,7 +81,7 @@ final readonly class WaitlistResources
     /**
      * The answers for places, in the order given.
      *
-     * @param  list<EventWaitlistEntry>  $entries  The places.
+     * @param  list<SessionWaitlistEntry>  $entries  The places.
      * @param  bool  $whole  Whether past the first fields: false for a caller nobody signed in who has just joined.
      * @param  bool  $admin  Whether the address and the missed offers are given.
      * @return list<WaitlistEntryResource>
@@ -91,30 +91,30 @@ final readonly class WaitlistResources
         if ($entries === []) {
             return [];
         }
-        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (EventWaitlistEntry $entry): int => $entry->event_id, $entries))))->get()->keyBy('id');
-        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events->all())));
+        $sessions = Session::query()->whereKey(array_values(array_unique(array_map(static fn (SessionWaitlistEntry $entry): int => $entry->session_id, $entries))))->get()->keyBy('id');
+        $titles = array_map(static fn (SessionRuleSet $set): string => $set->title, $this->rules->of(array_values($sessions->all())));
         $open = [];
-        foreach ($events as $key => $event) {
-            $open[$key] = $this->checks->openRefusal($event) === null;
+        foreach ($sessions as $key => $session) {
+            $open[$key] = $this->checks->openRefusal($session) === null;
         }
-        $people = Person::query()->whereKey(array_values(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->person_id, $entries))))->get()->keyBy('id');
+        $people = Person::query()->whereKey(array_values(array_filter(array_map(static fn (SessionWaitlistEntry $entry): ?int => $entry->person_id, $entries))))->get()->keyBy('id');
         // The purchases the places that took their seats opened, read for the page at once.
-        $purchaseKeys = $whole ? array_values(array_unique(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->purchase_id, $entries)))) : [];
+        $purchaseKeys = $whole ? array_values(array_unique(array_filter(array_map(static fn (SessionWaitlistEntry $entry): ?int => $entry->purchase_id, $entries)))) : [];
         $purchases = $purchaseKeys === [] ? [] : Purchase::query()->whereKey($purchaseKeys)->get()->keyBy('id')->all();
         $positions = $whole ? $this->reader->positionsOf($entries) : [];
-        $levels = $this->levels->byKeys(array_values(array_filter(array_map(static fn (EventWaitlistEntry $entry): ?int => $entry->pricing_level_id, $entries))));
+        $levels = $this->levels->byKeys(array_values(array_filter(array_map(static fn (SessionWaitlistEntry $entry): ?int => $entry->pricing_level_id, $entries))));
 
-        return array_map(function (EventWaitlistEntry $entry) use ($events, $titles, $open, $people, $whole, $admin, $purchases, $positions, $levels): WaitlistEntryResource {
-            $event = $events->get($entry->event_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
-            $state = $this->reader->stateOf($entry, $open[$event->id]);
+        return array_map(function (SessionWaitlistEntry $entry) use ($sessions, $titles, $open, $people, $whole, $admin, $purchases, $positions, $levels): WaitlistEntryResource {
+            $session = $sessions->get($entry->session_id) ?? throw new \LogicException('A place on a waitlist names an event on file.');
+            $state = $this->reader->stateOf($entry, $open[$session->id]);
             if (! $whole) {
-                return new WaitlistEntryResource($entry->publicId(), Reference::byId($event->publicId(), $titles[$event->id]), $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? Reference::of($levels[(int) $entry->pricing_level_id]) : null);
+                return new WaitlistEntryResource($entry->publicId(), Reference::byId($session->publicId(), $titles[$session->id]), $entry->quantity, $state, pricingLevel: isset($levels[(int) $entry->pricing_level_id]) ? Reference::of($levels[(int) $entry->pricing_level_id]) : null);
             }
             $person = $entry->person_id === null ? null : $people->get($entry->person_id);
 
             return new WaitlistEntryResource(
                 $entry->publicId(),
-                Reference::byId($event->publicId(), $titles[$event->id]),
+                Reference::byId($session->publicId(), $titles[$session->id]),
                 $entry->quantity,
                 $state,
                 $person instanceof Person ? Reference::of($person) : null,

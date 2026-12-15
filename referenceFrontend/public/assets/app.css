@@ -1864,9 +1864,11 @@ a.mh-icon-tile--badge:hover {
 @media (width < 62rem) {
     .mh-table:not(.mh-table--scroll),
     .mh-table:not(.mh-table--scroll) tbody,
+    .mh-table:not(.mh-table--scroll) tfoot,
     .mh-table:not(.mh-table--scroll) tr,
     .mh-table:not(.mh-table--scroll) td,
-    .mh-table:not(.mh-table--scroll) tbody th {
+    .mh-table:not(.mh-table--scroll) tbody th,
+    .mh-table:not(.mh-table--scroll) tfoot th {
         display: block;
         width: 100%;
         max-width: none;
@@ -1890,8 +1892,13 @@ a.mh-icon-tile--badge:hover {
         border-bottom: 0;
     }
 
+    .mh-table:not(.mh-table--scroll) tfoot tr {
+        border-top: 1px solid var(--mh-line);
+    }
+
     .mh-table:not(.mh-table--scroll) td,
     .mh-table:not(.mh-table--scroll) tbody th,
+    .mh-table:not(.mh-table--scroll) tfoot th,
     .mh-table.card-table:not(.mh-table--scroll) tr > :first-child,
     .mh-table.card-table:not(.mh-table--scroll) tr > :last-child {
         padding: 0.15rem 0;
@@ -1934,7 +1941,7 @@ a.mh-icon-tile--badge:hover {
  * cannot fit scrolls inside its box (`wide`), never the page.
  */
 @media (62rem <= width < 90rem) {
-    .mh-table:not(.mh-table--scroll) > :is(thead, tbody) > tr > :is(th, td) {
+    .mh-table:not(.mh-table--scroll) > :is(thead, tbody, tfoot) > tr > :is(th, td) {
         padding: 0.5rem;
         font-size: 0.8125rem;
     }
@@ -1948,11 +1955,11 @@ a.mh-icon-tile--badge:hover {
         white-space: normal;
     }
 
-    .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody) > tr > :first-child {
+    .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody, tfoot) > tr > :first-child {
         padding-left: 1rem;
     }
 
-    .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody) > tr > :last-child {
+    .mh-table.card-table:not(.mh-table--scroll) > :is(thead, tbody, tfoot) > tr > :last-child {
         padding-right: 1rem;
     }
 }
@@ -2785,7 +2792,7 @@ details[open] > .btn.mh-pill--set {
 }
 
 /* One event: one link, its facts on the left and its price, seats and button on the right. */
-.mh-event {
+.mh-session {
     display: grid;
     gap: 0.75rem;
     padding: 0.9rem 1rem;
@@ -2796,55 +2803,55 @@ details[open] > .btn.mh-pill--set {
     text-decoration: none;
 }
 
-.mh-event:hover {
+.mh-session:hover {
     border-color: var(--tblr-primary);
     color: var(--tblr-body-color);
     text-decoration: none;
 }
 
 /* A time an area is taken by a private event: drawn as a line, muted, and no link, so it does not answer a hover. */
-.mh-event--busy,
-.mh-event--busy:hover {
+.mh-session--busy,
+.mh-session--busy:hover {
     background: var(--mh-raised);
     border-color: var(--mh-line);
     color: var(--mh-muted);
     cursor: default;
 }
 
-.mh-event__body,
-.mh-event__price {
+.mh-session__body,
+.mh-session__price {
     display: flex;
     flex-direction: column;
 }
 
-.mh-event__head,
-.mh-event__tags {
+.mh-session__head,
+.mh-session__tags {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
 }
 
-.mh-event__head {
+.mh-session__head {
     gap: 0.4rem 0.5rem;
     margin-bottom: 0.2rem;
 }
 
-.mh-event__tags {
+.mh-session__tags {
     margin-top: 0.45rem;
 }
 
-.mh-event__title {
+.mh-session__title {
     font-size: 1.05rem;
     font-weight: 650;
     line-height: 1.3;
 }
 
-.mh-event__meta {
+.mh-session__meta {
     color: var(--mh-muted);
     font-size: 0.92rem;
 }
 
-.mh-event__side {
+.mh-session__side {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2853,20 +2860,20 @@ details[open] > .btn.mh-pill--set {
     border-top: 1px solid var(--mh-line);
 }
 
-.mh-event__side .btn {
+.mh-session__side .btn {
     flex: none;
 }
 
 /* An event's picture in the list: small, before its facts, the side under both on a phone. */
-.mh-event--picture {
+.mh-session--picture {
     grid-template-columns: 6rem minmax(0, 1fr);
 }
 
-.mh-event--picture .mh-event__side {
+.mh-session--picture .mh-session__side {
     grid-column: 1 / -1;
 }
 
-.mh-event__picture {
+.mh-session__picture {
     display: block;
     width: 100%;
     max-width: 96px;
@@ -2875,18 +2882,18 @@ details[open] > .btn.mh-pill--set {
 }
 
 /* An event's picture on its own pages: the admin's at most 320 pixels wide, the public page's the column's width at most. */
-.mh-event-picture {
+.mh-session-picture {
     display: block;
     max-width: 100%;
     height: auto;
     border-radius: var(--mh-radius);
 }
 
-.mh-event-picture--small {
+.mh-session-picture--small {
     max-width: min(100%, 320px);
 }
 
-.mh-event-picture--thumb {
+.mh-session-picture--thumb {
     max-width: min(100%, 160px);
 }
 
@@ -2939,20 +2946,20 @@ details[open] > .btn.mh-pill--set {
 }
 
 @media (min-width: 36rem) {
-    .mh-event {
+    .mh-session {
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
     }
 
-    .mh-event--picture {
+    .mh-session--picture {
         grid-template-columns: 6rem minmax(0, 1fr) auto;
     }
 
-    .mh-event--picture .mh-event__side {
+    .mh-session--picture .mh-session__side {
         grid-column: auto;
     }
 
-    .mh-event__side {
+    .mh-session__side {
         flex-direction: column;
         align-items: flex-end;
         justify-content: center;
@@ -2964,7 +2971,7 @@ details[open] > .btn.mh-pill--set {
         text-align: right;
     }
 
-    .mh-event__price {
+    .mh-session__price {
         align-items: flex-end;
     }
 }
@@ -3194,7 +3201,7 @@ a.mh-month__day:hover {
         font-size: 0.75rem;
     }
 
-    .mh-event {
+    .mh-session {
         padding: 1rem 1.15rem;
     }
 
@@ -3256,7 +3263,7 @@ a.mh-month__day:hover {
 }
 
 /* A small button on an event's card, in every area. */
-.mh-event .btn {
+.mh-session .btn {
     min-height: var(--mh-control-small);
 }
 
@@ -3670,21 +3677,21 @@ dialog.mh-confirm .modal-content {
 }
 
 /*
- * ---------- A course's page as one box, and the modal that shows it ----------
+ * ---------- A program's page as one box, and the modal that shows it ----------
  *
- * <x-feature::events.event-panel> writes the box (`.mh-event-panel`, the element marked data-mh-modal-body): a round
+ * <x-feature::events.event-panel> writes the box (`.mh-session-panel`, the element marked data-mh-modal-body): a round
  * close link, the top (`.mh-modal__event`: the marks, the title, the text, the facts, a notice, the jump
- * to the member's side), the sides and the closing line. It is the member's page of a course, which the
+ * to the member's side), the sides and the closing line. It is the member's page of a program, which the
  * page of classes opens in the dialog, and the kit's approved sketches of a panel with one side and with
  * two, which the components page opens there. An event's own page is no panel: its registration stands in
- * a card beside its facts (`.mh-event-page`). Opened by its own address the box stands at the top of the
+ * a card beside its facts (`.mh-session-page`). Opened by its own address the box stands at the top of the
  * page. assets/modal.js moves the same nodes into the dialog's frame, so the rules below are written for
  * both places: the box itself, and the frame that holds a panel's top. The dialog takes its width from
  * what it holds, by these rules and no script: 58rem with two sides, 34rem with one or none. It scrolls as
  * one, and below 36rem, a phone, it fills the screen. The panel is a container, so the jump to the
  * member's side is hidden once the two sides stand side by side.
  */
-.mh-event-panel {
+.mh-session-panel {
     position: relative;
     max-width: 34rem;
     margin-inline: auto;
@@ -3693,12 +3700,12 @@ dialog.mh-confirm .modal-content {
     border-radius: var(--mh-radius-panel);
 }
 
-.mh-event-panel,
+.mh-session-panel,
 dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     container: mh-panel / inline-size;
 }
 
-.mh-event-panel:has(.mh-register__rule) {
+.mh-session-panel:has(.mh-register__rule) {
     max-width: 58rem;
 }
 
@@ -3874,7 +3881,7 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .mh-event-panel:not(:has(.mh-register__rule)) .mh-facts__list,
+    .mh-session-panel:not(:has(.mh-register__rule)) .mh-facts__list,
     dialog.mh-modal .mh-modal__frame:not(:has(.mh-register__rule)) .mh-facts__list {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -5250,10 +5257,10 @@ dialog.mh-badge-dialog::backdrop {
     color: var(--tblr-danger);
 }
 
-/* One course on the visitor's Classes page (<x-feature::events.course-tile>): its picture at sixteen to nine, or the kit's plain
+/* One program on the visitor's Classes page (<x-feature::events.program-tile>): its picture at sixteen to nine, or the kit's plain
    tile, then its marks, name, first line, next class and price, as one link. On a phone, one compact row with
    the picture small at the left, as the calendar's List view draws an event with a picture. */
-.mh-course-tile {
+.mh-program-tile {
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -5265,32 +5272,32 @@ dialog.mh-badge-dialog::backdrop {
     text-decoration: none;
 }
 
-.mh-course-tile:hover {
+.mh-program-tile:hover {
     border-color: var(--tblr-primary);
     color: var(--tblr-body-color);
     text-decoration: none;
 }
 
-.mh-course-tile:focus-visible {
+.mh-program-tile:focus-visible {
     outline: 2px solid var(--tblr-primary);
     outline-offset: 2px;
 }
 
-.mh-course-tile__picture {
+.mh-program-tile__picture {
     display: block;
     flex: none;
     aspect-ratio: 16 / 9;
     background: var(--mh-raised);
 }
 
-.mh-course-tile__picture img {
+.mh-program-tile__picture img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.mh-course-tile__placeholder {
+.mh-program-tile__placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -5298,12 +5305,12 @@ dialog.mh-badge-dialog::backdrop {
     color: var(--mh-muted);
 }
 
-.mh-course-tile__placeholder svg {
+.mh-program-tile__placeholder svg {
     width: 2rem;
     height: 2rem;
 }
 
-.mh-course-tile__body {
+.mh-program-tile__body {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -5312,26 +5319,26 @@ dialog.mh-badge-dialog::backdrop {
     padding: 0.85rem 1rem 1rem;
 }
 
-.mh-course-tile__marks {
+.mh-program-tile__marks {
     display: flex;
     flex-wrap: wrap;
     gap: 0.25rem;
     min-width: 0;
 }
 
-.mh-course-tile__marks > span {
+.mh-program-tile__marks > span {
     max-width: 100%;
     white-space: normal;
     text-align: start;
 }
 
-.mh-course-tile__name {
+.mh-program-tile__name {
     font-size: 1.05rem;
     font-weight: 700;
     line-height: 1.3;
 }
 
-.mh-course-tile__line {
+.mh-program-tile__line {
     display: -webkit-box;
     overflow: hidden;
     color: var(--mh-muted);
@@ -5341,7 +5348,7 @@ dialog.mh-badge-dialog::backdrop {
     line-clamp: 2;
 }
 
-.mh-course-tile__next {
+.mh-program-tile__next {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -5349,25 +5356,25 @@ dialog.mh-badge-dialog::backdrop {
     font-size: 0.9rem;
 }
 
-.mh-course-tile__ask {
+.mh-program-tile__ask {
     color: var(--tblr-primary);
     font-weight: 600;
 }
 
-.mh-course-tile__price {
+.mh-program-tile__price {
     display: flex;
     flex-direction: column;
     margin-top: auto;
 }
 
 @media (width < 36rem) {
-    .mh-course-tile {
+    .mh-program-tile {
         flex-direction: row;
         gap: 0.75rem;
         padding: 0.75rem;
     }
 
-    .mh-course-tile__picture {
+    .mh-program-tile__picture {
         width: 6rem;
         height: 4.5rem;
         aspect-ratio: auto;
@@ -5375,16 +5382,16 @@ dialog.mh-badge-dialog::backdrop {
         overflow: hidden;
     }
 
-    .mh-course-tile__body {
+    .mh-program-tile__body {
         gap: 0.3rem;
         padding: 0;
     }
 
-    .mh-course-tile__line {
+    .mh-program-tile__line {
         display: none;
     }
 
-    .mh-course-tile__price {
+    .mh-program-tile__price {
         flex-direction: row;
         align-items: baseline;
         gap: 0.5rem;
@@ -5392,7 +5399,7 @@ dialog.mh-badge-dialog::backdrop {
     }
 }
 
-/* The visitor's Classes page: each group under its heading, and the fold of the courses looking for an
+/* The visitor's Classes page: each group under its heading, and the fold of the programs looking for an
    instructor at the end. */
 .mh-classes {
     display: flex;
@@ -5462,7 +5469,7 @@ dialog.mh-badge-dialog::backdrop {
     object-fit: cover;
 }
 
-.mh-classes__fold-picture .mh-course-tile__placeholder svg {
+.mh-classes__fold-picture .mh-program-tile__placeholder svg {
     width: 1.25rem;
     height: 1.25rem;
 }
@@ -5473,8 +5480,8 @@ dialog.mh-badge-dialog::backdrop {
     min-width: 0;
 }
 
-/* A course's page for a visitor: its coming classes, each its moment, its seats and Register. */
-.mh-course-classes__row {
+/* A program's page for a visitor: its coming classes, each its moment, its seats and Register. */
+.mh-program-classes__row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -5483,31 +5490,31 @@ dialog.mh-badge-dialog::backdrop {
     border-top: 1px solid var(--mh-line);
 }
 
-.mh-course-classes__when {
+.mh-program-classes__when {
     flex: 1;
     min-width: 10rem;
 }
 
-/* A course's page for a visitor and an event's own page: the marks in the head's line, the main column
-   stacked, the picture at the column's width at sixteen to nine (a course's plain tile too), and the
+/* A program's page for a visitor and an event's own page: the marks in the head's line, the main column
+   stacked, the picture at the column's width at sixteen to nine (a program's plain tile too), and the
    description at reading width. On the event's page a part of the main column that shows nothing takes no
    gap, and the lines under the facts stand close under them. */
-.mh-course-page__marks,
-.mh-event-page__marks {
+.mh-program-page__marks,
+.mh-session-page__marks {
     display: flex;
     flex-wrap: wrap;
     gap: 0.375rem;
 }
 
-.mh-course-page .mh-split__main,
-.mh-event-page .mh-split__main {
+.mh-program-page .mh-split__main,
+.mh-session-page .mh-split__main {
     display: flex;
     flex-direction: column;
     gap: var(--mh-gutter);
 }
 
-.mh-course-page .mh-course-page__picture,
-.mh-event-page .mh-event-page__picture {
+.mh-program-page .mh-program-page__picture,
+.mh-session-page .mh-session-page__picture {
     width: 100%;
     max-width: 100%;
     height: auto;
@@ -5517,25 +5524,25 @@ dialog.mh-badge-dialog::backdrop {
     overflow: hidden;
 }
 
-.mh-course-page__text,
-.mh-event-page__text {
+.mh-program-page__text,
+.mh-session-page__text {
     max-width: 62ch;
 }
 
-.mh-course-page__text > :last-child,
-.mh-event-page__text > :last-child {
+.mh-program-page__text > :last-child,
+.mh-session-page__text > :last-child {
     margin-bottom: 0;
 }
 
-.mh-event-page .mh-split__main > [data-mh-part]:not(:has(*)) {
+.mh-session-page .mh-split__main > [data-mh-part]:not(:has(*)) {
     display: none;
 }
 
-.mh-event-page .mh-facts {
+.mh-session-page .mh-facts {
     margin-top: 0;
 }
 
-.mh-event-page__line {
+.mh-session-page__line {
     margin: 1rem 0 0;
     font-size: 0.9rem;
 }
@@ -5547,7 +5554,7 @@ dialog.mh-badge-dialog::backdrop {
     display: contents;
 }
 
-/* The kit's gallery (<x-gallery>) and the rows of thumbnails of a class review's pictures: pictures at one
+/* The kit's gallery (<x-gallery>) and the rows of thumbnails of a session review's pictures: pictures at one
    height in a row that wraps, each kept to its own shape, never wider than its column; what stands with a
    thumbnail, a mark or its buttons, under it. The large picture of a gallery's own page fills its column at
    most at its own width. */
@@ -5984,29 +5991,29 @@ dialog.mh-badge-dialog::backdrop {
     }
 }
 
-/* A course's card on the member's Documents page: a <details> whose summary is the card's head, with a
+/* A program's card on the member's Documents page: a <details> whose summary is the card's head, with a
    chevron in place of the marker that turns while the card is open. */
-.mh-course-card > summary {
+.mh-program-card > summary {
     justify-content: space-between;
     gap: 0.5rem;
     list-style: none;
     cursor: pointer;
 }
 
-.mh-course-card > summary::-webkit-details-marker {
+.mh-program-card > summary::-webkit-details-marker {
     display: none;
 }
 
-.mh-course-card > summary .icon {
+.mh-program-card > summary .icon {
     flex: none;
     transition: transform 0.15s ease;
 }
 
-.mh-course-card[open] > summary .icon {
+.mh-program-card[open] > summary .icon {
     transform: rotate(180deg);
 }
 
-.mh-course-card:not([open]) > summary {
+.mh-program-card:not([open]) > summary {
     border-bottom: 0;
 }
 
@@ -6761,7 +6768,7 @@ dialog.mh-badge-dialog::backdrop {
 }
 
 /*
- * A record's page in sections (<x-record-head>, <x-record-section>; a course's page, its form). The head stays
+ * A record's page in sections (<x-record-head>, <x-record-section>; a program's page, its form). The head stays
  * in view under the site's top bar as the page scrolls: one row of the way back and stepping, and on the
  * right "Unsaved changes", Discard, More and Save, or a page's one main act; under it the title with its
  * status, and under that the row of tabs, one for each section, a word beside a tab where its section
@@ -7043,6 +7050,17 @@ dialog.mh-badge-dialog::backdrop {
 @media (min-width: 62rem) {
     .mh-record-section__cards--two {
         grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+}
+
+/* A side that holds only a part drawing nothing yet, as New session's program facts before a pick, is no side. */
+.mh-record-section__column:has(> [data-mh-part]:only-child:not(:has(*))) {
+    display: none;
+}
+
+@media (min-width: 62rem) {
+    .mh-record-section__cards--two:has(> .mh-record-section__column > [data-mh-part]:only-child:not(:has(*))) {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

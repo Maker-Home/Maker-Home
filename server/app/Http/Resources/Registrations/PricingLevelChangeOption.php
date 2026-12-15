@@ -15,7 +15,7 @@ use App\Support\PublicId;
 final readonly class PricingLevelChangeOption
 {
     /**
-     * @param  PublicId  $pricingLevelId  The level, one of those its event offers.
+     * @param  PublicId  $pricingLevelId  The level, one of those its session offers.
      * @param  ?Money  $cost  What the change costs, paid before it takes effect; null for nothing.
      * @param  ?Money  $givenBack  What the change gives back; null for nothing.
      * @param  bool  $soldOut  Whether the level's number is reached, so it cannot be chosen now.

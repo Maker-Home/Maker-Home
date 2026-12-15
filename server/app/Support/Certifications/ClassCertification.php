@@ -8,7 +8,7 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Support\PublicId;
 
 /**
- * A certification as a class's attendance names it ({@see ClassCertifications}): its row key, its id and
+ * A certification as a session's attendance names it ({@see ClassCertifications}): its row key, its id and
  * its name.
  */
 final readonly class ClassCertification

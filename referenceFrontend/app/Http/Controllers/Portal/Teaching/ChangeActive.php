@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\ChangeCourseInstructorRequest;
+use App\ApiClient\ChangeProgramInstructorRequest;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -20,13 +20,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /portal/teaching/courses/{courseId}/instructor`: Pause my teaching or Resume my teaching, on a row of
- * "Courses you teach" (`changeCourseInstructor` for the signed-in person, docs/design.md CERT-11). One
+ * `PATCH /portal/teaching/programs/{programId}/instructor`: Pause my teaching or Resume my teaching, on a row of
+ * "Programs you teach" (`changeProgramInstructor` for the signed-in person, docs/design.md CERT-11). One
  * press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
- * refused with no call, as the admin's course page does. Classes comes back and says "Status saved"
+ * refused with no call, as the admin's program page does. Classes comes back and says "Status saved"
  * once; a refusal, the second factor not live among them, is shown at its top in the
  * server's words, once the dialog that confirms it is you has been offered where it applies. It sends the
- * version tag the form carries ({@see RecordTags}), empty, since the person is given no row of the course's
+ * version tag the form carries ({@see RecordTags}), empty, since the person is given no row of the program's
  * list of instructors and the server asks none of them.
  */
 final readonly class ChangeActive
@@ -54,9 +54,9 @@ final readonly class ChangeActive
      * The press.
      *
      * @param  Request  $request  The row's form, with `active`.
-     * @param  string  $courseId  The course, from the path.
+     * @param  string  $programId  The program, from the path.
      */
-    public function __invoke(Request $request, string $courseId): RedirectResponse
+    public function __invoke(Request $request, string $programId): RedirectResponse
     {
         $teaching = $this->urls->route('portal.classes');
         $active = match (FormInput::sent($request, self::ACTIVE)) {
@@ -67,7 +67,7 @@ final readonly class ChangeActive
         if ($active === null) {
             $refusal = new Refusal(new RefusalError(RefusalCode::InvalidArgument->value, 'Choose whether you are teaching or paused.', 'The frontend did not send the form: active is not 1 or 0.', [self::ACTIVE => 'Choose one.'], null, null, null, null, null, null, null, null, null, null, null, null));
 
-            return $this->outcome->refused($request, $refusal, 'changeCourseInstructor', self::FORM, $teaching);
+            return $this->outcome->refused($request, $refusal, 'changeProgramInstructor', self::FORM, $teaching);
         }
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
@@ -75,11 +75,11 @@ final readonly class ChangeActive
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'changeCourseInstructor', self::FORM, $teaching);
+            return $this->outcome->untagged($request, 'changeProgramInstructor', self::FORM, $teaching);
         }
-        $changed = $this->api->changeCourseInstructor($courseId, $token->person->id, new ChangeCourseInstructorRequest($active), $etag);
+        $changed = $this->api->changeProgramInstructor($programId, $token->person->id, new ChangeProgramInstructorRequest($active), $etag);
         if ($changed instanceof Refusal) {
-            return $this->outcome->refused($request, $changed, 'changeCourseInstructor', self::FORM, $teaching);
+            return $this->outcome->refused($request, $changed, 'changeProgramInstructor', self::FORM, $teaching);
         }
 
         return $this->outcome->done($request, $teaching, 'Status saved');

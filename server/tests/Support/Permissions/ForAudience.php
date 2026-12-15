@@ -8,7 +8,7 @@ use App\Contracts\Permissions\AudienceRecord;
 use App\Support\PeopleSets\PeopleSetChoice;
 
 /**
- * A record for a set of people, as a page is, or for every person signed in, as a course for everyone is.
+ * A record for a set of people, as a page is, or for every person signed in, as a program for everyone is.
  */
 final readonly class ForAudience implements AudienceRecord
 {

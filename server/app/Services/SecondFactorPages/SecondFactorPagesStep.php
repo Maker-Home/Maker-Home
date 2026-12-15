@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\SecondFactorPages;
 
-use App\Contracts\Events\Teaching;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SecondFactor\SecondFactorChecks;
+use App\Contracts\Sessions\Teaching;
 use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignIn\SignInSessionRepository;

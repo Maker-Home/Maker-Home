@@ -18,7 +18,7 @@ enum PaymentPluginUse: string
     /** Offered to customers at checkout for membership dues and other recurring charges, the saving of the method renewals are charged to among them. */
     case RecurringCharges = 'recurringCharges';
 
-    /** Offered to customers at checkout for single payments: events, the store and donations. */
+    /** Offered to customers at checkout for single payments: sessions, the store and donations. */
     case SinglePayments = 'singlePayments';
 
     /** An admin, or an integration key, may charge a person's saved method there, and start a checkout or the saving of a method for a person there. */

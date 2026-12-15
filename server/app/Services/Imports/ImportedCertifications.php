@@ -37,7 +37,7 @@ use Illuminate\Database\Query\Builder;
  * to a certification, which an earlier run made, gives it, and a made certification an admin deleted stands
  * for nothing and is not made again. Else, for each group the source gave in the run, a certification is
  * made through the certifications part, in a transaction of its own: named and described as the group,
- * never expiring, granted by no course, carrying no permissions and requiring nothing,
+ * never expiring, granted by no program, carrying no permissions and requiring nothing,
  * in the area in use whose name the group's name holds ({@see areaNamed()}) or from none; it is
  * linked to the group, counted as made and listed, and the group's people are granted it in the same run. A
  * dry run makes it inside the run's own transaction, which is rolled back. The import changes nothing of a

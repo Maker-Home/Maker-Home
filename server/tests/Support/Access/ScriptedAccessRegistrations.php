@@ -10,8 +10,8 @@ use App\Support\Access\RegistrationAccess;
 use App\Support\PublicId;
 
 /**
- * Registrations for a unit test of the decider: a class pass's registration and a person's registrations
- * near a moment are what the test said, and each question is kept. The two reads of an event's access
+ * Registrations for a unit test of the decider: a session pass's registration and a person's registrations
+ * near a moment are what the test said, and each question is kept. The two reads of a session's access
  * record answer what the test said as well.
  */
 final class ScriptedAccessRegistrations implements AccessRegistrations
@@ -22,8 +22,8 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
     /** @var list<RegistrationAccess> The registrations every person holds near any moment. */
     public array $confirmed = [];
 
-    /** @var list<int> The passes of every event, by row key. */
-    public array $eventPasses = [];
+    /** @var list<int> The passes of every session, by row key. */
+    public array $sessionPasses = [];
 
     /** @var array<int, PublicId> The registration of each pass, by its id. */
     public array $registrationIds = [];
@@ -34,14 +34,14 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
     /**
      * The registration a pass is for: what the test said.
      *
-     * @param  int  $classPassKey  The pass's row key.
+     * @param  int  $sessionPassKey  The pass's row key.
      */
     #[\Override]
-    public function findByClassPass(int $classPassKey): ?RegistrationAccess
+    public function findBySessionPass(int $sessionPassKey): ?RegistrationAccess
     {
-        $this->asked[] = 'ofClassPass';
+        $this->asked[] = 'ofSessionPass';
 
-        return $this->passes[$classPassKey] ?? null;
+        return $this->passes[$sessionPassKey] ?? null;
     }
 
     /**
@@ -60,30 +60,30 @@ final class ScriptedAccessRegistrations implements AccessRegistrations
     }
 
     /**
-     * The passes of an event: what the test said.
+     * The passes of a session: what the test said.
      *
-     * @param  int  $eventKey  The event's row key.
+     * @param  int  $sessionKey  The session's row key.
      * @return list<int>
      */
     #[\Override]
-    public function listClassPassKeys(int $eventKey): array
+    public function listSessionPassKeys(int $sessionKey): array
     {
-        $this->asked[] = 'classPassKeysOfEvent';
+        $this->asked[] = 'sessionPassKeysOfSession';
 
-        return $this->eventPasses;
+        return $this->sessionPasses;
     }
 
     /**
      * The registration of each pass asked for: what the test said.
      *
-     * @param  list<int>  $classPassKeys  The passes' row keys.
+     * @param  list<int>  $sessionPassKeys  The passes' row keys.
      * @return array<int, PublicId>
      */
     #[\Override]
-    public function getRegistrationIdsByClassPass(array $classPassKeys): array
+    public function getRegistrationIdsBySessionPass(array $sessionPassKeys): array
     {
         $this->asked[] = 'registrationIdsOf';
 
-        return array_intersect_key($this->registrationIds, array_flip($classPassKeys));
+        return array_intersect_key($this->registrationIds, array_flip($sessionPassKeys));
     }
 }

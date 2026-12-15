@@ -34,7 +34,7 @@ use App\Support\Reports\ReportRowValues;
  * its holder's, and is kept only for a caller who may see the holder's name, as the list keeps it.
  *
  * An area's steward or an instructor may hold the permission for the certifications of their own areas or
- * courses alone, and the list gives them those holdings alone; the engine's check of each row asks of the
+ * programs alone, and the list gives them those holdings alone; the engine's check of each row asks of the
  * holder, not of the certification, so it would not keep them to those. A person who holds it for their own
  * holdings and their household's alone is refused the list. So the report is run only by a caller who holds
  * the permission for every record ({@see WholeReport}), and is never given a narrower list.

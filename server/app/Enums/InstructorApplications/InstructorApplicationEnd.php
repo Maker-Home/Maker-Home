@@ -9,7 +9,7 @@ namespace App\Enums\InstructorApplications;
  */
 enum InstructorApplicationEnd: string
 {
-    /** An admin who manages events accepted it: the person was certified to teach the course. */
+    /** An admin who manages events accepted it: the person was certified to teach the program. */
     case Accepted = 'accepted';
 
     /** An admin declined it, with a reason the person was told. */

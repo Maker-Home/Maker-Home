@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Registrations;
+
+use App\Contracts\People\PersonReferenceHolder;
+use App\Models\Registrations\WalkInCode;
+use App\Support\People\PersonMerge;
+use App\Support\Refusal;
+
+/**
+ * The references of walk-in codes to people, for a merge (docs/design.md MEM-14): a code names the
+ * instructor who made it, which moves to the person kept.
+ */
+final readonly class WalkInCodeReferenceHolder implements PersonReferenceHolder
+{
+    /**
+     * A merge is never refused for a code.
+     *
+     * @param  PersonMerge  $merge  The merge.
+     */
+    #[\Override]
+    public function checkMerge(PersonMerge $merge): ?Refusal
+    {
+        return null;
+    }
+
+    /**
+     * Move each column that names the person merged.
+     *
+     * @param  PersonMerge  $merge  The merge.
+     */
+    #[\Override]
+    public function moveReferences(PersonMerge $merge): void
+    {
+        foreach (WalkInCode::PERSON_COLUMNS as $column) {
+            foreach (WalkInCode::query()->where($column, $merge->from->id)->orderBy('id')->get() as $code) {
+                $code->movePerson($column, $merge->from->id, $merge->to->id);
+            }
+        }
+    }
+}

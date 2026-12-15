@@ -25,7 +25,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
     use KeyActs;
 
     /** What making a request for any class asks. */
-    private const array TAKING = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+    private const array TAKING = [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_key_makes_a_code_once_in_its_own_name_and_it_reads_open_until_the_key_is_revoked(): void
     {
@@ -43,7 +43,7 @@ final class KeyCheckInSignatureRequestTest extends SignatureRequestsTestCase
         $this->assertNull($stored->made_by_person_id);
         $this->assertActorIsTheKey($stored->public_id, $made);
         $this->assertSame([$stored->id => SignatureRequestStatus::Open], $this->app->make(SignatureRequests::class)->statusesOf([$stored]));
-        $this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
             ->assertJsonPath('items.0.id', $stored->public_id)->assertJsonPath('items.0.createdByIntegrationKey.id', $made->key->public_id);
         DB::transaction(function () use ($made): void {
             $this->app->make(IntegrationKeyService::class)->revoke($made->key->fresh() ?? $made->key);

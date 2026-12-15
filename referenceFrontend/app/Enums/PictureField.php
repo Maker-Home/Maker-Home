@@ -22,17 +22,14 @@ enum PictureField: string
     /** A picture of an item in the store. */
     case ItemPicture = 'itemPicture';
 
-    /** An event's picture. */
-    case EventPicture = 'eventPicture';
-
-    /** A course's picture, which every class of it shows as its own. */
-    case CoursePicture = 'coursePicture';
+    /** A program's picture, which every session of it shows as its own. */
+    case ProgramPicture = 'programPicture';
 
     /** A picture of the receipt of a reimbursement request (PAY-74). */
     case ReimbursementReceipt = 'reimbursementReceipt';
 
-    /** A picture the person took at a class, added to their review of it. */
-    case ClassReviewPicture = 'classReviewPicture';
+    /** A picture the person took at a session, added to their review of it. */
+    case SessionReviewPicture = 'sessionReviewPicture';
 
     /**
      * The most bytes the API takes for the picture.
@@ -40,9 +37,9 @@ enum PictureField: string
     public function mostBytes(): int
     {
         return match ($this) {
-            self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => 10_000_000,
+            self::PersonPhoto, self::ItemPicture, self::ProgramPicture => 10_000_000,
             self::ReimbursementReceipt => 5_242_880,
-            self::ClassReviewPicture => 2_000_000,
+            self::SessionReviewPicture => 2_000_000,
         };
     }
 
@@ -52,9 +49,9 @@ enum PictureField: string
     public function longestSide(): int
     {
         return match ($this) {
-            self::PersonPhoto, self::ItemPicture, self::EventPicture, self::CoursePicture => 8192,
+            self::PersonPhoto, self::ItemPicture, self::ProgramPicture => 8192,
             self::ReimbursementReceipt => 8192,
-            self::ClassReviewPicture => 1600,
+            self::SessionReviewPicture => 1600,
         };
     }
 
@@ -75,6 +72,6 @@ enum PictureField: string
      */
     public function reencodes(): bool
     {
-        return $this === self::ClassReviewPicture;
+        return $this === self::SessionReviewPicture;
     }
 }

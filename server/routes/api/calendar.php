@@ -14,10 +14,9 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Http\Controllers\Api\Calendar\ListAreaBusyTimes;
-use App\Http\Controllers\Api\Calendar\ListEvents;
-use App\Http\Controllers\Api\Calendar\ReadEvent;
-use App\Http\Controllers\Api\Calendar\ReadEventInstructorPhoto;
-use App\Http\Controllers\Api\Calendar\ReadEventPicture;
+use App\Http\Controllers\Api\Calendar\ListSessions;
+use App\Http\Controllers\Api\Calendar\ReadSession;
+use App\Http\Controllers\Api\Calendar\ReadSessionInstructorPhoto;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -26,8 +25,8 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/events', [ListEvents::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.event.view', AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
+Route::get('/sessions', [ListSessions::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('events.session.view', AlsoAsks::builtIn('events.session.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
@@ -41,25 +40,16 @@ Route::get('/areaBusyTimes', [ListAreaBusyTimes::class, '__invoke'])->middleware
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-Route::get('/events/{eventId}', [ReadEvent::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using('events.event.view', AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
+Route::get('/sessions/{sessionId}', [ReadSession::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('events.session.view', AlsoAsks::builtIn('events.session.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 // Counted against the address as every public read of a file is.
-Route::get('/events/{eventId}/instructors/{personId}/photo', [ReadEventInstructorPhoto::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
-    RateLimit::using(RateLimitClass::PublicReading),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::Unavailable),
-]);
-// An event's picture, given to every caller who may read the event whole (EVT-38), counted against the
-// address as every public read of a file is.
-Route::get('/events/{eventId}/pictures/{eventPictureId}', [ReadEventPicture::class, '__invoke'])->middleware([
-    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.event.mine.view', Relationship::Audience)),
+Route::get('/sessions/{sessionId}/instructors/{personId}/photo', [ReadSessionInstructorPhoto::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using(AlsoAsks::builtIn('events.session.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),

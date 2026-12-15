@@ -17,9 +17,9 @@ use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Requirements\Requirements;
@@ -75,11 +75,11 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
         return [GrantCertificationRequest::class];
     }
 
-    public function test_an_instructor_who_grants_through_the_courses_certification_is_refused_and_nothing_is_written(): void
+    public function test_an_instructor_who_grants_through_the_programs_certification_is_refused_and_nothing_is_written(): void
     {
-        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Course);
-        $course = $this->courseTaughtBy($instructors);
-        $orientation = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], course: $course);
+        $instructors = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Program);
+        $program = $this->programTaughtBy($instructors);
+        $orientation = $this->certification([new RequirementToSet(RequirementType::IdentityCheck)], program: $program);
         [$guide, $asGuide] = $this->signedIn([Permission::MembersPersonView]);
         $this->grantTo($guide, $instructors);
         $waiting = $this->people->person();
@@ -284,12 +284,12 @@ final class GrantPastRequirementsTest extends CertificationSourcesTestCase
      *
      * @param  list<RequirementToSet>  $requirements  Its own list.
      * @param  ?Area  $area  The area it is managed from; null for none.
-     * @param  ?Course  $course  The course that grants it; null for none.
+     * @param  ?Program  $program  The program that grants it; null for none.
      * @param  ?int  $validityDays  How many days a period lasts; null where it never expires.
      */
-    private function certification(array $requirements, ?Area $area = null, ?Course $course = null, ?int $validityDays = null): Certification
+    private function certification(array $requirements, ?Area $area = null, ?Program $program = null, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationDetails('Override certification '.bin2hex(random_bytes(6)), '', $area, $validityDays, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, requirements: $requirements));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails('Override certification '.bin2hex(random_bytes(6)), '', $area, $validityDays, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $program, null, requirements: $requirements));
     }
 
     /**

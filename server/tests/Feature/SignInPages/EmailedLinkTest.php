@@ -156,7 +156,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
         foreach ($stored->getAttributes() as $value) {
             $this->assertStringNotContainsString($secret, (string) $value);
         }
-        foreach (['audit_entries', 'audit_sensitive_values', 'jobs', 'failed_jobs', 'sessions'] as $table) {
+        foreach (['audit_entries', 'audit_sensitive_values', 'jobs', 'failed_jobs', 'laravel_sessions'] as $table) {
             $this->assertFalse(TableText::anyHolds([$table], $secret), "No row of {$table} holds the secret.");
         }
         $this->assertStringNotContainsString($secret, (string) json_encode($log->entries()), 'No log line holds the secret.');

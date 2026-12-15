@@ -10,7 +10,7 @@
     the name, in the server's words, with the name typed put back. For a person under 18 ($minor) it says
     a parent or guardian signs it too, and where their own part is signed and only the parent or
     guardian's is left ($ownSigned), it says so and draws no form. The page is one element marked
-    data-mh-modal-body, so that, opened from an event's own page, public/assets/modal.js shows it in the
+    data-mh-modal-body, so that, opened from a session's own page, public/assets/modal.js shows it in the
     dialog over that page, and signing redraws the parts its link names.
 --}}
 @use('App\Http\Controllers\Portal\Agreements\SignAgreement')

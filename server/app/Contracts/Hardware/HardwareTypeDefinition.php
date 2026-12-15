@@ -65,9 +65,9 @@ interface HardwareTypeDefinition
     public function hasLatch(): bool;
 
     /**
-     * Whether a piece is pointed at one event, and its key holds what an instructor holds only there (HW-11).
+     * Whether a piece is pointed at one session, and its key holds what an instructor holds only there (HW-11).
      */
-    public function isPointedAtEvent(): bool;
+    public function isPointedAtSession(): bool;
 
     /**
      * The layouts a piece draws (HW-9); null for a type that states none, empty for one that draws none.

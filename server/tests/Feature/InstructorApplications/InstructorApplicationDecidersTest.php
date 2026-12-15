@@ -10,18 +10,18 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\InstructorApplications\AcceptInstructorApplication;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
+use App\Models\Programs\Program;
 use Illuminate\Routing\Router;
 use Tests\Support\InstructorApplications\WithholdingAuthorizer;
 
 /**
  * Who may call each operation of instructor applications (docs/design.md EVT-41, API-10, P12, PRM-14,
  * SEC-10): applying and withdrawing are a person's own acts on their own, reading is one's own or every
- * one for a role that sees events, and accepting and declining are decided by a person who holds
- * `events.instructorApplication.decide`, accepting also asking `events.course.manage` and a recent
- * reauthentication, and what the grant itself asks: granting the course's certification, and defining
- * one where the course names none. A person who decides may accept their own. Each is called by the person, another member, an admin with the permission and
+ * one for a role that sees sessions, and accepting and declining are decided by a person who holds
+ * `events.instructorApplication.decide`, accepting also asking `events.program.manage` and a recent
+ * reauthentication, and what the grant itself asks: granting the program's certification, and defining
+ * one where the program names none. A person who decides may accept their own. Each is called by the person, another member, an admin with the permission and
  * without, an admin whose powers are not live, an admin who may not see the person's name, a personal
  * token and a key. Nobody refused makes, ends or announces anything.
  */
@@ -29,11 +29,11 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
 {
     public function test_applying_is_one_s_own_act_alone(): void
     {
-        $course = $this->neededCourse();
+        $program = $this->neededProgram();
         [$person, $as] = $this->member();
         [, $other] = $this->member();
         [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGranted());
-        $body = ['courseId' => $course->public_id, 'note' => 'Me.'];
+        $body = ['programId' => $program->public_id, 'note' => 'Me.'];
 
         $this->apply($person, $body, $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->apply($person, $body, $global)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -82,7 +82,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
     {
         [$id, $person, $as] = $this->opened();
         [$other, , $asOther] = $this->opened();
-        [, $admin] = $this->eventsAdmin();
+        [, $admin] = $this->sessionsAdmin();
         [, $global] = $this->signedIn(self::everyPermissionARoleCanBeGranted());
 
         $this->withdraw($other, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -97,11 +97,11 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame($person->id, $this->applicationRecord($id)->ended_by_person_id);
     }
 
-    public function test_accepting_is_for_a_person_who_decides_manages_courses_and_reauthenticated(): void
+    public function test_accepting_is_for_a_person_who_decides_manages_programs_and_reauthenticated(): void
     {
         [$id, $person, $as] = $this->opened();
-        [$admin, $asAdmin] = $this->eventsAdmin();
-        // Deciding and managing courses stand at one level of one area, so a role without one is without both.
+        [$admin, $asAdmin] = $this->sessionsAdmin();
+        // Deciding and managing programs stand at one level of one area, so a role without one is without both.
         [, $notDeciding] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $notLive = $this->callers->signedIn($admin, secondFactor: false)['headers'];
 
@@ -118,22 +118,22 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame($person->id, $this->applicationRecord($id)->person_id);
 
         [$second] = $this->opened();
-        $this->swap(Authorizer::class, new WithholdingAuthorizer($this->app->make(Authorizer::class), Permission::EventsCourseInstructorCreate));
+        $this->swap(Authorizer::class, new WithholdingAuthorizer($this->app->make(Authorizer::class), Permission::EventsProgramInstructorCreate));
         foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
             if ($route->getControllerClass() === AcceptInstructorApplication::class) {
                 $route->flushController();
             }
         }
-        $this->accept($second, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsCourseInstructorCreate->value);
+        $this->accept($second, $asAdmin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::EventsProgramInstructorCreate->value);
         $this->assertOpen($second, HookName::InstructorApplicationAccepted);
     }
 
-    public function test_accepting_for_a_course_that_names_a_certification_asks_the_grant_of_it(): void
+    public function test_accepting_for_a_program_that_names_a_certification_asks_the_grant_of_it(): void
     {
-        [$id, $person, , $course] = $this->opened();
-        $this->instructor($course);
+        [$id, $person, , $program] = $this->opened();
+        $this->instructor($program);
         // Defining a certification stands above granting one in its area, so a role without the grant is without both.
-        [, $notGranting] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $notGranting] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::EventsInstructorApplicationAccept, Permission::EventsInstructorApplicationDecline, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView, Permission::CertificationsCertificationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->accept($id, $notGranting)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsCertificationHoldingCreate->value);
 
@@ -141,53 +141,53 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_accepting_for_a_course_that_names_no_certification_asks_the_definition_of_one(): void
+    public function test_accepting_for_a_program_that_names_no_certification_asks_the_definition_of_one(): void
     {
-        [$id, $person, , $course] = $this->opened();
-        $this->assertNull($course->instructor_certification_id);
+        [$id, $person, , $program] = $this->opened();
+        $this->assertNull($program->instructor_certification_id);
         [, $notDefining] = $this->signedIn([...array_values(array_filter(self::DECIDING, static fn (Permission $permission): bool => $permission !== Permission::CertificationsCertificationCreate)), Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $certifications = $this->stored(Certification::class)->count();
 
         $this->accept($id, $notDefining)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsCertificationCreate->value);
 
         $this->assertOpen($id, HookName::InstructorApplicationAccepted);
-        $this->assertNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'));
+        $this->assertNull($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'));
         $this->assertSame($certifications, $this->stored(Certification::class)->count(), 'No certification was defined.');
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_accepting_for_a_course_that_names_no_certification_is_permitted_to_a_caller_holding_what_the_route_declares(): void
+    public function test_accepting_for_a_program_that_names_no_certification_is_permitted_to_a_caller_holding_what_the_route_declares(): void
     {
-        [$id, $person, , $course] = $this->opened();
-        $this->assertNull($course->instructor_certification_id);
-        [, $declared] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsCourseInstructorCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationCreate, Permission::MembersPersonView]);
+        [$id, $person, , $program] = $this->opened();
+        $this->assertNull($program->instructor_certification_id);
+        [, $declared] = $this->signedIn([Permission::EventsInstructorApplicationAccept, Permission::EventsProgramInstructorCreate, Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationCreate, Permission::MembersPersonView]);
 
         $this->accept($id, $declared)->assertStatus(200)->assertJsonPath('status', 'accepted');
 
-        $this->assertNotNull($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'), 'The certification was defined.');
+        $this->assertNotNull($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'), 'The certification was defined.');
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
 
     public function test_a_person_who_decides_accepts_their_own_application_as_they_may_add_themselves_to_the_instructors(): void
     {
-        // Decided: a person who may decide can add themselves to a course's instructors directly, so taking
+        // Decided: a person who may decide can add themselves to a program's instructors directly, so taking
         // their own application is no wider and nothing refuses it.
-        $course = $this->neededCourse();
-        [$admin, $as] = $this->eventsAdmin();
+        $program = $this->neededProgram();
+        [$admin, $as] = $this->sessionsAdmin();
         $this->fixture->inGoodStanding(holder: $admin);
-        $id = (string) $this->apply($admin, ['courseId' => $course->public_id, 'note' => 'I teach it.'], $as)->assertStatus(201)->json('id');
+        $id = (string) $this->apply($admin, ['programId' => $program->public_id, 'note' => 'I teach it.'], $as)->assertStatus(201)->json('id');
 
         $this->accept($id, $as)->assertStatus(200)->assertJsonPath('status', 'accepted')->assertJsonPath('person.id', $admin->public_id);
 
         $this->assertSame($admin->id, $this->applicationRecord($id)->ended_by_person_id);
-        $course->refresh();
-        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $course->instructor_certification_id)->where('person_id', $admin->id)->count());
+        $program->refresh();
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $program->instructor_certification_id)->where('person_id', $admin->id)->count());
     }
 
     public function test_declining_is_for_a_person_who_decides(): void
     {
         [$id, , $as] = $this->opened();
-        [$admin, $asAdmin] = $this->eventsAdmin();
+        [$admin, $asAdmin] = $this->sessionsAdmin();
         [, $notDeciding] = $this->signedIn([Permission::EventsInstructorApplicationView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $notLive = $this->callers->signedIn($admin, secondFactor: false)['headers'];
         $body = ['reason' => 'Not this term.'];

@@ -25,7 +25,7 @@ final readonly class Item
      * @param  int  $clearDays  How many days the holder of a unit has to clear it once the holding ends or expires (SVC-15).
      * @param  string|null  $taxClassKey  The key of the tax class its lines are set apart in. Left out where its lines are in the class of the type of line `itemTerm`, and always to a caller who may not manage items.
      * @param  bool  $offered  Whether it may be taken now.
-     * @param  bool  $shownInStore  Whether the Store shows it: one not shown is in no list of the Store but where the list is kept to a course or a general event that lists it, and is read by its own id (SVC-13).
+     * @param  bool  $shownInStore  Whether the Store shows it: one not shown is in no list of the Store but where the list is kept to a program that lists it, and is read by its own id (SVC-13).
      * @param  list<ItemPrice>  $prices  The prices it is or was offered at, once first, then monthly; to a caller who may not manage items, only those it is offered at now.
      * @param  list<ItemPicture>  $pictures  Its pictures, in the order the admin set, the first the one the Store shows; empty where it has none.
      * @param  int|null  $units  How many units it has that are not retired; null for an item that hands out no numbered units.

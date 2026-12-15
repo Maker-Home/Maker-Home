@@ -13,8 +13,8 @@ final readonly class SampleSize
     /**
      * @param  bool  $whole  Whether it is the whole set; the small one holds fifteen people.
      * @param  int  $weeksWalked  How many weeks before now the walk begins, and the year of money with it.
-     * @param  int  $weeksBack  How many weeks before now the first events fall.
-     * @param  int  $weeksAhead  How many weeks after now the last events fall.
+     * @param  int  $weeksBack  How many weeks before now the first sessions fall.
+     * @param  int  $weeksAhead  How many weeks after now the last sessions fall.
      * @param  bool  $setsOrganization  Whether the organization's settings are set where none is stored:
      *                                  not in a test run, whose settings every test shares.
      * @param  bool  $bringsBackGrace  Whether a later load brings a member whose grace ran out back into
@@ -32,7 +32,7 @@ final readonly class SampleSize
     ) {}
 
     /**
-     * The whole set: a year of money, walked from fifty-four weeks back, and events from eight weeks back
+     * The whole set: a year of money, walked from fifty-four weeks back, and sessions from eight weeks back
      * to twelve ahead.
      */
     public static function whole(): self
@@ -41,7 +41,7 @@ final readonly class SampleSize
     }
 
     /**
-     * The small set: fifteen people, eight weeks of money, and events from four weeks back to four ahead.
+     * The small set: fifteen people, eight weeks of money, and sessions from four weeks back to four ahead.
      * It leaves the organization's settings as they are, since the tests that load it share them, and
      * leaves a member whose grace ran out as they are.
      */

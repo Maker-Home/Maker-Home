@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * time, in the order it was given them, only those changed since a moment when asked, only those of
  * the people named when asked, and only the records named by its ids when asked; a type a test leaves
  * unread it gives none of, saying why. Asked for outlines, it
- * gives each invoice and payment it holds without its lines and without what it pays, and each event
+ * gives each invoice and payment it holds without its lines and without what it pays, and each session
  * without its description, as a source's lists show them; it gives no outline of another
  * type.
  *
@@ -292,7 +292,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
 
     /**
      * A record as its source's list shows it: without the lines of an invoice, without what a payment
-     * pays, and without an event's description.
+     * pays, and without a session's description.
      *
      * @param  ImportedRecord  $record  The record in full.
      */

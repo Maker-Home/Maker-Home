@@ -624,12 +624,12 @@ final class ProfileTest extends PortalTestCase
     public function test_a_signature_made_at_a_check_in_tablet_is_listed_as_any_other(): void
     {
         $line = $this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', true);
-        $line['signatures'][0] = [...$line['signatures'][0], 'place' => 'checkInTablet', 'credentialType' => 'classPass'];
+        $line['signatures'][0] = [...$line['signatures'][0], 'place' => 'checkInTablet', 'credentialType' => 'sessionPass'];
         $this->signInReadEveryTime(self::agreementsIncluded([$line]));
 
         $this->get('/portal/profile')->assertOk()
             ->assertSee('href="/portal/profile/agreements/'.A::id('signature').'" data-testid="signedAgreementLink">View version 2, signed on 15 Jan 2030</a>', false)
-            ->assertDontSee('tablet')->assertDontSee('class pass');
+            ->assertDontSee('tablet')->assertDontSee('session pass');
     }
 
     public function test_a_agreement_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void

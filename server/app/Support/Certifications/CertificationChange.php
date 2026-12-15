@@ -6,8 +6,8 @@ namespace App\Support\Certifications;
 
 use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
+use App\Models\Programs\Program;
 use App\Support\Requirements\RequirementToSet;
 
 /**
@@ -26,11 +26,11 @@ final readonly class CertificationChange
      * @param  ?int  $renewalOpensDays  The new days before a period ends that renewal opens; null where it is not sent.
      * @param  ?int  $renewableDaysAfterExpiry  The new days after a period ends it can be renewed; null where it is not sent.
      * @param  ?list<RenewalMethod>  $renewalMethods  The new ways it is renewed; null where they are not sent.
-     * @param  bool  $changesCourse  Whether the course that grants it is sent.
-     * @param  ?Course  $course  The new course that grants it; null for none, or where it is not sent.
-     * @param  bool  $changesRefresherCourse  Whether the course that refreshes it is sent.
-     * @param  ?Course  $refresherCourse  The new course that refreshes it; null for none, or where it is not sent.
-     * @param  ?bool  $removesFromCourseChannel  Whether it now removes people from its course's channel; null where it is not sent.
+     * @param  bool  $changesProgram  Whether the program that grants it is sent.
+     * @param  ?Program  $program  The new program that grants it; null for none, or where it is not sent.
+     * @param  bool  $changesRefresherProgram  Whether the program that refreshes it is sent.
+     * @param  ?Program  $refresherProgram  The new program that refreshes it; null for none, or where it is not sent.
+     * @param  ?bool  $removesFromProgramChannel  Whether it now removes people from its program's channel; null where it is not sent.
      * @param  ?list<Document>  $documents  The documents it carries, whole, in order, each checked as the caller may name it; null where they are not sent.
      * @param  ?list<RequirementToSet>  $requirements  What a person must have before it is granted to them, whole, in order, each checked; null where they are not sent.
      */
@@ -44,11 +44,11 @@ final readonly class CertificationChange
         public ?int $renewalOpensDays = null,
         public ?int $renewableDaysAfterExpiry = null,
         public ?array $renewalMethods = null,
-        public bool $changesCourse = false,
-        public ?Course $course = null,
-        public bool $changesRefresherCourse = false,
-        public ?Course $refresherCourse = null,
-        public ?bool $removesFromCourseChannel = null,
+        public bool $changesProgram = false,
+        public ?Program $program = null,
+        public bool $changesRefresherProgram = false,
+        public ?Program $refresherProgram = null,
+        public ?bool $removesFromProgramChannel = null,
         public ?array $documents = null,
         public ?array $requirements = null,
     ) {}

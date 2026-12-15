@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/noShows/{eventRegistrationId}/acknowledgment`: acknowledge the warning for a missed class
+ * `PUT /portal/noShows/{registrationId}/acknowledgment`: acknowledge the warning for a missed class
  * (docs/design.md EVT-21, acknowledgeNoShow), from the home's card of what is left to finish. Once taken,
  * the warning is gone from the home, which says that it was acknowledged. Acknowledging twice changes nothing, so the
  * form carries no idempotency key. A refusal goes back to the warning's item in the API's own words. It goes
@@ -39,16 +39,16 @@ final readonly class AcknowledgeNoShow
      * Acknowledge it.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventRegistrationId  The registration that is the no-show.
+     * @param  string  $registrationId  The registration that is the no-show.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
         $backTo = $this->urls->route('portal.home');
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'acknowledgeNoShow', ShowHome::NO_SHOW_FORM, $backTo);
         }
-        $acknowledged = $this->api->acknowledgeNoShow($eventRegistrationId, $etag);
+        $acknowledged = $this->api->acknowledgeNoShow($registrationId, $etag);
         if ($acknowledged instanceof Refusal) {
             return $this->outcome->refused($request, $acknowledged, 'acknowledgeNoShow', ShowHome::NO_SHOW_FORM, $backTo);
         }

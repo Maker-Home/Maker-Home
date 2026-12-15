@@ -351,7 +351,7 @@ final class RouteWalkTest extends TestCase
         $rows[] = ['listRoles', 'app/Http/Controllers/Api/Roles/ListRoles.php', 'D'];
         $rows[] = ['listPermissions', 'app/Http/Controllers/Api/Roles/ListPermissions.php', 'D'];
         $rows[] = ['approvePersonEarning', 'app/Http/Controllers/Api/InstructorPay/ApprovePersonEarning.php', 'fact'];
-        $rows[] = ['scheduleClass', 'app/Http/Controllers/Api/Events/NoSuchFile.php', 'fact'];
+        $rows[] = ['takeItem', 'app/Http/Controllers/Api/RecurringItems/NoSuchFile.php', 'fact'];
 
         $findings = $walk->keyCensusFindings($routes, $rows);
 
@@ -359,10 +359,10 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('listRoles: no longer declares NoKeyYet, so its census row goes', $findings);
         $this->assertContains('approvePersonEarning: its census row is a fact, and a role gives money.personEarning.approve, so a key may hold it', $findings);
         $this->assertContains('approvePersonEarning: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
-        $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
+        $this->assertContains('the census row of takeItem names app/Http/Controllers/Api/RecurringItems/NoSuchFile.php, which is not there', $findings);
         $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));
         $this->assertContains("the census holds {$held} rows of D, more than the ".KeyCensus::LIMITS['D'].' it may: a row is never added', $findings);
-        $this->assertContains('the census holds 17 rows of fact, more than the 15 it may: a row is never added', $findings);
+        $this->assertContains('the census holds 16 rows of fact, more than the 14 it may: a row is never added', $findings);
     }
 
     public function test_every_write_declares_whether_it_takes_its_records_tag(): void
@@ -432,7 +432,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('DELETE api/v1/people/{personId}/sampleNotes: is given the person its path names and does not name them: it declares neither addressesPerson nor an answer that is their record, and its permission is not one only the relationship own gives', $findings);
         $letOff = array_keys(RouteWalk::notNamingPerson());
         sort($letOff);
-        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'deleteFeedbackReport', 'leaveEventWaitlist', 'markRegistrationNoShow', 'readEventInstructorPhoto', 'readEventRegistrationPhoto', 'readEventWaitlistEntry', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeSavedView', 'reopenFeedbackReport'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');
+        $this->assertSame(['acceptWaitlistOffer', 'changeSavedView', 'clearRegistrationCompletion', 'clearRegistrationNoShow', 'closeFeedbackReport', 'deleteFeedbackReport', 'leaveSessionWaitlist', 'markRegistrationNoShow', 'readFeedbackReport', 'readFeedbackReportNeighbors', 'readFeedbackReportScreenshot', 'readFeedbackReportVideo', 'readPersonCalendarFeed', 'readRegistrationPhoto', 'readSessionInstructorPhoto', 'readSessionWaitlistEntry', 'readWebsiteDirectoryEntry', 'readWebsiteDirectoryPhoto', 'removeSavedView', 'reopenFeedbackReport'], $letOff, 'Only the website directory\'s two reads, a saved view\'s two writes, a place on a waitlist\'s three, a person\'s private calendar feed, the photos of a class\'s roster and of its instructors, three marks of a class\'s roster, and the four reads of a feedback report, each proven by its own test, are let off naming their path\'s person.');
     }
 
     public function test_the_walk_fails_a_filter_of_a_list_that_says_neither_what_it_reads_nor_is_on_the_list_of_those_everyone_sees(): void
@@ -450,7 +450,7 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $lists = $walk->listFilters($walk->load(base_path('routes/api')));
 
-        $this->assertSame(['search', 'status', 'firstTermWaits', 'planId', 'suspended', 'hasSignIn', 'savedMethod', 'holdsCertificationsToEnter', 'registeredForCourseId', 'completedCourseId', 'notCompletedCourseId', 'hasComingRegistration'], $lists['listPeople']['filters']);
+        $this->assertSame(['search', 'status', 'firstTermWaits', 'planId', 'suspended', 'hasSignIn', 'savedMethod', 'holdsCertificationsToEnter', 'registeredForProgramId', 'completedProgramId', 'notCompletedProgramId', 'hasComingRegistration'], $lists['listPeople']['filters']);
         $this->assertSame($lists['listPeople']['filters'], $lists['listPeople']['declared']);
         $this->assertTrue($lists['readPersonNeighbors']['sorted']);
         foreach (array_keys(RouteWalk::filtersEveryoneSees()) as $letOff) {
@@ -461,7 +461,7 @@ final class RouteWalkTest extends TestCase
         }
         $letOff = array_keys(RouteWalk::filtersEveryoneSees());
         sort($letOff);
-        $this->assertSame(['listDocuments certificationId', 'listDocuments courseId', 'listItems courseId', 'listItems eventId', 'listPaymentPlugins use', 'listPluginSettingChoices list', 'listPluginSettingChoices search', 'listPlugins state', 'listSavedViews mine', 'listSearchGroups resultLimit', 'readDocumentNeighbors certificationId', 'readDocumentNeighbors courseId', 'readItemNeighbors courseId', 'readItemNeighbors eventId', 'readPluginNeighbors state'], $letOff, 'Only what a course and a certification carry, in the list of documents and a document\'s place in it, and the Store items a course and an event list, in the list of items and an item\'s place in it, which their reads give, the column of the payment settings a checkout asks, which the public list gives for each, a plugin\'s state, which its own read gives, in the list of plugins and a plugin\'s place in it, which of a plugin\'s lists its company is asked for and the words its names are searched by, and how many lines a group of the search answers are let off saying what they read.');
+        $this->assertSame(['listDocuments certificationId', 'listDocuments programId', 'listItems programId', 'listPaymentPlugins use', 'listPluginSettingChoices list', 'listPluginSettingChoices search', 'listPlugins state', 'listSavedViews mine', 'listSearchGroups resultLimit', 'readDocumentNeighbors certificationId', 'readDocumentNeighbors programId', 'readItemNeighbors programId', 'readPluginNeighbors state'], $letOff, 'Only what a program and a certification carry, in the list of documents and a document\'s place in it, and the Store items a program lists, in the list of items and an item\'s place in it, which their reads give, the column of the payment settings a checkout asks, which the public list gives for each, a plugin\'s state, which its own read gives, in the list of plugins and a plugin\'s place in it, which of a plugin\'s lists its company is asked for and the words its names are searched by, and how many lines a group of the search answers are let off saying what they read.');
     }
 
     public function test_a_route_file_named_frontend_makes_every_operation_in_it_first_party_only(): void

@@ -10,21 +10,21 @@ use App\Support\SettingDeclaration;
 /**
  * The settings of the no-show policy (docs/design.md EVT-21): the days back a no-show's step counts the
  * others, the days of the block each step calls for, and whether a no-show at an event with no seat limit
- * counts, and the days after a class's attendance is submitted that its no-shows may be appealed.
+ * counts, and the days after a session's attendance is submitted that its no-shows may be appealed.
  */
 final readonly class NoShowSettings
 {
-    /** How many days before a class ended the person's other counted no-shows count toward its step. */
+    /** How many days before a session ended the person's other counted no-shows count toward its step. */
     public const string WINDOW_DAYS = 'noShowWindowDays';
 
     /** The days of the block each step from the second calls for: a list of whole numbers. */
     public const string BLOCK_DAYS = 'noShowBlockDays';
 
-    /** Whether a no-show at an event with no seat limit counts. */
+    /** Whether a no-show at a session with no seat limit counts. */
     public const string COUNTS_WITHOUT_SEAT_LIMIT = 'noShowCountsWithoutSeatLimit';
 
     /**
-     * How many days after the day a class's attendance was submitted its no-shows may be appealed: appeals
+     * How many days after the day a session's attendance was submitted its no-shows may be appealed: appeals
      * close at the start of the organization's day after the last of them (EVT-22).
      */
     public const string APPEAL_DAYS = 'noShowAppealDays';

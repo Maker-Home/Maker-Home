@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\PublicId;
 
 /**
- * A confirmed registration for a class whose person's name matches what was typed at a check-in
+ * A confirmed registration for a session whose person's name matches what was typed at a check-in
  * (docs/design.md EVT-9, HW-11): the registration's id, which checks the person in as a tap on the name
  * does, and the person's name, shortened. Nothing else of the person.
  */

@@ -12,35 +12,35 @@ use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Jobs\Registrations\CancelPrerequisitesNotPassed;
 use App\Jobs\Registrations\CancelPrerequisitesNotPassedNow;
 use App\Jobs\Registrations\SendRegistrationNotice;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\CertificationNotEarnedTaskList;
 use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\Registrations;
-use App\Support\Events\CourseDetails;
-use App\Support\Events\EventTermsSettings;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Wording;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Sessions\ProgramDetails;
+use App\Support\Sessions\SessionTermsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A prerequisite class not passed (docs/design.md CERT-5): when the earlier class's attendance is submitted
- * without the person's completion, and a class of the granting course that ends in time is open and the
+ * A prerequisite class not passed (docs/design.md CERT-5): when the earlier session's attendance is submitted
+ * without the person's completion, and a session of the granting program that ends in time is open and the
  * later class starts after the window, the person is told until when they have to register for one, with
  * the classes; a seat in one keeps the later registration, which then rests on it. When the window passes
- * without one, when no class is open, and when the later class starts within the window, the system cancels
+ * without one, when no class is open, and when the later session starts within the window, the system cancels
  * the later registration as its own act, gives back by the class's own terms, announces
  * `registration.canceled`, tells the person why, and is named as nobody on the audit trail. A cancel the
  * payment company refuses, as for a dispute, leaves the registration standing as an item of the task list of
@@ -50,7 +50,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
 {
     public function test_a_window_is_given_with_the_classes_open_and_a_seat_in_one_keeps_the_later_registration(): void
     {
-        [$earlierCourse, $earlier, $other, $later, $member, $resting] = $this->resting();
+        [$earlierProgram, $earlier, $other, $later, $member, $resting] = $this->resting();
 
         $this->submit($earlier);
         $submittedAt = CarbonImmutable::now()->toDateTimeImmutable();
@@ -60,15 +60,15 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertNull($this->item($resting), 'The system settles it, so it is no item.');
         $told = $this->sentOf(RegistrationNotices::NOT_EARNED, $resting);
         $this->assertCount(1, $told);
-        $days = $this->app->make(EventDays::class);
-        $book = $this->app->make(EventRepository::class);
+        $days = $this->app->make(SessionDays::class);
+        $book = $this->app->make(SessionRepository::class);
         $deadline = $days->local($submittedAt->modify('+24 hours'))->format('l j F \a\t g:i a');
         $this->assertSame($deadline, $told[0]->parameters['deadline']);
-        $this->assertSame($this->courseName($earlierCourse), $told[0]->parameters['course']);
+        $this->assertSame($this->programName($earlierProgram), $told[0]->parameters['program']);
         $this->assertStringStartsWith($book->rulesOf($other)->title.', '.$days->local($other->starts_at)->format('l j F \a\t g:i a'), $told[0]->parameters['classes']);
-        $this->assertStringContainsString('/events/'.$other->public_id, $told[0]->parameters['classes']);
+        $this->assertStringContainsString('/sessions/'.$other->public_id, $told[0]->parameters['classes']);
         $wording = $this->wordingOf(RegistrationNotices::NOT_EARNED);
-        $this->assertStringContainsString('You have until {deadline} to register for another class of {course} that ends before it starts:', $wording);
+        $this->assertStringContainsString('You have until {deadline} to register for another class of {program} that ends before it starts:', $wording);
         $this->assertStringContainsString('the registration for {event} will be canceled on {deadline}, and refunded by its cancellation policy.', $wording);
 
         $this->registrations->registered($other, $member);
@@ -83,8 +83,8 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
 
     public function test_when_the_window_passes_the_system_cancels_it_with_the_policys_share_tells_the_person_and_does_it_once(): void
     {
-        $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 60);
+        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24 * 30);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 60);
         [, $earlier, , $later, $member, $resting] = $this->resting(2000);
 
         $this->submit($earlier);
@@ -111,19 +111,19 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertSame('system', (string) $entry->actor_type);
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $resting);
         $this->assertCount(1, $told, 'Told once.');
-        $book = $this->app->make(EventRepository::class);
+        $book = $this->app->make(SessionRepository::class);
         $this->assertSame($book->rulesOf($earlier)->title, $told[0]->parameters['earlier']);
-        $this->assertSame(PrerequisiteCancelReason::WindowPassed->words($this->courseNameOf($earlier), $book->rulesOf($later)->title), $told[0]->parameters['because']);
+        $this->assertSame(PrerequisiteCancelReason::WindowPassed->words($this->programNameOf($earlier), $book->rulesOf($later)->title), $told[0]->parameters['because']);
         $this->assertSame('By its cancellation policy, $8.00 is being refunded to the card it was paid with.', $told[0]->parameters['givenBack']);
         $this->assertNull($this->item($resting), 'Canceled, it is no item.');
     }
 
     public function test_with_no_class_open_the_later_registration_is_canceled_at_once_and_no_window_is_told(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $this->registrations->registered($earlier, $member);
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
@@ -136,17 +136,17 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertSame([], $this->sentOf(RegistrationNotices::NOT_EARNED, $resting), 'No window to tell of.');
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $resting);
         $this->assertCount(1, $told);
-        $this->assertSame(PrerequisiteCancelReason::NoClass->words($this->courseName($earlierCourse), $this->app->make(EventRepository::class)->rulesOf($later)->title), $told[0]->parameters['because']);
+        $this->assertSame(PrerequisiteCancelReason::NoClass->words($this->programName($earlierProgram), $this->app->make(SessionRepository::class)->rulesOf($later)->title), $told[0]->parameters['because']);
         $this->assertSame('Nothing was paid for it, so there is nothing to refund.', $told[0]->parameters['givenBack']);
     }
 
     public function test_a_later_class_within_the_window_is_canceled_at_once_though_a_class_is_open(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $this->classOf($earlierCourse, 3, 19);
-        $later = $this->classOf($this->course(requires: $safety), 4, 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $this->classOf($earlierProgram, 3, 19);
+        $later = $this->classOf($this->program(requires: $safety), 4, 10);
         $member = $this->member();
         $this->registrations->registered($earlier, $member);
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
@@ -158,15 +158,15 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertNotNull($this->stored(Registration::class)->whereKey($resting->id)->sole()->canceled_at);
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $resting);
         $this->assertCount(1, $told);
-        $this->assertSame(PrerequisiteCancelReason::TooSoon->words($this->courseName($earlierCourse), $this->app->make(EventRepository::class)->rulesOf($later)->title), $told[0]->parameters['because']);
+        $this->assertSame(PrerequisiteCancelReason::TooSoon->words($this->programName($earlierProgram), $this->app->make(SessionRepository::class)->rulesOf($later)->title), $told[0]->parameters['because']);
     }
 
     public function test_a_cancel_refused_for_a_dispute_leaves_the_registration_standing_as_an_item(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(2000, $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(2000, $safety), 10);
         $member = $this->member();
         $this->registrations->registered($earlier, $member);
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
@@ -191,7 +191,7 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->workAfterSubmitting([$resting]);
         $this->travelTo($submittedAt->addHours(2));
         $this->registrations->registered($other, $member);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($other, 'The instructor is away.'));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($other, 'The instructor is away.'));
 
         $this->travelTo($submittedAt->addHours(25));
         $this->runTheJob();
@@ -202,25 +202,25 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
 
     public function test_a_chain_goes_together_each_given_back_by_its_own_terms_and_the_notice_names_each(): void
     {
-        $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $first = $this->course();
+        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
+        $first = $this->program();
         $one = $this->grants($first);
-        $second = $this->course(2000, $one);
+        $second = $this->program(2000, $one);
         $two = $this->grants($second);
-        $firstClass = $this->classOf($first, 3);
-        $secondClass = $this->classOf($second, 10);
-        $thirdClass = $this->classOf($this->course(1500, $two), 17);
+        $firstSession = $this->classOf($first, 3);
+        $secondSession = $this->classOf($second, 10);
+        $thirdSession = $this->classOf($this->program(1500, $two), 17);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $this->registrations->registered($firstClass, $member);
-        foreach ([$secondClass, $thirdClass] as $class) {
-            $this->register($member, $class, $as)->assertStatus(201);
+        $this->registrations->registered($firstSession, $member);
+        foreach ([$secondSession, $thirdSession] as $session) {
+            $this->register($member, $session, $as)->assertStatus(201);
             $this->work();
         }
-        $middle = $this->registrationOf($secondClass, $member);
-        $last = $this->registrationOf($thirdClass, $member);
+        $middle = $this->registrationOf($secondSession, $member);
+        $last = $this->registrationOf($thirdSession, $member);
 
-        $this->submit($firstClass);
+        $this->submit($firstSession);
         $this->workAfterSubmitting([$middle, $last]);
 
         foreach ([$middle, $last] as $registration) {
@@ -231,30 +231,30 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
         $this->assertSame([1500, 2000], $amounts, 'Each in full, before its own deadline.');
         $told = $this->sentOf(RegistrationNotices::NOT_PASSED_CANCELED, $middle);
         $this->assertCount(1, $told);
-        $this->assertSame('The registration for '.$this->app->make(EventRepository::class)->rulesOf($thirdClass)->title.', which needed it, was canceled with it. By its cancellation policy, $15.00 is being refunded to the card it was paid with.', $told[0]->parameters['withIt']);
+        $this->assertSame('The registration for '.$this->app->make(SessionRepository::class)->rulesOf($thirdSession)->title.', which needed it, was canceled with it. By its cancellation policy, $15.00 is being refunded to the card it was paid with.', $told[0]->parameters['withIt']);
     }
 
     /**
-     * A member with a seat in an earlier class, another class of its course open on day 6, and a later
+     * A member with a seat in an earlier session, another session of its program open on day 6, and a later
      * registration on day 10 that rests on the seat.
      *
-     * @param  int  $laterPrice  The later class's price, in minor units, paid with the member's saved card.
-     * @return array{0: CourseDetails, 1: Event, 2: Event, 3: Event, 4: Person, 5: Registration}
+     * @param  int  $laterPrice  The later session's price, in minor units, paid with the member's saved card.
+     * @return array{0: ProgramDetails, 1: Session, 2: Session, 3: Session, 4: Person, 5: Registration}
      */
     private function resting(int $laterPrice = 0): array
     {
         $this->settings->set(RegistrationSettings::PREREQUISITE_WINDOW_HOURS, 24);
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $other = $this->classOf($earlierCourse, 6);
-        $later = $this->classOf($this->course($laterPrice, $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $other = $this->classOf($earlierProgram, 6);
+        $later = $this->classOf($this->program($laterPrice, $safety), 10);
         $member = $this->member();
         $this->registrations->registered($earlier, $member);
         $this->register($member, $later, $this->signedIn(person: $member)[1])->assertStatus(201);
         $this->work();
 
-        return [$earlierCourse, $earlier, $other, $later, $member, $this->registrationOf($later, $member)];
+        return [$earlierProgram, $earlier, $other, $later, $member, $this->registrationOf($later, $member)];
     }
 
     /**
@@ -340,23 +340,23 @@ final class PrerequisiteWindowTest extends OnItsWayTestCase
     }
 
     /**
-     * A course's name.
+     * A program's name.
      *
-     * @param  CourseDetails  $course  The course.
+     * @param  ProgramDetails  $program  The program.
      */
-    private function courseName(CourseDetails $course): string
+    private function programName(ProgramDetails $program): string
     {
-        return (string) $this->stored(Course::class)->where('public_id', $course->id)->value('name');
+        return (string) $this->stored(Program::class)->where('public_id', $program->id)->value('name');
     }
 
     /**
-     * The name of a class's course.
+     * The name of a class's program.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      */
-    private function courseNameOf(Event $class): string
+    private function programNameOf(Session $session): string
     {
-        return (string) $this->stored(Course::class)->whereKey($class->course_id)->value('name');
+        return (string) $this->stored(Program::class)->whereKey($session->program_id)->value('name');
     }
 
     /**

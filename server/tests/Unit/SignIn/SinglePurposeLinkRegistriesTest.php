@@ -45,15 +45,15 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
     {
         $subjects = new LinkSubjects;
         $person = new Person;
-        $subjects->add(SinglePurposeLinkSubject::EventWaitlistEntry, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
+        $subjects->add(SinglePurposeLinkSubject::SessionWaitlistEntry, static fn (string $id): ?LinkSubject => $id === 'found' ? new LinkSubject($person, $person) : null);
 
-        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::EventWaitlistEntry));
+        $this->assertTrue($subjects->isAdded(SinglePurposeLinkSubject::SessionWaitlistEntry));
         $this->assertFalse($subjects->isAdded(SinglePurposeLinkSubject::RecoveryCase));
-        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::EventWaitlistEntry, 'found')?->record);
-        $this->assertNull($subjects->find(SinglePurposeLinkSubject::EventWaitlistEntry, 'missing'));
+        $this->assertSame($person, $subjects->find(SinglePurposeLinkSubject::SessionWaitlistEntry, 'found')?->record);
+        $this->assertNull($subjects->find(SinglePurposeLinkSubject::SessionWaitlistEntry, 'missing'));
         $this->assertNull($subjects->find(SinglePurposeLinkSubject::RecoveryCase, 'found'));
         $this->expectException(\LogicException::class);
-        $subjects->add(SinglePurposeLinkSubject::EventWaitlistEntry, static fn (string $id): ?LinkSubject => null);
+        $subjects->add(SinglePurposeLinkSubject::SessionWaitlistEntry, static fn (string $id): ?LinkSubject => null);
     }
 
     public function test_a_link_goes_to_a_person_or_an_address_and_never_to_both_or_neither(): void
@@ -86,7 +86,7 @@ final class SinglePurposeLinkRegistriesTest extends TestCase
             'membershipInvitation' => 2_592_000,
             'signatureRequest' => 86_400,
             'noShowAppeal' => 7_776_000,
-            'classReview' => 7_776_000,
+            'sessionReview' => 7_776_000,
         ], array_combine(
             array_map(static fn (SinglePurposeLinkType $type): string => $type->value, SinglePurposeLinkType::cases()),
             array_map(static fn (SinglePurposeLinkType $type): int|string|bool|array => $declared[SinglePurposeLinkSettings::lifetime($type)], SinglePurposeLinkType::cases()),

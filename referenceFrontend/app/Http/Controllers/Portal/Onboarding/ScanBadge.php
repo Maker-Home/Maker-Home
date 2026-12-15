@@ -11,7 +11,7 @@ use App\ApiClient\RefusalCode;
 use App\Enums\ScanTone;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Events\RosterActions;
+use App\Services\Sessions\RosterActions;
 use App\Support\Admin\FormInput;
 use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;

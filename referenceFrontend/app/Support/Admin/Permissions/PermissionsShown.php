@@ -76,7 +76,7 @@ final readonly class PermissionsShown
      * @param  PermissionsMode  $mode  How the screen draws it.
      * @param  list<string>  $given  What is given: ticked on a form, held on a person's, given on a key's.
      * @param  ?list<string>  $holds  What the maker holds; null where they may give anything.
-     * @param  ?string  $limitedTo  The type of record a certification's reach is limited to (`area`, `course`), or {@see self::EVERYWHERE} for a certification that reaches everywhere; null for anything but a certification.
+     * @param  ?string  $limitedTo  The type of record a certification's reach is limited to (`area`, `program`), or {@see self::EVERYWHERE} for a certification that reaches everywhere; null for anything but a certification.
      * @param  list<string>  $unusable  What a key is given and can't use now.
      * @param  array<string, string|Htmlable>  $aside  What the screen draws at the right of each single permission, by key.
      * @param  bool  $advanced  Whether the screen shows Advanced.
@@ -341,7 +341,7 @@ final readonly class PermissionsShown
 
     /**
      * What a single permission says of what a holding of it can be limited to: "Can be limited to an area
-     * or a course"; null where it can't be.
+     * or a program"; null where it can't be.
      *
      * @param  SinglePermission  $permission  The permission.
      */
@@ -402,7 +402,7 @@ final readonly class PermissionsShown
     }
 
     /**
-     * The type of record the reach is limited to, with its article: "an area", "a course".
+     * The type of record the reach is limited to, with its article: "an area", "a program".
      */
     private function limitNoun(): string
     {
@@ -418,7 +418,7 @@ final readonly class PermissionsShown
     {
         return match (HoldingLimitType::tryFrom($type)) {
             HoldingLimitType::Area => 'an area',
-            HoldingLimitType::Course => 'a course',
+            HoldingLimitType::Program => 'a program',
             HoldingLimitType::MailingList => 'a mailing list',
             null => null,
         };

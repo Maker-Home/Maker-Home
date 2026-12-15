@@ -16,7 +16,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * A process of its own that starts one membership's first term at the same moment as another, for the tests
- * of two starts sent together (docs/design.md MEM-24): the listener of a course's completion and the daily
+ * of two starts sent together (docs/design.md MEM-24): the listener of a program's completion and the daily
  * job. Several run together against the run's database, each booting the application afresh, so their writes
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of its own
  * and waits at the gate, a session lock the test holds, then starts the term and prints what it was answered:

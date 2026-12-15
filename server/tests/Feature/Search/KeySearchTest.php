@@ -40,7 +40,7 @@ final class KeySearchTest extends SearchTestCase
     public function test_a_key_that_may_search_and_list_people_is_given_the_people_group_alone_in_each_operation(): void
     {
         $person = $this->offered('Ada Quillkey');
-        $this->eventsSource->write($this->ids->next()->value, 'Quillkey pens for beginners');
+        $this->sessionsSource->write($this->ids->next()->value, 'Quillkey pens for beginners');
         $this->rebuilt();
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]));
 
@@ -51,28 +51,28 @@ final class KeySearchTest extends SearchTestCase
         $this->assertSame(['people'], array_column((array) $found->json('items'), 'group'), 'Only the group whose list permission the key holds.');
         $this->assertSame([$person->public_id], array_column((array) $found->json('items.0.results.items'), 'id'));
         $this->assertSame([$person->public_id], array_column((array) $this->lines(SearchGroup::People, 'quillkey', $key)->assertStatus(200)->json('items'), 'id'));
-        $this->assertSame([], $this->lines(SearchGroup::Events, 'quillkey', $key)->assertStatus(200)->json('items'), 'No line of a group the key may not list.');
+        $this->assertSame([], $this->lines(SearchGroup::Sessions, 'quillkey', $key)->assertStatus(200)->json('items'), 'No line of a group the key may not list.');
         $this->assertSame(['previous' => null, 'next' => null, 'place' => null, 'totalSize' => null, 'totalSizeIsMore' => false, 'inList' => true], ApiTestCase::withoutTags($this->neighbors($person->public_id, 'quillkey', $key, SearchGroup::People)->assertStatus(200)->json()));
     }
 
     public function test_a_key_that_may_search_and_list_nothing_is_given_no_group_and_is_refused_each_groups_neighbors(): void
     {
         $person = $this->offered('Ada Quillbare');
-        $event = $this->ids->next()->value;
-        $this->eventsSource->write($event, 'Quillbare pens for beginners');
+        $session = $this->ids->next()->value;
+        $this->sessionsSource->write($session, 'Quillbare pens for beginners');
         $this->rebuilt();
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView]));
         $calls = $this->engine->calls;
 
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quillbare', $key)->assertStatus(200)->json()));
         $this->assertSame([], $this->lines(SearchGroup::People, 'quillbare', $key)->assertStatus(200)->json('items'));
-        $this->assertSame([], $this->lines(SearchGroup::Events, 'quillbare', $key)->assertStatus(200)->json('items'));
+        $this->assertSame([], $this->lines(SearchGroup::Sessions, 'quillbare', $key)->assertStatus(200)->json('items'));
         $this->assertSame($calls, $this->engine->calls, 'No group is asked of the engine for a key that may list none.');
         $hidden = $this->neighbors($person->public_id, 'quillbare', $key, SearchGroup::People)->assertStatus(403);
         $nothing = $this->neighbors($this->unknownId()->value, 'quillbare', $key, SearchGroup::People)->assertStatus(403);
         $this->assertSame('permissionMissing', $hidden->json('error.code'));
         $this->assertSame($hidden->json('error'), $nothing->json('error'), 'A person the key may not be given is refused as one that does not exist is.');
-        $this->neighbors($event, 'quillbare', $key, SearchGroup::Events)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->neighbors($session, 'quillbare', $key, SearchGroup::Sessions)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_a_key_without_the_permission_to_search_is_refused_for_it_in_each_operation(): void
@@ -89,32 +89,32 @@ final class KeySearchTest extends SearchTestCase
     public function test_a_person_s_search_is_the_same_with_or_without_a_role_at_the_view_level_of_the_system(): void
     {
         $this->offered('Ada Quillrole');
-        $this->eventsSource->write($this->ids->next()->value, 'Quillrole pens for beginners');
+        $this->sessionsSource->write($this->ids->next()->value, 'Quillrole pens for beginners');
         $this->rebuilt();
         [, $member] = $this->signedIn();
         [, $viewer] = $this->signedIn([Permission::SystemSearchStateView]);
-        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
-        $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
+        [$admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView]);
+        $sessions = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
 
         $alone = $this->search('quillrole', $member)->assertStatus(200)->json();
 
-        $this->assertSame(['events'], array_column((array) $alone['items'], 'group'), 'A member searches events.');
+        $this->assertSame(['sessions'], array_column((array) $alone['items'], 'group'), 'A member searches events.');
         $this->assertSame($alone, $this->search('quillrole', $viewer)->assertStatus(200)->json(), 'A role that sees only the system records gives no group.');
-        $this->assertSame(['events'], array_column((array) $this->search('quillrole', $events)->assertStatus(200)->json('items'), 'group'), 'A token narrowed to events is asked events alone.');
+        $this->assertSame(['sessions'], array_column((array) $this->search('quillrole', $sessions)->assertStatus(200)->json('items'), 'group'), 'A token narrowed to events is asked events alone.');
     }
 
     public function test_the_frontend_s_key_beside_a_person_s_token_searches_as_the_person(): void
     {
         $this->offered('Ada Quillbeside');
-        $this->eventsSource->write($this->ids->next()->value, 'Quillbeside pens for beginners');
+        $this->sessionsSource->write($this->ids->next()->value, 'Quillbeside pens for beginners');
         $this->rebuilt();
         [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         [, $member] = $this->signedIn();
 
         $this->assertSame($this->search('quillbeside', $admin)->assertStatus(200)->json(), $this->search('quillbeside', $this->besideFrontendKey($admin))->assertStatus(200)->json());
-        $this->assertSame(['people', 'events'], array_column((array) $this->search('quillbeside', $admin)->json('items'), 'group'));
+        $this->assertSame(['people', 'sessions'], array_column((array) $this->search('quillbeside', $admin)->json('items'), 'group'));
         $this->assertSame($this->search('quillbeside', $member)->assertStatus(200)->json(), $this->search('quillbeside', $this->besideFrontendKey($member))->assertStatus(200)->json());
-        $this->assertSame(['events'], array_column((array) $this->search('quillbeside', $member)->json('items'), 'group'));
+        $this->assertSame(['sessions'], array_column((array) $this->search('quillbeside', $member)->json('items'), 'group'));
     }
 
     /**

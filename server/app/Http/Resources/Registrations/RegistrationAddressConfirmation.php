@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Enums\Events\RegistrationAccountOutcome;
+use App\Enums\Sessions\RegistrationAccountOutcome;
 use App\Support\Registrations\AddressConfirmed;
 
 /**

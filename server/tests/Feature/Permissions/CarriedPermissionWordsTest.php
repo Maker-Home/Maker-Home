@@ -22,7 +22,7 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
     public function test_the_holder_and_a_caller_who_sees_their_roles_read_the_words_and_a_guardian_a_relative_and_one_who_may_not_see_roles_read_none(): void
     {
         ['payer' => $guardian, 'adult' => $relative, 'minor' => $holder] = $this->people->household();
-        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationView, Permission::CertificationsCertificationHoldingView]));
+        $holding = $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationView, Permission::CertificationsCertificationHoldingView]));
         [$admin, $adminAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $seeing = [
             'the holder' => $this->callers->signedIn($holder)['headers'],
@@ -42,7 +42,7 @@ final class CarriedPermissionWordsTest extends RoleNeedsTestCase
         }
         $given = $this->holdingOf($holding, $adminAs)['carriedPermissions'];
         $this->assertContains(['permission' => Permission::MembersPersonListView->value, 'summary' => Permission::MembersPersonListView->words()], $given);
-        foreach ([Permission::MembersPersonView, Permission::EventsEventRegistrationView, Permission::CertificationsCertificationHoldingView] as $permission) {
+        foreach ([Permission::MembersPersonView, Permission::EventsRegistrationView, Permission::CertificationsCertificationHoldingView] as $permission) {
             $this->assertContains(['permission' => $permission->value, 'summary' => $permission->words()], $given);
         }
 

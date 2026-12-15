@@ -13,39 +13,39 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Sessions\SessionPlaceType;
 use App\Models\Access\AccessRecord;
 use App\Models\Access\ToolSession;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Access\AccessDecision;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Courses\Courses;
-use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Programs\Programs;
 use App\Services\Registrations\RegistrationAddressConfirmations;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessResult;
 use App\Support\Access\RuleVerdict;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
-use Database\Fixtures\CourseFixture;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
+use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -394,7 +394,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
 
         $this->assertSame('credentialUnknown', $this->check($this->newCode(), $reader['headers'])->assertStatus(200)->json('reason'));
         $this->assertSame('suspended', $this->scan($this->states->suspended(), $reader)->json('reason'));
-        $pass = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($this->states->inGoodStanding(), \DateTimeImmutable::createFromInterface(now()), true, null, AccessCredentialType::ClassPass, 2147483000));
+        $pass = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($this->states->inGoodStanding(), \DateTimeImmutable::createFromInterface(now()), true, null, AccessCredentialType::SessionPass, 2147483000));
 
         $this->assertSame([AccessReason::CredentialUnknown], $pass->reasons);
         $this->assertArrayNotHasKey($strict, $this->script->accessRequests);
@@ -727,13 +727,13 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
      */
     private function classAt(string $areaId, Person $person, CarbonImmutable $start): void
     {
-        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
-        $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
-        $event = $this->app->make(EventFixture::class)->event('Class '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Bench '.$this->ids->next()->value), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
+        $program = $this->app->make(ProgramFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $programId = ($this->app->make(Programs::class)->find($program->public_id) ?? throw new \LogicException('The program is on record.'))->id;
+        $session = $this->app->make(SessionFixture::class)->event('Class '.$this->ids->next()->value, [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Bench '.$this->ids->next()->value), $start->toDateTimeImmutable(), ['programId' => $programId, 'agreementsAsked' => false]);
         $areaKey = $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail()->id;
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$areaKey], [], 900, 900, false)));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$areaKey], [], 900, 900, false)));
         $this->signedAgreements->current($person);
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person, $this->people->person(), withoutCharge: true);
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($session, $person, $this->people->person(), withoutCharge: true);
         $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
     }
 

@@ -81,14 +81,14 @@ final class InPlaceDeclaredTest extends TestCase
         'resources/views/public/donate/show.blade.php' => ['donateForm'],
         'resources/views/public/donate/purchase.blade.php' => ['donationPayForm'],
         'resources/views/public/links/pay.blade.php' => ['payLinkForm'],
-        'resources/views/public/events/memberSide.blade.php' => ['eventRegisterForm', 'eventCancel'],
-        'resources/views/public/events/nonmemberSide.blade.php' => ['eventPurchaseForm', 'eventPurchasePay', 'eventPurchaseFinish'],
-        'resources/views/public/events/waitlistButtons.blade.php' => ['eventTakeSeat'],
+        'resources/views/public/sessions/memberSide.blade.php' => ['eventRegisterForm', 'eventCancel'],
+        'resources/views/public/sessions/nonmemberSide.blade.php' => ['eventPurchaseForm', 'eventPurchasePay', 'eventPurchaseFinish'],
+        'resources/views/public/sessions/waitlistButtons.blade.php' => ['eventTakeSeat'],
         'resources/views/public/registrations/show.blade.php' => ['manageCancel'],
     ];
 
     /** @var list<string> The views whose form or link is declared by the properties of the kit part each draws, read where the part is drawn. */
-    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/event.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/features/onboarding/onboarding/step.blade.php'];
+    private const array DRAWN_BY_PROPERTIES = ['resources/views/components/calendar/session.blade.php', 'resources/views/components/calendar/month.blade.php', 'resources/views/components/button.blade.php', 'resources/views/components/confirm-action.blade.php', 'resources/views/features/onboarding/onboarding/step.blade.php'];
 
     /** @var list<string> The kit parts whose combobox takes its source from a property, read where the part is drawn: a line of pills by its `search`, the header's box by its `action`. */
     private const array SOURCE_BY_PROPERTY = ['resources/views/components/pills-field.blade.php', 'resources/views/components/search-box.blade.php'];
@@ -96,7 +96,7 @@ final class InPlaceDeclaredTest extends TestCase
     /** @var array<string, list<string>> The views shared by several routes whose combobox names its source as route() of the route that drew it, with every route that draws each. */
     private const array SOURCES_BY_NAME = [
         'resources/views/search/page.blade.php' => ['admin.search', 'portal.search'],
-        'resources/views/admin/picks/search.blade.php' => ['admin.picks.certifications', 'admin.picks.categories', 'admin.picks.agreements', 'admin.picks.places', 'admin.picks.mailingLists', 'admin.picks.roles', 'admin.picks.areas', 'admin.picks.globalAdmins', 'admin.picks.people', 'admin.picks.courseInstructors'],
+        'resources/views/admin/picks/search.blade.php' => ['admin.picks.certifications', 'admin.picks.categories', 'admin.picks.agreements', 'admin.picks.places', 'admin.picks.mailingLists', 'admin.picks.roles', 'admin.picks.areas', 'admin.picks.globalAdmins', 'admin.picks.people', 'admin.picks.programInstructors'],
     ];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
@@ -436,7 +436,7 @@ final class InPlaceDeclaredTest extends TestCase
             }
         }
 
-        $this->assertArrayHasKey('admin.events.changeRequests.decline', $modalRoutes, 'The pages that are a modal\'s form are read.');
+        $this->assertArrayHasKey('admin.sessions.changeRequests.decline', $modalRoutes, 'The pages that are a modal\'s form are read.');
         $this->assertSame([], $found, 'Each of these leads by a plain link to a page that is a modal\'s form, so the whole page loads: mark it data-mh-modal with the parts a save redraws.');
     }
 

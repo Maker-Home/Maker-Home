@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Access;
 
-use App\Enums\Events\AgeLine;
+use App\Enums\Sessions\AgeLine;
 use App\Models\Areas\Area;
 use App\Support\People\AgeBand;
 

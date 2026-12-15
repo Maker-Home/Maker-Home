@@ -9,7 +9,7 @@ use App\Support\PublicId;
 /**
  * The addresses of the reads that give a picture (docs/design.md MEM-13, EVT-1, SVC-1, API-4): the server's
  * own address, then the path of the operation. A person's photo is replaced under one record, so its address
- * carries a query `v` that changes when the picture does; an event's, a course's, an item's and a class review's picture is a
+ * carries a query `v` that changes when the picture does; a session's, a program's, an item's and a session review's picture is a
  * new record with a new id each time it is set, and a receipt of a reimbursement request is never replaced,
  * so its address changes by its path and needs no query. A
  * client may keep a picture as long as it likes and asks for the new one at once. An answer gives a picture
@@ -48,26 +48,26 @@ final readonly class PictureUrls
     }
 
     /**
-     * The address of `readEventInstructorPhoto`: the photo an instructor of an event gave.
+     * The address of `readSessionInstructorPhoto`: the photo an instructor of a session gave.
      *
-     * @param  PublicId  $eventId  The event.
+     * @param  PublicId  $sessionId  The session.
      * @param  PublicId  $personId  The instructor.
      * @param  \DateTimeInterface  $keptAt  When the picture on file now was kept.
      */
-    public function ofEventInstructor(PublicId $eventId, PublicId $personId, \DateTimeInterface $keptAt): string
+    public function ofSessionInstructor(PublicId $sessionId, PublicId $personId, \DateTimeInterface $keptAt): string
     {
-        return $this->at('/events/'.rawurlencode($eventId->value).'/instructors/'.rawurlencode($personId->value).'/photo', $personId->value, $keptAt);
+        return $this->at('/sessions/'.rawurlencode($sessionId->value).'/instructors/'.rawurlencode($personId->value).'/photo', $personId->value, $keptAt);
     }
 
     /**
-     * The address of `readEventRegistrationPhoto`: the photo a roster shows of a person registered.
+     * The address of `readRegistrationPhoto`: the photo a roster shows of a person registered.
      *
      * @param  PublicId  $registrationId  The registration.
      * @param  \DateTimeInterface  $keptAt  When the picture the roster gives was kept.
      */
-    public function ofEventRegistration(PublicId $registrationId, \DateTimeInterface $keptAt): string
+    public function ofRegistration(PublicId $registrationId, \DateTimeInterface $keptAt): string
     {
-        return $this->at('/eventRegistrations/'.rawurlencode($registrationId->value).'/photo', $registrationId->value, $keptAt);
+        return $this->at('/registrations/'.rawurlencode($registrationId->value).'/photo', $registrationId->value, $keptAt);
     }
 
     /**
@@ -93,25 +93,14 @@ final readonly class PictureUrls
     }
 
     /**
-     * The address of `readEventPicture`: an event's picture, a class's its course's under the class's own address.
+     * The address of `readProgramPicture`: a program's picture.
      *
-     * @param  PublicId  $eventId  The event.
-     * @param  PublicId  $pictureId  The picture: a general event's own, or a class's course's.
-     */
-    public function ofEventPicture(PublicId $eventId, PublicId $pictureId): string
-    {
-        return $this->base().self::eventPicturePath($eventId, $pictureId);
-    }
-
-    /**
-     * The address of `readCoursePicture`: a course's picture.
-     *
-     * @param  PublicId  $courseId  The course.
+     * @param  string  $programId  The program's public id.
      * @param  PublicId  $pictureId  The picture.
      */
-    public function ofCoursePicture(PublicId $courseId, PublicId $pictureId): string
+    public function ofProgramPicture(string $programId, PublicId $pictureId): string
     {
-        return $this->base().'/courses/'.rawurlencode($courseId->value).'/pictures/'.rawurlencode($pictureId->value);
+        return $this->base().self::programPicturePath($programId, $pictureId);
     }
 
     /**
@@ -138,37 +127,36 @@ final readonly class PictureUrls
     }
 
     /**
-     * The address of `readClassReviewPicture`: a picture added to a class review, read under its own collection,
+     * The address of `readSessionReviewPicture`: a picture added to a session review, read under its own collection,
      * so its address names no review.
      *
      * @param  PublicId  $pictureId  The picture.
      */
-    public function ofClassReviewPicture(PublicId $pictureId): string
+    public function ofSessionReviewPicture(PublicId $pictureId): string
     {
-        return $this->base().'/classReviewPictures/'.rawurlencode($pictureId->value);
+        return $this->base().'/sessionReviewPictures/'.rawurlencode($pictureId->value);
     }
 
     /**
-     * The address of `readCourseClassReviewPicture`: an approved picture of a review of a class of a course.
+     * The address of `readProgramReviewPicture`: an approved picture of a review of a session of a program.
      *
-     * @param  PublicId  $courseId  The course.
+     * @param  PublicId  $programId  The program.
      * @param  PublicId  $pictureId  The picture.
      */
-    public function ofCourseClassReviewPicture(PublicId $courseId, PublicId $pictureId): string
+    public function ofProgramReviewPicture(PublicId $programId, PublicId $pictureId): string
     {
-        return $this->base().'/courses/'.rawurlencode($courseId->value).'/classReviewPictures/'.rawurlencode($pictureId->value);
+        return $this->base().'/programs/'.rawurlencode($programId->value).'/sessionReviewPictures/'.rawurlencode($pictureId->value);
     }
 
     /**
-     * The path of `readEventPicture` under the API, which the frontend serves the picture at under its own
-     * address too (docs/design.md SEC-62, EVT-38).
+     * The path of a program's picture, under the API or the reference frontend's address alike.
      *
-     * @param  PublicId  $eventId  The event.
+     * @param  string  $programId  The program's public id.
      * @param  PublicId  $pictureId  The picture.
      */
-    public static function eventPicturePath(PublicId $eventId, PublicId $pictureId): string
+    public static function programPicturePath(string $programId, PublicId $pictureId): string
     {
-        return '/events/'.rawurlencode($eventId->value).'/pictures/'.rawurlencode($pictureId->value);
+        return '/programs/'.rawurlencode($programId).'/pictures/'.rawurlencode($pictureId->value);
     }
 
     /**

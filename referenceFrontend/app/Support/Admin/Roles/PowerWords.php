@@ -12,7 +12,7 @@ use App\Support\Admin\Permissions\PermissionGrid;
  * What a role or a certification lets its holder do, in the words its page shows (docs/design.md PRM-3,
  * PRM-5, CERT-2): each area with something given and its count of the permissions a role can be given
  * there, "Members 15 of 70", or All permissions, and for a certification where they reach: "Permissions:
- * Members 3 of 70, within its course." or "Permissions: none." A list of single permissions is said by
+ * Members 3 of 70, within its program." or "Permissions: none." A list of single permissions is said by
  * the catalogue's meaning of each; where the catalogue gave no meaning, their count, since a page never
  * shows a permission's key. Every reach is the server's.
  */
@@ -43,7 +43,7 @@ final class PowerWords
 
     /**
      * Where a certification's permissions reach, as the end of its sentence: "everywhere", "within its
-     * area", "within its course"; for a reach the server no longer knows, that it gives nothing.
+     * area", "within its program"; for a reach the server no longer knows, that it gives nothing.
      *
      * @param  GrantedWithin|string|null  $within  The reach, as answered.
      */
@@ -54,13 +54,13 @@ final class PowerWords
         return match ($known) {
             GrantedWithin::Everywhere => 'everywhere',
             GrantedWithin::Area => 'within its area',
-            GrantedWithin::Course => 'within its course',
+            GrantedWithin::Program => 'within its program',
             null => 'nowhere until a system admin sets where they reach',
         };
     }
 
     /**
-     * A certification's line of what it carries: "Permissions: Members 3 of 70, within its course." or
+     * A certification's line of what it carries: "Permissions: Members 3 of 70, within its program." or
      * "Permissions: none."
      *
      * @param  PermissionGrid  $grid  The grid the counts are of.
@@ -122,7 +122,7 @@ final class PowerWords
 
     /**
      * Where a certification gives a permission, as a holder's line adds it: nothing for everywhere,
-     * "within its area" or "within its course".
+     * "within its area" or "within its program".
      *
      * @param  GrantedWithin|string  $within  Where, as answered.
      */

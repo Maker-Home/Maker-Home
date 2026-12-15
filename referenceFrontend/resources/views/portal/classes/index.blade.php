@@ -1,23 +1,23 @@
 {{--
     The page of classes (App\Http\Controllers\Portal\Classes\ShowClasses, EVT-17, POR-8, POR-12).
 
-    The courses, in two columns (<x-split>). The main one: a card for each course ($cards,
-    App\Support\Portal\CourseCard), each one link to the course's page, opened in the modal. On the left the
+    The programs, in two columns (<x-split>). The main one: a card for each program ($cards,
+    App\Support\Portal\ProgramCard), each one link to the program's page, opened in the modal. On the left the
     mark, the name and who can come as small plain marks; on the right the one line with its dot and the one
     button, which is part of the link, so the card has one place to press. With none, "No classes to show".
-    The kit's event card (<x-calendar.event>) is not used: it draws a line of when and where from a start
-    and an end, which a course does not have, so the card is drawn with the kit's plain parts. The side:
-    "You're interested in" ($requests), each open request by its course's name or the name typed, with the
+    The kit's session card (<x-calendar.session>) is not used: it draws a line of when and where from a start
+    and an end, which a program does not have, so the card is drawn with the kit's plain parts. The side:
+    "You're interested in" ($requests), each open request by its program's name or the name typed, with the
     days and times in one line, Message the steward on a suggestion that names an area ($request['message'],
     drawn disabled with its words where the area has no steward yet)
     and Not interested behind the kit's "are you sure", or "Nothing yet";
     "Suggest a class", with the soft button that opens its form ($suggest) in the modal; and "Your
     applications" ($applications, portal.teaching.applications) where it is not null. The side stands on
-    top on a narrow screen. A refusal of a list ($coursesRefused, $requestsRefused) is drawn in its place,
+    top on a narrow screen. A refusal of a list ($programsRefused, $requestsRefused) is drawn in its place,
     and of Not interested in its card, in the server's words. What the last form did is drawn at the top.
 
     Teaching. For an instructor ($teacher) it stands first, under the heading "Teaching": "Classes you
-    teach" ($classes, App\Support\Portal\TaughtClass), each one link to its roster, with when and where and
+    teach" ($classes, App\Support\Portal\TaughtSessionLine), each one link to its roster, with when and where and
     how many are registered and checked in, today's first, and the mark of a request to move or cancel it
     that waits. A class closed to its instructors with its attendance not submitted ($class->closed) is
     drawn with the line that says so, and its roster drawn disabled, never followed. With none, "No classes
@@ -26,31 +26,31 @@
     primary color, and the only one where the person teaches nothing, so the empty state is then not drawn;
     public/assets/portal/practice.js moves it to the foot of the list and dims it once the person did it, as
     their app data says (data-mh-practice-taken) or the browser's own note does.
-    Under it, "Courses you teach" ($taught, portal.teaching.coursesYouTeach), with the person's open offers
-    to teach under their courses, drawn only where it is not null. Then, under the
-    heading "Courses", the two columns, and "Courses that need teachers" ($needed,
-    portal.teaching.coursesNeedTeachers) at the foot. For a person who is not an instructor the two columns
+    Under it, "Programs you teach" ($taught, portal.teaching.programsYouTeach), with the person's open offers
+    to teach under their programs, drawn only where it is not null. Then, under the
+    heading "Programs", the two columns, and "Programs that need teachers" ($needed,
+    portal.teaching.programsNeedTeachers) at the foot. For a person who is not an instructor the two columns
     come first, with no heading, then the heading "Teaching": the organization's words about teaching
     ($about, its lines) in a plain card with no title, as plain text with each line break kept, not drawn
-    while there are none, and "Courses that need teachers".
+    while there are none, and "Programs that need teachers".
 
     The head: Your pay ($pay, INS-7), a link to a page of its own, for an instructor; Schedule a class
     ($schedule), which opens its form in a modal, for a person who may schedule one, whose save goes on to
-    the new class's roster, a page of its own (data-mh-page); and Interested in teaching a course, which
+    the new class's roster, a page of its own (data-mh-page); and Interested in teaching a program, which
     opens its form in the modal, for every person whose own record can be read ($needed not null); the page
-    loads public/assets/formFits.js, which shows that form's dates only while a course the person offers to
+    loads public/assets/formFits.js, which shows that form's dates only while a program the person offers to
     teach is chosen.
 
-    Every press acts in place (public/assets/parts.js). Not interested, a course's page and Suggest a class,
+    Every press acts in place (public/assets/parts.js). Not interested, a program's page and Suggest a class,
     each opened in the modal, redraw the two lists, the parts ShowClasses::LISTS. Each press and form of
     teaching redraws the parts ShowClasses::BOARD: #teachingBoard, the instructor's card with a refusal
-    of Withdraw or of Pause my teaching or Resume my teaching ($pressRefused) over it; #teachingNeeded, "Courses that need teachers";
+    of Withdraw or of Pause my teaching or Resume my teaching ($pressRefused) over it; #teachingNeeded, "Programs that need teachers";
     and #teachingApplications, "Your applications" with a refusal of its Withdraw ($applicationRefused)
     over it. Each is drawn, if empty, wherever the page is drawn, so that every press finds the three.
 --}}
 @inject('toursTaken', 'App\Services\Tours\ToursTaken')
 @use('App\Http\Controllers\Portal\Classes\ShowClasses')
-@use('App\Http\Controllers\Portal\Classes\WithdrawClassRequest')
+@use('App\Http\Controllers\Portal\Classes\WithdrawSessionRequest')
 @use('App\Http\Controllers\Portal\Teaching\ShowApplyToTeach')
 <x-layouts.portal :title="ShowClasses::TITLE">
     <x-slot:scripts>
@@ -118,38 +118,38 @@
             </x-card>
             @include('portal.classes.teachingBoard')
         </div>
-        <h2 class="h3 mb-3" id="coursesHeading" data-testid="coursesHeading">Courses</h2>
+        <h2 class="h3 mb-3" id="programsHeading" data-testid="programsHeading">Programs</h2>
     @endif
 
     <x-split>
         <x-slot:side>
             <div class="d-grid gap-3">
-                <x-card plain title="You're interested in" id="classRequestsTitle" part="classRequests" testid="classRequests">
-                    @if ($faults->refusalFor(WithdrawClassRequest::FORM) !== null)
-                        <x-refusal :refusal="$faults->refusalFor(WithdrawClassRequest::FORM)" />
+                <x-card plain title="You're interested in" id="sessionRequestsTitle" part="sessionRequests" testid="sessionRequests">
+                    @if ($faults->refusalFor(WithdrawSessionRequest::FORM) !== null)
+                        <x-refusal :refusal="$faults->refusalFor(WithdrawSessionRequest::FORM)" />
                     @endif
                     @if ($requestsRefused !== null)
                         <x-refusal :refusal="$requestsRefused" />
                     @elseif ($requests === [])
-                        <p class="mb-0" data-testid="noClassRequests">Nothing yet</p>
+                        <p class="mb-0" data-testid="noSessionRequests">Nothing yet</p>
                     @else
                         <ul class="list-unstyled d-grid gap-3 mb-0">
                             @foreach ($requests as $request)
-                                <li data-testid="classRequest">
+                                <li data-testid="sessionRequest">
                                     <span class="d-block fw-bold">{{ $request['name'] }}</span>
-                                    <span class="d-block text-secondary mb-2" data-testid="classRequestWhen">{{ $request['when'] }}</span>
+                                    <span class="d-block text-secondary mb-2" data-testid="sessionRequestWhen">{{ $request['when'] }}</span>
                                     @if ($request['message'] !== null)
                                         <p class="mb-2">
                                             @if ($request['message']['disabled'] === null)
-                                                <x-button small :href="$request['message']['href']" modal target="classRequests" testid="messageSteward">{{ $request['message']['words'] }}</x-button>
+                                                <x-button small :href="$request['message']['href']" modal target="sessionRequests" testid="messageSteward">{{ $request['message']['words'] }}</x-button>
                                             @else
                                                 <x-permitted-action :when="false" :label="$request['message']['words']" testid="messageSteward" :words="$request['message']['disabled']" small />
                                             @endif
                                         </p>
                                     @endif
-                                    <x-confirm-action :id="'withdrawClassRequest'.$loop->index" testid="withdrawClassRequest" label="Not interested" :title="'Remove your interest in '.$request['name'].'?'" confirm="Remove"
+                                    <x-confirm-action :id="'withdrawSessionRequest'.$loop->index" testid="withdrawSessionRequest" label="Not interested" :title="'Remove your interest in '.$request['name'].'?'" confirm="Remove"
                                                       method="delete" :action="$request['withdraw']" small :target="\App\Http\Controllers\Portal\Classes\ShowClasses::LISTS"
-                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), WithdrawClassRequest::FORM, $request['etag'])" />
+                                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), WithdrawSessionRequest::FORM, $request['etag'])" />
                                 </li>
                             @endforeach
                         </ul>
@@ -171,20 +171,20 @@
             </div>
         </x-slot:side>
 
-        <div id="classCourses" data-mh-part>
-        @if ($coursesRefused !== null)
-            <x-refusal :refusal="$coursesRefused" />
+        <div id="classPrograms" data-mh-part>
+        @if ($programsRefused !== null)
+            <x-refusal :refusal="$programsRefused" />
         @elseif ($cards === [])
-            <x-empty icon="calendar-event" testid="noCourses">No classes to show</x-empty>
+            <x-empty icon="calendar-event" testid="noPrograms">No classes to show</x-empty>
         @else
             <ul class="list-unstyled d-grid gap-3 mb-0" aria-label="{{ ShowClasses::TITLE }}">
                 @foreach ($cards as $card)
                     <li>
-                        <a class="card card-link text-reset text-decoration-none" href="{{ $card->href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::LISTS }}" data-testid="course">
+                        <a class="card card-link text-reset text-decoration-none" href="{{ $card->href }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::LISTS }}" data-testid="program">
                             <span class="card-body d-flex flex-wrap justify-content-between align-items-start gap-3">
                                 <span class="d-flex flex-column align-items-start gap-1">
                                     <span class="{{ \App\Enums\CalendarTone::Teaching->classes() }}">{{ $card->mark }}</span>
-                                    <span class="fw-bold" data-testid="courseName">{{ $card->name }}</span>
+                                    <span class="fw-bold" data-testid="programName">{{ $card->name }}</span>
                                     @if ($card->who !== [])
                                         <span class="d-flex flex-wrap gap-1">
                                             @foreach ($card->who as $who)
@@ -194,7 +194,7 @@
                                     @endif
                                 </span>
                                 <span class="d-flex flex-column align-items-end gap-2">
-                                    <span class="{{ $card->dot->classes() }}" data-testid="courseLine">{{ $card->line }}</span>
+                                    <span class="{{ $card->dot->classes() }}" data-testid="programLine">{{ $card->line }}</span>
                                     <span @class(['btn', 'btn-sm', 'btn-primary' => $card->actionLeads, 'btn-outline-secondary' => ! $card->actionLeads])>{{ $card->action }}</span>
                                 </span>
                             </span>
@@ -219,14 +219,14 @@
             @include('portal.classes.teachingBoard')
             <div id="teachingNeeded" data-mh-part>
                 @if ($needed !== null)
-                    @include('portal.teaching.coursesNeedTeachers')
+                    @include('portal.teaching.programsNeedTeachers')
                 @endif
             </div>
         </div>
     @else
         <div id="teachingNeeded" class="mt-3" data-mh-part>
             @if ($needed !== null)
-                @include('portal.teaching.coursesNeedTeachers')
+                @include('portal.teaching.programsNeedTeachers')
             @endif
         </div>
     @endif

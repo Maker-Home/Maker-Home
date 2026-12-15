@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\InstructorPay;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of correcting when an instructor started and stopped a class (docs/design.md INS-2): both
+ * The input of correcting when an instructor started and stopped a session (docs/design.md INS-2): both
  * times as they should stand, either null for not recorded, and why.
  */
 #[Describes('When they started, as it should stand; null for not recorded, where the scheduled start stands.', field: 'startedAt')]
@@ -33,8 +33,8 @@ final class CorrectTimeEntryRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'startedAt' => ['present', 'nullable', 'string', EventFields::MOMENT_FORMATS],
-            'stoppedAt' => ['present', 'nullable', 'string', EventFields::MOMENT_FORMATS],
+            'startedAt' => ['present', 'nullable', 'string', SessionFields::MOMENT_FORMATS],
+            'stoppedAt' => ['present', 'nullable', 'string', SessionFields::MOMENT_FORMATS],
             'reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX],
         ];
     }

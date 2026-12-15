@@ -31,17 +31,17 @@ final class SearchGroupsTest extends SearchTestCase
 {
     public function test_the_groups_with_lines_come_in_the_fixed_order_each_with_its_first_page_marked_where_the_engine_says_it_matched(): void
     {
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView]);
         $person = $this->people->person(name: 'Ada Quillfeather');
         $this->peopleSource->offer($person);
-        $this->eventsSource->write('evtQuill1', 'Quill pens for beginners');
+        $this->sessionsSource->write('evtQuill1', 'Quill pens for beginners');
         $this->rebuilt();
 
         $found = $this->search('quill', $admin)->assertStatus(200);
 
         $this->assertRespondsAsDeclared($found);
         $found->assertHeader('Cache-Control', 'no-store');
-        $this->assertSame(['people', 'events'], array_column((array) $found->json('items'), 'group'), 'People come before events.');
+        $this->assertSame(['people', 'sessions'], array_column((array) $found->json('items'), 'group'), 'People come before events.');
         $this->assertSame([
             'id' => $person->public_id,
             'title' => ['text' => 'Ada Quillfeather', 'marks' => [['start' => 4, 'length' => 12]]],
@@ -49,32 +49,32 @@ final class SearchGroupsTest extends SearchTestCase
             'past' => false,
         ], ApiTestCase::withoutTags($found->json('items.0.results.items.0')));
         $this->assertNull($found->json('items.0.results.nextCursor'));
-        $this->assertSame(['events'], array_column((array) $this->search('quill', $admin, ['groups' => 'events'])->assertStatus(200)->json('items'), 'group'), 'Only the groups asked for.');
+        $this->assertSame(['sessions'], array_column((array) $this->search('quill', $admin, ['groups' => 'sessions'])->assertStatus(200)->json('items'), 'group'), 'Only the groups asked for.');
     }
 
     public function test_a_personal_token_its_person_narrowed_is_asked_only_the_groups_of_its_areas_and_one_of_everything_finds_what_its_person_does(): void
     {
-        [$admin, $browser] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
+        [$admin, $browser] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::MembersPersonView]);
         $person = $this->people->person(name: 'Ada Quillfeather');
         $this->peopleSource->offer($person);
-        $this->eventsSource->write('evtQuill2', 'Quill pens for beginners');
+        $this->sessionsSource->write('evtQuill2', 'Quill pens for beginners');
         $this->rebuilt();
-        $events = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
+        $sessions = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::EventsRead, TokenScope::RolePowers])['headers'];
         $system = $this->callers->withPersonalToken($admin, [TokenScope::SystemRead, TokenScope::RolePowers])['headers'];
         $whole = $this->callers->withPersonalToken($admin)['headers'];
 
-        $this->assertSame(['events'], array_column((array) $this->search('quill', $events)->assertStatus(200)->json('items'), 'group'));
+        $this->assertSame(['sessions'], array_column((array) $this->search('quill', $sessions)->assertStatus(200)->json('items'), 'group'));
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('quill', $system)->assertStatus(200)->json()), 'Search itself gives no area.');
-        $this->assertSame([], $this->lines(SearchGroup::People, 'quill', $events)->assertStatus(200)->json('items'));
+        $this->assertSame([], $this->lines(SearchGroup::People, 'quill', $sessions)->assertStatus(200)->json('items'));
         $this->assertSame($this->search('quill', $browser)->assertStatus(200)->json(), $this->search('quill', $whole)->assertStatus(200)->json(), 'A token of everything finds every group as its person does.');
-        $this->assertSame(['people', 'events'], array_column((array) $this->search('quill', $whole)->json('items'), 'group'));
+        $this->assertSame(['people', 'sessions'], array_column((array) $this->search('quill', $whole)->json('items'), 'group'));
     }
 
     public function test_words_matching_nothing_and_a_caller_who_may_search_no_group_get_the_same_answer(): void
     {
         [, $member] = $this->signedIn();
         [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $this->eventsSource->write('evtLathe1', 'Lathe basics');
+        $this->sessionsSource->write('evtLathe1', 'Lathe basics');
         $this->rebuilt();
 
         $nothing = $this->search('nowhere', $admin)->assertStatus(200);
@@ -82,7 +82,7 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertRespondsAsDeclared($nothing);
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($nothing->json()));
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('lathe', $admin, ['groups' => 'people'])->assertStatus(200)->json()));
-        $this->assertSame(['events'], array_column((array) $this->search('lathe', $member)->assertStatus(200)->json('items'), 'group'), 'A member searches events.');
+        $this->assertSame(['sessions'], array_column((array) $this->search('lathe', $member)->assertStatus(200)->json('items'), 'group'), 'A member searches events.');
     }
 
     public function test_a_member_finds_no_person_neither_one_under_18_nor_one_not_listed_nor_one_suspended(): void
@@ -146,14 +146,14 @@ final class SearchGroupsTest extends SearchTestCase
         [$memberPerson, $member] = $this->signedIn();
         [, $other] = $this->signedIn();
         [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        [, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
-        $this->eventsSource->write('evtDraft1', 'Tinkering draft night', published: false);
-        $this->eventsSource->write('evtPrivate1', 'Tinkering private night', private: true);
-        $this->eventsSource->write('evtMembers1', 'Tinkering for one', audience: [$memberPerson->public_id]);
-        $this->eventsSource->write('evtOver1', 'Tinkering long ago', endsAt: now()->getTimestamp() - 60);
+        [, $sessionsAdmin] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
+        $this->sessionsSource->write('evtDraft1', 'Tinkering draft night', published: false);
+        $this->sessionsSource->write('evtPrivate1', 'Tinkering private night', private: true);
+        $this->sessionsSource->write('evtMembers1', 'Tinkering for one', audience: [$memberPerson->public_id]);
+        $this->sessionsSource->write('evtOver1', 'Tinkering long ago', endsAt: now()->getTimestamp() - 60);
         $this->rebuilt();
         foreach (['evtDraft1' => 'Tinkering draft night', 'evtPrivate1' => 'Tinkering private night'] as $id => $title) {
-            $this->engine->plant('testEvents', new SearchDocument($id, ['title' => $title, 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
+            $this->engine->plant('testSessions', new SearchDocument($id, ['title' => $title, 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
         }
 
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering draft', $member)->assertStatus(200)->json()));
@@ -161,7 +161,7 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering', $narrowAdmin)->assertStatus(200)->json()), 'An admin who may not see every event finds only what a member would.');
         $this->assertSame(['evtMembers1'], array_column((array) $this->search('tinkering', $member)->json('items.0.results.items'), 'id'), 'Only the event of the member\'s audience, and not the one over.');
         $this->assertSame(['items' => []], ApiTestCase::withoutTags($this->search('tinkering', $other)->assertStatus(200)->json()), 'Nothing outside its audience.');
-        $all = $this->search('tinkering', $eventsAdmin)->assertStatus(200);
+        $all = $this->search('tinkering', $sessionsAdmin)->assertStatus(200);
         $this->assertCount(4, (array) $all->json('items.0.results.items'));
         $this->assertSame([true], array_values(array_unique(array_column(array_filter((array) $all->json('items.0.results.items'), static fn (array $line): bool => $line['id'] === 'evtOver1'), 'past'))), 'One that is over is past.');
     }
@@ -170,11 +170,11 @@ final class SearchGroupsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         foreach (range(1, 3) as $n) {
-            $this->eventsSource->write("evtSaw{$n}", "Saw night {$n}");
+            $this->sessionsSource->write("evtSaw{$n}", "Saw night {$n}");
         }
-        $this->eventsSource->write('evtSaw4', 'Saw night draft', published: false);
+        $this->sessionsSource->write('evtSaw4', 'Saw night draft', published: false);
         $this->rebuilt();
-        $this->engine->plant('testEvents', new SearchDocument('evtSaw4', ['title' => 'Saw night draft', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
+        $this->engine->plant('testSessions', new SearchDocument('evtSaw4', ['title' => 'Saw night draft', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
 
         $three = $this->search('saw', $member, ['resultLimit' => 3])->assertStatus(200);
         $two = $this->search('saw', $member, ['resultLimit' => 2])->assertStatus(200);
@@ -182,18 +182,18 @@ final class SearchGroupsTest extends SearchTestCase
         $this->assertNull($three->json('items.0.results.nextCursor'), 'The fourth document is a draft, so no further line exists.');
         $cursor = $two->json('items.0.results.nextCursor');
         $this->assertIsString($cursor);
-        $rest = $this->lines(SearchGroup::Events, 'saw', $member, ['cursor' => $cursor])->assertStatus(200);
+        $rest = $this->lines(SearchGroup::Sessions, 'saw', $member, ['cursor' => $cursor])->assertStatus(200);
         $this->assertRespondsAsDeclared($rest);
         $rest->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(['evtSaw3'], array_column((array) $rest->json('items'), 'id'));
         $this->assertNull($rest->json('nextCursor'));
-        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->lines(SearchGroup::Sessions, 'other words', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $cursor])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $back = $rest->json('previousCursor');
         $this->assertIsString($back);
-        $first = $this->lines(SearchGroup::Events, 'saw', $member, ['cursor' => $back])->assertStatus(200);
+        $first = $this->lines(SearchGroup::Sessions, 'saw', $member, ['cursor' => $back])->assertStatus(200);
         $this->assertSame([3, null], [count((array) $first->json('items')), $first->json('previousCursor')], 'Fewer lines are before it than a page holds, so the first page is answered whole.');
-        $this->lines(SearchGroup::Events, 'other words', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->lines(SearchGroup::Sessions, 'other words', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->lines(SearchGroup::People, 'saw', $member, ['cursor' => $back])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
@@ -201,24 +201,24 @@ final class SearchGroupsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         foreach (range(1, 10) as $n) {
-            $this->eventsSource->write(sprintf('evtAaa%02d', $n), 'Lathe night', published: false);
+            $this->sessionsSource->write(sprintf('evtAaa%02d', $n), 'Lathe night', published: false);
         }
-        $this->eventsSource->write('evtZed1', 'Lathe night');
-        $this->eventsSource->write('evtZed2', 'Lathe night');
+        $this->sessionsSource->write('evtZed1', 'Lathe night');
+        $this->sessionsSource->write('evtZed2', 'Lathe night');
         $this->rebuilt();
         foreach (range(1, 10) as $n) {
-            $this->engine->plant('testEvents', new SearchDocument(sprintf('evtAaa%02d', $n), ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
+            $this->engine->plant('testSessions', new SearchDocument(sprintf('evtAaa%02d', $n), ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
         }
 
-        $first = $this->search('lathe', $member, ['groups' => 'events', 'resultLimit' => 1])->assertStatus(200);
-        $one = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 1])->assertStatus(200);
+        $first = $this->search('lathe', $member, ['groups' => 'sessions', 'resultLimit' => 1])->assertStatus(200);
+        $one = $this->lines(SearchGroup::Sessions, 'lathe', $member, ['limit' => 1])->assertStatus(200);
 
         $this->assertSame(['evtZed1'], array_column((array) $first->json('items.0.results.items'), 'id'), 'Ten drafts the engine ranks first hide no line behind them.');
         $this->assertIsString($first->json('items.0.results.nextCursor'), 'A further line passed the check, so there is a cursor.');
         $this->assertSame(['evtZed1'], array_column((array) $one->json('items'), 'id'));
         $cursor = $one->json('nextCursor');
         $this->assertIsString($cursor);
-        $rest = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 1, 'cursor' => $cursor])->assertStatus(200);
+        $rest = $this->lines(SearchGroup::Sessions, 'lathe', $member, ['limit' => 1, 'cursor' => $cursor])->assertStatus(200);
         $this->assertSame(['evtZed2'], array_column((array) $rest->json('items'), 'id'));
         $this->assertNull($rest->json('nextCursor'));
     }
@@ -227,7 +227,7 @@ final class SearchGroupsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         foreach (range(1, 260) as $n) {
-            $this->eventsSource->write(sprintf('evtDrill%03d', $n), "Drill press {$n}");
+            $this->sessionsSource->write(sprintf('evtDrill%03d', $n), "Drill press {$n}");
         }
         $this->rebuilt();
 
@@ -235,7 +235,7 @@ final class SearchGroupsTest extends SearchTestCase
         $cursor = null;
         $pages = 0;
         do {
-            $page = $this->lines(SearchGroup::Events, 'drill', $member, $cursor === null ? [] : ['cursor' => $cursor])->assertStatus(200);
+            $page = $this->lines(SearchGroup::Sessions, 'drill', $member, $cursor === null ? [] : ['cursor' => $cursor])->assertStatus(200);
             $seen = [...$seen, ...array_column((array) $page->json('items'), 'id')];
             $cursor = $page->json('nextCursor');
             $pages++;
@@ -249,12 +249,12 @@ final class SearchGroupsTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         foreach (range(1, SearchQuery::MOST_LIMIT + 10) as $n) {
-            $this->eventsSource->write(sprintf('evtPlane%03d', $n), "Plane night {$n}");
+            $this->sessionsSource->write(sprintf('evtPlane%03d', $n), "Plane night {$n}");
         }
         $this->rebuilt();
-        $this->engine->failAsksOf($this->eventsSource->collection()->name, SearchQuery::MOST_LIMIT);
+        $this->engine->failAsksOf($this->sessionsSource->collection()->name, SearchQuery::MOST_LIMIT);
 
-        $refused = $this->lines(SearchGroup::Events, 'plane', $member)->assertStatus(503);
+        $refused = $this->lines(SearchGroup::Sessions, 'plane', $member)->assertStatus(503);
 
         $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$refused->json('error.code'), $refused->json('error.message')]);
     }
@@ -268,14 +268,14 @@ final class SearchGroupsTest extends SearchTestCase
 
         $this->assertRespondsAsDeclared($down);
         $this->assertSame(['unavailable', SearchResources::NOT_WORKING], [$down->json('error.code'), $down->json('error.message')]);
-        $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->lines(SearchGroup::Sessions, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->engine->mend();
         $calls = $this->engine->calls;
         $this->bindNoEngine();
         $notSetUp = $this->search('lathe', $member)->assertStatus(503);
         $this->assertRespondsAsDeclared($notSetUp);
         $this->assertSame(['unavailable', 'Search is not set up yet.'], [$notSetUp->json('error.code'), $notSetUp->json('error.message')]);
-        $this->lines(SearchGroup::Events, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.message', 'Search is not set up yet.');
+        $this->lines(SearchGroup::Sessions, 'lathe', $member)->assertStatus(503)->assertJsonPath('error.message', 'Search is not set up yet.');
         $this->assertSame($calls, $this->engine->calls, 'Where search is not set up, no engine is asked.');
     }
 
@@ -288,8 +288,8 @@ final class SearchGroupsTest extends SearchTestCase
         $this->search('lathe', $member, ['groups' => 'people,nothing'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->search('lathe', $member, ['resultLimit' => 11])->assertStatus(400);
         $this->search('lathe', $member, ['limit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->lines(SearchGroup::Events, 'lathe', $member, ['resultLimit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 51])->assertStatus(400);
+        $this->lines(SearchGroup::Sessions, 'lathe', $member, ['resultLimit' => 3])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->lines(SearchGroup::Sessions, 'lathe', $member, ['limit' => 51])->assertStatus(400);
         $this->callOperation('GET', '/api/v1/searchGroups/nothing/results?search=lathe', null, $member)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

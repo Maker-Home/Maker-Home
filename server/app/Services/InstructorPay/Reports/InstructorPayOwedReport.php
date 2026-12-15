@@ -32,11 +32,11 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
 {
     /**
      * @param  PersonEarningReader  $earnings  Each line's status at a moment.
-     * @param  InstructorPayReportClasses  $classes  The classes and people the lines name.
+     * @param  InstructorPayReportSessions  $sessions  The classes and people the lines name.
      */
     public function __construct(
         private PersonEarningReader $earnings,
-        private InstructorPayReportClasses $classes,
+        private InstructorPayReportSessions $sessions,
     ) {}
 
     /**
@@ -198,22 +198,22 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     public function rows(ReportQuery $query, int $limit): array
     {
         $owed = $this->owed($query);
-        $people = $this->classes->people(array_map(static fn (array $one): int => $one['personKey'], $owed));
-        $events = $this->classes->classes(array_map(static fn (array $one): int => $one['eventKey'], $owed));
-        $names = $this->classes->names(array_values($events));
-        $days = $this->classes->startDays($events);
+        $people = $this->sessions->people(array_map(static fn (array $one): int => $one['personKey'], $owed));
+        $sessions = $this->sessions->classes(array_map(static fn (array $one): int => $one['sessionKey'], $owed));
+        $names = $this->sessions->names(array_values($sessions));
+        $days = $this->sessions->startDays($sessions);
         $found = [];
         foreach ($owed as $one) {
             $person = $people[$one['personKey']] ?? null;
             if ($person === null) {
                 continue;
             }
-            $class = $names[$one['eventKey']][0] ?? '';
-            $found[] = [[$person->display_name, $person->id, $class, $one['eventKey'], $one['type'], $one['currency']], new ReportRowValues($person->publicId(), [
+            $session = $names[$one['sessionKey']][0] ?? '';
+            $found[] = [[$person->display_name, $person->id, $session, $one['sessionKey'], $one['type'], $one['currency']], new ReportRowValues($person->publicId(), [
                 'instructor' => $person->display_name,
-                'class' => $class,
+                'class' => $session,
                 'type' => $one['type'],
-                'classDate' => $days[$one['eventKey']] ?? null,
+                'classDate' => $days[$one['sessionKey']] ?? null,
                 'amount' => new Money($one['amount'], $one['currency']),
             ])];
         }
@@ -228,17 +228,17 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
      * (PAY-79).
      *
      * @param  ReportQuery  $query  The day.
-     * @return list<array{personKey: int, eventKey: int, type: string, currency: string, amount: int}>
+     * @return list<array{personKey: int, sessionKey: int, type: string, currency: string, amount: int}>
      */
     private function owed(ReportQuery $query): array
     {
         $sums = [];
-        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->whereNotNull('event_id')->toBase()->get(['person_id', 'event_id', 'type', 'currency', 'amount'])->all();
+        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->whereNotNull('session_id')->toBase()->get(['person_id', 'session_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
-            /** @var object{person_id: int|string, event_id: int|string, type: string, currency: string, amount: int|string} $line */
+            /** @var object{person_id: int|string, session_id: int|string, type: string, currency: string, amount: int|string} $line */
             $type = $line->type === PersonEarningType::Reimbursement->value ? PersonEarningType::Reimbursement->value : PersonEarningType::Pay->value;
-            $key = "{$line->person_id}\0{$line->event_id}\0{$type}\0{$line->currency}";
-            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'eventKey' => (int) $line->event_id, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
+            $key = "{$line->person_id}\0{$line->session_id}\0{$type}\0{$line->currency}";
+            $sums[$key] ??= ['personKey' => (int) $line->person_id, 'sessionKey' => (int) $line->session_id, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
             $sums[$key]['amount'] += (int) $line->amount;
         }
 

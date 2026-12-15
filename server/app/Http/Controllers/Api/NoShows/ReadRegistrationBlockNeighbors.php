@@ -17,7 +17,7 @@ use App\Support\Api\Caller;
  * Read where a block from registering stands in the list of blocks (docs/design.md ADM-1, EVT-21): the blocks
  * before and after it under the list's own filters, the newest made first, its place and the total, so that a
  * block's page can step through the list it was opened from. Each neighbor is named by what the list's row
- * shows of it: its person's name and the missed class that called for it, as `<their name>, Laser basics`.
+ * shows of it: its person's name and the missed session that called for it, as `<their name>, Laser basics`.
  * The list is worked out afresh and nothing is kept.
  *
  * It is read as the list is, under the list's permission, from the one query both call
@@ -52,7 +52,7 @@ final readonly class ReadRegistrationBlockNeighbors
         $beside = array_values(array_filter([$neighbors->previous, $neighbors->next]));
         foreach (array_map(null, $beside, $this->resources->of($beside)) as [$block, $answer]) {
             if ($block instanceof RegistrationBlock && $answer !== null) {
-                $names[$block->id] = $answer->person->name.', '.$answer->registration->event->name;
+                $names[$block->id] = $answer->person->name.', '.$answer->registration->session->name;
             }
         }
 

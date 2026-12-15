@@ -110,7 +110,7 @@ trait GrantsEachKey
     }
 
     /**
-     * No caller of a test's function is hardware pointed at an event.
+     * No caller of a test's function is hardware pointed at a session.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission  $permission  The permission.

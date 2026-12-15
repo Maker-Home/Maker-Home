@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * The base of the calendar feeds' tests, on the registrations part's base: events, registrations and
+ * The base of the calendar feeds' tests, on the registrations part's base: sessions, registrations and
  * people made through their own parts, real callers and the real permission function, and every setting at
  * its default as a value a test can change.
  */
@@ -42,7 +42,7 @@ abstract class CalendarFeedsTestCase extends RegistrationsTestCase
     }
 
     /**
-     * The events of a calendar file, unfolded, each as its properties by name.
+     * The sessions of a calendar file, unfolded, each as its properties by name.
      *
      * @param  string  $file  The whole file.
      * @return list<array<string, string>>
@@ -67,17 +67,17 @@ abstract class CalendarFeedsTestCase extends RegistrationsTestCase
     }
 
     /**
-     * The entries of one event, by their ids: its one entry, under its own id.
+     * The entries of one session, by their ids: its one entry, under its own id.
      *
      * @param  list<array<string, string>>  $entries  The file's entries.
-     * @param  string  $eventId  The event's id.
+     * @param  string  $sessionId  The session's id.
      * @return array<string, array<string, string>>
      */
-    protected static function entriesOfEvent(array $entries, string $eventId): array
+    protected static function entriesOfSession(array $entries, string $sessionId): array
     {
         $found = [];
         foreach ($entries as $entry) {
-            if (($entry['UID'] ?? '') === $eventId) {
+            if (($entry['UID'] ?? '') === $sessionId) {
                 $found[$entry['UID']] = $entry;
             }
         }

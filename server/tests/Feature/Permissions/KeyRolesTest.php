@@ -96,7 +96,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $made = $this->globalAdminKey();
         $headers = $this->headersOf($made);
 
-        $created = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers '.bin2hex(random_bytes(3)), 'permissions' => ['events.event.view']], $headers)->assertStatus(201);
+        $created = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers '.bin2hex(random_bytes(3)), 'permissions' => ['events.session.view']], $headers)->assertStatus(201);
         $roleId = (string) $created->json('id');
         $this->assertActorIsTheKey($roleId, $made);
         $this->callOperation('PATCH', '/api/v1/roles/'.$roleId, ['name' => 'Renamed '.bin2hex(random_bytes(3))], $this->withTagOf('/api/v1/roles/'.$roleId, $headers))->assertStatus(200);
@@ -133,7 +133,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $this->grantThrough($maker->public_id, $this->plainRole(), $headers)->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', $this->grantPath($maker->public_id, $makersGrant), ['endsAt' => now()->addWeek()->utc()->format('Y-m-d\TH:i:s\Z')], $this->withTagOf('/api/v1/people/'.$maker->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('DELETE', $this->grantPath($maker->public_id, $makersGrant), headers: $headers)->assertJsonPath('error.code', 'ownRoles');
-        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.event.view', 'events.event.edit']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.session.view', 'events.session.edit']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
 
         $this->assertNull($this->stored(RoleGrant::class)->whereKey($makersGrant->id)->sole()->ends_at, 'The maker\'s holding stands.');
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $maker->id)->where('granted_by_integration_key_id', $made->key->id)->count());
@@ -226,11 +226,11 @@ final class KeyRolesTest extends KeyActsTestCase
     }
 
     /**
-     * A role that gives viewing events alone, made by nobody.
+     * A role that gives viewing sessions alone, made by nobody.
      */
     private function plainRole(): Role
     {
-        return $this->asSomeone(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition('Plain '.bin2hex(random_bytes(4)), [Permission::EventsEventView])));
+        return $this->asSomeone(fn (): Role => $this->app->make(RoleService::class)->create(new RoleDefinition('Plain '.bin2hex(random_bytes(4)), [Permission::EventsSessionView])));
     }
 
     /**

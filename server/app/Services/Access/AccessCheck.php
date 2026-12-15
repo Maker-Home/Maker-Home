@@ -17,9 +17,9 @@ use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
-use App\Services\Events\EventDays;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Sessions\SessionDays;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessResult;
@@ -66,8 +66,8 @@ use Psr\Log\LoggerInterface;
  * suspension and before a membership is looked at (ACC-12). A place is out of service by its own mark or
  * by a mark of an area above it, its tool's area among them, and the nearest mark gives the reason the
  * reader shows (D285). The decider is asked at that place, with the type of the credential and, for a
- * class pass, the pass, which the decider reads its registration by. The record keeps the tool or the
- * area the hardware was located at then, so a later move changes no row, and for a class pass the pass,
+ * session pass, the pass, which the decider reads its registration by. The record keeps the tool or the
+ * area the hardware was located at then, so a later move changes no row, and for a session pass the pass,
  * which names its registration (EVT-37), whether the agreements were not asked (MIG-24), and the plugin's rule
  * that refused it first with the rule's own code (ACC-2 step 8). The line in the log names each rule that
  * refused, its plugin, its code and its words. A pass refused before its window is worded with when the next
@@ -104,14 +104,14 @@ use Psr\Log\LoggerInterface;
  * own moment. Only a key that holds the access check (`access.access.check`, which a reader's preset gives)
  * is told: a key without it (a wall display at the same area, a reader whose key lost it) is answered
  * locked, so only a key whose read writes the entry is ever told to hold a latch. The access record's
- * unlock entry is written once for each key, area, event and moment the door is kept unlocked until. The
+ * unlock entry is written once for each key, area, session and moment the door is kept unlocked until. The
  * entry is looked for first, and where it is there nothing is locked or written. Where it is not, the
  * named lock `access.unlock.{key's row key}` is tried for the read's transaction without waiting, taken
  * alone: a read that does not get it answers as decided and writes nothing, since the read that holds it
  * writes the entry, and a read that gets it looks again and writes the entry only where none is. A read
  * never waits, so its answer is never older than the read. A read run again whole, its first try rolled
  * back, writes it again in its own transaction, so it is written once. A span that grows has a new end,
- * another event or a reader moved to another door another entry. Nobody who comes in is recorded.
+ * another session or a reader moved to another door another entry. Nobody who comes in is recorded.
  */
 final readonly class AccessCheck
 {
@@ -125,7 +125,7 @@ final readonly class AccessCheck
      * @param  HardwareService  $hardware  The hardware the key stands for.
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
-     * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
+     * @param  SessionDays  $days  The moment of the check on the organization's clock, for the words.
      * @param  ToolSessions  $sessions  The sessions at a tool.
      * @param  NamedLock  $locks  Puts two state reads of one key one after the other.
      * @param  ConnectionResolverInterface  $connections  The connection whose transaction holds that lock. Its default connection is asked at each call.
@@ -137,7 +137,7 @@ final readonly class AccessCheck
         private HardwareService $hardware,
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private EventDays $days,
+        private SessionDays $days,
         private ToolSessions $sessions,
         private NamedLock $locks,
         private ConnectionResolverInterface $connections,
@@ -303,7 +303,7 @@ final readonly class AccessCheck
     /**
      * The read of a piece of hardware's own state by its key (HW-7): whether the area or the tool it is
      * located at is kept unlocked by itself at the moment, and until when, as the one decider answers it at
-     * that moment, for an event or by an admin's unlock of the piece (EVT-39, HW-16), for a key that holds
+     * that moment, for a session or by an admin's unlock of the piece (EVT-39, HW-16), for a key that holds
      * the access check; and, where it is, the access record's unlock entry written once for the key, the
      * place, what keeps it unlocked and that end, in the caller's transaction.
      *
@@ -340,7 +340,7 @@ final readonly class AccessCheck
      *
      * @param  IntegrationKey  $key  The key that read its state.
      * @param  Tool|Area  $place  The place the hardware was located at.
-     * @param  AccessUnlock  $unlock  Until when, and for which event or admin's unlock.
+     * @param  AccessUnlock  $unlock  Until when, and for which session or admin's unlock.
      * @param  \DateTimeImmutable  $at  The moment of the read.
      */
     private function recordUnlock(IntegrationKey $key, Tool|Area $place, AccessUnlock $unlock, \DateTimeImmutable $at): void
@@ -350,7 +350,7 @@ final readonly class AccessCheck
             'integration_key_id' => $key->id,
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
-            'event_id' => $unlock->eventKey,
+            'session_id' => $unlock->sessionKey,
             'unlocked_by_person_id' => $unlock->byHand?->personKey,
             'unlocked_by_integration_key_id' => $unlock->byHand?->integrationKeyKey,
         ];
@@ -374,7 +374,7 @@ final readonly class AccessCheck
             'allowed' => true,
             'reason' => null,
             'checked_at' => $at,
-            'class_pass_id' => null,
+            'session_pass_id' => null,
             'agreements_not_asked' => false,
             'rule_plugin' => null,
             'rule_code' => null,
@@ -428,7 +428,7 @@ final readonly class AccessCheck
             'checked_at' => $at,
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
-            'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
+            'session_pass_id' => $type === AccessCredentialType::SessionPass ? $credentialKey : null,
             'agreements_not_asked' => $result->agreementsNotAsked,
             'rule_plugin' => $result->firstRuleRefusal()?->plugin,
             'rule_code' => $result->firstRuleRefusal()?->code(),

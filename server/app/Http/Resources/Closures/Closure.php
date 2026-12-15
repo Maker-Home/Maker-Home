@@ -14,8 +14,8 @@ use App\Support\PublicId;
 /**
  * A closure, as the API gives it (docs/design.md EVT-27): its period, why, the announcement posted with it,
  * where it stands, who declared it and when, and, once lifted, who lifted it, when and the reopening
- * announcement posted then. Each announcement is read with readAnnouncement. It names no events: the
- * events of its period are read with the list of events over a span.
+ * announcement posted then. Each announcement is read with readAnnouncement. It names no sessions: the
+ * sessions of its period are read with the list of sessions over a span.
  */
 final readonly class Closure
 {

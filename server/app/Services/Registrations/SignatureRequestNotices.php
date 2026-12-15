@@ -115,8 +115,8 @@ final readonly class SignatureRequestNotices
         if ($request === null || $request->sent_to_address === null || $this->requests->statusesOf([$request])[$request->id] !== SignatureRequestStatus::Open) {
             return false;
         }
-        $event = $request->isForPerson() ? null : $this->requests->eventOf($request);
-        if ($event === null) {
+        $session = $request->isForPerson() ? null : $this->requests->sessionOf($request);
+        if ($session === null) {
             $agreement = Document::query()->whereKey($request->document_id)->firstOrFail();
             $title = $this->agreements->currentVersions([$agreement])[$agreement->id]->title;
         } else {
@@ -138,12 +138,12 @@ final readonly class SignatureRequestNotices
         if ($link === null) {
             return false;
         }
-        if ($event === null) {
+        if ($session === null) {
             $this->notifier->send(self::PERSON_REQUESTED, new NotificationTarget($recipient, ['agreement' => $title], ['link' => $link]), self::PERSON_REQUESTED.'.'.$request->public_id);
 
             return true;
         }
-        $details = $this->registrationNotices->getEventDetails($event);
+        $details = $this->registrationNotices->getSessionDetails($session);
         $parameters = ['agreement' => $title, 'event' => $details['event'], 'when' => $details['when']];
         $this->notifier->send(self::REQUESTED, new NotificationTarget($recipient, $parameters, ['link' => $link]), self::REQUESTED.'.'.$request->public_id);
 

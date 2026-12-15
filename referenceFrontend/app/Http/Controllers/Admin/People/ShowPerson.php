@@ -159,7 +159,7 @@ final readonly class ShowPerson
      * holds the page's form ({@see self::FORM_PART}), so a second press sends the new tag. A press that
      * redraws the form asks first where it holds changes not saved (public/assets/recordHead.js). A press
      * that redraws the head redraws the refusals under it too, so a refusal never outlives the next press;
-     * and each such press goes back to the page with the list it was opened from (ChangeCourse::listOf()),
+     * and each such press goes back to the page with the list it was opened from (ChangeProgram::listOf()),
      * so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
      * memberships, the Getting started card and the Summary of the At a glance column, with their refusal under the head, and the
      * activity, which records the change.

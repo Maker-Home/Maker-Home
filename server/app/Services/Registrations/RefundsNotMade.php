@@ -8,13 +8,13 @@ use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Registrations\RefundNotMadeCause;
-use App\Models\Events\Event;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\Disputes;
 use App\Services\PaymentReports\RefundOrders;
@@ -28,8 +28,8 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * The money paid for registrations of a canceled event that was not given back (docs/design.md EVT-8,
- * PAY-10, QUE-2, P6): an event's cancel cancels every registration whatever becomes of its refund, and
+ * The money paid for registrations of a canceled session that was not given back (docs/design.md EVT-8,
+ * PAY-10, QUE-2, P6): a session's cancel cancels every registration whatever becomes of its refund, and
  * where the refund was refused, failed at the payment company, or could not be asked for, as for a payment
  * made outside this site, the money stays on the registration's paid lines until the treasurer gives it
  * back. Nothing is stored: what is owed is what the refunds part leaves to give back of those lines
@@ -55,9 +55,9 @@ final readonly class RefundsNotMade
     ) {}
 
     /**
-     * What is still owed back of a registration canceled with its event, or after it: what the refunds
+     * What is still owed back of a registration canceled with its session, or after it: what the refunds
      * part leaves of its lines, of every payment of them not brought by the import. Null for a
-     * registration not canceled, of an event not canceled, that cost nothing, or with nothing left.
+     * registration not canceled, of a session not canceled, that cost nothing, or with nothing left.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -92,7 +92,7 @@ final readonly class RefundsNotMade
     }
 
     /**
-     * What is still owed back of a registration canceled with its event, as {@see owedOf()} gives it,
+     * What is still owed back of a registration canceled with its session, as {@see owedOf()} gives it,
      * with whether a payment of it has a dispute open and whether every payment of it was made outside
      * this site; null where nothing is owed.
      *
@@ -105,7 +105,7 @@ final readonly class RefundsNotMade
     }
 
     /**
-     * What is owed back of each of some registrations, as {@see owing()} gives it for one: their events,
+     * What is owed back of each of some registrations, as {@see owing()} gives it for one: their sessions,
      * their lines, the payments of those lines, what is left of each payment and its disputes are each read
      * once for all of them.
      *
@@ -119,9 +119,9 @@ final readonly class RefundsNotMade
             $owing[$registration->id] = null;
         }
         $canceled = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->canceled_at !== null && $registration->invoice_id !== null));
-        $eventKeys = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $canceled)));
-        $eventsCanceled = $eventKeys === [] ? [] : array_map('intval', Event::query()->whereKey($eventKeys)->whereNotNull('canceled_at')->pluck('id')->all());
-        $canceled = array_values(array_filter($canceled, static fn (Registration $registration): bool => in_array($registration->event_id, $eventsCanceled, true)));
+        $sessionKeys = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $canceled)));
+        $sessionsCanceled = $sessionKeys === [] ? [] : array_map('intval', Session::query()->whereKey($sessionKeys)->whereNotNull('canceled_at')->pluck('id')->all());
+        $canceled = array_values(array_filter($canceled, static fn (Registration $registration): bool => in_array($registration->session_id, $sessionsCanceled, true)));
         if ($canceled === []) {
             return $owing;
         }
@@ -164,9 +164,9 @@ final readonly class RefundsNotMade
     }
 
     /**
-     * The payments whose refund for a canceled event was not made, the oldest first: each with what is
+     * The payments whose refund for a canceled session was not made, the oldest first: each with what is
      * owed back of the registrations it paid for, the lines it is owed on, why, and since when, the later
-     * of the moment the last of their events was canceled and the moment the newest refund of those lines
+     * of the moment the last of their sessions was canceled and the moment the newest refund of those lines
      * was settled. What is left of every candidate and their newest refunds are read together, so a read
      * costs the same however many there are.
      *
@@ -293,8 +293,8 @@ final readonly class RefundsNotMade
     }
 
     /**
-     * Each line a payment paid of a registration canceled, of an event canceled, with the registration and
-     * the moment its event was canceled: where what the payment allocated to the line is more than what
+     * Each line a payment paid of a registration canceled, of a session canceled, with the registration and
+     * the moment its session was canceled: where what the payment allocated to the line is more than what
      * the ledger's refunds of it gave back of the line and what voids of the line gave back of it as
      * credit; of a payment not brought by the import, whose charge has no dispute open, and that is not
      * kept as credit awaiting a decision.
@@ -307,8 +307,8 @@ final readonly class RefundsNotMade
         return $this->connections->connection()->table('payment_allocations as a')
             ->join('payments as p', 'p.id', '=', 'a.payment_id')
             ->join('invoice_lines as l', 'l.id', '=', 'a.invoice_line_id')
-            ->join('event_registrations as r', static fn (JoinClause $join): JoinClause => $join->on('r.invoice_id', '=', 'l.invoice_id')->on('r.public_id', '=', 'l.for_record'))
-            ->join('events as e', 'e.id', '=', 'r.event_id')
+            ->join('registrations as r', static fn (JoinClause $join): JoinClause => $join->on('r.invoice_id', '=', 'l.invoice_id')->on('r.public_id', '=', 'l.for_record'))
+            ->join('sessions as e', 'e.id', '=', 'r.session_id')
             ->where('p.brought_by_import', false)
             ->whereNotNull('r.canceled_at')
             ->whereNotNull('e.canceled_at')

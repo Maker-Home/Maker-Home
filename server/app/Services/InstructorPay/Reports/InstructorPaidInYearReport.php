@@ -37,13 +37,13 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
 {
     /**
      * @param  PersonPaymentReader  $payments  The payments that stood at a moment.
-     * @param  InstructorPayReportClasses  $classes  The people paid.
+     * @param  InstructorPayReportSessions  $sessions  The people paid.
      * @param  PersonRepository  $records  Each person's email address.
      * @param  MembershipDays  $days  The moment the report is run.
      */
     public function __construct(
         private PersonPaymentReader $payments,
-        private InstructorPayReportClasses $classes,
+        private InstructorPayReportSessions $sessions,
         private PersonRepository $records,
         private MembershipDays $days,
     ) {}
@@ -214,7 +214,7 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     public function rows(ReportQuery $query, int $limit): array
     {
         $paid = $this->paid($query);
-        $people = $this->classes->people(array_map(static fn (array $one): int => $one['personKey'], $paid));
+        $people = $this->sessions->people(array_map(static fn (array $one): int => $one['personKey'], $paid));
         $emails = $this->records->getEmailsByPerson(array_values($people));
         $found = [];
         foreach ($paid as $one) {

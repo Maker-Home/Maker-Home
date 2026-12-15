@@ -7,15 +7,15 @@ namespace App\Support\Portal;
 use Illuminate\Contracts\Container\Container;
 
 /**
- * The screens of the roster types (docs/design.md EVT-1, POR-12): for each type's key, as a course stores
- * it and an event answers it (`rosterType`), the screen that draws a class's page for its instructor. Each
+ * The screens of the roster types (docs/design.md EVT-1, POR-12): for each type's key, as a program stores
+ * it and a session answers it (`rosterType`), the screen that draws a class's page for its instructor. Each
  * part adds its own in its service provider:
  *
  *     $this->callAfterResolving(RosterScreens::class, static function (RosterScreens $screens): void {
  *         $screens->add('onboarding', OnboardingRosterScreen::class);
  *     });
  *
- * A key with no screen, or an event that answers none, is drawn by the standard roster's. One instance
+ * A key with no screen, or a session that answers none, is drawn by the standard roster's. One instance
  * lives for the application, and each screen is made when a page asks for it.
  */
 final class RosterScreens
@@ -52,7 +52,7 @@ final class RosterScreens
     /**
      * The screen of a type: its own where it has one, and otherwise the standard roster's.
      *
-     * @param  ?string  $key  The type's key, as the event answers it; null where it answers none.
+     * @param  ?string  $key  The type's key, as the session answers it; null where it answers none.
      *
      * @throws \LogicException When the standard roster has no screen.
      */

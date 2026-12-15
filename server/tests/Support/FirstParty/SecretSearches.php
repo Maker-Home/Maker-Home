@@ -25,7 +25,7 @@ trait SecretSearches
      */
     protected function sessionHeld(string $handle): string
     {
-        $payload = DB::table('sessions')->where('id', $handle)->value('payload');
+        $payload = DB::table('laravel_sessions')->where('id', $handle)->value('payload');
         $this->assertIsString($payload, 'The browser\'s session is stored.');
 
         return $this->decryptedSession($payload);
@@ -39,7 +39,7 @@ trait SecretSearches
      */
     protected function sessionsHeld(): array
     {
-        $held = array_map($this->decryptedSession(...), array_map(strval(...), DB::table('sessions')->pluck('payload')->all()));
+        $held = array_map($this->decryptedSession(...), array_map(strval(...), DB::table('laravel_sessions')->pluck('payload')->all()));
         $this->assertNotSame([], $held, 'The browsers\' sessions are in the store, to be searched.');
 
         return array_values($held);

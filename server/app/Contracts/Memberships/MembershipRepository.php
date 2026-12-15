@@ -137,7 +137,7 @@ interface MembershipRepository
     public function cancel(Membership $membership, ActedBy $by): Membership|Refusal;
 
     /**
-     * Cancel a membership whose first term waits for a course (MEM-24, MEM-9): it is canceled and ends at once, its
+     * Cancel a membership whose first term waits for a program (MEM-24, MEM-9): it is canceled and ends at once, its
      * last day yesterday, with who canceled it kept beside the moment. `membership.canceled` is announced with its
      * last day, then its end, and every adult on the plan is told by the notice of a cancel before the start. The
      * first term's payment is given back by the caller, in the same transaction.

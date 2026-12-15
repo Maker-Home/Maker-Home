@@ -14,7 +14,7 @@ final readonly class MailingListSet
 {
     /**
      * @param  PeopleSetKey  $set  The set.
-     * @param  ?PeopleSetRecord  $record  The plan, role, certification or event it names; null for a set that names none, or one no longer on record.
+     * @param  ?PeopleSetRecord  $record  The plan, role, certification or session it names; null for a set that names none, or one no longer on record.
      */
     public function __construct(
         public PeopleSetKey $set,

@@ -16,5 +16,5 @@ enum RegistrationMessageArrivedBy: string
     case Reply = 'reply';
 
     /** The instructor's message to everyone registered, Message the class, written into each thread (EVT-11). */
-    case ClassMessage = 'classMessage';
+    case SessionMessage = 'sessionMessage';
 }

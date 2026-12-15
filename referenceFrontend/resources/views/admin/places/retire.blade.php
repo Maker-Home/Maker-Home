@@ -2,13 +2,13 @@
     The dialog that deletes an area (App\Http\Controllers\Admin\Places\ShowRetireArea, ACC-29): $place as
     the API reads it, and $groups, what deleting it moves as the API's preview gave it, by part, each with
     its lines and how many more there are that the person can't see ("and {n} more you can't see"). Under
-    them it lists $unlocks, the events and courses whose door kept unlocked the move turns off, likewise;
-    $notified, how many people registered for the published events moved are told and may cancel for a
-    full refund, where any is; and that past events keep the area. Where $moveToNeeded, it asks "Move what is inside to" from
+    them it lists $unlocks, the sessions and programs whose door kept unlocked the move turns off, likewise;
+    $notified, how many people registered for the published sessions moved are told and may cancel for a
+    full refund, where any is; and that past sessions keep the area. Where $moveToNeeded, it asks "Move what is inside to" from
     $areas, the areas the person may manage that may take them, drawn as their tree, with a hint that says
     hidden things move too where $unseen; where $hardware, it says each reader keeps working. It carries the
     area's version tag as it was read (App\Support\Admin\RecordTags). A double booking answered to Delete
-    is drawn as an event's forms draw it (admin.events.doubleBooking), with Delete anyway beside Delete,
+    is drawn as a session's forms draw it (admin.events.doubleBooking), with Delete anyway beside Delete,
     which sends the same form with the double booking allowed; any other refusal is drawn at its top in
     the API's words. It is a form's own page (<x-modal-page>): the area's page and the Areas page open it in
     a modal, and it is a page of its own with script off.
@@ -31,7 +31,7 @@
             </x-slot:actions>
         @endif
         <input type="hidden" name="{{ PlaceAct::DIALOG_FIELD }}" value="1">
-        @include('admin.events.doubleBooking', ['refusal' => $refused])
+        @include('admin.sessions.doubleBooking', ['refusal' => $refused])
         @if ($groups !== [])
             <div class="mb-3" data-testid="retireMoves">
                 <p class="mb-1">These move to the area you choose:</p>
@@ -62,13 +62,13 @@
                         @endif
                     @endforeach
                 </ul>
-                <p class="form-hint mb-0">Turn it on again on the event or course after the delete.</p>
+                <p class="form-hint mb-0">Turn it on again on the session or program after the delete.</p>
             </div>
         @endif
         @if ($notified !== null)
             <p class="mb-3" data-testid="retireNotified">{{ $notified }}</p>
         @endif
-        <p @class(['form-hint', 'mb-3' => $moveToNeeded, 'mb-0' => ! $moveToNeeded]) data-testid="retirePastEvents">Past events keep this area as where they were held.</p>
+        <p @class(['form-hint', 'mb-3' => $moveToNeeded, 'mb-0' => ! $moveToNeeded]) data-testid="retirePastEvents">Past sessions keep this area as where they were held.</p>
         @if ($moveToNeeded)
             <x-field id="retireMoveTo" field="moveTo" label="Move what is inside to" type="select" required :error="$refused?->fields['moveTo'] ?? null"
                      :hint="$unseen ? 'Everything listed moves there, what you can\'t see here included.' : 'Who may open a door or use a tool there then follows what that area requires.'">

@@ -21,8 +21,8 @@ test.use({ viewport: { width: NARROWEST, height: 740 } });
  * @returns {Promise<string>} The night's card on the member's side.
  */
 async function signInTeaching(page, request) {
-    const night = await runFixture(request, 'adminEventsScreens', 'openNight');
-    const nightPath = `/admin/events/${night.event.publicId}`;
+    const night = await runFixture(request, 'adminSessionsScreens', 'openNight');
+    const nightPath = `/admin/sessions/${night.event.publicId}`;
     const admin = await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
     await openPage(page, `${nightPath}/instructors/new?search=${encodeURIComponent(admin.address)}`);
     await page.getByTestId('addThisInstructor').first().click();

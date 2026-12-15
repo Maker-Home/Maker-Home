@@ -10,7 +10,7 @@ use App\Http\Middleware\ResolveInputIds;
 /**
  * A field of a request that names a person whom the operation checks by its own rule, in place of the one person
  * check (docs/design.md SEC-10, PRM-15): one it checks by a rule of its own, such as an access check asking what
- * its answer tells of the person, or the instructors an event keeps whoever sets its list. The step that resolves the input's ids
+ * its answer tells of the person, or the instructors a session keeps whoever sets its list. The step that resolves the input's ids
  * ({@see ResolveInputIds}) finds the person and does not ask whether the caller may address them, as it asks of every
  * other person an input names; an id of none is held, and the operation refuses it where it takes the person, in the
  * words it refuses a person its rule refuses ({@see RefuseUnknownInputIds}), so the two are answered alike. Each

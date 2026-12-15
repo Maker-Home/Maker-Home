@@ -58,7 +58,7 @@ final class ItemFields
     private const array INCLUDED_ID_FIELDS = ['plan' => 'planId', 'role' => 'roleId', 'certification' => 'certificationId'];
 
     /** What whether the Store shows an item says (SVC-13). */
-    public const string SHOWN_IN_STORE_WORDS = 'Whether the Store shows it. One not shown is on no page of the Store and in no list or search of it, and is found where listItems is kept to a course or a general event that lists it, and by its own id; whoever may take it takes it there. Not showing an item is no protection.';
+    public const string SHOWN_IN_STORE_WORDS = 'Whether the Store shows it. One not shown is on no page of the Store and in no list or search of it, and is found where listItems is kept to a program that lists it, and by its own id; whoever may take it takes it there. Not showing an item is no protection.';
 
     /** The longest description of where a unit is. */
     public const int LOCATION_LENGTH = 200;

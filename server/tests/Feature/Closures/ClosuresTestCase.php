@@ -14,7 +14,7 @@ use App\Jobs\Closures\SendClosureInstructorNotice;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Broadcasts\BroadcastRepository;
 use App\Services\Broadcasts\BroadcastSending;
@@ -60,7 +60,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     /** @var list<string> The public ids of the closures this test declared. */
     private array $declared = [];
 
-    /** @var list<list<string>> The events named by each closure this test declared in a process of its own. */
+    /** @var list<list<string>> The sessions named by each closure this test declared in a process of its own. */
     private array $declaredElsewhere = [];
 
     #[\Override]
@@ -137,7 +137,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function boardAdmin(): array
     {
-        return $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsClosureView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend])[1];
+        return $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsClosureView, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend])[1];
     }
 
     /**
@@ -152,34 +152,34 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     }
 
     /**
-     * Keep the closures declared in processes of their own, by the events each names, so their
+     * Keep the closures declared in processes of their own, by the sessions each names, so their
      * announcements are retired when the test ends.
      *
-     * @param  list<string>  $eventIds  The public ids of the events one names.
+     * @param  list<string>  $sessionIds  The public ids of the sessions one names.
      */
-    protected function declaredElsewhere(array $eventIds): void
+    protected function declaredElsewhere(array $sessionIds): void
     {
-        $this->declaredElsewhere[] = $eventIds;
+        $this->declaredElsewhere[] = $sessionIds;
     }
 
     /**
-     * The body of a closure over the next days, naming some events, with an announcement shown to those
+     * The body of a closure over the next days, naming some sessions, with an announcement shown to those
      * signed in and sent nowhere else.
      *
-     * @param  list<array{0: Event, 1: string}>  $events  Each event with what is done to it.
+     * @param  list<array{0: Session, 1: string}>  $sessions  Each session with what is done to it.
      * @param  int  $fromDays  How many days from now it starts.
      * @param  int  $toDays  How many days from now it ends.
      * @param  array<string, mixed>  $announcement  What differs of its announcement.
      * @return array<string, mixed>
      */
-    protected function closureBody(array $events = [], int $fromDays = 0, int $toDays = 20, array $announcement = []): array
+    protected function closureBody(array $sessions = [], int $fromDays = 0, int $toDays = 20, array $announcement = []): array
     {
         return [
             'startsAt' => self::iso(CarbonImmutable::now()->addDays($fromDays)),
             'endsAt' => self::iso(CarbonImmutable::now()->addDays($toDays)),
             'reason' => 'A storm is coming.',
             'announcement' => ['title' => 'Closed for the storm', 'body' => 'The space is closed while the storm passes.', 'websiteVisibility' => 'signedIn', ...$announcement],
-            'events' => array_map(static fn (array $event): array => ['eventId' => $event[0]->public_id, 'action' => $event[1]], $events),
+            'sessions' => array_map(static fn (array $session): array => ['sessionId' => $session[0]->public_id, 'action' => $session[1]], $sessions),
         ];
     }
 

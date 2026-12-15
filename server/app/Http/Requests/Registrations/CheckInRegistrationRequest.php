@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Registrations;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
@@ -13,17 +13,17 @@ use App\Support\Contract\PresentedCredentialInput;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of checking a person in at a class (docs/design.md EVT-9, POR-12), one of two
+ * The input of checking a person in at a session (docs/design.md EVT-9, POR-12), one of two
  * ways: by a tap on a name, their registration and whether they came late; or by a scan, the code the
  * person showed as it was scanned, a secret taken exactly as sent. One of the two is sent, never both.
  * Either way, an early check-in is taken once it is sent with `allowEarly`.
  */
-#[Describes('The registration of the person checked in, one of this class\'s. Sent for a tap on a name, and never beside credential: one of the two is sent.', field: 'eventRegistrationId', checkedBeyondRules: true)]
-#[Describes('The code the person showed, a badge or a class pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside eventRegistrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.', field: 'credential', checkedBeyondRules: true)]
-#[Describes('Whether they came late. Taken with eventRegistrationId alone.', field: 'late', checkedBeyondRules: true)]
-#[Describes(EventFields::EARLY_WORDS, field: 'allowEarly')]
+#[Describes('The registration of the person checked in, one of this session\'s. Sent for a tap on a name, and never beside credential: one of the two is sent.', field: 'registrationId', checkedBeyondRules: true)]
+#[Describes('The code the person showed, a badge or a session pass, exactly as it was scanned with the line ending stripped. Sent for a scan, and never beside registrationId: one of the two is sent. Any text is taken but one of spaces alone: a scan that is no code is answered credentialNotAccepted, never refused.', field: 'credential', checkedBeyondRules: true)]
+#[Describes('Whether they came late. Taken with registrationId alone.', field: 'late', checkedBeyondRules: true)]
+#[Describes(SessionFields::EARLY_WORDS, field: 'allowEarly')]
 #[InputDefault('late', false)]
-#[Example(['eventRegistrationId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
+#[Example(['registrationId' => 'Kq7mZx2NvR9tLb4WpY8sHd'])]
 #[PresentedCredentialInput('credential')]
 final class CheckInRegistrationRequest extends ApiRequest
 {
@@ -39,10 +39,10 @@ final class CheckInRegistrationRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'eventRegistrationId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'registrationId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'credential' => ['sometimes', 'string', 'min:1', 'max:'.self::LONGEST_CREDENTIAL],
             'late' => ['sometimes', 'boolean'],
-            ...EventFields::earlyRules(),
+            ...SessionFields::earlyRules(),
         ];
     }
 
@@ -55,13 +55,13 @@ final class CheckInRegistrationRequest extends ApiRequest
     public function after(): array
     {
         return [
-            'eventRegistrationId' => function (Validator $validator): void {
-                if (! $this->has('eventRegistrationId') && ! $this->has('credential')) {
-                    $validator->errors()->add('eventRegistrationId', 'Send the registration of a name tapped, or the code scanned.');
+            'registrationId' => function (Validator $validator): void {
+                if (! $this->has('registrationId') && ! $this->has('credential')) {
+                    $validator->errors()->add('registrationId', 'Send the registration of a name tapped, or the code scanned.');
                 }
             },
             'credential' => function (Validator $validator): void {
-                if ($this->has('eventRegistrationId') && $this->has('credential')) {
+                if ($this->has('registrationId') && $this->has('credential')) {
                     $validator->errors()->add('credential', 'Send the registration of a name tapped, or the code scanned, and not both.');
                 }
             },
@@ -76,9 +76,9 @@ final class CheckInRegistrationRequest extends ApiRequest
     /**
      * The registration's public id; null for a scan.
      */
-    public function eventRegistrationId(): ?string
+    public function registrationId(): ?string
     {
-        $value = $this->validated('eventRegistrationId');
+        $value = $this->validated('registrationId');
 
         return is_string($value) ? $value : null;
     }
@@ -106,6 +106,6 @@ final class CheckInRegistrationRequest extends ApiRequest
      */
     public function allowEarly(): bool
     {
-        return EventFields::allowEarly($this);
+        return SessionFields::allowEarly($this);
     }
 }

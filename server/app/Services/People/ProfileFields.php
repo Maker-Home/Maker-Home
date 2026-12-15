@@ -66,7 +66,7 @@ final readonly class ProfileFields
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The time now.
-     * @param  RetiredProfileFieldUses  $uses  What else names a field, told as it is retired: the courses' lists of the fields their instructors may set.
+     * @param  RetiredProfileFieldUses  $uses  What else names a field, told as it is retired: the programs' lists of the fields their instructors may set.
      * @param  UnmergedPeople  $standing  Holds the person's row as every write of the person does.
      */
     public function __construct(
@@ -304,7 +304,7 @@ final readonly class ProfileFields
      * @param  Person  $person  The person.
      * @param  list<ProfileFieldValueToSet>  $values  The values.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
-     * @param  list<string>  $listed  The keys of the fields the caller may set beyond those classes, as a course they teach the person in lists them (EVT-1).
+     * @param  list<string>  $listed  The keys of the fields the caller may set beyond those classes, as a program they teach the person in lists them (EVT-1).
      * @param  string  $list  The name of the list the call sent the values in, which a refusal names each by its place in.
      * @return true|Refusal A refusal with code `invalidArgument` naming, by its place in the list, each value of
      *                      a field not in use, of a class the caller does not see, or named twice, and

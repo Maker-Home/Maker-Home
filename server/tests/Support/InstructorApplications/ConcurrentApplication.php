@@ -17,7 +17,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
 /**
- * A process of its own in which a member applies to teach a course at the same moment as another, for the
+ * A process of its own in which a member applies to teach a program at the same moment as another, for the
  * tests of things sent together. Started as `php -r` with the run's environment; once booted it says
  * `ready` on a line of its own and waits at the gate, a session lock the test holds, then applies and
  * prints `made`, or the refusal's code. An exception is left to end the process with its message, which
@@ -29,25 +29,25 @@ final class ConcurrentApplication
      * The `php -r` code that starts one.
      *
      * @param  string  $personId  The public id of the member who applies.
-     * @param  string  $courseId  The course applied for.
+     * @param  string  $programId  The program applied for.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $personId, string $courseId, string $gate): string
+    public static function command(string $personId, string $programId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $courseId, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $programId, $gate])).');';
     }
 
     /**
      * Boot the application, wait at the gate and apply, as a member.
      *
      * @param  string  $personId  The person's public id.
-     * @param  string  $courseId  The course's public id.
+     * @param  string  $programId  The program's public id.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or the id names nobody.
      */
-    public static function run(string $personId, string $courseId, string $gate): void
+    public static function run(string $personId, string $programId, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -67,7 +67,7 @@ final class ConcurrentApplication
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseForSession($gate);
-        $result = $applications->apply($person, $courseId, 'I can teach it.', null);
+        $result = $applications->apply($person, $programId, 'I can teach it.', null);
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'made');
     }
 }

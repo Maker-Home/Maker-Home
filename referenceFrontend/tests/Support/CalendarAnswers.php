@@ -7,7 +7,7 @@ namespace Tests\Support;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The calendar's answers as listEvents, listAreaBusyTimes and listEventCategories give them, for the tests of the calendar's
+ * The calendar's answers as listSessions, listAreaBusyTimes and listCategories give them, for the tests of the calendar's
  * pages and of its lines, in placeholder words. A test scripts each through a transport that holds it to
  * the contract. Every moment is counted from the moment a test gives.
  */
@@ -20,7 +20,7 @@ final class CalendarAnswers
     public const string PRACTICE = 'practiceClass000000000';
 
     /**
-     * One event as listEvents answers it: by default a class for everyone of two hours, in an area, that
+     * One session as listSessions answers it: by default a class for everyone of two hours, in an area, that
      * a person registers for here, with both prices and seats to spare, read by a visitor.
      *
      * @param  string  $word  The word its id is made from.
@@ -30,7 +30,7 @@ final class CalendarAnswers
      * @param  string  $zone  The organization's time zone, in which its day is told.
      * @return array<string, mixed>
      */
-    public static function event(string $word, string $title, \DateTimeImmutable $starts, array $fields = [], string $zone = 'UTC'): array
+    public static function session(string $word, string $title, \DateTimeImmutable $starts, array $fields = [], string $zone = 'UTC'): array
     {
         return self::given(array_replace([
             'id' => A::id($word),
@@ -38,7 +38,7 @@ final class CalendarAnswers
             'title' => $title,
             'description' => 'A sample description.',
             'type' => 'class',
-            'course' => ['id' => A::id('course'), 'etag' => '"ra0ec854759d61788ed30f63c514af78b"', 'name' => 'Sample course'],
+            'program' => ['id' => A::id('program'), 'etag' => '"ra0ec854759d61788ed30f63c514af78b"', 'name' => 'Sample program'],
             'categories' => [self::category('category', 'Sample category')],
             'audience' => 'everyone',
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"ra7d0a1cdb5d01d10b1fbc6eb116a9f23"', 'name' => 'Area one'], 'address' => null, 'words' => null],
@@ -61,7 +61,7 @@ final class CalendarAnswers
     }
 
     /**
-     * The practice class as listEvents and readEvent answer it to its instructor (docs/design.md EVT-48): a class
+     * The practice class as listSessions and readSession answer it to its instructor (docs/design.md EVT-48): a class
      * like any other, under the practice class's own id, today, started minutes ago, which the instructor may
      * take the attendance of.
      *
@@ -71,7 +71,7 @@ final class CalendarAnswers
      */
     public static function practice(\DateTimeImmutable $starts, array $fields = []): array
     {
-        return self::event('practice', 'Practice class', $starts, [
+        return self::session('practice', 'Practice class', $starts, [
             'id' => self::PRACTICE,
             'etag' => '"rabefd09d4e78fe5618101d8da66330cb"',
             'priceFor' => 'member',
@@ -82,32 +82,32 @@ final class CalendarAnswers
     }
 
     /**
-     * An event's answer as the server writes it: who it is for and its age lines in who can come, where a
+     * A session's answer as the server writes it: who it is for and its age lines in who can come, where a
      * test names them apart; each field the contract leaves out where it has nothing
-     * to say (a course, a place, a move, a canceling, what it is to the caller, the words that say who it
+     * to say (a program, a place, a move, a canceling, what it is to the caller, the words that say who it
      * is for) left out where it is null.
      *
-     * @param  array<string, mixed>  $event  The event, with nulls where the server leaves fields out.
+     * @param  array<string, mixed>  $session  The session, with nulls where the server leaves fields out.
      * @return array<string, mixed>
      */
-    public static function given(array $event): array
+    public static function given(array $session): array
     {
-        if (! array_key_exists('whoCanCome', $event) && array_key_exists('audience', $event)) {
-            $lines = is_array($event['ageLines'] ?? null) ? $event['ageLines'] : [];
-            $event['whoCanCome'] = ['audience' => $event['audience'], 'ageLines' => $lines === [] ? [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']] : $lines];
+        if (! array_key_exists('whoCanCome', $session) && array_key_exists('audience', $session)) {
+            $lines = is_array($session['ageLines'] ?? null) ? $session['ageLines'] : [];
+            $session['whoCanCome'] = ['audience' => $session['audience'], 'ageLines' => $lines === [] ? [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']] : $lines];
         }
-        unset($event['audience'], $event['ageLines']);
-        foreach (['forWhom', 'description', 'type', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'agreementsAsked', 'agreements', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
-            if (array_key_exists($field, $event) && $event[$field] === null) {
-                unset($event[$field]);
+        unset($session['audience'], $session['ageLines']);
+        foreach (['forWhom', 'description', 'type', 'program', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'agreementsAsked', 'agreements', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
+            if (array_key_exists($field, $session) && $session[$field] === null) {
+                unset($session[$field]);
             }
         }
 
-        return $event;
+        return $session;
     }
 
     /**
-     * An event nobody registers for, as the server answers one: free, its seats not needed.
+     * A session nobody registers for, as the server answers one: free, its seats not needed.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
@@ -117,9 +117,9 @@ final class CalendarAnswers
      */
     public static function dropIn(string $word, string $title, \DateTimeImmutable $starts, array $fields = []): array
     {
-        return self::event($word, $title, $starts, [
-            'type' => 'generalEvent',
-            'course' => null,
+        return self::session($word, $title, $starts, [
+            'type' => 'event',
+            'program' => ['id' => 'EventProgramEventProgr01', 'etag' => '"r0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b"', 'name' => 'Open evening'],
             'registration' => 'none',
             'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
@@ -128,7 +128,7 @@ final class CalendarAnswers
     }
 
     /**
-     * A time an area is taken by a private event, as listAreaBusyTimes answers it: the area and the times
+     * A time an area is taken by a private session, as listAreaBusyTimes answers it: the area and the times
      * alone.
      *
      * @param  string  $area  The area's name.
@@ -149,7 +149,7 @@ final class CalendarAnswers
     }
 
     /**
-     * A category as an event names it.
+     * A category as a session names it.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
@@ -161,16 +161,16 @@ final class CalendarAnswers
     }
 
     /**
-     * A category as listEventCategories answers it: as an event names it, with how many coming events do.
+     * A category as listCategories answers it: as a session names it, with how many coming sessions do.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $name  Its name.
-     * @param  int  $comingEventCount  How many coming events name it.
-     * @return array{id: string, etag: string, name: string, comingEventCount: int}
+     * @param  int  $comingEventCount  How many coming sessions name it.
+     * @return array{id: string, etag: string, name: string, comingSessionCount: int}
      */
     public static function listedCategory(string $word, string $name, int $comingEventCount = 0): array
     {
-        return ['etag' => '"raba16292639ecfc9b23e8f5168ef8f19"', ...self::category($word, $name), 'comingEventCount' => $comingEventCount];
+        return ['etag' => '"raba16292639ecfc9b23e8f5168ef8f19"', ...self::category($word, $name), 'comingSessionCount' => $comingEventCount];
     }
 
     /**
@@ -185,8 +185,8 @@ final class CalendarAnswers
     }
 
     /**
-     * The person's confirmed registration for the event, as readEventRegistration answers it, which an
-     * event's `yours` carries as its `registration`.
+     * The person's confirmed registration for the session, as readRegistration answers it, which an
+     * session's `yours` carries as its `registration`.
      *
      * @return array<string, mixed>
      */
@@ -194,16 +194,16 @@ final class CalendarAnswers
     {
         return [
             'id' => A::id('registration'),
-            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'event' => ['id' => A::id('event'), 'etag' => '"ra5bdf2c785f136029101715d4b80212e"', 'name' => 'Sample class'],
+            'etag' => '"rf087cd7989d9d30f4d09f2de659e3f77"', 'session' => ['id' => A::id('event'), 'etag' => '"ra5bdf2c785f136029101715d4b80212e"', 'name' => 'Sample class'],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => A::personSummary('signedIn', 'Sample Member'), 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => self::money(16000), 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT,
-            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 
     /**
-     * The person's registration as an event's `yours` carries it: the registration's read
+     * The person's registration as a session's `yours` carries it: the registration's read
      * ({@see registrationRead()}) with what the test says of it, and a version tag of its own id.
      *
      * @param  string  $registrationId  Its id.

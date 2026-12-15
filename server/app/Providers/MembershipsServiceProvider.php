@@ -33,7 +33,7 @@ use App\Http\Resources\Memberships\Plan as PlanResource;
 use App\Jobs\Memberships\AnnounceStatusChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Jobs\Memberships\StartFirstTerms;
-use App\Listeners\Memberships\StartFirstTermOnCourseCompleted;
+use App\Listeners\Memberships\StartFirstTermOnProgramCompleted;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Payments\Charge;
@@ -144,9 +144,9 @@ use Illuminate\Support\ServiceProvider;
  * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
  * line paid in full and what follows a charge of the origin `membershipChange`, and registers and schedules
  * its three daily jobs: the one that announces changes of standing, the one that applies scheduled
- * changes of plan and the one that starts the first terms that waited for a course and are due. It declares
+ * changes of plan and the one that starts the first terms that waited for a program and are due. It declares
  * the setting of the limit on the first term's start, the notice of a first term started, the listener of
- * `certification.granted` that starts a first term when its holder completes the plan's course, and the task
+ * `certification.granted` that starts a first term when its holder completes the plan's program, and the task
  * list Members without access yet (MEM-24).
  */
 final class MembershipsServiceProvider extends ServiceProvider
@@ -279,8 +279,8 @@ final class MembershipsServiceProvider extends ServiceProvider
             $schedule->job(StartFirstTerms::class)->name(StartFirstTerms::key())->daily()->timezone($zone);
         });
 
-        // A first term that waits for a course starts when its holder completes it (MEM-24).
-        $this->app->make(HookListeners::class)->listen(StartFirstTermOnCourseCompleted::HOOK, StartFirstTermOnCourseCompleted::class);
+        // A first term that waits for a program starts when its holder completes it (MEM-24).
+        $this->app->make(HookListeners::class)->listen(StartFirstTermOnProgramCompleted::HOOK, StartFirstTermOnProgramCompleted::class);
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::MembersWithoutAccessYet, 'Members without access yet', [TaskListKey::MembersWithoutAccessYet->startingRole()], fn (): TaskListReader => $this->app->make(MembersWithoutAccessYet::class)));
     }
 }

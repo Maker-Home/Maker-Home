@@ -12,8 +12,8 @@ use App\Services\TeachingOffers\TeachingOffers;
 use App\Support\Refusal;
 
 /**
- * Offer to teach (docs/design.md EVT-18, W-51): one of a course's instructors offers, for themselves, to
- * teach the course while it needs a teacher, with the dates they can, or to teach a class of it that is
+ * Offer to teach (docs/design.md EVT-18, W-51): one of a program's instructors offers, for themselves, to
+ * teach the program while it needs a teacher, with the dates they can, or to teach a session of it that is
  * coming with no instructor, from the member's page of what needs a teacher. The admins who run events are
  * told.
  */
@@ -31,12 +31,12 @@ final readonly class OfferToTeach
     /**
      * Offer.
      *
-     * @param  OfferToTeachRequest  $request  The course with its starts, or the class, and the note.
+     * @param  OfferToTeachRequest  $request  The program with its starts, or the class, and the note.
      * @param  Person  $personId  The person the path names, who offers for themselves.
-     * @return TeachingOffer|Refusal A refusal: `unknownReference` for a course not offered or a class not
-     *                               found; `invalidArgument` for a start not later than now; `notCourseInstructor`
-     *                               for a person not on the course's list of instructors;
-     *                               `teacherNotNeeded` for a course or a class that needs no teacher now;
+     * @return TeachingOffer|Refusal A refusal: `unknownReference` for a program not offered or a class not
+     *                               found; `invalidArgument` for a start not later than now; `notProgramInstructor`
+     *                               for a person not on the program's list of instructors;
+     *                               `teacherNotNeeded` for a program or a class that needs no teacher now;
      *                               `alreadyOffered` for a second open offer for it.
      */
     public function __invoke(OfferToTeachRequest $request, Person $personId): TeachingOffer|Refusal

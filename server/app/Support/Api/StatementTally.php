@@ -23,7 +23,7 @@ final class StatementTally
     /**
      * Count one statement.
      *
-     * @param  float  $milliseconds  How long it took, as the event reports it.
+     * @param  float  $milliseconds  How long it took, as the session reports it.
      */
     public function add(float $milliseconds): void
     {

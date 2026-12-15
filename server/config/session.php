@@ -33,7 +33,7 @@ return [
     'encrypt' => true,
     'files' => storage_path('framework/sessions'),
     'connection' => null,
-    'table' => 'sessions',
+    'table' => 'laravel_sessions',
     'store' => null,
     'lottery' => [2, 100],
     'cookie' => '__Host-mhSignIn',

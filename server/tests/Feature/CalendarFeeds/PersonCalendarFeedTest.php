@@ -7,16 +7,16 @@ namespace Tests\Feature\CalendarFeeds;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\ProgramAudience;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\CalendarFeeds\CalendarFeed;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Support\ActedBy;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\RateLimits\GuessesCountedOnce;
@@ -73,9 +73,9 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $member = $this->member();
         $area = $this->ground->area();
-        $social = $this->events->event('Sample members evening', [$this->category], EventFixture::area($area), $this->at(3), ['audience' => EventAudience::Members, 'registration' => EventRegistration::Here, 'seats' => 5, 'prices.member' => $this->money(0)]);
+        $social = $this->sessions->event('Sample members evening', [$this->category], SessionFixture::area($area), $this->at(3), ['audience' => ProgramAudience::Members, 'registration' => SessionRegistration::Here, 'seats' => 5, 'prices.member' => $this->money(0)]);
         $this->registrations->registered($social, $member);
-        $private = $this->events->privateBooking($area, $this->category, $this->at(9));
+        $private = $this->sessions->privateBooking($area, $this->category, $this->at(9));
         $this->assertTrue($private->private);
         $path = $this->urlOf($member)['path'];
 
@@ -96,7 +96,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $entries = self::entriesOf($file);
         $this->assertSame([$taught->public_id], array_column($entries, 'UID'));
         $this->assertSame(['UID', 'DTSTAMP', 'DTSTART', 'DTEND', 'SUMMARY', 'STATUS'], array_keys($entries[0]), 'Titles, times and status alone: nothing says it is taught.');
-        $this->assertSame([$this->stored(Course::class)->whereKey($taught->course_id)->value('name'), 'CONFIRMED', CarbonImmutable::instance($this->at(4))->format('Ymd\THis\Z')], [$entries[0]['SUMMARY'], $entries[0]['STATUS'], $entries[0]['DTSTART']]);
+        $this->assertSame([$this->stored(Program::class)->whereKey($taught->program_id)->value('name'), 'CONFIRMED', CarbonImmutable::instance($this->at(4))->format('Ymd\THis\Z')], [$entries[0]['SUMMARY'], $entries[0]['STATUS'], $entries[0]['DTSTART']]);
     }
 
     public function test_a_class_whose_attendance_the_instructor_submitted_stays_in_their_feed_inside_the_span(): void
@@ -106,7 +106,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $taught = $this->taughtClass($teacher, start: $start->toDateTimeImmutable());
         $path = $this->urlOf($teacher)['path'];
         $this->travelTo($start->addMinutes(30));
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($taught, ActedBy::person($teacher)));
+        $this->assertInstanceOf(Session::class, $this->app->make(AttendanceSubmissions::class)->submit($taught, ActedBy::person($teacher)));
         $this->travelTo($start->addDays(3));
 
         $entries = self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent());
@@ -121,7 +121,7 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $path = $this->urlOf($teacher)['path'];
         $this->assertCount(1, self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent()));
 
-        $this->events->withoutInstructors($taught);
+        $this->sessions->withoutInstructors($taught);
 
         $this->assertSame([], self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent()));
     }
@@ -199,13 +199,13 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     {
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate]);
         $path = '/api/v1/people/'.$member->public_id.'/calendarFeed/resetUrl';
 
         $this->callOperation('POST', $path, headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed/resetUrl', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed/resetUrl', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', $path, headers: $this->eventsKey())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', $path, headers: $this->sessionsKey())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', $path, ['name' => 'Sample'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->reauthentications->given = false;
@@ -233,18 +233,18 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
     }
 
     /**
-     * A published class for members, free, taught by one person, who is put on its course's list.
+     * A published session for members, free, taught by one person, who is put on its program's list.
      *
      * @param  Person  $teacher  Who teaches it.
      * @param  int  $days  How many days from now it starts, where no start is given.
      * @param  ?\DateTimeImmutable  $start  When it starts; null for {@see $days} from now.
      * @param  bool  $publish  Whether it is published.
      */
-    private function taughtClass(Person $teacher, int $days = 4, ?\DateTimeImmutable $start = null, bool $publish = true): Event
+    private function taughtClass(Person $teacher, int $days = 4, ?\DateTimeImmutable $start = null, bool $publish = true): Session
     {
-        $course = $this->ground->membersCourse($this->money(0), 3);
+        $program = $this->ground->membersProgram($this->money(0), 3);
 
-        return $this->events->event('Taught class', [$this->category], EventFixture::area($this->ground->area()), $start ?? $this->at($days), ['courseId' => $course->id, 'audience' => EventAudience::Members], publish: $publish, instructors: [$teacher]);
+        return $this->sessions->event('Taught class', [$this->category], SessionFixture::area($this->ground->area()), $start ?? $this->at($days), ['programId' => $program->id, 'audience' => ProgramAudience::Members], publish: $publish, instructors: [$teacher]);
     }
 
     /**
@@ -272,13 +272,13 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
      *
      * @return array<string, string>
      */
-    private function eventsKey(): array
+    private function sessionsKey(): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
-            'permissions' => [Permission::EventsEventView, Permission::EventsEventPublisherView->value],
+            'permissions' => [Permission::EventsSessionView, Permission::EventsSessionPublisherView->value],
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];

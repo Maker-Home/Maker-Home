@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\Events\TimedClasses;
+use App\Contracts\Sessions\TimedSessions;
 use App\Enums\Catalogue\RefusalCode;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\TimeEntries\EventTimeEntry;
-use App\Services\Events\EarlyStarts;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Models\TimeEntries\TimeEntry;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Sessions\EarlyStarts;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -22,19 +22,19 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * When each instructor really started and stopped a class (docs/design.md INS-1, INS-2, POR-12): the one
- * writer of {@see EventTimeEntry} rows. Only a class that is timed, paid by the hours really taught
- * ({@see TimedClasses}), has its times taken. Start class records the server's own moment, never one a
- * caller sends, once: a repeat changes nothing. Submitting the class's attendance records its moment as the
- * stop of each instructor who started it and has none ({@see self::ending()}); End class records one
- * instructor's stop at any time before that. Start class is taken from the organization's minutes before
- * the class starts, or earlier where the instructor confirms it ({@see EarlyStarts}); End class, and the
- * stops submitting records, from the start of the class's day where the organization is. Either is taken
- * until the class's attendance is submitted, and not more than {@see self::HOURS_AFTER_START} hours after
+ * writer of {@see TimeEntry} rows. Only a class that is timed, paid by the hours really taught
+ * ({@see TimedSessions}), has its times taken. Start session records the server's own moment, never one a
+ * caller sends, once: a repeat changes nothing. Submitting the session's attendance records its moment as the
+ * stop of each instructor who started it and has none ({@see self::ending()}); End session records one
+ * instructor's stop at any time before that. Start session is taken from the organization's minutes before
+ * the session starts, or earlier where the instructor confirms it ({@see EarlyStarts}); End session, and the
+ * stops submitting records, from the start of the session's day where the organization is. Either is taken
+ * until the session's attendance is submitted, and not more than {@see self::HOURS_AFTER_START} hours after
  * its scheduled start (EVT-11's bound). A correction sets both times as they should stand, with a reason,
  * at any time. A row is made at the first press or correction, and never before; who taught a class and its
  * scheduled times are not stored.
  *
- * Each act holds the class's lock, as submitting its attendance does, so a press and a submission never
+ * Each act holds the session's lock, as submitting its attendance does, so a press and a submission never
  * cross, and the same press sent twice at once records one moment.
  */
 final readonly class TimeEntries
@@ -44,71 +44,71 @@ final readonly class TimeEntries
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each act runs in. Its default connection is asked at each call.
-     * @param  EventDays  $days  The moment now, and the day a class falls on where the organization is.
-     * @param  EventInstructors  $instructors  Who teaches the class, for a correction.
-     * @param  TimedClasses  $timed  Whether the class is timed.
-     * @param  EarlyStarts  $early  How early Start class is taken.
+     * @param  SessionDays  $days  The moment now, and the day a class falls on where the organization is.
+     * @param  SessionInstructors  $instructors  Who teaches the class, for a correction.
+     * @param  TimedSessions  $timed  Whether the class is timed.
+     * @param  EarlyStarts  $early  How early Start session is taken.
      * @param  KeyColumns  $keyColumns  Writes who corrected an entry, the integration key's column once it is there.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventDays $days,
-        private EventInstructors $instructors,
-        private TimedClasses $timed,
+        private SessionDays $days,
+        private SessionInstructors $instructors,
+        private TimedSessions $timed,
         private EarlyStarts $early,
         private KeyColumns $keyColumns,
     ) {}
 
     /**
-     * Start class: record now as when the person started the class, where no start is recorded and the
+     * Start session: record now as when the person started the class, where no start is recorded and the
      * class is not ended already. Otherwise the entry is answered as it stands.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The instructor, who presses for themselves.
      * @param  bool  $allowEarly  Whether a start earlier than the organization's minutes before the class is taken.
-     * @return EventTimeEntry|Refusal A refusal: `notTeachingTime` for a class that is not timed, or saying
-     *                                whether it is too early or the time has passed; `tooEarly`;
-     *                                `eventCanceled`; `attendanceSubmitted`.
+     * @return TimeEntry|Refusal A refusal: `notTeachingTime` for a class that is not timed, or saying
+     *                           whether it is too early or the time has passed; `tooEarly`;
+     *                           `sessionCanceled`; `attendanceSubmitted`.
      */
-    public function start(Event $event, Person $person, bool $allowEarly = false): EventTimeEntry|Refusal
+    public function start(Session $session, Person $person, bool $allowEarly = false): TimeEntry|Refusal
     {
-        return $this->press($event, $person, true, $allowEarly);
+        return $this->press($session, $person, true, $allowEarly);
     }
 
     /**
-     * End class: record now as when the person stopped the class, where no stop is recorded. With no start
+     * End session: record now as when the person stopped the class, where no stop is recorded. With no start
      * the start stays not recorded, and the scheduled start stands. A stop already recorded, by a press or by
      * the submitting of attendance, is left as it is; submitting fills only a stop still empty.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The instructor, who presses for themselves.
-     * @return EventTimeEntry|Refusal The refusals of {@see self::start()} but `tooEarly`, the day not come
-     *                                in its place.
+     * @return TimeEntry|Refusal The refusals of {@see self::start()} but `tooEarly`, the day not come
+     *                           in its place.
      */
-    public function end(Event $event, Person $person): EventTimeEntry|Refusal
+    public function end(Session $session, Person $person): TimeEntry|Refusal
     {
-        return $this->press($event, $person, false, false);
+        return $this->press($session, $person, false, false);
     }
 
     /**
-     * Submitting the attendance of a class ends it: for a class that is timed, record the moment as the
-     * stop of each instructor who has a start and no stop, where the class's times can still be taken at
+     * Submitting the attendance of a session ends it: for a class that is timed, record the moment as the
+     * stop of each instructor who has a start and no stop, where the session's times can still be taken at
      * that moment; otherwise nothing is recorded and the scheduled end stands. Runs inside the submission's
-     * transaction, the class's row locked by it.
+     * transaction, the session's row locked by it.
      *
-     * @param  Event  $event  The class, locked.
+     * @param  Session  $session  The class, locked.
      * @param  \DateTimeImmutable  $at  The moment of the submission.
      */
-    public function ending(Event $event, \DateTimeImmutable $at): void
+    public function ending(Session $session, \DateTimeImmutable $at): void
     {
-        if (! $this->timed->isTimed($event)) {
+        if (! $this->timed->isTimed($session)) {
             return;
         }
         $now = CarbonImmutable::instance($at);
-        if ($this->timeTakenAt($event, $now) !== null) {
+        if ($this->timeTakenAt($session, $now) !== null) {
             return;
         }
-        $entries = EventTimeEntry::query()->where('event_id', $event->id)->whereNotNull('started_at')->whereNull('stopped_at')
+        $entries = TimeEntry::query()->where('session_id', $session->id)->whereNotNull('started_at')->whereNull('stopped_at')
             // To the microsecond, so a start in the same second as the submitting is still before it.
             ->where('started_at', '<', $now->format('Y-m-d H:i:s.uP'))->orderBy('id')->lockForUpdate()->get()->all();
         foreach ($entries as $entry) {
@@ -122,24 +122,24 @@ final readonly class TimeEntries
      * the reason, when and who, at any time, attendance submitted or not. The audit trail keeps the times
      * before and after and the reason.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The instructor whose times they are.
      * @param  ?\DateTimeImmutable  $startedAt  When they started; null for not recorded.
      * @param  ?\DateTimeImmutable  $stoppedAt  When they stopped, after the start where both are given; null for not recorded.
      * @param  string  $reason  Why.
      * @param  ActedBy  $by  Who corrects them: a person, or an integration key.
-     * @return EventTimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person
-     *                                who does not teach the class and has no entry at it;
-     *                                `eventCanceled`; `invalidArgument` for a stop that is not after its start.
+     * @return TimeEntry|Refusal A refusal: `notFound` for a class that is not timed, and for a person
+     *                           who does not teach the class and has no entry at it;
+     *                           `sessionCanceled`; `invalidArgument` for a stop that is not after its start.
      */
-    public function correct(Event $event, Person $person, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $stoppedAt, string $reason, ActedBy $by): EventTimeEntry|Refusal
+    public function correct(Session $session, Person $person, ?\DateTimeImmutable $startedAt, ?\DateTimeImmutable $stoppedAt, string $reason, ActedBy $by): TimeEntry|Refusal
     {
         if ($startedAt !== null && $stoppedAt !== null && $stoppedAt <= $startedAt) {
             return StandardRefusals::invalidArgument(['stoppedAt' => 'The end must be after the start.']);
         }
 
-        return $this->connections->connection()->transaction(function () use ($event, $person, $startedAt, $stoppedAt, $reason, $by): EventTimeEntry|Refusal {
-            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+        return $this->connections->connection()->transaction(function () use ($session, $person, $startedAt, $stoppedAt, $reason, $by): TimeEntry|Refusal {
+            $locked = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if (! $this->timed->isTimed($locked)) {
                 return StandardRefusals::notFound();
             }
@@ -149,14 +149,14 @@ final readonly class TimeEntries
                 return StandardRefusals::notFound();
             }
             if ($locked->canceled_at !== null) {
-                return EventRepository::canceled();
+                return SessionRepository::canceled();
             }
-            $entry ??= new EventTimeEntry(['event_id' => $locked->id, 'person_id' => $person->id]);
+            $entry ??= new TimeEntry(['session_id' => $locked->id, 'person_id' => $person->id]);
             $entry->started_at = $startedAt === null ? null : CarbonImmutable::instance($startedAt);
             $entry->stopped_at = $stoppedAt === null ? null : CarbonImmutable::instance($stoppedAt);
             $entry->correction_reason = $reason;
             $entry->corrected_at = CarbonImmutable::instance($this->days->now());
-            $entry->fill($this->keyColumns->columns($by, 'event_time_entries', 'corrected'));
+            $entry->fill($this->keyColumns->columns($by, 'time_entries', 'corrected'));
             $entry->save();
 
             return $entry;
@@ -166,33 +166,33 @@ final readonly class TimeEntries
     /**
      * The entry of a person at a class; null where none is recorded.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The person.
      */
-    public function find(Event $event, Person $person): ?EventTimeEntry
+    public function find(Session $session, Person $person): ?TimeEntry
     {
-        return EventTimeEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->first();
+        return TimeEntry::query()->where('session_id', $session->id)->where('person_id', $person->id)->first();
     }
 
     /**
-     * Record a press, under the class's lock.
+     * Record a press, under the session's lock.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The instructor.
-     * @param  bool  $start  Start class where true, End class where false.
-     * @param  bool  $allowEarly  For Start class, whether an early one is taken.
-     * @return EventTimeEntry|Refusal The entry as it stands after the press, or a refusal of {@see self::start()}.
+     * @param  bool  $start  Start session where true, End session where false.
+     * @param  bool  $allowEarly  For Start session, whether an early one is taken.
+     * @return TimeEntry|Refusal The entry as it stands after the press, or a refusal of {@see self::start()}.
      */
-    private function press(Event $event, Person $person, bool $start, bool $allowEarly): EventTimeEntry|Refusal
+    private function press(Session $session, Person $person, bool $start, bool $allowEarly): TimeEntry|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($event, $person, $start, $allowEarly): EventTimeEntry|Refusal {
-            $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+        return $this->connections->connection()->transaction(function () use ($session, $person, $start, $allowEarly): TimeEntry|Refusal {
+            $locked = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             $now = CarbonImmutable::instance($this->days->now());
             $refused = $this->refusalAt($locked, $now, $start ? 'start' : 'end', $allowEarly);
             if ($refused instanceof Refusal) {
                 return $refused;
             }
-            $entry = $this->entryOf($locked, $person) ?? new EventTimeEntry(['event_id' => $locked->id, 'person_id' => $person->id]);
+            $entry = $this->entryOf($locked, $person) ?? new TimeEntry(['session_id' => $locked->id, 'person_id' => $person->id]);
             if ($start) {
                 // A start pressed once the class is ended would come after its end, so it changes nothing.
                 if ($entry->started_at !== null || $entry->stopped_at !== null) {
@@ -214,58 +214,58 @@ final readonly class TimeEntries
     /**
      * Why a press is not taken now; null where it is.
      *
-     * @param  Event  $event  The class, locked.
+     * @param  Session  $session  The class, locked.
      * @param  CarbonImmutable  $now  The moment now.
      * @param  string  $verb  What the press does, `start` or `end`, as the refusal says it.
-     * @param  bool  $allowEarly  For Start class, whether an early one is taken.
+     * @param  bool  $allowEarly  For Start session, whether an early one is taken.
      */
-    private function refusalAt(Event $event, CarbonImmutable $now, string $verb, bool $allowEarly): ?Refusal
+    private function refusalAt(Session $session, CarbonImmutable $now, string $verb, bool $allowEarly): ?Refusal
     {
-        if (! $this->timed->isTimed($event)) {
+        if (! $this->timed->isTimed($session)) {
             return new Refusal(RefusalCode::NotTeachingTime, 'This class isn\'t timed, so there is nothing to '.$verb.'.', 'The class is not paid by the hours taught, so no time is taken.');
         }
-        if ($event->canceled_at !== null) {
-            return EventRepository::canceled();
+        if ($session->canceled_at !== null) {
+            return SessionRepository::canceled();
         }
-        if ($event->attendance_submitted_at !== null) {
+        if ($session->attendance_submitted_at !== null) {
             return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance is already submitted, so the class can\'t be '.($verb === 'start' ? 'started' : 'ended').'. An admin who manages money can correct the times.', 'The event\'s attendance is submitted.');
         }
 
         if ($verb === 'start') {
-            return $this->early->startRefusal($event, $allowEarly) ?? $this->tooLate($event, $now, $verb);
+            return $this->early->startRefusal($session, $allowEarly) ?? $this->tooLate($session, $now, $verb);
         }
 
-        return $this->timeTakenAt($event, $now, $verb);
+        return $this->timeTakenAt($session, $now, $verb);
     }
 
     /**
      * Why a time of a class is not taken at a moment, before the start of its day where the organization
      * is or more than {@see self::HOURS_AFTER_START} hours after its scheduled start; null where it is.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  CarbonImmutable  $now  The moment.
      * @param  string  $verb  What is refused, `start` or `end`, as the refusal says it.
      */
-    private function timeTakenAt(Event $event, CarbonImmutable $now, string $verb = 'start'): ?Refusal
+    private function timeTakenAt(Session $session, CarbonImmutable $now, string $verb = 'start'): ?Refusal
     {
-        if ($now < CarbonImmutable::instance($this->days->startOf($this->days->dayOf($event->starts_at)))) {
-            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class before the day it is on. This class is on '.$this->days->local($event->starts_at)->format('l, F j').'.', 'The class\'s day has not begun where the organization is.');
+        if ($now < CarbonImmutable::instance($this->days->startOf($this->days->dayOf($session->starts_at)))) {
+            return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class before the day it is on. This class is on '.$this->days->local($session->starts_at)->format('l, F j').'.', 'The class\'s day has not begun where the organization is.');
         }
 
-        return $this->tooLate($event, $now, $verb);
+        return $this->tooLate($session, $now, $verb);
     }
 
     /**
      * Why a time of a class is not taken at a moment more than {@see self::HOURS_AFTER_START} hours after
      * its scheduled start; null where it is.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  CarbonImmutable  $now  The moment.
      * @param  string  $verb  What is refused, `start` or `end`, as the refusal says it.
      */
-    private function tooLate(Event $event, CarbonImmutable $now, string $verb): ?Refusal
+    private function tooLate(Session $session, CarbonImmutable $now, string $verb): ?Refusal
     {
-        if ($now > $event->starts_at->addHours(self::HOURS_AFTER_START)) {
+        if ($now > $session->starts_at->addHours(self::HOURS_AFTER_START)) {
             return new Refusal(RefusalCode::NotTeachingTime, 'You can\'t '.$verb.' a class more than '.self::HOURS_AFTER_START.' hours after its start time. An admin who manages money can correct the times.', 'More than '.self::HOURS_AFTER_START.' hours have passed since the class\'s scheduled start.');
         }
 
@@ -275,11 +275,11 @@ final readonly class TimeEntries
     /**
      * The entry of a person at a class, locked; null where none is recorded.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The person.
      */
-    private function entryOf(Event $event, Person $person): ?EventTimeEntry
+    private function entryOf(Session $session, Person $person): ?TimeEntry
     {
-        return EventTimeEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->lockForUpdate()->first();
+        return TimeEntry::query()->where('session_id', $session->id)->where('person_id', $person->id)->lockForUpdate()->first();
     }
 }

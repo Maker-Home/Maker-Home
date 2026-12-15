@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Http\Middleware;
 
-use App\Http\Controllers\Public\Events\WalkInCodes;
+use App\Http\Controllers\Public\Sessions\WalkInCodes;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\MarkCacheControl;
@@ -104,7 +104,7 @@ final class MiddlewareTest extends TestCase
         $signedIn = new MarkCacheControl(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
 
         $page = $signedIn->handle(self::routed('/admin/people', 'admin.people.index'), static fn (): Response => new Response('page'));
-        $file = $signedIn->handle(self::routed('/admin/events/e1/pictures/p1', 'admin.events.picture'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
+        $file = $signedIn->handle(self::routed('/admin/sessions/e1/pictures/p1', 'admin.events.picture'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
 
         $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
         $this->assertSame('no-store, private', $file->headers->get('Cache-Control'));

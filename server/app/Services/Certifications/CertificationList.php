@@ -20,7 +20,7 @@ use Illuminate\Database\Eloquent\Model;
  * and a certification's place in it, both read from one query ({@see query()}), which holds the list's
  * sight and its filters and nowhere else. A caller who holds `certifications.certification.view` for every
  * record is given every certification, those not deleted unless the deleted ones alone are asked; a caller whose roles are limited to areas or
- * courses is given those of their areas and every area inside them, and those their courses grant
+ * programs is given those of their areas and every area inside them, and those their programs grant
  * or refresh ({@see CertificationLimits::getAuthorization()}), and nothing where their roles' powers are not live. Each
  * filter narrows that reach and never widens it.
  */

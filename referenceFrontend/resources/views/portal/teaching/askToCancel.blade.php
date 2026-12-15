@@ -6,15 +6,15 @@
     server's words, with what was typed kept. $idempotencyKey is the key the form sends, so a second press
     asks once.
 --}}
-@use('App\ApiClient\EventChangeRequestType')
+@use('App\ApiClient\SessionChangeRequestType')
 @use('App\Http\Controllers\Portal\Teaching\RequestChange')
 @use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.portal :title="$title" width="reading">
     <x-modal-page :title="$title" id="askToCancel" testid="askToCancelForm" :save="$save"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)">
-        <x-slot:line>{{ $event->title }}</x-slot:line>
+        <x-slot:line>{{ $session->title }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        <input type="hidden" name="type" value="{{ EventChangeRequestType::Cancel->value }}">
+        <input type="hidden" name="type" value="{{ SessionChangeRequestType::Cancel->value }}">
         @if ($atOnce)
             <input type="hidden" name="{{ RequestChange::AT_ONCE }}" value="1">
         @endif

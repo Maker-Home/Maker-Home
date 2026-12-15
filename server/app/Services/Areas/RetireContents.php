@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services\Areas;
 
-use App\Enums\Events\AgeLine;
+use App\Enums\Sessions\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaAgeLine;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Models\Courses\CourseAccessArea;
-use App\Models\Events\Event;
-use App\Models\Events\EventAccessArea;
 use App\Models\Hardware\Hardware;
+use App\Models\Programs\Program;
+use App\Models\Programs\ProgramAccessArea;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionAccessArea;
 use App\Models\Tools\Tool;
 use App\Services\Access\AgeLineTables;
-use App\Services\Events\AgeLineCheck;
 use App\Services\Permissions\RoleService;
+use App\Services\Sessions\AgeLineCheck;
 use App\Support\Areas\AreaRetirement;
-use App\Support\Events\AgeLines;
+use App\Support\Sessions\AgeLines;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -27,15 +27,15 @@ use Psr\Clock\ClockInterface;
 /**
  * What retiring an area moves (docs/design.md ACC-29, EVT-25, EVT-34, EVT-39, CERT-1, AGE-4), read in a fixed
  * number of statements however much there is: the areas directly inside it, its tools and the hardware
- * located at it, each not retired; every coming event held in it, drafts and private ones included; every
- * coming event and every course not retired whose access opens it, and those of them that keep its door
+ * located at it, each not retired; every coming session held in it, drafts and private ones included; every
+ * coming session and every program not retired whose access opens it, and those of them that keep its door
  * unlocked; every certification not retired that belongs to it; and, for an area that takes it, the lines of
  * the age bands where the retired area's is stricter.
- * An event is coming where it is not canceled and has not ended, as the list of people reads a coming
- * registration (ADM-1), so an event under way is coming and a past or canceled one is left where it was.
+ * A session is coming where it is not canceled and has not ended, as the list of people reads a coming
+ * registration (ADM-1), so a session under way is coming and a past or canceled one is left where it was.
  *
  * Read for retiring, each record is taken for update as it is listed, in this order: the areas, the tools,
- * the hardware, the events lower key first in one statement, the courses lower key first, and, where any
+ * the hardware, the sessions lower key first in one statement, the programs lower key first, and, where any
  * certification is to move, the lock every change of a role or a certification takes, then the
  * certifications lower key first: the order changing a certification takes the two in. The area retired
  * and the area that takes it are the caller's to lock first.
@@ -43,7 +43,7 @@ use Psr\Clock\ClockInterface;
 final readonly class RetireContents
 {
     /**
-     * @param  ClockInterface  $clock  The moment an event is measured against.
+     * @param  ClockInterface  $clock  The moment a session is measured against.
      * @param  AgeLineCheck  $bands  The age bands as they are set now.
      * @param  AgeLineTables  $ageLineTables  Whether the age lines' tables are there yet.
      * @param  RoleService  $roles  The lock a change of a certification takes before its row.
@@ -107,31 +107,31 @@ final readonly class RetireContents
         /** @var list<Hardware> $hardware */
         $hardware = array_values($locked(Hardware::query()->where('area_id', $area->id)->whereNull('retired_at'))->get()->all());
         $now = $this->now();
-        // A coming event names the area where it books it (EVT-25, ACC-29).
-        $named = static fn (QueryBuilder $held): QueryBuilder => $held->from('event_areas')
-            ->whereColumn('event_areas.event_id', 'events.id')
-            ->where('event_areas.area_id', $area->id);
-        // The events held in it and those whose access opens it are taken in one statement, lower key first.
-        /** @var list<Event> $events */
-        $events = array_values($locked(Event::query()->whereNull('canceled_at')
+        // A coming session names the area where it books it (EVT-25, ACC-29).
+        $named = static fn (QueryBuilder $held): QueryBuilder => $held->from('session_areas')
+            ->whereColumn('session_areas.session_id', 'sessions.id')
+            ->where('session_areas.area_id', $area->id);
+        // The sessions held in it and those whose access opens it are taken in one statement, lower key first.
+        /** @var list<Session> $sessions */
+        $sessions = array_values($locked(Session::query()->whereNull('canceled_at')
             ->where('ends_at', '>', $now)
             ->where(static fn (Builder $either): Builder => $either->whereExists($named)
-                ->orWhereExists(static fn (QueryBuilder $opens): QueryBuilder => $opens->from('event_access_areas')->whereColumn('event_access_areas.event_id', 'events.id')->where('event_access_areas.area_id', $area->id))))->get()->all());
-        $holding = $events === [] ? [] : array_map(static fn (mixed $key): int => (int) $key, Event::query()->whereKey(array_map(static fn (Event $event): int => $event->id, $events))->whereExists($named)->pluck('id')->all());
+                ->orWhereExists(static fn (QueryBuilder $opens): QueryBuilder => $opens->from('session_access_areas')->whereColumn('session_access_areas.session_id', 'sessions.id')->where('session_access_areas.area_id', $area->id))))->get()->all());
+        $holding = $sessions === [] ? [] : array_map(static fn (mixed $key): int => (int) $key, Session::query()->whereKey(array_map(static fn (Session $session): int => $session->id, $sessions))->whereExists($named)->pluck('id')->all());
         $opening = [];
         $unlocking = [];
-        $rows = $events === [] ? [] : EventAccessArea::query()->where('area_id', $area->id)->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->get(['event_id', 'unlock_seconds'])->all();
+        $rows = $sessions === [] ? [] : SessionAccessArea::query()->where('area_id', $area->id)->whereIn('session_id', array_map(static fn (Session $session): int => $session->id, $sessions))->get(['session_id', 'unlock_seconds'])->all();
         foreach ($rows as $row) {
-            $opening[] = $row->event_id;
+            $opening[] = $row->session_id;
             if ($row->unlock_seconds !== null) {
-                $unlocking[] = $row->event_id;
+                $unlocking[] = $row->session_id;
             }
         }
-        /** @var list<Course> $courses */
-        $courses = array_values($locked(Course::query()->whereNull('retired_at')
-            ->whereExists(static fn (QueryBuilder $opens): QueryBuilder => $opens->from('course_access_areas')->whereColumn('course_access_areas.course_id', 'courses.id')->where('course_access_areas.area_id', $area->id)))->get()->all());
-        $courseUnlocking = $courses === [] ? [] : CourseAccessArea::query()->where('area_id', $area->id)->whereNotNull('unlock_seconds')
-            ->whereIn('course_id', array_map(static fn (Course $course): int => $course->id, $courses))->pluck('course_id')->all();
+        /** @var list<Program> $programs */
+        $programs = array_values($locked(Program::query()->whereNull('retired_at')
+            ->whereExists(static fn (QueryBuilder $opens): QueryBuilder => $opens->from('program_access_areas')->whereColumn('program_access_areas.program_id', 'programs.id')->where('program_access_areas.area_id', $area->id)))->get()->all());
+        $programUnlocking = $programs === [] ? [] : ProgramAccessArea::query()->where('area_id', $area->id)->whereNotNull('unlock_seconds')
+            ->whereIn('program_id', array_map(static fn (Program $program): int => $program->id, $programs))->pluck('program_id')->all();
         $certifications = Certification::query()->whereNull('retired_at')->where('area_id', $area->id);
         if ($forUpdate && (clone $certifications)->exists()) {
             $this->roles->lock();
@@ -143,13 +143,13 @@ final readonly class RetireContents
             $areas,
             $tools,
             $hardware,
-            array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $holding, true))),
-            array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $opening, true))),
-            $courses,
+            array_values(array_filter($sessions, static fn (Session $session): bool => in_array($session->id, $holding, true))),
+            array_values(array_filter($sessions, static fn (Session $session): bool => in_array($session->id, $opening, true))),
+            $programs,
             $managed,
             $ageLines,
-            array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $unlocking, true))),
-            array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $courseUnlocking, true))),
+            array_values(array_filter($sessions, static fn (Session $session): bool => in_array($session->id, $unlocking, true))),
+            array_values(array_filter($programs, static fn (Program $program): bool => in_array($program->id, $programUnlocking, true))),
         );
     }
 

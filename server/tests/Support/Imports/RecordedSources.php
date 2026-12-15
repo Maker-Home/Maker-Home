@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
 /**
  * The real import sources a test builds over a recorded account, by the name of the plugin folder that
  * stands for each, so the engine reaches a real plugin through the registry and its guard. A source can
- * be made slow: each read of invoices, payments or events in full then moves the test's clock on, as a read that
+ * be made slow: each read of invoices, payments or sessions in full then moves the test's clock on, as a read that
  * asks for each document by id takes time over it. A write of the roll goes to the source behind the name
  * too, where it writes one.
  */
@@ -35,7 +35,7 @@ final class RecordedSources
      *
      * @param  string  $plugin  The plugin's name.
      * @param  ImportSourceInterface  $source  The real source.
-     * @param  int  $slowSeconds  How far the clock moves at each read of invoices, payments or events in full; 0 for not at all.
+     * @param  int  $slowSeconds  How far the clock moves at each read of invoices, payments or sessions in full; 0 for not at all.
      */
     public function hold(string $plugin, ImportSourceInterface $source, int $slowSeconds = 0): void
     {

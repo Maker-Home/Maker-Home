@@ -21,8 +21,8 @@ final readonly class Membership
      * @param  string|null  $householdId  The household it covers, where it covers one.
      * @param  string|null  $startedOn  The day the membership started. Null while it is pending.
      * @param  string|null  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end, and for one whose first term has not started (MEM-24).
-     * @param  Reference|null  $firstTermStartsAfterCourse  The course its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
-     * @param  string|null  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the course by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
+     * @param  Reference|null  $firstTermStartsAfterProgram  The program its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
+     * @param  string|null  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the program by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
      * @param  string|null  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  MembershipStatus|string  $status  Where it stands now.
@@ -51,7 +51,7 @@ final readonly class Membership
         public ?string $householdId,
         public ?string $startedOn,
         public ?string $paidThrough,
-        public ?Reference $firstTermStartsAfterCourse,
+        public ?Reference $firstTermStartsAfterProgram,
         public ?string $firstTermStartsBy,
         public ?string $endsOn,
         public ?\DateTimeImmutable $canceledAt,
@@ -91,7 +91,7 @@ final readonly class Membership
             householdId: (Decode::field($data, 'householdId')) === null ? null : Decode::asString(Decode::field($data, 'householdId')),
             startedOn: (Decode::field($data, 'startedOn')) === null ? null : Decode::asString(Decode::field($data, 'startedOn')),
             paidThrough: (Decode::field($data, 'paidThrough')) === null ? null : Decode::asString(Decode::field($data, 'paidThrough')),
-            firstTermStartsAfterCourse: (Decode::field($data, 'firstTermStartsAfterCourse')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'firstTermStartsAfterCourse'))),
+            firstTermStartsAfterProgram: (Decode::field($data, 'firstTermStartsAfterProgram')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'firstTermStartsAfterProgram'))),
             firstTermStartsBy: (Decode::field($data, 'firstTermStartsBy')) === null ? null : Decode::asString(Decode::field($data, 'firstTermStartsBy')),
             endsOn: (Decode::field($data, 'endsOn')) === null ? null : Decode::asString(Decode::field($data, 'endsOn')),
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
@@ -130,7 +130,7 @@ final readonly class Membership
         $fields['householdId'] = $this->householdId;
         $fields['startedOn'] = $this->startedOn;
         $fields['paidThrough'] = $this->paidThrough;
-        $fields['firstTermStartsAfterCourse'] = $this->firstTermStartsAfterCourse === null ? null : $this->firstTermStartsAfterCourse->toArray();
+        $fields['firstTermStartsAfterProgram'] = $this->firstTermStartsAfterProgram === null ? null : $this->firstTermStartsAfterProgram->toArray();
         $fields['firstTermStartsBy'] = $this->firstTermStartsBy;
         $fields['endsOn'] = $this->endsOn;
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);

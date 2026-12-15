@@ -87,7 +87,7 @@ final readonly class PlanPlaces
     /**
      * Announce a person put on a plan the way joining announces a new member, while the membership stands as
      * a member's: `membership.started`, naming them, once for their place, with the joining. While its first
-     * term waits for a course, the joining alone, and the start when the term starts (MEM-24).
+     * term waits for a program, the joining alone, and the start when the term starts (MEM-24).
      *
      * @param  Membership  $stored  The membership.
      * @param  Person  $person  The person, who holds their place.

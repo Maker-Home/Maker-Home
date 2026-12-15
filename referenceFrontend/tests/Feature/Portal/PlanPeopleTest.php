@@ -63,7 +63,7 @@ final class PlanPeopleTest extends PortalTestCase
     private static function plan(): array
     {
         return ['id' => A::id('plan'), 'etag' => '"r346b4022060fd0a6901673e27f2d5927"', 'name' => 'Family', 'price' => ['amount' => 6000, 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => 4,
-            'gracePeriodSeconds' => 604800, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
+            'gracePeriodSeconds' => 604800, 'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []];
     }
 
     public function test_the_payer_sees_each_person_and_invitation_the_count_and_add_a_person_with_the_age_groups(): void

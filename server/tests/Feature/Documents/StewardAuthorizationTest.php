@@ -20,7 +20,7 @@ use Tests\Support\Documents\CrossingDocumentLocks;
 
 /**
  * Where a steward's reach over the documents of their area's certifications ends (docs/design.md CNT-7, PRM-5,
- * PRM-11): a document a course carries as well is the admins' alone, so a steward never changes what a course's
+ * PRM-11): a document a program carries as well is the admins' alone, so a steward never changes what a program's
  * registrants are handed, and reads it only as their own audience may; a certification moved to another area takes
  * its documents to that area's steward; a steward whose role has ended writes nothing; and a document put in the
  * menu after the write's path was read is refused under the write's lock.
@@ -33,7 +33,7 @@ final class StewardAuthorizationTest extends AttachedDocumentsTestCase
     /** The permission a write of a document the caller does not write is refused for, by the write. */
     private const array NOT_THEIRS = ['publish' => 'messages.documentVersion.create', 'addFile' => 'messages.document.edit', 'removeFile' => 'messages.document.edit', 'changeAudience' => 'messages.document.edit'];
 
-    public function test_a_document_a_course_carries_as_well_is_written_by_no_steward_and_read_as_their_audience_may(): void
+    public function test_a_document_a_program_carries_as_well_is_written_by_no_steward_and_read_as_their_audience_may(): void
     {
         $area = $this->newArea();
         $certification = $this->certificationIn($area);
@@ -43,7 +43,7 @@ final class StewardAuthorizationTest extends AttachedDocumentsTestCase
         $this->carriedBy($certification, [$forEveryone, $forHolders]);
         $this->callOperation('GET', self::pathOf($forEveryone), headers: $steward)->assertStatus(200)->assertJsonPath('yours.mayChange', true);
 
-        $this->carriedByCourse($this->course(), [$forEveryone, $forHolders]);
+        $this->carriedByProgram($this->program(), [$forEveryone, $forHolders]);
 
         foreach (array_keys(self::WRITES) as $write) {
             $this->assertSame([403, 'permissionMissing', self::NOT_THEIRS[$write]], self::outcome($this->write($write, $forEveryone, $steward)), $write);

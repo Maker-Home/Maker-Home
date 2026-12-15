@@ -105,7 +105,7 @@ final class FaultFingerprints
     /**
      * The fingerprint of the counts of a security event.
      *
-     * @param  string  $type  The event's type.
+     * @param  string  $type  The session's type.
      * @param  ?string  $rateLimitClass  The limit's class, for a limit.
      * @param  ?string  $countedBy  What the limit counts, for a limit.
      * @param  string  $subject  What the counts are against.

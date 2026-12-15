@@ -55,7 +55,7 @@ final readonly class PurchaseFixture
         $expires = \DateTimeImmutable::createFromInterface($this->clock->now())->modify('+'.self::SECONDS.' seconds');
 
         return $this->database->transaction(fn (): StartedPurchase|Refusal => $this->purchases->open(new NewPurchase(
-            PurchaseType::EventRegistration,
+            PurchaseType::SessionRegistration,
             new PurchaseSubject(PurchaseSubjectType::Event, $subjectId, 'A sample class'),
             1,
             $buyer,

@@ -10,7 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{eventId}/registrations/{eventRegistrationId}/checkIns/{eventCheckInId}/signatureRequests`:
+ * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/checkIns/{checkInId}/signatureRequests`:
  * Show code to sign and New code on a class's card, and Send of Email the link on a person's sheet
  * (docs/design.md AGR-6, POR-12): makes a signature request for the person waiting to sign, and goes
  * back to the card, or to the sheet with a refusal of the email
@@ -31,15 +31,15 @@ final readonly class MakeSignatureRequest
      * The press.
      *
      * @param  Request  $request  The form, with its idempotency key.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventRegistrationId  The registration.
-     * @param  string  $eventCheckInId  The check-in that waits to sign.
+     * @param  string  $sessionId  The class.
+     * @param  string  $registrationId  The registration.
+     * @param  string  $checkInId  The check-in that waits to sign.
      */
-    public function __invoke(Request $request, string $eventId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId, string $registrationId, string $checkInId): RedirectResponse
     {
-        $at = ['eventId' => $eventId];
+        $at = ['sessionId' => $sessionId];
 
-        return $this->signing->make($request, $eventId, $eventRegistrationId, $eventCheckInId, $this->urls->route('portal.teaching.class', $at),
-            $this->urls->route('portal.teaching.person', [...$at, 'eventRegistrationId' => $eventRegistrationId]));
+        return $this->signing->make($request, $sessionId, $registrationId, $checkInId, $this->urls->route('portal.teaching.session', $at),
+            $this->urls->route('portal.teaching.person', [...$at, 'registrationId' => $registrationId]));
     }
 }

@@ -23,7 +23,7 @@
     `width` is the page's one word for its width (App\Enums\PageWidth), `full` or `reading`. `lead`, a
     slot, is passed on to the shell, which draws it flush under the header at the full width: the member's
     home's headline block (<x-hero>). `head`, a slot, is added to the shell's head after the manifest: an
-    event's Open Graph tags.
+    session's Open Graph tags.
 
     The head names the web manifest, so the portal installs (POR-2), and loads the portal's own script,
     which registers the service worker (POR-3, public/assets/portal/portal.js).

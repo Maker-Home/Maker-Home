@@ -78,7 +78,7 @@ use Illuminate\Http\Response;
  * they are still current, or that they must sign again once it has come, with each signature they gave,
  * newest first, as a link to the page that shows the text of the version signed and when (POR-9, D297);
  * the certifications they hold (POR-9, the record's include of `listPersonCertificationHoldings`), each with when it ends, those
- * that have stopped counting below, muted, a link to the refresher course where one may be renewed now and
+ * that have stopped counting below, muted, a link to the refresher program where one may be renewed now and
  * what the person also loses when it expires ({@see CertificationLines}); their guardians; their children.
  * Where a list is refused, its section says so in the server's words.
  *
@@ -131,7 +131,7 @@ final readonly class ShowProfile
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a signature was given, a certification revoked or an ID check made, in the organization's time, and whether it looks pictures up from Gravatar.
      * @param  RefusalsForPeople  $refusals  A refusal of a read, as its section shows it.
-     * @param  UrlGenerator  $urls  The page that signs an agreement, a refresher course's page, the member's home and the page that changes the email.
+     * @param  UrlGenerator  $urls  The page that signs an agreement, a refresher program's page, the member's home and the page that changes the email.
      * @param  AdminFeedback  $feedback  Whether a later call of the last Save was refused after an earlier one saved.
      */
     public function __construct(

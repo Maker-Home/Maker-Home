@@ -8,7 +8,7 @@ namespace App\Support\Admin;
  * What the Access record page says of a check (docs/design.md ACC-13, ACC-4, ACC-9): why it was not
  * allowed (a holder's scan off that ended a session at a tool among them), the type of credential shown,
  * and whether it was a start or only an ask (ACC-14), or a door or a tool kept unlocked by itself, for an
- * event or by an admin (EVT-39, HW-16), and until when, each from one list of words by the value the API sends, and for a value the
+ * session or by an admin (EVT-39, HW-16), and until when, each from one list of words by the value the API sends, and for a value the
  * list does not know, the value read as plain words. The types of credential change (D308), so nothing
  * here is written for one type beyond its word.
  */
@@ -46,7 +46,7 @@ final readonly class AccessRecordWords
     /** The type of a credential, in words, by the type's value. */
     private const array CREDENTIAL_TYPES = [
         'badge' => 'Badge',
-        'classPass' => 'Class pass',
+        'sessionPass' => 'Session pass',
         'accessCard' => 'Access card',
     ];
 
@@ -84,10 +84,10 @@ final readonly class AccessRecordWords
 
     /**
      * The answer of an unlock entry, before and after what kept it unlocked: "For " and " until 9:15 PM"
-     * before an event's title, "By " and " until 9:15 PM" before who unlocked it by hand (HW-16); where the
+     * before a session's title, "By " and " until 9:15 PM" before who unlocked it by hand (HW-16); where the
      * entry names neither, which the caller may not see, the whole of it: "Until 9:15 PM".
      *
-     * @param  bool  $forEvent  Whether the entry names its event.
+     * @param  bool  $forEvent  Whether the entry names its session.
      * @param  bool  $byHand  Whether the entry names who unlocked it, a person or a key.
      * @param  ?\DateTimeInterface  $until  The moment, as the API gave it.
      * @param  \DateTimeZone  $zone  The organization's time zone.

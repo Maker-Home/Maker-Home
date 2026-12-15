@@ -6,66 +6,66 @@ namespace Tests\Feature\Registrations;
 
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\CourseCertifications;
-use App\Services\Courses\Courses;
+use App\Services\Programs\ProgramCertifications;
+use App\Services\Programs\Programs;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationDetails;
-use App\Support\Events\CourseDetails;
 use App\Support\Refusal;
+use App\Support\Sessions\ProgramDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The ground of the tests of a certification on its way (docs/design.md CERT-5): courses that grant a
- * certification and courses that require it, classes of them some days from now, a person's own
- * registration and cancel through the API, and a class's attendance taken and submitted.
+ * The ground of the tests of a certification on its way (docs/design.md CERT-5): programs that grant a
+ * certification and programs that require it, classes of them some days from now, a person's own
+ * registration and cancel through the API, and a session's attendance taken and submitted.
  */
 abstract class OnItsWayTestCase extends WaitlistTestCase
 {
     /**
-     * A course for everyone, with both prices the same and no materials fee, that requires a certification.
+     * A program for everyone, with both prices the same and no materials fee, that requires a certification.
      *
      * @param  int  $price  Its prices, in minor units; 0 for free.
      * @param  ?Certification  $requires  What it requires; null for nothing.
-     * @param  ?int  $seats  Its seats, where the course's twelve are changed.
+     * @param  ?int  $seats  Its seats, where the program's twelve are changed.
      */
-    protected function course(int $price = 0, ?Certification $requires = null, ?int $seats = null): CourseDetails
+    protected function program(int $price = 0, ?Certification $requires = null, ?int $seats = null): ProgramDetails
     {
-        $details = $this->ground->twoPriceCourse($this->money($price), $this->money($price), $this->money(0));
-        $course = $this->courseRecord($details);
+        $details = $this->ground->twoPriceProgram($this->money($price), $this->money($price), $this->money(0));
+        $program = $this->programRecord($details);
         if ($seats !== null) {
-            DB::transaction(static function () use ($course, $seats): void {
-                $course->seats = $seats;
-                $course->save();
+            DB::transaction(static function () use ($program, $seats): void {
+                $program->seats = $seats;
+                $program->save();
             });
         }
         if ($requires !== null) {
-            $this->app->make(CourseCertifications::class)->setRequired($course, [$requires]);
+            $this->app->make(ProgramCertifications::class)->setRequired($program, [$requires]);
         }
 
         return $details;
     }
 
     /**
-     * A certification a course grants.
+     * A certification a program grants.
      *
-     * @param  CourseDetails  $course  The course.
+     * @param  ProgramDetails  $program  The program.
      * @param  ?int  $validityDays  How many days a grant of it is current; null for always.
      */
-    protected function grants(CourseDetails $course, ?int $validityDays = null): Certification
+    protected function grants(ProgramDetails $program, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationDetails('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->courseRecord($course), null));
+        return $this->app->make(Certifications::class)->create(new CertificationDetails('Sample safety '.bin2hex(random_bytes(3)), '', null, $validityDays, $validityDays === null ? 30 : 1, 30, [], $this->programRecord($program), null));
     }
 
     /**
@@ -82,29 +82,29 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
     }
 
     /**
-     * A published class of a course, two hours long, starting some days from now.
+     * A published session of a program, two hours long, starting some days from now.
      *
-     * @param  CourseDetails  $course  The course.
+     * @param  ProgramDetails  $program  The program.
      * @param  int  $days  How many days from now it starts.
      * @param  int  $hour  The hour it starts, in UTC.
      */
-    protected function classOf(CourseDetails $course, int $days, int $hour = 16): Event
+    protected function classOf(ProgramDetails $program, int $days, int $hour = 16): Session
     {
-        return $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at($days, $hour));
+        return $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at($days, $hour));
     }
 
     /**
-     * Register a person for an event as they do it themselves, through the API.
+     * Register a person for a session as they do it themselves, through the API.
      *
      * @param  Person  $person  Who.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  array<string, string>  $as  Their headers.
      * @param  array<string, mixed>  $more  More of the body.
      * @return TestResponse<Response>
      */
-    protected function register(Person $person, Event $event, array $as, array $more = []): TestResponse
+    protected function register(Person $person, Session $session, array $as, array $more = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, ...$this->shownTotal($event, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, ...$this->shownTotal($session, $person, $more['attendeeIds'] ?? [], $more['code'] ?? null), ...$more], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**
@@ -117,51 +117,51 @@ abstract class OnItsWayTestCase extends WaitlistTestCase
      */
     protected function cancel(Registration $registration, array $as, array $body = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', $body, [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value]);
     }
 
     /**
-     * A person's one registration for an event, as it is stored.
+     * A person's one registration for a session, as it is stored.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  The person.
      */
-    protected function registrationOf(Event $event, Person $person): Registration
+    protected function registrationOf(Session $session, Person $person): Registration
     {
-        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();
+        $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
         $this->assertInstanceOf(Registration::class, $registration);
 
         return $registration;
     }
 
     /**
-     * Take a class's attendance once it has started: each registration given checked in and
-     * marked completed, earning what its course grants; then submit it.
+     * Take a session's attendance once it has started: each registration given checked in and
+     * marked completed, earning what its program grants; then submit it.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      * @param  list<Registration>  $completed  Who completed it.
      */
-    protected function submit(Event $class, array $completed = []): void
+    protected function submit(Session $session, array $completed = []): void
     {
-        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
+        $this->travelTo(CarbonImmutable::instance($session->starts_at)->addMinutes(30));
         $admin = $this->people->withSignIn();
         foreach ($completed as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($session, $registration, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
+        $this->assertInstanceOf(Session::class, $this->app->make(AttendanceSubmissions::class)->submit($session, ActedBy::person($admin)));
     }
 
     /**
-     * The record of a course.
+     * The record of a program.
      *
-     * @param  CourseDetails  $details  The course.
+     * @param  ProgramDetails  $details  The program.
      */
-    private function courseRecord(CourseDetails $details): Course
+    private function programRecord(ProgramDetails $details): Program
     {
-        $course = $this->app->make(Courses::class)->record($details->id);
-        $this->assertInstanceOf(Course::class, $course);
+        $program = $this->app->make(Programs::class)->record($details->id);
+        $this->assertInstanceOf(Program::class, $program);
 
-        return $course;
+        return $program;
     }
 }

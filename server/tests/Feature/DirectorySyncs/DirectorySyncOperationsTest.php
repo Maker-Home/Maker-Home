@@ -56,7 +56,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'instructors'], 'channelId' => $this->channelId([])])->assertStatus(201)
             ->assertJsonPath('peopleSet', ['set' => 'instructors', 'record' => null])->assertJsonPath('removesPeople', true);
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'eventRegistrants', 'recordId' => $this->unknownId()->value], 'channelId' => $this->channelId([])])
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'sessionRegistrants', 'recordId' => $this->unknownId()->value], 'channelId' => $this->channelId([])])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
@@ -125,7 +125,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'channelId' => $channelId, 'channelPrivate' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channelPrivate']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'channelName' => '   '])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channelName']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStanding', 'recordId' => $chat->id->value], 'channelId' => $channelId])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'courseRegistrants'], 'channelId' => $channelId])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'programRegistrants'], 'channelId' => $channelId])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'channelId' => $channelId, 'removesPeople' => false])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['removesPeople']]]);
         $this->assertSame($before, DB::table('directory_syncs')->count());
     }

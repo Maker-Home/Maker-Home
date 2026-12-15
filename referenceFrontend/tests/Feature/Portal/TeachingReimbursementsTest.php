@@ -41,12 +41,12 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $id = A::id(self::CLASS_WORD);
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkInTablets', 200, ['items' => []]);
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/timeEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/walkInCodes', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/timeEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
     }
 
     /**
@@ -55,7 +55,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
     private function signInTeaching(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
     }
 
@@ -67,7 +67,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
      */
     private function taught(bool $named = true): array
     {
-        return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
+        return C::session(self::CLASS_WORD, 'Woodshop basics', $this->now->addDay()->setTime(18, 0), [
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => $named, 'maySubmitAttendance' => $named],
             'instructors' => $named ? [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'photoUrl' => null]] : [],
@@ -86,7 +86,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         return [
             'id' => A::id($word), 'etag' => '"r4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"',
             'person' => A::personSummary('signedIn', 'Sample Member'),
-            'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics'],
+            'session' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics'],
             'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'waiting',
             'createdAt' => $this->now->format(C::MOMENT), 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
             ...$fields,
@@ -114,7 +114,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
     public function test_the_card_lists_the_persons_requests_on_the_class_and_offers_ask_for_a_reimbursement(): void
     {
         $this->signInTeaching();
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $this->api->respond('GET', self::theirs(), 200, A::list([
             $this->request('waits'),
             $this->request('declined', ['state' => 'declined', 'reason' => 'The receipt is for a personal purchase.', 'endedAt' => $this->now->format(C::MOMENT), 'description' => 'Hinges']),
@@ -131,13 +131,13 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->assertStringContainsString('The receipt is for a personal purchase.', $part);
         $this->assertSame(1, substr_count($part, 'data-testid="withdrawReimbursement"'), 'Withdraw stands beside the one that waits alone.');
         $this->assertStringContainsString('action="'.self::card('/reimbursements/'.A::id('waits')).'"', $part);
-        $this->assertSame(A::id(self::CLASS_WORD), $this->api->callsTo('GET', self::theirs())[0]['query']['eventId'] ?? null, 'The card reads the person\'s own on this class.');
+        $this->assertSame(A::id(self::CLASS_WORD), $this->api->callsTo('GET', self::theirs())[0]['query']['sessionId'] ?? null, 'The card reads the person\'s own on this class.');
     }
 
     public function test_a_person_the_class_does_not_name_is_offered_ask_for_a_reimbursement_disabled(): void
     {
         $this->signInTeaching();
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(false));
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught(false));
         $this->api->respond('GET', self::theirs(), 200, A::list([]));
 
         $part = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), ShowTeachingCard::REIMBURSEMENTS);
@@ -150,7 +150,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
     public function test_the_form_sends_the_amount_what_for_and_the_receipts_with_its_key_and_lands_in_the_cards_part(): void
     {
         $this->signInTeaching();
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $form = $this->get(self::card('/reimbursements/new'))->assertOk();
         $form->assertSeeTextInOrder(['Ask for a reimbursement', 'Woodshop basics', 'Amount', 'What for', 'How you\'re paid back', 'Paid out', 'Credit', 'Receipt', 'Take a picture', '+ Add a picture', 'Send request']);
         $form->assertSee('enctype="multipart/form-data"', false)->assertSee('accept="image/png,image/jpeg,image/webp"', false);
@@ -161,7 +161,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         ], InPlace::fromModal(self::card()))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
 
         $call = $this->api->callsTo('POST', self::theirs())[0];
-        $this->assertSame(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'credit', 'receiptsBase64' => [base64_encode(self::RECEIPT)], 'eventId' => A::id(self::CLASS_WORD)], $call['body'], 'The form names the class it was opened from.');
+        $this->assertSame(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'credit', 'receiptsBase64' => [base64_encode(self::RECEIPT)], 'sessionId' => A::id(self::CLASS_WORD)], $call['body'], 'The form names the class it was opened from.');
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -182,7 +182,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood', 'method' => 'paidOut',
             'receipts' => [0 => ['picture' => UploadedFile::fake()->createWithContent('receipt.pdf', '%PDF-1.4')]],
         ])->assertRedirect(self::card('/reimbursements/new'));
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $page = $this->get(self::card('/reimbursements/new'))->assertOk();
 
@@ -201,7 +201,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
                 2 => ['row' => '1', 'picture' => UploadedFile::fake()->createWithContent('three.pdf', '%PDF-1.4')],
             ],
         ])->assertRedirect(self::card('/reimbursements/new'));
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $html = (string) $this->get(self::card('/reimbursements/new'))->assertOk()->getContent();
 
@@ -216,7 +216,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
         $this->from(self::card('/reimbursements/new'))->post(self::card('/reimbursements'), ['idempotencyKey' => str_repeat('k', 32), 'currency' => 'USD', 'amount' => '42.50', 'description' => 'Plywood',
             'receipts' => [0 => ['row' => '1']], Repeater::FIELD => 'add receipts',
         ])->assertRedirect(self::card('/reimbursements/new'));
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
 
         $html = (string) $this->get(self::card('/reimbursements/new'))->assertOk()->getContent();
 
@@ -234,7 +234,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::card());
 
         $this->assertSame('"r4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c4c"', $this->api->callsTo('DELETE', '/api/v1/reimbursementRequests/'.A::id('waits'))[0]['headers']['If-Match'] ?? null);
-        $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $this->api->respond('GET', self::theirs(), 200, A::list([$this->request('waits', ['state' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)])]));
         $part = InPlace::part((string) $this->get(self::card(), InPlace::read(ShowTeachingCard::REIMBURSEMENTS))->assertOk()->getContent(), ShowTeachingCard::REIMBURSEMENTS);
         $this->assertStringContainsString('Withdrawn', $part);

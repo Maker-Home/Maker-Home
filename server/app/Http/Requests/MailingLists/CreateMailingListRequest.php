@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
 #[Describes('A computed list follows the roll by itself; a subscribed list is joined and left.', field: 'type')]
 #[Describes('The set of people a computed list is, sent exactly for a computed list. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
-#[Describes('The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
+#[Describes('The id of the plan, role, certification or session in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
 #[Describes('Whether the public may ask to join it: a subscribed list only.', field: 'openToPublic', checkedBeyondRules: true)]
 #[InputDefault('openToPublic', false)]
 #[Example(['name' => 'Newsletter', 'description' => 'News once a month.', 'type' => 'subscribed', 'openToPublic' => true])]
@@ -46,7 +46,7 @@ final class CreateMailingListRequest extends ApiRequest
             'description' => ['sometimes', 'string', 'max:'.MailingListFields::DESCRIPTION_MAX, MailingListFields::TEXT_PATTERN],
             'type' => ['required', Rule::enum(MailingListType::class)],
             'peopleSet' => ['sometimes', 'array', 'min:1'],
-            'peopleSet.set' => ['required_with:peopleSet', Rule::enum(PeopleSetKey::class)->except([...PeopleSetKey::documentsAlone(), ...PeopleSetKey::eventsAlone()])],
+            'peopleSet.set' => ['required_with:peopleSet', Rule::enum(PeopleSetKey::class)->except([...PeopleSetKey::documentsAlone(), ...PeopleSetKey::sessionsAlone()])],
             'peopleSet.recordId' => ['sometimes', 'string', MailingListFields::ID_PATTERN],
             'openToPublic' => ['sometimes', 'boolean:strict'],
         ];

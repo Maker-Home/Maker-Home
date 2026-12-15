@@ -608,7 +608,7 @@ final class StandardsVisitor extends NodeVisitorAbstract
             && in_array(strtolower($node->name->toString()), ['where', 'wherein', 'wherenot', 'wherenotin', 'orwhere'], true)) {
             $arguments = $node->getArgs();
             $found = isset($arguments[0]) && $arguments[0]->value instanceof Node\Scalar\String_ && self::namesRosterType($arguments[0]->value);
-        } elseif ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name && $this->resolvedName($node->class) === 'App\\Support\\Events\\RosterType'
+        } elseif ($node instanceof Node\Expr\New_ && $node->class instanceof Node\Name && $this->resolvedName($node->class) === 'App\\Support\\Sessions\\RosterType'
             && ! str_ends_with($this->relative, 'ServiceProvider.php')) {
             $this->report('rosterTypeKey', 'a roster type is declared in a service provider alone');
 

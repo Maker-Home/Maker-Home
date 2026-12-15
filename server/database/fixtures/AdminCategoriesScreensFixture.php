@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Fixtures;
+
+use App\Enums\Catalogue\Area;
+use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleService;
+use App\Support\ActedBy;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Refusal;
+
+/**
+ * What the browser specs of the admin screens for session categories build with (docs/codingStandards.md,
+ * Browser tests), through the production services as an operation would: an admin who signs in with a
+ * password and an authenticator app and holds a role of their own at manage in sessions and nothing
+ * elsewhere, and one whose role is at view in sessions. The categories a spec works on it makes through the
+ * screens, under names of its own.
+ *
+ * The caller sets who is acting, as with {@see PersonFixture}.
+ */
+final readonly class AdminCategoriesScreensFixture
+{
+    /**
+     * @param  SignInPagesFixture  $signIns  Makes a person who signs in with a password.
+     * @param  SecondFactorPagesFixture  $secondFactors  Sets their authenticator app up.
+     * @param  RoleService  $roles  Makes the admin's role.
+     * @param  RoleGrantService  $grants  Gives it.
+     */
+    public function __construct(
+        private SignInPagesFixture $signIns,
+        private SecondFactorPagesFixture $secondFactors,
+        private RoleService $roles,
+        private RoleGrantService $grants,
+    ) {}
+
+    /**
+     * An admin who keeps the categories: a role of their own at manage in sessions.
+     *
+     * @param  string  $password  Their password, long enough for any account.
+     * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
+     *
+     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     */
+    public function admin(string $password): array
+    {
+        return $this->holdingSessionsAt(true, $password);
+    }
+
+    /**
+     * An admin who only reads sessions: a role of their own at view in sessions.
+     *
+     * @param  string  $password  Their password, long enough for any account.
+     * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
+     *
+     * @throws \LogicException When the role cannot be given, which only a broken install can cause.
+     */
+    public function viewer(string $password): array
+    {
+        return $this->holdingSessionsAt(false, $password);
+    }
+
+    /**
+     * A person who signs in with a password and an authenticator app, given a new role at one level in
+     * sessions and at none in every other area.
+     *
+     * @param  bool  $manage  Whether the role holds every permission of sessions, or only those that view.
+     * @param  string  $password  Their password.
+     * @return array{person: Person, address: string, role: Role, authenticatorSecret: string, recoveryCodes: list<string>}
+     *
+     * @throws \LogicException When the role cannot be given.
+     */
+    private function holdingSessionsAt(bool $manage, string $password): array
+    {
+        $signIn = $this->signIns->withPassword($password);
+        $role = $this->roles->create(new RoleDefinition('Event categories screens '.($manage ? 'manage' : 'view').' '.$signIn['person']->public_id, $manage ? AreaPermissions::every(Area::Events) : AreaPermissions::viewing(Area::Events)));
+        if ($this->grants->grantRole($signIn['person'], $role, null, ActedBy::system()) instanceof Refusal) {
+            throw new \LogicException('A new role is given to a new person.');
+        }
+        $app = $this->secondFactors->authenticatorFor($signIn['person']);
+
+        return ['person' => $signIn['person'], 'address' => $signIn['address'], 'role' => $role, 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
+    }
+}

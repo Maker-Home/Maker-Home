@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks\Details;
 
-use App\Contracts\Courses\CourseStudents;
 use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\Programs\ProgramStudents;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
 use App\Enums\Tasks\TaskRecordType;
 use App\Http\Resources\Reference;
-use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Services\Memberships\FirstTerms;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
@@ -26,35 +26,35 @@ use App\Support\Tasks\TaskDetails;
 
 /**
  * The tasks of the list Members without access yet (docs/design.md QUE-3, MEM-24): each person whose membership's
- * first term waited for the course its plan names and started at the limit on the first term's start, as a
- * correction recorded by `limitReached` says, who has not completed that course since, counting now. They leave
+ * first term waited for the program its plan names and started at the limit on the first term's start, as a
+ * correction recorded by `limitReached` says, who has not completed that program since, counting now. They leave
  * the list when they complete it, when the membership ends (its own standing is no longer good or in grace), and
  * when they are merged into another record. The fact holds since the moment the correction was recorded, and
  * the task names the day the term started. A person is one task, by their oldest such membership.
  *
  * Every read costs the same however many members there are: the corrections, their spans, the memberships, their
- * plans, the courses, the people, their completion of each course and the memberships' standings are each read
+ * plans, the programs, the people, their completion of each program and the memberships' standings are each read
  * once for them all.
  */
 final readonly class MembersWithoutAccessYet implements TaskListReader
 {
     /**
      * @param  MembershipStatuses  $statuses  Whether a membership has ended.
-     * @param  CourseStudents  $students  Who has completed a course.
+     * @param  ProgramStudents  $students  Who has completed a program.
      * @param  MembershipDays  $days  The time now, and the day a term started.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  FirstTerms  $terms  The day a first term started.
      */
     public function __construct(
         private MembershipStatuses $statuses,
-        private CourseStudents $students,
+        private ProgramStudents $students,
         private MembershipDays $days,
         private MembershipPlans $plans,
         private FirstTerms $terms,
     ) {}
 
     /**
-     * Every member whose first term started at the limit without the course.
+     * Every member whose first term started at the limit without the program.
      *
      * @return list<TaskDetails>
      */
@@ -74,7 +74,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
     }
 
     /**
-     * One person, while their first term's start at the limit stands without the course.
+     * One person, while their first term's start at the limit stands without the program.
      *
      * @param  PublicId  $recordId  The person's id.
      */
@@ -115,28 +115,28 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
             return [];
         }
         $plans = $this->plans->plansOn($memberships, $this->days->today());
-        $courses = Course::query()->whereIn('id', array_values(array_filter(array_map(static fn (Plan $plan): ?int => $plan->first_term_course_id, $plans), static fn (?int $key): bool => $key !== null)))->get()->keyBy('id');
+        $programs = Program::query()->whereIn('id', array_values(array_filter(array_map(static fn (Plan $plan): ?int => $plan->first_term_program_id, $plans), static fn (?int $key): bool => $key !== null)))->get()->keyBy('id');
         $people = Person::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))))->whereNull('merged_into_person_id')->get()->keyBy('id');
         $statuses = $this->statuses->getOwnStatusesAt($memberships, $this->days->now());
         $holders = [];
         foreach ($memberships as $membership) {
             $plan = $plans[$membership->id] ?? null;
-            if ($plan instanceof Plan && $plan->first_term_course_id !== null) {
-                $holders[$plan->first_term_course_id][] = $membership->person_id;
+            if ($plan instanceof Plan && $plan->first_term_program_id !== null) {
+                $holders[$plan->first_term_program_id][] = $membership->person_id;
             }
         }
         $completed = [];
-        foreach ($holders as $courseKey => $personKeys) {
-            $completed[$courseKey] = $this->students->listCompleted($courseKey, array_values(array_unique($personKeys)));
+        foreach ($holders as $programKey => $personKeys) {
+            $completed[$programKey] = $this->students->listCompleted($programKey, array_values(array_unique($personKeys)));
         }
         $items = [];
         foreach ($memberships as $membership) {
             $plan = $plans[$membership->id] ?? null;
             $person = $people->get($membership->person_id);
-            $course = $plan instanceof Plan && $plan->first_term_course_id !== null ? $courses->get($plan->first_term_course_id) : null;
-            if (! $plan instanceof Plan || ! $person instanceof Person || ! $course instanceof Course || isset($items[$person->id])
+            $program = $plan instanceof Plan && $plan->first_term_program_id !== null ? $programs->get($plan->first_term_program_id) : null;
+            if (! $plan instanceof Plan || ! $person instanceof Person || ! $program instanceof Program || isset($items[$person->id])
                 || ! in_array($statuses[$membership->id] ?? null, [MembershipStatus::Good, MembershipStatus::Grace], true)
-                || ($completed[$course->id][$person->id] ?? false)) {
+                || ($completed[$program->id][$person->id] ?? false)) {
                 continue;
             }
             $correction = $byMembership[$membership->id];
@@ -145,7 +145,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
                 $person->publicId(),
                 $person,
                 $correction->created_at->toDateTimeImmutable(),
-                firstTerm: new FirstTermDetails($membership->publicId(), Reference::of($plan), Reference::of($course), $this->terms->startedOn($plan, $correction->paid_through, self::coverStart($periods->get($correction->membership_period_id), $correction->paid_through))),
+                firstTerm: new FirstTermDetails($membership->publicId(), Reference::of($plan), Reference::of($program), $this->terms->startedOn($plan, $correction->paid_through, self::coverStart($periods->get($correction->membership_period_id), $correction->paid_through))),
             );
         }
 

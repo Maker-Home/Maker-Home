@@ -7,28 +7,28 @@ namespace Tests\Feature\Access;
 use App\Enums\Access\AccessAction;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as Place;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\Sessions\Session;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessRecordPresence;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventRepository;
+use App\Services\Sessions\SessionRepository;
 use App\Services\Settings\StoredSettings;
 use App\Support\Access\AccessSettings;
-use App\Support\Events\BookedAreaInput;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
-use App\Support\Events\EventSchedule;
 use App\Support\Refusal;
+use App\Support\Sessions\BookedAreaInput;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
+use App\Support\Sessions\SessionSchedule;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\SessionFixture;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -37,18 +37,18 @@ use Tests\Feature\Areas\AreasTestCase;
 use Tests\Support\Hardware\DeviceKeys;
 
 /**
- * A door kept unlocked by itself for an event, end to end (docs/design.md EVT-39, ACC-1, ACC-12, ACC-13,
+ * A door kept unlocked by itself for a session, end to end (docs/design.md EVT-39, ACC-1, ACC-12, ACC-13,
  * HW-7, HW-9): a reader at the door learns until when from the read of its own state, the read of the
  * hardware and the list answer it too, and the first read in a span writes the access record's one entry,
  * a later read none and a grown span one more; a wall display's key writes none; a mark on the door or
- * above it, a draft and a canceled event keep it locked, a private event unlocks it, a
- * moved event is read at its new time, a lowered limit cuts it and a time switched off locks it; a reader
+ * above it, a draft and a canceled session keep it locked, a private session unlocks it, a
+ * moved session is read at its new time, a lowered limit cuts it and a time switched off locks it; a reader
  * at a tool, at another area, at an area inside the door or nowhere is never unlocked; the access check
- * takes no unlock; both lists answer the entry, its event only to a caller who may read the event.
+ * takes no unlock; both lists answer the entry, its session only to a caller who may read the session.
  *
  * A read never waits on the key's lock: where another read holds it, it answers as decided at its own
  * moment and writes nothing, and a read that finds its entry takes no lock. A key that may not
- * make the access check is told nothing. One entry is written for each reader, area, event and end, and a
+ * make the access check is told nothing. One entry is written for each reader, area, session and end, and a
  * read run again after a rollback writes it once.
  *
  * Every moment is a minute from now, the clock stopped, and the limit lowered is put back. A lock held from
@@ -82,7 +82,7 @@ final class DoorUnlockTest extends AreasTestCase
         $reader = $this->readerAt($as, 'area', $door);
         $display = $this->wallDisplayAt($as, $door);
         $opens = CarbonImmutable::now()->addHours(3);
-        $event = $this->eventAt($door, $opens, 3600);
+        $session = $this->sessionAt($door, $opens, 3600);
         $key = $this->keyOf($reader['id']);
 
         $this->travelTo($opens->subSecond());
@@ -95,8 +95,8 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertCount(1, $entries);
         $entry = $entries[0];
         $this->assertSame(
-            [true, null, null, null, null, $this->areaKey($door), null, $event->id],
-            [$entry->allowed, $entry->reason, $entry->person_id, $entry->credential_type, $entry->tool_id, $entry->area_id, $entry->class_pass_id, $entry->event_id],
+            [true, null, null, null, null, $this->areaKey($door), null, $session->id],
+            [$entry->allowed, $entry->reason, $entry->person_id, $entry->credential_type, $entry->tool_id, $entry->area_id, $entry->session_pass_id, $entry->session_id],
         );
         $this->assertTrue($entry->checked_at->equalTo($opens), 'Checked at the moment of the read.');
         $this->assertTrue($entry->unlocked_until?->equalTo($opens->addHour()), 'Until the end of the span.');
@@ -105,7 +105,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertMoment($opens->addHour(), $this->current($reader['key'])->json('hardware.unlockedUntil'));
         $this->assertSame(1, $this->unlockEntries($key), 'A later read in the span writes none.');
 
-        $this->setUnlock($event, $door, 5400);
+        $this->setUnlock($session, $door, 5400);
         $this->assertMoment($opens->addMinutes(90), $this->current($reader['key'])->json('hardware.unlockedUntil'));
         $this->assertSame(2, $this->unlockEntries($key), 'A span grown has a new end, and so one more entry.');
 
@@ -125,7 +125,7 @@ final class DoorUnlockTest extends AreasTestCase
         $steward = $this->steward($door)['headers'];
         $first = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $this->eventAt($door, $opens, 3600);
+        $this->sessionAt($door, $opens, 3600);
 
         $this->listed($steward);
         $one = $this->listed($steward);
@@ -148,7 +148,7 @@ final class DoorUnlockTest extends AreasTestCase
         $as = $this->manager()['headers'];
         [$building, $door] = $this->chain($as, 2);
         $reader = $this->readerAt($as, 'area', $door);
-        $this->eventAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
+        $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
         $this->assertNotNull($this->untilAt($reader));
 
         foreach ([$door, $building] as $marked) {
@@ -166,19 +166,19 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $draft = $this->eventAt($door, $opens, 3600, publish: false);
+        $draft = $this->sessionAt($door, $opens, 3600, publish: false);
         $this->assertNull($this->untilAt($reader), 'A draft unlocks nothing.');
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventFixture::class)->publish($draft));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionFixture::class)->publish($draft));
         $this->assertMoment($opens->addHour(), $this->untilAt($reader), 'The same event published unlocks.');
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($draft, 'Called off'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($draft, 'Called off'));
         $this->assertNull($this->untilAt($reader), 'A canceled event unlocks nothing.');
 
-        $private = $this->eventAt($door, $opens, 1800, private: true);
+        $private = $this->sessionAt($door, $opens, 1800, private: true);
         $this->assertMoment($opens->addMinutes(30), $this->untilAt($reader), 'A private event unlocks.');
 
         $moved = $opens->addDays(2);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($private, new EventSchedule($moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved')));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($private, new SessionSchedule($moved->addMinutes(15)->toDateTimeImmutable(), $moved->addHours(2)->toDateTimeImmutable(), null, null, 'Moved')));
         $this->assertNull($this->untilAt($reader), 'The old time no longer holds.');
         $this->travelTo($moved);
         $this->assertMoment($moved->addMinutes(30), $this->untilAt($reader), 'The new time does.');
@@ -190,7 +190,7 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $event = $this->eventAt($door, $opens, 7200);
+        $session = $this->sessionAt($door, $opens, 7200);
 
         try {
             $this->limit(3600);
@@ -200,8 +200,8 @@ final class DoorUnlockTest extends AreasTestCase
         }
         $this->assertMoment($opens->addHours(2), $this->untilAt($reader));
 
-        $set = $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$this->areaKey($door)], [], 900, 900, false));
-        $this->assertInstanceOf(Event::class, $set);
+        $set = $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$this->areaKey($door)], [], 900, 900, false));
+        $this->assertInstanceOf(Session::class, $set);
         $this->assertNull($this->untilAt($reader), 'A time switched off locks.');
     }
 
@@ -214,7 +214,7 @@ final class DoorUnlockTest extends AreasTestCase
         $atInside = $this->readerAt($as, 'area', $inside);
         $atOther = $this->readerAt($as, 'area', $this->area($as));
         $nowhere = $this->reader($as);
-        $this->eventAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
+        $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
 
         foreach (['at a tool in the door' => $atTool, 'inside the door' => $atInside, 'at another area' => $atOther, 'nowhere' => $nowhere] as $where => $reader) {
             $this->assertNull($this->untilAt($reader), $where);
@@ -239,26 +239,26 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($manager);
         $reader = $this->readerAt($manager, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $private = $this->eventAt($door, $opens, 3600, private: true);
+        $private = $this->sessionAt($door, $opens, 3600, private: true);
         $this->untilAt($reader);
         $entry = $this->stored(AccessRecord::class)->where('integration_key_id', $this->keyOf($reader['id'])->id)->where('action', AccessAction::Unlock->value)->sole();
 
         $listed = $this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock', headers: $events)->assertStatus(200);
         $this->assertRespondsAsDeclared($listed);
         $this->assertSame([$entry->public_id], array_column($listed->json('items'), 'id'));
-        $this->assertSame(['unlock', true, null, null, ['id' => $private->public_id, 'name' => 'Door night']], [$listed->json('items.0.action'), $listed->json('items.0.allowed'), $listed->json('items.0.person'), $listed->json('items.0.credentialType'), ApiTestCase::withoutTags($listed->json('items.0.event'))]);
+        $this->assertSame(['unlock', true, null, null, ['id' => $private->public_id, 'name' => 'Door night']], [$listed->json('items.0.action'), $listed->json('items.0.allowed'), $listed->json('items.0.person'), $listed->json('items.0.credentialType'), ApiTestCase::withoutTags($listed->json('items.0.session'))]);
         $this->assertMoment($opens->addHour(), $listed->json('items.0.unlockedUntil'));
         $this->assertSame([$entry->public_id], array_column($this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&allowed=true', headers: $events)->assertStatus(200)->json('items'), 'id'), 'A filter by result treats it as allowed.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=start', headers: $events)->assertStatus(200)->json('items'));
 
         $withheld = $this->callOperation('GET', '/api/v1/accessRecords?hardwareId='.$reader['id'], headers: $manager)->assertStatus(200);
-        $this->assertSame([$entry->public_id, null], [$withheld->json('items.0.id'), $withheld->json('items.0.event')], 'A private event is given only to a caller who reads every event.');
+        $this->assertSame([$entry->public_id, null], [$withheld->json('items.0.id'), $withheld->json('items.0.session')], 'A private event is given only to a caller who reads every event.');
         $this->assertMoment($opens->addHour(), $withheld->json('items.0.unlockedUntil'));
 
-        $ofEvent = $this->callOperation('GET', '/api/v1/events/'.$private->public_id.'/accessRecords', headers: $events)->assertStatus(200);
-        $this->assertRespondsAsDeclared($ofEvent);
-        $this->assertSame([$entry->public_id], array_column($ofEvent->json('items'), 'id'), 'The event lists its unlock entry, which names no person.');
-        $this->assertSame([$entry->public_id], array_column($this->callOperation('GET', '/api/v1/events/'.$private->public_id.'/accessRecords?allowed=true', headers: $events)->assertStatus(200)->json('items'), 'id'));
+        $ofSession = $this->callOperation('GET', '/api/v1/sessions/'.$private->public_id.'/accessRecords', headers: $events)->assertStatus(200);
+        $this->assertRespondsAsDeclared($ofSession);
+        $this->assertSame([$entry->public_id], array_column($ofSession->json('items'), 'id'), 'The event lists its unlock entry, which names no person.');
+        $this->assertSame([$entry->public_id], array_column($this->callOperation('GET', '/api/v1/sessions/'.$private->public_id.'/accessRecords?allowed=true', headers: $events)->assertStatus(200)->json('items'), 'id'));
     }
 
     public function test_an_unlock_entry_is_no_visit_and_no_report_of_checks_counts_it(): void
@@ -266,7 +266,7 @@ final class DoorUnlockTest extends AreasTestCase
         $as = $this->admin(self::everyPermissionOf([Area::Access, Area::Reports]))['headers'];
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
-        $this->eventAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
+        $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
         $this->untilAt($reader);
         $this->assertSame(1, $this->unlockEntries($this->keyOf($reader['id'])));
         $place = $this->stored(Place::class)->where('public_id', $door)->firstOrFail();
@@ -289,7 +289,7 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $event = $this->eventAt($door, $opens, 3600);
+        $session = $this->sessionAt($door, $opens, 3600);
         $key = $this->keyOf($reader['id']);
         $holder = $this->otherConnection();
         $lock = 'access.unlock.'.$key->id;
@@ -308,7 +308,7 @@ final class DoorUnlockTest extends AreasTestCase
             $this->assertStringContainsString('pg_try_advisory_xact_lock', $taking[0], 'It is tried, never waited for.');
             $this->assertSame(0, $this->unlockEntries($key), 'The read that holds the lock writes the entry.');
 
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($event, 'Called off'));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($session, 'Called off'));
             $this->assertNull($this->untilAt($reader), 'An event canceled while the lock is held is answered locked by the next read.');
             $this->assertSame(0, $this->unlockEntries($key));
         } finally {
@@ -322,7 +322,7 @@ final class DoorUnlockTest extends AreasTestCase
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $this->eventAt($door, $opens, 3600);
+        $this->sessionAt($door, $opens, 3600);
         $this->assertMoment($opens->addHour(), $this->untilAt($reader));
 
         $before = count($this->statements);
@@ -343,7 +343,7 @@ final class DoorUnlockTest extends AreasTestCase
         $text = DeviceKeys::make($this->app, $piece, $this->app->make(PersonFixture::class)->person()->publicId(), $given)->text->text();
         $this->locate($as, $added['id'], 'area', $door)->assertStatus(200);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $this->eventAt($door, $opens, 3600);
+        $this->sessionAt($door, $opens, 3600);
 
         $this->assertNull($this->untilAt(['id' => $added['id'], 'key' => $text]), 'Its own read tells it nothing.');
         $this->assertNull($this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $this->withKey($text))->assertStatus(200)->json('unlockedUntil'), 'Nor its read of the hardware.');
@@ -357,7 +357,7 @@ final class DoorUnlockTest extends AreasTestCase
         $as = $this->manager()['headers'];
         [$building, $room] = $this->chain($as, 2);
         $reader = $this->readerAt($as, 'area', $building);
-        $this->eventAt($room, CarbonImmutable::now()->subMinutes(10), 3600);
+        $this->sessionAt($room, CarbonImmutable::now()->subMinutes(10), 3600);
 
         $this->assertNull($this->untilAt($reader));
         $this->assertSame(0, $this->unlockEntries($this->keyOf($reader['id'])));
@@ -373,15 +373,15 @@ final class DoorUnlockTest extends AreasTestCase
         $atRoom = $this->readerAt($as, 'area', $room);
         $atTool = $this->readerAt($as, 'tool', $toolId);
         $opens = CarbonImmutable::now()->addHours(3)->startOfMinute();
-        $event = $this->eventAt($room, $opens, 1800);
+        $session = $this->sessionAt($room, $opens, 1800);
         [$buildingKey, $roomKey] = [$this->areaKey($building), $this->areaKey($room)];
         $tool = $this->stored(Tool::class)->where('public_id', $toolId)->firstOrFail()->id;
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$buildingKey, $roomKey], [$tool => false], 900, 900, false, [$buildingKey => 1800, $roomKey => 1800], [$tool => 1800])));
-        // The two-hour event books the room for its second hour alone (EVT-25).
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$buildingKey, $roomKey], [$tool => false], 900, 900, false, [$buildingKey => 1800, $roomKey => 1800], [$tool => 1800])));
+        // The two-hour session books the room for its second hour alone (EVT-25).
         $start = $opens->addMinutes(15);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->schedule($event, new EventSchedule(null, null, [
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->schedule($session, new SessionSchedule(null, null, [
             new BookedAreaInput($room, $start->addHour()->toDateTimeImmutable(), $start->addHours(2)->toDateTimeImmutable()),
-        ], new EventPlaceInput(EventPlaceType::Area), 'Held in the room for its second hour.')));
+        ], new SessionPlaceInput(SessionPlaceType::Area), 'Held in the room for its second hour.')));
 
         $this->travelTo($opens);
         $this->assertMoment($opens->addMinutes(30), $this->untilAt($atBuilding), 'The building, above every area named, unlocks at the event\'s window.');
@@ -399,17 +399,17 @@ final class DoorUnlockTest extends AreasTestCase
         $reader = $this->readerAt($as, 'area', $door);
         $key = $this->keyOf($reader['id']);
         $opens = CarbonImmutable::now()->addHours(3);
-        $first = $this->eventAt($door, $opens, 7200);
-        $second = $this->eventAt($door, $opens->addHour(), 3600);
+        $first = $this->sessionAt($door, $opens, 7200);
+        $second = $this->sessionAt($door, $opens->addHour(), 3600);
 
         $this->travelTo($opens);
         $this->assertMoment($opens->addHours(2), $this->untilAt($reader));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($first, 'Called off'));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($first, 'Called off'));
         $this->travelTo($opens->addHour());
         $this->assertMoment($opens->addHours(2), $this->untilAt($reader), 'The second event keeps the door unlocked until the same moment.');
 
         $entries = $this->stored(AccessRecord::class)->where('integration_key_id', $key->id)->where('action', AccessAction::Unlock->value)->orderBy('id')->get()->all();
-        $this->assertSame([$first->id, $second->id], array_map(static fn (AccessRecord $entry): ?int => $entry->event_id, $entries), 'The second event has its own entry.');
+        $this->assertSame([$first->id, $second->id], array_map(static fn (AccessRecord $entry): ?int => $entry->session_id, $entries), 'The second event has its own entry.');
     }
 
     public function test_a_reader_moved_between_two_unlocked_doors_writes_an_entry_at_each(): void
@@ -420,16 +420,16 @@ final class DoorUnlockTest extends AreasTestCase
         $reader = $this->readerAt($as, 'area', $front);
         $key = $this->keyOf($reader['id']);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $event = $this->eventAt($front, $opens, 3600);
+        $session = $this->sessionAt($front, $opens, 3600);
         $doors = [$this->areaKey($front), $this->areaKey($back)];
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess($doors, [], 900, 900, false, [$doors[0] => 3600, $doors[1] => 3600])));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess($doors, [], 900, 900, false, [$doors[0] => 3600, $doors[1] => 3600])));
 
         $this->assertMoment($opens->addHour(), $this->untilAt($reader));
         $this->locate($as, $reader['id'], 'area', $back)->assertStatus(200);
         $this->assertMoment($opens->addHour(), $this->untilAt($reader));
 
         $entries = $this->stored(AccessRecord::class)->where('integration_key_id', $key->id)->where('action', AccessAction::Unlock->value)->orderBy('id')->get()->all();
-        $this->assertSame([[$doors[0], $event->id], [$doors[1], $event->id]], array_map(static fn (AccessRecord $entry): array => [$entry->area_id, $entry->event_id], $entries), 'Each door has its own entry.');
+        $this->assertSame([[$doors[0], $session->id], [$doors[1], $session->id]], array_map(static fn (AccessRecord $entry): array => [$entry->area_id, $entry->session_id], $entries), 'Each door has its own entry.');
     }
 
     public function test_a_read_run_again_after_a_rollback_writes_the_entry_once(): void
@@ -439,7 +439,7 @@ final class DoorUnlockTest extends AreasTestCase
         $reader = $this->readerAt($as, 'area', $door);
         $key = $this->keyOf($reader['id']);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $this->eventAt($door, $opens, 3600);
+        $this->sessionAt($door, $opens, 3600);
         $name = self::UNLOCK_TRIGGER;
         $window = $this->app->make(MigrationWindow::class);
         $this->dropUnlockTrigger();
@@ -464,18 +464,18 @@ final class DoorUnlockTest extends AreasTestCase
         $as = $this->manager()['headers'];
         $door = $this->area($as);
         $reader = $this->readerAt($as, 'area', $door);
-        $event = $this->eventAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
+        $session = $this->sessionAt($door, CarbonImmutable::now()->subMinutes(10), 3600);
         $this->untilAt($reader);
         $list = '/api/v1/accessRecords?hardwareId='.$reader['id'].'&action=unlock';
-        $this->assertSame($event->public_id, $this->callOperation('GET', $list, headers: $as)->assertStatus(200)->json('items.0.event.id'), 'A published event is named.');
+        $this->assertSame($session->public_id, $this->callOperation('GET', $list, headers: $as)->assertStatus(200)->json('items.0.session.id'), 'A published event is named.');
 
-        $this->app->make(MigrationWindow::class)->during(static function () use ($event): void {
-            DB::table('events')->where('id', $event->id)->update(['published_at' => null]);
+        $this->app->make(MigrationWindow::class)->during(static function () use ($session): void {
+            DB::table('sessions')->where('id', $session->id)->update(['published_at' => null]);
         });
 
         $listed = $this->callOperation('GET', $list, headers: $as)->assertStatus(200);
         $this->assertCount(1, $listed->json('items'));
-        $this->assertNull($listed->json('items.0.event'), 'A draft is given only to a caller who reads every event.');
+        $this->assertNull($listed->json('items.0.session'), 'A draft is given only to a caller who reads every event.');
     }
 
     public function test_the_list_of_hardware_answers_locked_under_a_mark(): void
@@ -484,7 +484,7 @@ final class DoorUnlockTest extends AreasTestCase
         [$building, $door] = $this->chain($as, 2);
         $reader = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
-        $this->eventAt($door, $opens, 3600);
+        $this->sessionAt($door, $opens, 3600);
         $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
 
         foreach ([$door, $building] as $marked) {
@@ -523,7 +523,7 @@ final class DoorUnlockTest extends AreasTestCase
     }
 
     /**
-     * A general event at nowhere in particular whose access opens a door and keeps it unlocked from its
+     * A session of an event at nowhere in particular whose access opens a door and keeps it unlocked from its
      * window's opening, a quarter of an hour before it starts.
      *
      * @param  string  $doorId  The door's id.
@@ -532,26 +532,26 @@ final class DoorUnlockTest extends AreasTestCase
      * @param  bool  $publish  Whether it is published.
      * @param  bool  $private  Whether it is a private use, which is never published.
      */
-    private function eventAt(string $doorId, CarbonImmutable $opens, int $seconds, bool $publish = true, bool $private = false): Event
+    private function sessionAt(string $doorId, CarbonImmutable $opens, int $seconds, bool $publish = true, bool $private = false): Session
     {
-        $details = ['private' => $private, 'registration' => EventRegistration::None];
-        $event = $this->app->make(EventFixture::class)->event('Door night', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), $details, publish: $publish && ! $private);
-        $this->setUnlock($event, $doorId, $seconds);
+        $details = ['private' => $private, 'registration' => SessionRegistration::None];
+        $session = $this->app->make(SessionFixture::class)->event('Door night', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $opens->addMinutes(15)->toDateTimeImmutable(), $details, publish: $publish && ! $private);
+        $this->setUnlock($session, $doorId, $seconds);
 
-        return $event;
+        return $session;
     }
 
     /**
-     * Set what an event opens: one door, kept unlocked for so long.
+     * Set what a session opens: one door, kept unlocked for so long.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  string  $doorId  The door's id.
      * @param  int  $seconds  How long it is kept unlocked.
      */
-    private function setUnlock(Event $event, string $doorId, int $seconds): void
+    private function setUnlock(Session $session, string $doorId, int $seconds): void
     {
         $door = $this->areaKey($doorId);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, new EventAccess([$door], [], 900, 900, false, [$door => $seconds])));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, new SessionAccess([$door], [], 900, 900, false, [$door => $seconds])));
     }
 
     /**
@@ -595,7 +595,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNull($response->json('nextCursor'));
 
         /** @var list<array<string, mixed>> $items */
-        return ['items' => $items, 'statements' => count($seen), 'unlockReads' => count(array_filter($seen, static fn (string $sql): bool => str_contains($sql, 'event_access_areas')))];
+        return ['items' => $items, 'statements' => count($seen), 'unlockReads' => count(array_filter($seen, static fn (string $sql): bool => str_contains($sql, 'session_access_areas')))];
     }
 
     /**

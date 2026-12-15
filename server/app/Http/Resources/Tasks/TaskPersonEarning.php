@@ -12,17 +12,17 @@ use App\Support\Tasks\PersonEarningDetails;
 
 /**
  * What a line of earnings is, as the API gives it on a task of the list of instructor pay
- * (docs/design.md INS-5, INS-6): its class, its amount and its status.
+ * (docs/design.md INS-5, INS-6): its session, its amount and its status.
  */
 final readonly class TaskPersonEarning
 {
     /**
-     * @param  Reference  $event  The class's id.
+     * @param  Reference  $session  The session's id.
      * @param  Money  $amount  The line's amount, with its sign.
      * @param  PersonEarningStatus  $status  `waiting` for approval, or `approved` and not paid yet.
      */
     public function __construct(
-        #[References('event')] public Reference $event,
+        #[References('session')] public Reference $session,
         public Money $amount,
         public PersonEarningStatus $status,
     ) {}
@@ -34,6 +34,6 @@ final readonly class TaskPersonEarning
      */
     public static function of(PersonEarningDetails $facts): self
     {
-        return new self(Reference::byId($facts->eventId, $facts->eventTitle), Money::of($facts->amount), $facts->status);
+        return new self(Reference::byId($facts->sessionId, $facts->sessionTitle), Money::of($facts->amount), $facts->status);
     }
 }

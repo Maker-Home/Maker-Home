@@ -53,8 +53,8 @@ final class SampleRosterTest extends TestCase
         $this->assertSame(8, $count(static fn (SamplePerson $person): bool => $person->planKey === 'familyMonthly'));
         $this->assertSame(4, $count(static fn (SamplePerson $person): bool => $person->planKey === 'familyYearly'));
         $this->assertSame(32, $count(static fn (SamplePerson $person): bool => $person->household !== null));
-        $this->assertSame(30, $count(static fn (SamplePerson $person): bool => $person->takesClass && ! $person->isCovered()));
-        $this->assertSame(6, $count(static fn (SamplePerson $person): bool => ! $person->takesClass && ! $person->isCovered()));
+        $this->assertSame(30, $count(static fn (SamplePerson $person): bool => $person->takesSession && ! $person->isCovered()));
+        $this->assertSame(6, $count(static fn (SamplePerson $person): bool => ! $person->takesSession && ! $person->isCovered()));
         $this->assertSame(['sponsored' => 4, 'toBePaid' => 2], array_count_values(array_filter(array_map(static fn (SamplePerson $person): ?string => $person->assignment, $people))));
         $this->assertSame(0, $count(static fn (SamplePerson $person): bool => $person->standing === SamplePerson::LAPSED && in_array($person->planKey, ['regularYearly', 'familyYearly'], true)), 'Every lapsed member pays by the month, so has two terms overdue.');
     }
@@ -72,8 +72,8 @@ final class SampleRosterTest extends TestCase
             $guardian = $people[(int) $person->guardian];
             $this->assertTrue($guardian->payer && $guardian->household === $person->household, 'The payer is the guardian.');
         }
-        foreach (array_filter($young, static fn (SamplePerson $person): bool => $person->takesClass) as $person) {
-            $this->assertTrue($people[(int) $person->guardian]->takesClass && ! $people[(int) $person->guardian]->isCovered(), 'A guardian among the thirty.');
+        foreach (array_filter($young, static fn (SamplePerson $person): bool => $person->takesSession) as $person) {
+            $this->assertTrue($people[(int) $person->guardian]->takesSession && ! $people[(int) $person->guardian]->isCovered(), 'A guardian among the thirty.');
         }
     }
 
@@ -96,7 +96,7 @@ final class SampleRosterTest extends TestCase
         $this->assertSame(6, $count(static fn (SamplePerson $person): bool => $person->isCovered() && $person->standing !== null && ! $person->signsMemberAgreement));
         $this->assertSame(6, array_sum(array_map(static fn (SamplePerson $person): int => $person->noShows, $people)));
         $this->assertSame(3, $count(static fn (SamplePerson $person): bool => $person->inCredit));
-        $this->assertSame(10, $count(static fn (SamplePerson $person): bool => $person->takesClass && $person->isCovered()));
+        $this->assertSame(10, $count(static fn (SamplePerson $person): bool => $person->takesSession && $person->isCovered()));
         $phones = array_count_values(array_filter(array_map(static fn (SamplePerson $person): ?string => $person->phone(), $people)));
         $this->assertSame(2, count(array_filter($phones, static fn (int $times): bool => $times === 2)), 'Two pairs share a number: likely duplicates.');
         $early = $count(static fn (SamplePerson $person): bool => $person->standing !== null && $person->joins === 0.0);

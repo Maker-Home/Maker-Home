@@ -316,8 +316,8 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
-            self::preference('course.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
-            self::preference('event.teacherNeeded', ['email', 'chatDirectMessage'], []),
+            self::preference('program.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('session.teacherNeeded', ['email', 'chatDirectMessage'], []),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
             self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'billingAndAccount', true),
@@ -344,8 +344,8 @@ final class NotificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
-            self::preference('course.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
-            self::preference('event.teacherNeeded', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
+            self::preference('program.teacherNeeded', ['email', 'chatDirectMessage'], ['email']),
+            self::preference('session.teacherNeeded', ['email', 'chatDirectMessage'], ['chatDirectMessage', 'email']),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
             self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billingAndAccount'),
@@ -359,8 +359,8 @@ final class NotificationsTest extends PortalTestCase
         $sent = $this->api->callsTo('POST', $this->person().'/notificationPreferences/batchChange');
         $this->assertCount(1, $sent, 'One batch for the whole press.');
         $this->assertSame(['changes' => [
-            ['notificationKey' => 'course.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
-            ['notificationKey' => 'event.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
+            ['notificationKey' => 'program.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
+            ['notificationKey' => 'session.teacherNeeded', 'etag' => self::CHOICE_TAG, 'channels' => []],
             ['notificationKey' => 'events.registered', 'etag' => self::CHOICE_TAG, 'channels' => ['email', 'chatDirectMessage']],
         ]], $sent[0]['body'], 'The switch turned off both that may be; the newly ticked box adds chat to the one that must reach the person; the notice that goes by email alone and the other group are not touched.');
     }

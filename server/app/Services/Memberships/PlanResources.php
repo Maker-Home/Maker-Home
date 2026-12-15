@@ -16,7 +16,7 @@ final readonly class PlanResources
 {
     /**
      * @param  PlanAccessLimits  $limits  The areas each plan grants and its hours.
-     * @param  FirstTerms  $firstTerms  The course each plan's first term starts after.
+     * @param  FirstTerms  $firstTerms  The program each plan's first term starts after.
      */
     public function __construct(
         private PlanAccessLimits $limits,
@@ -43,8 +43,8 @@ final readonly class PlanResources
     {
         $areas = $this->limits->areasOf($plans);
         $hours = $this->limits->hoursOf($plans);
-        $courses = $this->firstTerms->coursesOf($plans);
+        $programs = $this->firstTerms->programsOf($plans);
 
-        return array_map(static fn (Plan $plan): PlanResource => PlanResource::of($plan, $areas[$plan->id] ?? [], $hours[$plan->id] ?? null, $courses[$plan->id] ?? null), $plans);
+        return array_map(static fn (Plan $plan): PlanResource => PlanResource::of($plan, $areas[$plan->id] ?? [], $hours[$plan->id] ?? null, $programs[$plan->id] ?? null), $plans);
     }
 }

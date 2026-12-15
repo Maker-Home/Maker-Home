@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support;
 
-use App\Support\Events\PracticeIds;
 use App\Support\PublicId;
+use App\Support\Sessions\PracticeIds;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The practice class's ids (docs/design.md EVT-48): each is an id's shape and begins with the prefix, the prefix
+ * The practice session's ids (docs/design.md EVT-48): each is an id's shape and begins with the prefix, the prefix
  * is read in one place, and no id the system makes begins with it.
  */
 final class PracticeIdsTest extends TestCase
 {
     public function test_the_ids_are_ids_and_begin_with_the_prefix(): void
     {
-        $ids = [PracticeIds::EVENT, PracticeIds::COURSE, PracticeIds::CERTIFICATION, PracticeIds::DOCUMENT, PracticeIds::PRICING_LEVEL, PracticeIds::AREA, PracticeIds::numbered('Registration', 7), PracticeIds::numbered('WalkInCode', 12)];
+        $ids = [PracticeIds::EVENT, PracticeIds::PROGRAM, PracticeIds::CERTIFICATION, PracticeIds::DOCUMENT, PracticeIds::PRICING_LEVEL, PracticeIds::AREA, PracticeIds::numbered('Registration', 7), PracticeIds::numbered('WalkInCode', 12)];
 
         foreach ($ids as $id) {
             $this->assertInstanceOf(PublicId::class, PublicId::fromText($id), $id);

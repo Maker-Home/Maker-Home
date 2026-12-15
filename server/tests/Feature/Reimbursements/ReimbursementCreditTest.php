@@ -65,7 +65,7 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
 
         $this->assertNotNull($this->request($toCredit->public_id)->credit_id);
         $line = $this->stored(PersonEarning::class)->whereKey($this->request($toPaidOut->public_id)->earning_id)->sole();
-        $this->assertSame([PersonEarningType::Reimbursement, 800, null], [$line->type, $line->amount, $line->event_id], 'A line owed to the person, naming no class.');
+        $this->assertSame([PersonEarningType::Reimbursement, 800, null], [$line->type, $line->amount, $line->session_id], 'A line owed to the person, naming no class.');
     }
 
     public function test_an_approval_and_its_credit_are_one_transaction(): void
@@ -153,7 +153,7 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
         $line = $this->stored(PersonEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
 
         $due = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/personPaymentsDue', headers: $as)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['person']['id'] === $member->public_id));
-        $this->assertSame([2899, null, $request->public_id], [$due[0]['amount']['amount'], $due[0]['earnings'][0]['event'], $due[0]['earnings'][0]['reimbursementRequest']['id']]);
+        $this->assertSame([2899, null, $request->public_id], [$due[0]['amount']['amount'], $due[0]['earnings'][0]['session'], $due[0]['earnings'][0]['reimbursementRequest']['id']]);
         $this->record($member, [$line], $as)->assertStatus(201)->assertJsonPath('amount.amount', 2899);
 
         $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$request->public_id, headers: $as)->assertJsonPath('paid', true)->assertJsonPath('voidable', false);
@@ -169,7 +169,7 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
         $this->approve($approved, [], $treasurer)->assertStatus(200);
         [, $reader] = $this->signedIn([Permission::MoneyReimbursementRequestView, Permission::MembersPersonView]);
 
-        $this->callOperation('GET', '/api/v1/reimbursementRequests?onClass=false&personId='.$member->public_id, headers: $reader)->assertStatus(200)->assertJsonCount(2, 'items');
+        $this->callOperation('GET', '/api/v1/reimbursementRequests?onSession=false&personId='.$member->public_id, headers: $reader)->assertStatus(200)->assertJsonCount(2, 'items');
         $this->approve($waiting, [], $reader)->assertStatus(403)->assertJsonPath('error.permission', 'money.reimbursementRequest.approve');
         $this->decline($waiting, $reader)->assertStatus(403)->assertJsonPath('error.permission', 'money.reimbursementRequest.approve');
         $this->voidRequest($approved, $reader)->assertStatus(403)->assertJsonPath('error.permission', 'money.reimbursementRequest.approve');

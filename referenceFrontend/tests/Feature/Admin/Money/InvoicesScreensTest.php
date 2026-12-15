@@ -504,9 +504,9 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->get($form)->assertSee('Nothing was sent. Correct the fields marked.')->assertSee('id="raiseInvoice-lines-error">Enter at least one line.</div>', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices'));
 
-        $this->api->respond('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for events only. Ask the treasurer.', permission: 'money.invoice.create'));
+        $this->api->respond('POST', '/api/v1/invoices', 403, A::refusal('permissionMissing', 'Your role raises invoices for sessions only. Ask the treasurer.', permission: 'money.invoice.create'));
         $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'Dues', 'amount' => '50']], 'reason' => 'x', 'currency' => 'USD']), $form,
-            'Your role raises invoices for events only. Ask the treasurer.');
+            'Your role raises invoices for sessions only. Ask the treasurer.');
     }
 
     public function test_charging_the_saved_card_is_its_own_step_and_goes_on_to_the_charge_to_wait_for_it(): void

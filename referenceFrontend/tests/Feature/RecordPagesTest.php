@@ -62,7 +62,7 @@ use Tests\TestCase;
  *    `@includeWhen` or `@includeIf`, by the first quoted name after it, and by no other way. No
  *    component's view is read.
  * 2. A field component counts one wherever it stands, whatever it draws, a loop included: `<x-field>`,
- *    `<x-choices>`, `<x-repeater>`, `<x-feature::events.who-can-come>`, `<x-feature::permissions.permissions>`, `<x-time-before>`. A component
+ *    `<x-choices>`, `<x-repeater>`, `<x-feature::sessions.who-can-come>`, `<x-feature::permissions.permissions>`, `<x-time-before>`. A component
  *    that draws fields is added to the list when it is written.
  * 3. An input, a select or a text area written by hand counts toward the innermost `<fieldset>` that
  *    encloses it, across views, and that fieldset counts one however many it holds. Outside every
@@ -84,7 +84,7 @@ use Tests\TestCase;
 final class RecordPagesTest extends TestCase
 {
     /** The fields of the kit that a form holds, as rule G reads them. */
-    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-repeater', 'x-feature::events.who-can-come', 'x-feature::permissions.permissions', 'x-time-before'];
+    private const array FIELD_COMPONENTS = ['x-field', 'x-choices', 'x-pills-field', 'x-repeater', 'x-feature::sessions.who-can-come', 'x-feature::permissions.permissions', 'x-time-before'];
 
     /** The most fields a form that opens in a modal writes. */
     private const int MOST_IN_A_MODAL = 5;
@@ -130,7 +130,7 @@ final class RecordPagesTest extends TestCase
         'admin/agreements/{movedRest?}' => 'An address that moved: it draws no view.',
         'admin/documents/{documentId}/files/{fileId}' => 'It serves a document\'s file: it draws no view.',
         'admin/documents/{documentId}/versions/{versionNumber}/files/{fileId}' => 'It serves a file as a version held it: it draws no view.',
-        'admin/events/{eventId}/attendance/registrations/{eventRegistrationId}' => 'A line of the roster, drawn by the roster\'s sheet.',
+        'admin/sessions/{sessionId}/attendance/registrations/{registrationId}' => 'A line of the roster, drawn by the roster\'s sheet.',
         'admin/feedback/reports/{feedbackReportId}/{part}' => 'It serves a report\'s file: it draws no view.',
         'admin/memberships/{membershipId}/plan/{planId}' => 'The review of a plan change: a step of a flow.',
         'admin/pages/{movedRest?}' => 'An address that moved: it draws no view.',
@@ -627,7 +627,9 @@ final class RecordPagesTest extends TestCase
             $faults = [];
             foreach ($texts as $where => $text) {
                 foreach (ViewMarkup::tags($text) as $tag) {
-                    if (! $tag['closing'] && ($tag['name'] === 'form' || in_array($tag['name'], $writers, true))) {
+                    // The kit's combobox holding a value of the form draws no form of its own (<x-combobox value>).
+                    $aValue = $tag['name'] === 'x-combobox' && ViewMarkup::attribute($tag['attributes'], 'value') !== null;
+                    if (! $tag['closing'] && ! $aValue && ($tag['name'] === 'form' || in_array($tag['name'], $writers, true))) {
                         $faults[] = "<{$tag['name']}> in {$where} stands inside the page's form {$formId}, which can hold no form";
                     }
                 }

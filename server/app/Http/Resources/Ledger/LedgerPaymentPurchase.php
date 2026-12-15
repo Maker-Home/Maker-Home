@@ -21,7 +21,7 @@ final readonly class LedgerPaymentPurchase
     /**
      * @param  PublicId  $id  The purchase's id.
      * @param  PurchaseType  $type  What it buys.
-     * @param  ?PurchaseSubject  $subject  What it buys from: an event or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
+     * @param  ?PurchaseSubject  $subject  What it buys from: a session or a plan, with its name as it was when the purchase was made; null for a donation's own purchase.
      * @param  PurchaseState  $state  Where it stands, worked out when asked.
      * @param  ?string  $unfulfilledReason  Why what it bought could not be given, in plain words; null unless it is unfulfilled.
      */

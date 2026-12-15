@@ -45,9 +45,9 @@
                     <x-empty icon="inbox" testid="nothingWaits">{{ $filtered ? 'Nothing in this list waits for approval.' : 'Nothing waits for approval.' }}</x-empty>
                 @else
                     @foreach ($groups as $group)
-                        <section class="card-body border-bottom" aria-labelledby="class-{{ $group['event']->id }}" data-testid="waitingClass">
-                            <h3 class="card-title mb-2" id="class-{{ $group['event']->id }}"><a href="{{ route('admin.events.show', ['eventId' => $group['event']->id]) }}" data-testid="waitingClassLink">{{ $group['event']->name }}</a></h3>
-                            <x-table :label="'Pay waiting for '.$group['event']->name" :headings="['Instructor', 'Worked from', 'Amount', 'Type', 'Actions']" actions>
+                        <section class="card-body border-bottom" aria-labelledby="class-{{ $group['session']->id }}" data-testid="waitingClass">
+                            <h3 class="card-title mb-2" id="class-{{ $group['session']->id }}"><a href="{{ route('admin.sessions.show', ['sessionId' => $group['session']->id]) }}" data-testid="waitingClassLink">{{ $group['session']->name }}</a></h3>
+                            <x-table :label="'Pay waiting for '.$group['session']->name" :headings="['Instructor', 'Worked from', 'Amount', 'Type', 'Actions']" actions>
                                 @foreach ($group['lines'] as $line)
                                     <tr id="earning-{{ $line->id }}" data-testid="waitingRow">
                                         <td><x-person-link :person="$line->person" data-testid="instructor" /></td>
@@ -65,7 +65,7 @@
                                                     </form>
                                                 </x-permitted-action>
                                                 <x-permitted-action operation="correctPersonEarning" label="Edit amount" testid="changeAmount" small>
-                                                    <x-button small :href="route('admin.instructorPay.amount', array_filter(['eventId' => $line->event->id, 'personEarningId' => $line->id, 'cursor' => $cursor]))" :of="'of '.($line->person->name).'\'s pay'" modal target="waitingList" testid="changeAmount">Edit amount</x-button>
+                                                    <x-button small :href="route('admin.instructorPay.amount', array_filter(['sessionId' => $line->session->id, 'personEarningId' => $line->id, 'cursor' => $cursor]))" :of="'of '.($line->person->name).'\'s pay'" modal target="waitingList" testid="changeAmount">Edit amount</x-button>
                                                 </x-permitted-action>
                                             </div>
                                             @if ($refusedRow === $line->id && $faults->refusal !== null)
@@ -90,7 +90,7 @@
                         @foreach ($requests->items as $asked)
                             <tr id="reimbursementRequest-{{ $asked->id }}" data-testid="reimbursementRow">
                                 <td><x-person-link :person="$asked->person" data-testid="reimbursementInstructor" /></td>
-                                <td>@if ($asked->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a>@endif</td>
+                                <td>@if ($asked->session !== null)<a href="{{ route('admin.sessions.show', ['sessionId' => $asked->session->id]) }}">{{ $asked->session->name }}</a>@endif</td>
                                 <td data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</td>
                                 <td>{{ $asked->description }}</td>
                                 <td data-testid="reimbursementMethod">{{ ReimbursementWords::method($asked) }}</td>

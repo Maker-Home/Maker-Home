@@ -10,9 +10,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\People\PersonSort;
 use App\Http\Requests\People\ListPeopleRequest;
 use App\Http\Resources\People\Person;
-use App\Services\People\PersonCourseFilters;
 use App\Services\People\PersonListing;
 use App\Services\People\PersonListVisibility;
+use App\Services\People\PersonProgramFilters;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
@@ -31,15 +31,15 @@ use Psr\Clock\ClockInterface;
  *
  * A caller who does not hold the permission to view people but reaches people through the relationship `student`, an
  * instructor, is answered their students alone, as the permission function gives them: searched by the
- * display name, ordered by it or by when each was made, and kept to those registered for a class of a
- * course or who have, or have not, completed one; any other filter is refused as for a caller who reaches
- * nobody; with `registeredForCourseId`, their students through that course. `registeredForCourseId` keeps
- * to the people registered for a class of its course.
- * `completedCourseId` and `notCompletedCourseId` keep to those who have, or have not, completed theirs, out
+ * display name, ordered by it or by when each was made, and kept to those registered for a session of a
+ * program or who have, or have not, completed one; any other filter is refused as for a caller who reaches
+ * nobody; with `registeredForProgramId`, their students through that program. `registeredForProgramId` keeps
+ * to the people registered for a session of its program.
+ * `completedProgramId` and `notCompletedProgramId` keep to those who have, or have not, completed theirs, out
  * of everyone the list holds, for a caller who may view the holdings of every certification it grants, a
- * holding limited to the course counting. `hasComingRegistration` keeps to those who have, or
+ * holding limited to the program counting. `hasComingRegistration` keeps to those who have, or
  * have not, a coming registration, as the registrations part says what one is, for a caller who may view
- * every event's registrations; an instructor reaching only their students is refused it as any other
+ * every session's registrations; an instructor reaching only their students is refused it as any other
  * filter beyond the name.
  */
 final readonly class ListPeople
@@ -53,7 +53,7 @@ final readonly class ListPeople
      * @param  PersonListVisibility  $visibility  Whether the caller may read the list as asked.
      * @param  Authorizer  $permissions  Whether the caller holds the permission to view people.
      * @param  StudentAuthorization  $students  The caller's students, where they reach any.
-     * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
+     * @param  PersonProgramFilters  $programs  The programs named, and who registered for or completed each.
      * @param  ClockInterface  $clock  The one moment the list judges standing at and its rows show it at.
      */
     public function __construct(
@@ -62,7 +62,7 @@ final readonly class ListPeople
         private PersonListVisibility $visibility,
         private Authorizer $permissions,
         private StudentAuthorization $students,
-        private PersonCourseFilters $courses,
+        private PersonProgramFilters $programs,
         private ClockInterface $clock,
     ) {}
 
@@ -73,7 +73,7 @@ final readonly class ListPeople
      * @return Page<Person>|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                              field the caller may not see, `secondFactorNeeded` where only their
      *                              roles would let them see it and those powers are not live, or
-     *                              `invalidArgument` for a cursor this list did not give. A course not on
+     *                              `invalidArgument` for a cursor this list did not give. A program not on
      *                              record keeps nobody.
      */
     public function __invoke(ListPeopleRequest $request): Page|Refusal
@@ -91,16 +91,16 @@ final readonly class ListPeople
         if ($may !== true) {
             return $may;
         }
-        $courses = $this->courses->courses($request->courseIds());
-        // An instructor learns of a registration only through the course their student is theirs through.
-        $registeredFor = $courses[PersonCourseFilters::REGISTERED_FOR];
+        $programs = $this->programs->programs($request->programIds());
+        // An instructor learns of a registration only through the program their student is theirs through.
+        $registeredFor = $programs[PersonProgramFilters::REGISTERED_FOR];
         if ($among !== null && $registeredFor !== null) {
             $among = $this->students->getStudents($caller, $registeredFor->id);
             if ($among instanceof Refusal) {
                 return $among;
             }
         }
-        $filter = $this->courses->keptTo($caller, $request->filter($among === null && $this->visibility->searchesProfile($caller)), $courses, $among, $this->courses->namesNone($request->courseIds(), $courses));
+        $filter = $this->programs->keptTo($caller, $request->filter($among === null && $this->visibility->searchesProfile($caller)), $programs, $among, $this->programs->namesNone($request->programIds(), $programs));
         if ($filter instanceof Refusal) {
             return $filter;
         }

@@ -24,9 +24,9 @@ enum PeriodSource: string
     /** The import, as a term it worked out from the payment company's record of a legacy subscription's payments (R494). */
     case ProviderPayments = 'providerPayments';
 
-    /** The start of a first term whose days waited for a course, when its holder completed the course (MEM-24). It records a correction, never a span. */
-    case CourseCompleted = 'courseCompleted';
+    /** The start of a first term whose days waited for a program, when its holder completed the program (MEM-24). It records a correction, never a span. */
+    case ProgramCompleted = 'programCompleted';
 
-    /** The start of a first term whose days waited for a course, when the limit on the first term's start ran out (MEM-24). It records a correction, never a span. */
+    /** The start of a first term whose days waited for a program, when the limit on the first term's start ran out (MEM-24). It records a correction, never a span. */
     case LimitReached = 'limitReached';
 }

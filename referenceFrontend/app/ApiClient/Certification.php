@@ -24,18 +24,18 @@ final readonly class Certification
      * @param  int  $renewalOpensDays  How many days before a period's last day renewal opens, when a holding is due for renewal.
      * @param  int  $renewableDaysAfterExpiry  How many days after a period's last day a holding, expired, can still be renewed, before it lapses.
      * @param  list<RenewalMethod|string>  $renewalMethods  The ways it may be renewed; empty where it is earned again from the start each time.
-     * @param  Reference|null  $course  The course whose completion grants it; null for none.
-     * @param  Reference|null  $refresherCourse  The course that refreshes it; null for none.
-     * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
+     * @param  Reference|null  $program  The program whose completion grants it; null for none.
+     * @param  Reference|null  $refresherProgram  The program that refreshes it; null for none.
+     * @param  bool  $removesFromProgramChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the program that grants it, where the program has one; while false, that channel removes nobody.
      * @param  list<string>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
-     * @param  GrantedWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
+     * @param  GrantedWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each program whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
-     * @param  CertificationRequiredBy|null  $requiredBy  The tools, the areas and the courses that require it, those the caller may see. Given by the read alone.
-     * @param  list<Reference>|null  $instructorCourses  The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer.
+     * @param  CertificationRequiredBy|null  $requiredBy  The tools, the areas and the programs that require it, those the caller may see. Given by the read alone.
+     * @param  list<Reference>|null  $instructorPrograms  The programs not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every program, as a program gives its own instructor certification; null for anyone else, and in every write's answer.
      */
     public function __construct(
         public string $id,
@@ -48,9 +48,9 @@ final readonly class Certification
         public int $renewalOpensDays,
         public int $renewableDaysAfterExpiry,
         public array $renewalMethods,
-        public ?Reference $course,
-        public ?Reference $refresherCourse,
-        public bool $removesFromCourseChannel,
+        public ?Reference $program,
+        public ?Reference $refresherProgram,
+        public bool $removesFromProgramChannel,
         public array $permissions,
         public GrantedWithin|string|null $permissionsWithin,
         public ?\DateTimeImmutable $retiredAt,
@@ -59,7 +59,7 @@ final readonly class Certification
         public array $documents,
         public array $requirements,
         public ?CertificationRequiredBy $requiredBy,
-        public ?array $instructorCourses,
+        public ?array $instructorPrograms,
     ) {}
 
     /**
@@ -82,9 +82,9 @@ final readonly class Certification
             renewalOpensDays: Decode::asInt(Decode::field($data, 'renewalOpensDays')),
             renewableDaysAfterExpiry: Decode::asInt(Decode::field($data, 'renewableDaysAfterExpiry')),
             renewalMethods: array_map(static fn (mixed $item): RenewalMethod|string => Decode::caseOrValue(RenewalMethod::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'renewalMethods'))),
-            course: (Decode::field($data, 'course')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'course'))),
-            refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
-            removesFromCourseChannel: Decode::asBool(Decode::field($data, 'removesFromCourseChannel')),
+            program: (Decode::field($data, 'program')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'program'))),
+            refresherProgram: (Decode::field($data, 'refresherProgram')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'refresherProgram'))),
+            removesFromProgramChannel: Decode::asBool(Decode::field($data, 'removesFromProgramChannel')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
             permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GrantedWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
@@ -93,7 +93,7 @@ final readonly class Certification
             documents: array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'documents'))),
             requirements: array_map(static fn (mixed $item): Requirement => Requirement::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'requirements'))),
             requiredBy: ($data['requiredBy'] ?? null) === null ? null : CertificationRequiredBy::fromArray(Decode::asObject($data['requiredBy'] ?? null)),
-            instructorCourses: ($data['instructorCourses'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['instructorCourses'] ?? null)),
+            instructorPrograms: ($data['instructorPrograms'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['instructorPrograms'] ?? null)),
         );
     }
 
@@ -115,9 +115,9 @@ final readonly class Certification
         $fields['renewalOpensDays'] = $this->renewalOpensDays;
         $fields['renewableDaysAfterExpiry'] = $this->renewableDaysAfterExpiry;
         $fields['renewalMethods'] = array_map(static fn (RenewalMethod|string $item): string => ($item instanceof RenewalMethod ? $item->value : $item), $this->renewalMethods);
-        $fields['course'] = $this->course === null ? null : $this->course->toArray();
-        $fields['refresherCourse'] = $this->refresherCourse === null ? null : $this->refresherCourse->toArray();
-        $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
+        $fields['program'] = $this->program === null ? null : $this->program->toArray();
+        $fields['refresherProgram'] = $this->refresherProgram === null ? null : $this->refresherProgram->toArray();
+        $fields['removesFromProgramChannel'] = $this->removesFromProgramChannel;
         $fields['permissions'] = $this->permissions;
         $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GrantedWithin ? $this->permissionsWithin->value : $this->permissionsWithin);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
@@ -126,7 +126,7 @@ final readonly class Certification
         $fields['documents'] = array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['requirements'] = array_map(static fn (Requirement $item): array => $item->toArray(), $this->requirements);
         $fields['requiredBy'] = $this->requiredBy === null ? null : $this->requiredBy->toArray();
-        $fields['instructorCourses'] = $this->instructorCourses === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->instructorCourses);
+        $fields['instructorPrograms'] = $this->instructorPrograms === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->instructorPrograms);
 
         return $fields;
     }

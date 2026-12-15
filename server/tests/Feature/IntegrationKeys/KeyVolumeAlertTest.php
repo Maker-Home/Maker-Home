@@ -496,8 +496,8 @@ final class KeyVolumeAlertTest extends IntegrationKeysTestCase
         $jobs = [PurgeKeyAddresses::class => new PurgeKeyAddresses, RaiseUnusualKeyVolumes::class => new RaiseUnusualKeyVolumes];
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => array_key_exists((string) $event->description, $jobs)));
         $this->assertCount(2, $events);
-        foreach ($events as $event) {
-            $this->app->call([$jobs[(string) $event->description], 'handle']);
+        foreach ($events as $session) {
+            $this->app->call([$jobs[(string) $session->description], 'handle']);
         }
     }
 

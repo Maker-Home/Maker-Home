@@ -30,7 +30,7 @@ final class InstructorPayReportWords
             new ReportNumber('Approved', 'A line the treasurer approved, counted from the moment of the approval.'),
             new ReportNumber('Paid', 'A line on a payment recorded by the end of the day whose day paid is that day or before, and not voided by then. A voided payment is kept, and its lines are owed again from the moment of the void.'),
             new ReportNumber('Owed', 'Approved and not paid.'),
-            new ReportNumber('Class', 'A class whose name and course are shown as they are now.'),
+            new ReportNumber('Class', 'A class whose name and program are shown as they are now.'),
         ];
     }
 

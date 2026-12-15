@@ -39,9 +39,9 @@ final readonly class ChangePlan
      *                      given twice; `unknownReference` naming `areaIds.<its place>` for an id that is no
      *                      area, or a retired area the plan does not grant already; or `stillDependedOn`
      *                      naming `peopleCovered` for fewer people than a household a membership on the plan
-     *                      covers; `unknownReference` naming `firstTermStartsAfterCourseId` for an id that is no
-     *                      course, or a retired course the plan does not name already, or `courseGrantsNothing` for
-     *                      a course that grants no certification (MEM-24).
+     *                      covers; `unknownReference` naming `firstTermStartsAfterProgramId` for an id that is no
+     *                      program, or a retired program the plan does not name already, or `programGrantsNothing` for
+     *                      a program that grants no certification (MEM-24).
      */
     public function __invoke(ChangePlanRequest $request, PlanRecord $planId): Plan|Refusal
     {

@@ -31,15 +31,15 @@ final class ImportTally
     /** The type a plan of the source is listed under, where a plan was made from it or it differs from the one made. */
     public const string PLAN_TYPE = 'plans';
 
-    /** The type a course made from a source's events is listed under, by the title it was made from. */
-    public const string COURSE_TYPE = 'courses';
+    /** The type a program made from a source's events is listed under, by the title it was made from. */
+    public const string PROGRAM_TYPE = 'programs';
 
-    /** How many plans, certifications and courses the run made from the source's plans, groups and events. */
+    /** How many plans, certifications and programs the run made from the source's plans, groups and sessions. */
     private int $madePlans = 0;
 
     private int $madeCertifications = 0;
 
-    private int $madeCourses = 0;
+    private int $madePrograms = 0;
 
     /** Why the source gave none of its groups though it reads them, where its own settings leave them unread; null otherwise. */
     private ?string $groupsUnread = null;
@@ -99,33 +99,33 @@ final class ImportTally
     private array $householdsNamed = [];
 
     /** Whether the run read the source's events, and so compares them. */
-    private bool $eventsRead = false;
+    private bool $sessionsRead = false;
 
-    /** Whether the events were read as outlines, so some may wait for a read in full; null where none were read. */
-    private ?bool $eventsFromOutlines = null;
+    /** Whether the sessions were read as outlines, so some may wait for a read in full; null where none were read. */
+    private ?bool $sessionsFromOutlines = null;
 
-    /** How many events wait for a read in full that this run did not make. */
-    private int $eventsToBring = 0;
+    /** How many sessions wait for a read in full that this run did not make. */
+    private int $sessionsToBring = 0;
 
-    /** How many linked general events of the source this run read whose titles match more than one course. */
-    private int $matchingManyCourses = 0;
+    /** How many linked events of type Event of the source this run read whose titles match more than one program. */
+    private int $matchingManyPrograms = 0;
 
-    /** How many linked general events of the source this run read whose titles match no course whole but hold a course's name. */
-    private int $holdingCourseNames = 0;
+    /** How many linked events of type Event of the source this run read whose titles match no program whole but hold a program's name. */
+    private int $holdingProgramNames = 0;
 
-    /** @var array<string, int> How many linked general events of the source this run read carry each tag that marks a general event, by the tag as the setting has it. */
-    private array $generalEventsByTag = [];
+    /** @var array<string, int> How many linked events of type Event of the source this run read carry each tag that marks an event of type Event, by the tag as the setting has it. */
+    private array $typeEventsByTag = [];
 
-    /** How many linked general events of the source this run read carry no tag. */
-    private int $untaggedGeneralEvents = 0;
+    /** How many linked events of type Event of the source this run read carry no tag. */
+    private int $untaggedTypeEvents = 0;
 
-    /** How many linked general events of the source this run read have a title the setting lists as a general event's. */
-    private int $generalEventsByTitle = 0;
+    /** How many linked events of type Event of the source this run read have a title the setting lists as marking an event of type Event. */
+    private int $typeEventsByTitle = 0;
 
-    /** How many the source says are registered for the events this run read, summed. */
+    /** How many the source says are registered for the sessions this run read, summed. */
     private int $registeredAtSource = 0;
 
-    /** How many the source says were checked in at the events this run read, summed. */
+    /** How many the source says were checked in at the sessions this run read, summed. */
     private int $checkedInAtSource = 0;
 
     /**
@@ -455,21 +455,21 @@ final class ImportTally
     }
 
     /**
-     * Note a course the run made from an event of the source.
+     * Note a program the run made from a session of the source.
      */
-    public function madeCourse(): void
+    public function madeProgram(): void
     {
-        $this->madeCourses++;
+        $this->madePrograms++;
     }
 
     /**
-     * How many plans, certifications and courses the run made from the source.
+     * How many plans, certifications and programs the run made from the source.
      *
-     * @return array{plans: int, certifications: int, courses: int}
+     * @return array{plans: int, certifications: int, programs: int}
      */
     public function made(): array
     {
-        return ['plans' => $this->madePlans, 'certifications' => $this->madeCertifications, 'courses' => $this->madeCourses];
+        return ['plans' => $this->madePlans, 'certifications' => $this->madeCertifications, 'programs' => $this->madePrograms];
     }
 
     /**
@@ -631,116 +631,116 @@ final class ImportTally
      * @param  bool  $fromOutlines  Whether they were read as outlines.
      * @param  int  $toBring  How many wait for a read in full.
      */
-    public function eventsRead(bool $fromOutlines, int $toBring): void
+    public function sessionsRead(bool $fromOutlines, int $toBring): void
     {
-        $this->eventsRead = true;
-        $this->eventsFromOutlines = $fromOutlines;
-        $this->eventsToBring = $toBring;
+        $this->sessionsRead = true;
+        $this->sessionsFromOutlines = $fromOutlines;
+        $this->sessionsToBring = $toBring;
     }
 
     /**
      * Whether the run read the source's events.
      */
-    public function readEvents(): bool
+    public function readSessions(): bool
     {
-        return $this->eventsRead;
+        return $this->sessionsRead;
     }
 
     /**
-     * How many events wait for a read in full that the run did not make; null where the events were not
+     * How many sessions wait for a read in full that the run did not make; null where the sessions were not
      * read as outlines, so none waits.
      */
-    public function eventsToBring(): ?int
+    public function sessionsToBring(): ?int
     {
-        return $this->eventsFromOutlines === true ? $this->eventsToBring : null;
+        return $this->sessionsFromOutlines === true ? $this->sessionsToBring : null;
     }
 
     /**
-     * Add what the source says of one event this run read: how many are registered for it, and how many
+     * Add what the source says of one session this run read: how many are registered for it, and how many
      * were checked in at it, for the comparison alone.
      *
      * @param  int  $registered  How many are registered.
      * @param  int  $checkedIn  How many were checked in.
      */
-    public function eventCounts(int $registered, int $checkedIn): void
+    public function sessionCounts(int $registered, int $checkedIn): void
     {
         $this->registeredAtSource += max(0, $registered);
         $this->checkedInAtSource += max(0, $checkedIn);
     }
 
     /**
-     * What the source says of the events this run read, summed: how many are registered for them, and how
+     * What the source says of the sessions this run read, summed: how many are registered for them, and how
      * many were checked in at them.
      *
      * @return array{registered: int, checkedIn: int}
      */
-    public function eventCountsAtSource(): array
+    public function sessionCountsAtSource(): array
     {
         return ['registered' => $this->registeredAtSource, 'checkedIn' => $this->checkedInAtSource];
     }
 
     /**
-     * Count a linked general event of the source this run read whose title matches more than one course
-     * that the import did not make, or no course whole but holds a course's name.
+     * Count a linked event of type Event of the source this run read whose title matches more than one program
+     * that the import did not make, or no program whole but holds a program's name.
      *
-     * @param  bool  $holdsName  Whether it holds a course's name; it matches more than one otherwise.
+     * @param  bool  $holdsName  Whether it holds a program's name; it matches more than one otherwise.
      */
-    public function courseMatch(bool $holdsName): void
+    public function programMatch(bool $holdsName): void
     {
         if ($holdsName) {
-            $this->holdingCourseNames++;
+            $this->holdingProgramNames++;
         } else {
-            $this->matchingManyCourses++;
+            $this->matchingManyPrograms++;
         }
     }
 
     /**
-     * How many linked general events of the source this run read whose titles match more than one course
-     * that the import did not make, and no course whole but hold a course's name.
+     * How many linked events of type Event of the source this run read whose titles match more than one program
+     * that the import did not make, and no program whole but hold a program's name.
      *
      * @return array{many: int, holdsName: int}
      */
-    public function courseMatches(): array
+    public function programMatches(): array
     {
-        return ['many' => $this->matchingManyCourses, 'holdsName' => $this->holdingCourseNames];
+        return ['many' => $this->matchingManyPrograms, 'holdsName' => $this->holdingProgramNames];
     }
 
     /**
-     * Count a linked general event of the source this run read by the tags it carries that mark a general
-     * event, or as one with no tag.
+     * Count a linked event of type Event of the source this run read by the tags it carries that mark a session
+     * of type Event, or as one with no tag.
      *
-     * @param  list<string>  $tags  The tags it carries that mark a general event, as the setting has them; none for an event with no tag.
+     * @param  list<string>  $tags  The tags it carries that mark an event of type Event, as the setting has them; none for a session with no tag.
      */
-    public function generalEvent(array $tags): void
+    public function typeEvent(array $tags): void
     {
         if ($tags === []) {
-            $this->untaggedGeneralEvents++;
+            $this->untaggedTypeEvents++;
 
             return;
         }
         foreach (array_values(array_unique($tags)) as $tag) {
-            $this->generalEventsByTag[$tag] = ($this->generalEventsByTag[$tag] ?? 0) + 1;
+            $this->typeEventsByTag[$tag] = ($this->typeEventsByTag[$tag] ?? 0) + 1;
         }
     }
 
     /**
-     * Count a linked general event of the source this run read whose title the setting lists as a general
-     * event's, counted by its title alone, whatever its tags.
+     * Count a linked event of type Event of the source this run read whose title the setting lists as marking an
+     * event of type Event, counted by its title alone, whatever its tags.
      */
-    public function generalEventByTitle(): void
+    public function typeEventByTitle(): void
     {
-        $this->generalEventsByTitle++;
+        $this->typeEventsByTitle++;
     }
 
     /**
-     * How many linked general events of the source this run read carry each tag that marks a general event,
-     * by the tag in the order first met, how many carry no tag, and how many are general events by their
+     * How many linked events of type Event of the source this run read carry each tag that marks an event of type Event,
+     * by the tag in the order first met, how many carry no tag, and how many are events of type Event by their
      * title, which are counted there alone.
      *
      * @return array{byTag: array<string, int>, untagged: int, byTitle: int}
      */
-    public function generalEvents(): array
+    public function typeEvents(): array
     {
-        return ['byTag' => $this->generalEventsByTag, 'untagged' => $this->untaggedGeneralEvents, 'byTitle' => $this->generalEventsByTitle];
+        return ['byTag' => $this->typeEventsByTag, 'untagged' => $this->untaggedTypeEvents, 'byTitle' => $this->typeEventsByTitle];
     }
 }

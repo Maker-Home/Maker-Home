@@ -21,6 +21,6 @@ enum ClaimingOrderType: string
      */
     case Purchase = 'purchase';
 
-    /** A member's registration for an event, which the registrations part registers how to answer for. */
-    case EventRegistration = 'eventRegistration';
+    /** A member's registration for a session, which the registrations part registers how to answer for. */
+    case SessionRegistration = 'registration';
 }

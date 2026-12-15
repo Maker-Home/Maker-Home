@@ -76,7 +76,7 @@ final readonly class CertificationHoldings
      * @param  CertificationStatuses  $statuses  Where a holding stands.
      * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
      * @param  CertificationRequirements  $requirements  What each certification's joined list asks, and who does not meet it.
-     * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
+     * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the program it certifies teachers of.
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
      * @param  GrantsCache  $grantsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
      * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
@@ -109,7 +109,7 @@ final readonly class CertificationHoldings
      * @param  GrantMethod  $method  How.
      * @param  ActedBy  $by  Who grants it: a person, an integration key, or the system where nobody on record does.
      * @param  ?string  $note  What they wrote, 1 to 500 characters; null for none.
-     * @param  ?int  $eventKey  The row key of the class it came from, for a grant by completing one (CERT-3); null for none.
+     * @param  ?int  $sessionKey  The row key of the class it came from, for a grant by completing one (CERT-3); null for none.
      * @param  bool  $overrideUnmetRequirements  Whether to grant although the person does not meet every
      *                                           requirement, recording what is unmet; sent by the grant by
      *                                           hand alone, and asked of {@see RequirementOverrides} whenever
@@ -129,7 +129,7 @@ final readonly class CertificationHoldings
      *                                      a grant or renewal to oneself, or to a key's maker, of one a
      *                                      role they hold needs.
      */
-    public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $eventKey = null, bool $overrideUnmetRequirements = false): CertificationHolding|Refusal
+    public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $sessionKey = null, bool $overrideUnmetRequirements = false): CertificationHolding|Refusal
     {
         $overrideRefused = $overrideUnmetRequirements ? $this->overrides->refusal($by, $certification) : null;
         if ($overrideRefused !== null) {
@@ -138,7 +138,7 @@ final readonly class CertificationHoldings
         $today = $this->days->today();
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->connections->connection()->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $overrideUnmetRequirements, $today, $now): CertificationHolding|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $certification, $method, $by, $note, $sessionKey, $overrideUnmetRequirements, $today, $now): CertificationHolding|Refusal {
             // Read again under a shared lock: a set of what it carries takes the row for update, so a grant
             // sent with a set is judged by the set.
             $certification = Certification::query()->whereKey($certification->id)->sharedLock()->first() ?? $certification;
@@ -167,7 +167,7 @@ final readonly class CertificationHoldings
                 }
                 $renewal = $status->state !== CertificationState::Lapsed;
                 if ($renewal && $method === GrantMethod::Hand && ! $certification->renews_by_grant) {
-                    return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by a new grant. It is renewed by its refresher course or by taking its course again.', 'The certification is not renewed by a new grant.');
+                    return new Refusal(RefusalCode::RenewalMethodNotAllowed, 'This certification is not renewed by a new grant. It is renewed by its refresher program or by taking its program again.', 'The certification is not renewed by a new grant.');
                 }
                 $startsOn = $this->statuses->renewalStartsOn($status, $today);
             }
@@ -189,7 +189,7 @@ final readonly class CertificationHoldings
                 'certification_holding_id' => $holding->id,
                 'method' => $method,
                 ...$this->keyColumns->columns($by, 'certification_grants', 'granted'),
-                'event_id' => $eventKey,
+                'session_id' => $sessionKey,
                 'note' => $note,
                 'granted_at' => $now,
                 'period_starts_on' => $startsOn,
@@ -262,7 +262,7 @@ final readonly class CertificationHoldings
                 'certification_holding_id' => $holding->id,
                 'method' => GrantMethod::Import,
                 ...$this->keyColumns->columns(ActedBy::system(), 'certification_grants', 'granted'),
-                'event_id' => null,
+                'session_id' => null,
                 'note' => null,
                 'granted_at' => $now,
                 'period_starts_on' => $periodStartsOn,
@@ -408,7 +408,7 @@ final readonly class CertificationHoldings
 
     /**
      * Which of some certifications a person holds today in a state that counts, current or due for renewal
-     * (CERT-6): asked of a course's requirements when a seat is given (CERT-5), in two statements.
+     * (CERT-6): asked of a program's requirements when a seat is given (CERT-5), in two statements.
      *
      * @param  Person  $person  The person.
      * @param  list<int>  $certificationKeys  The certifications' row keys.
@@ -639,7 +639,7 @@ final readonly class CertificationHoldings
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so on the day; null for any.
      * @param  string  $day  The day a state is asked about, `Y-m-d`.
-     * @param  ?RowsAuthorization  $rows  The rows a caller reaches by the list's permission, which keeps a holding of a certification under a course's limit to that course's students, both together (PRM-5); null for every holding the certifications reached give.
+     * @param  ?RowsAuthorization  $rows  The rows a caller reaches by the list's permission, which keeps a holding of a certification under a program's limit to that program's students, both together (PRM-5); null for every holding the certifications reached give.
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Builder<CertificationHolding>
      */
@@ -670,8 +670,8 @@ final readonly class CertificationHoldings
 
     /**
      * Keep a query of holdings to those a caller reaches who does not reach every one (PRM-5): a holding of a
-     * certification under an area of their limits; one of a certification a limited course grants or
-     * refreshes only where its holder is that course's student, both together; and their own, where the
+     * certification under an area of their limits; one of a certification a limited program grants or
+     * refreshes only where its holder is that program's student, both together; and their own, where the
      * list gives them.
      *
      * @param  QueryBuilder  $query  The query, which joins `certifications`; changed in place.
@@ -685,9 +685,9 @@ final readonly class CertificationHoldings
             if ($authorization !== null && $authorization->areaKeys !== []) {
                 $reached->orWhereIn('certifications.area_id', $authorization->areaKeys);
             }
-            foreach ($rows->students as $courseKey => $students) {
+            foreach ($rows->students as $programKey => $students) {
                 $reached->orWhere(static fn (QueryBuilder $one): QueryBuilder => $one
-                    ->where(static fn (QueryBuilder $course): QueryBuilder => $course->where('certifications.course_id', $courseKey)->orWhere('certifications.refresher_course_id', $courseKey))
+                    ->where(static fn (QueryBuilder $program): QueryBuilder => $program->where('certifications.program_id', $programKey)->orWhere('certifications.refresher_program_id', $programKey))
                     ->whereIn('certification_holdings.person_id', $students));
             }
             if ($rows->own !== []) {

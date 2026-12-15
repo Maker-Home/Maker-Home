@@ -10,7 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\PluginGuard;
 use App\Services\Integrations\RollbackProofWrites;
-use App\Services\Permissions\CourseListsMemo;
+use App\Services\Permissions\ProgramListsMemo;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\FailedResponse;
@@ -40,7 +40,7 @@ final readonly class RenameThing
      * @param  AfterTransactions  $after  Where a count waits for the transaction to end.
      * @param  PluginGuard  $plugins  The boundary of a plugin call.
      * @param  RollbackProofWrites  $kept  Writes what a rollback keeps.
-     * @param  CourseListsMemo  $memo  A memo kept by the caller.
+     * @param  ProgramListsMemo  $memo  A memo kept by the caller.
      * @param  PublicIdGenerator  $ids  Gives the plugin its id.
      * @param  Container  $container  Gives the call being answered.
      */
@@ -51,7 +51,7 @@ final readonly class RenameThing
         private AfterTransactions $after,
         private PluginGuard $plugins,
         private RollbackProofWrites $kept,
-        private CourseListsMemo $memo,
+        private ProgramListsMemo $memo,
         private PublicIdGenerator $ids,
         private Container $container,
     ) {}

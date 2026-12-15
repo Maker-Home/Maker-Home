@@ -6,9 +6,9 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
-use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginStore;
+use App\Contracts\Capabilities\SessionListingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -31,7 +31,7 @@ final class PluginScript
     /** @var array<string, list<array{idempotencyKey: ?string, headers: array<string, string>}>> What each plugin was handed with each call it processed. */
     public array $handed = [];
 
-    /** @var array<string, list<EventListingRequest>> Each listing an event publisher was handed, by plugin, in order. */
+    /** @var array<string, list<SessionListingRequest>> Each listing a session publisher was handed, by plugin, in order. */
     public array $listings = [];
 
     /** @var array<string, \Closure(AccessRuleRequest, PluginStore): mixed> What each access rule plugin answers, by plugin. */

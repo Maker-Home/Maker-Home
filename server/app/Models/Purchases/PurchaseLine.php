@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $purchase_id
  * @property int $position From 0, in the order the lines are invoiced.
  * @property InvoiceLineType $type
- * @property string $for_reference The public id of what it was priced for: the event or the plan.
+ * @property string $for_reference The public id of what it was priced for: the session or the plan.
  * @property string $words What the line says.
  * @property int $list_amount Its list price, in minor units, in the purchase's currency.
  * @property ?string $starts_on The first day it pays for, `Y-m-d`; null for a line of no term.

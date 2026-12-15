@@ -54,7 +54,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * certification is not there. Naming
  * none, it is the onboarding tool's read: a caller who may act on the person in one of its steps, as a key that
  * may assign an access card, reads what entering requires and nothing else, and a member is refused. The ids are
- * one to ten, each once, and a course is named only where they are not. The read counts the person
+ * one to ten, each once, and a program is named only where they are not. The read counts the person
  * as their other reads do, a key's read is recorded as a key's read of personal data is, and it costs the same
  * number of statements however many certifications it names. The clock stands still.
  */
@@ -268,8 +268,8 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame([['identityCheck', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A key that holds a step for everyone is shown whether each is met.');
         $this->read(KeysAlone::headers($onboards), $person, [$other])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
         $this->read(KeysAlone::headers($onboards), $person, [$entering])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.certificationHolding.create');
-        $course = $this->callOperation('GET', $this->requirementsOf($person).'?courseId='.$this->ids->next()->value, headers: KeysAlone::headers($onboards))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->assertSame(['courseId'], array_keys((array) $course->json('error.fields')));
+        $program = $this->callOperation('GET', $this->requirementsOf($person).'?programId='.$this->ids->next()->value, headers: KeysAlone::headers($onboards))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame(['programId'], array_keys((array) $program->json('error.fields')));
         $this->grant(KeysAlone::headers($onboards), $person, $entering)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $member = $this->callers->signedIn();
         $this->callOperation('GET', $this->requirementsOf($member['person']), headers: $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -301,11 +301,11 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $entering = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
         $forDoors = $this->agreements->create('Building rules '.bin2hex(random_bytes(3)), 'Read this first.');
-        $forEvents = $this->agreements->create('Class rules '.bin2hex(random_bytes(3)), 'Read this first.');
+        $forSessions = $this->agreements->create('Class rules '.bin2hex(random_bytes(3)), 'Read this first.');
         $person = $this->people->person();
         $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardCreate, Permission::MembersPersonView, Permission::MembersPersonListView]);
 
-        $this->agreements->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forEvents, [AgreementRequiredFor::Events]]], function () use ($admin, $entering, $forDoors, $person, $onboards): void {
+        $this->agreements->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forSessions, [AgreementRequiredFor::Events]]], function () use ($admin, $entering, $forDoors, $person, $onboards): void {
             $refused = $this->grant($admin['headers'], $person, $entering)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
             $this->assertSame([['agreement', $forDoors->public_id], ['identityCheck', null]], array_map(static fn (array $one): array => [$one['type'], $one['document']['id'] ?? null], (array) $refused->json('error.certifications.0.unmetRequirements')), 'What entering requires first, then its own; nothing required for events alone.');
             $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: KeysAlone::headers($onboards))->assertStatus(200);
@@ -358,8 +358,8 @@ final class PersonRequirementsTest extends CertificationsTestCase
             $this->assertSame([400, 'invalidArgument'], [$refused->getStatusCode(), $refused->json('error.code')], $what);
             $this->assertArrayHasKey('certificationId', (array) $refused->json('error.fields'), $what);
         }
-        $both = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$id.'&courseId='.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->assertArrayHasKey('courseId', (array) $both->json('error.fields'), 'A course only where no certification is named.');
+        $both = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$id.'&programId='.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+        $this->assertArrayHasKey('programId', (array) $both->json('error.fields'), 'A program only where no certification is named.');
     }
 
     public function test_the_read_counts_the_person_as_a_read_of_their_record_and_is_not_stored(): void

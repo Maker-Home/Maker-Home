@@ -28,7 +28,7 @@ final readonly class ClearRegistrationCompletion
     /**
      * @param  Completions  $completions  Clears it.
      * @param  RegistrationResources  $resources  The roster's row.
-     * @param  CheckIns  $checkIns  The event of the registration.
+     * @param  CheckIns  $checkIns  The session of the registration.
      * @param  RosterAuthorization  $authorization  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who clears it: the caller's person, or an integration key.
      */
@@ -44,24 +44,24 @@ final readonly class ClearRegistrationCompletion
      * Clear it.
      *
      * @param  Request  $request  The request, which names the caller.
-     * @param  Registration  $eventRegistrationId  The registration the path names.
+     * @param  Registration  $registrationId  The registration the path names.
      * @return Registrant|Refusal A refusal: `permissionMissing` for a person the caller is not given;
      *                            `ownRegistration`; `attendanceSubmitted`.
      */
-    public function __invoke(Request $request, Registration $eventRegistrationId): Registrant|Refusal
+    public function __invoke(Request $request, Registration $registrationId): Registrant|Refusal
     {
         $caller = Caller::of($request);
         $by = $this->actors->of($caller);
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $event = $this->checkIns->eventOfRegistration($eventRegistrationId);
-        $withheld = $this->authorization->withheld($request, $event, $eventRegistrationId);
+        $session = $this->checkIns->sessionOfRegistration($registrationId);
+        $withheld = $this->authorization->withheld($request, $session, $registrationId);
         if ($withheld !== null) {
             return $withheld;
         }
-        $cleared = $this->completions->clear($eventRegistrationId, $by, $this->authorization->manages($caller, $event));
+        $cleared = $this->completions->clear($registrationId, $by, $this->authorization->manages($caller, $session));
 
-        return $cleared instanceof Refusal ? $cleared : $this->resources->registrants($event, [$cleared], $this->authorization->whole($caller), $caller)[0];
+        return $cleared instanceof Refusal ? $cleared : $this->resources->registrants($session, [$cleared], $this->authorization->whole($caller), $caller)[0];
     }
 }

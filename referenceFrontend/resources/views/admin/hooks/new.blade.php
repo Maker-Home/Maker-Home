@@ -1,6 +1,6 @@
 {{--
     The form that adds an outgoing webhook subscription (App\Http\Controllers\Admin\Hooks\ShowNewWebhookSubscription):
-    its URL and the events it is told of (admin.hooks.hookChoices). It is a
+    its URL and the sessions it is told of (admin.hooks.hookChoices). It is a
     form's own page (<x-modal-page>), which Add a webhook on the list opens in a modal, and a page of its own
     with script off. It posts to its own address, so the dialog that confirms it is you, and a refusal with
     what was typed, come back to this form. What it answers is the page that shows the signing secret once,

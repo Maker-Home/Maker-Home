@@ -8,9 +8,9 @@
 <dl class="row mb-3">
     <dt class="col-5">Person</dt>
     <dd class="col-7" data-testid="reimbursementPerson"><x-person-link :person="$asked->person" /></dd>
-    @if ($asked->event !== null)
+    @if ($asked->session !== null)
         <dt class="col-5">Class</dt>
-        <dd class="col-7" data-testid="reimbursementClass">{{ $asked->event->name }}</dd>
+        <dd class="col-7" data-testid="reimbursementClass">{{ $asked->session->name }}</dd>
     @endif
     <dt class="col-5">Amount</dt>
     <dd class="col-7" data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</dd>

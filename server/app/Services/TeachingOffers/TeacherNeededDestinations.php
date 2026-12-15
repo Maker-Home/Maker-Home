@@ -14,10 +14,10 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\TransportDestination;
 
 /**
- * Where a course or a class that needs a teacher is posted (docs/design.md EVT-18, SLK-5, SLK-8, SLK-9):
+ * Where a program or a class that needs a teacher is posted (docs/design.md EVT-18, SLK-5, SLK-8, SLK-9):
  * each destination an admin set for the notification, filled with what {@see TeacherNeededValues} says of
- * it, the same as the course's instructors are told, with the link to the Teaching page. It names no
- * person: the demand is a number. Nothing is posted where no destination is set, or once the course or the class
+ * it, the same as the program's instructors are told, with the link to the Teaching page. It names no
+ * person: the demand is a number. Nothing is posted where no destination is set, or once the program or the class
  * needs no teacher any more.
  */
 final readonly class TeacherNeededDestinations implements NotificationReceivers
@@ -34,12 +34,12 @@ final readonly class TeacherNeededDestinations implements NotificationReceivers
     ) {}
 
     /**
-     * Every destination set for it, while the course or the class still needs a teacher.
+     * Every destination set for it, while the program or the class still needs a teacher.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  HookAnnouncement  $hook  The hook.
      *
-     * @throws \LogicException When the hook names no course.
+     * @throws \LogicException When the hook names no program.
      */
     #[\Override]
     public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array

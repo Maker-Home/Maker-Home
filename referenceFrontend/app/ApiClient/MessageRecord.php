@@ -29,7 +29,7 @@ final readonly class MessageRecord
      * @param  MessageState|string  $state  Its delivery state.
      * @param  bool  $test  Whether it was a test an admin sent themselves (NTF-1, R81).
      * @param  Reference|null  $broadcast  The broadcast it was a message of, a test of one included (MSG-4), told only to a caller who may read broadcasts; null for a notification, and for any other caller.
-     * @param  string|null  $eventRegistrationId  The registration whose thread it is of (EVT-46), from which the thread is read whole; null for any other message.
+     * @param  string|null  $registrationId  The registration whose thread it is of (EVT-46), from which the thread is read whole; null for any other message.
      * @param  string|null  $body  Its text as it was sent, plain text, each secret it carried written as its name in brackets; null for a message whose content is not kept: one recorded before content was kept, and one no transport was handed. Given by the read alone.
      */
     public function __construct(
@@ -48,7 +48,7 @@ final readonly class MessageRecord
         public MessageState|string $state,
         public bool $test,
         public ?Reference $broadcast,
-        public ?string $eventRegistrationId,
+        public ?string $registrationId,
         public ?string $body,
     ) {}
 
@@ -77,7 +77,7 @@ final readonly class MessageRecord
             state: Decode::caseOrValue(MessageState::class, Decode::asString(Decode::field($data, 'state'))),
             test: Decode::asBool(Decode::field($data, 'test')),
             broadcast: (Decode::field($data, 'broadcast')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'broadcast'))),
-            eventRegistrationId: (Decode::field($data, 'eventRegistrationId')) === null ? null : Decode::asString(Decode::field($data, 'eventRegistrationId')),
+            registrationId: (Decode::field($data, 'registrationId')) === null ? null : Decode::asString(Decode::field($data, 'registrationId')),
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
         );
     }
@@ -105,7 +105,7 @@ final readonly class MessageRecord
         $fields['state'] = ($this->state instanceof MessageState ? $this->state->value : $this->state);
         $fields['test'] = $this->test;
         $fields['broadcast'] = $this->broadcast === null ? null : $this->broadcast->toArray();
-        $fields['eventRegistrationId'] = $this->eventRegistrationId;
+        $fields['registrationId'] = $this->registrationId;
         $fields['body'] = $this->body;
 
         return $fields;

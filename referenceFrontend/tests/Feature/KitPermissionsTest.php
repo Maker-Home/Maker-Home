@@ -69,14 +69,14 @@ final class KitPermissionsTest extends TestCase
 
     public function test_the_sample_form_answers_the_list_it_was_sent_in_place_and_as_a_page(): void
     {
-        $sent = ['members.person.view', 'events.event.publish'];
+        $sent = ['members.person.view', 'events.session.publish'];
         $page = route('kit.permissions');
 
         $this->post('/components/permissions', [ShowPermissionParts::FIELD => $sent])->assertRedirect($page);
         $html = (string) $this->get('/components/permissions')->assertOk()->getContent();
         $part = InPlace::part($html, ShowPermissionParts::SENT);
         $this->assertStringContainsString('The form sent 2 permissions.', $part);
-        $this->assertStringContainsString('<code>events.event.publish</code>', $part);
+        $this->assertStringContainsString('<code>events.session.publish</code>', $part);
 
         $this->withServerVariables(InPlace::pressed(ShowPermissionParts::SENT, $page))->post('/components/permissions', [ShowPermissionParts::FIELD => ['members.person.view']]);
         $this->assertStringContainsString('The form sent 1 permission.', InPlace::part((string) $this->withHeaders(InPlace::read(ShowPermissionParts::SENT))->get('/components/permissions')->getContent(), ShowPermissionParts::SENT));

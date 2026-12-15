@@ -39,6 +39,6 @@ final class MinorAgreementCheckInRacesTest extends SignatureRequestsTestCase
         sort($responses);
         $this->assertSame(['0', '1'], $responses, 'Both signed, and one of the two checked them in.');
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'eventCheckInId' = ?", [$at['checkInId']])->count());
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'checkInId' = ?", [$at['checkInId']])->count());
     }
 }

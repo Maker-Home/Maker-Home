@@ -31,10 +31,10 @@ final readonly class ClearNoShowExcuse
      * Clear it.
      *
      * @param  Request  $request  The request, which names the caller.
-     * @param  RegistrationRecord  $eventRegistrationId  The registration the path names.
+     * @param  RegistrationRecord  $registrationId  The registration the path names.
      */
-    public function __invoke(Request $request, RegistrationRecord $eventRegistrationId): Registration
+    public function __invoke(Request $request, RegistrationRecord $registrationId): Registration
     {
-        return $this->resources->read($this->excuses->clear($eventRegistrationId), Caller::of($request));
+        return $this->resources->read($this->excuses->clear($registrationId), Caller::of($request));
     }
 }

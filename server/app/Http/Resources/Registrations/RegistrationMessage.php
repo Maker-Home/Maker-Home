@@ -28,7 +28,7 @@ final readonly class RegistrationMessage implements PersonRecordResource, ShownF
 {
     /**
      * @param  PublicId  $id  The message's id.
-     * @param  PublicId  $eventRegistrationId  The registration it is about.
+     * @param  PublicId  $registrationId  The registration it is about.
      * @param  ?Reference  $writtenBy  Who wrote it; null where an integration key wrote it, and to a caller not given the writer, as the link that manages the registration is given no name but its own person's.
      * @param  ?Reference  $writtenByIntegrationKey  The integration key that wrote it, where a key did; null where a person did.
      * @param  RegistrationMessageWrittenAs  $writtenAs  What the writer was to the registration when they wrote.
@@ -42,7 +42,7 @@ final readonly class RegistrationMessage implements PersonRecordResource, ShownF
      */
     public function __construct(
         #[AlwaysPresent] public PublicId $id,
-        #[AlwaysPresent] public PublicId $eventRegistrationId,
+        #[AlwaysPresent] public PublicId $registrationId,
         #[AlwaysPresent] #[References('person')] public ?Reference $writtenBy,
         #[References('integrationKey')] public ?Reference $writtenByIntegrationKey,
         #[AlwaysPresent] public RegistrationMessageWrittenAs $writtenAs,
@@ -50,7 +50,7 @@ final readonly class RegistrationMessage implements PersonRecordResource, ShownF
         #[AlwaysPresent] public string $text,
         #[AlwaysPresent] public int $attachmentsDropped,
         #[AlwaysPresent] public \DateTimeInterface $createdAt,
-        #[ShownWith(Permission::EventsEventRegistrationView)] public ?array $deliveries,
+        #[ShownWith(Permission::EventsRegistrationView)] public ?array $deliveries,
         private PublicId $personId,
         private ?RegistrationRecord $record = null,
     ) {}

@@ -7,7 +7,7 @@ namespace App\Http\Requests\Items;
 use App\Services\Items\ListedItems;
 
 /**
- * The Store items a course lists for every class of it, and a general event for itself (docs/design.md
+ * The Store items a program lists for every session of it (docs/design.md
  * EVT-45), as the operations that make and change them take the list. Its words, said once here, are the
  * words of every operation that takes it.
  */

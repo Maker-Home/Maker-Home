@@ -8,15 +8,15 @@ use App\Support\Tasks\InstructorApplicationDetails;
 
 /**
  * What an instructor application is for, as the API gives it on a task of the list of instructor
- * applications (docs/design.md EVT-41): the course's name.
+ * applications (docs/design.md EVT-41): the program's name.
  */
 final readonly class TaskInstructorApplication
 {
     /**
-     * @param  string  $courseName  The name of the course the person asks to teach.
+     * @param  string  $programName  The name of the program the person asks to teach.
      */
     public function __construct(
-        public string $courseName,
+        public string $programName,
     ) {}
 
     /**
@@ -26,6 +26,6 @@ final readonly class TaskInstructorApplication
      */
     public static function of(InstructorApplicationDetails $facts): self
     {
-        return new self($facts->courseName);
+        return new self($facts->programName);
     }
 }

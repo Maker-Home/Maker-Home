@@ -12,11 +12,11 @@ final readonly class WhoCanComeInput
     /**
      * The fields, as the contract names them.
      *
-     * @param  EventAudience  $audience  Who it is for: everyone, or members in good standing or in grace.
-     * @param  list<WhoCanComeInputAgeLines>  $ageLines  The line for each age band, at most one for a band: a band left out takes part alone, except on a new course, where it starts from its default line, the setting ageBandDefaultLines. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.
+     * @param  ProgramAudience  $audience  Who it is for: everyone, or members in good standing or in grace.
+     * @param  list<WhoCanComeInputAgeLines>  $ageLines  The line for each age band, at most one for a band: a band left out takes part alone, except on a new program, where it starts from its default line, the setting ageBandDefaultLines. A line for an age that starts no band as the bands are set now is refused with ageBandUnknown.
      */
     public function __construct(
-        public EventAudience $audience,
+        public ProgramAudience $audience,
         public array $ageLines,
     ) {}
 
@@ -30,7 +30,7 @@ final readonly class WhoCanComeInput
     public static function fromArray(array $data): self
     {
         return new self(
-            audience: Decode::case(EventAudience::class, Decode::asString(Decode::field($data, 'audience'))),
+            audience: Decode::case(ProgramAudience::class, Decode::asString(Decode::field($data, 'audience'))),
             ageLines: array_map(static fn (mixed $item): WhoCanComeInputAgeLines => WhoCanComeInputAgeLines::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'ageLines'))),
         );
     }

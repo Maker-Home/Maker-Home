@@ -156,10 +156,10 @@ final readonly class ScriptedPlugin implements MessageDestinations, MessageTrans
             return WebhookVerification::verifyWithSender($record, true);
         }
         $answer = is_array($data) && is_string($data['answer'] ?? null) ? $data['answer'] : null;
-        $eventId = is_array($data) && is_string($data['senderId'] ?? null) ? $data['senderId'] : null;
+        $sessionId = is_array($data) && is_string($data['senderId'] ?? null) ? $data['senderId'] : null;
         $answerType = is_array($data) && ($data['answerAsXml'] ?? false) === true ? WebhookResponse::XML_TYPE : WebhookResponse::CONTENT_TYPE;
 
-        return $record === null ? WebhookVerification::refused('The call names no record.') : WebhookVerification::verified($record, $answer, $eventId, $answerType);
+        return $record === null ? WebhookVerification::refused('The call names no record.') : WebhookVerification::verified($record, $answer, $sessionId, $answerType);
     }
 
     /**
@@ -197,9 +197,9 @@ final readonly class ScriptedPlugin implements MessageDestinations, MessageTrans
             return WebhookVerification::refused('The sender did not confirm it.');
         }
 
-        $eventId = $data['senderId'] ?? $data['id'] ?? null;
+        $sessionId = $data['senderId'] ?? $data['id'] ?? null;
 
-        return WebhookVerification::verified($data['record'], null, is_string($eventId) && $eventId !== '' ? $eventId : null);
+        return WebhookVerification::verified($data['record'], null, is_string($sessionId) && $sessionId !== '' ? $sessionId : null);
     }
 
     /**

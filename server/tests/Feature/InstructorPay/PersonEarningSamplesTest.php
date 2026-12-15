@@ -22,9 +22,9 @@ final class PersonEarningSamplesTest extends EarningsTestCase
         [$other, [$otherTeacher]] = $this->taughtClass();
         $this->arrange($other, ['type' => 'flat', 'amount' => $this->amount(5000)]);
         $this->submitLast($other, $otherTeacher);
-        [$event, [$first]] = $this->taughtClass(2);
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
-        $this->submitLast($event, $first);
+        [$session, [$first]] = $this->taughtClass(2);
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
+        $this->submitLast($session, $first);
         $context = new SampleContext(SampleSize::whole(), new \DateTimeImmutable, new \DateTimeImmutable);
         $context->people = [$first];
         $context->admin = $this->people->withSignIn();
@@ -34,7 +34,7 @@ final class PersonEarningSamplesTest extends EarningsTestCase
         $this->assertSame(0, $chapter->catchUp($context), 'A second load approves nothing.');
 
         $approved = fn (int $lineKey): bool => $this->stored(PersonEarningApproval::class)->where('person_earning_id', $lineKey)->exists();
-        $lines = array_values($this->stored(PersonEarning::class)->where('event_id', $event->id)->orderBy('id')->pluck('id')->all());
+        $lines = array_values($this->stored(PersonEarning::class)->where('session_id', $session->id)->orderBy('id')->pluck('id')->all());
         $this->assertCount(2, $lines);
         $this->assertSame([true, false], [$approved((int) $lines[0]), $approved((int) $lines[1])], 'The first line of the class alone.');
         $this->assertFalse($approved($this->earningsOf($other)[$otherTeacher->id][0]->id), 'A line of another class is never approved.');

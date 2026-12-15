@@ -29,7 +29,7 @@ enum HookName: string
     /**
      * A person joined (MEM-4, MEM-24): a membership's first payment went through, or a membership began for them,
      * whether or not its first term has started. It is announced with every `membership.started` that has not
-     * had it already, and alone at the payment of a first term that waits for a course, so the welcome and the
+     * had it already, and alone at the payment of a first term that waits for a program, so the welcome and the
      * invitation to chat go at joining, once.
      */
     case MembershipJoined = 'membership.joined';
@@ -38,9 +38,9 @@ enum HookName: string
     case MembershipRenewed = 'membership.renewed';
 
     /**
-     * The first term of a membership whose plan names a course started: its holder completed the course, or
+     * The first term of a membership whose plan names a program started: its holder completed the program, or
      * the limit on the first term's start ran out (MEM-24). It carries the membership's id, the holder's, the
-     * term's first day, the day it is paid through and what started it, `courseCompleted` or `limitReached`.
+     * term's first day, the day it is paid through and what started it, `programCompleted` or `limitReached`.
      */
     case MembershipFirstTermStarted = 'membership.firstTermStarted';
 
@@ -224,169 +224,169 @@ enum HookName: string
     /** An address was unsubscribed from a mailing list (MSG-5). */
     case MailingListUnsubscribed = 'mailingList.unsubscribed';
 
-    // The events part.
+    // The sessions part.
 
-    /** An event was published, so it is on the calendar. It carries the event's id (EVT-2, EVT-8). */
-    case EventPublished = 'event.published';
+    /** A session was published, so it is on the calendar. It carries the session's id (EVT-2, EVT-8). */
+    case SessionPublished = 'session.published';
 
     /**
-     * A published event changed: its start, its end, its areas, its place, its words, its prices or its picture. It carries the event's
+     * A published session changed: its start, its end, its areas, its place, its words, its prices or its picture. It carries the session's
      * id and the names of the fields that changed (EVT-8).
      */
-    case EventChanged = 'event.changed';
+    case SessionChanged = 'session.changed';
 
     /**
-     * A published event was canceled. It stays on the calendar, marked canceled with its reason, until it
-     * is over. It carries the event's id (EVT-8).
+     * A published session was canceled. It stays on the calendar, marked canceled with its reason, until it
+     * is over. It carries the session's id (EVT-8).
      */
-    case EventCanceled = 'event.canceled';
+    case SessionCanceled = 'session.canceled';
 
     /**
-     * An event's attendance came due and was not submitted: the organization's number of days passed since
-     * it ended, and it had a confirmed registration. Announced once for an event. It carries
-     * the event's id (EVT-24).
+     * A session's attendance came due and was not submitted: the organization's number of days passed since
+     * it ended, and it had a confirmed registration. Announced once for a session. It carries
+     * the session's id (EVT-24).
      */
-    case EventAttendanceDue = 'event.attendanceDue';
+    case SessionAttendanceDue = 'session.attendanceDue';
 
     /**
-     * An event's attendance was submitted (EVT-10, EVT-24): announced in the transaction that submits it,
-     * once for an event, since a submission is final. It carries the event's id; a listener reads who was
-     * checked in from the event (EVT-47).
+     * A session's attendance was submitted (EVT-10, EVT-24): announced in the transaction that submits it,
+     * once for a session, since a submission is final. It carries the session's id; a listener reads who was
+     * checked in from the session (EVT-47).
      */
-    case EventAttendanceSubmitted = 'event.attendanceSubmitted';
+    case SessionAttendanceSubmitted = 'session.attendanceSubmitted';
 
     // The registrations part.
 
     /**
-     * A registration for an event was confirmed: at once for one with nothing to pay, or once its payment
-     * was recorded. It carries the registration's, the event's and the person's ids (EVT-3).
+     * A registration for a session was confirmed: at once for one with nothing to pay, or once its payment
+     * was recorded. It carries the registration's, the session's and the person's ids (EVT-3).
      */
     case RegistrationConfirmed = 'registration.confirmed';
 
     /**
-     * A registration for an event was canceled, by its person, by an admin, or because its payment did not
-     * go through, and its seat is free. It carries the registration's, the event's and the person's ids (EVT-7).
+     * A registration for a session was canceled, by its person, by an admin, or because its payment did not
+     * go through, and its seat is free. It carries the registration's, the session's and the person's ids (EVT-7).
      */
     case RegistrationCanceled = 'registration.canceled';
 
     /**
-     * A person registered for an event was checked in at it: at once, or, for a person what the event asked
-     * them to sign waited for, the moment they signed it. It carries the registration's, the event's and the
+     * A person registered for a session was checked in at it: at once, or, for a person what the session asked
+     * them to sign waited for, the moment they signed it. It carries the registration's, the session's and the
      * person's ids (EVT-9, AGR-6).
      */
     case RegistrationCheckedIn = 'registration.checkedIn';
 
     /**
-     * A person completed a class: its attendance was submitted with them marked completed, or an admin
-     * who manages events marked them so after. It carries the registration's, the event's and the
+     * A person completed a session: its attendance was submitted with them marked completed, or an admin
+     * who manages events marked them so after. It carries the registration's, the session's and the
      * person's ids (EVT-10, SLK-12).
      */
     case RegistrationCompleted = 'registration.completed';
 
     /**
-     * A seat at an event was offered to a place on its waitlist, for that place alone or shared with every
-     * place that fits. It carries the place's and the event's ids (EVT-31).
+     * A seat at a session was offered to a place on its waitlist, for that place alone or shared with every
+     * place that fits. It carries the place's and the session's ids (EVT-31).
      */
     case RegistrationWaitlistOffered = 'registration.waitlistOffered';
 
-    // The class requests part.
+    // The session requests part.
 
     /**
-     * A person asked for a course to be scheduled, or suggested a class that does not exist yet. It carries
-     * the request's, the person's and the course's ids, whether it is a suggestion, and the id of the area a
+     * A person asked for a program to be scheduled, or suggested a program that does not exist yet. It carries
+     * the request's, the person's and the program's ids, whether it is a suggestion, and the id of the area a
      * suggestion names (EVT-17).
      */
-    case ClassRequestCreated = 'classRequest.created';
+    case SessionRequestCreated = 'sessionRequest.created';
 
     /**
-     * A class of the course a request asked for was published, so the request ended and its person was
-     * told. It carries the request's, the person's, the course's and the class's ids (EVT-17).
+     * A session of the program a request asked for was published, so the request ended and its person was
+     * told. It carries the request's, the person's, the program's and the session's ids (EVT-17).
      */
-    case ClassRequestScheduled = 'classRequest.scheduled';
+    case SessionRequestScheduled = 'sessionRequest.scheduled';
 
     /**
-     * An admin closed a class request, and its person was told why. It carries the request's, the
-     * person's and the course's ids (EVT-17).
+     * An admin closed a session request, and its person was told why. It carries the request's, the
+     * person's and the program's ids (EVT-17).
      */
-    case ClassRequestClosed = 'classRequest.closed';
+    case SessionRequestClosed = 'sessionRequest.closed';
 
     // The teaching offers part.
 
     /**
-     * A course began to need a teacher: as many people want it as the threshold says, and no class of it is
-     * coming. Announced once while that lasts. It carries the course's id (EVT-18).
+     * A program began to need a teacher: as many people want it as the threshold says, and no session of it is
+     * coming. Announced once while that lasts. It carries the program's id (EVT-18).
      */
-    case CourseTeacherNeeded = 'course.teacherNeeded';
+    case ProgramTeacherNeeded = 'program.teacherNeeded';
 
     /**
-     * A class of a course that is coming began to need a teacher: it has no instructor. Announced once
-     * while that lasts. It carries the class's and the course's ids (EVT-18).
+     * A session of a program that is coming began to need a teacher: it has no instructor. Announced once
+     * while that lasts. It carries the session's and the program's ids (EVT-18).
      */
-    case EventTeacherNeeded = 'event.teacherNeeded';
+    case SessionTeacherNeeded = 'session.teacherNeeded';
 
     /**
-     * One of a course's instructors offered to teach the course or a class of it. It carries the offer's,
-     * the instructor's, the course's and, for a class, the class's ids (EVT-18).
+     * One of a program's instructors offered to teach the program or a session of it. It carries the offer's,
+     * the instructor's, the program's and, for a session, the session's ids (EVT-18).
      */
     case TeachingOfferCreated = 'teachingOffer.created';
 
     /**
-     * An admin accepted an offer to teach: the instructor was put on the class, or a draft class of the
-     * course was made with them on it. It carries the offer's, the instructor's, the course's and the
-     * class's ids (EVT-18).
+     * An admin accepted an offer to teach: the instructor was put on the session, or a draft session of the
+     * program was made with them on it. It carries the offer's, the instructor's, the program's and the
+     * session's ids (EVT-18).
      */
     case TeachingOfferAccepted = 'teachingOffer.accepted';
 
     /**
      * An admin declined an offer to teach, and the instructor was told why. It carries the offer's, the
-     * instructor's and the course's ids (EVT-18).
+     * instructor's and the program's ids (EVT-18).
      */
     case TeachingOfferDeclined = 'teachingOffer.declined';
 
-    /** An instructor withdrew their offer to teach. It carries the offer's, the instructor's and the course's ids (EVT-18). */
+    /** An instructor withdrew their offer to teach. It carries the offer's, the instructor's and the program's ids (EVT-18). */
     case TeachingOfferWithdrawn = 'teachingOffer.withdrawn';
 
     // The instructor applications part.
 
-    /** A person applied to teach a course. It carries the application's, the person's and the course's ids (EVT-41). */
+    /** A person applied to teach a program. It carries the application's, the person's and the program's ids (EVT-41). */
     case InstructorApplicationCreated = 'instructorApplication.created';
 
     /**
-     * An admin accepted an instructor application: the person was certified to teach the course and is
-     * active for it. It carries the application's, the person's and the course's ids (EVT-41).
+     * An admin accepted an instructor application: the person was certified to teach the program and is
+     * active for it. It carries the application's, the person's and the program's ids (EVT-41).
      */
     case InstructorApplicationAccepted = 'instructorApplication.accepted';
 
     /**
      * An admin declined an instructor application, and the person was told why. It carries the
-     * application's, the person's and the course's ids (EVT-41).
+     * application's, the person's and the program's ids (EVT-41).
      */
     case InstructorApplicationDeclined = 'instructorApplication.declined';
 
-    /** A person withdrew their instructor application. It carries the application's, the person's and the course's ids (EVT-41). */
+    /** A person withdrew their instructor application. It carries the application's, the person's and the program's ids (EVT-41). */
     case InstructorApplicationWithdrawn = 'instructorApplication.withdrawn';
 
     // The instructor pay part.
 
-    /** A person asked for a reimbursement, with the receipt. It carries the request's and the person's ids, and the class's where it names one (PAY-74). */
+    /** A person asked for a reimbursement, with the receipt. It carries the request's and the person's ids, and the session's where it names one (PAY-74). */
     case ReimbursementRequestCreated = 'reimbursementRequest.created';
 
-    /** The treasurer approved a reimbursement request, which wrote a line owed to its person or a credit. It carries the request's and the person's ids, the class's where it names one, and `method`, the way it is paid back (PAY-76). */
+    /** The treasurer approved a reimbursement request, which wrote a line owed to its person or a credit. It carries the request's and the person's ids, the session's where it names one, and `method`, the way it is paid back (PAY-76). */
     case ReimbursementRequestApproved = 'reimbursementRequest.approved';
 
-    /** The treasurer declined a reimbursement request, with a reason. It carries the request's and the person's ids, and the class's where it names one (PAY-76). */
+    /** The treasurer declined a reimbursement request, with a reason. It carries the request's and the person's ids, and the session's where it names one (PAY-76). */
     case ReimbursementRequestDeclined = 'reimbursementRequest.declined';
 
-    /** The person withdrew a reimbursement request that waited. It carries the request's and the person's ids, and the class's where it names one (PAY-74). */
+    /** The person withdrew a reimbursement request that waited. It carries the request's and the person's ids, and the session's where it names one (PAY-74). */
     case ReimbursementRequestWithdrawn = 'reimbursementRequest.withdrawn';
 
-    /** The treasurer voided an approved reimbursement request whose line was not paid or whose credit was not spent, with a reason. It carries the request's and the person's ids, and the class's where it names one (PAY-77). */
+    /** The treasurer voided an approved reimbursement request whose line was not paid or whose credit was not spent, with a reason. It carries the request's and the person's ids, and the session's where it names one (PAY-77). */
     case ReimbursementRequestVoided = 'reimbursementRequest.voided';
 
     // The closures part.
 
     /**
-     * The board declared the organization closed for a period, the events of it it chose were canceled, and
+     * The board declared the organization closed for a period, the sessions of it it chose were canceled, and
      * the closure's announcement was posted with it. It carries the closure's id and its period (EVT-27).
      */
     case ClosureDeclared = 'closure.declared';
@@ -400,8 +400,8 @@ enum HookName: string
     // The no-shows part.
 
     /**
-     * A registration became a no-show that counts on the ladder, when its class's attendance was
-     * submitted or when a check-in changed after that. It carries the registration's, the event's and the
+     * A registration became a no-show that counts on the ladder, when its session's attendance was
+     * submitted or when a check-in changed after that. It carries the registration's, the session's and the
      * person's ids and the no-show's step (EVT-21).
      */
     case NoShowRecorded = 'noShow.recorded';
@@ -413,7 +413,7 @@ enum HookName: string
     case NoShowAppealed = 'noShow.appealed';
 
     /**
-     * An admin approved a block from registering for missed classes, and the person is told until which
+     * An admin approved a block from registering for missed sessions, and the person is told until which
      * day it holds. It carries the block's and the person's ids (EVT-21).
      */
     case RegistrationBlockApproved = 'registrationBlock.approved';
@@ -474,25 +474,25 @@ enum HookName: string
     // The access part.
 
     /**
-     * A session at a tool started: an allowed check at a tool opened it (ACC-9). It carries the session's
+     * A tool session started: an allowed check at a tool opened it (ACC-9). It carries the tool session's
      * id, the tool's, the person's and the hardware's whose key opened it, how it runs, when it started and
-     * its limit, `endsAt`, as the session's answer names it. An extension of a session that runs on only is no new session and announces
-     * nothing.
+     * its limit, `endsAt`, as the tool session's answer names it. An extension of a tool session that runs on
+     * is no new tool session and announces nothing.
      */
-    case SessionStarted = 'session.started';
+    case ToolSessionStarted = 'toolSession.started';
 
     /**
-     * A session at a tool ended, announced once whoever ended it: a scan off, the reader that opened it, a
+     * A tool session ended, announced once whoever ended it: a scan off, the reader that opened it, a
      * stop, or its limit passing with no end heard, which a scheduled job announces (ACC-9). It carries the
-     * session's id, the tool's, the person's and the hardware's whose key opened it, when it ended, why,
-     * whether its end was heard and how long it ran, in whole seconds, as the session's own answer gives
+     * tool session's id, the tool's, the person's and the hardware's whose key opened it, when it ended, why,
+     * whether its end was heard and how long it ran, in whole seconds, as the tool session's own answer gives
      * them at that moment.
      */
-    case SessionEnded = 'session.ended';
+    case ToolSessionEnded = 'toolSession.ended';
 
     /**
      * What a piece of hardware's own answer says changed, or changes by the clock now (HW-7): an act on the
-     * piece, its key or its place, an event's unlock of its place, or an unlock beginning or ending. It
+     * piece, its key or its place, a session's unlock of its place, or an unlock beginning or ending. It
      * carries the piece's id and the names of the fields that changed, and no fact. A piece's own
      * subscription is delivered only those that name it, and reads its state.
      */
@@ -592,24 +592,24 @@ enum HookName: string
             self::MailingListSubscribed,
             self::MailingListUnsubscribed => HookArea::Messages,
             // The events part.
-            self::EventPublished,
-            self::EventChanged,
-            self::EventCanceled,
-            self::EventAttendanceDue,
-            self::EventAttendanceSubmitted => HookArea::Events,
+            self::SessionPublished,
+            self::SessionChanged,
+            self::SessionCanceled,
+            self::SessionAttendanceDue,
+            self::SessionAttendanceSubmitted => HookArea::Events,
             // The registrations part.
             self::RegistrationConfirmed,
             self::RegistrationCanceled,
             self::RegistrationCheckedIn,
             self::RegistrationCompleted,
             self::RegistrationWaitlistOffered => HookArea::Events,
-            // The class requests part.
-            self::ClassRequestCreated,
-            self::ClassRequestScheduled,
-            self::ClassRequestClosed => HookArea::Events,
+            // The session requests part.
+            self::SessionRequestCreated,
+            self::SessionRequestScheduled,
+            self::SessionRequestClosed => HookArea::Events,
             // The teaching offers part.
-            self::CourseTeacherNeeded,
-            self::EventTeacherNeeded,
+            self::ProgramTeacherNeeded,
+            self::SessionTeacherNeeded,
             self::TeachingOfferCreated,
             self::TeachingOfferAccepted,
             self::TeachingOfferDeclined,
@@ -636,8 +636,8 @@ enum HookName: string
             self::CertificationExpired,
             self::CertificationPermissionsChanged => HookArea::Certifications,
             // The access part.
-            self::SessionStarted,
-            self::SessionEnded,
+            self::ToolSessionStarted,
+            self::ToolSessionEnded,
             self::HardwareChanged => HookArea::Access,
             // The violations part.
             self::ViolationRecorded,

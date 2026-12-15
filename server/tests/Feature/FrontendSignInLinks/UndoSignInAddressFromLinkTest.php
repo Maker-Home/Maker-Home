@@ -76,12 +76,12 @@ final class UndoSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         [, $new, $undo] = $this->ownChange($person);
         $handle = $this->opened($undo);
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $this->pass('signInAddressUndos', null, $handle, $this->unmarkedKey())
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertSame($new, $this->addressOf($person));
-        $this->assertSame($sessions, DB::table('sessions')->count());
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count());
     }
 }

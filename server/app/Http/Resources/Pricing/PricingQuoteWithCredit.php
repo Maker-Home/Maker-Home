@@ -22,7 +22,7 @@ final readonly class PricingQuoteWithCredit
      * @param  Money  $tax  Their taxes, added up.
      * @param  Money  $total  What they cost in all.
      * @param  Money  $creditApplied  What of the caller's credit would come off the total: the least of the credit they may spend now and the total; 0 for a caller signed in as nobody.
-     * @param  Money  $amountDue  What the caller's saved method would be charged: the total less the credit that comes off, which registerForEvent is sent as expectedTotal.
+     * @param  Money  $amountDue  What the caller's saved method would be charged: the total less the credit that comes off, which registerForSession is sent as expectedTotal.
      */
     public function __construct(
         public array $lines,

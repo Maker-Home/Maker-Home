@@ -61,7 +61,7 @@ final readonly class SamplePerson
      * @param  bool  $photo  Whether they have a photo there.
      * @param  bool  $changesNotices  Whether they changed a notification preference.
      * @param  bool  $signsMemberAgreement  Whether they signed the member agreement.
-     * @param  bool  $takesClass  Whether they took a class that charged them.
+     * @param  bool  $takesSession  Whether they took a class that charged them.
      * @param  int  $noShows  How many classes they missed.
      * @param  bool  $inCredit  Whether they are in credit.
      * @param  bool  $inSmall  Whether the small set holds them.
@@ -87,7 +87,7 @@ final readonly class SamplePerson
         public bool $photo = false,
         public bool $changesNotices = false,
         public bool $signsMemberAgreement = true,
-        public bool $takesClass = false,
+        public bool $takesSession = false,
         public int $noShows = 0,
         public bool $inCredit = false,
         public bool $inSmall = false,

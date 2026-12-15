@@ -20,7 +20,7 @@ use Illuminate\Validation\Validator;
 #[Describes('The report, the JSON text the Feedback widget\'s protocol, version 1, writes: its schemaVersion, id, widgetVersion, type (bug, feature or message), message, url, openedAt and sentAt, and what else it holds. A field the server does not know is left out, and a text or a list past the protocol\'s cap is cut to it. The id is kept once for each sender: a report sent again under an id stored already stores nothing and is answered as the one stored.', field: 'report')]
 #[Describes('The screenshot: a PNG, JPEG or WebP picture of at most 5 MB and 8,192 pixels on a side, its bytes in base64, the standard alphabet, padded. Its type is decided from its bytes.', field: 'screenshotBase64', checkedBeyondRules: true)]
 #[Describes('The screen recording: a WebM or MP4 video of at most 12 MB, its bytes in base64, the standard alphabet, padded. Its type is decided from its bytes.', field: 'videoBase64', checkedBeyondRules: true)]
-#[Example(['report' => '{"schemaVersion":1,"id":"0b9f6c1e-7d55-4a53-9a55-3f1c2f6f1a10","widgetVersion":"1.2.0","type":"bug","message":"Save does nothing on the event page","url":"https://members.example.org/admin/events","openedAt":"2026-01-01T15:02:41.000Z","sentAt":"2026-01-01T15:04:05.000Z"}'])]
+#[Example(['report' => '{"schemaVersion":1,"id":"0b9f6c1e-7d55-4a53-9a55-3f1c2f6f1a10","widgetVersion":"1.2.0","type":"bug","message":"Save does nothing on the event page","url":"https://members.example.org/admin/sessions","openedAt":"2026-01-01T15:02:41.000Z","sentAt":"2026-01-01T15:04:05.000Z"}'])]
 final class SendFeedbackReportRequest extends ApiRequest
 {
     /** The longest report taken, in characters: the protocol keeps a report under 256 KB. */

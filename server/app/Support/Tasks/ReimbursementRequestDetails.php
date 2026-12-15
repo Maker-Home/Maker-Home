@@ -16,15 +16,15 @@ use App\Support\PublicId;
 final readonly class ReimbursementRequestDetails
 {
     /**
-     * @param  ?PublicId  $eventId  The class's id; null for a request that names none.
-     * @param  ?string  $eventTitle  What the class is called; null for a request that names none.
+     * @param  ?PublicId  $sessionId  The session's id; null for a request that names none.
+     * @param  ?string  $sessionTitle  What the class is called; null for a request that names none.
      * @param  Money  $amount  What was asked, while it waits, or what was approved, once approved.
      * @param  string  $description  What it was for.
      * @param  ReimbursementRequestState  $state  Waiting, or approved and owed.
      */
     public function __construct(
-        public ?PublicId $eventId,
-        public ?string $eventTitle,
+        public ?PublicId $sessionId,
+        public ?string $sessionTitle,
         public Money $amount,
         public string $description,
         public ReimbursementRequestState $state,

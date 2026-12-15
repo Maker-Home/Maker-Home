@@ -17,11 +17,11 @@ enum SearchGroup: string implements CatalogueEntryInPath
     /** People, by name, and by email address or phone number for a caller who sees those of everyone. */
     case People = 'people';
 
-    /** Events, by title, description and the names of their course, area and categories. */
-    case Events = 'events';
+    /** Sessions, by title, description and the names of their program, area and categories. */
+    case Sessions = 'sessions';
 
-    /** Courses, by name and description. */
-    case Courses = 'courses';
+    /** Programs, by name and description. */
+    case Programs = 'programs';
 
     /** Certifications, by name and description. */
     case Certifications = 'certifications';

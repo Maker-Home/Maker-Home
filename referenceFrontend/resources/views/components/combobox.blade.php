@@ -10,7 +10,7 @@
     by POST as a person types, after a pause and from `fewest` letters, with the form's fields and the
     page's forgery secret, and moves the rows the answer draws (the element marked data-mh-combobox-rows)
     into the list under the box. The slot stands inside the form before the box: the page's kept fields,
-    and a choice that goes with each search, as an event's range.
+    and a choice that goes with each search, as a session's range.
 
     `label` stands over the box, or is heard alone (`hideLabel`); `placeholder`, `hint` and `width` (a
     case of App\Enums\FieldWidth, the whole width by default) are those of <x-field>. `words` is what was typed,
@@ -19,13 +19,16 @@
     or `rows`, the source asked with no words as the box takes the focus.
 
     `value` makes it a field of its form, holding no form of its own: a pick writes the row's id to the
-    hidden field of that name and its name in the box, and Clear (×) empties both. `chosen` is what the
+    hidden field of that name and its name in the box, and Clear (×) empties both. `redraws` names parts of
+    the page, by their ids, that follow its value: at each pick and each Clear they are drawn again in place
+    from `redrawAt`, the page's own address, with the value under `redrawKey` (none once cleared), and
+    nothing else of the form is drawn again, so what was typed stays. `chosen` is what the
     record holds, `['id', 'name']`. A form drawn again after a refusal of it (`form`, its name on its
     page) shows what was sent. Search then opens the source by GET with the whole form. Without `value`,
     each row acts for itself: it is a link, or holds a button of a form, and Enter presses it.
 
     `picks` is `one` or `many`, `many` a line of pills (<x-pills-field>): it holds no form, no Search and
-    no value, and its script hands each pick to the line (the event mh:combobox-pick) and keeps the list
+    no value, and its script hands each pick to the line (the session mh:combobox-pick) and keeps the list
     open. `live` is the id of a part of the page the box stands on: it offers no list, and the script
     draws that part again in place from `source` as a person types, as the results page of the system's
     search does; Search stays. `method` is the plain form's, `get` by default, or `post` with the page's
@@ -50,7 +53,7 @@
 @use('App\Support\Kit\Combobox')
 @use('App\Support\Kit\NoPermission')
 @use('App\Support\Search\TypedWords')
-@props(['source', 'label', 'name' => TypedWords::FIELD, 'placeholder' => null, 'hint' => null, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full, 'words' => '', 'fewest' => TypedWords::FEWEST, 'before' => 'none', 'value' => null, 'chosen' => null, 'picks' => 'one', 'live' => null, 'method' => 'get', 'float' => false, 'keys' => Combobox::KEYS, 'autofocus' => false, 'opens' => false, 'large' => false, 'disabled' => false, 'whyOff' => null, 'operation' => null, 'form' => null, 'field' => null, 'faults' => null, 'id' => null, 'testid' => null])
+@props(['source', 'label', 'name' => TypedWords::FIELD, 'placeholder' => null, 'hint' => null, 'hideLabel' => false, 'width' => \App\Enums\FieldWidth::Full, 'words' => '', 'fewest' => TypedWords::FEWEST, 'before' => 'none', 'value' => null, 'chosen' => null, 'picks' => 'one', 'live' => null, 'method' => 'get', 'float' => false, 'keys' => Combobox::KEYS, 'autofocus' => false, 'opens' => false, 'large' => false, 'disabled' => false, 'whyOff' => null, 'operation' => null, 'form' => null, 'field' => null, 'faults' => null, 'id' => null, 'testid' => null, 'redraws' => null, 'redrawAt' => null, 'redrawKey' => null])
 @php
     $widthClass = ($width instanceof \App\Enums\FieldWidth ? $width : \App\Enums\FieldWidth::from($width))->className();
     $boxId = $id ?? ($form !== null ? $form.'-' : '').($value ?? $name).'Combobox';
@@ -69,7 +72,7 @@
     $ownForm = $value === null && ! $several;
     $post = $method === 'post';
 @endphp
-<div @class(['mh-combobox', $widthClass => $widthClass !== null, 'mh-combobox--large' => $large, 'mh-combobox--value' => $value !== null, 'mh-combobox--many' => $several, 'mh-combobox--live' => $live !== null, 'mh-combobox--float' => $float]) id="{{ $boxId }}" data-mh-combobox data-mh-combobox-source="{{ $source }}" data-mh-combobox-fewest="{{ (int) $fewest }}" data-mh-combobox-before="{{ $before }}" data-mh-combobox-picks="{{ $picks }}" @if ($live !== null) data-mh-combobox-live="{{ $live }}" @endif @if ($opens) data-mh-combobox-opens @endif @if ($off) data-mh-combobox-off @endif>
+<div @class(['mh-combobox', $widthClass => $widthClass !== null, 'mh-combobox--large' => $large, 'mh-combobox--value' => $value !== null, 'mh-combobox--many' => $several, 'mh-combobox--live' => $live !== null, 'mh-combobox--float' => $float]) id="{{ $boxId }}" data-mh-combobox data-mh-combobox-source="{{ $source }}" data-mh-combobox-fewest="{{ (int) $fewest }}" data-mh-combobox-before="{{ $before }}" data-mh-combobox-picks="{{ $picks }}" @if ($live !== null) data-mh-combobox-live="{{ $live }}" @endif @if ($opens) data-mh-combobox-opens @endif @if ($off) data-mh-combobox-off @endif @if ($value !== null && $redraws !== null && $redrawAt !== null && $redrawKey !== null) data-mh-combobox-redraws="{{ $redraws }}" data-mh-combobox-redraw-at="{{ $redrawAt }}" data-mh-combobox-redraw-key="{{ $redrawKey }}" @endif>
     @if ($ownForm)
         <form method="{{ $post ? 'post' : 'get' }}" action="{{ $source }}" role="search" aria-label="{{ $label }}" {{ $attributes->except(['class']) }}>
         @if ($post)

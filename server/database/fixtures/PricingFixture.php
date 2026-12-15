@@ -110,18 +110,18 @@ final readonly class PricingFixture
     public function taxClass(array $rates = [], array $types = [], bool $taxed = true, ?string $startsOn = null): TaxClass
     {
         $key = 'sample'.bin2hex($this->random->bytes(4));
-        $class = $this->accepted($this->table->setClass($key, 'Sample class', false, null));
+        $session = $this->accepted($this->table->setClass($key, 'Sample class', false, null));
         foreach ($rates as $name => $rate) {
-            $this->accepted($this->table->addRate($class, $name, $rate, $startsOn ?? $this->days->today()));
+            $this->accepted($this->table->addRate($session, $name, $rate, $startsOn ?? $this->days->today()));
         }
         if ($taxed) {
-            $class = $this->accepted($this->table->setClass($key, 'Sample class', true, self::ADVICE));
+            $session = $this->accepted($this->table->setClass($key, 'Sample class', true, self::ADVICE));
         }
         foreach ($types as $type) {
-            $this->accepted($this->table->putTypeInClass($type, $class, self::ADVICE));
+            $this->accepted($this->table->putTypeInClass($type, $session, self::ADVICE));
         }
 
-        return $class;
+        return $session;
     }
 
     /**

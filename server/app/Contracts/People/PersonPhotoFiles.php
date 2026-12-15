@@ -11,7 +11,7 @@ use App\Support\Refusal;
 
 /**
  * A person's two photos as the other parts give them (docs/design.md MEM-13, EVT-11, POR-12): the photo a
- * person gives, which a class's page shows of its instructors, and the photo a roster shows, the
+ * person gives, which a session's page shows of its instructors, and the photo a roster shows, the
  * private photo or where there is none the one the person gave. The part that asks has decided the
  * caller may be given it, so each file is answered naming no person and no class of theirs is asked.
  */

@@ -616,25 +616,25 @@ final class StandardsCheckerTest extends TestCase
         $code = <<<'PHP'
             <?php
             declare(strict_types=1);
-            namespace App\Services\Events;
-            use App\Support\Events\RosterType;
-            use App\Support\Events\RosterTypes;
+            namespace App\Services\Sessions;
+            use App\Support\Sessions\RosterType;
+            use App\Support\Sessions\RosterTypes;
             final class Sample
             {
                 /**
                  * Branch on a key.
                  *
-                 * @param  object  $course  The course.
+                 * @param  object  $program  The program.
                  * @param  string  $rosterType  A key.
                  * @param  object  $query  A query.
                  */
-                public function branch(object $course, string $rosterType, object $query): void
+                public function branch(object $program, string $rosterType, object $query): void
                 {
-                    if ($course->roster_type === 'onboarding') {
+                    if ($program->roster_type === 'onboarding') {
                     }
                     if (RosterTypes::STANDARD != $rosterType) {
                     }
-                    $words = match ($course->rosterType) {
+                    $words = match ($program->rosterType) {
                         default => '',
                     };
                     in_array($rosterType, ['onboarding'], true);
@@ -668,7 +668,7 @@ final class StandardsCheckerTest extends TestCase
         $code = <<<'PHP'
             <?php
             declare(strict_types=1);
-            namespace App\Services\Events;
+            namespace App\Services\Sessions;
             use App\Enums\Catalogue\TokenScope;
             use App\Http\Middleware\CheckScope;
             use App\Support\Api\Caller;
@@ -772,7 +772,7 @@ final class StandardsCheckerTest extends TestCase
         $code = <<<'PHP'
             <?php
             declare(strict_types=1);
-            namespace App\Services\Events;
+            namespace App\Services\Sessions;
             use Illuminate\Database\Connection;
             use Illuminate\Database\ConnectionInterface;
             use Illuminate\Database\ConnectionResolverInterface;
@@ -870,14 +870,14 @@ final class StandardsCheckerTest extends TestCase
         $code = <<<'PHP'
             <?php
             declare(strict_types=1);
-            namespace App\Services\Events;
+            namespace App\Services\Sessions;
             use Illuminate\Database\Eloquent\Builder;
             final class Sample
             {
                 /**
                  * A page read and then kept in part.
                  *
-                 * @param  Builder<\App\Models\Events\Event>  $query  The query.
+                 * @param  Builder<\App\Models\Sessions\Session>  $query  The query.
                  */
                 public function page(Builder $query): int
                 {
@@ -897,7 +897,7 @@ final class StandardsCheckerTest extends TestCase
         $code = <<<'PHP'
             <?php
             declare(strict_types=1);
-            namespace App\Services\Events;
+            namespace App\Services\Sessions;
             use App\Support\Api\CursorPager;
             use Illuminate\Pagination\Cursor;
             final readonly class Sample
@@ -929,8 +929,8 @@ final class StandardsCheckerTest extends TestCase
         $code = <<<'PHP'
             <?php
             declare(strict_types=1);
-            namespace App\Http\Controllers\Api\Events;
-            use App\Http\Resources\Events\SampleList;
+            namespace App\Http\Controllers\Api\Sessions;
+            use App\Http\Resources\Sessions\SampleList;
             use App\Support\Api\Page;
             final readonly class ListSamples
             {

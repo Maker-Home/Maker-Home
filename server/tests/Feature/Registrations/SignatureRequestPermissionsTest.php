@@ -7,9 +7,9 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
-use App\Models\Events\Event;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
@@ -19,7 +19,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 /**
  * Who may make a signature request, and when one is made (docs/design.md AGR-6, AGR-8, EVT-11, PRM-12,
  * PRM-15, SEC-10): the full set, as for a credential that signs a legal agreement. An instructor of the
- * class and an admin who takes any class's attendance make a code, shown once; an instructor of another
+ * class and an admin who takes any session's attendance make a code, shown once; an instructor of another
  * class, the attendee, a personal token and a key are refused, and a check-in outside the caller's reach is
  * not found. A person checked in, a class canceled or submitted and a way not offered are refused,
  * and nothing refused is stored. A second code ends the first, a repeat of one press makes one, and the
@@ -38,34 +38,34 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
 
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name)
-            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id)->assertJsonPath('agreement.title', 'Liability release');
+            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('session.id', $at['event']->public_id)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id)->assertJsonPath('agreement.title', 'Liability release');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
         $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');
         $stored = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
-        $this->assertSame([$this->checkInNow($at['checkInId'])->id, $at['teacher']->id, 'code', false, null], [$stored->event_check_in_id, $stored->made_by_person_id, $stored->delivery->value, $stored->address_typed, $stored->sent_to_address]);
+        $this->assertSame([$this->checkInNow($at['checkInId'])->id, $at['teacher']->id, 'code', false, null], [$stored->check_in_id, $stored->made_by_person_id, $stored->delivery->value, $stored->address_typed, $stored->sent_to_address]);
         $this->assertNotSame($secret, $stored->secret_fingerprint);
         $this->assertEqualsWithDelta(600, $stored->created_at->diffInSeconds($stored->expires_at), 1, 'Ten minutes.');
 
         $public = $this->read((string) $made->json('id'), $secret)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $public->headers->get('Cache-Control'));
         $this->assertNull($public->json('secret'), 'The secret is given by the press alone.');
-        foreach (['eventCheckInId', 'delivery', 'createdBy', 'addressHint', 'addressTyped', 'signedAt', 'secret'] as $field) {
+        foreach (['checkInId', 'delivery', 'createdBy', 'addressHint', 'addressTyped', 'signedAt', 'secret'] as $field) {
             $public->assertJsonMissingPath($field);
         }
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place'], array_keys((array) $public->json()), 'Nothing else is given.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place'], array_keys((array) $public->json()), 'Nothing else is given.');
 
-        $roster = $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('eventCheckInId', $at['checkInId'])->assertJsonPath('delivery', 'code')
+        $roster = $this->read((string) $made->json('id'), null, $at['as'])->assertStatus(200)->assertJsonPath('checkInId', $at['checkInId'])->assertJsonPath('delivery', 'code')
             ->assertJsonPath('createdBy.id', $at['teacher']->public_id)->assertJsonPath('addressHint', null)->assertJsonPath('addressTyped', false)->assertJsonPath('signedAt', null);
         $roster->assertJsonMissingPath('secret');
-        $this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/sessions/'.$at['event']->public_id.'/signatureRequests', headers: $at['as'])->assertStatus(200)
             ->assertJsonPath('items.0.id', $made->json('id'))->assertJsonPath('items.0.status', 'open')->assertJsonPath('items.0.createdBy.id', $at['teacher']->public_id)->assertJsonMissingPath('items.0.secret');
     }
 
     public function test_an_admin_who_takes_every_classes_attendance_makes_one(): void
     {
         $at = $this->arrivedWaiting();
-        [$admin, $as] = $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate]);
+        [$admin, $as] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsRosterView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate]);
 
         $made = $this->press($at['checkInId'], $as)->assertStatus(201)->assertJsonPath('status', 'open');
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
@@ -74,7 +74,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_another_classes_instructor_the_attendee_a_personal_token_and_a_key_are_refused(): void
     {
         $at = $this->arrivedWaiting();
-        $other = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $other = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $otherTeacher = $this->people->withSignIn();
         $this->teach($other, [$otherTeacher]);
         $before = $this->stored(SignatureRequest::class)->count();
@@ -103,14 +103,14 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         );
 
         $canceled = $this->arrivedWaiting();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
-        $this->assertSame('eventCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate])[1])->json('error.code'));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($this->stored(Session::class)->whereKey($canceled['event']->id)->sole(), 'The room flooded.'));
+        $this->assertSame('sessionCanceled', $this->press($canceled['checkInId'], $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate])[1])->json('error.code'));
 
         $submitted = $this->arrivedWaiting();
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$submitted['event']->public_id.'/submitAttendance', headers: $submitted['as'])->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$submitted['event']->public_id.'/submitAttendance', headers: $submitted['as'])->assertStatus(200);
         $this->answered($this->press($submitted['checkInId'], $submitted['as']), 409, 'submitted')->assertJsonPath('error.code', 'attendanceSubmitted');
 
-        $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('event_check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($canceled['checkInId'])->id, $this->checkInNow($submitted['checkInId'])->id])->count(), 'Nothing refused is stored.');
+        $this->assertSame(0, $this->stored(SignatureRequest::class)->whereIn('check_in_id', [$this->checkInNow($at['checkInId'])->id, $this->checkInNow($canceled['checkInId'])->id, $this->checkInNow($submitted['checkInId'])->id])->count(), 'Nothing refused is stored.');
     }
 
     public function test_a_second_code_ends_the_first_and_a_repeat_of_one_press_makes_one(): void
@@ -120,7 +120,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $first = $this->press($at['checkInId'], $at['as'], $key)->assertStatus(201);
         $repeat = $this->press($at['checkInId'], $at['as'], $key)->assertStatus(201);
         $this->assertSame([$first->json('id'), $first->json('secret')], [$repeat->json('id'), $repeat->json('secret')], 'The repeat answers the first.');
-        $this->assertSame(1, $this->stored(SignatureRequest::class)->where('event_check_in_id', $this->checkInNow($at['checkInId'])->id)->count());
+        $this->assertSame(1, $this->stored(SignatureRequest::class)->where('check_in_id', $this->checkInNow($at['checkInId'])->id)->count());
 
         $second = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $this->assertSame('ended', $this->statusOf($first));

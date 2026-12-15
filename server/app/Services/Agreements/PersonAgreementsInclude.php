@@ -182,7 +182,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
      * agreements that must be signed, their current versions, the person's signatures, the versions they signed,
      * the people the signatures name, and which signatures have their scan kept. Two more count the list's total.
      * Measured with an agreement in use for every set a document may be for, with room for the reads of a person
-     * who completed a course whose certification removes people from its set.
+     * who completed a program whose certification removes people from its set.
      */
     #[\Override]
     public function statements(): int

@@ -9,8 +9,8 @@ use App\ApiClient\SearchGroup;
 /**
  * The words a person reads for each group of a search: its heading, the word a line of it carries when
  * the server marks it past, and the keys line under the header box's list. A line says only whether its record is past, so the word is the one
- * that fits every past record of the group: an event that is over or canceled is "Past", and the server
- * draws "Canceled" in the event's own detail.
+ * that fits every past record of the group: a session that is over or canceled is "Past", and the server
+ * draws "Canceled" in the session's own detail.
  */
 final class SearchGroupWords
 {
@@ -29,8 +29,8 @@ final class SearchGroupWords
     {
         return match ($group) {
             SearchGroup::People => 'People',
-            SearchGroup::Events => 'Events',
-            SearchGroup::Courses => 'Courses',
+            SearchGroup::Sessions => 'Sessions',
+            SearchGroup::Programs => 'Programs',
             SearchGroup::Certifications => 'Certifications',
             SearchGroup::Invoices => 'Invoices',
             SearchGroup::Payments => 'Payments',
@@ -50,8 +50,8 @@ final class SearchGroupWords
     public static function past(SearchGroup $group): string
     {
         return match ($group) {
-            SearchGroup::Events, SearchGroup::People => 'Past',
-            SearchGroup::Courses, SearchGroup::Certifications, SearchGroup::Documents, SearchGroup::Plans, SearchGroup::Roles => 'Deleted',
+            SearchGroup::Sessions, SearchGroup::People => 'Past',
+            SearchGroup::Programs, SearchGroup::Certifications, SearchGroup::Documents, SearchGroup::Plans, SearchGroup::Roles => 'Deleted',
             SearchGroup::Invoices => 'Voided',
             SearchGroup::Payments => 'Refunded',
             SearchGroup::Clients => 'Removed',

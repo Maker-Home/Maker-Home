@@ -17,13 +17,13 @@ use App\Support\Memberships\Money;
  * to, by its id, and, to pay a dearer one with the payer's saved method at once, the amount the caller was
  * shown.
  */
-#[Describes('The pricing level the registration changes to, by its id: one the event offers, not the one it holds, and not sold out. A level the event does not offer is refused with unknownReference.', field: 'pricingLevelId')]
+#[Describes('The pricing level the registration changes to, by its id: one the session offers, not the one it holds, and not sold out. A level the session does not offer is refused with unknownReference.', field: 'pricingLevelId')]
 #[NamedInput(ExpectedTotalField::FIELD, ExpectedTotalField::SCHEMA)]
 #[Describes(ChangeRegistrationPricingLevelRequest::EXPECTED_TOTAL_WORDS, field: ExpectedTotalField::FIELD)]
 #[Describes(ExpectedTotalField::AMOUNT_WORDS, field: ExpectedTotalField::FIELD.'.amount')]
 #[Describes(ExpectedTotalField::CURRENCY_WORDS, field: ExpectedTotalField::FIELD.'.currency')]
 #[Example(['pricingLevelId' => 'Kt3Lw8NzVb6QxR2mHc9JdF'])]
-#[PartOf('pricingLevelId', 'eventRegistrationId')]
+#[PartOf('pricingLevelId', 'registrationId')]
 final class ChangeRegistrationPricingLevelRequest extends ApiRequest
 {
     /** What the contract says of the amount shown. */

@@ -78,7 +78,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::BODY, 'bodyFormat' => 'markdown',
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], 'programs' => [], 'certifications' => [], ...$fields];
     }
 
     /**
@@ -594,7 +594,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
-    public function test_only_a_documents_page_an_events_page_a_places_page_and_an_items_page_renew_the_forms_tag_after_a_press(): void
+    public function test_only_a_documents_page_a_places_page_a_sessions_page_and_an_items_page_renew_the_forms_tag_after_a_press(): void
     {
         $views = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(resource_path('views'), \FilesystemIterator::SKIP_DOTS)) as $file) {
@@ -604,6 +604,6 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         }
 
         sort($views);
-        $this->assertSame(['admin/documents/show.blade.php', 'admin/events/show.blade.php', 'admin/places/show.blade.php', 'admin/store/show.blade.php'], $views, 'The course\'s and the person\'s pages, and every other, keep the tag their form was drawn with.');
+        $this->assertSame(['admin/documents/show.blade.php', 'admin/places/show.blade.php', 'admin/sessions/show.blade.php', 'admin/store/show.blade.php'], $views, 'The program\'s and the person\'s pages, and every other, keep the tag their form was drawn with.');
     }
 }

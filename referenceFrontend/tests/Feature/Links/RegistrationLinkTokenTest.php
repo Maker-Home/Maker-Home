@@ -17,7 +17,7 @@ use Tests\TestCase;
 /**
  * A call from the pages a registration's confirmation opens carries the link's token and never the token
  * of a person signed in through the same browser (docs/design.md SEC-32), the exchange of the link and the
- * public read of the event carry neither. The frontend's own transport is used whole, over a faked HTTP
+ * public read of the session carry neither. The frontend's own transport is used whole, over a faked HTTP
  * client, so the test reads the Authorization header each call really sent.
  */
 final class RegistrationLinkTokenTest extends TestCase
@@ -35,11 +35,11 @@ final class RegistrationLinkTokenTest extends TestCase
     {
         parent::setUp();
         $this->registrationId = A::id('registration');
-        $eventId = A::id('event');
+        $sessionId = A::id('event');
         $personId = A::id('signedIn');
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
         $exchanges = 0;
-        Http::fake(function (SentRequest $sent) use ($personId, $eventId, &$exchanges): PromiseInterface {
+        Http::fake(function (SentRequest $sent) use ($personId, $sessionId, &$exchanges): PromiseInterface {
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);
             $exchange = static fn (string $token, string $type, string $recordId): PromiseInterface => Http::response(['token' => $token, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => $type, 'recordId' => $recordId], 201);
 
@@ -47,13 +47,13 @@ final class RegistrationLinkTokenTest extends TestCase
                 str_ends_with($path, '/linkSessions') => ++$exchanges === 1
                     ? $exchange(self::MANAGE_TOKEN, 'manageRegistration', $this->registrationId)
                     : $exchange(self::CONFIRM_TOKEN, 'confirmRegistrationAddress', $this->registrationId),
-                str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
+                str_ends_with($path, '/registrations/'.$this->registrationId) => Http::response([
                     'id' => $this->registrationId,
-                    'etag' => '"r8703b739bb601a49b823a927c81df38a"', 'event' => ['id' => $eventId, 'etag' => '"rb1951d91a54907d079d1828aef62007f"', 'name' => 'Sample class'], 'person' => A::personSummary('visitor', 'Sample Visitor'),
+                    'etag' => '"r8703b739bb601a49b823a927c81df38a"', 'session' => ['id' => $sessionId, 'etag' => '"rb1951d91a54907d079d1828aef62007f"', 'name' => 'Sample class'], 'person' => A::personSummary('visitor', 'Sample Visitor'),
                     'registeredBy' => null, 'registeredByIntegrationKey' => null, 'state' => 'confirmed', 'priceFor' => 'nonmember', 'price' => C::money(3500), 'invoiceId' => null, 'withoutCharge' => false,
-                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null]),
-                str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/addressConfirmation') => Http::response(['confirmedAt' => A::MOMENT, 'account' => 'created'], 200),
-                str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('event', 'Sample class', new \DateTimeImmutable('+7 days'))),
+                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null]),
+                str_ends_with($path, '/registrations/'.$this->registrationId.'/addressConfirmation') => Http::response(['confirmedAt' => A::MOMENT, 'account' => 'created'], 200),
+                str_ends_with($path, '/sessions/'.$sessionId) => Http::response(C::session('event', 'Sample class', new \DateTimeImmutable('+7 days'))),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
                 default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
@@ -69,11 +69,11 @@ final class RegistrationLinkTokenTest extends TestCase
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
-        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with((string) parse_url($sent->url(), PHP_URL_PATH), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::MANAGE_TOKEN]);
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with((string) parse_url($sent->url(), PHP_URL_PATH), '/registrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::MANAGE_TOKEN]);
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/confirmAddress') && $sent->method() === 'POST' && $sent->header('Authorization') === ['Bearer '.self::CONFIRM_TOKEN]);
-        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/events/'))
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/registrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/sessions/'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
-        Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/sessions/') && ! $sent->hasHeader('Authorization'));
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');
     }
 }

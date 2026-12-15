@@ -105,7 +105,7 @@ final class SystemSettingsTest extends TestCase
         $check = SystemSettings::checks()[SystemSettings::ORGANIZATION_ABOUT_TEACHING];
 
         $this->assertNull($check(''));
-        $this->assertNull($check("Members teach the classes.\nPick a course below."));
+        $this->assertNull($check("Members teach the classes.\nPick a program below."));
         foreach ([str_repeat('a', SystemSettings::ABOUT_TEACHING_MAX_LENGTH + 1), "two\r\nlines", 7] as $refused) {
             $this->assertNotNull($check($refused), json_encode($refused) ?: 'not UTF-8');
         }

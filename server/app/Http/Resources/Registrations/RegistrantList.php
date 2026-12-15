@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of who is registered for an event, the first registered first, canceled ones included (docs/design.md
+ * A page of who is registered for a session, the first registered first, canceled ones included (docs/design.md
  * ADM-1).
  */
 final readonly class RegistrantList

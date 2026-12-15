@@ -12,7 +12,7 @@ use App\ApiClient\SearchResult;
  * One group as the results page draws it, and so as it shows under the search box (docs/design.md
  * D212): its lines with the past ones after the others, each part in the server's order, cut to the
  * group's own limit, and whether there is more of it than is drawn, which "See all" then leads to. The
- * people found are the line most often wanted, so their group draws the most lines; events and invoices
+ * people found are the line most often wanted, so their group draws the most lines; sessions and invoices
  * draw fewer, and every other group fewer again. The server is asked for {@see ASKED} lines of each
  * group, the most any group draws, so a further page or a line cut off is the one sign of more, and no
  * count is shown (ADM-14).
@@ -62,8 +62,8 @@ final readonly class ResultsGroup
     {
         return match ($group) {
             SearchGroup::People => 8,
-            SearchGroup::Events, SearchGroup::Invoices => 5,
-            SearchGroup::Courses, SearchGroup::Certifications, SearchGroup::Payments, SearchGroup::Documents, SearchGroup::Plans,
+            SearchGroup::Sessions, SearchGroup::Invoices => 5,
+            SearchGroup::Programs, SearchGroup::Certifications, SearchGroup::Payments, SearchGroup::Documents, SearchGroup::Plans,
             SearchGroup::Roles, SearchGroup::Clients, SearchGroup::Plugins => 3,
         };
     }

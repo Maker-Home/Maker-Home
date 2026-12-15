@@ -8,10 +8,10 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Events\Event;
-use App\Models\Events\PricingLevel;
 use App\Models\People\WritesMoments;
 use App\Models\Purchases\Purchase;
+use App\Models\Sessions\PricingLevel;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\PricingLevelChanges;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -28,15 +28,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $purchase_id
- * @property int $event_registration_id
- * @property int $event_id
+ * @property int $registration_id
+ * @property int $session_id
  * @property int $from_pricing_level_id The level the registration held when the purchase was opened.
  * @property int $to_pricing_level_id The level it takes once the purchase is paid.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('pricing_level_change_purchases')]
-#[Fillable(['purchase_id', 'event_registration_id', 'event_id', 'from_pricing_level_id', 'to_pricing_level_id'])]
+#[Fillable(['purchase_id', 'registration_id', 'session_id', 'from_pricing_level_id', 'to_pricing_level_id'])]
 final class PricingLevelChangePurchase extends Model implements AuditedRecord
 {
     use Audited;
@@ -54,8 +54,8 @@ final class PricingLevelChangePurchase extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'purchase_id' => AuditClass::Ordinary,
-            'event_registration_id' => AuditClass::Ordinary,
-            'event_id' => AuditClass::Ordinary,
+            'registration_id' => AuditClass::Ordinary,
+            'session_id' => AuditClass::Ordinary,
             'from_pricing_level_id' => AuditClass::Ordinary,
             'to_pricing_level_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -73,8 +73,8 @@ final class PricingLevelChangePurchase extends Model implements AuditedRecord
     {
         return [
             'purchase_id' => AuditReference::toRecord(Purchase::class),
-            'event_registration_id' => AuditReference::toRecord(Registration::class),
-            'event_id' => AuditReference::toRecord(Event::class),
+            'registration_id' => AuditReference::toRecord(Registration::class),
+            'session_id' => AuditReference::toRecord(Session::class),
             'from_pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
             'to_pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
         ];
@@ -90,8 +90,8 @@ final class PricingLevelChangePurchase extends Model implements AuditedRecord
     {
         return [
             'purchase_id' => 'integer',
-            'event_registration_id' => 'integer',
-            'event_id' => 'integer',
+            'registration_id' => 'integer',
+            'session_id' => 'integer',
             'from_pricing_level_id' => 'integer',
             'to_pricing_level_id' => 'integer',
             'created_at' => 'immutable_datetime',

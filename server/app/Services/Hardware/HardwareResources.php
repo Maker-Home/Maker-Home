@@ -19,20 +19,20 @@ use App\Http\Resources\Hardware\HardwareWebhookSubscription;
 use App\Http\Resources\Reference;
 use App\Models\Access\ToolSession;
 use App\Models\Areas\Area;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\Hooks\WebhookSubscription;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\ToolSessions;
-use App\Services\Events\EarlyStarts;
-use App\Services\Events\EventRules;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\Hooks\HardwareSubscriptions;
 use App\Services\Hooks\WebhookDeliveries;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\PersonMentions;
+use App\Services\Sessions\EarlyStarts;
+use App\Services\Sessions\SessionRules;
 use App\Support\Access\AccessUnlock;
 use App\Support\Access\HandUnlock;
 use App\Support\Access\UnlockQuestion;
@@ -47,9 +47,9 @@ use Psr\Clock\ClockInterface;
  * put together for a caller, each fact read once for all the pieces of an answer, so a page of them costs
  * the same few statements as one, its location and the areas above it among them, however deep they sit. What its keys say of it is {@see HardwareService::getDetails()}'s.
  *
- * The class a check-in tablet reaches now is worked out at each answer ({@see PointedEvents}), and costs
+ * The class a check-in tablet reaches now is worked out at each answer ({@see PointedSessions}), and costs
  * no statement for a page of pieces none of which is pointed at one. The tablet's own read of itself
- * ({@see self::own()}) is also given the class's start and end and when check-in opens and closes, which its
+ * ({@see self::own()}) is also given the session's start and end and when check-in opens and closes, which its
  * screen checks people in by, a private class's included, since that class is the
  * one its key reaches; no other answer is given them.
  *
@@ -57,10 +57,10 @@ use Psr\Clock\ClockInterface;
  * statement, and in none where no piece has a working key, naming nobody (ACC-9, HW-7): by its own read a
  * reader that restarted learns the session it holds.
  *
- * Whether the door or the tool each piece is located at is kept unlocked by itself now, for an event or by
+ * Whether the door or the tool each piece is located at is kept unlocked by itself now, for a session or by
  * an admin's unlock of the piece, and until when, is the one decider's second question, asked once for
  * every piece of an answer at the answer's moment ({@see AccessDecision::unlockedAmong()}), so a page costs
- * two statements more; a piece located nowhere is answered locked. The event named is given to a caller who
+ * two statements more; a piece located nowhere is answered locked. The session named is given to a caller who
  * may read it. An admin's unlock that holds is given with who made it, under the rule of who added the
  * piece. Each piece's own subscription is given with when it last had a delivery taken, in two statements
  * for the page, while the piece holds a working key. The piece's own read is given the answer its state read worked out,
@@ -91,8 +91,8 @@ final readonly class HardwareResources
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ClockInterface  $clock  The moment of the answer.
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
-     * @param  PointedEvents  $pointed  The event each check-in tablet reaches now.
-     * @param  EventRules  $rules  The title of each event a tablet reaches.
+     * @param  PointedSessions  $pointed  The session each check-in tablet reaches now.
+     * @param  SessionRules  $rules  The title of each session a tablet reaches.
      * @param  EarlyStarts  $early  From when a check-in at a class is taken.
      * @param  ToolSessions  $sessions  The open tool session each piece's working key opened.
      * @param  AccessDecision  $decision  Whether the door each piece stands at is kept unlocked by itself now.
@@ -100,7 +100,7 @@ final readonly class HardwareResources
      * @param  HardwareHealth  $health  What each piece last reported of its health.
      * @param  HardwareSubscriptions  $subscriptions  Each piece's own subscription.
      * @param  WebhookDeliveries  $deliveries  When each piece's subscription last had a delivery taken.
-     * @param  AccessUnlocks  $events  The event each place is kept unlocked for, to a caller who may read it.
+     * @param  AccessUnlocks  $unlocks  The session each place is kept unlocked for, to a caller who may read it.
      * @param  HardwareSecretSettings  $secrets  The text of a piece's secret settings, for its own read alone.
      */
     public function __construct(
@@ -109,8 +109,8 @@ final readonly class HardwareResources
         private PersonMentions $mentions,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
-        private PointedEvents $pointed,
-        private EventRules $rules,
+        private PointedSessions $pointed,
+        private SessionRules $rules,
         private EarlyStarts $early,
         private ToolSessions $sessions,
         private AccessDecision $decision,
@@ -118,7 +118,7 @@ final readonly class HardwareResources
         private HardwareHealth $health,
         private HardwareSubscriptions $subscriptions,
         private WebhookDeliveries $deliveries,
-        private AccessUnlocks $events,
+        private AccessUnlocks $unlocks,
         private HardwareSecretSettings $secrets,
     ) {}
 
@@ -135,7 +135,7 @@ final readonly class HardwareResources
 
     /**
      * The answer for a piece as it reads itself with its own key: as {@see self::one()} gives it, and, while
-     * it reaches a class, with that class's start and end and when check-in opens and closes; and with whether its door is kept unlocked as its state read worked it out, not asked again.
+     * it reaches a class, with that session's start and end and when check-in opens and closes; and with whether its door is kept unlocked as its state read worked it out, not asked again.
      *
      * @param  Hardware  $hardware  The piece the calling key stands for, saved.
      * @param  Caller  $caller  The piece's own key.
@@ -189,11 +189,11 @@ final readonly class HardwareResources
         $keyIds = $this->keys->referencesOf(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_integration_key_id : null, $hardware));
         $shown = $this->mentions->givenTo($caller);
         $reached = $this->pointed->reachedBy($hardware);
-        $events = [];
-        foreach ($reached as $event) {
-            $events[$event->id] = $event;
+        $sessionsByKey = [];
+        foreach ($reached as $session) {
+            $sessionsByKey[$session->id] = $session;
         }
-        $rules = $events === [] ? [] : $this->rules->of(array_values($events));
+        $rules = $sessionsByKey === [] ? [] : $this->rules->of(array_values($sessionsByKey));
         $now = $this->clock->now();
         $workingKeys = [];
         foreach ($details as $pieceDetails) {
@@ -210,13 +210,13 @@ final readonly class HardwareResources
         $reports = $this->health->of($hardware);
         $subscriptions = $this->subscriptions->of($hardware);
         $delivered = $this->deliveries->lastDeliveredAt(array_values(array_map(static fn (WebhookSubscription $subscription): int => $subscription->id, $subscriptions)));
-        $eventKeys = [];
+        $sessionKeys = [];
         foreach ($unlocks as $unlock) {
-            if ($unlock?->eventKey !== null) {
-                $eventKeys[] = $unlock->eventKey;
+            if ($unlock?->sessionKey !== null) {
+                $sessionKeys[] = $unlock->sessionKey;
             }
         }
-        $unlockedFor = $this->events->listSummaries($eventKeys, $caller);
+        $unlockedFor = $this->unlocks->listSummaries($sessionKeys, $caller);
         $starters = [];
         $starterIds = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->unlock_started_by_person_id : null, $hardware), static fn (?int $id): bool => $id !== null)));
         foreach ($starterIds === [] ? [] : Person::query()->whereKey($starterIds)->get() as $person) {
@@ -243,7 +243,7 @@ final readonly class HardwareResources
                 ReleaseOrder::notTaken($piece, $release, $stated, $now) && $release !== null && $piece->release_ordered_at !== null ? new HardwareReleaseNotTaken($release->version, $piece->release_ordered_at, $piece->release_fault) : null,
                 $reports[$piece->id] ?? null,
                 self::handUnlock($piece, $now, $seesAdder[$piece->id] ? $starters[$piece->unlock_started_by_person_id ?? 0] ?? null : null, $shown, $starterKeyIds[$piece->unlock_started_by_integration_key_id ?? 0] ?? null),
-                $unlocks[$index]?->eventKey === null ? null : $unlockedFor[$unlocks[$index]->eventKey] ?? null,
+                $unlocks[$index]?->sessionKey === null ? null : $unlockedFor[$unlocks[$index]->sessionKey] ?? null,
                 self::subscription($pieceDetails->workingKey === null ? null : $subscriptions[$piece->id] ?? null, $delivered),
                 $own ? $this->secrets->ownValues($piece) : null,
             );
@@ -282,7 +282,7 @@ final readonly class HardwareResources
 
     /**
      * Whether the door or the tool each piece is located at is kept unlocked by itself at a moment, for an
-     * event or by an admin's unlock of that piece, asked of the one decider once for all of them; a piece
+     * session or by an admin's unlock of that piece, asked of the one decider once for all of them; a piece
      * located nowhere is not asked about and is locked.
      *
      * @param  list<Hardware>  $hardware  The pieces, their tools and areas read.
@@ -371,23 +371,23 @@ final readonly class HardwareResources
      * The answer for the class a tablet reaches: its id and title, and for the tablet's own read its start
      * and end and when check-in opens and closes.
      *
-     * @param  Event  $event  The class it reaches now.
+     * @param  Session  $session  The class it reaches now.
      * @param  string  $title  Its title as people read it.
      * @param  bool  $own  Whether the tablet reads itself.
      */
-    private function pointedAt(Event $event, string $title, bool $own): HardwarePointedAt
+    private function pointedAt(Session $session, string $title, bool $own): HardwarePointedAt
     {
         if (! $own) {
-            return new HardwarePointedAt($event->publicId(), $title);
+            return new HardwarePointedAt($session->publicId(), $title);
         }
-        $closes = \DateTimeImmutable::createFromInterface($event->ends_at)->modify('+'.$event->access_ends_after_seconds.' seconds');
+        $closes = \DateTimeImmutable::createFromInterface($session->ends_at)->modify('+'.$session->access_ends_after_seconds.' seconds');
 
         return new HardwarePointedAt(
-            $event->publicId(),
+            $session->publicId(),
             $title,
-            $event->starts_at,
-            $event->ends_at,
-            new HardwareCheckInWindow($this->early->takenFrom($event), $closes),
+            $session->starts_at,
+            $session->ends_at,
+            new HardwareCheckInWindow($this->early->takenFrom($session), $closes),
         );
     }
 }

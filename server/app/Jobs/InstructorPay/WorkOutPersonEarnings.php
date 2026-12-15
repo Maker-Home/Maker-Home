@@ -18,10 +18,10 @@ use App\Services\InstructorPay\PersonEarnings;
 final class WorkOutPersonEarnings extends QueuedJob
 {
     /**
-     * @param  list<string>  $eventIds  The classes' public ids.
+     * @param  list<string>  $sessionIds  The classes' public ids.
      */
     public function __construct(
-        public readonly array $eventIds,
+        public readonly array $sessionIds,
     ) {}
 
     /**
@@ -31,8 +31,8 @@ final class WorkOutPersonEarnings extends QueuedJob
      */
     public function handle(PersonEarnings $earnings): void
     {
-        foreach ($this->eventIds as $eventId) {
-            $earnings->workOutAgain($eventId);
+        foreach ($this->sessionIds as $sessionId) {
+            $earnings->workOutAgain($sessionId);
         }
     }
 }

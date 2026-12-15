@@ -4,45 +4,46 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\Events\EventType;
-use App\Enums\Events\RegistrationState;
+use App\Enums\Sessions\ProgramType;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
-use App\Models\Events\EventInstructor;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Programs\Program;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\ClassReviews\ClassReviews;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventLists;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionInstructor;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
+use App\Services\SessionReviews\SessionReviews;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionLists;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\ClassReviews\ClassReviewAnswer;
-use App\Support\Courses\CourseChange;
-use App\Support\Events\CalendarFilter;
+use App\Support\Programs\ProgramChange;
 use App\Support\Refusal;
+use App\Support\SessionReviews\SessionReviewAnswer;
+use App\Support\Sessions\CalendarFilter;
+use App\Support\Sessions\ProgramDetails;
 
 /**
  * A past sample class with its attendance taken (docs/design.md EVT-9, EVT-10, CERT-3), through the
  * registrations part as an instructor takes it, at the real now: of the classes that ended in the past
  * weeks, the latest before the last with two people confirmed or more, taught by the first sample
- * member who signs in, put on its course's list of instructors first, has each person
+ * member who signs in, put on its program's list of instructors first, has each person
  * confirmed checked in, the first of them late, but the last, who is marked a
- * no-show; each person checked in is given what they lack of the joined lists of what the course grants
+ * no-show; each person checked in is given what they lack of the joined lists of what the program grants
  * ({@see SampleRequirements}; CERT-15) and marked completed, but the second of three or more, whom the
  * teacher marks Did not complete with a note (EVT-10); and its attendance is submitted by the sample
- * admin, which grants what its course grants. Its course asks for reviews from then, and each person checked in
- * is asked for one, the first answering theirs (EVT-47). The last class that ended is left with nothing taken, as
+ * admin, which grants what its program grants. Its program asks for reviews from then, and each person checked in
+ * is asked for one, the first answering theirs (EVT-47). The last session that ended is left with nothing taken, as
  * the instructors chapter leaves it. Only the set's own classes are taken, and one that names nobody
- * yet but the set's class instructor is passed over where its course is retired, since a retired course takes no new instructor. Once
+ * yet but the set's class instructor is passed over where its program is retired, since a retired program takes no new instructor. Once
  * a class the teacher teaches has its attendance submitted nothing more is taken, so a second load, or a load weeks on, adds
  * nothing; a class of anyone else's with its attendance submitted stops nothing.
  */
@@ -64,28 +65,28 @@ final readonly class AttendanceSamples implements SampleChapter
     private const int DAYS_BACK = 28;
 
     /**
-     * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventRepository  $repository  Whether each class is over.
-     * @param  EventInstructors  $instructors  Who teaches it.
-     * @param  Courses  $courses  The class's course.
-     * @param  CourseInstructors  $courseInstructors  Its course's list of instructors, which the teacher is put on first.
+     * @param  SessionLists  $lists  The calendar, for the classes.
+     * @param  SessionRepository  $repository  Whether each session is over.
+     * @param  SessionInstructors  $instructors  Who teaches it.
+     * @param  Programs  $programs  The class's program.
+     * @param  ProgramInstructors  $programInstructors  Its program's list of instructors, which the teacher is put on first.
      * @param  CheckIns  $checkIns  Checks each person in, or marks them a no-show.
      * @param  Completions  $completions  Marks each completed.
      * @param  AttendanceSubmissions  $submissions  Submits its attendance.
-     * @param  SampleRequirements  $sampleRequirements  Gives a person what the course's certifications ask before a mark.
-     * @param  ClassReviews  $reviews  Asks for the class's reviews and answers the first (EVT-47).
+     * @param  SampleRequirements  $sampleRequirements  Gives a person what the program's certifications ask before a mark.
+     * @param  SessionReviews  $reviews  Asks for the session's reviews and answers the first (EVT-47).
      */
     public function __construct(
-        private EventLists $lists,
-        private EventRepository $repository,
-        private EventInstructors $instructors,
-        private Courses $courses,
-        private CourseInstructors $courseInstructors,
+        private SessionLists $lists,
+        private SessionRepository $repository,
+        private SessionInstructors $instructors,
+        private Programs $programs,
+        private ProgramInstructors $programInstructors,
         private CheckIns $checkIns,
         private Completions $completions,
         private AttendanceSubmissions $submissions,
         private SampleRequirements $sampleRequirements,
-        private ClassReviews $reviews,
+        private SessionReviews $reviews,
     ) {}
 
     /**
@@ -130,7 +131,7 @@ final readonly class AttendanceSamples implements SampleChapter
     }
 
     /**
-     * Take the attendance of a past class, where none of those weeks has its attendance submitted.
+     * Take the attendance of a past session, where none of those weeks has its attendance submitted.
      *
      * @param  SampleContext  $context  The load.
      */
@@ -145,31 +146,31 @@ final readonly class AttendanceSamples implements SampleChapter
         if ($chosen === null) {
             return 0;
         }
-        [$class, $confirmed] = $chosen;
-        if ($this->namesNobodyYet($context, $class)) {
-            $details = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
-            $course = $details === null ? null : $this->courses->record($details->id);
-            $listed = $course === null ? true : $this->courseInstructors->add(null, $course, $teacher);
-            $named = $listed instanceof Refusal ? $listed : $this->instructors->set($class, [$teacher]);
+        [$session, $confirmed] = $chosen;
+        if ($this->namesNobodyYet($context, $session)) {
+            $details = $this->classProgramOf($session);
+            $program = $details === null ? null : $this->programs->record($details->id);
+            $listed = $program === null ? true : $this->programInstructors->add(null, $program, $teacher);
+            $named = $listed instanceof Refusal ? $listed : $this->instructors->set($session, [$teacher]);
             if ($named instanceof Refusal) {
                 throw new \LogicException('A sample class refused its instructor: '.$named->devMessage);
             }
         }
         $made = 0;
-        $granted = $class->course_id === null ? [] : array_values((new Certification)->newQuery()->where('course_id', $class->course_id)->whereNull('retired_at')->get()->all());
+        $granted = $this->classProgramOf($session) === null ? [] : array_values((new Certification)->newQuery()->where('program_id', $session->program_id)->whereNull('retired_at')->get()->all());
         foreach ($confirmed as $place => $registration) {
             $last = $place === count($confirmed) - 1 && $place > 0;
             $done = $last
                 ? $this->checkIns->markNoShow($registration, true)
-                : $this->checkIns->checkIn($class, $registration, $place === 0, true, ActedBy::person($teacher));
+                : $this->checkIns->checkIn($session, $registration, $place === 0, true, ActedBy::person($teacher));
             if ($done instanceof Refusal) {
                 throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
             }
             $made++;
-            if ($done instanceof EventCheckIn && $done->checked_in_at !== null) {
+            if ($done instanceof CheckIn && $done->checked_in_at !== null) {
                 $made += $this->sampleRequirements->before((new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail(), $granted, $context->admin()) ?? 0;
             }
-            if (! $done instanceof EventCheckIn || $done->checked_in_at === null) {
+            if (! $done instanceof CheckIn || $done->checked_in_at === null) {
                 continue;
             }
             // The second of three or more came and did not finish, with the teacher's note (EVT-10).
@@ -180,14 +181,14 @@ final readonly class AttendanceSamples implements SampleChapter
                 $made++;
             }
         }
-        $course = $class->course_id === null ? null : (new Course)->newQuery()->whereKey($class->course_id)->first();
-        if ($course !== null && $course->class_reviews_asked === false && $course->retired_at === null) {
-            $asks = $this->courses->change($course, new CourseChange(null, null, null, false, null, false, null, null, classReviewsAsked: true, classReviewsAskedSent: true));
+        $program = $this->classProgramOf($session) === null ? null : (new Program)->newQuery()->whereKey($session->program_id)->first();
+        if ($program !== null && $program->reviews_asked === false && $program->retired_at === null) {
+            $asks = $this->programs->change($program, new ProgramChange(null, null, null, false, null, false, null, null, reviewsAsked: true, reviewsAskedSent: true));
             if ($asks instanceof Refusal) {
-                throw new \LogicException('A sample course refused to ask for reviews: '.$asks->devMessage);
+                throw new \LogicException('A sample program refused to ask for reviews: '.$asks->devMessage);
             }
         }
-        $submitted = $this->submissions->submit($class, ActedBy::person($context->admin()));
+        $submitted = $this->submissions->submit($session, ActedBy::person($context->admin()));
         if ($submitted instanceof Refusal) {
             throw new \LogicException('A sample class refused its attendance: '.$submitted->devMessage);
         }
@@ -200,49 +201,49 @@ final readonly class AttendanceSamples implements SampleChapter
      * Ask the people checked in at the class for a review, as the hook's listener does (EVT-47), and answer the
      * first one, permission to quote given, so the reports and the summary have one to read.
      *
-     * @param  Event  $class  The class, its attendance submitted.
+     * @param  Session  $session  The class, its attendance submitted.
      * @return int How many reviews were made and answered.
      */
-    private function reviewed(Event $class): int
+    private function reviewed(Session $session): int
     {
-        $made = $this->reviews->askFor($class);
-        $first = $this->reviews->ofClass($class)[0] ?? null;
+        $made = $this->reviews->askFor($session);
+        $first = $this->reviews->ofClass($session)[0] ?? null;
         if ($first === null) {
             return $made;
         }
-        $answered = $this->reviews->submit($first, [new ClassReviewAnswer('overall', rating: 5), new ClassReviewAnswer('recommend', yes: true), new ClassReviewAnswer('instructor', rating: 4), new ClassReviewAnswer('comments', words: self::REVIEW)], true);
+        $answered = $this->reviews->submit($first, [new SessionReviewAnswer('overall', rating: 5), new SessionReviewAnswer('recommend', yes: true), new SessionReviewAnswer('instructor', rating: 4), new SessionReviewAnswer('comments', words: self::REVIEW)], true);
 
         return $answered instanceof Refusal ? $made : $made + 1;
     }
 
     /**
      * Whether a class names no instructor but the set's class instructor, who teaches each class as it is
-     * published ({@see EventSamples}), so the teacher is named on it in their place.
+     * published ({@see SessionSamples}), so the teacher is named on it in their place.
      *
      * @param  SampleContext  $context  The load.
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      */
-    private function namesNobodyYet(SampleContext $context, Event $class): bool
+    private function namesNobodyYet(SampleContext $context, Session $session): bool
     {
-        $classInstructor = $context->people[EventSamples::CLASS_INSTRUCTOR] ?? null;
+        $sessionInstructor = $context->people[SessionSamples::CLASS_INSTRUCTOR] ?? null;
 
-        return array_filter($this->instructors->of([$class])[$class->id] ?? [], static fn (Person $person): bool => $person->id !== $classInstructor?->id) === [];
+        return array_filter($this->instructors->of([$session])[$session->id] ?? [], static fn (Person $person): bool => $person->id !== $sessionInstructor?->id) === [];
     }
 
     /**
-     * Whether a class names no instructor yet and its course is retired: a retired course takes no new
+     * Whether a class names no instructor yet and its program is retired: a retired program takes no new
      * instructor, so the teacher cannot be put on it, and the class is passed over for an earlier one.
      *
      * @param  SampleContext  $context  The load.
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      */
-    private function takesNoTeacher(SampleContext $context, Event $class): bool
+    private function takesNoTeacher(SampleContext $context, Session $session): bool
     {
-        if ($class->course_id === null || ! $this->namesNobodyYet($context, $class)) {
+        if ($this->classProgramOf($session) === null || ! $this->namesNobodyYet($context, $session)) {
             return false;
         }
 
-        return ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null)?->retired === true;
+        return ($this->programs->getByKeys([$session->program_id])[$session->program_id] ?? null)?->retired === true;
     }
 
     /**
@@ -250,11 +251,11 @@ final readonly class AttendanceSamples implements SampleChapter
      * ended in the past weeks, the latest before the last with two people confirmed or more; null where a
      * class the teacher teaches has its attendance submitted already, or there is none. The pay
      * arrangements chapter asks it before this chapter takes it, so the class keeps the arrangement of its
-     * course as its attendance is submitted ({@see PayArrangementSamples}).
+     * program as its attendance is submitted ({@see PayArrangementSamples}).
      *
      * @param  SampleContext  $context  The load.
      */
-    public function classToTake(SampleContext $context): ?Event
+    public function classToTake(SampleContext $context): ?Session
     {
         $teacher = $context->people[self::TEACHER] ?? null;
         $chosen = $teacher === null ? null : $this->chosen($context, $teacher);
@@ -267,21 +268,21 @@ final readonly class AttendanceSamples implements SampleChapter
      *
      * @param  SampleContext  $context  The load.
      * @param  Person  $teacher  The sample member who teaches it.
-     * @return ?array{0: Event, 1: list<Registration>}
+     * @return ?array{0: Session, 1: list<Registration>}
      */
     private function chosen(SampleContext $context, Person $teacher): ?array
     {
         $from = $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days'));
         $until = $context->dayOf($context->now->modify('+1 day'));
-        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: EventType::ClassOfCourse), true, $page));
+        $found = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar(new CalendarFilter($from, $until, type: ProgramType::ClassProgram), true, $page));
         // Only the set's own classes are taken, and only one the teacher teaches counts as taken already:
         // another class on record, of a test or of an admin, is left as it is and stops nothing.
-        $titles = array_column(SampleSetWords::EVENTS, 'title');
-        $ended = array_values(array_filter($found, fn (Event $event): bool => $event->canceled_at === null
-            && in_array($this->repository->rulesOf($event)->title, $titles, true)
-            && $this->repository->isOver($event)));
-        $teaches = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
-        if ((new Event)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
+        $titles = array_column(SampleSetWords::SESSIONS, 'title');
+        $ended = array_values(array_filter($found, fn (Session $session): bool => $session->canceled_at === null
+            && in_array($this->repository->rulesOf($session)->title, $titles, true)
+            && $this->repository->isOver($session)));
+        $teaches = (new SessionInstructor)->newQuery()->where('person_id', $teacher->id)->select('session_id');
+        if ((new Session)->newQuery()->whereNotNull('attendance_submitted_at')->whereIn('id', $teaches)->exists()) {
             return null;
         }
         $class = null;
@@ -291,7 +292,7 @@ final readonly class AttendanceSamples implements SampleChapter
                 continue;
             }
             $confirmed = array_values(array_filter(
-                (new Registration)->newQuery()->where('event_id', $candidate->id)->orderBy('id')->get()->all(),
+                (new Registration)->newQuery()->where('session_id', $candidate->id)->orderBy('id')->get()->all(),
                 static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed,
             ));
             if (count($confirmed) >= self::FEWEST) {
@@ -304,5 +305,17 @@ final readonly class AttendanceSamples implements SampleChapter
         }
 
         return [$class, $confirmed];
+    }
+
+    /**
+     * A session's program where it is a class; null for a session of an event.
+     *
+     * @param  Session  $session  The session.
+     */
+    private function classProgramOf(Session $session): ?ProgramDetails
+    {
+        $details = $this->programs->getByKeys([$session->program_id])[$session->program_id] ?? null;
+
+        return $details?->isClass() === true ? $details : null;
     }
 }

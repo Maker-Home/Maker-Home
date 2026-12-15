@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * The API asks for a recent reauthentication: the form is sent to the page's own address, which GET opens as
  * the page, so the one dialog that confirms it is you is drawn over the page, and its one answer sends this
  * form again as it was typed, key and all ({@see FormOutcome::refused()}). Done, the browser goes to the
- * Directory sync page, or to the course's page its part of the directory was fixed to
+ * Directory sync page, or to the program's page its part of the directory was fixed to
  * ({@see DirectorySyncInput::addedTo()}), saying "{chat service} channel {channel} is now synced." Refused,
  * the page is drawn again with the refusal in the API's words, what was typed put back, its part of the
  * directory fixed where it was opened so, and where it was opened from kept

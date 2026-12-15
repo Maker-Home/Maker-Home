@@ -6,17 +6,17 @@ namespace App\Services\Access;
 
 use App\Contracts\Access\AccessAgeLines;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\AgeLine;
+use App\Enums\Sessions\AgeLine;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaAgeLine;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolAgeLine;
-use App\Services\Events\AgeLineCheck;
+use App\Services\Sessions\AgeLineCheck;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
-use App\Support\Events\AgeLines;
 use App\Support\Refusal;
+use App\Support\Sessions\AgeLines;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
@@ -42,7 +42,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class PlaceAgeLines implements AccessAgeLines
 {
-    /** The most lines one tool or one area is given, as a course's limit. */
+    /** The most lines one tool or one area is given, as a program's limit. */
     public const int MOST = 20;
 
     /** The input field the lines are sent in, which a refusal names with each line's place in it. */

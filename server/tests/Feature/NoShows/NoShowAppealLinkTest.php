@@ -44,16 +44,16 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         $secret = $this->secretFromNotice($missed);
         $token = $this->exchanged($secret);
 
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $token)->assertStatus(200)->assertJsonPath('id', $missed->public_id);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$missed->public_id, headers: $token)->assertStatus(200)->assertJsonPath('id', $missed->public_id);
         $read->assertJsonMissingPath('noShow.step')->assertJsonMissingPath('noShow.counts')->assertJsonPath('noShow.appeal', null)->assertJsonPath('registeredBy', null);
         $this->assertIsString($read->json('noShow.appealUntil'), 'The page tells the last day to appeal.');
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $token)->assertStatus(403);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $token)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $token)->assertStatus(403);
 
         $this->appeal($missed, $token)->assertStatus(201)->assertJsonPath('status', 'pending')->assertJsonMissingPath('block');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $token)->assertStatus(401);
+        $this->callOperation('GET', '/api/v1/registrations/'.$missed->public_id, headers: $token)->assertStatus(401);
         $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401);
-        $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->count());
+        $this->assertSame(1, $this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->count());
 
         $link = (new SinglePurposeLink)->newQuery()->where('fingerprint', SinglePurposeLinkService::fingerprint($secret))->sole();
         $this->assertSame([SinglePurposeLinkType::NoShowAppeal, $person->id, $missed->public_id], [$link->type, $link->person_id, $link->subject]);
@@ -72,8 +72,8 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => str_repeat('A', strlen($secret))])->assertStatus(401);
         $token = $this->exchanged($secret);
         $this->appeal($other, $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$other->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $other->id)->exists());
+        $this->callOperation('GET', '/api/v1/registrations/'.$other->public_id, headers: $token)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertFalse($this->stored(NoShowAppeal::class)->where('registration_id', $other->id)->exists());
         $this->appeal($missed, $token)->assertStatus(201);
     }
 
@@ -93,7 +93,7 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         $this->travel(2)->hours();
         $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $short])->assertStatus(401);
         $this->appeal($fresh, $token)->assertStatus(401);
-        $this->assertFalse($this->stored(NoShowAppeal::class)->whereIn('event_registration_id', [$missed->id, $fresh->id])->exists());
+        $this->assertFalse($this->stored(NoShowAppeal::class)->whereIn('registration_id', [$missed->id, $fresh->id])->exists());
     }
 
     #[Group('slow')]
@@ -115,8 +115,8 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
         });
         $made = $this->app->make(PersonMerger::class)->merge($kept, $merged, $merged);
         $this->assertInstanceOf(Person::class, $made, $made instanceof Refusal ? $made->devMessage : '');
-        $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists(), 'A suspended person appeals nothing.');
+        $this->assertFalse($this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->exists(), 'A suspended person appeals nothing.');
         $this->appeal($other, $token)->assertStatus(201);
-        $this->assertSame($kept->id, $this->stored(Registration::class)->whereKey($this->appealOf($other)->event_registration_id)->sole()->person_id, 'The link works on for the person kept, whose no-show it now is.');
+        $this->assertSame($kept->id, $this->stored(Registration::class)->whereKey($this->appealOf($other)->registration_id)->sole()->person_id, 'The link works on for the person kept, whose no-show it now is.');
     }
 }

@@ -35,7 +35,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * the machine up in {@see self::beforeLoad()}.
  *
  * The integration suite deals each test of a class marked slow as a run of its own, with a database and
- * a whole load of its own, and runs any other class whole. So the quick tests of a set are a class not
+ * a whole load of its own, and runs any other session whole. So the quick tests of a set are a class not
  * marked slow, which makes the set whole once, and the tests that take seconds are a class of their own,
  * marked slow.
  */
@@ -161,18 +161,18 @@ abstract class SampleSetTestCase extends ApiTestCase
 
         $this->assertGreaterThanOrEqual(2, count($mine), 'The next woodshop class and one further ahead; a load weeks on, in the same run, may add the then next one.');
         $this->assertContains($woodshop['id'], array_column($mine, 'id'));
-        $this->assertGreaterThanOrEqual(2, count(array_filter($mine, static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['woodshopSafety']['title'])), 'The next woodshop class and the last of the coming weeks.');
+        $this->assertGreaterThanOrEqual(2, count(array_filter($mine, static fn (array $item): bool => $item['title'] === SampleSetWords::SESSIONS['woodshopSafety']['title'])), 'The next woodshop class and the last of the coming weeks.');
         $this->assertSame('confirmed', $woodshop['yours']['registration']['state']);
-        $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS['laserOrientation']['title']));
+        $this->assertNotEmpty(array_filter($this->comingList([], ''), static fn (array $item): bool => $item['title'] === SampleSetWords::SESSIONS['laserOrientation']['title']));
     }
 
     /**
-     * The sample member holds a seat, with the certification on its way, in one later class that rests on
+     * The sample member holds a seat, with the certification on its way, in one later session that rests on
      * her woodshop seat, wherever the calendar holds a class of that row starting after her next woodshop
      * class ends, and in none where it holds none. The set plans that row's classes four weeks apart, on a
      * Sunday, and plans four weeks ahead, so on the Saturday before one of them, from the start of that
      * day's woodshop class to the end of the day, her next woodshop class is a week on, after it, and the
-     * set holds no later class of that row for her seat to carry her into.
+     * set holds no later session of that row for her seat to carry her into.
      */
     protected function assertHerLaterSeat(): void
     {
@@ -180,11 +180,11 @@ abstract class SampleSetTestCase extends ApiTestCase
         $signedIn = $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->signedIn($ada, secondFactor: false));
         $woodshop = $this->nextComing('woodshopSafety', $signedIn['headers']);
         $ends = CarbonImmutable::parse((string) $woodshop['endsAt']);
-        $title = SampleSetWords::EVENTS[SampleSetWords::RESTS_ON_WOODSHOP]['title'];
+        $title = SampleSetWords::SESSIONS[SampleSetWords::RESTS_ON_WOODSHOP]['title'];
         $later = array_column(array_filter($this->comingList($signedIn['headers'], ''), static fn (array $item): bool => $item['title'] === $title && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['startsAt'])->greaterThan($ends)), 'id');
-        $events = DB::table('events')->whereIn('public_id', $later)->pluck('id')->all();
+        $sessions = DB::table('sessions')->whereIn('public_id', $later)->pluck('id')->all();
         // The registrations of loads up to now alone: a test that loads a week or two on leaves its own.
-        $resting = DB::table('event_registrations')->where('person_id', $ada->id)->whereIn('event_id', $events)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
+        $resting = DB::table('registrations')->where('person_id', $ada->id)->whereIn('session_id', $sessions)->whereNull('canceled_at')->where('certification_on_its_way', true)->where('created_at', '<=', now())->get();
 
         $this->assertCount(min(1, count($later)), $resting, 'One later registration taken with the certification on its way, where a later class follows her woodshop class.');
         foreach ($resting as $row) {
@@ -195,17 +195,17 @@ abstract class SampleSetTestCase extends ApiTestCase
     }
 
     /**
-     * The next event of a row of the set that has not started, as a caller reads it on the calendar: the
+     * The next session of a row of the set that has not started, as a caller reads it on the calendar: the
      * one the load fills as the next coming, so a class under way is passed over.
      *
-     * @param  string  $row  The row of the set's events.
+     * @param  string  $row  The row of the set's sessions.
      * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
      * @return array<string, mixed>
      */
     protected function nextComing(string $row, array $headers): array
     {
         $now = CarbonImmutable::now();
-        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::EVENTS[$row]['title'] && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['startsAt'])->greaterThan($now)));
+        $items = array_values(array_filter($this->comingList($headers, ''), static fn (array $item): bool => $item['title'] === SampleSetWords::SESSIONS[$row]['title'] && ! isset($item['cancellation']) && CarbonImmutable::parse((string) $item['startsAt'])->greaterThan($now)));
         usort($items, static fn (array $one, array $other): int => strcmp((string) $one['startsAt'], (string) $other['startsAt']));
         $this->assertNotEmpty($items, "A {$row} is coming.");
 
@@ -213,7 +213,7 @@ abstract class SampleSetTestCase extends ApiTestCase
     }
 
     /**
-     * The coming events of the next four weeks, as a caller reads the calendar, every page followed.
+     * The coming sessions of the next four weeks, as a caller reads the calendar, every page followed.
      *
      * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
      * @param  string  $more  More of the query.
@@ -227,7 +227,7 @@ abstract class SampleSetTestCase extends ApiTestCase
         $cursor = null;
         do {
             Once::flush();
-            $response = $this->callOperation('GET', '/api/v1/events?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/sessions?'.$query.($cursor === null ? '' : '&cursor='.$cursor), headers: $headers)->assertStatus(200);
             array_push($items, ...(array) $response->json('items'));
             $cursor = $response->json('nextCursor');
         } while (is_string($cursor));

@@ -7,7 +7,7 @@ namespace Tests\Feature\Hardware;
 use App\ApiClient\ApiTransport;
 use App\Http\Controllers\Hardware\Tablet\ShowTablet;
 use App\Http\Controllers\Hardware\Tablet\ShowTabletAgreements;
-use App\Http\Controllers\Hardware\Tablet\ShowTabletClass;
+use App\Http\Controllers\Hardware\Tablet\ShowTabletSession;
 use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Hardware\HardwareKeys;
@@ -75,11 +75,11 @@ final class TabletSignScreenTest extends TestCase
         CheckInTabletTest::assertKiosk($page);
         $document = self::document($page);
         $this->assertSame(TabletWords::SIGN_AN_AGREEMENT, trim((string) $document->querySelector('[data-testid="tabletTitle"]')?->textContent));
-        $status = $document->getElementById(ShowTabletClass::STATUS);
+        $status = $document->getElementById(ShowTabletSession::STATUS);
         $this->assertNotNull($status);
         $this->assertSame('30', $status->getAttribute('data-mh-read-again'), 'It reads again every half of the pace the server answered.');
         $this->assertSame('', trim((string) $status->textContent));
-        $this->assertStringContainsString(TabletWords::SIGNING_STALE, (string) $document->querySelector('template[data-mh-stale-for="'.ShowTabletClass::STATUS.'"]')?->innerHTML);
+        $this->assertStringContainsString(TabletWords::SIGNING_STALE, (string) $document->querySelector('template[data-mh-stale-for="'.ShowTabletSession::STATUS.'"]')?->innerHTML);
         $form = $document->getElementById('scanForm');
         $this->assertNotNull($form);
         $this->assertSame('http://localhost/hardware/tablet/scan', $form->getAttribute('action'));
@@ -103,7 +103,7 @@ final class TabletSignScreenTest extends TestCase
         $this->assertTrue((bool) $document->querySelector('#scanForm input[name="credential"]')?->hasAttribute('disabled'));
         $this->assertNull($document->getElementById('scanPanel'), 'No camera is opened.');
         $page->assertDontSee('/assets/portal/scan.js', false);
-        $this->assertStringContainsString(TabletWords::NO_SIGNATURES, InPlace::part((string) $page->getContent(), ShowTabletClass::STATUS));
+        $this->assertStringContainsString(TabletWords::NO_SIGNATURES, InPlace::part((string) $page->getContent(), ShowTabletSession::STATUS));
     }
 
     public function test_a_scan_makes_the_request_with_the_code_and_a_key_made_for_it_and_opens_the_signing_page_with_the_code_kept_for_it_alone(): void
@@ -119,7 +119,7 @@ final class TabletSignScreenTest extends TestCase
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $call['headers']['Idempotency-Key'] ?? '');
         $kept = (array) session(TabletSigning::SESSION);
         $this->assertSame([A::id('request'), CheckInTabletTest::requestSecret()], [$kept['id'] ?? null, $kept['secret'] ?? null]);
-        $this->assertSame(['eventId' => null, 'checkInId' => null], array_intersect_key($kept, ['eventId' => true, 'checkInId' => true]), 'No class and no check-in: the signing page goes back to the tablet\'s own page.');
+        $this->assertSame(['sessionId' => null, 'checkInId' => null], array_intersect_key($kept, ['sessionId' => true, 'checkInId' => true]), 'No class and no check-in: the signing page goes back to the tablet\'s own page.');
     }
 
     public function test_nothing_left_is_said_as_good_news_and_an_unknown_code_is_refused_and_the_code_is_in_no_page_or_session(): void
@@ -133,14 +133,14 @@ final class TabletSignScreenTest extends TestCase
         foreach ([1, 2] as $scan) {
             $pages[] = $this->post('/hardware/tablet/scan', ['credential' => self::CODE])->assertRedirect('/hardware/tablet');
             $pages[] = $page = $this->get('/hardware/tablet')->assertOk();
-            $responses[] = InPlace::part((string) $page->getContent(), ShowTabletClass::ANSWER);
+            $responses[] = InPlace::part((string) $page->getContent(), ShowTabletSession::ANSWER);
         }
 
         $this->assertStringContainsString('You have signed everything here. Thank you.', $responses[0]);
         $this->assertStringContainsString('alert-success', $responses[0]);
         $this->assertStringContainsString('This badge or pass can\'t be used here. Ask an admin.', html_entity_decode($responses[1], ENT_QUOTES));
         $this->assertStringContainsString('alert-danger', $responses[1]);
-        $this->assertSame((string) TabletAnswers::SHOWN_SECONDS, self::document($pages[3])->getElementById(ShowTabletClass::ANSWER)?->getAttribute('data-mh-good-for'));
+        $this->assertSame((string) TabletAnswers::SHOWN_SECONDS, self::document($pages[3])->getElementById(ShowTabletSession::ANSWER)?->getAttribute('data-mh-good-for'));
         foreach ($pages as $page) {
             $this->assertStringNotContainsString(self::CODE, (string) $page->getContent());
         }
@@ -173,18 +173,18 @@ final class TabletSignScreenTest extends TestCase
         $this->assertSame(TabletWords::backTo('Woodshop basics'), trim((string) $back->textContent));
 
         $this->post(self::agreements().'/scan', ['credential' => self::CODE])->assertRedirect('/hardware/sign/'.A::id('request'));
-        $this->assertSame(A::id(self::CLASS_WORD), ((array) session(TabletSigning::SESSION))['eventId'] ?? null, 'The signing page goes back to this screen.');
+        $this->assertSame(A::id(self::CLASS_WORD), ((array) session(TabletSigning::SESSION))['sessionId'] ?? null, 'The signing page goes back to this screen.');
     }
 
     public function test_once_the_tablet_leaves_the_class_its_sign_an_agreement_and_its_read_again_answer_the_tablets_own_page(): void
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['sessionId' => A::id('otherClass'), 'title' => 'Another class']));
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(CheckInTabletTest::pointedAt()));
 
-        $this->get(self::agreements(), ['MH-Read-Again' => ShowTabletClass::STATUS, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect('/hardware/tablet');
+        $this->get(self::agreements(), ['MH-Read-Again' => ShowTabletSession::STATUS, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect('/hardware/tablet');
         $this->get(self::agreements())->assertStatus(303)->assertRedirect('/hardware/tablet');
-        $this->get('/hardware/tablet', ['MH-Read-Again' => ShowTabletClass::STATUS, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect(self::classScreen());
+        $this->get('/hardware/tablet', ['MH-Read-Again' => ShowTabletSession::STATUS, 'Accept' => 'text/html'])->assertStatus(303)->assertRedirect(self::classScreen());
     }
 
     public function test_the_new_addresses_send_a_browser_with_no_tablets_key_to_set_up_signed_in_or_not_and_call_nothing(): void
@@ -245,7 +245,7 @@ final class TabletSignScreenTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['etag' => '"r515c590feef518563ec7d0db57422419"', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.signatureRequest.create'], ...array_diff_key(CheckInTabletTest::current($pointedAt), ['grantedPermissions' => true])];
+        return ['etag' => '"r515c590feef518563ec7d0db57422419"', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.checkIn.create', 'events.registrationSearch.view', 'events.signatureRequest.create'], ...array_diff_key(CheckInTabletTest::current($pointedAt), ['grantedPermissions' => true])];
     }
 
     /**
@@ -255,7 +255,7 @@ final class TabletSignScreenTest extends TestCase
      */
     public static function made(): array
     {
-        return ['etag' => '"r90bfb829b2bb20d30623ef06e744a3ea"', ...CheckInTabletTest::madeRequest(), 'eventCheckInId' => null, 'place' => ['toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]];
+        return ['etag' => '"r90bfb829b2bb20d30623ef06e744a3ea"', ...CheckInTabletTest::madeRequest(), 'checkInId' => null, 'place' => ['toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]];
     }
 
     /**

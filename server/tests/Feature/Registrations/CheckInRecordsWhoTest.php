@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -26,14 +26,14 @@ final class CheckInRecordsWhoTest extends CheckInTabletTestCase
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $key = $this->keyOf($tablet);
 
-        $byTeacher = $this->stored(EventCheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][0], $at['teacher'])->assertStatus(201)->json('id'))->sole();
-        $byTablet = $this->stored(EventCheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][1], $this->asHardware($tablet))->assertStatus(201)->json('id'))->sole();
+        $byTeacher = $this->stored(CheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][0], $at['teacher'])->assertStatus(201)->json('id'))->sole();
+        $byTablet = $this->stored(CheckIn::class)->where('public_id', (string) $this->checkIn($at['event'], $at['registrations'][1], $this->asHardware($tablet))->assertStatus(201)->json('id'))->sole();
 
         $this->assertSame([$at['teacherPerson']->id, null], [$byTeacher->checked_in_by_person_id, $byTeacher->checked_in_by_integration_key_id]);
         $this->assertSame([null, $key->id], [$byTablet->checked_in_by_person_id, $byTablet->checked_in_by_integration_key_id]);
         $this->assertSame(['person', $at['teacherPerson']->public_id, null], $this->actorOf($byTeacher->public_id));
         $this->assertSame(['integrationKey', null, $key->public_id], $this->actorOf($byTablet->public_id));
-        KeyColumnChecks::assertHeld($this, $this->app, 'event_check_ins', $byTablet->id, 'checked_in', $at['teacherPerson']->id);
+        KeyColumnChecks::assertHeld($this, $this->app, 'check_ins', $byTablet->id, 'checked_in', $at['teacherPerson']->id);
     }
 
     public function test_a_second_check_in_of_one_who_waited_records_the_second_caller_and_a_signature_keeps_the_maker(): void

@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
  * the person goes to them; one to the role goes to every holder of the role the notice names, or, where
  * none of them can be reached, to the system admins who can be, each with the person's name and a link
  * to their page at the frontend. The person is read again here, so their name is never in the queue, and
- * a person merged into another since is the person kept. The origin names the event, so a try again
+ * a person merged into another since is the person kept. The origin names the session, so a try again
  * tells nobody twice, and a notice that cannot be handed over now makes the job try again.
  */
 final class SendDirectorySyncNotice extends QueuedJob

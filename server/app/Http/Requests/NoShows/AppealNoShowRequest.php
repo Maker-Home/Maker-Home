@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\NoShows;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\EventChangeRequests\DeclineEventChangeRequestRequest;
+use App\Http\Requests\SessionChangeRequests\DeclineSessionChangeRequestRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 
@@ -25,7 +25,7 @@ final class AppealNoShowRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['reason' => ['required', 'string', 'min:1', 'max:'.DeclineEventChangeRequestRequest::REASON_MAX]];
+        return ['reason' => ['required', 'string', 'min:1', 'max:'.DeclineSessionChangeRequestRequest::REASON_MAX]];
     }
 
     /**

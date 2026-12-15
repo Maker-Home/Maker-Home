@@ -6,33 +6,31 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
-use App\Enums\Events\EventAudience;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
-use App\Models\Events\Event;
+use App\Enums\Sessions\ProgramAudience;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\RegistrationNotices;
-use App\Support\Events\EventInput;
-use App\Support\Events\PricingLevelInput;
-use App\Support\Events\SeatsTaken;
-use Database\Fixtures\EventFixture;
+use App\Services\Sessions\SessionRepository;
+use App\Support\Sessions\PricingLevelInput;
+use App\Support\Sessions\SeatsTaken;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
-use Tests\Support\Registrations\ConcurrentEventCancel;
 use Tests\Support\Registrations\ConcurrentRegistration;
+use Tests\Support\Registrations\ConcurrentSessionCancel;
 use Tests\Support\TestClock;
 
 /**
  * Registrations sent together (docs/design.md EVT-6, PAY-16; proposal N2 of the plan): each runs in a
  * process of its own, released together from a gate, so they truly meet. Of two members wanting the last
- * seat, the lock on the event's row lets one take it and order its charge, and the other is refused that
- * the event is full before any invoice of theirs is raised; one member registering twice at once holds one
- * registration and is charged once; a canceled event's hook run by two workers at once, with no person
+ * seat, the lock on the session's row lets one take it and order its charge, and the other is refused that
+ * the session is full before any invoice of theirs is raised; one member registering twice at once holds one
+ * registration and is charged once; a canceled session's hook run by two workers at once, with no person
  * behind the cancel, gives one refund, ordered by nobody, and one refund on the ledger; and on a disputed
  * registration it cancels it once, orders nothing and tells its person once.
  *
@@ -43,22 +41,22 @@ final class RegistrationRacesTest extends RegistrationsTestCase
 {
     public function test_two_members_wanting_the_last_seat_at_once_one_gets_it_and_the_other_is_refused_before_any_invoice(): void
     {
-        $event = $this->membersClass(seats: 1, price: 2500);
+        $session = $this->membersClass(seats: 1, price: 2500);
         $first = $this->member();
         $second = $this->member();
         $gate = 'test.gate:registration-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
-            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
-            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRegistration::command($first->public_id, $session->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRegistration::command($second->public_id, $session->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
         $sorted = $responses;
         sort($sorted);
-        $this->assertSame(['eventFull', 'registered'], $sorted);
+        $this->assertSame(['sessionFull', 'registered'], $sorted);
         $winner = $responses[0] === 'registered' ? $first : $second;
         $loser = $responses[0] === 'registered' ? $second : $first;
-        $this->assertSame($winner->id, $this->stored(Registration::class)->where('event_id', $event->id)->sole()->person_id);
+        $this->assertSame($winner->id, $this->stored(Registration::class)->where('session_id', $session->id)->sole()->person_id);
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $winner->id)->count());
         $this->assertSame(0, $this->stored(Invoice::class)->where('payer_person_id', $loser->id)->count());
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $loser->id)->count());
@@ -66,62 +64,53 @@ final class RegistrationRacesTest extends RegistrationsTestCase
 
     public function test_a_member_registering_twice_at_once_holds_one_registration_and_is_charged_once(): void
     {
-        $event = $this->membersClass(seats: 4, price: 2500);
+        $session = $this->membersClass(seats: 4, price: 2500);
         $member = $this->member();
         $gate = 'test.gate:registrationTwice-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
-            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
-            ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRegistration::command($member->public_id, $session->public_id, self::CURRENCY, $this->folders->root, $gate),
+            ConcurrentRegistration::command($member->public_id, $session->public_id, self::CURRENCY, $this->folders->root, $gate),
         ]);
 
         $sorted = $responses;
         sort($sorted);
         $this->assertSame(['alreadyRegistered', 'registered'], $sorted);
-        $this->assertSame(1, $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->count());
+        $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->count());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $member->id)->count());
     }
 
     public function test_two_members_with_guests_who_together_pass_the_seats_left_one_is_refused(): void
     {
-        $book = $this->app->make(EventRepository::class);
-        $start = $this->at(10);
-        $event = $book->create(new EventInput(
-            pricingLevels: [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)],
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'pricingLevels', 'agreementsAsked', 'guestLimit'],
-            title: 'Sample open night', categoryIds: [$this->category->id], audience: EventAudience::Everyone, seats: 3,
-            agreementsAsked: false, ageLines: [], guestLimit: 2,
-        ), null, EventFixture::inAreas(), EventFixture::timesIn($this->ground->area(), $start, $start->modify('+2 hours')));
-        $this->assertInstanceOf(Event::class, $event);
-        $this->assertInstanceOf(Event::class, $book->publish($event));
+        $session = $this->programmedSession('Sample open night', [new PricingLevelInput(null, null, null, $this->money(0), $this->money(0), null, null)], 3, ProgramAudience::Everyone, false, [], $this->at(10), guestLimit: 2);
         $first = $this->member();
         $second = $this->member();
         $gate = 'test.gate:guests-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
-            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, 1),
-            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, 1),
+            ConcurrentRegistration::command($first->public_id, $session->public_id, self::CURRENCY, $this->folders->root, $gate, 1),
+            ConcurrentRegistration::command($second->public_id, $session->public_id, self::CURRENCY, $this->folders->root, $gate, 1),
         ]);
 
         $sorted = $responses;
         sort($sorted);
-        $this->assertSame(['eventFull', 'registered'], $sorted);
-        $this->assertSame([$event->id => 2], $this->app->make(SeatsTaken::class)->of([$event->id]));
+        $this->assertSame(['sessionFull', 'registered'], $sorted);
+        $this->assertSame([$session->id => 2], $this->app->make(SeatsTaken::class)->of([$session->id]));
     }
 
     public function test_a_canceled_events_hook_run_twice_at_once_gives_one_refund_ordered_by_nobody(): void
     {
-        $event = $this->membersClass(seats: 4, price: 2500);
+        $session = $this->membersClass(seats: 4, price: 2500);
         $member = $this->member();
-        $this->registrations->registered($event, $member);
+        $this->registrations->registered($session, $member);
         $this->work();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
-        $gate = 'test.gate:eventCancel-'.bin2hex(random_bytes(4));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'The instructor is ill.'));
+        $gate = 'test.gate:sessionCancel-'.bin2hex(random_bytes(4));
         $hookId = $this->unknownId()->value;
 
         $responses = $this->runTogether($gate, [
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
+            ConcurrentSessionCancel::command($hookId, $session->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
+            ConcurrentSessionCancel::command($hookId, $session->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
         ]);
 
         $this->assertSame(['done', 'done'], $responses);
@@ -129,27 +118,27 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $this->assertSame([2500, null, null], [$order->amount, $order->ordered_by_person_id, $order->confirmed_by_person_id]);
         $this->work();
         $this->assertSame(1, $this->stored(Refund::class)->where('payment_id', $order->payment_id)->count(), 'One refund on the ledger.');
-        $this->assertNotNull($this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole()->canceled_at);
+        $this->assertNotNull($this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $member->id)->sole()->canceled_at);
     }
 
     public function test_a_canceled_events_hook_run_twice_at_once_on_a_disputed_registration_cancels_it_once_orders_nothing_and_tells_once(): void
     {
-        $event = $this->membersClass(seats: 4, price: 2500);
+        $session = $this->membersClass(seats: 4, price: 2500);
         $member = $this->member();
-        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $registration = $this->registrations->registered($session, $member)->registrations[0];
         $this->work();
         $reference = (string) $this->stored(Charge::class)->where('person_id', $member->id)->sole()->provider_reference;
         DB::transaction(function () use ($reference): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: $this->money(2500), disputeStatus: PaymentDisputeState::Opened));
         });
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($event, 'The instructor is ill.'));
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'The instructor is ill.'));
         $gate = 'test.gate:disputedEventCancel-'.bin2hex(random_bytes(4));
         $hookId = $this->unknownId()->value;
         $audited = DB::table('audit_entries')->where('record_public_id', $registration->public_id)->count();
 
         $responses = $this->runTogether($gate, [
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
-            ConcurrentEventCancel::command($hookId, $event->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
+            ConcurrentSessionCancel::command($hookId, $session->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
+            ConcurrentSessionCancel::command($hookId, $session->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
         ]);
 
         $this->assertSame(['done', 'done'], $responses);

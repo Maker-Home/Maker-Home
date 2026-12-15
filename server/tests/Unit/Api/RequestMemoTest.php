@@ -95,7 +95,7 @@ final class RequestMemoTest extends TestCase
         };
 
         foreach (['GET', 'HEAD', 'POST', 'PATCH', 'PUT', 'DELETE'] as $method) {
-            $step->handle(Request::create('/api/v1/events', $method), $next);
+            $step->handle(Request::create('/api/v1/sessions', $method), $next);
             $this->assertFalse($memo->isOn(), 'The memo ends with the call.');
         }
 
@@ -107,7 +107,7 @@ final class RequestMemoTest extends TestCase
         $memo = new RequestMemo;
 
         try {
-            new KeepRequestMemo($memo)->handle(Request::create('/api/v1/events'), static function (): Response {
+            new KeepRequestMemo($memo)->handle(Request::create('/api/v1/sessions'), static function (): Response {
                 throw new \RuntimeException('The operation failed.');
             });
             $this->fail('The failure is passed on.');

@@ -27,8 +27,8 @@ Every feature, and whether it is built yet, is in the table at the top of [`docs
 | [`referenceFrontend/`](referenceFrontend/README.md) | The reference web frontend, a Laravel app of its own: the public, member and admin pages |
 | [`referenceReader/`](referenceReader/README.md) | The reference reader: a Go program on a Raspberry Pi that scans a badge or a card at a door or a machine and switches a relay |
 | [`referenceReaderArduino/`](referenceReaderArduino/README.md) | A legacy door reader on an Arduino board, kept until such boards are replaced |
-| [`referenceWallDisplay/`](referenceWallDisplay/README.md) | The reference wall display: a Go program that shows who is in the building or the events coming up on a TV |
-| [`referenceRTSPBarcodeReader/`](referenceRTSPBarcodeReader/README.md) | The reference camera barcode reader: a Go program on the server host that reads a badge or a class pass off a phone screen in any camera's video stream, opens the door and answers through the camera's speaker |
+| [`referenceWallDisplay/`](referenceWallDisplay/README.md) | The reference wall display: a Go program that shows who is in the building or the sessions coming up on a TV |
+| [`referenceRTSPBarcodeReader/`](referenceRTSPBarcodeReader/README.md) | The reference camera barcode reader: a Go program on the server host that reads a badge or a session pass off a phone screen in any camera's video stream, opens the door and answers through the camera's speaker |
 | [`tests/e2e/`](tests/e2e/README.md) | The browser tests |
 | [`dev/`](dev/README.md) | The development containers |
 | [`production/`](production/README.md) | How it runs on a real host |
@@ -39,8 +39,8 @@ All from the sample data.
 
 | | |
 |---|---|
-| ![An event](.github/readme/event.png) | ![A person's page](.github/readme/person.png) |
-| An event, with its registration | A person's page, as an admin sees it |
+| ![A session](.github/readme/event.png) | ![A person's page](.github/readme/person.png) |
+| A session, with its registration | A person's page, as an admin sees it |
 | ![The Hardware page](.github/readme/hardware.png) | ![The calendar on a phone](.github/readme/calendarPhone.png) |
 | The Hardware page: readers and wall displays | The calendar on a phone |
 

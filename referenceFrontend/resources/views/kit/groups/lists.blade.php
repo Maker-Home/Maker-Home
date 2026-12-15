@@ -63,7 +63,7 @@
         </div>
     </x-kit.part>
 
-    <x-kit.part tag="list-bar" testid="listBarPart" :usage="['bar' => 'what the list declares', 'label' => 'the list\'s name', 'target' => 'the parts it redraws', 'x-list-bar.results' => 'the rows, the refusal and the pager under it', 'x-list-bar.pill' => 'one filter', 'x-list-bar.choices' => 'a filter\'s fields']" :pages="['Money', 'Class demand', 'Violations', 'Store', 'People']" more>
+    <x-kit.part tag="list-bar" testid="listBarPart" :usage="['bar' => 'what the list declares', 'label' => 'the list\'s name', 'target' => 'the parts it redraws', 'x-list-bar.results' => 'the rows, the refusal and the pager under it', 'x-list-bar.pill' => 'one filter', 'x-list-bar.choices' => 'a filter\'s fields']" :pages="['Money', 'Demand', 'Violations', 'Store', 'People']" more>
         <x-chips id="kitChips" data-mh-part label="Sample filters" target="kitChips" :chips="[
             ['label' => 'Everything', 'href' => $here, 'current' => false],
             ['label' => 'Classes', 'href' => $here, 'current' => true],
@@ -71,7 +71,7 @@
         ]" />
     </x-kit.part>
 
-    <x-kit.part tag="pager" :usage="['list' => 'the list\'s answer, for the total', 'next' => 'the next page\'s address', 'previous' => 'the page before\'s', 'first' => 'the first page\'s', 'cursor' => 'the next cursor', 'name' => 'the cursor\'s field', 'filters' => 'the fields it keeps', 'footer' => 'in a card\'s footer', 'target' => 'the parts it redraws', 'total' => 'the total\'s words']" :pages="['Money', 'People', 'Events', 'Class demand', 'Roles']" more>
+    <x-kit.part tag="pager" :usage="['list' => 'the list\'s answer, for the total', 'next' => 'the next page\'s address', 'previous' => 'the page before\'s', 'first' => 'the first page\'s', 'cursor' => 'the next cursor', 'name' => 'the cursor\'s field', 'filters' => 'the fields it keeps', 'footer' => 'in a card\'s footer', 'target' => 'the parts it redraws', 'total' => 'the total\'s words']" :pages="['Money', 'People', 'Events', 'Demand', 'Roles']" more>
         <p class="mh-kit-part__line mb-0">Under the tables above.</p>
     </x-kit.part>
 
@@ -104,7 +104,7 @@
         <div class="mh-kit-sample"><x-search-box :action="route('kit.combobox')" /></div>
     </x-kit.part>
 
-    <x-kit.part tag="person-link" :usage="['person' => 'the mention the API gives', 'id' => 'their id', 'name' => 'their name', 'photoUrl' => 'their picture', 'size' => 'sm or md', 'plain' => 'the name alone', 'href' => 'where it leads, or false', 'words' => 'the words typed, marked']" :pages="['Money', 'People', 'Reimbursements', 'Class demand', 'Roles']" more>
+    <x-kit.part tag="person-link" :usage="['person' => 'the mention the API gives', 'id' => 'their id', 'name' => 'their name', 'photoUrl' => 'their picture', 'size' => 'sm or md', 'plain' => 'the name alone', 'href' => 'where it leads, or false', 'words' => 'the words typed, marked']" :pages="['Money', 'People', 'Reimbursements', 'Demand', 'Roles']" more>
         <p class="d-flex flex-wrap gap-3 mb-0">
             <x-person-link id="samplePerson" name="Sample Person" :href="$here" />
             <x-person-link id="samplePerson" name="Sample Person" size="md" :href="false" />

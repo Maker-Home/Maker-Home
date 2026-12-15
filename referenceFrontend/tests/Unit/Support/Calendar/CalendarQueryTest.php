@@ -29,7 +29,7 @@ final class CalendarQueryTest extends TestCase
         $this->assertNull($query->month);
         $this->assertFalse($query->isFiltered());
         $this->assertSame([], $query->toQuery());
-        $this->assertSame('/events', $query->link('/events'));
+        $this->assertSame('/sessions', $query->link('/sessions'));
     }
 
     public function test_the_calendars_own_words_are_read_and_written_back_in_the_chips_order(): void
@@ -41,7 +41,7 @@ final class CalendarQueryTest extends TestCase
         $this->assertSame($month, $query->month);
         $this->assertSame([CalendarShow::Classes, CalendarShow::Free], $query->show);
         $this->assertSame(['view' => 'month', 'month' => $month, 'show' => 'classes,free'], $query->toQuery());
-        $this->assertSame('/events?view=month&month='.$month.'&show=classes%2Cfree', $query->link('/events'));
+        $this->assertSame('/sessions?view=month&month='.$month.'&show=classes%2Cfree', $query->link('/sessions'));
     }
 
     public function test_a_word_that_is_not_the_calendars_is_dropped(): void

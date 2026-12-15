@@ -9,25 +9,25 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\WorkingTable;
-use App\Models\Events\Event;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\AttendanceDueAnnouncements;
 use App\Services\Registrations\Registrations;
-use App\Support\Events\GuestRule;
-use App\Support\Events\SeatsTaken;
+use App\Services\Sessions\SessionRules;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
 use App\Support\Refusal;
+use App\Support\Sessions\GuestRule;
+use App\Support\Sessions\SeatsTaken;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
 
 /**
- * Brings the registrations a source holds for its events (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22,
- * MIG-23, EVT-6): each registration of an event read in full is a real registration here, brought through
+ * Brings the registrations a source holds for its sessions (docs/design.md MIG-2, MIG-3, MIG-6, MIG-22,
+ * MIG-23, EVT-6): each registration of a session read in full is a real registration here, brought through
  * the registrations part's one way in for an import ({@see Registrations::bring()}): it takes a seat, and one
  * for each guest, shows on the roster and on its person's page, and is given at no charge with its reason,
  * since it is paid or owed in the old member system. Nothing of it is charged, announced or told, and no
@@ -35,7 +35,7 @@ use Illuminate\Database\Query\Builder;
  * of this system's rules, so the source's count of people checked in is compared
  * and nothing more.
  *
- * Each is placed after its event, in the event's transaction, under its lock. Its person is the source's
+ * Each is placed after its session, in the session's transaction, under its lock. Its person is the source's
  * person, found by their link: every contact comes as a person here (MIG-2), a guest or a nonmember who
  * registered there among them, and one whose person is not placed is listed not placed, and is brought by a
  * later run once they are, as a payer waits. A guest the source does not name is a guest of its
@@ -43,20 +43,20 @@ use Illuminate\Database\Query\Builder;
  * and linked; one linked and canceled at the source, and live here, is canceled
  * ({@see Registrations::cancelBrought()}); one linked and canceled here is left, since this system is in
  * charge of a registration canceled here, and is counted refused, with the cause its cancel names; one linked and live in both has its guests
- * brought up to date where they differ, and nothing else; one linked that the event's list no longer gives is
- * listed as gone and left (R117). A registration is brought to an event changed here too, since it is a
- * record of its own, and none is brought to an event canceled here, which is listed. A person who holds a
- * registration here for the event already holds one seat: the one here stands, and the source's is linked
+ * brought up to date where they differ, and nothing else; one linked that the session's list no longer gives is
+ * listed as gone and left (R117). A registration is brought to a session changed here too, since it is a
+ * record of its own, and none is brought to a session canceled here, which is listed. A person who holds a
+ * registration here for the session already holds one seat: the one here stands, and the source's is linked
  * to nothing and listed.
  *
  * Where the source holds more registrations than the seats left here, every one is still brought, since each
- * person holds a seat there and paid or owes there: the event then stands full, its seats left never below
- * none, nobody's seat is taken, and the run lists the event with how many it is over.
+ * person holds a seat there and paid or owes there: the session then stands full, its seats left never below
+ * none, nobody's seat is taken, and the run lists the session with how many it is over.
  *
- * An event that had ended before the run that first brought it, the moment of its link, never
+ * A session that had ended before the run that first brought it, the moment of its link, never
  * waits for attendance (MIG-23): it is passed over in the transaction that places its registrations, and a
- * whole run passes over every such linked event that has no claim yet. An event brought while still to come
- * is live here, and its attendance comes due as any event's, taken here by a person.
+ * whole run passes over every such linked session that has no claim yet. A session brought while still to come
+ * is live here, and its attendance comes due as any session's, taken here by a person.
  *
  * While a link cannot name a registration, none is brought and the comparison's lines count none here.
  */
@@ -65,7 +65,7 @@ final readonly class ImportedRegistrations
     /** The type a run's lines name a registration by. */
     public const string LINE_TYPE = 'registrations';
 
-    /** The type a run's lines name an event by. */
+    /** The type a run's lines name a session by. */
     private const string EVENT_LINE_TYPE = 'events';
 
     /** What the run lists of a registration at the source whose person registered here as well. */
@@ -83,19 +83,19 @@ final readonly class ImportedRegistrations
      */
     public const string CANCELED_AT_SOURCE = 'It was canceled here because the source canceled it, and the source now gives it again. The import leaves it canceled; register the person here if they should have the seat.';
 
-    /** What the run lists of an event canceled here whose source gives registrations not brought. */
+    /** What the run lists of a session canceled here whose source gives registrations not brought. */
     public const string EVENT_CANCELED_HERE = 'It was canceled here, so no registration is brought to it.';
 
-    /** What the run lists of a linked registration the event's list no longer gives. */
+    /** What the run lists of a linked registration the session's list no longer gives. */
     public const string GONE = 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.';
 
-    /** The comparison's line of the registrations of the events read. */
+    /** The comparison's line of the registrations of the sessions read. */
     public const string COMPARED = 'registrations';
 
-    /** The comparison's line of the registrations made here for those events. */
+    /** The comparison's line of the registrations made here for those sessions. */
     public const string MADE_HERE = 'registrations made here';
 
-    /** The comparison's line of the registrations not canceled checked in at those events. */
+    /** The comparison's line of the registrations not canceled checked in at those sessions. */
     public const string CHECKED_IN = 'registrations checked in';
 
     /** How many ids a statement names at most. */
@@ -106,9 +106,9 @@ final readonly class ImportedRegistrations
      * @param  ImportLinks  $links  The link of each registration brought, and of each person.
      * @param  ImportLinkColumns  $columns  Whether a link can name a registration.
      * @param  Registrations  $registrations  Brings a registration, and cancels one brought.
-     * @param  AttendanceDueAnnouncements  $attendance  Passes over an event that had ended before it was brought.
-     * @param  EventRules  $rules  Each event's seats, a class's its course's.
-     * @param  SeatsTaken  $taken  The seats taken of each event.
+     * @param  AttendanceDueAnnouncements  $attendance  Passes over a session that had ended before it was brought.
+     * @param  SessionRules  $rules  Each session's seats, a class's its program's.
+     * @param  SeatsTaken  $taken  The seats taken of each session.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -116,7 +116,7 @@ final readonly class ImportedRegistrations
         private ImportLinkColumns $columns,
         private Registrations $registrations,
         private AttendanceDueAnnouncements $attendance,
-        private EventRules $rules,
+        private SessionRules $rules,
         private SeatsTaken $taken,
     ) {}
 
@@ -129,26 +129,26 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * Place the registrations of one event read in full, inside the event's open transaction, its row
+     * Place the registrations of one session read in full, inside the session's open transaction, its row
      * locked or made in it.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  Event  $event  The event, linked.
-     * @param  ImportLink  $eventLink  The event's link, whose moment says when the import first brought it.
-     * @param  ImportedRecord  $record  The event in full.
+     * @param  Session  $session  The session, linked.
+     * @param  ImportLink  $sessionLink  The session's link, whose moment says when the import first brought it.
+     * @param  ImportedRecord  $record  The session in full.
      * @param  ImportTally  $tally  What the run has done.
      */
-    public function place(int $pluginId, Event $event, ImportLink $eventLink, ImportedRecord $record, ImportTally $tally): void
+    public function place(int $pluginId, Session $session, ImportLink $sessionLink, ImportedRecord $record, ImportTally $tally): void
     {
         if (! $this->ready()) {
             return;
         }
-        $event = Event::query()->whereKey($event->id)->firstOrFail();
+        $session = Session::query()->whereKey($session->id)->firstOrFail();
         $read = $this->readOf($record, $tally);
         $links = $this->links->linksAmong($pluginId, ImportLinkType::Registration, array_map(strval(...), array_keys($read)));
-        if ($event->canceled_at !== null) {
+        if ($session->canceled_at !== null) {
             // Nothing is brought to it and nothing linked is touched: one the source gives live that is not
-            // linked yet is refused, the event listed once, and every other is unchanged.
+            // linked yet is refused, the session listed once, and every other is unchanged.
             $listed = false;
             foreach ($read as $externalId => $one) {
                 if (isset($links[(string) $externalId]) || $one['canceled']) {
@@ -171,21 +171,21 @@ final readonly class ImportedRegistrations
             $reference = (string) $externalId;
             $link = $links[$reference] ?? null;
             if ($link !== null) {
-                $this->bringUpToDate($event, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $tally);
+                $this->bringUpToDate($session, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $tally);
             } elseif (! $one['canceled']) {
-                $this->bringOne($pluginId, $event, $reference, $one, $record->externalId, $tally);
+                $this->bringOne($pluginId, $session, $reference, $one, $record->externalId, $tally);
             } else {
                 // Canceled at the source before it was ever brought: there is nothing to bring.
                 $tally->count(ImportOutcome::Unchanged);
             }
         }
-        $this->listGone($pluginId, $event, array_map(strval(...), array_keys($read)), $tally);
-        $this->passOverEndedBefore($event, $eventLink);
-        $this->listOver($event, $record->externalId, $tally);
+        $this->listGone($pluginId, $session, array_map(strval(...), array_keys($read)), $tally);
+        $this->passOverEndedBefore($session, $sessionLink);
+        $this->listOver($session, $record->externalId, $tally);
     }
 
     /**
-     * Pass over every event of a source that the import first brought after it had ended and
+     * Pass over every session of a source that the import first brought after it had ended and
      * that has no claim yet, so none waits for attendance nobody here took (MIG-23), in one transaction. Run
      * once at the end of each whole run.
      *
@@ -193,71 +193,71 @@ final readonly class ImportedRegistrations
      */
     public function passOverEveryEndedBefore(int $pluginId): void
     {
-        $events = Event::query()
-            ->select('events.*')
-            ->join('import_links', 'import_links.event_id', '=', 'events.id')
+        $sessions = Session::query()
+            ->select('sessions.*')
+            ->join('import_links', 'import_links.session_id', '=', 'sessions.id')
             ->where('import_links.plugin_id', $pluginId)
             ->where('import_links.type', ImportLinkType::Event->value)
-            ->whereColumn('events.ends_at', '<=', 'import_links.created_at')
+            ->whereColumn('sessions.ends_at', '<=', 'import_links.created_at')
             ->whereNotExists(static function (Builder $claims): void {
-                $claims->selectRaw('1')->from(WorkingTable::AttendanceDueAnnouncements->value)->whereColumn('attendance_due_announcements.event_id', 'events.id');
+                $claims->selectRaw('1')->from(WorkingTable::AttendanceDueAnnouncements->value)->whereColumn('attendance_due_announcements.session_id', 'sessions.id');
             })
-            ->orderBy('events.id')
+            ->orderBy('sessions.id')
             ->get()->all();
-        if ($events === []) {
+        if ($sessions === []) {
             return;
         }
-        $this->connections->connection()->transaction(function () use ($events): void {
-            foreach ($events as $event) {
-                $this->attendance->passOver($event);
+        $this->connections->connection()->transaction(function () use ($sessions): void {
+            foreach ($sessions as $session) {
+                $this->attendance->passOver($session);
             }
         });
     }
 
     /**
-     * The row keys of an event's live registrations that an import brought, as their links name them, in
+     * The row keys of a session's live registrations that an import brought, as their links name them, in
      * one statement: those a run's notice of a move leaves out. None while a link cannot name a
      * registration.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @return list<int>
      */
-    public function broughtOf(Event $event): array
+    public function broughtOf(Session $session): array
     {
         if (! $this->ready()) {
             return [];
         }
 
-        return array_values(array_map(intval(...), Registration::query()->where('event_id', $event->id)->whereNull('canceled_at')
+        return array_values(array_map(intval(...), Registration::query()->where('session_id', $session->id)->whereNull('canceled_at')
             ->whereExists(fn (Builder $links): Builder => $this->registrationLinks($links))->pluck('id')->all()));
     }
 
     /**
      * What the comparison counts here of the registrations of the source's events a run read: the live
-     * registrations of those events that a link of the source names, the live ones no link names, made here,
+     * registrations of those sessions that a link of the source names, the live ones no link names, made here,
      * and the registrations not canceled checked in at them, each counted once, and its guests not
      * counted. Every figure is none while a link cannot name a
      * registration.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  list<string>  $eventIds  The source's ids of the events read.
+     * @param  list<string>  $sessionIds  The source's ids of the sessions read.
      * @return array{linked: int, madeHere: int, checkedIn: int}
      */
-    public function figures(int $pluginId, array $eventIds): array
+    public function figures(int $pluginId, array $sessionIds): array
     {
         $figures = ['linked' => 0, 'madeHere' => 0, 'checkedIn' => 0];
         if (! $this->ready()) {
             return $figures;
         }
-        $eventKeys = array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->event_id, $this->links->linksAmong($pluginId, ImportLinkType::Event, $eventIds)), static fn (?int $key): bool => $key !== null));
-        foreach (array_chunk($eventKeys, self::CHUNK) as $chunk) {
-            $figures['linked'] += Registration::query()->whereIn('event_id', $chunk)->whereNull('canceled_at')
+        $sessionKeys = array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->session_id, $this->links->linksAmong($pluginId, ImportLinkType::Event, $sessionIds)), static fn (?int $key): bool => $key !== null));
+        foreach (array_chunk($sessionKeys, self::CHUNK) as $chunk) {
+            $figures['linked'] += Registration::query()->whereIn('session_id', $chunk)->whereNull('canceled_at')
                 ->whereExists(fn (Builder $links): Builder => $this->registrationLinks($links)->where('import_links.plugin_id', $pluginId))->count();
-            $figures['madeHere'] += Registration::query()->whereIn('event_id', $chunk)->whereNull('canceled_at')
+            $figures['madeHere'] += Registration::query()->whereIn('session_id', $chunk)->whereNull('canceled_at')
                 ->whereNotExists(fn (Builder $links): Builder => $this->registrationLinks($links))->count();
-            $figures['checkedIn'] += EventCheckIn::query()->whereNotNull('checked_in_at')
-                ->whereIn('event_registration_id', static fn (Builder $registrations): Builder => $registrations->select('id')->from('event_registrations')->whereIn('event_id', $chunk)->whereNull('canceled_at'))
-                ->distinct()->count('event_registration_id');
+            $figures['checkedIn'] += CheckIn::query()->whereNotNull('checked_in_at')
+                ->whereIn('registration_id', static fn (Builder $registrations): Builder => $registrations->select('id')->from('registrations')->whereIn('session_id', $chunk)->whereNull('canceled_at'))
+                ->distinct()->count('registration_id');
         }
 
         return $figures;
@@ -270,16 +270,16 @@ final readonly class ImportedRegistrations
      */
     private function registrationLinks(Builder $links): Builder
     {
-        $links->selectRaw('1')->from('import_links')->whereColumn('import_links.event_registration_id', 'event_registrations.id')->where('import_links.type', ImportLinkType::Registration->value);
+        $links->selectRaw('1')->from('import_links')->whereColumn('import_links.registration_id', 'registrations.id')->where('import_links.type', ImportLinkType::Registration->value);
 
         return $this->columns->live($links);
     }
 
     /**
-     * The registrations an event in full gives, by the source's id for each, the first of each id kept, with
+     * The registrations a session in full gives, by the source's id for each, the first of each id kept, with
      * each one that cannot be read listed not placed.
      *
-     * @param  ImportedRecord  $record  The event in full.
+     * @param  ImportedRecord  $record  The session in full.
      * @param  ImportTally  $tally  What the run has done.
      * @return array<string, array{person: ?string, guests: int, canceled: bool}>
      */
@@ -321,30 +321,30 @@ final readonly class ImportedRegistrations
 
     /**
      * Bring one registration not linked yet, and link it; list it where its person is not placed, or holds a
-     * registration for the event already.
+     * registration for the session already.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  string  $externalId  The source's id for the registration.
      * @param  array{person: ?string, guests: int, canceled: bool}  $one  What was read of it.
-     * @param  string  $eventId  The source's id for the event.
+     * @param  string  $sessionId  The source's id for the session.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function bringOne(int $pluginId, Event $event, string $externalId, array $one, string $eventId, ImportTally $tally): void
+    private function bringOne(int $pluginId, Session $session, string $externalId, array $one, string $sessionId, ImportTally $tally): void
     {
         $personLink = $one['person'] === null ? null : $this->links->find($pluginId, ImportLinkType::Person, $one['person']);
         $person = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
         if ($person === null) {
-            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$eventId}.");
+            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$sessionId}.");
 
             return;
         }
-        $brought = $this->registrations->bring($event, $person, $one['guests']);
+        $brought = $this->registrations->bring($session, $person, $one['guests']);
         if ($brought instanceof Refusal) {
             if ($brought->code !== RefusalCode::AlreadyRegistered) {
                 throw new \LogicException('A registration is brought or refused as already registered.');
             }
-            $tally->difference(self::LINE_TYPE, $externalId, ($this->heldByBrought($event, $person) ? self::BROUGHT_TWICE : self::REGISTERED_HERE_TOO)." It is a registration for the event {$eventId}.", $person->id);
+            $tally->difference(self::LINE_TYPE, $externalId, ($this->heldByBrought($session, $person) ? self::BROUGHT_TWICE : self::REGISTERED_HERE_TOO)." It is a registration for the event {$sessionId}.", $person->id);
             $tally->count(ImportOutcome::Refused);
 
             return;
@@ -357,14 +357,14 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * Whether the live registration a person holds for an event is one the import brought.
+     * Whether the live registration a person holds for a session is one the import brought.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  The person.
      */
-    private function heldByBrought(Event $event, Person $person): bool
+    private function heldByBrought(Session $session, Person $person): bool
     {
-        return Registration::query()->where('event_id', $event->id)->where('person_id', $person->id)->whereNull('canceled_at')
+        return Registration::query()->where('session_id', $session->id)->where('person_id', $person->id)->whereNull('canceled_at')
             ->whereExists(fn (Builder $links): Builder => $this->registrationLinks($links))->exists();
     }
 
@@ -373,18 +373,18 @@ final readonly class ImportedRegistrations
      * leave it and count it refused where it was canceled here and the source still gives it live, and
      * otherwise bring its guests up to date where they differ.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  ?Registration  $registration  The registration it is linked to.
      * @param  string  $externalId  The source's id for it.
      * @param  array{person: ?string, guests: int, canceled: bool}  $one  What was read of it.
-     * @param  string  $eventId  The source's id for the event.
+     * @param  string  $sessionId  The source's id for the session.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function bringUpToDate(Event $event, ?Registration $registration, string $externalId, array $one, string $eventId, ImportTally $tally): void
+    private function bringUpToDate(Session $session, ?Registration $registration, string $externalId, array $one, string $sessionId, ImportTally $tally): void
     {
-        if ($registration === null || $registration->event_id !== $event->id) {
+        if ($registration === null || $registration->session_id !== $session->id) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $externalId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$eventId}.");
+            $tally->difference(self::LINE_TYPE, $externalId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$sessionId}.");
 
             return;
         }
@@ -416,19 +416,19 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * List each registration of an event, linked from the source, that the event's list no longer gives,
+     * List each registration of a session, linked from the source, that the session's list no longer gives,
      * by its person, and leave it (R117).
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  Event  $event  The event.
-     * @param  list<string>  $given  The source's ids of the registrations the event's list gives.
+     * @param  Session  $session  The session.
+     * @param  list<string>  $given  The source's ids of the registrations the session's list gives.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function listGone(int $pluginId, Event $event, array $given, ImportTally $tally): void
+    private function listGone(int $pluginId, Session $session, array $given, ImportTally $tally): void
     {
         $query = $this->columns->live(ImportLink::query())
             ->where('plugin_id', $pluginId)->where('type', ImportLinkType::Registration->value)
-            ->whereIn('event_registration_id', static fn (Builder $registrations): Builder => $registrations->select('id')->from('event_registrations')->where('event_id', $event->id));
+            ->whereIn('registration_id', static fn (Builder $registrations): Builder => $registrations->select('id')->from('registrations')->where('session_id', $session->id));
         if ($given !== []) {
             $query->whereNotIn('source_reference', $given);
         }
@@ -444,33 +444,33 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * Pass over an event the import first brought after it had ended, in the open
+     * Pass over a session the import first brought after it had ended, in the open
      * transaction, so its attendance is never due.
      *
-     * @param  Event  $event  The event.
-     * @param  ImportLink  $eventLink  The event's link.
+     * @param  Session  $session  The session.
+     * @param  ImportLink  $sessionLink  The session's link.
      */
-    private function passOverEndedBefore(Event $event, ImportLink $eventLink): void
+    private function passOverEndedBefore(Session $session, ImportLink $sessionLink): void
     {
-        if ($event->ends_at->getTimestamp() <= $eventLink->created_at->getTimestamp()) {
-            $this->attendance->passOver($event);
+        if ($session->ends_at->getTimestamp() <= $sessionLink->created_at->getTimestamp()) {
+            $this->attendance->passOver($session);
         }
     }
 
     /**
-     * List an event whose seats taken are more than it has, with how many it is over.
+     * List a session whose seats taken are more than it has, with how many it is over.
      *
-     * @param  Event  $event  The event.
-     * @param  string  $eventId  The source's id for it.
+     * @param  Session  $session  The session.
+     * @param  string  $sessionId  The source's id for it.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function listOver(Event $event, string $eventId, ImportTally $tally): void
+    private function listOver(Session $session, string $sessionId, ImportTally $tally): void
     {
-        $limit = $this->rules->of([$event])[$event->id]->seats;
-        $taken = $this->taken->of([$event->id])[$event->id] ?? 0;
+        $limit = $this->rules->of([$session])[$session->id]->seats;
+        $taken = $this->taken->of([$session->id])[$session->id] ?? 0;
         if ($limit !== null && $taken > $limit) {
             $over = $taken - $limit;
-            $tally->difference(self::EVENT_LINE_TYPE, $eventId, "Its registrations take {$taken} seats of its {$limit}, {$over} more than it has. Every registration at the source is brought, so it stands full here.");
+            $tally->difference(self::EVENT_LINE_TYPE, $sessionId, "Its registrations take {$taken} seats of its {$limit}, {$over} more than it has. Every registration at the source is brought, so it stands full here.");
         }
     }
 }

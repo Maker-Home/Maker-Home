@@ -15,7 +15,7 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * Send a new pass, on the person's page of registrations (docs/design.md EVT-33): offered on each
- * registration the server says has a working class pass and is not canceled, coming up or past, and on
+ * registration the server says has a working session pass and is not canceled, coming up or past, and on
  * no other; the press sends `reissueRegistrationPass` with the box's own idempotency key and redraws the
  * row in place saying the new pass is on its way; a refusal is drawn on its row in the server's words;
  * and a press whose outcome is not known gives the same key back to that box.
@@ -29,7 +29,7 @@ final class NewPassTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
     }
 
     public function test_the_box_is_on_each_registration_with_a_working_pass_and_on_none_without_or_canceled(): void
@@ -54,8 +54,8 @@ final class NewPassTest extends PortalTestCase
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = ['registration' => [...C::yoursRegistration(A::id('coming'), mayCancel: false), 'passIssuedAt' => A::MOMENT], 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'nonmember'])]));
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([self::registration('old', 'An old class', 'confirmed', false)]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('comingEvent', 'Coming class', $starts, ['yours' => $yours, 'priceFor' => 'nonmember'])]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([self::registration('old', 'An old class', 'confirmed', false)]));
 
         $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
 
@@ -67,11 +67,11 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 202, self::registration('coming', 'Coming class', 'confirmed', true));
+        $this->api->respond('POST', '/api/v1/registrations/'.$id.'/reissuePass', 202, self::registration('coming', 'Coming class', 'confirmed', true));
 
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/registrations'));
-        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass')[0]['headers']['Idempotency-Key']);
+        $this->assertSame(str_repeat('ab', 16), $this->api->callsTo('POST', '/api/v1/registrations/'.$id.'/reissuePass')[0]['headers']['Idempotency-Key']);
 
         $this->scriptPage();
         $html = (string) $this->get('/portal/registrations', InPlace::read(ShowRegistrations::CANCELED))->assertOk()->getContent();
@@ -98,7 +98,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
+        $this->api->respond('POST', '/api/v1/registrations/'.$id.'/reissuePass', $status, A::refusal($code, $words));
         $this->call('POST', '/portal/registrations/'.$id.'/passes', ['idempotencyKey' => str_repeat('cd', 16)], [], [], InPlace::pressed(ShowRegistrations::CANCELED, url('/portal/registrations')))->assertStatus(303);
 
         $this->scriptPage();
@@ -112,7 +112,7 @@ final class NewPassTest extends PortalTestCase
     {
         $this->signInAsMember();
         $id = A::id('coming');
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.$id.'/reissuePass', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
+        $this->api->respond('POST', '/api/v1/registrations/'.$id.'/reissuePass', 503, A::refusal('unavailable', 'The system cannot answer just now. Try again in a minute.'));
         $key = str_repeat('ef', 16);
         $this->post('/portal/registrations/'.$id.'/passes', ['idempotencyKey' => $key])->assertStatus(303);
 
@@ -131,11 +131,11 @@ final class NewPassTest extends PortalTestCase
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $yours = static fn (string $word): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false], 'priceFor' => 'nonmember'];
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([
-            C::event('comingEvent', 'Coming class', $starts, $yours('coming')),
-            C::event('nopassEvent', 'No pass class', $starts->modify('+1 day'), $yours('nopass')),
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([
+            C::session('comingEvent', 'Coming class', $starts, $yours('coming')),
+            C::session('nopassEvent', 'No pass class', $starts->modify('+1 day'), $yours('nopass')),
         ]));
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed', true),
             self::registration('nopass', 'No pass class', 'confirmed', false),
             self::registration('old', 'An old class', 'confirmed', true),
@@ -157,10 +157,10 @@ final class NewPassTest extends PortalTestCase
     }
 
     /**
-     * A registration as listPersonEventRegistrations lists it.
+     * A registration as listPersonRegistrations lists it.
      *
      * @param  string  $word  The word its id is made from.
-     * @param  string  $title  Its event's title.
+     * @param  string  $title  Its session's title.
      * @param  string  $state  Its state.
      * @param  bool  $pass  Whether the server says it has a working pass.
      * @return array<string, mixed>
@@ -169,10 +169,10 @@ final class NewPassTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rce9efdc958bcc8ef4ca12bb70cef74f1"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"r24b0c5a61d1963d73e6dfec9540c1b5f"', 'name' => $title],
+            'etag' => '"rce9efdc958bcc8ef4ca12bb70cef74f1"', 'session' => ['id' => A::id($word.'Event'), 'etag' => '"r24b0c5a61d1963d73e6dfec9540c1b5f"', 'name' => $title],
             'person' => A::personSummary('signedIn', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => $state, 'priceFor' => 'nonmember', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false,
-            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => $pass ? A::MOMENT : null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => null, 'canceledAt' => $state === 'canceled' ? A::MOMENT : null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => $pass ? A::MOMENT : null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ];
     }
 }

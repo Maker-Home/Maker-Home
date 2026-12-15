@@ -24,7 +24,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
     use KeyActs;
 
     /** What deciding blocks asks. */
-    private const array DECIDING = [Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+    private const array DECIDING = [Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     public function test_a_key_approves_and_ends_a_block_once_each_and_its_end_is_read_as_ended_early(): void
     {
@@ -79,7 +79,7 @@ final class KeyNoShowDecisionsTest extends NoShowAppealsTestCase
         $stored = $this->registration($missed[1]);
         $this->assertSame([null, $made->key->id], [$stored->no_show_excused_by_person_id, $stored->no_show_excused_by_integration_key_id]);
         $this->assertActorIsTheKey($missed[1]->public_id, $made);
-        KeyColumnChecks::assertHeld($this, $this->app, 'event_registrations', $stored->id, 'no_show_excused', $person->id);
+        KeyColumnChecks::assertHeld($this, $this->app, 'registrations', $stored->id, 'no_show_excused', $person->id);
         $listed = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows', headers: $this->reader())->assertStatus(200)->json('items');
         $excused = array_values(array_filter($listed, static fn (array $item): bool => $item['noShowExcuse'] !== null));
         $this->assertSame($made->key->public_id, $excused[0]['noShowExcuse']['excusedByIntegrationKey']['id'] ?? null, 'Given to a reader who may not read keys.');

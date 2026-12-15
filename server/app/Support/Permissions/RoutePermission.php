@@ -61,7 +61,7 @@ final class RoutePermission
      * The key a route's form asks.
      *
      * @param  string  $method  The route's method.
-     * @param  string  $uri  The path, as the route writes it, such as `api/v1/events/{eventId}/publish`.
+     * @param  string  $uri  The path, as the route writes it, such as `api/v1/sessions/{sessionId}/publish`.
      * @param  string  $controller  The controller's class, whose folder is the tag.
      * @param  PermissionRoute  $form  The form.
      *

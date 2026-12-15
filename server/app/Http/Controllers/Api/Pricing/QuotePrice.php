@@ -37,7 +37,7 @@ use App\Support\Refusal;
  * amount. It is public, writes nothing and claims no use of the code: the use is claimed when a charge is
  * ordered. A signed-in caller is priced as the payer, so a code for one person works for that person; a
  * token issued for one record, such as a single-purpose link's, signs nobody in, and is priced as no caller.
- * A seat at an event, and its materials, are priced as registering charges them, for whom each is: the
+ * A seat at a session, and its materials, are priced as registering charges them, for whom each is: the
  * caller signed in, or a child the caller may register named by `personId`, at the member's price for a
  * person in good standing or in grace and at the nonmember's otherwise ({@see RegistrationChecks::seatCharge()});
  * a caller signed in as nobody is quoted the member's price.
@@ -100,7 +100,7 @@ final readonly class QuotePrice
             $for = $asked['personId'] === null ? $signedIn : InputRecords::of($request)->one($personField, Person::class);
             // A person named is the caller or one they may register, as registering asks; anyone else is
             // answered as nobody, so the price tells nothing of another person's standing.
-            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->checkRecord($caller, Permission::EventsEventRegistrationMineCreate, $for) !== true))) {
+            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->checkRecord($caller, Permission::EventsRegistrationMineCreate, $for) !== true))) {
                 return ResolveInputIds::unknown($personField);
             }
             $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day, $for, $asked['pricingLevelId']));

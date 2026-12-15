@@ -38,11 +38,11 @@ final class FaultFingerprintsTest extends TestCase
         $failure = static fn (string $class): array => ['exception' => ['failure' => $class, 'message' => 'The sample failure.']];
         $one = FaultFingerprints::ofLogLine('Could not save row 12 of "people"', $failure('PDOException'));
         $repeat = FaultFingerprints::ofLogLine('Could not save row 40 of "events"', $failure('PDOException'));
-        $otherClass = FaultFingerprints::ofLogLine('Could not save row 12 of "people"', $failure('LogicException'));
+        $otherSession = FaultFingerprints::ofLogLine('Could not save row 12 of "people"', $failure('LogicException'));
         $otherWords = FaultFingerprints::ofLogLine('Could not read row 12 of "people"', $failure('PDOException'));
 
         $this->assertSame($one, $repeat);
-        $this->assertNotSame($one, $otherClass);
+        $this->assertNotSame($one, $otherSession);
         $this->assertNotSame($one, $otherWords);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $one);
     }

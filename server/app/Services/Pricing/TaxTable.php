@@ -44,7 +44,7 @@ final readonly class TaxTable
     /** The name of the lock a type of line is put in a class under, before the type. */
     private const string TYPE_LOCK_PREFIX = 'pricing.lineTypeTaxClass:';
 
-    /** How long a change waits for another request changing the same class or type, in seconds. */
+    /** How long a change waits for another request changing the same session or type, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
@@ -131,7 +131,7 @@ final readonly class TaxTable
      *                          no rate above nothing in force or dated ahead: a rate is added to it first,
      *                          and may start on a later day.
      *
-     * @throws \RuntimeException When another request setting the same class holds it past the wait.
+     * @throws \RuntimeException When another request setting the same session holds it past the wait.
      */
     public function setClass(string $key, string $name, bool $taxed, ?string $advisedBy): TaxClass|Refusal
     {
@@ -160,7 +160,7 @@ final readonly class TaxTable
      * @param  string  $key  The class's key.
      * @return ?TaxClass The class as stored, its row locked; null while there is none.
      *
-     * @throws \RuntimeException When another request setting the same class holds it past the wait.
+     * @throws \RuntimeException When another request setting the same session holds it past the wait.
      */
     public function lockClassToSet(string $key): ?TaxClass
     {
@@ -216,7 +216,7 @@ final readonly class TaxTable
 
     /**
      * Set a thing's own lines apart in a class, or put them back in their type's (PAY-67), on whose advice:
-     * the one place a thing is set apart, so it is held to what putting a type in a class is held to. The
+     * the one place a thing is set apart, so it is held to what putting a type in a session is held to. The
      * class is read under its lock, so it cannot be switched to taxed between the check and the write, and
      * the thing's own part writes the key and the advice on its row in the same transaction.
      *

@@ -22,7 +22,7 @@ enum RateLimitTargetType: string
 
     /**
      * An address a person typed for their own messages, the value of a field of the input: counted under one
-     * count that every operation and every class aimed at that address shares, by its own setting (SEC-14).
+     * count that every operation and every session aimed at that address shares, by its own setting (SEC-14).
      */
     case TypedAddress = 'typedAddress';
 }

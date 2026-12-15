@@ -11,7 +11,7 @@ use App\Support\Refusal;
 
 /**
  * List every instructor application (docs/design.md EVT-41), newest first: the admins' tab Applications,
- * for those who run events. A course named by none on record lists nothing.
+ * for those who run events. A program named by none on record lists nothing.
  */
 final readonly class ListInstructorApplications
 {
@@ -28,6 +28,6 @@ final readonly class ListInstructorApplications
      */
     public function __invoke(ListInstructorApplicationsRequest $request): InstructorApplicationList|Refusal
     {
-        return $this->lists->page(null, $request->courseId(), $request->status(), $request->page());
+        return $this->lists->page(null, $request->programId(), $request->status(), $request->page());
     }
 }

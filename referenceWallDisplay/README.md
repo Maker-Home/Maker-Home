@@ -1,6 +1,6 @@
 # referenceWallDisplay
 
-A wall display for MakerHome: a TV on the wall that shows who's in the building, the events coming up, the entrance's Sign an agreement, or any web page. It's a Raspberry Pi with a screen, running one small Go program that holds the display's key and asks the member system what to show, and a full-screen browser that the program points at its own page, the site's hardware page or the web page. What it shows is picked on the server's Hardware page, not on the device.
+A wall display for MakerHome: a TV on the wall that shows who's in the building, the sessions coming up, the entrance's Sign an agreement, or any web page. It's a Raspberry Pi with a screen, running one small Go program that holds the display's key and asks the member system what to show, and a full-screen browser that the program points at its own page, the site's hardware page or the web page. What it shows is picked on the server's Hardware page, not on the device.
 
 [`docs/design.md`](../docs/design.md) HW-14 says what it must do, and [`standards.md`](standards.md) how it's written.
 
@@ -68,8 +68,8 @@ It clears the key and the server the key named, and nothing else.
 The display's page, reached from the Hardware page, picks one:
 
 - **Who's here**: the count, and a tile for everyone with the photo they gave, or their initials where they gave none or are under 18 (the server only hands over adults' photos). A very long roster becomes names in columns. If the program hasn't had a good read for five minutes, the names and photos go and it says when it last updated.
-- **Upcoming events**: the next two weeks, day by day, with "Members" beside events for members. A day that doesn't fit whole is left off.
-- **Who's here and upcoming events**: both, split in half: side by side in landscape, one above the other in portrait.
+- **Upcoming sessions**: the next two weeks, day by day, with "Members" beside sessions for members. A day that doesn't fit whole is left off.
+- **Who's here and upcoming sessions**: both, split in half: side by side in landscape, one above the other in portrait.
 - **Sign an agreement**: the entrance's signing page, drawn by the website at `<site>/hardware`. People scan their badge or pass with a camera or a desk scanner and type their name, so plug in a keyboard until an on-screen one is confirmed.
 - **Web page**: any page by its `https://` address. Links and frames to other sites are blocked; the page's own pictures and scripts load.
 
@@ -78,10 +78,10 @@ The heading bar always shows the organization's logo and name from the server, a
 | | Landscape | Portrait |
 |---|---|---|
 | Who's here | ![Who's here, landscape](screenshots/whosHere-landscape.png) | ![Who's here, portrait](screenshots/whosHere-portrait.png) |
-| Upcoming events | ![Upcoming events, landscape](screenshots/upcomingEvents-landscape.png) | ![Upcoming events, portrait](screenshots/upcomingEvents-portrait.png) |
-| Both | ![Both, landscape](screenshots/whosHereAndUpcomingEvents-landscape.png) | ![Both, portrait](screenshots/whosHereAndUpcomingEvents-portrait.png) |
+| Upcoming sessions | ![Upcoming sessions, landscape](screenshots/upcomingSessions-landscape.png) | ![Upcoming sessions, portrait](screenshots/upcomingSessions-portrait.png) |
+| Both | ![Both, landscape](screenshots/whosHereAndUpcomingSessions-landscape.png) | ![Both, portrait](screenshots/whosHereAndUpcomingSessions-portrait.png) |
 
-The names, photos, logo and events are made up.
+The names, photos, logo and sessions are made up.
 
 With no screen chosen, it says so. It also has its own screens for not set up (with the Pi's address), waiting for the clock, the server out of reach, a network the server doesn't take calls from, no site set, and a page that hasn't answered twice in a row ("Cannot reach the page"), which goes back to the page at its first answer.
 

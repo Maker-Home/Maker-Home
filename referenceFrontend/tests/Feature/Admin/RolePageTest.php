@@ -46,7 +46,7 @@ final class RolePageTest extends AdminScreenTestCase
     public function test_the_page_is_its_form_under_the_head_with_every_tick_and_steps_through_the_list_it_was_opened_from(): void
     {
         $this->signInHolding(self::ADMIN);
-        $this->script(self::role(needs: ['laser' => 'Laser engraver']), others: [A::role('board', 'Board member', ['events.event.publish'])], holders: [A::roleGrant('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
+        $this->script(self::role(needs: ['laser' => 'Laser engraver']), others: [A::role('board', 'Board member', ['events.session.publish'])], holders: [A::roleGrant('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
         $this->api->respond('GET', '/api/v1/roles/'.self::id().'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => A::id('board'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Board member'], 'next' => null, 'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
@@ -71,7 +71,7 @@ final class RolePageTest extends AdminScreenTestCase
         $boxes = self::permissionBoxes($form);
         $this->assertSame(self::HELD, array_keys(array_filter($boxes, static fn (array $box): bool => $box['checked'])), 'The role\'s permissions are ticked, and nothing else.');
         $this->assertSame([], array_filter($boxes, static fn (array $box): bool => $box['withheld'] !== null), 'Every box is open.');
-        $this->assertStringContainsString('data-testid="rolePermissions-events-event-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', $form);
+        $this->assertStringContainsString('data-testid="rolePermissions-events-session-publishAside"><span class="badge bg-secondary-lt" data-testid="roleChip">Board member</span>', $form);
         $this->assertStringContainsString('<input type="hidden" name="needsCertifications[]" value="'.A::id('laser').'"', $form, 'What it needs is a pill.');
         $this->assertStringNotContainsString('data-testid="roleHolders"', $form, 'Who holds it stands after the form.');
         $page->assertSee('Sample Holder')->assertSee('href="http://localhost/admin/roles/holdings?roleId='.self::id().'"', false);
@@ -96,19 +96,19 @@ final class RolePageTest extends AdminScreenTestCase
         $this->signInHolding(self::ADMIN);
         $this->script(self::role(), holders: [A::roleGrant('first', 'sam', 'Sample Holder', 'front', 'Employee'), A::roleGrant('second', 'alex', 'Another Holder', 'front', 'Employee')]);
 
-        $review = $this->from(self::page().'?from=%2Fadmin%2Froles')->patch(self::page().'?from=%2Fadmin%2Froles', self::form(['name' => 'Front of house', 'permissions' => ['members.person.view', 'events.event.publish', 'events.event.cancel'], 'from' => '/admin/roles']));
+        $review = $this->from(self::page().'?from=%2Fadmin%2Froles')->patch(self::page().'?from=%2Fadmin%2Froles', self::form(['name' => 'Front of house', 'permissions' => ['members.person.view', 'events.session.publish', 'events.session.cancel'], 'from' => '/admin/roles']));
 
         self::assertAdminPage($review);
         $html = (string) preg_replace('/\s+/', ' ', (string) $review->getContent());
         $this->assertStringContainsString('<td data-label="Now">Employee</td> <td data-label="After saving">Front of house</td>', $html);
-        $review->assertSeeInOrder(['data-testid="permissionsGained"', 'data-testid="permissionsGainedArea-events"', A::permission('events.event.publish')['words'], A::permission('events.event.cancel')['words']], false);
+        $review->assertSeeInOrder(['data-testid="permissionsGained"', 'data-testid="permissionsGainedArea-events"', A::permission('events.session.publish')['words'], A::permission('events.session.cancel')['words']], false);
         $review->assertSeeInOrder(['data-testid="permissionsLost"', 'data-testid="permissionsLostArea-members"', A::permission('members.secondFactor.reset')['words']], false);
         preg_match('#data-testid="permissionsGained">(.*?)</section>#s', $html, $gained);
         preg_match('#data-testid="permissionsLost">(.*?)</section>#s', $html, $lost);
         foreach (['members.person.view', 'members.secondFactor.reset'] as $key) {
             $this->assertStringNotContainsString(A::permission($key)['words'], $gained[1] ?? '', 'Added: only what was ticked anew.');
         }
-        foreach (['members.person.view', 'events.event.publish', 'events.event.cancel'] as $key) {
+        foreach (['members.person.view', 'events.session.publish', 'events.session.cancel'] as $key) {
             $this->assertStringNotContainsString(A::permission($key)['words'], $lost[1] ?? '', 'Taken away: only what was unticked.');
         }
         $review->assertSeeInOrder(['Who this affects', 'Sample Holder', 'Another Holder'], false);
@@ -116,7 +116,7 @@ final class RolePageTest extends AdminScreenTestCase
         preg_match('#<form [^>]*data-testid="roleChangeSend">.*?</form>#s', (string) $review->getContent(), $found);
         $send = $found[0] ?? '';
         $this->assertStringContainsString('action="http://localhost/admin/roles/'.self::id().'?from=%2Fadmin%2Froles"', $send, 'The review is sent to the page\'s own address.');
-        foreach (['name" value="Front of house"', 'drawnName" value="Employee"', 'etag" value="'.e(self::TAG).'"', 'from" value="/admin/roles"', 'permissions[2]" value="events.event.cancel"', 'drawnPermissions[1]" value="members.secondFactor.reset"', ChangeRole::REVIEWED.'" value="1"'] as $field) {
+        foreach (['name" value="Front of house"', 'drawnName" value="Employee"', 'etag" value="'.e(self::TAG).'"', 'from" value="/admin/roles"', 'permissions[2]" value="events.session.cancel"', 'drawnPermissions[1]" value="members.secondFactor.reset"', ChangeRole::REVIEWED.'" value="1"'] as $field) {
             $this->assertStringContainsString('name="'.$field, $send, 'The review carries the whole form: '.$field);
         }
         $this->assertStringContainsString('name="'.ChangeRole::BACK.'" value="1"', $send);
@@ -143,7 +143,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
 
-        $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.event.publish'], 'reviewed' => '1', ChangeRole::BACK => '1']))->assertRedirect(self::page());
+        $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.session.publish'], 'reviewed' => '1', ChangeRole::BACK => '1']))->assertRedirect(self::page());
 
         $this->assertTypedComesBack();
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/roles/'.self::id()));
@@ -170,7 +170,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
         // The review is drawn at the page's own address, so that is the Referer its Save is sent with.
-        $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.event.publish'], 'reviewed' => '1']))->assertRedirect(self::page());
+        $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.session.publish'], 'reviewed' => '1']))->assertRedirect(self::page());
         $this->assertSame(self::page(), session(Reauthentications::DIALOG_KEY.'.shownAt'), 'The dialog is drawn over the role\'s page.');
         $state = session(Reauthentications::DIALOG_KEY)['state'] ?? null;
         $this->assertIsString($state);
@@ -200,7 +200,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->script(self::role());
         $this->api->respond('PATCH', '/api/v1/roles/'.self::id(), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it.'));
 
-        $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.event.publish'], 'reviewed' => '1']))->assertRedirect(self::page());
+        $this->from(self::page())->patch(self::page(), self::form(['name' => 'Front of house', 'permissions' => ['events.session.publish'], 'reviewed' => '1']))->assertRedirect(self::page());
 
         $this->assertTypedComesBack('Someone changed this since you opened it.');
     }
@@ -325,11 +325,11 @@ final class RolePageTest extends AdminScreenTestCase
 
         $drawn = self::drawnForm((string) $this->get(self::page())->assertOk()->getContent());
         $drawn['name'] = 'Front of house';
-        $drawn['permissions'] = ['members.person.view', 'events.event.publish', 'events.event.cancel'];
+        $drawn['permissions'] = ['members.person.view', 'events.session.publish', 'events.session.cancel'];
         $review = (string) $this->from(self::page())->patch(self::page(), $drawn)->assertOk()->getContent();
         $added = self::listed($review, 'permissionsGained');
         $takenAway = self::listed($review, 'permissionsLost');
-        $this->assertSame(['events.event.cancel', 'events.event.publish'], $added);
+        $this->assertSame(['events.session.cancel', 'events.session.publish'], $added);
         $this->assertSame(['members.secondFactor.reset'], $takenAway);
         $listed = array_values(array_diff(array_unique([...self::HELD, ...$added]), $takenAway));
         sort($listed);
@@ -413,7 +413,7 @@ final class RolePageTest extends AdminScreenTestCase
     }
 
     /**
-     * Assert the page draws again with what the tests type: the name Front of house and Publish an event ticked,
+     * Assert the page draws again with what the tests type: the name Front of house and Publish a session ticked,
      * and its head marked changed, with the refusal drawn where one is given.
      *
      * @param  ?string  $refusal  The refusal's words; null for none.
@@ -426,7 +426,7 @@ final class RolePageTest extends AdminScreenTestCase
         }
         $this->assertStringContainsString('value="Front of house"', $html, 'The name comes back as typed.');
         $boxes = self::permissionBoxes($html);
-        $this->assertTrue($boxes['events.event.publish']['checked'], 'The permissions come back as typed.');
+        $this->assertTrue($boxes['events.session.publish']['checked'], 'The permissions come back as typed.');
         $this->assertFalse($boxes['members.person.view']['checked']);
         $this->assertStringContainsString('data-mh-record-changed', InPlace::part($html, ShowRole::HEAD));
     }

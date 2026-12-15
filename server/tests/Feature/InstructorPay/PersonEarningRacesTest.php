@@ -15,10 +15,10 @@ use Tests\Support\InstructorPay\ConcurrentEarningChange;
  * Approvals of what an instructor earned sent together (docs/design.md INS-5): each in a process of its
  * own, released together from a gate. Of two approvals at once of one line, the line's lock lets one
  * write the approval and the other find it there, so it is approved once. Of two figures set at once, and
- * of two jobs at once after a refund, the class's lock lets one write its line and the other find the
+ * of two jobs at once after a refund, the session's lock lets one write its line and the other find the
  * total already right. Of a figure set and a job at once after a refund, the refund is in the figure
  * whichever runs first, and no line of nothing waits. Of an approval of a waiting line of nothing and a
- * figure set at once, both take the class's lock first, so neither fails and the line is approved once.
+ * figure set at once, both take the session's lock first, so neither fails and the line is approved once.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -30,10 +30,10 @@ final class PersonEarningRacesTest extends EarningsTestCase
 
     public function test_two_approvals_at_once_approve_a_line_once(): void
     {
-        [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
-        $this->submitLast($event, $teacher);
-        $line = $this->earningsOf($event)[$teacher->id][0];
+        [$session, [$teacher]] = $this->taughtClass();
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
+        $this->submitLast($session, $teacher);
+        $line = $this->earningsOf($session)[$teacher->id][0];
         [$treasurer] = $this->treasurer();
         $gate = 'test.gate:approval-'.bin2hex(random_bytes(4));
 
@@ -45,67 +45,67 @@ final class PersonEarningRacesTest extends EarningsTestCase
 
     public function test_two_figures_set_at_once_for_one_instructor_write_one_correction(): void
     {
-        [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000)]);
-        $this->submitLast($event, $teacher);
-        $line = $this->earningsOf($event)[$teacher->id][0];
+        [$session, [$teacher]] = $this->taughtClass();
+        $this->arrange($session, ['type' => 'flat', 'amount' => $this->amount(5000)]);
+        $this->submitLast($session, $teacher);
+        $line = $this->earningsOf($session)[$teacher->id][0];
         [$treasurer] = $this->treasurer();
         $gate = 'test.gate:set-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate), ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1000, $gate)]);
 
         $this->assertSame(['done', 'done'], $responses);
-        $this->assertSame([$teacher->id => 1000], $this->totalsOf($event));
-        $lines = $this->earningsOf($event)[$teacher->id];
+        $this->assertSame([$teacher->id => 1000], $this->totalsOf($session));
+        $lines = $this->earningsOf($session)[$teacher->id];
         $this->assertSame([5000, -4000, 0], array_map(static fn (PersonEarning $line): int => $line->amount, $lines), 'The class\'s lock lets one write the difference and the other find the total set, kept as its own line of nothing.');
     }
 
     public function test_two_jobs_at_once_after_a_refund_add_one_correction(): void
     {
-        $event = $this->membersClass(price: 2500, days: 3);
+        $session = $this->membersClass(price: 2500, days: 3);
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($event);
-        $this->submitLast($event, $teacher);
+        $this->teach($session, [$teacher]);
+        $this->arrange($session, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+        $seat = $this->paidSeat($session);
+        $this->submitLast($session, $teacher);
         $this->refund($this->paymentOf($seat), 1000);
         $gate = 'test.gate:jobs-'.bin2hex(random_bytes(4));
 
-        $responses = $this->runTogether($gate, [ConcurrentEarningChange::workingOut($event->public_id, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentEarningChange::workingOut($session->public_id, $gate), ConcurrentEarningChange::workingOut($session->public_id, $gate)]);
 
         $this->assertSame(['done', 'done'], $responses);
-        $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
-        $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'One correction.');
+        $this->assertSame([$teacher->id => 1500], $this->totalsOf($session));
+        $this->assertCount(2, $this->earningsOf($session)[$teacher->id], 'One correction.');
     }
 
     public function test_a_figure_set_and_a_job_at_once_after_a_refund_leave_the_figure_and_nothing_waiting(): void
     {
-        [$event, $teacher, $seat] = $this->feeClass();
+        [$session, $teacher, $seat] = $this->feeClass();
         $this->workEarnings();
         $this->refund($this->paymentOf($seat), 1000);
-        $line = $this->earningsOf($event)[$teacher->id][0];
+        $line = $this->earningsOf($session)[$teacher->id][0];
         [$treasurer] = $this->treasurer();
         $gate = 'test.gate:set-and-job-'.bin2hex(random_bytes(4));
 
-        $responses = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1500, $gate), ConcurrentEarningChange::workingOut($event->public_id, $gate)]);
+        $responses = $this->runTogether($gate, [ConcurrentEarningChange::setting($line->public_id, $treasurer->public_id, 1500, $gate), ConcurrentEarningChange::workingOut($session->public_id, $gate)]);
 
         $this->assertSame(['done', 'done'], $responses);
-        $this->assertSame([$teacher->id => 1500], $this->totalsOf($event));
-        $nothing = array_values(array_map(static fn (PersonEarning $line): int => $line->id, array_filter($this->earningsOf($event)[$teacher->id], static fn (PersonEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null)));
+        $this->assertSame([$teacher->id => 1500], $this->totalsOf($session));
+        $nothing = array_values(array_map(static fn (PersonEarning $line): int => $line->id, array_filter($this->earningsOf($session)[$teacher->id], static fn (PersonEarning $line): bool => $line->amount === 0 && $line->made_by_person_id === null)));
         $this->assertSame(count($nothing), $this->stored(PersonEarningApproval::class)->whereIn('person_earning_id', $nothing)->count(), 'No line of nothing waits to say the refund came after.');
     }
 
     public function test_an_approval_and_a_set_at_once_never_answer_a_failure_and_approve_nothing_twice(): void
     {
-        [$event, $teacher, $seat] = $this->feeClass();
+        [$session, $teacher, $seat] = $this->feeClass();
         $this->workEarnings();
         [$treasurer, $as] = $this->treasurer();
-        $this->setTo($this->earningsOf($event)[$teacher->id][0], 0, $as)->assertStatus(201);
+        $this->setTo($this->earningsOf($session)[$teacher->id][0], 0, $as)->assertStatus(201);
 
         foreach (range(1, self::ROUNDS) as $round) {
             $this->refund($this->paymentOf($seat), 100);
             $this->workEarnings();
-            $lines = $this->earningsOf($event)[$teacher->id];
+            $lines = $this->earningsOf($session)[$teacher->id];
             $waiting = $lines[count($lines) - 1];
             $this->assertSame([0, null], [$waiting->amount, $waiting->made_by_person_id], 'A line of nothing waits.');
             $gate = 'test.gate:approve-and-set-'.bin2hex(random_bytes(4));
@@ -114,9 +114,9 @@ final class PersonEarningRacesTest extends EarningsTestCase
 
             $this->assertSame(['approved', 'done'], $responses, "Neither fails, round {$round}.");
             $this->assertSame(1, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $waiting->id)->count(), "Approved once, round {$round}.");
-            $this->assertSame([$teacher->id => $round * 10], $this->totalsOf($event), "The figure set stands, round {$round}.");
+            $this->assertSame([$teacher->id => $round * 10], $this->totalsOf($session), "The figure set stands, round {$round}.");
         }
-        $ids = array_map(static fn (PersonEarning $line): int => $line->id, $this->earningsOf($event)[$teacher->id]);
+        $ids = array_map(static fn (PersonEarning $line): int => $line->id, $this->earningsOf($session)[$teacher->id]);
         $this->assertSame(count($ids), $this->stored(PersonEarningApproval::class)->whereIn('person_earning_id', $ids)->count(), 'Every line approved, and each once.');
     }
 

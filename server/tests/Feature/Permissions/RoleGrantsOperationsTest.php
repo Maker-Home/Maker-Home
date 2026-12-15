@@ -104,7 +104,7 @@ final class RoleGrantsOperationsTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $person = $this->person();
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/roleGrants', ['roleId' => $role->public_id], $this->signedIn($admin))->assertStatus(201);
 
         $own = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
@@ -242,7 +242,7 @@ final class RoleGrantsOperationsTest extends PermissionsTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->household());
         ['guardian' => $guardian, 'minor' => $child] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         foreach ([$adult, $minor, $child] as $subject) {
-            $this->grantRoleTo($subject, $this->role([Permission::EventsEventView]));
+            $this->grantRoleTo($subject, $this->role([Permission::EventsSessionView]));
         }
         $cases = ['payer' => [$payer, $adult], 'householdAdult' => [$adult, $payer], 'guardian' => [$guardian, $child], 'payer of a young person' => [$payer, $minor]];
 

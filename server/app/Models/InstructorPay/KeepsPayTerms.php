@@ -11,7 +11,7 @@ use App\Support\InstructorPay\PayTerms;
 use App\Support\Memberships\Money;
 
 /**
- * The columns a pay arrangement keeps its terms in (docs/design.md INS-3), which a course's and a class's
+ * The columns a pay arrangement keeps its terms in (docs/design.md INS-3), which a program's and a class's
  * share: the type and what it needs, every other column null.
  *
  * @property string $type

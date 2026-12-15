@@ -6,15 +6,15 @@ namespace Database\Fixtures;
 
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Models\Courses\Course;
-use App\Services\Courses\Courses;
+use App\Models\Programs\Program;
+use App\Services\Programs\Programs;
 use App\Services\Purchases\PurchasePlacing;
-use App\Services\Registrations\EventPurchases;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationReader;
-use App\Support\Events\CourseDetails;
+use App\Services\Registrations\SessionPurchases;
 use App\Support\Refusal;
-use App\Support\Registrations\EventPurchaseAsk;
+use App\Support\Registrations\SessionPurchaseAsk;
+use App\Support\Sessions\ProgramDetails;
 use App\Support\System\SystemSettings;
 use Psr\Clock\ClockInterface;
 
@@ -23,10 +23,10 @@ use Psr\Clock\ClockInterface;
  * (docs/codingStandards.md, Browser tests; docs/design.md EVT-4, EVT-7, SEC-32): a registration a
  * nonmember made by buying a seat, with the two links its confirmation carries.
  *
- * Every call makes an area, a category, a course, an event and an address of its own, so what one spec
+ * Every call makes an area, a category, a program, a session and an address of its own, so what one spec
  * makes never meets what another made. Each is made through the parts' own services, the purchase as the
  * panel opens it and completed with nothing to pay as its press completes it. The caller sets who is
- * acting, as with {@see EventFixture}.
+ * acting, as with {@see SessionFixture}.
  */
 final readonly class NonmemberRegisterScreensFixture
 {
@@ -35,25 +35,25 @@ final readonly class NonmemberRegisterScreensFixture
 
     /**
      * @param  AreaFixture  $areas  The area.
-     * @param  EventCategoryFixture  $categories  The category.
-     * @param  CourseFixture  $courses  The course's shape.
-     * @param  Courses  $coursesPart  Answers a course's facts.
-     * @param  EventFixture  $events  The event.
-     * @param  EventPurchases  $purchases  Opens the purchase of a seat.
+     * @param  CategoryFixture  $categories  The category.
+     * @param  ProgramFixture  $programs  The program's shape.
+     * @param  Programs  $programsPart  Answers a program's facts.
+     * @param  SessionFixture  $sessions  The session.
+     * @param  SessionPurchases  $purchases  Opens the purchase of a seat.
      * @param  PurchasePlacing  $placing  Completes it with nothing to pay.
      * @param  RegistrationReader  $registrations  The registration it made.
      * @param  RegistrationLinks  $links  The two links, as the confirmation's worker makes them.
      * @param  SettingsReader  $settings  The frontend's address, which each link opens.
      * @param  RandomSource  $random  The tail of the address typed.
-     * @param  ClockInterface  $clock  Now, from which the event is placed.
+     * @param  ClockInterface  $clock  Now, from which the session is placed.
      */
     public function __construct(
         private AreaFixture $areas,
-        private EventCategoryFixture $categories,
-        private CourseFixture $courses,
-        private Courses $coursesPart,
-        private EventFixture $events,
-        private EventPurchases $purchases,
+        private CategoryFixture $categories,
+        private ProgramFixture $programs,
+        private Programs $programsPart,
+        private SessionFixture $sessions,
+        private SessionPurchases $purchases,
         private PurchasePlacing $placing,
         private RegistrationReader $registrations,
         private RegistrationLinks $links,
@@ -74,10 +74,10 @@ final readonly class NonmemberRegisterScreensFixture
     public function confirmationLinks(): array
     {
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+3 days');
-        $course = $this->getDetails($this->courses->withTwoPrices(0, 0, 0, 8));
-        $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->id]);
+        $program = $this->getDetails($this->programs->withTwoPrices(0, 0, 0, 8));
+        $session = $this->sessions->event('Free class for anyone', [$this->categories->category()], SessionFixture::area($this->areas->area()), $start, ['programId' => $program->id]);
         $email = 'visitor-'.bin2hex($this->random->bytes(4)).'@example.org';
-        $started = $this->purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Visitor', $email, null, [], self::CALLER_ADDRESS));
+        $started = $this->purchases->start(new SessionPurchaseAsk($session, null, true, [], 'Sample Visitor', $email, null, [], self::CALLER_ADDRESS));
         if ($started instanceof Refusal) {
             throw new \LogicException("The sample seat was refused: {$started->devMessage}");
         }
@@ -112,14 +112,14 @@ final readonly class NonmemberRegisterScreensFixture
     }
 
     /**
-     * A course's facts, as the events part reads them.
+     * A program's facts, as the events part reads them.
      *
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      *
-     * @throws \LogicException When the course is not on record.
+     * @throws \LogicException When the program is not on record.
      */
-    private function getDetails(Course $course): CourseDetails
+    private function getDetails(Program $program): ProgramDetails
     {
-        return $this->coursesPart->find($course->public_id) ?? throw new \LogicException('The sample course is not on record.');
+        return $this->programsPart->find($program->public_id) ?? throw new \LogicException('The sample program is not on record.');
     }
 }

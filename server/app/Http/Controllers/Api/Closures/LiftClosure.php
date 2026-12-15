@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * reopening announcement is posted, as postAnnouncement posts one, shown from now until its end and sent
  * where it is ticked. No member is told by the closure itself: the announcement tells them. One whose
  * period has passed is lifted as any other; one lifted already is answered as it stands, with nothing
- * ended or posted. No event is restored. The caller holds the same two permissions declaring asks, both of
+ * ended or posted. No session is restored. The caller holds the same two permissions declaring asks, both of
  * them. An integration key given both lifts one, and the closure and its reopening announcement name the
  * key as who lifted and posted it (API-22); until the migration that keeps it has run, a key is refused as
  * unavailable.

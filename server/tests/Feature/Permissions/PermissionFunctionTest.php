@@ -327,14 +327,14 @@ final class PermissionFunctionTest extends PermissionsTestCase
     public function test_a_key_alone_holds_what_it_was_given_of_what_a_role_gives_and_nothing_else(): void
     {
         $keyId = $this->ids->next();
-        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationMineCreate]]));
+        $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::SystemBlockedAddressCreate, Permission::SystemBlockedAddressDelete, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationMineCreate]]));
         $authorizer = $this->makeAuthorizer();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $person = $this->person();
 
         $this->assertTrue($authorizer->checkOperation($key, Permission::SystemBlockedAddressView));
         $this->assertTrue($authorizer->checkOperation($key, Permission::SystemBlockedAddressCreate), 'No permission is for a person only.');
-        $this->assertRefused('permissionMissing', $authorizer->checkOperation($key, Permission::EventsEventRegistrationMineCreate), 'No role gives it, so no key holds it.');
+        $this->assertRefused('permissionMissing', $authorizer->checkOperation($key, Permission::EventsRegistrationMineCreate), 'No role gives it, so no key holds it.');
         $this->assertRefused('permissionMissing', $authorizer->checkOperation($key, Permission::SystemJobView));
         $this->assertRefused('permissionMissing', $authorizer->checkOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next()), Permission::SystemBlockedAddressView));
         $this->assertTrue($authorizer->checkRecord($key, Permission::MembersPersonView, $person));

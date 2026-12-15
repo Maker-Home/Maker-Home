@@ -39,7 +39,7 @@ use Psr\Clock\ClockInterface;
  *
  * Every filter is a condition of the query: whether a person has a coming registration is one, as
  * {@see ComingRegistrations} says what one is, and so are whether they are registered for a class of a
- * course and whether they completed one, and being suspended now. Any other standing is derived when
+ * program and whether they completed one, and being suspended now. Any other standing is derived when
  * asked (MEM-6), and so is who is in an instructor's set of students, which reads standing: such a list
  * asks the one function that decides it of every candidate before its page, {@see StatusCandidates::BATCH}
  * at a time, the candidates of a standing as {@see StatusCandidates} narrows them, and keeps the row

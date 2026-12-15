@@ -5,28 +5,28 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Http\Requests\Places\SetAgeLinesRequest;
 use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Courses\Courses;
-use App\Services\Events\EventRepository;
-use App\Services\Registrations\ClassPasses;
+use App\Services\Programs\Programs;
 use App\Services\Registrations\RegistrationAddressConfirmations;
-use App\Support\Events\EventAccess;
-use App\Support\Events\EventPlaceInput;
-use App\Support\Registrations\ClassPassText;
+use App\Services\Registrations\SessionPasses;
+use App\Services\Sessions\SessionRepository;
+use App\Support\Registrations\SessionPassText;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\SessionPlaceInput;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
-use Database\Fixtures\CourseFixture;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\SessionFixture;
 use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +35,7 @@ use Tests\Support\Badges\PhoneKey;
 /**
  * Who is let in once an area is retired with what uses it moved (docs/design.md ACC-29, EVT-34, AGE-4,
  * ACC-2), asked of the one decider through a reader: the reader at the retired area now stands at the area
- * that takes it, and the pass of a coming class and a member's registration that opened the retired area's
+ * that takes it, and the pass of a coming session and a member's registration that opened the retired area's
  * door open it there; and a person the retired area's age line shut out is still shut out at a tool that
  * moved, since the area that takes it took the line. A class that kept the retired area's door unlocked
  * keeps no door of the area that takes it unlocked: the move turns it off.
@@ -67,7 +67,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         return $response;
     }
 
-    public function test_a_coming_class_pass_and_a_members_registration_that_opened_the_retired_door_open_the_same_reader_at_the_area_that_takes_it(): void
+    public function test_a_coming_session_pass_and_a_members_registration_that_opened_the_retired_door_open_the_same_reader_at_the_area_that_takes_it(): void
     {
         $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->addDay()->addHours(12));
         $admin = $this->admin(self::everyPermissionOf([Area::Access, Area::Events, Area::Members]));
@@ -76,7 +76,7 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $door = $this->reader($admin['headers']);
         $this->locate($admin['headers'], $door['id'], 'area', $shop)->assertStatus(200);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $access = new EventAccess([$this->stored(Place::class)->where('public_id', $shop)->firstOrFail()->id], [], 900, 900, false);
+        $access = new SessionAccess([$this->stored(Place::class)->where('public_id', $shop)->firstOrFail()->id], [], 900, 900, false);
         $text = $this->classWithPass($access, $start);
         $member = $this->app->make(AccessCheckFixture::class)->lapsed();
         $this->classWithPass($access, $start, $member);
@@ -128,8 +128,8 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
         $this->locate($admin['headers'], $frontDoor['id'], 'area', $building)->assertStatus(200);
         $start = CarbonImmutable::now()->utc()->addDays(2)->startOfMinute();
         $roomKey = $this->stored(Place::class)->where('public_id', $room)->firstOrFail()->id;
-        $class = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($class, new EventAccess([$roomKey], [], 900, 900, false, [$roomKey => 7200])));
+        $class = $this->app->make(SessionFixture::class)->event('Sample class', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($class, new SessionAccess([$roomKey], [], 900, 900, false, [$roomKey => 7200])));
         $this->travelTo($start->subMinutes(15));
         $this->assertNotNull($this->current($roomDoor['key'])->json('hardware.unlockedUntil'), 'Before, the room\'s door is kept unlocked for the class.');
         $this->travelBack();
@@ -144,27 +144,27 @@ final class RetireAreaUsesAccessTest extends AreasTestCase
      * A free class held elsewhere, two hours long, given its access, and a person registered
      * for it by an admin, current in the agreements, their address proven; a nonmember is given a pass.
      *
-     * @param  EventAccess  $access  What its registrations open.
+     * @param  SessionAccess  $access  What its registrations open.
      * @param  CarbonImmutable  $start  Its start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @return string The pass's text; empty for a member's registration.
      */
-    private function classWithPass(EventAccess $access, CarbonImmutable $start, ?Person $person = null): string
+    private function classWithPass(SessionAccess $access, CarbonImmutable $start, ?Person $person = null): string
     {
-        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
-        $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
-        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->setAccess($event, $access));
+        $program = $this->app->make(ProgramFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $programId = ($this->app->make(Programs::class)->find($program->public_id) ?? throw new \LogicException('The program is on record.'))->id;
+        $session = $this->app->make(SessionFixture::class)->event('Sample class', [$this->app->make(CategoryFixture::class)->category()], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['programId' => $programId, 'agreementsAsked' => false]);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->setAccess($session, $access));
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();
         $this->app->make(SignedAgreementFixture::class)->current($registrant);
-        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $registrant, $people->person(), withoutCharge: true);
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($session, $registrant, $people->person(), withoutCharge: true);
         $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
-        if (! ClassPasses::isFor($registration)) {
+        if (! SessionPasses::isFor($registration)) {
             return '';
         }
-        $text = ClassPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
-        $this->app->make(ClassPasses::class)->issueKnown($registration, $text);
+        $text = SessionPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
+        $this->app->make(SessionPasses::class)->issueKnown($registration, $text);
 
         return $text->text();
     }

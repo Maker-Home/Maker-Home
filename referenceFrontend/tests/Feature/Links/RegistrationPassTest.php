@@ -13,23 +13,23 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 
 /**
- * The class pass's page (docs/design.md EVT-33, EVT-35), with the client faked: it reads the event the
+ * The session pass's page (docs/design.md EVT-33, EVT-35), with the client faked: it reads the session the
  * query names, as anyone reads it, and draws its title, its day and time and where it is held, with the
  * holder the pass is drawn in, what to do with it, Print and the line about a newer pass, the same signed
- * in or not; with no event, a malformed one or one refused it draws the pass with no facts; a class
+ * in or not; with no session, a malformed one or one refused it draws the pass with no facts; a class
  * canceled or over says the pass opens nothing and draws no code and no Print; a moved class says the
  * pass works at the new times; the page sends no referrer and is not kept as the previous address. And
  * public/assets/pass.js holds no call that sends anything.
  */
 final class RegistrationPassTest extends PortalTestCase
 {
-    private string $eventId;
+    private string $sessionId;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->eventId = A::id('event');
+        $this->sessionId = A::id('event');
     }
 
     /**
@@ -48,7 +48,7 @@ final class RegistrationPassTest extends PortalTestCase
         }
         $this->scriptEvent();
 
-        $page = $this->get('/registrations/pass?event='.$this->eventId);
+        $page = $this->get('/registrations/pass?event='.$this->sessionId);
 
         $page->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7);
@@ -58,7 +58,7 @@ final class RegistrationPassTest extends PortalTestCase
             ShowRegistrationPass::SHOW_IT, 'Print</button>', ShowRegistrationPass::NEWEST], false);
         $page->assertSee('/assets/pass.js?v=', false)->assertSee('/assets/vendor/qrcode-generator/qrcode.js?v=', false)->assertSee('/assets/pass.css?v=', false);
         $page->assertDontSee(ShowRegistrationPass::NO_DETAILS)->assertDontSee(ShowRegistrationPass::MOVED);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events/'.$this->eventId));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/sessions/'.$this->sessionId));
     }
 
     /**
@@ -66,20 +66,20 @@ final class RegistrationPassTest extends PortalTestCase
      */
     public static function noEvent(): array
     {
-        return ['no event' => [''], 'a malformed event' => ['?event=not-an-id'], 'an event the server refuses' => ['?event=REFUSED']];
+        return ['no session' => [''], 'a malformed session' => ['?event=not-an-id'], 'a session the server refuses' => ['?event=REFUSED']];
     }
 
     #[DataProvider('noEvent')]
     public function test_without_an_event_it_can_read_the_page_draws_the_pass_with_no_facts(string $query): void
     {
         $refused = A::id('refused');
-        $this->api->respond('GET', '/api/v1/events/'.$refused, 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->respond('GET', '/api/v1/sessions/'.$refused, 404, A::refusal('notFound', 'There is no such session.'));
 
         $page = $this->get('/registrations/pass'.str_replace('REFUSED', $refused, $query));
 
         $page->assertOk()->assertSeeInOrder([ShowRegistrationPass::TITLE, ShowRegistrationPass::NO_DETAILS, 'id="passCode"', ShowRegistrationPass::SHOW_IT, 'Print</button>'], false);
-        $page->assertDontSee('There is no such event.');
-        $this->assertCount($query === '?event=REFUSED' ? 1 : 0, $this->api->callsTo('GET', '/api/v1/events/'.$refused));
+        $page->assertDontSee('There is no such session.');
+        $this->assertCount($query === '?event=REFUSED' ? 1 : 0, $this->api->callsTo('GET', '/api/v1/sessions/'.$refused));
     }
 
     /**
@@ -94,14 +94,14 @@ final class RegistrationPassTest extends PortalTestCase
     }
 
     /**
-     * @param  array<string, mixed>  $fields  What the event answers.
+     * @param  array<string, mixed>  $fields  What the session answers.
      */
     #[DataProvider('ended')]
     public function test_a_class_canceled_or_over_says_the_pass_opens_nothing_and_draws_no_code_and_no_print(array $fields, string $words): void
     {
         $this->scriptEvent(['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'], ...$fields]);
 
-        $page = $this->get('/registrations/pass?event='.$this->eventId);
+        $page = $this->get('/registrations/pass?event='.$this->sessionId);
 
         $page->assertOk()->assertSeeInOrder(['Sample class', '2:00 pm to 4:00 pm', $words]);
         $page->assertDontSee('id="passCode"', false)->assertDontSee('Print</button>', false)->assertDontSee('/assets/pass.js', false)
@@ -112,7 +112,7 @@ final class RegistrationPassTest extends PortalTestCase
     {
         $this->scriptEvent(['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.']]);
 
-        $this->get('/registrations/pass?event='.$this->eventId)->assertOk()
+        $this->get('/registrations/pass?event='.$this->sessionId)->assertOk()
             ->assertSeeInOrder(['Sample class', ShowRegistrationPass::MOVED, '2:00 pm to 4:00 pm', 'id="passCode"', 'Print</button>'], false);
     }
 
@@ -120,10 +120,10 @@ final class RegistrationPassTest extends PortalTestCase
     public function test_the_short_answer_of_a_class_for_members_says_where_it_is_held_and_that_it_moved_or_is_over(bool $over, string $words): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $whole = C::event('event', 'Sample class', $starts, ['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'], 'over' => $over]);
-        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'place', 'over', 'move'])), 'whole' => false]);
+        $whole = C::session('event', 'Sample class', $starts, ['move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'], 'over' => $over]);
+        $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 200, ['etag' => '"ra600f861229215daa05893476e4330d3"', ...array_intersect_key($whole, array_flip(['id', 'etag', 'title', 'whoCanCome', 'startsAt', 'endsAt', 'startsOn', 'type', 'program', 'place', 'over', 'move'])), 'whole' => false]);
 
-        $page = $this->get('/registrations/pass?event='.$this->eventId)->assertOk();
+        $page = $this->get('/registrations/pass?event='.$this->sessionId)->assertOk();
 
         $page->assertSeeInOrder(['Sample class', '2:00 pm to 4:00 pm', 'Area one'])->assertSee($words);
         $over ? $page->assertDontSee('id="passCode"', false) : $page->assertSeeInOrder([ShowRegistrationPass::MOVED, 'id="passCode"'], false);
@@ -145,7 +145,7 @@ final class RegistrationPassTest extends PortalTestCase
         $this->get('/registrations/notWorking')->assertOk()->assertHeader('Referrer-Policy', 'same-origin');
         $this->scriptEvent();
 
-        $this->get('/registrations/pass?event='.$this->eventId)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->get('/registrations/pass?event='.$this->sessionId)->assertOk()->assertHeader('Referrer-Policy', 'no-referrer');
 
         $session = $this->app->make('session.store');
         $this->assertInstanceOf(Store::class, $session);
@@ -176,13 +176,13 @@ final class RegistrationPassTest extends PortalTestCase
     }
 
     /**
-     * Script readEvent's answer: a class at 2:00 pm a week from now, two hours long, in Area one.
+     * Script readSession's answer: a class at 2:00 pm a week from now, two hours long, in Area one.
      *
      * @param  array<string, mixed>  $fields  What the answer holds besides.
      */
     private function scriptEvent(array $fields = []): void
     {
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0);
-        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', $starts, $fields));
+        $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 200, C::session('event', 'Sample class', $starts, $fields));
     }
 }

@@ -9,7 +9,6 @@ use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Pricing\ClaimingOrderType;
-use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Payments\Charge;
@@ -18,14 +17,12 @@ use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
-use App\Services\Events\EventSeats;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Events\EventRuleSet;
-use App\Support\Events\PricingLevelDetails;
-use App\Support\Events\SeatsTaken;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionSeats;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\LineFigures;
 use App\Support\Ledger\PricedLine;
@@ -35,6 +32,9 @@ use App\Support\Pricing\ClaimingOrder;
 use App\Support\Refusal;
 use App\Support\Registrations\PricingLevelChangeQuote;
 use App\Support\Registrations\PricingLevelChangeRule;
+use App\Support\Sessions\PricingLevelDetails;
+use App\Support\Sessions\SeatsTaken;
+use App\Support\Sessions\SessionRuleSet;
 
 /**
  * The rule of changing the pricing level of a registration and what a change costs (docs/design.md EVT-44):
@@ -45,18 +45,18 @@ use App\Support\Registrations\PricingLevelChangeRule;
 final readonly class PricingLevelChangeRules
 {
     /**
-     * @param  EventRepository  $events  An event's rules.
+     * @param  SessionRepository  $sessions  A session's rules.
      * @param  RegistrationReader  $reader  A registration's lines.
-     * @param  RegistrationTermsReader  $terms  When an event starts.
+     * @param  RegistrationTermsReader  $terms  When a session starts.
      * @param  RegistrationChecks  $checks  Whether a person is priced as a member, and what a seat is billed.
      * @param  SeatsTaken  $seats  The seats of each level taken, held ones among them.
      * @param  PriceQuotes  $quotes  Prices the new level.
      * @param  LedgerReader  $ledgerReader  What each line stands at.
      * @param  MembershipDays  $today  The day a price is for.
-     * @param  EventDays  $days  The moment now, and the organization's clock.
+     * @param  SessionDays  $days  The moment now, and the organization's clock.
      */
     public function __construct(
-        private EventRepository $events,
+        private SessionRepository $sessions,
         private RegistrationReader $reader,
         private RegistrationTermsReader $terms,
         private RegistrationChecks $checks,
@@ -64,27 +64,27 @@ final readonly class PricingLevelChangeRules
         private PriceQuotes $quotes,
         private LedgerReader $ledgerReader,
         private MembershipDays $today,
-        private EventDays $days,
+        private SessionDays $days,
     ) {}
 
     /**
-     * The rule for some registrations at once, as their answers give it: each one's event, rules and start
+     * The rule for some registrations at once, as their answers give it: each one's session, rules and start
      * read together.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @param  array<int, Event>  $events  Their events, by row key.
-     * @param  array<int, EventRuleSet>  $sets  Their events' rules, by the events' row keys.
-     * @param  array<int, \DateTimeImmutable>  $startsAt  When each registration's event starts, by the registration's row key.
+     * @param  array<int, Session>  $sessions  Their sessions, by row key.
+     * @param  array<int, SessionRuleSet>  $sets  Their sessions' rules, by the sessions' row keys.
+     * @param  array<int, \DateTimeImmutable>  $startsAt  When each registration's session starts, by the registration's row key.
      * @param  \Closure(Registration): bool  $byStaff  Whether the caller changes it as an admin or an instructor.
      * @return array<int, PricingLevelChangeRule> By the registrations' row keys.
      */
-    public function rulesOf(array $registrations, array $events, array $sets, array $startsAt, \Closure $byStaff): array
+    public function rulesOf(array $registrations, array $sessions, array $sets, array $startsAt, \Closure $byStaff): array
     {
         $now = $this->days->now();
         $rules = [];
         foreach ($registrations as $registration) {
-            $event = $events[$registration->event_id] ?? throw new \LogicException('A registration names its event.');
-            $rules[$registration->id] = $this->decide($registration, $event, $sets[$event->id] ?? throw new \LogicException('An event has its rules.'), $startsAt[$registration->id] ?? throw new \LogicException('A registration has its event\'s start.'), $byStaff($registration), $now);
+            $session = $sessions[$registration->session_id] ?? throw new \LogicException('A registration names its event.');
+            $rules[$registration->id] = $this->decide($registration, $session, $sets[$session->id] ?? throw new \LogicException('An event has its rules.'), $startsAt[$registration->id] ?? throw new \LogicException('A registration has its event\'s start.'), $byStaff($registration), $now);
         }
 
         return $rules;
@@ -98,9 +98,9 @@ final readonly class PricingLevelChangeRules
      */
     public function ruleOf(Registration $registration, bool $byStaff): PricingLevelChangeRule
     {
-        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
+        $session = Session::query()->whereKey($registration->session_id)->firstOrFail();
 
-        return $this->decide($registration, $event, $this->events->rulesOf($event), $this->startOf($registration, $event), $byStaff, $this->days->now());
+        return $this->decide($registration, $session, $this->sessions->rulesOf($session), $this->startOf($registration, $session), $byStaff, $this->days->now());
     }
 
     /**
@@ -113,12 +113,12 @@ final readonly class PricingLevelChangeRules
      */
     public function quotesOf(Registration $registration): array
     {
-        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
-        $rules = $this->events->rulesOf($event);
+        $session = Session::query()->whereKey($registration->session_id)->firstOrFail();
+        $rules = $this->sessions->rulesOf($session);
         $quotes = [];
         foreach ($rules->offered() as $level) {
             if ($level->key !== $registration->pricing_level_id) {
-                $quotes[$level->id] = $this->quote($registration, $event, $rules, $level);
+                $quotes[$level->id] = $this->quote($registration, $session, $rules, $level);
             }
         }
 
@@ -126,19 +126,19 @@ final readonly class PricingLevelChangeRules
     }
 
     /**
-     * The levels of an event that are sold out now, by their public ids: their number reached, the seats
+     * The levels of a session that are sold out now, by their public ids: their number reached, the seats
      * held among them.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @return list<string>
      */
-    public function soldOutOf(Event $event): array
+    public function soldOutOf(Session $session): array
     {
-        $rules = $this->events->rulesOf($event);
-        $taken = $this->seats->ofLevels([$event->id])[$event->id] ?? [];
+        $rules = $this->sessions->rulesOf($session);
+        $taken = $this->seats->ofLevels([$session->id])[$session->id] ?? [];
         $soldOut = [];
         foreach ($rules->offered() as $level) {
-            $left = EventSeats::levelLeft($level, $taken);
+            $left = SessionSeats::levelLeft($level, $taken);
             if ($left !== null && $left <= 0) {
                 $soldOut[] = $level->id;
             }
@@ -152,22 +152,22 @@ final readonly class PricingLevelChangeRules
      * or by its person, and until when a person may.
      *
      * @param  Registration  $registration  The registration.
-     * @param  Event  $event  Its event.
-     * @param  EventRuleSet  $rules  Its event's rules.
-     * @param  \DateTimeImmutable  $startsAt  When its event starts.
+     * @param  Session  $session  Its session.
+     * @param  SessionRuleSet  $rules  Its session's rules.
+     * @param  \DateTimeImmutable  $startsAt  When its session starts.
      * @param  bool  $byStaff  Whether it is changed as an admin or an instructor.
      * @param  \DateTimeImmutable  $now  The moment now.
      */
-    public function decide(Registration $registration, Event $event, EventRuleSet $rules, \DateTimeImmutable $startsAt, bool $byStaff, \DateTimeImmutable $now): PricingLevelChangeRule
+    public function decide(Registration $registration, Session $session, SessionRuleSet $rules, \DateTimeImmutable $startsAt, bool $byStaff, \DateTimeImmutable $now): PricingLevelChangeRule
     {
         $hours = $rules->pricingLevelChangeHoursBefore;
         $until = $byStaff || $hours === null ? null : $startsAt->modify("-{$hours} hours");
-        $what = $event->course_id === null ? 'event' : 'class';
+        $what = $rules->program->isClass() ? 'class' : 'event';
         $refusal = match (true) {
             $registration->canceled_at !== null => new Refusal(RefusalCode::RegistrationNotValid, 'This registration was canceled, so its option can\'t be changed.', 'A canceled registration keeps its pricing level.'),
-            $event->canceled_at !== null => new Refusal(RefusalCode::EventCanceled, "This {$what} was canceled, so its options can't be changed.", 'The event is canceled.'),
+            $session->canceled_at !== null => new Refusal(RefusalCode::SessionCanceled, "This {$what} was canceled, so its options can't be changed.", 'The event is canceled.'),
             ! $rules->several() => new Refusal(RefusalCode::PricingLevelChangeNotAllowed, "This {$what} doesn't allow changes.", 'The event offers one pricing level, so there is none to change to.'),
-            $byStaff && $event->attendance_submitted_at !== null => new Refusal(RefusalCode::AttendanceSubmitted, 'You can\'t change this after attendance is submitted.', 'The event\'s attendance is submitted, after which no pricing level changes.'),
+            $byStaff && $session->attendance_submitted_at !== null => new Refusal(RefusalCode::AttendanceSubmitted, 'You can\'t change this after attendance is submitted.', 'The event\'s attendance is submitted, after which no pricing level changes.'),
             $byStaff => null,
             $hours === null => new Refusal(RefusalCode::PricingLevelChangeNotAllowed, "This {$what} doesn't allow changes.", 'The event lets no person change the pricing level of their own registration.'),
             $until !== null && $now >= $until => new Refusal(RefusalCode::PricingLevelChangeClosed, 'You can\'t change this after '.$this->days->local($until)->format('l, F j \a\t g:i a').'.', "A person changes the pricing level until {$hours} hours before the event starts."),
@@ -178,14 +178,14 @@ final readonly class PricingLevelChangeRules
     }
 
     /**
-     * When a registration's event starts.
+     * When a registration's session starts.
      *
      * @param  Registration  $registration  The registration.
-     * @param  Event  $event  Its event.
+     * @param  Session  $session  Its session.
      */
-    public function startOf(Registration $registration, Event $event): \DateTimeImmutable
+    public function startOf(Registration $registration, Session $session): \DateTimeImmutable
     {
-        return $this->terms->of([$registration], [$event->id => $event])[$registration->id]->startsAt;
+        return $this->terms->of([$registration], [$session->id => $session])[$registration->id]->startsAt;
     }
 
     /**
@@ -195,13 +195,13 @@ final readonly class PricingLevelChangeRules
      * gave at no charge stays at no charge, so nothing is paid or given back.
      *
      * @param  Registration  $registration  The registration.
-     * @param  Event  $event  Its event.
-     * @param  EventRuleSet  $rules  Its event's rules.
+     * @param  Session  $session  Its session.
+     * @param  SessionRuleSet  $rules  Its session's rules.
      * @param  PricingLevelDetails  $level  The level it changes to.
      * @param  bool  $paid  Whether the difference was paid already, so what costs more is now paid too and only what costs less is asked.
      * @return PricingLevelChangeQuote|Refusal What the price quote refuses.
      */
-    public function quote(Registration $registration, Event $event, EventRuleSet $rules, PricingLevelDetails $level, bool $paid = false): PricingLevelChangeQuote|Refusal
+    public function quote(Registration $registration, Session $session, SessionRuleSet $rules, PricingLevelDetails $level, bool $paid = false): PricingLevelChangeQuote|Refusal
     {
         $currency = $registration->price_currency;
         $nothing = new Money(0, $currency);
@@ -328,9 +328,9 @@ final readonly class PricingLevelChangeRules
     private function codeOf(Registration $registration): array
     {
         $together = $registration->invoice_id === null ? [$registration->public_id] : Registration::query()->where('invoice_id', $registration->invoice_id)->pluck('public_id')->all();
-        $claim = DiscountRedemption::query()->where('order_type', ClaimingOrderType::EventRegistration->value)->whereIn('order_reference', $together)->whereNull('released_at')->orderBy('id')->first();
+        $claim = DiscountRedemption::query()->where('order_type', ClaimingOrderType::SessionRegistration->value)->whereIn('order_reference', $together)->whereNull('released_at')->orderBy('id')->first();
         $code = $claim === null ? null : DiscountCode::query()->whereKey($claim->discount_code_id)->value('code');
 
-        return is_string($code) ? [$code, new ClaimingOrder(ClaimingOrderType::EventRegistration, $claim->order_reference)] : [null, null];
+        return is_string($code) ? [$code, new ClaimingOrder(ClaimingOrderType::SessionRegistration, $claim->order_reference)] : [null, null];
     }
 }

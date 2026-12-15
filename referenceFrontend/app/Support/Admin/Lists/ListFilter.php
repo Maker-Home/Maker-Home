@@ -245,8 +245,8 @@ final readonly class ListFilter
     }
 
     /**
-     * The same filter, offered only beside another, as whether a course was completed is offered only
-     * beside the course: while the address does not set that field, the bar draws it disabled where it
+     * The same filter, offered only beside another, as whether a program was completed is offered only
+     * beside the program: while the address does not set that field, the bar draws it disabled where it
      * would stand, saying `$words` in place of the kit's sentence of a missing permission, which still
      * comes first; and the list's reader drops
      * its value, so the API is never asked for it alone.

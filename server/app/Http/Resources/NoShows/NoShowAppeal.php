@@ -18,7 +18,7 @@ use App\Support\PublicId;
 
 /**
  * An appeal of a no-show, as the API gives it (docs/design.md EVT-22): the person, the no-show and its
- * class, where the appeal stands, the person's words and when they appealed, who declined it, when and
+ * session, where the appeal stands, the person's words and when they appealed, who declined it, when and
  * why, and the block the no-show called for, which only a caller who reads blocks is given. It is its
  * person's record, given only to a caller who may see that person's name (SEC-10).
  */
@@ -27,7 +27,7 @@ final readonly class NoShowAppeal implements PersonRecordResource, ShownForRecor
     /**
      * @param  PublicId  $id  The appeal's id.
      * @param  Reference  $person  Whose no-show it is.
-     * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its class and the day the class ended.
+     * @param  RegistrationBlockRegistration  $registration  The no-show appealed, its session and the day the session ended.
      * @param  NoShowAppealStatus  $status  Waiting, granted (the no-show excused or its block ended early at or after the appeal), declined, or withdrawn (the no-show stopped counting otherwise).
      * @param  string  $reason  Why, in the person's words.
      * @param  \DateTimeInterface  $appealedAt  When it was made.

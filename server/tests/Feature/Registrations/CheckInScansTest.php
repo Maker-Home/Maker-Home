@@ -41,11 +41,11 @@ final class CheckInScansTest extends AttendanceTestCase
         $cards = $this->app->make(AccessCardFixture::class);
         $number = $cards->newNumber();
         $cards->assign($this->member(null), $number);
-        $event = $this->aClass();
+        $session = $this->aClass();
         $caller = new Caller(CredentialType::Token, $this->member(null)->publicId(), $this->unknownId(), [TokenScope::Everything]);
         $reads = $this->cardReads;
 
-        $result = $this->app->make(CheckInScans::class)->registrationOf($caller, $event, $number);
+        $result = $this->app->make(CheckInScans::class)->registrationOf($caller, $session, $number);
 
         $this->assertInstanceOf(Refusal::class, $result);
         $this->assertSame([RefusalCode::CredentialNotAccepted, CredentialNotAcceptedReason::CredentialUnknown], [$result->code, $result->reason]);

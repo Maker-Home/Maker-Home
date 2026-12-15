@@ -264,7 +264,7 @@ final readonly class HandGrants implements CertificationRepository
 
     /**
      * The refusal of a caller the permission function did not let through: the second factor where only
-     * that stands in the way, and otherwise the permission missing, since the course's page shows the
+     * that stands in the way, and otherwise the permission missing, since the program's page shows the
      * certification already.
      *
      * @param  Refusal  $result  The permission function's answer.

@@ -3,7 +3,7 @@
     (App\Http\Controllers\Portal\Household\ShowHouseholdPerson): their standing, plan and last paid day as
     their record answers them ($shown); what recurs for them now ($holdings), each with its unit, how often
     it is charged, its status, its last paid day and what comes next; and the registrations they have
-    coming ($registrations), each leading to its event, with when it starts and how it
+    coming ($registrations), each leading to its session, with when it starts and how it
     stands. A list the API refused says so in its place ($holdingsRefused, $registrationsRefused). A
     registration the signed-in person made and paid for this person, while it may be canceled ($cancels, by
     its id: what is given back and the box's key), has "Cancel registration" behind a box that says what is given back,
@@ -59,17 +59,17 @@
         @elseif ($registrations === [])
             <x-empty icon="calendar-event" testid="noRegistrations">{{ $shown->displayName }} is not registered for anything upcoming.</x-empty>
         @else
-            <x-table label="Upcoming registrations of {{ $shown->displayName }}" :headings="['Event', 'Starts', 'Status', 'Actions']" actions>
+            <x-table label="Upcoming registrations of {{ $shown->displayName }}" :headings="['Session', 'Starts', 'Status', 'Actions']" actions>
                 @foreach ($registrations as $registration)
                     <tr data-testid="personRegistration">
-                        <td><a href="{{ route('events.event', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a></td>
+                        <td><a href="{{ route('sessions.show', ['sessionId' => $registration->session->id]) }}">{{ $registration->session->name }}</a></td>
                         <td>{{ $moments->show($registration->mayCancelUntil) }}</td>
                         <td>{{ RegistrationsReader::stateWords($registration->state) }}</td>
                         <td class="text-end">
                             @if (($cancels[$registration->id] ?? null) !== null)
-                                <x-confirm-action :id="'cancel'.$registration->id" testid="householdCancel" label="Cancel registration" :title="'Cancel the registration of '.$shown->displayName.' for '.$registration->event->name.'?'"
+                                <x-confirm-action :id="'cancel'.$registration->id" testid="householdCancel" label="Cancel registration" :title="'Cancel the registration of '.$shown->displayName.' for '.$registration->session->name.'?'"
                                                   confirm="Cancel the registration" keep-label="Keep the registration" small level="3"
-                                                  :action="route('portal.household.person.cancel', ['personId' => $shown->id, 'eventRegistrationId' => $registration->id])"
+                                                  :action="route('portal.household.person.cancel', ['personId' => $shown->id, 'registrationId' => $registration->id])"
                                                   target="personRegistrationsList"
                                                   :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelHouseholdRegistration::form($registration->id), $registration->etag)">
                                     <x-slot:fields>

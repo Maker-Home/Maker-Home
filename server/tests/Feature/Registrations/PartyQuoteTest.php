@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  * registered with the saved method for exactly the quoted `amountDue`. A person the caller may not register
  * is refused, so the price tells nothing of their standing. Payments, so each case has its test.
  */
-final class PartyQuoteTest extends EventWalkInsTestCase
+final class PartyQuoteTest extends WalkInsTestCase
 {
     #[\Override]
     protected function setUp(): void
@@ -30,45 +30,45 @@ final class PartyQuoteTest extends EventWalkInsTestCase
 
     public function test_a_nonmembers_own_seat_is_quoted_and_charged_at_the_nonmembers_price(): void
     {
-        $event = $this->openClass(seats: 5, nonmember: 4000, member: 2500, materials: 500);
+        $session = $this->openClass(seats: 5, nonmember: 4000, member: 2500, materials: 500);
         $person = $this->nonmemberWithCard();
         $as = $this->signedIn(person: $person)[1];
 
-        $due = $this->quote($as, [['type' => 'classSeat', 'thingId' => $event->public_id], ['type' => 'materialsFee', 'thingId' => $event->public_id]])->assertJsonPath('amountDue.amount', 4500)->json('amountDue');
+        $due = $this->quote($as, [['type' => 'classSeat', 'thingId' => $session->public_id], ['type' => 'materialsFee', 'thingId' => $session->public_id]])->assertJsonPath('amountDue.amount', 4500)->json('amountDue');
 
-        $this->register($person, $as, ['eventId' => $event->public_id, 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 4500);
+        $this->register($person, $as, ['sessionId' => $session->public_id, 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 4500);
     }
 
     public function test_a_members_child_priced_as_a_nonmember_is_quoted_and_charged_so(): void
     {
-        $event = $this->openClass(seats: 5, nonmember: 4000, member: 2500);
+        $session = $this->openClass(seats: 5, nonmember: 4000, member: 2500);
         ['guardian' => $guardian, 'minor' => $child] = $this->household();
         $as = $this->signedIn(person: $guardian)[1];
 
-        $this->quote($as, [['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $this->member()->public_id]])->assertStatus(422)
+        $this->quote($as, [['type' => 'classSeat', 'thingId' => $session->public_id, 'personId' => $this->member()->public_id]])->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['items.0.personId']]]);
-        $due = $this->quote($as, [['type' => 'classSeat', 'thingId' => $event->public_id], ['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $child->public_id]])
+        $due = $this->quote($as, [['type' => 'classSeat', 'thingId' => $session->public_id], ['type' => 'classSeat', 'thingId' => $session->public_id, 'personId' => $child->public_id]])
             ->assertJsonPath('amountDue.amount', 6500)->json('amountDue');
 
-        $this->register($guardian, $as, ['eventId' => $event->public_id, 'attendeeIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
+        $this->register($guardian, $as, ['sessionId' => $session->public_id, 'attendeeIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
     }
 
     public function test_a_party_of_a_member_and_a_nonmember_child_with_the_fee_and_credit_is_charged_the_quoted_amount(): void
     {
-        $event = $this->openClass(seats: 5, nonmember: 4000, member: 2500, materials: 500);
+        $session = $this->openClass(seats: 5, nonmember: 4000, member: 2500, materials: 500);
         ['guardian' => $guardian, 'minor' => $child] = $this->household();
         $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($guardian, new Money(1000, self::CURRENCY), 'A sample credit.')));
         $as = $this->signedIn(person: $guardian)[1];
         $items = [];
         foreach ([null, $child->public_id] as $for) {
             foreach (['classSeat', 'materialsFee'] as $type) {
-                $items[] = ['type' => $type, 'thingId' => $event->public_id, ...($for === null ? [] : ['personId' => $for])];
+                $items[] = ['type' => $type, 'thingId' => $session->public_id, ...($for === null ? [] : ['personId' => $for])];
             }
         }
 
         $due = $this->quote($as, $items)->assertJsonPath('total.amount', 7500)->assertJsonPath('creditApplied.amount', 1000)->assertJsonPath('amountDue.amount', 6500)->json('amountDue');
 
-        $this->register($guardian, $as, ['eventId' => $event->public_id, 'attendeeIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
+        $this->register($guardian, $as, ['sessionId' => $session->public_id, 'attendeeIds' => [$child->public_id], 'expectedTotal' => $due])->assertStatus(201)->assertJsonPath('charge.amount.amount', 6500);
     }
 
     /**
@@ -93,7 +93,7 @@ final class PartyQuoteTest extends EventWalkInsTestCase
      */
     private function register(Person $person, array $as, array $body): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', $body, [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/registrations', $body, [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**

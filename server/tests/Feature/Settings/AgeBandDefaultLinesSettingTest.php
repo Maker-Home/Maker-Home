@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Enums\Catalogue\Permission;
-use App\Support\Events\AgeLineSettings;
+use App\Support\Sessions\AgeLineSettings;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\System\SystemTestCase;

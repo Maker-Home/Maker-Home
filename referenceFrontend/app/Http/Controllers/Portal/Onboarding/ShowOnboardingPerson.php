@@ -9,7 +9,6 @@ use App\ApiClient\AgreementSignature;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationHolding;
-use App\ApiClient\Course;
 use App\ApiClient\CredentialAccepts;
 use App\ApiClient\EditableField;
 use App\ApiClient\FileAnswer;
@@ -21,6 +20,7 @@ use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\PersonRequirement;
 use App\ApiClient\ProfileField;
+use App\ApiClient\Program;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RequirementType;
@@ -37,7 +37,6 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\ProfileFieldInput;
 use App\Support\Admin\ProfileFieldWords;
 use App\Support\Api\ShownRefusal;
-use App\Support\Events\EditableFieldWords;
 use App\Support\IdentityDocuments;
 use App\Support\Kit\NoPermission;
 use App\Support\Portal\MinorSignatures;
@@ -47,6 +46,7 @@ use App\Support\Portal\OnboardingPermissions;
 use App\Support\Portal\OnboardingRequirements;
 use App\Support\Portal\OnboardingWords;
 use App\Support\Portal\PictureData;
+use App\Support\Sessions\EditableFieldWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -68,27 +68,27 @@ use Psr\Clock\ClockInterface;
  * drawn. Under it the steps ({@see self::STEPS}), in order: first one step for each requirement of the
  * certifications Grant is for, as the server answers them, what the areas that mark a certification as
  * required require and then the certification's own, each once, of the certifications still to grant where any
- * is left; then the course's fields; then Grant. A requirement's step is always drawn, done or not as the server
+ * is left; then the program's fields; then Grant. A requirement's step is always drawn, done or not as the server
  * says whether the person meets it, whatever the caller may read of the record behind it, and its line says more
  * where the read gives that record. Where the server gives no state of it, for a caller who reaches the person
- * through a course and may not act on it, the step is drawn with no mark, saying "You do not have permission for
+ * through a program and may not act on it, the step is drawn with no mark, saying "You do not have permission for
  * this.", its acts disabled, and is not counted. Nothing in
  * the steps is particular to one agreement: an agreement's step is titled by the agreement, the ID check's is
  * "ID and legal name", and a credential's by what it accepts. Each step's button opens its form in the modal,
  * naming the parts a save redraws, or presses in place, and is drawn disabled where the person lacks the
  * permission it asks. Where the requirements cannot be read, the server's refusal stands in their place.
  *
- * Opened from a course ({@see OnboardingFrom}: the tool's first page by course, or a class of an
- * Onboarding course, whose course its read names), the page reads the course (`readCourse`) and then the
- * person with it, so the read says which of the course's fields the caller may set for them
- * (`courseFields`). The fields are one step for each field the course lists, in its order, the private
+ * Opened from a program ({@see OnboardingFrom}: the tool's first page by program, or a class of an
+ * Onboarding program, whose program its read names), the page reads the program (`readProgram`) and then the
+ * person with it, so the read says which of the program's fields the caller may set for them
+ * (`programFields`). The fields are one step for each field the program lists, in its order, the private
  * photo, the date of birth, the emergency contact or one of the organization's fields: drawn with Confirm
- * and Edit, which set it through the course, where the read names it as one the caller may set; drawn
+ * and Edit, which set it through the program, where the read names it as one the caller may set; drawn
  * with its value and Edit disabled where the read gives the value and the caller may not set it; and left
  * out otherwise. None of them is required. The page judges none of this itself. Grant grants the
- * certifications the course grants. Opened with no course, the fields are the private photo alone, and Grant
+ * certifications the program grants. Opened with no program, the fields are the private photo alone, and Grant
  * grants what entering requires. The private photo's step offers Use this photo where none is on record, the
- * person gave a photo of their own and, opened from a course, the read names the private photo as one the
+ * person gave a photo of their own and, opened from a program, the read names the private photo as one the
  * caller may set. Every step's form and press carries where the page was opened from in its address, so a
  * save redraws the same steps.
  *
@@ -102,16 +102,16 @@ use Psr\Clock\ClockInterface;
  * drawn disabled, naming the requirements still needed, until every one is met, and drawn disabled where they
  * could not be read; it never offers to grant past one.
  *
- * Where the course, or the class it was opened from, cannot be read, the server's refusal is drawn in its
- * own words in place of the requirements, the fields' steps and Grant, never the steps of no course; and where
- * the organization's fields a course lists cannot be named because their list is refused, that refusal is
+ * Where the program, or the class it was opened from, cannot be read, the server's refusal is drawn in its
+ * own words in place of the requirements, the fields' steps and Grant, never the steps of no program; and where
+ * the organization's fields a program lists cannot be named because their list is refused, that refusal is
  * drawn in their place. Neither is a step, nor counted.
  *
- * Opened from a class, the page reads that class (`readEvent`) and draws "Back to {class}" above the
+ * Opened from a class, the page reads that class (`readSession`) and draws "Back to {class}" above the
  * steps, leading to the class's page; opened from the tool's own first page, it draws
- * no such link. Opened by a scan with no course, for an instructor who teaches more than one course the
- * tool is drawn by ({@see IdentifyByScan}), it draws above the steps "Open for {course}" for each, each
- * the same person's page with that course in its address.
+ * no such link. Opened by a scan with no program, for an instructor who teaches more than one program the
+ * tool is drawn by ({@see IdentifyByScan}), it draws above the steps "Open for {program}" for each, each
+ * the same person's page with that program in its address.
  *
  * A person under 18 signs their own part and a parent or guardian theirs (AGR-8). Where no age is on
  * record (no date of birth and no age saved) and the server refused a code for want of one, the agreement's
@@ -153,8 +153,8 @@ final readonly class ShowOnboardingPerson
     /** The form of a field's Confirm, as its refusal names it, with the field's token after it. */
     public const string CONFIRM_FORM = 'onboardingConfirm.';
 
-    /** The name a scan keeps the courses under, by id and name, that the person may be opened for. */
-    public const string SCAN_COURSES = 'onboardingScanCourses';
+    /** The name a scan keeps the programs under, by id and name, that the person may be opened for. */
+    public const string SCAN_PROGRAMS = 'onboardingScanPrograms';
 
     /** The most of the organization's fields read: the largest page the API gives. */
     private const int PROFILE_FIELDS = 100;
@@ -171,7 +171,7 @@ final readonly class ShowOnboardingPerson
      * @param  Factory  $views  Blade.
      * @param  OnboardingSignatureRequests  $signing  The code to sign and the links sent.
      * @param  IdempotencyKeys  $keys  The key Show code to sign carries.
-     * @param  AdminFeedback  $feedback  The courses a scan kept for the page, and the answer to the last Scan badge.
+     * @param  AdminFeedback  $feedback  The programs a scan kept for the page, and the answer to the last Scan badge.
      */
     public function __construct(
         private ApiPool $pool,
@@ -198,27 +198,27 @@ final readonly class ShowOnboardingPerson
     {
         $from = OnboardingFrom::query($request);
         $fromClass = $this->fromClass($from);
-        $course = $fromClass instanceof ShownRefusal ? $fromClass : $this->course($from[OnboardingFrom::COURSE] ?? $fromClass['courseId'] ?? null);
-        $refused = $course instanceof ShownRefusal ? $course : null;
-        $course = $course instanceof Course ? $course : null;
+        $program = $fromClass instanceof ShownRefusal ? $fromClass : $this->program($from[OnboardingFrom::PROGRAM] ?? $fromClass['programId'] ?? null);
+        $refused = $program instanceof ShownRefusal ? $program : null;
+        $program = $program instanceof Program ? $program : null;
         $fromClass = is_array($fromClass) ? $fromClass : null;
-        // Read with the course, so the server says which of its fields the caller may set for the person.
+        // Read with the program, so the server says which of its fields the caller may set for the person.
         $this->caller->token();
-        $person = $this->pool->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::AccessCards->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]), $course?->id)->answer();
+        $person = $this->pool->readPerson($personId, implode(',', [PersonInclude::Agreements->value, PersonInclude::IdentityChecks->value, PersonInclude::AccessCards->value, PersonInclude::CertificationHoldings->value, PersonInclude::SignatureRequests->value]), $program?->id)->answer();
         if ($person instanceof Refusal) {
             return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $at = ['personId' => $person->id, ...$from, ...($course === null ? [] : [OnboardingFrom::COURSE => $course->id])];
+        $at = ['personId' => $person->id, ...$from, ...($program === null ? [] : [OnboardingFrom::PROGRAM => $program->id])];
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $zone = $this->organization->zone();
         $signing = $this->signing->of($request, $person->id, $person->included?->signatureRequests?->items, $this->caller->mayCall('recordPaperSignature'), $now, $zone);
         $faults = FormFaults::fromSession($request->session());
         // What the step Grant is for, and what each of those certifications requires, are read once for the page.
-        [$granted, $requirements] = $refused === null ? $this->grantedAndRequired($person, $course?->id) : [[], []];
+        [$granted, $requirements] = $refused === null ? $this->grantedAndRequired($person, $program?->id) : [[], []];
         $steps = array_filter([
             ...$this->requirements($request, $person, $requirements, $at, $signing, $now, $zone),
-            ...($refused === null ? $this->fields($person, $course, $at, $faults, $now, $zone) : ['field:course' => ['refused' => $refused]]),
-            'grant' => $refused === null ? $this->grant($person, $course, $granted, $at, is_array($requirements) ? OnboardingRequirements::unmet($requirements) : null, $now, $zone) : null,
+            ...($refused === null ? $this->fields($person, $program, $at, $faults, $now, $zone) : ['field:program' => ['refused' => $refused]]),
+            'grant' => $refused === null ? $this->grant($person, $program, $granted, $at, is_array($requirements) ? OnboardingRequirements::unmet($requirements) : null, $now, $zone) : null,
         ], static fn (?array $step): bool => $step !== null);
         $counted = array_filter($steps, static fn (array $step): bool => ! isset($step['refused']) && ($step['mark'] ?? null) !== null);
 
@@ -248,15 +248,15 @@ final readonly class ShowOnboardingPerson
      * nothing to grant.
      *
      * @param  Person  $person  The person, read with their certifications.
-     * @param  ?string  $courseId  The course the page was opened for; null for none.
+     * @param  ?string  $programId  The program the page was opened for; null for none.
      * @return array{0: list<array{id: string, name: string}>|Refusal, 1: list<PersonRequirement>|Refusal}
      */
-    private function grantedAndRequired(Person $person, ?string $courseId): array
+    private function grantedAndRequired(Person $person, ?string $programId): array
     {
         $acts = OnboardingPermissions::actsOnThePerson($this->caller);
         $named = null;
         if ($this->caller->mayCall('grantCertification') || ! $acts) {
-            $granted = ShowGrant::granted($this->api, $courseId);
+            $granted = ShowGrant::granted($this->api, $programId);
             if (is_array($granted)) {
                 $left = ShowGrant::stillToGrant($person, $granted);
                 $required = $granted === [] ? [] : OnboardingRequirements::of($this->api, $person->id, array_column($left === [] ? $granted : $left, 'id'));
@@ -268,7 +268,7 @@ final readonly class ShowOnboardingPerson
                 return [$granted, []];
             }
         }
-        $tool = OnboardingRequirements::ofTheTool($this->api, $person->id, $courseId);
+        $tool = OnboardingRequirements::ofTheTool($this->api, $person->id, $programId);
         if ($tool instanceof Refusal) {
             return $named ?? [[], $tool];
         }
@@ -277,8 +277,8 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * "Open for {course}": for each course a scan kept for the page, the same person's page with that
-     * course in its address; empty where none was kept.
+     * "Open for {program}": for each program a scan kept for the page, the same person's page with that
+     * program in its address; empty where none was kept.
      *
      * @param  string  $personId  The person's id.
      * @return list<array{words: string, href: string}>
@@ -286,8 +286,8 @@ final readonly class ShowOnboardingPerson
     private function openFor(string $personId): array
     {
         $links = [];
-        foreach ($this->feedback->kept(self::SCAN_COURSES) ?? [] as $courseId => $name) {
-            $links[] = ['words' => 'Open for '.$name, 'href' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, OnboardingFrom::COURSE => $courseId])];
+        foreach ($this->feedback->kept(self::SCAN_PROGRAMS) ?? [] as $programId => $name) {
+            $links[] = ['words' => 'Open for '.$name, 'href' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, OnboardingFrom::PROGRAM => $programId])];
         }
 
         return $links;
@@ -295,45 +295,45 @@ final readonly class ShowOnboardingPerson
 
     /**
      * "Back to {class}": the class the page was opened from, by its title, its page, and its
-     * course; null where the address names no class; the refusal where the class cannot
+     * program; null where the address names no class; the refusal where the class cannot
      * be read.
      *
      * @param  array<string, string>  $from  Where the page was opened from ({@see OnboardingFrom}).
-     * @return array{words: string, href: string, courseId: ?string}|ShownRefusal|null
+     * @return array{words: string, href: string, programId: ?string}|ShownRefusal|null
      */
     private function fromClass(array $from): array|ShownRefusal|null
     {
-        $eventId = $from[OnboardingFrom::CLASS_] ?? null;
-        if ($eventId === null) {
+        $sessionId = $from[OnboardingFrom::CLASS_] ?? null;
+        if ($sessionId === null) {
             return null;
         }
-        $event = $this->pool->readEvent($eventId)->answer();
-        if ($event instanceof Refusal) {
-            return $this->refusals->forPerson($event, 'readEvent');
+        $session = $this->pool->readSession($sessionId)->answer();
+        if ($session instanceof Refusal) {
+            return $this->refusals->forPerson($session, 'readSession');
         }
 
         return [
-            'words' => 'Back to '.$event->title,
-            'href' => $this->urls->route('portal.teaching.class', ['eventId' => $event->id]),
-            'courseId' => $event->course?->id,
+            'words' => 'Back to '.$session->title,
+            'href' => $this->urls->route('portal.teaching.session', ['sessionId' => $session->id]),
+            'programId' => $session->program->id,
         ];
     }
 
     /**
-     * The course the page was opened from, through the tool's first page or a class of it, as readCourse
+     * The program the page was opened from, through the tool's first page or a class of it, as readProgram
      * answers it; null for none; the refusal where it cannot be read, which is drawn in place of the
-     * course's steps.
+     * program's steps.
      *
-     * @param  ?string  $courseId  The course's id; null for none.
+     * @param  ?string  $programId  The program's id; null for none.
      */
-    private function course(?string $courseId): Course|ShownRefusal|null
+    private function program(?string $programId): Program|ShownRefusal|null
     {
-        if ($courseId === null) {
+        if ($programId === null) {
             return null;
         }
-        $course = $this->pool->readCourse($courseId)->answer();
+        $program = $this->pool->readProgram($programId)->answer();
 
-        return $course instanceof Refusal ? $this->refusals->forPerson($course, 'readCourse') : $course;
+        return $program instanceof Refusal ? $this->refusals->forPerson($program, 'readProgram') : $program;
     }
 
     /**
@@ -390,7 +390,7 @@ final readonly class ShowOnboardingPerson
 
     /**
      * A requirement's step whose state the caller is not shown (`met` null: they reach the person through a
-     * course and may not act on it): drawn with no mark, saying the caller does not have permission, every
+     * program and may not act on it): drawn with no mark, saying the caller does not have permission, every
      * act of it disabled.
      *
      * @param  array<string, mixed>  $step  The step as drawn for a state.
@@ -545,31 +545,31 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * The steps of the fields: opened from a course, one for each field the course lists, in its order,
-     * keyed by the field's token ({@see EditableFieldWords::token()}); opened with no course, the private
+     * The steps of the fields: opened from a program, one for each field the program lists, in its order,
+     * keyed by the field's token ({@see EditableFieldWords::token()}); opened with no program, the private
      * photo alone. A field's step may be pressed exactly where the person's read names it among the fields
-     * of the course the caller may set (`courseFields.settable`); one the read does not name is drawn only
+     * of the program the caller may set (`programFields.settable`); one the read does not name is drawn only
      * where the read gives its value, its buttons disabled, and is left out otherwise. Where the
      * organization's fields must be read to name one and their list is refused, its refusal stands once,
      * keyed `field:profileFields`, in the place of the first of them.
      *
-     * @param  Person  $person  The person, as read with the course.
-     * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  Person  $person  The person, as read with the program.
+     * @param  ?Program  $program  The program the page was opened from; null for none.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  FormFaults  $faults  What the last press left, whose refusal of a Confirm or of Use this photo is drawn in its step.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return array<string, array<string, mixed>>
      */
-    private function fields(Person $person, ?Course $course, array $at, FormFaults $faults, \DateTimeImmutable $now, \DateTimeZone $zone): array
+    private function fields(Person $person, ?Program $program, array $at, FormFaults $faults, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
-        if ($course === null) {
+        if ($program === null) {
             return ['field:privatePhoto' => $this->photo($person, $this->caller->mayCall('setPersonPrivatePhoto'), $at, $faults, $now, $zone)];
         }
-        $settable = array_map(EditableFieldWords::token(...), $person->courseFields->settable ?? []);
+        $settable = array_map(EditableFieldWords::token(...), $person->programFields->settable ?? []);
         $definitions = null;
         $steps = [];
-        foreach ($course->instructorEditableFields ?? [] as $item) {
+        foreach ($program->instructorEditableFields ?? [] as $item) {
             $token = EditableFieldWords::token($item);
             $mayEdit = in_array($token, $settable, true);
             $field = $item->field instanceof InstructorEditableField ? $item->field : InstructorEditableField::tryFrom($item->field);
@@ -594,7 +594,7 @@ final readonly class ShowOnboardingPerson
      * own, and the caller may set it, Use this photo sets the private photo from it.
      *
      * @param  Person  $person  The person, as read.
-     * @param  bool  $permitted  Whether the caller may set it: opened from a course, as the read names it among the course's fields they may set; else by the private photo's own permission.
+     * @param  bool  $permitted  Whether the caller may set it: opened from a program, as the read names it among the program's fields they may set; else by the private photo's own permission.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  FormFaults  $faults  What the last press left.
      * @param  \DateTimeImmutable  $now  The moment now.
@@ -621,14 +621,14 @@ final readonly class ShowOnboardingPerson
     /**
      * The step of a field with a value: done where a value is on record, which its line shows. Confirm
      * sends the value on record as it is, and Edit opens the profile's own inputs in the modal; each sets
-     * it through the course, and is drawn disabled where the read does not name it among the course's
+     * it through the program, and is drawn disabled where the read does not name it among the program's
      * fields the caller may set.
      *
      * @param  string  $token  The field's token.
      * @param  string  $title  The field's name.
      * @param  ?string  $shown  The value on record as the line shows it; null for none.
      * @param  array<string, string>  $values  The value on record as Confirm sends it, by its inputs' names; empty for none.
-     * @param  bool  $permitted  Whether the read names the field among the course's fields the caller may set.
+     * @param  bool  $permitted  Whether the read names the field among the program's fields the caller may set.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  FormFaults  $faults  What the last press left.
      * @return array<string, mixed>
@@ -641,8 +641,8 @@ final readonly class ShowOnboardingPerson
             'mark' => $shown === null ? OnboardingMark::ToDo : OnboardingMark::Done,
             'line' => $shown ?? 'Not on record. It is not required.',
             'permitted' => $permitted,
-            'confirm' => $shown === null ? null : ['action' => $this->urls->route('portal.onboarding.courseFields.set', $at), 'values' => [SetCourseField::FIELD => $token, SetCourseField::CONFIRMED => '1', ...$values]],
-            'edit' => $this->urls->route('portal.onboarding.courseFields.edit', [...$at, 'field' => $token]),
+            'confirm' => $shown === null ? null : ['action' => $this->urls->route('portal.onboarding.programFields.set', $at), 'values' => [SetProgramField::FIELD => $token, SetProgramField::CONFIRMED => '1', ...$values]],
+            'edit' => $this->urls->route('portal.onboarding.programFields.edit', [...$at, 'field' => $token]),
             'refusal' => $faults->refusalFor(self::CONFIRM_FORM.$token)?->message,
         ];
     }
@@ -656,10 +656,10 @@ final readonly class ShowOnboardingPerson
      * place of the step.
      *
      * @param  Person  $person  The person, as read.
-     * @param  EditableField  $item  The course's item.
+     * @param  EditableField  $item  The program's item.
      * @param  string  $token  The field's token.
      * @param  array<string, ProfileField>|ShownRefusal|null  $definitions  The organization's fields in use by key, once read, or their refusal; null before.
-     * @param  bool  $permitted  Whether the read names the field among the course's fields the caller may set.
+     * @param  bool  $permitted  Whether the read names the field among the program's fields the caller may set.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  FormFaults  $faults  What the last press left.
      * @return ?array<string, mixed>
@@ -699,7 +699,7 @@ final readonly class ShowOnboardingPerson
         $name = $value !== null ? $value->name : ($definition === null ? '' : $definition->name);
         $shown = $value === null ? '' : ProfileFieldWords::shown($value);
 
-        return $this->valueStep($token, $name, $shown === '' ? null : $shown, $value === null ? [] : ProfileFieldInput::hidden(SetCourseField::VALUE, ProfileFieldInput::typeOf($value->type), $value->value), $permitted, $at, $faults);
+        return $this->valueStep($token, $name, $shown === '' ? null : $shown, $value === null ? [] : ProfileFieldInput::hidden(SetProgramField::VALUE, ProfileFieldInput::typeOf($value->type), $value->value), $permitted, $at, $faults);
     }
 
     /**
@@ -763,8 +763,8 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * The last step, Grant: opened from a course, the certifications it grants, titled by the course's
-     * name; with no course, those entering requires, titled Orientation. Done where the person holds every
+     * The last step, Grant: opened from a program, the certifications it grants, titled by the program's
+     * name; with no program, those entering requires, titled Orientation. Done where the person holds every
      * one of them, current: its line says when and by whom the newest of those was granted. While it is
      * not done, its line names those still to grant, and Grant opens the confirm in the modal, drawn
      * disabled, naming what is still needed, until the server says every requirement is met, and without
@@ -772,7 +772,7 @@ final readonly class ShowOnboardingPerson
      * certifications; a refusal of what entering requires is drawn in the row.
      *
      * @param  Person  $person  The person, as read.
-     * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  ?Program  $program  The program the page was opened from; null for none.
      * @param  list<array{id: string, name: string}>|Refusal  $granted  What the step grants, or the refusal of its read.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  ?list<string>  $stillNeeded  The names of the requirements not met, in order; null where they could not be read, and Grant waits.
@@ -780,15 +780,15 @@ final readonly class ShowOnboardingPerson
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?array{title: string, mark: OnboardingMark, line: ?string, action: ?string, href: ?string, permitted: bool, waitsOn: ?string, refusal: ?string}
      */
-    private function grant(Person $person, ?Course $course, array|Refusal $granted, array $at, ?array $stillNeeded, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function grant(Person $person, ?Program $program, array|Refusal $granted, array $at, ?array $stillNeeded, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $holdings = $person->included?->certificationHoldings?->items;
         if ($holdings === null) {
             return null;
         }
-        $title = $course === null ? 'Orientation' : $course->name;
+        $title = $program === null ? 'Orientation' : $program->name;
         if ($granted instanceof Refusal) {
-            return ['title' => $title, 'mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => $this->refusals->forPerson($granted, $course === null ? 'listCertifications' : 'readCourse')->message];
+            return ['title' => $title, 'mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => $this->refusals->forPerson($granted, $program === null ? 'listCertifications' : 'readProgram')->message];
         }
         if ($granted === []) {
             return null;

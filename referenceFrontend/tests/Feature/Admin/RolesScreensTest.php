@@ -44,7 +44,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.role.view']);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([
-            A::role('front', 'Employee', ['members.person.view', 'members.personList.view', 'events.event.view']),
+            A::role('front', 'Employee', ['members.person.view', 'members.personList.view', 'events.session.view']),
             A::role('admin', 'System admin', ['system.globalAdmin']),
         ], 'theNextPage'));
 
@@ -90,7 +90,7 @@ final class RolesScreensTest extends AdminScreenTestCase
     public function test_making_a_role_asks_for_a_reauthentication_and_then_sends_exactly_the_single_permissions_ticked(): void
     {
         $this->signInHolding(['system.role.view', 'system.globalAdmin']);
-        $input = ['name' => 'Helpers', 'permissions' => ['members.person.view', 'events.event.publish']];
+        $input = ['name' => 'Helpers', 'permissions' => ['members.person.view', 'events.session.publish']];
 
         $response = $this->sendThroughReauthentication('POST', '/api/v1/roles', 201, A::role('helpers', 'Helpers'), '/admin/roles/new', 'POST', '/admin/roles', $input, 'createRole', []);
 
@@ -105,14 +105,14 @@ final class RolesScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/roles', 403, A::refusal('permissionMissing', 'You can\'t give a permission you don\'t hold.', ['permissions' => 'A permission you don\'t hold.']));
         $this->scriptCatalogue();
 
-        $response = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => ['events.event.publish']]);
+        $response = $this->from('/admin/roles/new')->post('/admin/roles', ['name' => 'Helpers', 'permissions' => ['events.session.publish']]);
 
         $response->assertRedirect('/admin/roles/new');
         $page = $this->get('/admin/roles/new');
         $page->assertSee('You can&#039;t give a permission you don&#039;t hold.', false)->assertSee('A permission you don&#039;t hold.', false);
         $boxes = self::permissionBoxes((string) $page->getContent());
-        $this->assertTrue($boxes['events.event.publish']['checked']);
-        $this->assertFalse($boxes['events.event.cancel']['checked']);
+        $this->assertTrue($boxes['events.session.publish']['checked']);
+        $this->assertFalse($boxes['events.session.cancel']['checked']);
     }
 
     public function test_a_roles_holders_card_shows_its_first_rows_and_total_and_see_all_leads_to_who_has_which_role_kept_to_the_role(): void
@@ -730,7 +730,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/ageBands');
 
         self::assertAdminPage($page);
-        $start = 'New devices, areas and courses start at: ';
+        $start = 'New devices, areas and programs start at: ';
         $page->assertSeeInOrder(['Under 13', $start.'Not at all', '13 to 15', $start.'Alone', '16', $start.'With a guardian', '17', $start.'Alone', '18 and over', $start.'Alone']);
         $page->assertSee('href="http://localhost/admin/settings/ageBandDefaultLines"', false);
         $page->assertSeeInOrder(['members.person.mine.view', Relationship::Guardian->title(), 'messages.message.mine.view', Relationship::Child->title(), Relationship::HouseholdUnder18->title()]);
@@ -784,7 +784,7 @@ final class RolesScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles/ageBands');
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['You may not read this setting.', 'Under 18', '18 and over'])->assertDontSee('New devices, areas and courses start at:');
+        $page->assertSeeInOrder(['You may not read this setting.', 'Under 18', '18 and over'])->assertDontSee('New devices, areas and programs start at:');
     }
 
     public function test_the_age_bands_are_not_shown_to_a_person_the_api_says_may_not_read_the_catalogue(): void

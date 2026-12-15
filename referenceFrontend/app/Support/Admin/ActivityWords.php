@@ -158,9 +158,9 @@ final readonly class ActivityWords
         if ($type === 'toolSession' && $toolId !== null) {
             return ['route' => 'admin.tools.show', 'parameters' => ['placeId' => $toolId], 'label' => 'View tool', 'operation' => 'readTool', 'relationships' => []];
         }
-        $eventId = self::fact($facts, 'eventId');
-        if ($type === 'registration' && $eventId !== null) {
-            return ['route' => 'admin.events.show', 'parameters' => ['eventId' => $eventId], 'label' => 'View event', 'operation' => 'readEvent', 'relationships' => []];
+        $sessionId = self::fact($facts, 'sessionId');
+        if ($type === 'registration' && $sessionId !== null) {
+            return ['route' => 'admin.sessions.show', 'parameters' => ['sessionId' => $sessionId], 'label' => 'View session', 'operation' => 'readSession', 'relationships' => []];
         }
         $certificationId = self::fact($facts, 'certificationId');
         if ($type === 'certification' && $certificationId !== null) {
@@ -374,14 +374,14 @@ final readonly class ActivityWords
      */
     private static function registration(string $what, array $facts): ?string
     {
-        $event = self::fact($facts, 'event');
+        $session = self::fact($facts, 'event');
 
         return match ($what) {
-            'registered' => 'Registered'.self::part(' for ', $event).'.',
-            'canceled' => 'Registration canceled'.self::part(': ', $event).'.',
-            'attended' => 'Checked in'.self::part(' at ', $event).'.',
-            'completed' => 'Completed'.self::part(' ', $event).'.',
-            'missed' => 'Missed'.self::part(' ', $event).'.',
+            'registered' => 'Registered'.self::part(' for ', $session).'.',
+            'canceled' => 'Registration canceled'.self::part(': ', $session).'.',
+            'attended' => 'Checked in'.self::part(' at ', $session).'.',
+            'completed' => 'Completed'.self::part(' ', $session).'.',
+            'missed' => 'Missed'.self::part(' ', $session).'.',
             default => null,
         };
     }

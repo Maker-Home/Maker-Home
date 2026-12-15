@@ -8,9 +8,9 @@ use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Registrations\PrerequisiteCancels;
 
 /**
- * Cancels, right after a class's attendance is submitted, each later registration that rested on it and has
+ * Cancels, right after a session's attendance is submitted, each later registration that rested on it and has
  * no window to register for another class (docs/design.md CERT-5): pushed in the transaction that submitted
- * it, so a later class that starts within the window, or one with no class open to take first, is canceled
+ * it, so a later session that starts within the window, or one with no class open to take first, is canceled
  * at once rather than at the next hourly run. It runs what that run runs ({@see PrerequisiteCancels}), and
  * while a run holds the claim it is put back to try again a minute later, since that run may have read its
  * registrations before the submission was committed.

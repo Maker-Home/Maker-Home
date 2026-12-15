@@ -16,8 +16,8 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The documents a course or a certification carries, as the group Documents of its Edit draws them
- * (docs/design.md CNT-7, changeCourse, changeCertification): the group ticks every document not deleted
+ * The documents a program or a certification carries, as the group Documents of its Edit draws them
+ * (docs/design.md CNT-7, changeProgram, changeCertification): the group ticks every document not deleted
  * that the caller may read (listDocuments), those the record carries first, in its order, and the rest by
  * title, each ticked one with its position (1, 2, …). The ticked ones go whole, ordered by the positions
  * sent ({@see sent()}), as one more field of the record's change, and only where they differ from what the
@@ -39,7 +39,7 @@ final readonly class CarriedDocuments
     /** The hidden field that carries the documents the group was drawn with, in their order, each id once, by a space. */
     public const string CARRIED = 'documentIdsCarried';
 
-    /** The most documents a course or a certification carries, which the form says. */
+    /** The most documents a program or a certification carries, which the form says. */
     public const int MOST = 20;
 
     /** The most documents one call of the list asks for: the largest page the API gives. */
@@ -71,7 +71,7 @@ final readonly class CarriedDocuments
      * The form's rows, each a document with whether it is ticked and its position, or the list's refusal.
      * The position of a ticked one is its place among the ticked ones (1, 2, …), and an unticked one has
      * none; after a refusal each is the position that was sent. A document left out is drawn only where it is
-     * ticked, as a certification leaves out what an area requires (ACC-30, CERT-15) and a course one whose
+     * ticked, as a certification leaves out what an area requires (ACC-30, CERT-15) and a program one whose
      * signing is required for anything, which that asks of everyone (CNT-7, AGR-4).
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
@@ -167,7 +167,7 @@ final readonly class CarriedDocuments
 
     /**
      * Records ticked, each once, ordered by their positions as {@see sent()} says: the documents here, and
-     * the Store items a course or an event lists ({@see ListedItemsChoice}).
+     * the Store items a program or a session lists ({@see ListedItemsChoice}).
      *
      * @param  list<string>  $ticked  The records ticked, in the order drawn.
      * @param  array<string, string>  $positions  The position typed for each record, by its id.

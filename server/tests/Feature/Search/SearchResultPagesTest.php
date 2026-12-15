@@ -27,32 +27,32 @@ final class SearchResultPagesTest extends SearchTestCase
             $id = sprintf('evtLathe%03d', $n);
             if ($n % 7 === 3) {
                 // Changed since the copy was made: a draft now.
-                $this->eventsSource->write($id, 'Lathe night', published: false);
+                $this->sessionsSource->write($id, 'Lathe night', published: false);
             } elseif ($n > 8 && $n % 5 === 2) {
-                $this->eventsSource->write($id, 'Lathe night', audience: [$memberPerson->public_id]);
+                $this->sessionsSource->write($id, 'Lathe night', audience: [$memberPerson->public_id]);
                 $shown[] = $id;
             } elseif ($n <= 8 || $n % 4 === 0) {
                 // For another person alone: the caller is cut from it.
-                $this->eventsSource->write($id, 'Lathe night', audience: [$otherPerson->public_id]);
+                $this->sessionsSource->write($id, 'Lathe night', audience: [$otherPerson->public_id]);
             } else {
-                $this->eventsSource->write($id, 'Lathe night');
+                $this->sessionsSource->write($id, 'Lathe night');
                 $shown[] = $id;
             }
         }
         $this->rebuilt();
         foreach (range(1, 40) as $n) {
             // The engine's copy says everyone may see each, as a copy made before its record changed would.
-            $this->engine->plant('testEvents', new SearchDocument(sprintf('evtLathe%03d', $n), ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
+            $this->engine->plant('testSessions', new SearchDocument(sprintf('evtLathe%03d', $n), ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
         }
         // Deleted since the copy was made: the engine still holds it, and no record does.
-        $this->engine->plant('testEvents', new SearchDocument('evtLathe000', ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
+        $this->engine->plant('testSessions', new SearchDocument('evtLathe000', ['title' => 'Lathe night', 'published' => true, 'private' => false, 'endsAt' => now()->getTimestamp() + 3600, 'audience' => ['everyone']]));
 
         $seen = [];
         $sizes = [];
         $totals = [];
         $cursor = null;
         do {
-            $page = $this->lines(SearchGroup::Events, 'lathe', $member, ['limit' => 4, 'returnTotalSize' => 'true', ...($cursor === null ? [] : ['cursor' => $cursor])])->assertStatus(200);
+            $page = $this->lines(SearchGroup::Sessions, 'lathe', $member, ['limit' => 4, 'returnTotalSize' => 'true', ...($cursor === null ? [] : ['cursor' => $cursor])])->assertStatus(200);
             $ids = array_column((array) $page->json('items'), 'id');
             $seen = [...$seen, ...$ids];
             $sizes[] = count($ids);
@@ -71,15 +71,15 @@ final class SearchResultPagesTest extends SearchTestCase
     {
         [, $member] = $this->signedIn();
         foreach (range(1, 260) as $n) {
-            $this->eventsSource->write(sprintf('evtDrill%03d', $n), "Drill press {$n}");
+            $this->sessionsSource->write(sprintf('evtDrill%03d', $n), "Drill press {$n}");
         }
         foreach (range(1, 3) as $n) {
-            $this->eventsSource->write("evtMill{$n}", "Mill night {$n}");
+            $this->sessionsSource->write("evtMill{$n}", "Mill night {$n}");
         }
         $this->rebuilt();
 
         $calls = $this->engine->calls;
-        $few = $this->lines(SearchGroup::Events, 'mill', $member)->assertStatus(200);
+        $few = $this->lines(SearchGroup::Sessions, 'mill', $member)->assertStatus(200);
         $this->assertSame(1, $this->engine->calls - $calls, 'A group the first ask reads whole asks once.');
         $this->assertCount(3, (array) $few->json('items'));
         $this->assertNull($few->json('nextCursor'));
@@ -89,7 +89,7 @@ final class SearchResultPagesTest extends SearchTestCase
         $cursor = null;
         do {
             $calls = $this->engine->calls;
-            $page = $this->lines(SearchGroup::Events, 'drill', $member, ['limit' => 40, ...($cursor === null ? [] : ['cursor' => $cursor])])->assertStatus(200);
+            $page = $this->lines(SearchGroup::Sessions, 'drill', $member, ['limit' => 40, ...($cursor === null ? [] : ['cursor' => $cursor])])->assertStatus(200);
             $this->assertSame(3, $this->engine->calls - $calls, 'A group deeper than its deepest place is read in three asks.');
             $ids = array_column((array) $page->json('items'), 'id');
             $seen = [...$seen, ...$ids];

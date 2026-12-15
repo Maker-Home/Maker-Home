@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * `GET /registrations/{eventRegistrationId}/addressConfirmation`: the page the button in a registration's
+ * `GET /registrations/{registrationId}/addressConfirmation`: the page the button in a registration's
  * confirmation opens (docs/design.md EVT-4, SEC-32, D214). It names nobody and reads nothing: the link's
  * token reaches only the press. It says what the press does, and one button confirms the address. Once
  * pressed, it says the address is confirmed and what the server answered it gave: a way to sign in with a
@@ -53,18 +53,18 @@ final readonly class ShowConfirmAddress
     /**
      * The page.
      *
-     * @param  string  $eventRegistrationId  The registration the link is for.
+     * @param  string  $registrationId  The registration the link is for.
      */
-    public function __invoke(string $eventRegistrationId): Response
+    public function __invoke(string $registrationId): Response
     {
         $faults = FormFaults::fromSession($this->session);
 
         $outcome = (new AdminFeedback($this->session))->kept(ConfirmAddress::OUTCOME)['account'] ?? null;
 
         return new Response($this->views->make('public.registrations.confirmAddress', [
-            'eventRegistrationId' => $eventRegistrationId,
+            'registrationId' => $registrationId,
             'outcome' => is_string($outcome) ? $outcome : null,
-            'held' => $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ConfirmRegistrationAddress->value, $this->clock->now()->getTimestamp()) !== null,
+            'held' => $this->tokens->tokenFor($registrationId, SinglePurposeLinkType::ConfirmRegistrationAddress->value, $this->clock->now()->getTimestamp()) !== null,
             'confirmed' => $faults->done === ConfirmAddress::DONE,
             'faults' => $faults,
             'organizationName' => $this->organization->name(),

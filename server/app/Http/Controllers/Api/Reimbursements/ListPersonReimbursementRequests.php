@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * List one person's reimbursement requests (docs/design.md PAY-78), oldest first: Billing reads all of theirs,
- * the class's card a person's own on that class, and Your pay all of theirs, each with where it stands and the
+ * the session's card a person's own on that class, and Your pay all of theirs, each with where it stands and the
  * treasurer's reason. A person reads their own; a role that reads reimbursements reads anyone's. Another person is refused
  * exactly as an id that names nobody is refused them (SEC-10).
  */
@@ -37,7 +37,7 @@ final readonly class ListPersonReimbursementRequests
      */
     public function __invoke(ListPersonReimbursementRequestsRequest $request, Person $personId): ReimbursementRequestList|Refusal
     {
-        $page = $this->reader->page($personId->public_id, $request->eventId(), null, null, $request->states(), $request->page());
+        $page = $this->reader->page($personId->public_id, $request->sessionId(), null, null, $request->states(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

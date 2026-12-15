@@ -32,7 +32,7 @@ use Illuminate\Validation\Validator;
 #[Describes('Only the checks made at this tool, by its id. It asks the permission to view that tool.', field: 'toolId')]
 #[Describes('Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.', field: 'areaId')]
 #[Describes('Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.', field: 'hardwareId')]
-#[Describes('Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for an event.', field: 'action')]
+#[Describes('Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for a session.', field: 'action')]
 #[Describes('Only the checks that allowed, or only those that refused. An unlock entry counts as allowed.', field: 'allowed')]
 #[Describes('Only the checks refused for this reason.', field: 'reason')]
 #[Describes('Only the checks that let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them, with true; only the others, with false.', field: 'agreementsNotAsked')]

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
  * and public/assets/modal.js then redraw that page in place, and the address in the browser does not
  * change under the person. It is the one rule every such place keeps: one form opened from two pages (an
  * item's from the Store's list and from its own page), a press drawn on two pages (a tool's on the list
- * and on its page, a roster opened from an event's page and from the teaching card), a list kept as the person
+ * and on its page, a roster opened from a session's page and from the teaching card), a list kept as the person
  * filtered it.
  *
  * The Referer is believed only where it begins with this frontend's own scheme, host and "/", as the

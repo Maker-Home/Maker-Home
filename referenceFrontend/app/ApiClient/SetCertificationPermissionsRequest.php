@@ -13,7 +13,7 @@ final readonly class SetCertificationPermissionsRequest
      * The fields, as the contract names them.
      *
      * @param  list<string>  $permissions  The permissions the certification holds, the whole list. A permission that is built in, which only a relationship or good standing gives, is refused. The global admin permission is refused with globalAdminOnCertification: give it with a role.
-     * @param  GrantedWithin  $within  Where the permissions reach: everywhere; area, the area the certification belongs to and every area inside it; or course, each course whose instructor certification it is. Within a limit, only the permissions that may be limited to it are given. area on a certification of no area, and course on one no course names for its instructors, are refused with limitNotAllowed.
+     * @param  GrantedWithin  $within  Where the permissions reach: everywhere; area, the area the certification belongs to and every area inside it; or program, each program whose instructor certification it is. Within a limit, only the permissions that may be limited to it are given. area on a certification of no area, and program on one no program names for its instructors, are refused with limitNotAllowed.
      */
     public function __construct(
         public array $permissions,

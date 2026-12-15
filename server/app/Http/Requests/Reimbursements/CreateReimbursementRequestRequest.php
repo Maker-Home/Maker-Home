@@ -6,8 +6,8 @@ namespace App\Http\Requests\Reimbursements;
 
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\Ledger\LedgerFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Services\Reimbursements\ReimbursementReceipts;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of asking for a reimbursement (docs/design.md PAY-74, PAY-75): the amount, what it was for, the way
- * it is asked for, the class where it is asked on one, and one to three pictures of the receipt, each a file's
+ * it is asked for, the session where it is asked on one, and one to three pictures of the receipt, each a file's
  * bytes in base64.
  */
 #[Describes('What is asked, in the organization\'s currency, above nothing.', field: 'amount')]
@@ -26,10 +26,10 @@ use Illuminate\Validation\Validator;
 #[Describes('An ISO 4217 currency code: the organization\'s, or it is refused with invalidArgument.', field: 'amount.currency')]
 #[Describes('What it was for, in one short line.', field: 'description')]
 #[Describes('How the person asks to be paid back: paidOut, handed over by check, cash or transfer, or credit on their account. The treasurer may change it at approval.', field: 'method')]
-#[Describes('The class it is asked on, which must name the person as an instructor, canceled or not and its attendance submitted or not. Left out for none. A class that is not there or does not name the person is refused with unknownReference.', field: 'eventId')]
+#[Describes('The session it is asked on, which must name the person as an instructor, canceled or not and its attendance submitted or not. Left out for none. A session that is not there or does not name the person is refused with unknownReference.', field: 'sessionId')]
 #[Describes('The receipt: one to three pictures of it, a photo or a screenshot, each the bytes of a PNG, JPEG or WebP picture of at most 5 MB and 8,192 pixels on a side, in base64, the standard alphabet, padded.', field: 'receiptsBase64')]
 #[Describes('One picture of the receipt, in base64. Its type is decided from its bytes; another type, a larger file or an empty one is refused with fileRefused, naming it.', field: 'receiptsBase64.*', checkedBeyondRules: true)]
-#[Example(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and wood glue for the students', 'method' => 'paidOut', 'eventId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'receiptsBase64' => ['iVBORw0KGgo=']])]
+#[Example(['amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and wood glue for the students', 'method' => 'paidOut', 'sessionId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'receiptsBase64' => ['iVBORw0KGgo=']])]
 final class CreateReimbursementRequestRequest extends ApiRequest
 {
     /** The most characters of what it was for. */
@@ -49,7 +49,7 @@ final class CreateReimbursementRequestRequest extends ApiRequest
             'amount.currency' => ['required', 'string', LedgerFields::CURRENCY_PATTERN],
             'description' => ['required', 'string', 'min:1', 'max:'.self::DESCRIPTION_MAX],
             'method' => ['required', Rule::enum(ReimbursementMethod::class)],
-            'eventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'sessionId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'receiptsBase64' => ['required', 'list', 'min:1', 'max:'.ReimbursementReceipts::MOST],
             'receiptsBase64.*' => ['required', 'string', 'min:4', 'max:'.Base64Files::length(2 * ReimbursementReceipts::MAX_BYTES)],
         ];
@@ -103,9 +103,9 @@ final class CreateReimbursementRequestRequest extends ApiRequest
     /**
      * The class it is asked on; null for none.
      */
-    public function eventId(): ?string
+    public function sessionId(): ?string
     {
-        $value = $this->validated('eventId');
+        $value = $this->validated('sessionId');
 
         return is_string($value) ? $value : null;
     }

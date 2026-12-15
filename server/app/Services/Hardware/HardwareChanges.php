@@ -36,7 +36,7 @@ final readonly class HardwareChanges
         'screen_url' => ['screen'],
         'credential_types' => ['credentialTypes'],
         'settings' => ['settings'],
-        'pointed_event_id' => ['pointedAt'],
+        'pointed_session_id' => ['pointedAt'],
         'pointed_at' => ['pointedAt'],
         'tool_id' => ['location', 'area', 'inService', 'outOfServiceReason', 'unlockedUntil'],
         'area_id' => ['location', 'area', 'inService', 'outOfServiceReason', 'unlockedUntil'],

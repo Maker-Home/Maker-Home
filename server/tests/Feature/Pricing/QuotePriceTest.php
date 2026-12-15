@@ -123,7 +123,7 @@ final class QuotePriceTest extends PricingTestCase
     {
         $plan = $this->fixture->plan();
         $usedUp = $this->pricing->shareCode(usesAllowed: 1);
-        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::EventRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
+        $claimed = DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($usedUp->code, $this->people->person(), new ClaimingOrder(ClaimingOrderType::SessionRegistration, 'sampleOrder'.$this->ids->next()->value), $this->fixture->day(0)));
         $this->assertNotInstanceOf(Refusal::class, $claimed);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id];
 

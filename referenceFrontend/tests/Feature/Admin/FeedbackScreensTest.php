@@ -38,11 +38,11 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id($word), 'etag' => '"rFeedback0000000000000000000000000"', 'type' => 'bug', 'status' => 'new',
             'message' => "Save does <b>nothing</b>.\nSecond line.", 'sender' => A::personSummary('sender', 'Sample Sender'), 'receivedAt' => A::MOMENT,
-            'release' => 'abc', 'url' => 'http://localhost/admin/events?tab=open', 'title' => 'Events', 'referrer' => null, 'widgetVersion' => '1.2.0',
+            'release' => 'abc', 'url' => 'http://localhost/admin/sessions?tab=open', 'title' => 'Events', 'referrer' => null, 'widgetVersion' => '1.2.0',
             'openedAt' => A::MOMENT, 'sentAt' => A::MOMENT, 'pageRelease' => null,
             'client' => ['userAgent' => 'Mozilla/5.0 Test', 'language' => 'en-US', 'timeZone' => 'America/New_York', 'viewport' => ['width' => 1440, 'height' => 812], 'screen' => null, 'pixelRatio' => 1.0, 'online' => true, 'touch' => false],
             'errors' => [['type' => 'consoleError', 'message' => 'TypeError: <script>x</script>', 'source' => null, 'line' => null, 'column' => null, 'stack' => 'at f (app.js:1:1)', 'at' => A::MOMENT, 'count' => 2, 'page' => null]],
-            'requests' => [['url' => 'http://localhost/admin/events', 'status' => 500, 'durationMs' => 412, 'at' => A::MOMENT, 'page' => null]],
+            'requests' => [['url' => 'http://localhost/admin/sessions', 'status' => 500, 'durationMs' => 412, 'at' => A::MOMENT, 'page' => null]],
             'pages' => [], 'screenshot' => ['mediaType' => 'image/png', 'sizeBytes' => 2048, 'size' => null, 'durationMs' => null, 'surface' => 'browser'],
             'video' => null, 'closedAt' => null, ...$fields];
     }
@@ -121,7 +121,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::WORKING);
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('away'), 200, self::report('away', ['url' => 'javascript:alert(1)', 'title' => null, 'screenshot' => null]));
-        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('other'), 200, self::report('other', ['url' => 'https://elsewhere.example.org/admin/events']));
+        $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('other'), 200, self::report('other', ['url' => 'https://elsewhere.example.org/admin/sessions']));
 
         $page = $this->get('/admin/feedback/reports/'.A::id('first'));
         $away = (string) $this->get('/admin/feedback/reports/'.A::id('away'))->getContent();
@@ -142,7 +142,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('Status', InPlace::part($html, 'reportSummary'), 'The status is drawn once, in the head.');
         $this->assertStringContainsString("Save does &lt;b&gt;nothing&lt;/b&gt;.\nSecond line.", $html);
         $this->assertStringContainsString('TypeError: &lt;script&gt;x&lt;/script&gt;', $html);
-        $this->assertStringContainsString('href="/admin/events?tab=open" data-testid="reportPageLink"', $html);
+        $this->assertStringContainsString('href="/admin/sessions?tab=open" data-testid="reportPageLink"', $html);
         $this->assertStringContainsString('src="'.url('/admin/feedback/reports/'.A::id('first').'/screenshot').'"', $html);
         $this->assertStringContainsString('data-testid="noVideo"', $html);
         $this->assertStringNotContainsString('reportPageLink', $away);
@@ -156,11 +156,11 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
         $sender = A::id('sender');
-        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&status=new&page=events&senderId='.$sender);
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&status=new&page=sessions&senderId='.$sender);
 
         $head = InPlace::part((string) $this->get('/admin/feedback/reports/'.A::id('first').'?'.$kept)->assertOk()->getContent(), 'reportHead');
 
-        $this->assertSame(['type' => 'bug', 'status' => 'new', 'page' => 'events', 'senderId' => $sender], $this->api->callsTo('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors')[0]['query'], 'The read is asked under the list\'s filters.');
+        $this->assertSame(['type' => 'bug', 'status' => 'new', 'page' => 'sessions', 'senderId' => $sender], $this->api->callsTo('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors')[0]['query'], 'The read is asked under the list\'s filters.');
         $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('newer')).'?'.$kept.'" rel="prev"', $head);
         $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('older')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);

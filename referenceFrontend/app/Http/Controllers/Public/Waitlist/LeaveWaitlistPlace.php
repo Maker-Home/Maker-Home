@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `DELETE /waitlist/{eventWaitlistEntryId}`: "No thanks" or "Leave the list" on the page a waiting list's
- * link opens (docs/design.md EVT-31, SEC-32, `leaveEventWaitlist`), behind the kit's "are you sure" box.
+ * `DELETE /waitlist/{sessionWaitlistEntryId}`: "No thanks" or "Leave the list" on the page a waiting list's
+ * link opens (docs/design.md EVT-31, SEC-32, `leaveSessionWaitlist`), behind the kit's "are you sure" box.
  * With the link's token it ends that one place; with a seat offered this declines it, and the server
  * passes the seat on at once. The browser goes back to the place's page, which draws it ended; a press
  * made in place (public/assets/parts.js) is answered with that page, whose place is drawn again. What was
@@ -46,23 +46,23 @@ final readonly class LeaveWaitlistPlace
      * Leave.
      *
      * @param  Request  $request  The press.
-     * @param  string  $eventWaitlistEntryId  The place, from the path.
+     * @param  string  $sessionWaitlistEntryId  The place, from the path.
      */
-    public function __invoke(Request $request, string $eventWaitlistEntryId): RedirectResponse
+    public function __invoke(Request $request, string $sessionWaitlistEntryId): RedirectResponse
     {
-        $place = $this->urls->route('waitlistLinks.show', ['eventWaitlistEntryId' => $eventWaitlistEntryId]);
-        $token = $this->tokens->tokenFor($eventWaitlistEntryId, SinglePurposeLinkType::WaitlistEntry->value, $this->clock->now()->getTimestamp());
+        $place = $this->urls->route('waitlistLinks.show', ['sessionWaitlistEntryId' => $sessionWaitlistEntryId]);
+        $token = $this->tokens->tokenFor($sessionWaitlistEntryId, SinglePurposeLinkType::WaitlistEntry->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
             return $this->outcome->shown($request, $place, ShowWaitlistPlace::PART);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'leaveEventWaitlist', ShowWaitlistPlace::FORM, $place);
+            return $this->outcome->untagged($request, 'leaveSessionWaitlist', ShowWaitlistPlace::FORM, $place);
         }
-        $left = $this->links->client($token)->leaveEventWaitlist($eventWaitlistEntryId, $etag);
+        $left = $this->links->client($token)->leaveSessionWaitlist($sessionWaitlistEntryId, $etag);
 
         return $left instanceof Refusal
-            ? $this->outcome->refused($request, $left, 'leaveEventWaitlist', ShowWaitlistPlace::FORM, $place)
+            ? $this->outcome->refused($request, $left, 'leaveSessionWaitlist', ShowWaitlistPlace::FORM, $place)
             : $this->outcome->shown($request, $place, ShowWaitlistPlace::PART);
     }
 }

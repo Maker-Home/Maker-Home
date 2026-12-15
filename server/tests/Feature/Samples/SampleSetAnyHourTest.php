@@ -16,13 +16,13 @@ use App\Support\SignInPages\SampleAdmin;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\Samples\AreaSamples;
-use Database\Fixtures\Samples\ClassRequestSamples;
-use Database\Fixtures\Samples\CourseSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\PeopleSamples;
+use Database\Fixtures\Samples\ProgramSamples;
 use Database\Fixtures\Samples\RegistrationSamples;
 use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
+use Database\Fixtures\Samples\SessionRequestSamples;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -33,7 +33,7 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
  * The sample set loaded twice on one day, with the clock set early in the day and late in it, where the
  * organization is: the second load, a few minutes after the first, adds no row to any table, class
  * requests above all, and gives the second sample sign-in no second signature, role or membership, at
- * either hour. The chapter of class requests takes its askers in the set's own order, so a load that
+ * either hour. The chapter of session requests takes its askers in the set's own order, so a load that
  * finds the people in another order than a first load made them in asks nobody new. The clock is
  * stopped on one fixed day and never reads the machine's time, so a run proves each hour whatever day
  * and hour it is run at, and what a test writes is undone after it, so no other test finds a record
@@ -102,30 +102,30 @@ final class SampleSetAnyHourTest extends ApiTestCase
 
         $this->assertSame(0, $exit, $output);
         $this->assertSame($membership, $this->membershipCounts(), 'The second load gives the second sample sign-in nothing again.');
-        $this->assertSame($before['class_requests'], $this->counts()['class_requests'], 'The second load asks for no class again.');
+        $this->assertSame($before['session_requests'], $this->counts()['session_requests'], 'The second load asks for no class again.');
         $this->assertSame($before, $this->counts(), 'The second load adds nothing.');
     }
 
     #[DataProvider('hours')]
-    public function test_the_class_requests_ask_nobody_new_whatever_order_the_people_are_found_in(int $hour, int $minute): void
+    public function test_the_session_requests_ask_nobody_new_whatever_order_the_people_are_found_in(int $hour, int $minute): void
     {
         $this->stopTheClockAt($hour, $minute);
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
-        $before = DB::table('class_requests')->count();
+        $before = DB::table('session_requests')->count();
         $now = CarbonImmutable::now()->toDateTimeImmutable();
         $size = SampleSize::small();
         $context = new SampleContext($size, $now, $now->modify('-'.($size->weeksWalked * 7).' days'));
-        foreach ([OrganizationSamples::class, AreaSamples::class, CourseSamples::class, PeopleSamples::class, RegistrationSamples::class] as $chapter) {
+        foreach ([OrganizationSamples::class, AreaSamples::class, ProgramSamples::class, PeopleSamples::class, RegistrationSamples::class] as $chapter) {
             $this->assertSame(0, $this->app->make($chapter)->start($context), "{$chapter} finds what the load made.");
         }
         // A first load holds its people in the order it made them, which is not the roster's.
         krsort($context->people);
 
-        $made = $this->asSystem(fn (): int => $this->app->make(ClassRequestSamples::class)->catchUp($context));
+        $made = $this->asSystem(fn (): int => $this->app->make(SessionRequestSamples::class)->catchUp($context));
 
         $this->assertSame(0, $made, 'Nobody is asked to ask again.');
-        $this->assertSame($before, DB::table('class_requests')->count());
+        $this->assertSame($before, DB::table('session_requests')->count());
     }
 
     /**

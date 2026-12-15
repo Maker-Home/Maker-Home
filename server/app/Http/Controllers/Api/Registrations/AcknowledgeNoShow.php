@@ -15,7 +15,7 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Acknowledge the warning for a missed class (docs/design.md EVT-21): the person whose registration it is,
+ * Acknowledge the warning for a missed session (docs/design.md EVT-21): the person whose registration it is,
  * or their guardian, says they have seen it. Only a no-show that counts at the first step of the ladder is
  * acknowledged; a repeat changes nothing. It holds nothing back. A registration the caller may not reach
  * is refused exactly as an id that names nothing is refused them (SEC-10). The answer is the registration.
@@ -37,18 +37,18 @@ final readonly class AcknowledgeNoShow
      * Acknowledge it.
      *
      * @param  Request  $request  The request, which names the caller.
-     * @param  RegistrationRecord  $eventRegistrationId  The registration the path names.
+     * @param  RegistrationRecord  $registrationId  The registration the path names.
      * @return Registration|Refusal A refusal with code `notANoShow` where the registration is not a no-show
      *                              that counts at the first step.
      */
-    public function __invoke(Request $request, RegistrationRecord $eventRegistrationId): Registration|Refusal
+    public function __invoke(Request $request, RegistrationRecord $registrationId): Registration|Refusal
     {
         $caller = Caller::of($request);
         $by = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $acknowledged = $this->acknowledgments->acknowledge($eventRegistrationId, $by);
+        $acknowledged = $this->acknowledgments->acknowledge($registrationId, $by);
 
         return $acknowledged instanceof Refusal ? $acknowledged : $this->resources->read($acknowledged, $caller);
     }

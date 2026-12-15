@@ -30,7 +30,7 @@ final class PurchaseTypes
         RefusalCode::AlreadyMember,
         RefusalCode::StillDependedOn,
         // A seat at an event: the event no longer takes registrations, someone it names registered since, an attendee lacks what the class requires, it no longer takes the guests, or the walk-in code it was opened with no longer lets its buyer in.
-        RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::AlreadyRegistered, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::WalkInCodeRefused,
+        RefusalCode::RegistrationNotHere, RefusalCode::SessionCanceled, RefusalCode::SessionEnded, RefusalCode::RegistrationClosed, RefusalCode::AlreadyRegistered, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::WalkInCodeRefused,
         // An item: it is no longer offered at the price, or no longer to anyone.
         RefusalCode::ItemNotOffered,
         // A change of a registration to a dearer pricing level: the registration was canceled or changed meanwhile, the level sold out or is no longer offered, or the time for the change passed.

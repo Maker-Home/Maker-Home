@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * What the server holds about the token a call was made with (docs/design.md API-15, SSO-14, SEC-21,
  * R580): who it stands for, with their name, the address they sign in with and the permission keys they
  * hold apart from any one record, its client, its scopes, its times, its sign-in session with when each
- * factor was last proven there, whether the person's roles count now, whether they teach a class now or may
+ * factor was last proven there, whether the person's roles count now, whether they teach a session now or may
  * schedule one, whether they are on a family account, whether they are a member, and whether they have a picture
  * and when it was kept, so the header shows it. It is the one read of who is
  * calling, so a page's frame needs no other call about the caller. Every field is there for every caller:
@@ -47,8 +47,8 @@ final readonly class CurrentToken implements PersonRecordResource
      * @param  list<FactorProof>  $factors  When and how each factor was last proven in that session.
      * @param  bool  $rolePowersLive  Whether the person's roles count now. For a browser's token they do for a set time after the second factor was last proven, and for a shorter time idle (SEC-21); for a personal token, while the person has a second factor set up, with no end.
      * @param  ?\DateTimeInterface  $rolePowersUntil  When they stop counting unless the second factor is given again.
-     * @param  bool  $teaching  Whether the person is an instructor of a class that is coming up or under way, or whose attendance is not submitted, so the member's menu offers Teaching. Worked out when asked.
-     * @param  bool  $schedulesClasses  Whether the person is on the list of instructors of a course that is not retired, so may schedule a class of it, and the member's menu offers Teaching with Schedule a class. Worked out when asked.
+     * @param  bool  $teaching  Whether the person is an instructor of a session that is coming up or under way, or whose attendance is not submitted, so the member's menu offers Teaching. Worked out when asked.
+     * @param  bool  $schedulesSessions  Whether the person is on the list of instructors of a program that is not retired, so may schedule a session of it, and the member's menu offers Teaching with Schedule a class. Worked out when asked.
      * @param  bool  $onFamilyAccount  Whether the person is on a family account now, as its payer or one of its people, so the member's menu offers Family account. Worked out when asked.
      * @param  bool  $member  Whether the person holds a membership in good standing or in grace now, so the member's menu offers Teaching to them (POR-12). The person's own standing, whatever the token's scope. Worked out when asked.
      * @param  ?string  $photoUrl  The address of the person's picture, the photo they gave or their Gravatar, so the header shows it: readPersonPhoto for them on this server, whose query changes when the picture does, so a changed picture is a new address; null where they have none. As the person's own read gives it to them. Worked out when asked.
@@ -70,7 +70,7 @@ final readonly class CurrentToken implements PersonRecordResource
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $rolePowersLive,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $rolePowersUntil,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $teaching,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $schedulesClasses,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $schedulesSessions,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $onFamilyAccount,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] public bool $member,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Derived] #[Format(StringFormat::Uri)] public ?string $photoUrl,

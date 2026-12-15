@@ -12,9 +12,9 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Models\Courses\CourseRequiredCertification;
 use App\Models\Items\ItemIncludedUnit;
+use App\Models\Programs\Program;
+use App\Models\Programs\ProgramRequiredCertification;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Documents\AttachedDocuments;
@@ -39,14 +39,14 @@ use Illuminate\Database\Eloquent\Builder;
  * days from before that day, so nobody's certification runs out the moment its period is shortened. A
  * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
- * take turns, and writes nothing where nothing changes. Whether it removes people from its course's channel is written
- * likewise only once its migration has run ({@see CourseChannelRemovalColumn}) (SLK-12). A certification is made holding no permission, and
+ * take turns, and writes nothing where nothing changes. Whether it removes people from its program's channel is written
+ * likewise only once its migration has run ({@see ProgramChannelRemovalColumn}) (SLK-12). A certification is made holding no permission, and
  * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
  * carries is set by {@see CertificationPermissions} alone.
  *
  * Of a certification that carries permissions, only a holder of the global admin permission changes how
  * long it lasts or how it is earned, since each can lengthen what it gives (PRM-7, CERT-1): its validity
- * period, its renewal window, the days it can still be renewed, its renewal methods, the courses that
+ * period, its renewal window, the days it can still be renewed, its renewal methods, the programs that
  * grant and refresh it, and the area it belongs to. A change that sends any of these takes the lock
  * every change of a role or a holding takes before the certification's row, as a set of its permissions
  * does, so the two take turns; only a value that differs from the stored one is a change, so a form sent
@@ -60,7 +60,7 @@ final readonly class Certifications
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
-     * @param  CourseChannelRemovalColumn  $courseChannelRemovalColumn  Whether a certification says it removes people from its course's channel yet.
+     * @param  ProgramChannelRemovalColumn  $programChannelRemovalColumn  Whether a certification says it removes people from its program's channel yet.
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
      * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
@@ -72,7 +72,7 @@ final readonly class Certifications
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipDays $days,
-        private CourseChannelRemovalColumn $courseChannelRemovalColumn,
+        private ProgramChannelRemovalColumn $programChannelRemovalColumn,
         private PermissionsColumns $permissionsColumns,
         private CertificationPermissions $permissions,
         private RoleService $roles,
@@ -89,7 +89,7 @@ final readonly class Certifications
      */
     public function create(CertificationDetails $details): Certification
     {
-        $withRemoval = $this->courseChannelRemovalColumn->isThere();
+        $withRemoval = $this->programChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
         return $this->connections->connection()->transaction(function () use ($details, $withRemoval, $withPermissions): Certification {
@@ -101,15 +101,15 @@ final readonly class Certifications
                 'validity_applies_from' => null,
                 'renewal_opens_days' => $details->renewalOpensDays,
                 'renewable_days_after_expiry' => $details->renewableDaysAfterExpiry,
-                'renews_by_refresher_course' => in_array(RenewalMethod::RefresherCourse, $details->renewalMethods, true),
-                'renews_by_course' => in_array(RenewalMethod::Course, $details->renewalMethods, true),
+                'renews_by_refresher_program' => in_array(RenewalMethod::RefresherProgram, $details->renewalMethods, true),
+                'renews_by_program' => in_array(RenewalMethod::Program, $details->renewalMethods, true),
                 'renews_by_grant' => in_array(RenewalMethod::Grant, $details->renewalMethods, true),
-                'course_id' => $details->course?->id,
-                'refresher_course_id' => $details->refresherCourse?->id,
+                'program_id' => $details->program?->id,
+                'refresher_program_id' => $details->refresherProgram?->id,
                 'retired_at' => null,
             ]);
             if ($withRemoval) {
-                $certification->removes_from_course_channel = $details->removesFromCourseChannel;
+                $certification->removes_from_program_channel = $details->removesFromProgramChannel;
             }
             if ($withPermissions) {
                 // It holds nothing until a system admin gives it permissions.
@@ -135,10 +135,10 @@ final readonly class Certifications
      *                               for one deleted, `permissionMissing` naming `system.globalAdmin` for a
      *                               change of how long one that carries permissions, or that a role in use
      *                               needs (PRM-7), lasts or how it is earned, by a caller who does not hold it, `limitNotAllowed` for no area
-     *                               on one whose permissions reach its area, `invalidArgument` naming `courseId` for a course that
+     *                               on one whose permissions reach its area, `invalidArgument` naming `programId` for a program that
      *                               requires it before registering, which never also grants it (CERT-5), or
-     *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
-     *                               course, while a course names it for its teachers (CERT-11), or
+     *                               `certificationInUse` naming `programId` or `refresherProgramId` for any
+     *                               program, while a program names it for its teachers (CERT-11), or
      *                               `unknownReference` naming `documentIds` for a document retired since it was
      *                               checked. The documents it carries, where sent, replace its whole (CNT-7), and so do
      *                               its requirements (CERT-15).
@@ -146,7 +146,7 @@ final readonly class Certifications
     public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
     {
         $today = $this->days->today();
-        $withRemoval = $this->courseChannelRemovalColumn->isThere();
+        $withRemoval = $this->programChannelRemovalColumn->isThere();
         $sendsGuarded = self::sendsGuarded($change) && $this->permissionsColumns->areThere();
 
         return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
@@ -175,28 +175,28 @@ final readonly class Certifications
             if ($change->changesArea) {
                 $locked->area_id = $change->area?->id;
             }
-            if ($change->changesCourse && $change->course !== null && CourseRequiredCertification::query()->where('course_id', $change->course->id)->where('certification_id', $locked->id)->exists()) {
-                return StandardRefusals::invalidArgument(['courseId' => 'That course requires this certification, so it cannot also grant it.'], 'courseId names a course that requires this certification before registering.');
+            if ($change->changesProgram && $change->program !== null && ProgramRequiredCertification::query()->where('program_id', $change->program->id)->where('certification_id', $locked->id)->exists()) {
+                return StandardRefusals::invalidArgument(['programId' => 'That program requires this certification, so it cannot also grant it.'], 'programId names a program that requires this certification before registering.');
             }
-            $teachers = $this->teachersCourseOf($locked->id);
-            foreach (['courseId' => $change->changesCourse ? $change->course : null, 'refresherCourseId' => $change->changesRefresherCourse ? $change->refresherCourse : null] as $field => $named) {
+            $teachers = $this->teachersProgramOf($locked->id);
+            foreach (['programId' => $change->changesProgram ? $change->program : null, 'refresherProgramId' => $change->changesRefresherProgram ? $change->refresherProgram : null] as $field => $named) {
                 if ($teachers !== null && $named !== null) {
                     return self::forTeachers($field);
                 }
             }
-            if ($change->changesCourse) {
-                $locked->course_id = $change->course?->id;
+            if ($change->changesProgram) {
+                $locked->program_id = $change->program?->id;
             }
-            if ($change->changesRefresherCourse) {
-                $locked->refresher_course_id = $change->refresherCourse?->id;
+            if ($change->changesRefresherProgram) {
+                $locked->refresher_program_id = $change->refresherProgram?->id;
             }
             if ($change->renewalMethods !== null) {
-                $locked->renews_by_refresher_course = in_array(RenewalMethod::RefresherCourse, $change->renewalMethods, true);
-                $locked->renews_by_course = in_array(RenewalMethod::Course, $change->renewalMethods, true);
+                $locked->renews_by_refresher_program = in_array(RenewalMethod::RefresherProgram, $change->renewalMethods, true);
+                $locked->renews_by_program = in_array(RenewalMethod::Program, $change->renewalMethods, true);
                 $locked->renews_by_grant = in_array(RenewalMethod::Grant, $change->renewalMethods, true);
             }
-            if ($withRemoval && $change->removesFromCourseChannel !== null) {
-                $locked->removes_from_course_channel = $change->removesFromCourseChannel;
+            if ($withRemoval && $change->removesFromProgramChannel !== null) {
+                $locked->removes_from_program_channel = $change->removesFromProgramChannel;
             }
             if ($change->changesValidity && $change->validityDays !== $locked->validity_days) {
                 $locked->validity_days = $change->validityDays;
@@ -224,10 +224,10 @@ final readonly class Certifications
     /**
      * Delete a certification now: it is kept, and granted to nobody. One deleted already is left as it is.
      * One a tool or an area that is not retired still requires is refused, as the decider counts it, and so
-     * is one a course not retired requires before registering: setting what they require takes the
-     * certification for update too, so the two take turns (CERT-2, CERT-5). One a course only grants or
-     * refreshes is deleted and keeps its courses. One a course names for its teachers, retired or not,
-     * is refused, since the course's instructors are its holders (CERT-11). One an item's offered row of
+     * is one a program not retired requires before registering: setting what they require takes the
+     * certification for update too, so the two take turns (CERT-2, CERT-5). One a program only grants or
+     * refreshes is deleted and keeps its programs. One a program names for its teachers, retired or not,
+     * is refused, since the program's instructors are its holders (CERT-11). One an item's offered row of
      * included units names is refused too, since its holders are given units by it (SVC-11), and so is one
      * a role in use needs, since the role's holders would stop (PRM-7): setting what a role needs holds the
      * certification for share, so the two take turns. The caller has
@@ -235,8 +235,8 @@ final readonly class Certifications
      *
      * @param  Certification  $certification  The certification the path named.
      * @return Certification|Refusal The certification as it now stands, or a refusal with code
-     *                               `certificationInUse` while a tool, an area or a course requires it, an
-     *                               item includes units with it, a course names it for its teachers, or a
+     *                               `certificationInUse` while a tool, an area or a program requires it, an
+     *                               item includes units with it, a program names it for its teachers, or a
      *                               role in use needs it (PRM-7).
      */
     public function delete(Certification $certification): Certification|Refusal
@@ -250,11 +250,11 @@ final readonly class Certifications
                     'A tool or an area still requires the certification.',
                 );
             }
-            if ($locked->retired_at === null && CourseRequiredCertification::query()->where('certification_id', $locked->id)->whereIn('course_id', Course::query()->whereNull('retired_at')->select('id'))->exists()) {
+            if ($locked->retired_at === null && ProgramRequiredCertification::query()->where('certification_id', $locked->id)->whereIn('program_id', Program::query()->whereNull('retired_at')->select('id'))->exists()) {
                 return new Refusal(
                     RefusalCode::CertificationInUse,
-                    'A course still requires this certification before registering. Remove it from what the course requires first.',
-                    'A course still requires the certification before registering.',
+                    'A program still requires this certification before registering. Remove it from what the program requires first.',
+                    'A program still requires the certification before registering.',
                 );
             }
             if ($locked->retired_at === null && $this->includedWithItems($locked->id)) {
@@ -264,7 +264,7 @@ final readonly class Certifications
                     'An item\'s included units still name the certification.',
                 );
             }
-            if ($locked->retired_at === null && $this->teachersCourseOf($locked->id) !== null) {
+            if ($locked->retired_at === null && $this->teachersProgramOf($locked->id) !== null) {
                 return self::forTeachers();
             }
             $role = $locked->retired_at === null ? $this->neededBy->getRoleRequiring($locked->id) : null;
@@ -286,19 +286,19 @@ final readonly class Certifications
     }
 
     /**
-     * Set which certifications a course grants (CERT-1, CERT-3), from the course's own form: each newly
-     * named becomes the course's, leaving the course that granted it before, and each the caller chose to
-     * clear grants by no course, where it is still this course's. One the course granted already is not
+     * Set which certifications a program grants (CERT-1, CERT-3), from the program's own form: each newly
+     * named becomes the program's, leaving the program that granted it before, and each the caller chose to
+     * clear grants by no program, where it is still this program's. One the program granted already is not
      * passed, so it is not written again. Nothing else is read again or cleared. Each is
      * taken for update, in the order of its row key, and only one that changes is written. The caller has
      * its actor set, and runs it in its transaction.
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @param  list<int>  $namedKeys  The row keys of the certifications it grants from now that it did not grant
      *                                before, each not deleted and one the caller may manage.
      * @param  list<int>  $clearedKeys  The row keys of those it granted that it grants no longer.
      */
-    public function setGrantedByCourse(int $courseKey, array $namedKeys, array $clearedKeys): void
+    public function setGrantedByProgram(int $programKey, array $namedKeys, array $clearedKeys): void
     {
         $touched = array_values(array_unique([...$namedKeys, ...$clearedKeys]));
         sort($touched);
@@ -307,7 +307,7 @@ final readonly class Certifications
             if ($locked === null) {
                 continue;
             }
-            $locked->course_id = in_array($key, $namedKeys, true) ? $courseKey : ($locked->course_id === $courseKey ? null : $locked->course_id);
+            $locked->program_id = in_array($key, $namedKeys, true) ? $programKey : ($locked->program_id === $programKey ? null : $locked->program_id);
             if ($locked->isDirty()) {
                 $locked->save();
             }
@@ -315,17 +315,17 @@ final readonly class Certifications
     }
 
     /**
-     * Set which certifications a course refreshes (CERT-1, CERT-7), from the course's own form, as
-     * {@see setGrantedByCourse()} sets which it grants: each newly named is refreshed by the course, leaving the
-     * course that refreshed it before, and each the caller chose to clear is refreshed by no course, where it is
-     * still this course's.
+     * Set which certifications a program refreshes (CERT-1, CERT-7), from the program's own form, as
+     * {@see setGrantedByProgram()} sets which it grants: each newly named is refreshed by the program, leaving the
+     * program that refreshed it before, and each the caller chose to clear is refreshed by no program, where it is
+     * still this program's.
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @param  list<int>  $namedKeys  The row keys of the certifications it refreshes from now that it did not refresh
      *                                before, each not deleted and one the caller may manage.
      * @param  list<int>  $clearedKeys  The row keys of those it refreshed that it refreshes no longer.
      */
-    public function setRefreshedByCourse(int $courseKey, array $namedKeys, array $clearedKeys): void
+    public function setRefreshedByProgram(int $programKey, array $namedKeys, array $clearedKeys): void
     {
         $touched = array_values(array_unique([...$namedKeys, ...$clearedKeys]));
         sort($touched);
@@ -334,7 +334,7 @@ final readonly class Certifications
             if ($locked === null) {
                 continue;
             }
-            $locked->refresher_course_id = in_array($key, $namedKeys, true) ? $courseKey : ($locked->refresher_course_id === $courseKey ? null : $locked->refresher_course_id);
+            $locked->refresher_program_id = in_array($key, $namedKeys, true) ? $programKey : ($locked->refresher_program_id === $programKey ? null : $locked->refresher_program_id);
             if ($locked->isDirty()) {
                 $locked->save();
             }
@@ -493,31 +493,31 @@ final readonly class Certifications
     }
 
     /**
-     * The course that names a certification for its teachers, retired or not (CERT-11); null for none.
+     * The program that names a certification for its teachers, retired or not (CERT-11); null for none.
      *
      * @param  int  $key  The certification's row key.
-     * @return ?int The course's row key.
+     * @return ?int The program's row key.
      */
-    public function teachersCourseOf(int $key): ?int
+    public function teachersProgramOf(int $key): ?int
     {
-        $course = Course::query()->where('instructor_certification_id', $key)->value('id');
+        $program = Program::query()->where('instructor_certification_id', $key)->value('id');
 
-        return $course === null ? null : (int) $course;
+        return $program === null ? null : (int) $program;
     }
 
     /**
-     * The refusal of a change that would delete a certification a course names for its teachers, or have
-     * a course grant, refresh or require it.
+     * The refusal of a change that would delete a certification a program names for its teachers, or have
+     * a program grant, refresh or require it.
      *
-     * @param  ?string  $field  The field that named a course; null for a deletion.
+     * @param  ?string  $field  The field that named a program; null for a deletion.
      */
     public static function forTeachers(?string $field = null): Refusal
     {
         return new Refusal(
             RefusalCode::CertificationInUse,
-            $field === null ? 'A course asks this certification of its instructors, so it cannot be deleted.' : 'A course asks this certification of its instructors, so no course can grant, refresh or require it.',
-            $field === null ? 'A course names the certification for its teachers.' : "{$field} names a course while a course names the certification for its teachers.",
-            $field === null ? [] : [$field => 'Its instructors hold it. Choose another certification for this course.'],
+            $field === null ? 'A program asks this certification of its instructors, so it cannot be deleted.' : 'A program asks this certification of its instructors, so no program can grant, refresh or require it.',
+            $field === null ? 'A program names the certification for its teachers.' : "{$field} names a program while a program names the certification for its teachers.",
+            $field === null ? [] : [$field => 'Its instructors hold it. Choose another certification for this program.'],
         );
     }
 
@@ -530,7 +530,7 @@ final readonly class Certifications
     private static function sendsGuarded(CertificationChange $change): bool
     {
         return $change->changesValidity || $change->renewalOpensDays !== null || $change->renewableDaysAfterExpiry !== null
-            || $change->renewalMethods !== null || $change->changesCourse || $change->changesRefresherCourse || $change->changesArea;
+            || $change->renewalMethods !== null || $change->changesProgram || $change->changesRefresherProgram || $change->changesArea;
     }
 
     /**
@@ -547,8 +547,8 @@ final readonly class Certifications
             || ($change->renewalOpensDays !== null && $change->renewalOpensDays !== $stored->renewal_opens_days)
             || ($change->renewableDaysAfterExpiry !== null && $change->renewableDaysAfterExpiry !== $stored->renewable_days_after_expiry)
             || ($methods !== null && $methods !== $stored->renewalMethods())
-            || ($change->changesCourse && $change->course?->id !== $stored->course_id)
-            || ($change->changesRefresherCourse && $change->refresherCourse?->id !== $stored->refresher_course_id)
+            || ($change->changesProgram && $change->program?->id !== $stored->program_id)
+            || ($change->changesRefresherProgram && $change->refresherProgram?->id !== $stored->refresher_program_id)
             || ($change->changesArea && $change->area?->id !== $stored->area_id);
     }
 

@@ -25,7 +25,7 @@ final class SearchStateTest extends SearchTestCase
         foreach (['Ada Counted', 'Bea Counted'] as $name) {
             $this->peopleSource->offer($this->people->person(name: $name));
         }
-        $this->eventsSource->write('evtCounted1', 'Counted evening');
+        $this->sessionsSource->write('evtCounted1', 'Counted evening');
         $this->assertIsArray($this->app->make(SearchCopy::class)->rebuild());
         $this->peopleSource->offer($this->people->person(name: 'Cy Uncopied'));
 
@@ -33,7 +33,7 @@ final class SearchStateTest extends SearchTestCase
 
         $this->assertSame(['setUp' => true, 'working' => true, 'rebuilding' => false, 'groups' => [
             ['group' => 'people', 'records' => 3, 'documents' => 2],
-            ['group' => 'events', 'records' => 1, 'documents' => 1],
+            ['group' => 'sessions', 'records' => 1, 'documents' => 1],
         ]], ApiTestCase::withoutTags($state->json()));
         $this->assertSame('no-store', $state->headers->get('Cache-Control'));
     }
@@ -47,9 +47,9 @@ final class SearchStateTest extends SearchTestCase
         $this->engine->breakDown();
         $down = $this->callOperation('GET', '/api/v1/searchState', null, $admin)->assertStatus(200);
 
-        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => 0], ['group' => 'events', 'records' => 0, 'documents' => 0]], ApiTestCase::withoutTags($unmade->json('groups')));
+        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => 0], ['group' => 'sessions', 'records' => 0, 'documents' => 0]], ApiTestCase::withoutTags($unmade->json('groups')));
         $this->assertSame([true, false], [$down->json('setUp'), $down->json('working')]);
-        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => null], ['group' => 'events', 'records' => 0, 'documents' => null]], ApiTestCase::withoutTags($down->json('groups')), 'A down engine says no documents.');
+        $this->assertSame([['group' => 'people', 'records' => 1, 'documents' => null], ['group' => 'sessions', 'records' => 0, 'documents' => null]], ApiTestCase::withoutTags($down->json('groups')), 'A down engine says no documents.');
     }
 
     public function test_where_search_is_not_set_up_the_state_says_so_and_a_rebuild_is_refused_and_nothing_is_pushed(): void
@@ -72,7 +72,7 @@ final class SearchStateTest extends SearchTestCase
         [, $admin] = $this->signedIn([Permission::SystemSearchStateRebuild]);
         $person = $this->people->person(name: 'Eli Rebuilt');
         $this->peopleSource->offer($person);
-        $this->eventsSource->write('evtRebuilt1', 'Rebuilt evening');
+        $this->sessionsSource->write('evtRebuilt1', 'Rebuilt evening');
         $before = $this->waiting();
 
         $one = $this->callOperation('POST', '/api/v1/searchState/rebuild', ['group' => 'people'], $admin)->assertStatus(202);
@@ -84,12 +84,12 @@ final class SearchStateTest extends SearchTestCase
         $this->assertSame([], $this->engine->documents('testPeople'), 'Nothing is written before a worker takes the job.');
         $this->drain();
         $this->assertSame([$person->public_id], array_keys($this->engine->documents('testPeople')));
-        $this->assertSame([], $this->engine->documents('testEvents'), 'Only the group ordered is rebuilt.');
+        $this->assertSame([], $this->engine->documents('testSessions'), 'Only the group ordered is rebuilt.');
 
         $all = $this->callOperation('POST', '/api/v1/searchState/rebuild', [], $admin)->assertStatus(202);
         $this->assertNull($all->json('group'), 'Nothing named is every group.');
         $this->drain();
-        $this->assertSame(['evtRebuilt1'], array_keys($this->engine->documents('testEvents')));
+        $this->assertSame(['evtRebuilt1'], array_keys($this->engine->documents('testSessions')));
     }
 
     public function test_while_a_run_holds_the_claim_the_state_says_so_and_a_rebuild_is_a_conflict(): void

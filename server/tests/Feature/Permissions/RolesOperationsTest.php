@@ -91,7 +91,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     public function test_list_roles_pages_the_roles_in_use(): void
     {
         $as = $this->signedIn($this->admin());
-        $role = $this->role([Permission::EventsEventView, Permission::EventsEventEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
+        $role = $this->role([Permission::EventsSessionView, Permission::EventsSessionEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
 
         // Other classes leave roles behind, so the list is read to its end.
         $all = [];
@@ -104,7 +104,7 @@ final class RolesOperationsTest extends PermissionsTestCase
         $found = array_values(array_filter($all, static fn (array $item): bool => $item['id'] === $role->public_id));
 
         $this->assertCount(1, $found);
-        $this->assertEqualsCanonicalizing(['events.event.view', 'events.event.edit', 'members.person.suspend', 'members.person.reinstate'], $found[0]['permissions']);
+        $this->assertEqualsCanonicalizing(['events.session.view', 'events.session.edit', 'members.person.suspend', 'members.person.reinstate'], $found[0]['permissions']);
         $page = $this->callOperation('GET', '/api/v1/roles?limit=1', headers: $as)->assertStatus(200);
         $this->assertCount(1, (array) $page->json('items'));
         $this->assertIsString($page->json('nextCursor'));
@@ -115,10 +115,10 @@ final class RolesOperationsTest extends PermissionsTestCase
         $admin = $this->admin();
         $as = $this->signedIn($admin);
 
-        $response = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers', 'permissions' => ['events.event.view', 'members.person.suspend', 'members.person.reinstate']], $as);
+        $response = $this->callOperation('POST', '/api/v1/roles', ['name' => 'Helpers', 'permissions' => ['events.session.view', 'members.person.suspend', 'members.person.reinstate']], $as);
 
         $response->assertStatus(201)->assertJsonPath('name', 'Helpers');
-        $this->assertEqualsCanonicalizing(['events.event.view', 'members.person.suspend', 'members.person.reinstate'], $response->json('permissions'));
+        $this->assertEqualsCanonicalizing(['events.session.view', 'members.person.suspend', 'members.person.reinstate'], $response->json('permissions'));
         $this->assertSame(['id', 'etag', 'name', 'permissions', 'needsCertifications', 'createdAt', 'updatedAt'], array_keys((array) $response->json()));
         $entry = DB::table('audit_entries')->where('record_type', 'role')->where('record_public_id', $response->json('id'))->first();
         $this->assertNotNull($entry);
@@ -140,7 +140,7 @@ final class RolesOperationsTest extends PermissionsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
-        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => ['events.event.work']], $as)
+        $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => ['events.session.work']], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['permissions.0']]]);
         $this->reauthentications->given = false;
         $this->callOperation('POST', '/api/v1/roles', ['name' => 'Bad', 'permissions' => []], $as)
@@ -167,11 +167,11 @@ final class RolesOperationsTest extends PermissionsTestCase
     public function test_read_role_answers_a_role_in_use_and_not_found_for_any_other(): void
     {
         $as = $this->signedIn($this->admin());
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $retired = $this->role();
         $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleService::class)->retire($retired, ActedBy::system())));
 
-        $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->assertJsonPath('permissions', ['events.event.view']);
+        $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->assertJsonPath('permissions', ['events.session.view']);
         $retiredAnswer = $this->callOperation('GET', '/api/v1/roles/'.$retired->public_id, headers: $as)->assertStatus(404);
         $missing = $this->callOperation('GET', '/api/v1/roles/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
         $this->assertSame($missing->getContent(), $retiredAnswer->getContent());
@@ -181,7 +181,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     public function test_change_role_changes_only_what_is_sent_and_takes_effect_for_its_holders(): void
     {
         $as = $this->signedIn($this->admin());
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $holder = $this->person();
         $this->grantRoleTo($holder, $role);
         $holderAs = $this->signedIn($holder);
@@ -239,29 +239,29 @@ final class RolesOperationsTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $as = $this->signedIn($admin);
-        $kept = ['events.event.view', 'events.event.edit', 'members.person.suspend', 'members.person.reinstate'];
-        $held = $this->role([Permission::EventsEventView, Permission::EventsEventEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
+        $kept = ['events.session.view', 'events.session.edit', 'members.person.suspend', 'members.person.reinstate'];
+        $held = $this->role([Permission::EventsSessionView, Permission::EventsSessionEdit, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
         $this->grantRoleTo($admin, $held);
         $path = '/api/v1/roles/'.$held->public_id;
 
-        $this->callOperation('PATCH', $path, ['permissions' => [...$kept, 'events.event.cancel']], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
+        $this->callOperation('PATCH', $path, ['permissions' => [...$kept, 'events.session.cancel']], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->callOperation('PATCH', $path, ['permissions' => ['members.person.suspend', 'members.person.reinstate', 'reports.reportRun.exportPersonalData']], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->assertEqualsCanonicalizing($kept, DB::table('role_permissions')->where('role_id', $held->id)->pluck('permission')->all());
 
-        $this->callOperation('PATCH', $path, ['permissions' => ['events.event.view']], $this->withTagOf($path, $as))
-            ->assertStatus(200)->assertJsonPath('permissions', ['events.event.view']);
-        $raised = $this->callOperation('PATCH', $path, ['permissions' => ['events.event.view', 'events.event.cancel']], $this->withTagOf($path, $this->signedIn($this->admin())))->assertStatus(200);
-        $this->assertEqualsCanonicalizing(['events.event.view', 'events.event.cancel'], $raised->json('permissions'), 'Another system admin raises it.');
+        $this->callOperation('PATCH', $path, ['permissions' => ['events.session.view']], $this->withTagOf($path, $as))
+            ->assertStatus(200)->assertJsonPath('permissions', ['events.session.view']);
+        $raised = $this->callOperation('PATCH', $path, ['permissions' => ['events.session.view', 'events.session.cancel']], $this->withTagOf($path, $this->signedIn($this->admin())))->assertStatus(200);
+        $this->assertEqualsCanonicalizing(['events.session.view', 'events.session.cancel'], $raised->json('permissions'), 'Another system admin raises it.');
     }
 
     public function test_change_role_of_its_permissions_alone_moves_when_it_was_changed(): void
     {
         $as = $this->signedIn($this->admin());
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $before = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(200)->json('updatedAt');
         $this->travelTo(CarbonImmutable::now()->addMinutes(5));
 
-        $after = $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.event.view', 'members.person.suspend', 'members.person.reinstate']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(200)->json('updatedAt');
+        $after = $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.session.view', 'members.person.suspend', 'members.person.reinstate']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $as))->assertStatus(200)->json('updatedAt');
 
         $this->assertIsString($before);
         $this->assertIsString($after);
@@ -272,7 +272,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     public function test_a_person_with_no_role_is_refused_a_role_and_a_permission_s_holders(): void
     {
         $as = $this->signedIn($this->person());
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
 
         $role = $this->callOperation('GET', '/api/v1/roles/'.$role->public_id, headers: $as)->assertStatus(403);
         $missing = $this->callOperation('GET', '/api/v1/roles/'.$this->ids->next()->value, headers: $as)->assertStatus(403);

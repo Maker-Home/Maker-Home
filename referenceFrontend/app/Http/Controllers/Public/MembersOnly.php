@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public;
 
 use App\ApiClient\ApiPool;
-use App\Http\Controllers\Public\Events\JoinSide;
+use App\Http\Controllers\Public\Sessions\JoinSide;
 use App\Services\Admin\OrganizationTime;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
  * (docs/design.md POR-18, D299), answered by the sign-in door for the routes it names as for members
  * (App\Http\Middleware\RequireSignIn::FOR_MEMBERS), for public/membersOnly.blade.php: titled "For
  * members", one sentence that says it is for members of the organization, by its name where
- * readOrganization gives one, then the two sides of the registration panel as at an event: on the left the
+ * readOrganization gives one, then the two sides of the registration panel as at a session: on the left the
  * side that offers joining ({@see JoinSide}, with the organization's reasons to join and the plans joined
  * online), on the right the frontend's own sign-in, which comes back to the address that was opened.
  * Nothing of the thing opened is read or shown (CNT-2), so the page is the same for an address that names

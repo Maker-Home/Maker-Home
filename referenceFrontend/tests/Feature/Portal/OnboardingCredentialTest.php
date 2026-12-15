@@ -250,7 +250,7 @@ final class OnboardingCredentialTest extends PortalTestCase
 
     public function test_the_scan_panel_goes_to_the_first_badge_step_shown_and_enabled(): void
     {
-        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.courseField.edit'], requirements: [R::credential('either', null), R::credential('badge', false)]);
+        $this->scriptPage([], permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.programField.edit'], requirements: [R::credential('either', null), R::credential('badge', false)]);
 
         $page = $this->get(self::PAGE)->assertOk();
         $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);

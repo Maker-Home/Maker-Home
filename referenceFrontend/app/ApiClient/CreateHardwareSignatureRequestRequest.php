@@ -12,7 +12,7 @@ final readonly class CreateHardwareSignatureRequestRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $credential  The badge or the class pass the person showed, exactly as it was scanned with the line ending stripped. Any text is taken: a scan that is no code is answered credentialNotAccepted, never refused as invalidArgument.
+     * @param  string  $credential  The badge or the session pass the person showed, exactly as it was scanned with the line ending stripped. Any text is taken: a scan that is no code is answered credentialNotAccepted, never refused as invalidArgument.
      */
     public function __construct(
         #[\SensitiveParameter] public string $credential,

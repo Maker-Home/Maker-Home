@@ -10,8 +10,8 @@ use Illuminate\Http\Request;
 /**
  * What the portal's Appeal shares (docs/design.md EVT-22): the form's name, as its refusal names it, the
  * longest reason the server takes, what is said once it is sent, and the page it comes back to. It is
- * opened from the home's To finish (`from=home`), from the panel of the missed class (`from=event`, with
- * the event's id), from a guardian's page of their child's registrations (`from=child`, with the child's
+ * opened from the home's To finish (`from=home`), from the panel of the missed class (`from=session`, with
+ * the session's id), from a guardian's page of their child's registrations (`from=child`, with the child's
  * id) or from the person's registrations (anything else), and only that word and an id are taken, never
  * an address, so the form leads nowhere else.
  */
@@ -26,11 +26,11 @@ final readonly class NoShowAppealForm
     /** The value of {@see FROM} for the member's home. */
     public const string FROM_HOME = 'home';
 
-    /** The value of {@see FROM} for the panel of the missed class, whose event {@see EVENT} names. */
-    public const string FROM_EVENT = 'event';
+    /** The value of {@see FROM} for the panel of the missed class, whose session {@see EVENT} names. */
+    public const string FROM_EVENT = 'session';
 
-    /** The field, in the page's address and in its form, that names the event of the panel it comes back to. */
-    public const string EVENT = 'eventId';
+    /** The field, in the page's address and in its form, that names the session of the panel it comes back to. */
+    public const string EVENT = 'sessionId';
 
     /** The value of {@see FROM} for a guardian's page of their child's registrations, whose child {@see PERSON} names. */
     public const string FROM_CHILD = 'child';
@@ -61,7 +61,7 @@ final readonly class NoShowAppealForm
     }
 
     /**
-     * The event of the panel a request to the page or its form comes from; null where it comes from
+     * The session of the panel a request to the page or its form comes from; null where it comes from
      * elsewhere, or the id is not one.
      *
      * @param  Request  $request  The page's request, or its form's.
@@ -102,7 +102,7 @@ final readonly class NoShowAppealForm
     }
 
     /**
-     * The page the form comes back to: the home, the event's own page, the guardian's page of their
+     * The page the form comes back to: the home, the session's own page, the guardian's page of their
      * child's registrations, or the person's registrations.
      *
      * @param  Request  $request  The page's request, or its form's.
@@ -110,9 +110,9 @@ final readonly class NoShowAppealForm
      */
     public static function backTo(Request $request, UrlGenerator $urls): string
     {
-        $eventId = self::fromEvent($request);
-        if ($eventId !== null) {
-            return $urls->route('events.event', ['eventId' => $eventId]);
+        $sessionId = self::fromEvent($request);
+        if ($sessionId !== null) {
+            return $urls->route('sessions.show', ['sessionId' => $sessionId]);
         }
         $childId = self::fromChild($request);
         if ($childId !== null) {
@@ -130,9 +130,9 @@ final readonly class NoShowAppealForm
      */
     public static function carried(Request $request): array
     {
-        $eventId = self::fromEvent($request);
-        if ($eventId !== null) {
-            return [self::FROM => self::FROM_EVENT, self::EVENT => $eventId];
+        $sessionId = self::fromEvent($request);
+        if ($sessionId !== null) {
+            return [self::FROM => self::FROM_EVENT, self::EVENT => $sessionId];
         }
         $childId = self::fromChild($request);
         if ($childId !== null) {

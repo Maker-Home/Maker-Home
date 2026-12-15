@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Events\Event;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\PaymentAllocation;
@@ -13,6 +12,7 @@ use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Registrations\RegistrationReader;
@@ -70,15 +70,15 @@ final class RegistrationCreditTest extends RegistrationsTestCase
 
     public function test_an_admins_registration_lowers_the_invoice_it_leaves_to_pay(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
+        $session = $this->membersClass(price: self::PRICE);
         $person = $this->member(null);
         $this->given($person, 1000);
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
 
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment')->assertJsonPath('charge', null);
 
-        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();
+        $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
         $this->assertSame(self::PRICE - 1000, $this->reader()->view($this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole())->owed());
         $this->assertSame(0, $this->reader()->spendableTotal($person));
     }
@@ -106,7 +106,7 @@ final class RegistrationCreditTest extends RegistrationsTestCase
         $this->assertSame(1000, (int) $this->stored(PaymentAllocation::class)->where('invoice_line_id', $line->id)->where('credit_id', $credit->id)->sum('amount'));
         [, $as] = $this->signedIn(person: $person);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], $as)->assertStatus(200)
             ->assertJsonPath('registration.state', 'canceled')->assertJsonPath('heldAsCredit.amount', 1000);
 
         $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
@@ -118,45 +118,45 @@ final class RegistrationCreditTest extends RegistrationsTestCase
 
     public function test_the_quote_says_what_comes_off_and_the_registration_is_held_to_the_amount_it_gave(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
+        $session = $this->membersClass(price: self::PRICE);
         $person = $this->member();
         $this->given($person, 1000);
         [, $as] = $this->signedIn(person: $person);
 
-        $quote = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'classSeat', 'thingId' => $event->public_id], $as)->assertStatus(200)
+        $quote = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'classSeat', 'thingId' => $session->public_id], $as)->assertStatus(200)
             ->assertJsonPath('total.amount', self::PRICE)->assertJsonPath('creditApplied.amount', 1000)->assertJsonPath('amountDue.amount', self::PRICE - 1000);
-        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'classSeat', 'thingId' => $event->public_id])->assertStatus(200)
+        $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['type' => 'classSeat', 'thingId' => $session->public_id])->assertStatus(200)
             ->assertJsonPath('creditApplied.amount', 0)->assertJsonPath('amountDue.amount', self::PRICE);
 
-        $this->register($person, $event, self::PRICE, $as)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', self::PRICE - 1000);
-        $this->assertSame([0, 0, 1000], [$this->stored(Registration::class)->where('event_id', $event->id)->count(), $this->stored(Charge::class)->where('person_id', $person->id)->count(), $this->reader()->spendableTotal($person)], 'Nothing is written.');
+        $this->register($person, $session, self::PRICE, $as)->assertStatus(409)->assertJsonPath('error.code', 'priceChanged')->assertJsonPath('error.total.amount', self::PRICE - 1000);
+        $this->assertSame([0, 0, 1000], [$this->stored(Registration::class)->where('session_id', $session->id)->count(), $this->stored(Charge::class)->where('person_id', $person->id)->count(), $this->reader()->spendableTotal($person)], 'Nothing is written.');
 
-        $this->register($person, $event, (int) $quote->json('amountDue.amount'), $as)->assertStatus(201)->assertJsonPath('charge.amount.amount', self::PRICE - 1000);
+        $this->register($person, $session, (int) $quote->json('amountDue.amount'), $as)->assertStatus(201)->assertJsonPath('charge.amount.amount', self::PRICE - 1000);
         $this->assertSame(0, $this->reader()->spendableTotal($person));
     }
 
     public function test_a_registration_the_credit_covers_is_held_to_nothing_shown(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
+        $session = $this->membersClass(price: self::PRICE);
         $person = $this->member();
         $this->given($person, 3000);
         [, $as] = $this->signedIn(person: $person);
 
-        $this->register($person, $event, 0, $as)->assertStatus(201)->assertJsonPath('charge', null);
+        $this->register($person, $session, 0, $as)->assertStatus(201)->assertJsonPath('charge', null);
 
         $this->assertSame(500, $this->reader()->spendableTotal($person));
     }
 
     public function test_a_registration_with_anything_to_pay_that_sends_no_amount_shown_is_refused_with_nothing_written(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
+        $session = $this->membersClass(price: self::PRICE);
         $person = $this->member();
         $this->given($person, 1000);
         [, $as] = $this->signedIn(person: $person);
-        $unshown = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $unshown = fn (): TestResponse => $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
 
         $unshown()->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->assertJsonStructure(['error' => ['fields' => ['expectedTotal']]]);
-        $this->assertSame([0, 0, 1000], [$this->stored(Registration::class)->where('event_id', $event->id)->count(), $this->stored(Charge::class)->where('person_id', $person->id)->count(), $this->reader()->spendableTotal($person)], 'Nothing is written, charged or spent.');
+        $this->assertSame([0, 0, 1000], [$this->stored(Registration::class)->where('session_id', $session->id)->count(), $this->stored(Charge::class)->where('person_id', $person->id)->count(), $this->reader()->spendableTotal($person)], 'Nothing is written, charged or spent.');
 
         $this->given($person, 2000);
         $unshown()->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
@@ -164,17 +164,17 @@ final class RegistrationCreditTest extends RegistrationsTestCase
     }
 
     /**
-     * Register a person for an event through the operation, sending the amount they were shown.
+     * Register a person for a session through the operation, sending the amount they were shown.
      *
      * @param  Person  $person  The person.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  int  $shown  The amount shown, in minor units.
      * @param  array<string, string>  $as  Who calls.
      * @return TestResponse<Response>
      */
-    private function register(Person $person, Event $event, int $shown, array $as): TestResponse
+    private function register(Person $person, Session $session, int $shown, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', ['sessionId' => $session->public_id, 'expectedTotal' => ['amount' => $shown, 'currency' => self::CURRENCY]], [...$as, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**

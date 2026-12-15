@@ -199,12 +199,12 @@ final readonly class ItemPurchaseType implements PurchaseType
     public function afterPlaced(PurchaseContext $purchase): void {}
 
     /**
-     * None: an item is bought at no event.
+     * None: an item is bought at no session.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */
     #[\Override]
-    public function getEventId(PurchaseContext $purchase): ?string
+    public function getSessionId(PurchaseContext $purchase): ?string
     {
         return null;
     }

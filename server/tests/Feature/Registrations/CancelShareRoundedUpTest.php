@@ -7,7 +7,6 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Models\Events\Event;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -20,16 +19,17 @@ use App\Models\PaymentReports\RefundOrderLine;
 use App\Models\People\Person;
 use App\Models\Pricing\TaxClass;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\Ledger;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
-use App\Support\Events\EventTermsSettings;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
+use App\Support\Sessions\SessionTermsSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -38,7 +38,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The event's share of a cancel past its deadline is worked once for each payment or credit that paid, on
+ * The session's share of a cancel past its deadline is worked once for each payment or credit that paid, on
  * all that source has left of the registration's lines together, rounded up to the minor unit in the
  * member's favor, and divided among the lines so that the parts add up to it (docs/design.md EVT-7,
  * PAY-38): a seat of 25.01 and a materials fee of 10.01 at half give back 17.51, as one line of 35.02 does,
@@ -79,7 +79,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_seat_and_a_fee_at_half_give_back_the_share_of_both_together_rounded_up(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, self::FEE), $person)->registrations[0];
         $this->work();
@@ -92,7 +92,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_one_line_of_the_same_total_gives_back_the_same(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT + self::FEE, 0), $person)->registrations[0];
         $this->work();
@@ -105,11 +105,11 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_an_admins_cancel_past_the_deadline_gives_back_the_same_share(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, self::FEE), $person)->registrations[0];
         $this->work();
-        [, $admin] = $this->signedIn([Permission::EventsEventRegistrationCancel, Permission::MembersPersonView]);
+        [, $admin] = $this->signedIn([Permission::EventsRegistrationCancel, Permission::MembersPersonView]);
 
         $this->cancel($registration, $admin)->assertStatus(200);
 
@@ -118,7 +118,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_share_of_all_gives_back_every_line_whole(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 0);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 0);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::SEAT, self::FEE), $person)->registrations[0];
         $this->work();
@@ -133,7 +133,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_registration_paid_by_a_card_and_by_credit_gives_back_each_sources_own_share(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $given = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->giveCredit($person, new Money(1001, self::CURRENCY), 'A sample credit.'));
         $this->assertInstanceOf(Credit::class, $given);
@@ -162,7 +162,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_equal_lines_give_the_unit_left_over_to_the_line_made_first(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member();
         $registration = $this->registrations->registered($this->soonWithFee(self::FEE, self::FEE), $person)->registrations[0];
         $this->work();
@@ -177,7 +177,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
 
     public function test_a_taxed_seat_refunded_in_part_by_hand_gives_back_its_share_of_what_is_left_its_tax_and_price_adding_up(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         // The price quote of the server, with its tax table, in place of the base's stand-in; 7.5 percent on the seat.
         $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         foreach ([Registrations::class, RegistrationFixture::class] as $holdsQuotes) {
@@ -245,7 +245,7 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
      */
     private function cancel(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], $as);
     }
 
     /**
@@ -255,25 +255,25 @@ final class CancelShareRoundedUpTest extends RegistrationsTestCase
      * @param  int  $seat  The member's price, in minor units.
      * @param  int  $fee  The materials fee, in minor units; nothing for none.
      */
-    private function soonWithFee(int $seat, int $fee): Event
+    private function soonWithFee(int $seat, int $fee): Session
     {
-        $course = $this->ground->twoPriceCourse($this->money($seat), $this->money($seat), $this->money($fee));
+        $program = $this->ground->twoPriceProgram($this->money($seat), $this->money($seat), $this->money($fee));
 
-        return $this->events->twoPriceClass($this->ground->area(), $this->category, $course, CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable());
+        return $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable());
     }
 
     /**
-     * A member registered for an event by an admin, owing its invoice, which spends their credit first.
+     * A member registered for a session by an admin, owing its invoice, which spends their credit first.
      *
-     * @param  Event  $event  The event, with a price.
+     * @param  Session  $session  The session, with a price.
      * @param  Person  $person  Who is registered.
      */
-    private function owingRegistration(Event $event, Person $person): Registration
+    private function owingRegistration(Session $session, Person $person): Registration
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        [, $admin] = $this->signedIn([Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201);
 
-        return $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();
+        return $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
     }
 }

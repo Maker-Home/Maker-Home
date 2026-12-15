@@ -146,12 +146,12 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
      *
      * @param  ?string  $email  The email address typed; null for none.
      * @param  ?string  $address  The address; null for one of the test's own.
-     * @param  ?string  $eventId  The event; null for none.
+     * @param  ?string  $sessionId  The event; null for none.
      * @param  ?string  $linkId  The link it came through; null for none.
      */
-    protected function checkoutAttempt(?string $email = null, ?string $address = null, ?string $eventId = null, ?string $linkId = null): CheckoutAttempt
+    protected function checkoutAttempt(?string $email = null, ?string $address = null, ?string $sessionId = null, ?string $linkId = null): CheckoutAttempt
     {
-        return new CheckoutAttempt($address ?? $this->ownAddress(), $email, $linkId, $eventId);
+        return new CheckoutAttempt($address ?? $this->ownAddress(), $email, $linkId, $sessionId);
     }
 
     /**

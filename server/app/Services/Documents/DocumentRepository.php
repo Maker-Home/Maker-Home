@@ -119,7 +119,7 @@ final readonly class DocumentRepository
      * @param  HookAnnouncer  $hooks  Announces a version of an agreement published.
      * @param  AgreementDocuments  $agreements  Whether an agreement is signed, or asked, still, who signed a version, and whether anyone did.
      * @param  RefusedPermissions  $refused  Counts a steward refused what only an admin who manages documents does.
-     * @param  AttachedDocuments  $attached  The courses and certifications that carry a document, and whose stewards write it.
+     * @param  AttachedDocuments  $attached  The programs and certifications that carry a document, and whose stewards write it.
      * @param  ReadableDocuments  $readable  Which documents a caller reads by their audience.
      * @param  DocumentVersionPdfs  $pdfs  Keeps, reads and removes with its version the PDF of a version given as one.
      * @param  PurchaseDetailsStore  $purchaseDetails  Whether a purchase still open has signed a version.
@@ -405,7 +405,7 @@ final readonly class DocumentRepository
      * Retire a document: its files are removed, as a version of their own where it held any, and it is shown
      * to nobody but the admins who manage documents. A document retired already is left as it is. An agreement
      * is retired only once nothing asks it: it holds no membership, and no certification not deleted and no area
-     * not retired requires it; retired, it asks nobody to sign, and every version and signature of it is kept. A document a course or a
+     * not retired requires it; retired, it asks nobody to sign, and every version and signature of it is kept. A document a program or a
      * certification carries is not retired, and a steward who writes it retires none.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
@@ -415,7 +415,7 @@ final readonly class DocumentRepository
      *                          the document as it now stands, and `permissionMissing` naming the permission to
      *                          manage documents for a steward who writes it; a refusal with code `documentInUse` for
      *                          an agreement that holds memberships or that a certification or an area requires,
-     *                          and for a document a course or a certification carries.
+     *                          and for a document a program or a certification carries.
      */
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
@@ -857,15 +857,15 @@ final readonly class DocumentRepository
      *                         not, a retired one among them; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
-     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $programId  Only the documents the program of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
      * @param  bool  $retired  Only the retired documents, which only a caller who reads every document is given; false for those not retired.
      * @return ListPage<Document>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, bool $retired = false): ListPage|Refusal
+    public function readable(Caller $caller, PageRequest $request, ?bool $inMenu, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null, bool $retired = false): ListPage|Refusal
     {
         /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId, $retired), $request);
+        return $this->pager->page($this->readableQuery($caller, $inMenu, $signing, $programId, $certificationId, $retired), $request);
     }
 
     /**
@@ -883,14 +883,14 @@ final readonly class DocumentRepository
      *                         not, a retired one among them; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
-     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $programId  Only the documents the program of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
      * @param  bool  $retired  Only the retired documents, which only a caller who reads every document is given; false for those not retired.
      * @return Builder<Model>
      */
-    public function readableQuery(Caller $caller, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, bool $retired = false): Builder
+    public function readableQuery(Caller $caller, ?bool $inMenu, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null, bool $retired = false): Builder
     {
-        $query = $this->listed($inMenu, $signing, $courseId, $certificationId);
+        $query = $this->listed($inMenu, $signing, $programId, $certificationId);
         $retired ? $query->whereNotNull('documents.retired_at') : $query->whereNull('documents.retired_at');
         if ($this->readsEvery($caller)) {
             return $query;
@@ -920,28 +920,28 @@ final readonly class DocumentRepository
      * {@see readableQuery()} keeps them, so nothing is filtered after the rows are read. The caller's list is
      * read as a derived table, so the title and the place a carrier gives, which the list's select names, are
      * plain columns the pager can compare. A document the list no longer keeps, or never gave the caller, keeps
-     * its place by its own values of the order and is not in the list. In a list kept to what a course or a
+     * its place by its own values of the order and is not in the list. In a list kept to what a program or a
      * certification carries, a document it does not carry has no place, and nothing is beside it.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document, which the caller may read.
      * @param  ?bool  $inMenu  True for only the documents listed in the menu, false for only those that are not; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need not; null for both.
-     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $programId  Only the documents the program of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
      * @param  bool  $retired  Only the retired documents, which only a caller who reads every document is given; false for those not retired.
      * @return Neighbors<Document>
      */
-    public function neighbors(Caller $caller, Document $document, ?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, bool $retired = false): Neighbors
+    public function neighbors(Caller $caller, Document $document, ?bool $inMenu, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null, bool $retired = false): Neighbors
     {
-        $row = $this->listed(null, null, $courseId, $certificationId)->where('documents.id', $document->id)->first();
+        $row = $this->listed(null, null, $programId, $certificationId)->where('documents.id', $document->id)->first();
         if ($row === null) {
             /** @var Neighbors<Document> */
             return Neighbors::none();
         }
-        $carried = $courseId !== null || $certificationId !== null;
+        $carried = $programId !== null || $certificationId !== null;
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = Document::query()->fromSub($this->readableQuery($caller, $inMenu, $signing, $courseId, $certificationId, $retired)->reorder(), 'documents');
+        $query = Document::query()->fromSub($this->readableQuery($caller, $inMenu, $signing, $programId, $certificationId, $retired)->reorder(), 'documents');
         foreach (self::listOrder($carried) as $column) {
             $query->orderBy($column);
         }
@@ -959,14 +959,14 @@ final readonly class DocumentRepository
      *                         not, a retired one among them; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
-     * @param  ?string  $courseId  Only the documents the course of this id carries, in its order; null for any.
+     * @param  ?string  $programId  Only the documents the program of this id carries, in its order; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, in its order; null for any.
      * @return ListPage<Document>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function every(PageRequest $request, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): ListPage|Refusal
+    public function every(PageRequest $request, ?bool $inMenu = null, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null): ListPage|Refusal
     {
         /** @var ListPage<Document>|Refusal */
-        return $this->pager->page($this->listed($inMenu, $signing, $courseId, $certificationId), $request);
+        return $this->pager->page($this->listed($inMenu, $signing, $programId, $certificationId), $request);
     }
 
     /**
@@ -1034,12 +1034,12 @@ final readonly class DocumentRepository
      * @param  ?bool  $inMenu  True for only the documents listed, false for only those that are not; null for both.
      * @param  ?bool  $signing  True for only the documents that must be signed, false for only those that need
      *                          not; null for both.
-     * @param  ?string  $courseId  Only the documents the course of this id carries, ordered by its list; null for any.
+     * @param  ?string  $programId  Only the documents the program of this id carries, ordered by its list; null for any.
      * @param  ?string  $certificationId  Only the documents the certification of this id carries, ordered by its
-     *                                    list where no course is given; null for any.
+     *                                    list where no program is given; null for any.
      * @return Builder<Model>
      */
-    private function listed(?bool $inMenu, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null): Builder
+    private function listed(?bool $inMenu, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null): Builder
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = Document::query()->join('document_versions', 'document_versions.document_id', '=', 'documents.id')
@@ -1068,7 +1068,7 @@ final readonly class DocumentRepository
             }
         }
 
-        $carriedBy = array_filter(['course' => $courseId, 'certification' => $certificationId], static fn (?string $id): bool => $id !== null);
+        $carriedBy = array_filter(['program' => $programId, 'certification' => $certificationId], static fn (?string $id): bool => $id !== null);
         if ($carriedBy !== [] && ! $this->attached->isThere()) {
             $query->whereRaw('false');
         }
@@ -1077,7 +1077,7 @@ final readonly class DocumentRepository
             if (! $this->attached->isThere()) {
                 break;
             }
-            $records = $type === 'course' ? 'courses' : 'certifications';
+            $records = $type === 'program' ? 'programs' : 'certifications';
             $query->join("{$type}_documents", "{$type}_documents.document_id", '=', 'documents.id')
                 ->join("{$records} as carrying_{$records}", "carrying_{$records}.id", '=', "{$type}_documents.{$type}_id")
                 ->where("carrying_{$records}.public_id", $id);
@@ -1097,12 +1097,12 @@ final readonly class DocumentRepository
 
     /**
      * The columns the list of documents is ordered by, the one order its pages and a document's place in it both
-     * keep: the place a course or a certification gives each, where the list is kept to what one carries, or
+     * keep: the place a program or a certification gives each, where the list is kept to what one carries, or
      * else the title of the version each stands at; then the row key, so the order is total. The first is a
      * name the list's select gives, and the last is qualified by the documents' own name, which the derived
      * table of a document's place takes as well.
      *
-     * @param  bool  $carried  Whether the list is kept to what a course or a certification carries.
+     * @param  bool  $carried  Whether the list is kept to what a program or a certification carries.
      * @return list<string>
      */
     private static function listOrder(bool $carried): array
@@ -1123,7 +1123,7 @@ final readonly class DocumentRepository
             PeopleSetKey::OnPlan => 'members on the plan '.$this->names->shown('planId', (string) $audience->recordId),
             PeopleSetKey::RoleHolders => 'the holders of the role '.$this->names->shown('roleId', (string) $audience->recordId),
             PeopleSetKey::CertificationHolders => 'the holders of the certification '.$this->names->shown('certificationId', (string) $audience->recordId),
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventMembers, PeopleSetKey::EventRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedCourse, PeopleSetKey::CourseRegistrants => $audience->key->words(),
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::SessionMembers, PeopleSetKey::SessionRegistrants, PeopleSetKey::Instructors, PeopleSetKey::CompletedProgram, PeopleSetKey::ProgramRegistrants => $audience->key->words(),
         };
 
         return new Refusal(RefusalCode::AudienceExcludes, "This is for {$words}.", "The record is for the set {$audience->key->value}, and the caller is not in it.", audience: $audience);

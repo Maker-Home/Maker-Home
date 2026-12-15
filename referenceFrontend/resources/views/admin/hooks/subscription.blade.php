@@ -10,7 +10,7 @@
 
     The part #subscriptionDetails holds the form (#subscriptionForm, PATCH to the page's own address), with
     $etag, the place it was opened from as a hidden field, so it survives the dialog that confirms it is you,
-    and in hidden fields the URL and the events as drawn (`drawn[...]`), so a form sent
+    and in hidden fields the URL and the sessions as drawn (`drawn[...]`), so a form sent
     unchanged sends nothing. A new URL answers with the page that shows its new signing secret once, so the
     form is marked shown once (data-mh-shown-once): the script leaves it to the browser, and it is always sent
     as a page of its own, never in place; the page says so over the fields. It is one section, so the head draws

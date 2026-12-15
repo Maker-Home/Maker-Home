@@ -73,7 +73,7 @@ use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Middleware\ResolvePathRecords;
 use App\Http\Middleware\RespondToOrigins;
-use App\Http\Middleware\RespondToPracticeClass;
+use App\Http\Middleware\RespondToPracticeSession;
 use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\SetResponseStatus;
 use App\Http\Middleware\SignIn\RespondInOAuthTerms;
@@ -133,7 +133,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             CheckRecordPermission::class,
             CheckInput::class,
             ResolveInputIds::class,
-            RespondToPracticeClass::class,
+            RespondToPracticeSession::class,
             WrapInTransaction::class,
             RefuseUnknownInputIds::class,
         ]);
@@ -156,7 +156,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             RequireIdempotencyKey::class,
             RequireIfMatch::class,
             ResolveInputIds::class,
-            RespondToPracticeClass::class,
+            RespondToPracticeSession::class,
             KeepIdempotency::class,
             CheckReauthentication::class,
             WrapInTransaction::class,

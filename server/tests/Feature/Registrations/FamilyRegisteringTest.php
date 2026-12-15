@@ -7,11 +7,10 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SuspensionRepository;
-use App\Enums\Events\AgeLine;
-use App\Enums\Events\EventAudience;
 use App\Enums\NoShows\RegistrationBlockState;
+use App\Enums\Sessions\AgeLine;
+use App\Enums\Sessions\ProgramAudience;
 use App\Http\Middleware\ResolveInputIds;
-use App\Models\Events\Event;
 use App\Models\Ledger\Invoice;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\PaymentReports\RefundOrder;
@@ -19,6 +18,7 @@ use App\Models\Payments\Charge;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\WaitlistLinks;
@@ -36,7 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
  * the amount they were shown. The one rule of who may be named is the permission function's
  * relationships, read at the call; a person under 18, one with no date of birth on record, a person outside
  * the household and one whose place ended register nobody else, each answered exactly as an id that names
- * nobody, and nothing is written. Each person is checked and refused by name. The event's read names the other people the caller may register, adults first, and
+ * nobody, and nothing is written. Each person is checked and refused by name. The session's read names the other people the caller may register, adults first, and
  * a list's rows do not.
  * A code at a full class seats the family; an offer of the waiting list takes `attendeeIds`. Whoever
  * registered and paid a seat cancels it, as its person does; the household's payer who did not register it
@@ -46,32 +46,32 @@ use Symfony\Component\HttpFoundation\Response;
  * `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
-final class FamilyRegisteringTest extends EventWalkInsTestCase
+final class FamilyRegisteringTest extends WalkInsTestCase
 {
     public function test_a_payer_registers_themselves_an_adult_and_a_child_on_one_invoice_and_one_charge(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
 
-        $made = $this->registerFor($payer, $payer, $event, [$adult, $child]);
+        $made = $this->registerFor($payer, $payer, $session, [$adult, $child]);
 
         $this->answered($made, 201, 'a payer, an adult and a child');
-        $registrations = $this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get();
+        $registrations = $this->stored(Registration::class)->where('session_id', $session->id)->orderBy('id')->get();
         $this->assertSame([$payer->id, $adult->id, $child->id], $registrations->pluck('person_id')->all());
         $this->assertSame([$payer->id], array_values(array_unique($registrations->pluck('registered_by_person_id')->all())));
         $this->assertSame(['member', 'nonmember', 'nonmember'], $registrations->pluck('price_for')->map(static fn (mixed $for): string => $for instanceof \BackedEnum ? (string) $for->value : (string) $for)->all(), 'Each seat at its own person\'s price.');
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $payer->id)->count());
         $charge = $this->stored(Charge::class)->where('person_id', $payer->id)->sole();
         $this->assertInstanceOf(Charge::class, $charge);
-        $this->assertSame($this->quoted($payer, [$payer, $adult, $child], $event)['amount'], $charge->amount);
+        $this->assertSame($this->quoted($payer, [$payer, $adult, $child], $session)['amount'], $charge->amount);
     }
 
     public function test_an_adult_who_is_not_the_payer_registers_the_payer_and_only_their_own_method_is_charged(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
 
-        $this->answered($this->registerFor($adult, $adult, $event, [$payer]), 201, 'an adult and the payer');
+        $this->answered($this->registerFor($adult, $adult, $session, [$payer]), 201, 'an adult and the payer');
 
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $adult->id)->count());
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'The payer\'s method is untouched.');
@@ -80,18 +80,18 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_the_path_names_another_adult_and_the_caller_does_not_attend(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
 
-        $this->answered($this->registerFor($payer, $adult, $event, []), 201, 'the payer registers the adult alone');
+        $this->answered($this->registerFor($payer, $adult, $session, []), 201, 'the payer registers the adult alone');
 
-        $this->assertSame([$adult->id], $this->stored(Registration::class)->where('event_id', $event->id)->pluck('person_id')->all());
+        $this->assertSame([$adult->id], $this->stored(Registration::class)->where('session_id', $session->id)->pluck('person_id')->all());
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'The caller pays.');
     }
 
     public function test_who_may_not_be_named_is_answered_as_an_id_that_names_nobody_and_nothing_is_written(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();
-        $event = $this->openClass(seats: 9);
+        $session = $this->openClass(seats: 9);
         $stranger = $this->member();
         $left = $this->people->person(40);
         $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $left));
@@ -110,24 +110,24 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $nobody->public_id = $this->unknownId()->value;
         $free = ['expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]];
         foreach ($cases as $who => [$caller, $named]) {
-            $refused = $this->registerFor($caller, $caller, $event, $named, $free);
-            $none = $this->registerFor($caller, $caller, $event, [$nobody], $free);
+            $refused = $this->registerFor($caller, $caller, $session, $named, $free);
+            $none = $this->registerFor($caller, $caller, $session, [$nobody], $free);
             $this->answered($refused, 422, $who);
             $this->assertSame('unknownReference', $refused->json('error.code'), $who);
             $this->assertArrayHasKey('attendeeIds.0', (array) $refused->json('error.fields'), $who);
             $this->assertSame([$none->getStatusCode(), $none->json()], [$refused->getStatusCode(), $refused->json()], "{$who}: answered as an id that names nobody.");
         }
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'Nothing is written.');
         $this->assertSame(0, $this->stored(Charge::class)->whereIn('person_id', [$payer->id, $child->id, $undated->id])->count(), 'Nothing is charged.');
     }
 
     public function test_one_registered_already_is_refused_by_name_and_nothing_is_charged(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
-        $this->registrations->registered($event, $adult);
+        $session = $this->openClass(seats: 5);
+        $this->registrations->registered($session, $adult);
 
-        $refused = $this->registerFor($payer, $payer, $event, [$adult]);
+        $refused = $this->registerFor($payer, $payer, $session, [$adult]);
 
         $this->answered($refused, 409, 'an adult registered already');
         $this->assertSame('alreadyRegistered', $refused->json('error.code'));
@@ -138,22 +138,22 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_a_total_that_leaves_a_person_out_is_refused_price_changed(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
 
-        $refused = $this->registerFor($payer, $payer, $event, [$adult], ['expectedTotal' => $this->quoted($payer, [$payer], $event)]);
+        $refused = $this->registerFor($payer, $payer, $session, [$adult], ['expectedTotal' => $this->quoted($payer, [$payer], $session)]);
 
         $this->answered($refused, 409, 'the amount of one seat for two');
         $this->assertSame('priceChanged', $refused->json('error.code'));
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count());
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count());
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
     }
 
     public function test_the_price_quote_prices_a_household_adult_and_refuses_a_stranger(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
         $as = $this->signedIn(person: $payer)[1];
-        $item = static fn (Person $person): array => ['items' => [['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $person->public_id]]];
+        $item = static fn (Person $person): array => ['items' => [['type' => 'classSeat', 'thingId' => $session->public_id, 'personId' => $person->public_id]]];
 
         $this->callOperationFromRead('POST', '/api/v1/quotePrice', $item($adult), $as)->assertStatus(200);
         $refused = $this->callOperationFromRead('POST', '/api/v1/quotePrice', $item($this->member()), $as);
@@ -164,9 +164,9 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_a_purchase_naming_another_adult_asks_nothing_for_them_to_sign(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5, agreementsAsked: true);
+        $session = $this->openClass(seats: 5, agreementsAsked: true);
 
-        $opened = $this->buy($event, ['attendeeIds' => [$adult->public_id]], $this->signedIn(person: $payer)[1]);
+        $opened = $this->buy($session, ['attendeeIds' => [$adult->public_id]], $this->signedIn(person: $payer)[1]);
 
         $this->answered($opened, 201, 'a purchase for the payer and an adult');
         $asked = (array) $opened->json('agreements');
@@ -179,16 +179,16 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_a_code_at_a_full_class_seats_a_member_an_adult_and_a_child_and_a_guest_is_refused(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();
-        $event = $this->openClass(seats: 1);
-        $this->registrations->registered($event, $this->member());
-        $code = $this->code($event);
+        $session = $this->openClass(seats: 1);
+        $this->registrations->registered($session, $this->member());
+        $code = $this->code($session);
         $ids = [$adult->public_id, $child->public_id];
 
-        $guest = $this->registerWith($payer, $event, $code, ['attendeeIds' => $ids, 'guestCount' => 1, 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]]);
+        $guest = $this->registerWith($payer, $session, $code, ['attendeeIds' => $ids, 'guestCount' => 1, 'expectedTotal' => ['amount' => 0, 'currency' => self::CURRENCY]]);
         $this->answered($guest, 400, 'a guest with a code');
-        $this->assertSame('An event walk-in code seats the person and the people registered with them, so no guest comes with it.', $guest->json('error.fields.guestCount'));
+        $this->assertSame('A walk-in code seats the person and the people registered with them, so no guest comes with it.', $guest->json('error.fields.guestCount'));
 
-        $made = $this->registerWith($payer, $event, $code, ['attendeeIds' => $ids, 'expectedTotal' => $this->quoted($payer, [$payer, $adult, $child], $event)]);
+        $made = $this->registerWith($payer, $session, $code, ['attendeeIds' => $ids, 'expectedTotal' => $this->quoted($payer, [$payer, $adult, $child], $session)]);
 
         $this->answered($made, 201, 'a family with one code');
         $this->assertCount(3, (array) $made->json('registrations'));
@@ -199,9 +199,9 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_child_ids_is_refused_as_a_field_it_does_not_take(): void
     {
         ['payer' => $payer, 'minor' => $child] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
 
-        $refused = $this->registerFor($payer, $payer, $event, [], ['childIds' => [$child->public_id]]);
+        $refused = $this->registerFor($payer, $payer, $session, [], ['childIds' => [$child->public_id]]);
 
         $this->answered($refused, 400, 'the old field');
         $this->assertSame(['childIds.0'], array_keys((array) $refused->json('error.fields')));
@@ -210,18 +210,18 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_the_read_names_the_others_adults_first_with_what_is_missing_and_a_list_does_not(): void
     {
         ['payer' => $payer, 'adult' => $adult, 'minor' => $child] = $this->family();
-        $event = $this->openClass(seats: 5);
-        $this->registrations->registered($event, $adult);
+        $session = $this->openClass(seats: 5);
+        $this->registrations->registered($session, $adult);
         $as = $this->signedIn(person: $payer)[1];
 
-        $others = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.others');
+        $others = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200)->json('yours.others');
 
         $this->assertSame([$adult->public_id, $child->public_id], array_column(array_column($others, 'person'), 'id'), 'Adults first.');
         $this->assertSame([false, true], array_column($others, 'under18'));
         $this->assertSame([false, true], array_column($others, 'mayRegister'));
         $this->assertSame('alreadyRegistered', $others[0]['missing']['code'] ?? null);
-        $this->assertSame([], $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $child)[1])->assertStatus(200)->json('yours.others'), 'A person under 18 registers nobody else.');
-        $listed = (array) $this->callOperation('GET', '/api/v1/events', headers: $as)->assertStatus(200)->json('items');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $this->signedIn(person: $child)[1])->assertStatus(200)->json('yours.others'), 'A person under 18 registers nobody else.');
+        $listed = (array) $this->callOperation('GET', '/api/v1/sessions', headers: $as)->assertStatus(200)->json('items');
         foreach ($listed as $row) {
             $this->assertIsArray($row);
             $this->assertArrayNotHasKey('others', (array) ($row['yours'] ?? []), 'Not in a list\'s row.');
@@ -231,13 +231,13 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_whoever_registered_a_seat_cancels_it_and_the_payer_who_did_not_is_refused(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
+        $session = $this->openClass(seats: 5);
         $other = $this->people->person(45);
         $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $other));
         $this->savedFake($other, $this->plugin, 'succeeded');
-        $this->answered($this->registerFor($adult, $other, $event, []), 201, 'an adult registers another');
+        $this->answered($this->registerFor($adult, $other, $session, []), 201, 'an adult registers another');
         $this->work();
-        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $other->id)->sole();
+        $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $other->id)->sole();
         $this->assertInstanceOf(Registration::class, $registration);
 
         $third = $this->people->person(38);
@@ -259,16 +259,16 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_a_child_whom_the_class_takes_only_with_a_guardian_is_refused_with_another_adult_and_registered_with_the_guardian(): void
     {
         ['payer' => $guardian, 'adult' => $adult, 'minor' => $child] = $this->family();
-        $event = $this->openClass(seats: 5, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian], ['fromAge' => 18, 'line' => AgeLine::Alone]]);
+        $session = $this->openClass(seats: 5, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian], ['fromAge' => 18, 'line' => AgeLine::Alone]]);
 
-        $refused = $this->registerFor($adult, $adult, $event, [$child]);
+        $refused = $this->registerFor($adult, $adult, $session, [$child]);
 
         $this->answered($refused, 422, 'a child with an adult who is not their guardian');
         $this->assertSame('guardianNeeded', $refused->json('error.code'));
         $this->assertArrayHasKey('attendeeIds.0', (array) $refused->json('error.fields'));
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $adult->id)->count());
-        $this->answered($this->registerFor($adult, $adult, $event, [$guardian, $child]), 201, 'the child with their guardian');
-        $this->assertSame(3, $this->stored(Registration::class)->where('event_id', $event->id)->count());
+        $this->answered($this->registerFor($adult, $adult, $session, [$guardian, $child]), 201, 'the child with their guardian');
+        $this->assertSame(3, $this->stored(Registration::class)->where('session_id', $session->id)->count());
     }
 
     public function test_a_blocked_adult_and_one_lacking_a_certification_are_refused_by_name_and_nothing_is_charged(): void
@@ -292,20 +292,20 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $this->assertSame('certificationRequired', $refused->json('error.code'));
         $this->assertStringContainsString($uncertified->display_name, (string) $refused->json('error.message'), 'Refused by name.');
         $this->assertSame(0, $this->stored(Charge::class)->whereIn('person_id', [$payer->id, $other->id])->count(), 'Nothing is charged.');
-        $this->assertSame(0, $this->stored(Registration::class)->whereIn('event_id', [$open->id, $requiring->id])->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Registration::class)->whereIn('session_id', [$open->id, $requiring->id])->count(), 'Nothing is written.');
     }
 
     public function test_an_offer_is_taken_with_attendee_ids_and_child_ids_is_refused(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        [$event, $held] = $this->fullClass(seats: 2);
+        [$session, $held] = $this->fullClass(seats: 2);
         $as = $this->signedIn(person: $payer)[1];
-        $place = (string) $this->join($event, ['quantity' => 2], $as)->assertStatus(201)->json('id');
+        $place = (string) $this->join($session, ['quantity' => 2], $as)->assertStatus(201)->json('id');
         foreach ($held as $registration) {
             $this->cancelOne($registration);
         }
         $this->offerSeats();
-        $take = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$place.'/purchases', $body, [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $take = fn (array $body): TestResponse => $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', $body, [...$as, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
 
         $old = $take(['childIds' => [$adult->public_id]]);
         $this->answered($old, 400, 'the old field');
@@ -320,13 +320,13 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_a_suspended_adult_is_refused_by_name_both_ways_as_a_block_is_and_nothing_is_charged(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
-        $event = $this->openClass(seats: 5);
-        $shown = $this->quoted($payer, [$payer, $adult], $event);
-        $alone = $this->quoted($payer, [$adult], $event);
+        $session = $this->openClass(seats: 5);
+        $shown = $this->quoted($payer, [$payer, $adult], $session);
+        $alone = $this->quoted($payer, [$adult], $session);
         $this->app->make(SuspensionRepository::class)->suspend($adult, 'Sample private reason.', ActedBy::person($this->people->withSignIn()));
 
         foreach (['by attendeeIds' => [$payer, [$adult], $shown, 'attendeeIds.0'], 'by the path' => [$adult, [], $alone, 'personId']] as $way => [$path, $others, $total, $field]) {
-            $refused = $this->registerFor($payer, $path, $event, $others, ['expectedTotal' => $total]);
+            $refused = $this->registerFor($payer, $path, $session, $others, ['expectedTotal' => $total]);
             $this->answered($refused, 422, $way);
             $this->assertSame('registrationBlocked', $refused->json('error.code'), $way);
             $this->assertSame($adult->display_name.' can\'t register for classes.', $refused->json('error.message'), $way);
@@ -334,9 +334,9 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
             $this->assertArrayHasKey($field, (array) $refused->json('error.fields'), $way);
             $this->assertSaysNotWhy((string) json_encode($refused->json('error')), $way);
         }
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'Nothing is written.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count(), 'Nothing is charged.');
-        $others = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $payer)[1])->assertStatus(200)->json('yours.others');
+        $others = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $this->signedIn(person: $payer)[1])->assertStatus(200)->json('yours.others');
         $theirs = array_values(array_filter($others, static fn (mixed $other): bool => is_array($other) && ($other['person']['id'] ?? null) === $adult->public_id))[0] ?? [];
         $this->assertFalse($theirs['mayRegister'] ?? true);
         $this->assertSame('registrationBlocked', $theirs['missing']['code'] ?? null);
@@ -347,22 +347,22 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->savedFake($guardian, $this->plugin, 'succeeded');
-        $event = $this->openClass(seats: 5);
-        $total = $this->quoted($guardian, [$child], $event);
+        $session = $this->openClass(seats: 5);
+        $total = $this->quoted($guardian, [$child], $session);
         $until = CarbonImmutable::now()->addDays(5);
         $this->app->make(SuspensionRepository::class)->suspend($child, 'Sample private reason.', ActedBy::person($this->people->withSignIn()), $until);
 
         $read = (array) $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $this->signedIn(person: $guardian)[1])->assertStatus(200)->json();
         $this->assertArrayNotHasKey('status', $read, 'The guardian has no place in the child\'s household, so is not told their standing.');
 
-        $refused = $this->registerFor($guardian, $child, $event, [], ['expectedTotal' => $total]);
+        $refused = $this->registerFor($guardian, $child, $session, [], ['expectedTotal' => $total]);
 
         $this->answered($refused, 422, 'a suspended child');
         $this->assertSame('registrationBlocked', $refused->json('error.code'));
         $this->assertStringStartsWith($child->display_name.' can\'t register for classes until ', (string) $refused->json('error.message'));
         $this->assertNotNull($refused->json('error.blockedUntil'), 'Until when.');
         $this->assertSaysNotWhy((string) json_encode($refused->json('error')), 'the refusal');
-        $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is written.');
+        $this->assertSame(0, $this->stored(Registration::class)->where('session_id', $session->id)->count(), 'Nothing is written.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $guardian->id)->count(), 'Nothing is charged.');
     }
 
@@ -370,14 +370,14 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     {
         ['payer' => $payer, 'adult' => $adult] = $this->family();
         $stranger = $this->member();
-        [$event, $held] = $this->fullClass(seats: 2);
-        $place = (string) $this->join($event, ['quantity' => 2], $this->signedIn(person: $payer)[1])->assertStatus(201)->json('id');
+        [$session, $held] = $this->fullClass(seats: 2);
+        $place = (string) $this->join($session, ['quantity' => 2], $this->signedIn(person: $payer)[1])->assertStatus(201)->json('id');
         foreach ($held as $registration) {
             $this->cancelOne($registration);
         }
         $this->offerSeats();
         $token = $this->exchanged($this->secretIn((string) $this->app->make(WaitlistLinks::class)->link($this->entry($place)), WaitlistLinks::PATH));
-        $take = fn (Person $named): TestResponse => $this->callOperation('POST', '/api/v1/eventWaitlistEntries/'.$place.'/purchases', ['attendeeIds' => [$named->public_id]], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
+        $take = fn (Person $named): TestResponse => $this->callOperation('POST', '/api/v1/sessionWaitlistEntries/'.$place.'/purchases', ['attendeeIds' => [$named->public_id]], [...$token, 'Idempotency-Key' => 'take-'.$this->unknownId()->value]);
 
         foreach (['a stranger' => $take($stranger), 'an adult of the household' => $take($adult)] as $who => $refused) {
             $this->answered($refused, 422, $who);
@@ -386,7 +386,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $other = $this->openClass(seats: 5);
         $seat = $this->registrations->byAdmin($other, $payer, $this->people->withSignIn());
         $managing = $this->exchanged($this->secretIn((string) $this->app->make(RegistrationLinks::class)->manageLink($seat), RegistrationLinks::MANAGE_PATH));
-        $byManageLink = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/eventRegistrations', ['eventId' => $this->openClass(seats: 5)->public_id, 'attendeeIds' => [$adult->public_id]], [...$managing, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $byManageLink = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/registrations', ['sessionId' => $this->openClass(seats: 5)->public_id, 'attendeeIds' => [$adult->public_id]], [...$managing, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
         $this->assertNotSame(201, $byManageLink->getStatusCode(), 'The link that manages a registration registers nobody.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $adult->id)->count(), 'Nobody of the household is seated.');
     }
@@ -394,37 +394,37 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     public function test_the_others_are_read_in_the_same_statements_however_many_are_listed(): void
     {
         ['household' => $household, 'payer' => $payer] = $this->family();
-        $events = [
+        $sessions = [
             'a class for anyone' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian], ['fromAge' => 18, 'line' => AgeLine::Alone]]),
-            'an event for members' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::Alone]], audience: EventAudience::Members),
+            'an event for members' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::Alone]], audience: ProgramAudience::Members),
             'a class that requires a certification' => $this->requiringClass(),
         ];
         $as = $this->signedIn(person: $payer)[1];
 
-        $few = array_map(fn (Event $event): int => $this->othersStatements($event, $as, 2), $events);
+        $few = array_map(fn (Session $session): int => $this->othersStatements($session, $as, 2), $sessions);
         foreach ([$this->people->person(41), $this->people->person(37), $this->people->person(12)] as $more) {
             $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $more));
         }
-        $many = array_map(fn (Event $event): int => $this->othersStatements($event, $as, 5), $events);
+        $many = array_map(fn (Session $session): int => $this->othersStatements($session, $as, 5), $sessions);
 
         $this->assertSame($few, $many, 'Two others and five cost the same statements, at each.');
     }
 
     /**
-     * How many statements one read of an event makes for a caller, after the same read once before, so
+     * How many statements one read of a session makes for a caller, after the same read once before, so
      * that what a first read keeps is not counted; with how many others it names.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  int  $others  How many others the read names.
      */
-    private function othersStatements(Event $event, array $as, int $others): int
+    private function othersStatements(Session $session, array $as, int $others): int
     {
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200);
         DB::flushQueryLog();
         DB::enableQueryLog();
         try {
-            $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+            $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200);
             $count = count(DB::getQueryLog());
         } finally {
             DB::disableQueryLog();
@@ -457,7 +457,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     {
         $registration = $this->registrations->registered($this->openClass(seats: 5, nonmember: 0, member: 0), $person)->registrations[0];
         $now = CarbonImmutable::now()->startOfSecond();
-        $values = ['person_id' => $person->id, 'event_registration_id' => $registration->id, 'state' => RegistrationBlockState::Approved, 'decided_by_person_id' => $this->people->withSignIn()->id,
+        $values = ['person_id' => $person->id, 'registration_id' => $registration->id, 'state' => RegistrationBlockState::Approved, 'decided_by_person_id' => $this->people->withSignIn()->id,
             'decided_at' => $now, 'days' => 5, 'starts_at' => $now->subHour(), 'ends_at' => $now->addDays(5)];
 
         return DB::transaction(static function () use ($values): RegistrationBlock {
@@ -492,17 +492,17 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
      *
      * @param  Person  $caller  Who registers and pays.
      * @param  Person  $person  The person the path names.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  list<Person>  $others  The others named.
      * @param  array<string, mixed>  $more  More of the body.
      * @return TestResponse<Response>
      */
-    private function registerFor(Person $caller, Person $person, Event $event, array $others, array $more = []): TestResponse
+    private function registerFor(Person $caller, Person $person, Session $session, array $others, array $more = []): TestResponse
     {
         $ids = array_map(static fn (Person $one): string => $one->public_id, $others);
-        $body = ['eventId' => $event->public_id, ...($ids === [] ? [] : ['attendeeIds' => $ids]), ...(array_key_exists('expectedTotal', $more) ? [] : ['expectedTotal' => $this->quoted($caller, [$person, ...$others], $event)]), ...$more];
+        $body = ['sessionId' => $session->public_id, ...($ids === [] ? [] : ['attendeeIds' => $ids]), ...(array_key_exists('expectedTotal', $more) ? [] : ['expectedTotal' => $this->quoted($caller, [$person, ...$others], $session)]), ...$more];
 
-        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/eventRegistrations', $body, [...$this->signedIn(person: $caller)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/people/'.$person->public_id.'/registrations', $body, [...$this->signedIn(person: $caller)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
     }
 
     /**
@@ -515,10 +515,10 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
     private function cancelAs(Registration $registration, Person $by): TestResponse
     {
         $as = $this->signedIn(person: $by)[1];
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as);
         $tag = $read->getStatusCode() === 200 ? (string) $read->json('etag') : 'none';
 
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$as, 'Idempotency-Key' => 'cancel-'.$this->unknownId()->value, 'If-Match' => $tag]);
     }
 
     /**
@@ -526,14 +526,14 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
      *
      * @param  Person  $payer  Who pays.
      * @param  list<Person>  $people  Whose seats.
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @return array{amount: int, currency: string}
      */
-    private function quoted(Person $payer, array $people, Event $event): array
+    private function quoted(Person $payer, array $people, Session $session): array
     {
         $items = [];
         foreach ($people as $person) {
-            $items[] = ['type' => 'classSeat', 'thingId' => $event->public_id, 'personId' => $person->public_id];
+            $items[] = ['type' => 'classSeat', 'thingId' => $session->public_id, 'personId' => $person->public_id];
         }
         $answer = $this->callOperationFromRead('POST', '/api/v1/quotePrice', ['items' => $items], $this->signedIn(person: $payer)[1])->assertStatus(200);
         $total = (int) $answer->json('total.amount');

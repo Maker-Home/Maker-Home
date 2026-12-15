@@ -94,11 +94,11 @@ final readonly class NoShowAppeals
             if ($standing->closesAt === null || $standing->closesAt <= $this->terms->now()) {
                 return new Refusal(RefusalCode::AppealClosed, "You can't appeal after {$standing->lastDay}.", 'Appeals of the no-show closed.');
             }
-            $appeal = new NoShowAppeal(['event_registration_id' => $locked->id, 'reason' => $reason]);
+            $appeal = new NoShowAppeal(['registration_id' => $locked->id, 'reason' => $reason]);
             $appeal->save();
             $this->hooks->announce(HookName::NoShowAppealed, [
                 'noShowAppealId' => $appeal->public_id,
-                'eventRegistrationId' => $locked->public_id,
+                'registrationId' => $locked->public_id,
                 'personId' => $person->public_id,
             ]);
 
@@ -145,7 +145,7 @@ final readonly class NoShowAppeals
      */
     public function lock(NoShowAppeal $appeal): array
     {
-        [$person, $registration] = $this->hold(Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail());
+        [$person, $registration] = $this->hold(Registration::query()->whereKey($appeal->registration_id)->firstOrFail());
 
         return [$person, $registration, NoShowAppeal::query()->whereKey($appeal->id)->lockForUpdate()->firstOrFail()];
     }
@@ -176,7 +176,7 @@ final readonly class NoShowAppeals
         if (! $this->table->isThere()) {
             return null;
         }
-        $appeal = NoShowAppeal::query()->where('event_registration_id', $registration->id)->lockForUpdate()->first();
+        $appeal = NoShowAppeal::query()->where('registration_id', $registration->id)->lockForUpdate()->first();
 
         return $appeal !== null && $this->statusOf($appeal, $person, $registration) === NoShowAppealStatus::Pending ? $appeal : null;
     }

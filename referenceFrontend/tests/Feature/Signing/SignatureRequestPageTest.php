@@ -87,12 +87,12 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_request_made_for_a_person_draws_whom_it_is_for_with_no_class_and_once_signed_says_they_may_close_it(): void
     {
         $this->holdCode();
-        $this->scriptRequest('open', fields: ['event' => null]);
+        $this->scriptRequest('open', fields: ['session' => null]);
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $page->assertSeeInOrder(['Sample agreement', 'For Sample Person', 'First paragraph of the agreement.', '>Sign</button>'], false)->assertDontSee('Sample class')->assertDontSee('For Sample Person ·');
 
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['event' => null]));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['session' => null]));
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder([SignSignatureRequest::DONE_FOR_PERSON, 'Sample agreement', 'For Sample Person'])->assertDontSee('Sample class');
     }

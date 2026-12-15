@@ -12,11 +12,11 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
 use App\Support\NoShows\NoShow;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
@@ -56,8 +56,8 @@ final readonly class NoShowNotices
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  NoShows  $noShows  Whether the no-show still counts, and its step.
-     * @param  EventRepository  $events  The class's title.
-     * @param  EventDays  $days  The organization's day of a class.
+     * @param  SessionRepository  $sessions  The session's title.
+     * @param  SessionDays  $days  The organization's day of a class.
      * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealLinks  $links  The link of the person's copy.
      * @param  NoShowAppealStatusService  $appeals  The last day to appeal.
@@ -66,8 +66,8 @@ final readonly class NoShowNotices
     public function __construct(
         private Notifier $notifier,
         private NoShows $noShows,
-        private EventRepository $events,
-        private EventDays $days,
+        private SessionRepository $sessions,
+        private SessionDays $days,
         private GuardianshipRepository $guardianships,
         private NoShowAppealLinks $links,
         private NoShowAppealStatusService $appeals,
@@ -119,12 +119,12 @@ final readonly class NoShowNotices
         if ($step === null) {
             return false;
         }
-        $event = Event::query()->whereKey($registration->event_id)->firstOrFail();
+        $session = Session::query()->whereKey($registration->session_id)->firstOrFail();
         $parameters = [
-            'class' => $this->events->rulesOf($event)->title,
-            'day' => $this->days->local($event->starts_at)->format('l j F'),
+            'class' => $this->sessions->rulesOf($session)->title,
+            'day' => $this->days->local($session->starts_at)->format('l j F'),
             'next' => $step === 1 ? self::FIRST_WORDS : self::REPEAT_WORDS,
-            'appealUntil' => $this->lastAppealDay($event),
+            'appealUntil' => $this->lastAppealDay($session),
         ];
         $portal = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::PORTAL_PATH;
         $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($person), $parameters, ['link' => $this->links->link($registration) ?? $portal]), self::RECORDED.'.'.$registration->public_id);
@@ -138,11 +138,11 @@ final readonly class NoShowNotices
     /**
      * The last day the no-shows of a class may be appealed, written for a person.
      *
-     * @param  Event  $event  The class, its attendance submitted.
+     * @param  Session  $session  The class, its attendance submitted.
      */
-    private function lastAppealDay(Event $event): string
+    private function lastAppealDay(Session $session): string
     {
-        $submitted = $event->attendance_submitted_at ?? throw new \LogicException('A class with a no-show has its attendance submitted.');
+        $submitted = $session->attendance_submitted_at ?? throw new \LogicException('A class with a no-show has its attendance submitted.');
 
         return $this->appeals->lastDayBefore($this->appeals->closesAfter($submitted));
     }

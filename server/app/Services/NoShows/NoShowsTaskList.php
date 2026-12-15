@@ -87,10 +87,10 @@ final readonly class NoShowsTaskList implements TaskListReader
             return [];
         }
         $query = NoShowAppeal::query()->whereNull('declined_at')
-            ->whereIn('event_registration_id', Registration::query()->whereNull('no_show_excused_at')->select('id'))
+            ->whereIn('registration_id', Registration::query()->whereNull('no_show_excused_at')->select('id'))
             ->whereNotExists(static function (QueryBuilder $ended): void {
                 $ended->selectRaw('1')->from('registration_blocks')
-                    ->whereColumn('registration_blocks.event_registration_id', 'no_show_appeals.event_registration_id')
+                    ->whereColumn('registration_blocks.registration_id', 'no_show_appeals.registration_id')
                     ->whereNotNull('registration_blocks.end_reason')
                     ->whereColumn('registration_blocks.ends_at', '>=', 'no_show_appeals.created_at');
             })
@@ -104,7 +104,7 @@ final readonly class NoShowsTaskList implements TaskListReader
             return [];
         }
         /** @var array<int, Registration> $registrations */
-        $registrations = Registration::query()->whereKey(array_map(static fn (NoShowAppeal $appeal): int => $appeal->event_registration_id, $appeals))->get()->keyBy('id')->all();
+        $registrations = Registration::query()->whereKey(array_map(static fn (NoShowAppeal $appeal): int => $appeal->registration_id, $appeals))->get()->keyBy('id')->all();
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
         $counts = [];
@@ -115,7 +115,7 @@ final readonly class NoShowsTaskList implements TaskListReader
         }
         $items = [];
         foreach ($appeals as $appeal) {
-            $registration = $registrations[$appeal->event_registration_id] ?? null;
+            $registration = $registrations[$appeal->registration_id] ?? null;
             $person = $registration === null ? null : ($people[$registration->person_id] ?? null);
             if ($registration === null || NoShowAppealStatusService::statusOf($appeal, $registration, $counts[$registration->id] ?? false, null) !== NoShowAppealStatus::Pending) {
                 continue;

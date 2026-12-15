@@ -317,8 +317,8 @@ final class PeopleTest extends AdminTestCase
             $this->assertControlsDisabledNotLeftOut('/admin/people', [PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function () use ($people): void {
                 $this->api->respond('GET', self::PEOPLE, 200, self::page($people));
                 $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
-                $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
-            }, ['showChoices-planId', 'showChoices-completedCourseId', 'showChoices-notCompletedCourseId']);
+                $this->api->always('GET', '/api/v1/programs', 200, self::page([]));
+            }, ['showChoices-planId', 'showChoices-completedProgramId', 'showChoices-notCompletedProgramId']);
         }
     }
 
@@ -448,7 +448,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/roleGrants'), 'So do the roles they hold.');
-        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
+        $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,registrations,noShows'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"', 'This could not be read just now.'], false)->assertDontSee('Contact details');
         self::assertNothingInline($page);
     }

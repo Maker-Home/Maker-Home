@@ -10,10 +10,10 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Jobs\NoShows\SendRegistrationBlockNotice;
 use App\Jobs\NoShows\SettleNoShows;
-use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\RollbackProofWrites;
 use App\Services\People\UnmergedPeople;
@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * registrations the person holds.
  *
  * Approving settles the person's ladder first ({@see NoShowLadder::settle()}), so a block whose no-show was
- * excused or checked in since, or stopped counting when a setting or the class's seat limit changed, is
+ * excused or checked in since, or stopped counting when a setting or the session's seat limit changed, is
  * withdrawn and not approved. The approval is then refused, which rolls back the call and that withdrawal
  * with it, so the settling is pushed as a job that outlasts the rollback ({@see RollbackProofWrites}): the
  * withdrawal stands, the block leaves the list, and the refusal is told once and truthfully. It writes the days the ladder gives the
@@ -93,7 +93,7 @@ final readonly class RegistrationBlockDecisions
 
                 return self::decided();
             }
-            $found = array_values(array_filter($this->ladder->getByPerson([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $locked->event_registration_id));
+            $found = array_values(array_filter($this->ladder->getByPerson([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $locked->registration_id));
             $days = $this->terms->daysOf(($found[0] ?? null)?->step)
                 ?? throw new \LogicException('A block that still waits once its person is settled has a no-show that calls for one.');
             $now = CarbonImmutable::instance($this->terms->now());
@@ -191,11 +191,11 @@ final readonly class RegistrationBlockDecisions
      */
     private function settleAfterwards(RegistrationBlock $block): void
     {
-        $registration = Registration::query()->whereKey($block->event_registration_id)->firstOrFail();
-        $eventId = (string) Event::query()->whereKey($registration->event_id)->value('public_id');
+        $registration = Registration::query()->whereKey($block->registration_id)->firstOrFail();
+        $sessionId = (string) Session::query()->whereKey($registration->session_id)->value('public_id');
         $registrationId = $registration->public_id;
-        $this->outlasting->write(function () use ($eventId, $registrationId): void {
-            $this->jobs->dispatch(new SettleNoShows($eventId, $registrationId));
+        $this->outlasting->write(function () use ($sessionId, $registrationId): void {
+            $this->jobs->dispatch(new SettleNoShows($sessionId, $registrationId));
         });
     }
 

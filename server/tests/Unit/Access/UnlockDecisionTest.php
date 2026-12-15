@@ -23,9 +23,9 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
 /**
  * The one decider's second question (docs/design.md EVT-39, ACC-1, ACC-12, HW-9): an area is kept unlocked
  * from a window's opening, included, to the end of its time, not included, cut at the setting's limit;
- * spans that meet run as one; a mark on the area or above it, a draft and a canceled event each keep it
- * locked, and a private event unlocks it; only the area named counts, so a tool,
- * nowhere, another area and an area inside the one named are never unlocked; and the event named is the
+ * spans that meet run as one; a mark on the area or above it, a draft and a canceled session each keep it
+ * locked, and a private session unlocks it; only the area named counts, so a tool,
+ * nowhere, another area and an area inside the one named are never unlocked; and the session named is the
  * one whose own span ends last, the lower row key on a tie.
  */
 final class UnlockDecisionTest extends TestCase
@@ -153,7 +153,7 @@ final class UnlockDecisionTest extends TestCase
             UnlockQuestion::atArea($other, new AreaChain([$other]), $this->opens),
         ]);
 
-        $this->assertSame([40, null], array_map(static fn (?AccessUnlock $unlock): ?int => $unlock?->eventKey, $answers));
+        $this->assertSame([40, null], array_map(static fn (?AccessUnlock $unlock): ?int => $unlock?->sessionKey, $answers));
         $this->assertSame([[[self::DOOR, 9], $this->opens]], $this->parts->unlocks->asked);
     }
 
@@ -188,7 +188,7 @@ final class UnlockDecisionTest extends TestCase
         $this->assertEquals(new AccessUnlock($this->opens->modify('+5400 seconds'), 40), $question($this->opens), 'The event holds the moment, and the joined span runs to the admin\'s end.');
         $this->assertEquals(new AccessUnlock($this->opens->modify('+5400 seconds'), null, $hand), $question($this->opens->modify('+3000 seconds')), 'Where both hold, the one that ends last is named.');
         $even = new HandUnlock($this->opens, $this->opens->modify('+3600 seconds'), 5, null);
-        $this->assertSame(40, $this->decision->unlocked(new UnlockQuestion($this->door, $this->opens, true, $even))?->eventKey, 'An event goes before an admin\'s unlock on a tie.');
+        $this->assertSame(40, $this->decision->unlocked(new UnlockQuestion($this->door, $this->opens, true, $even))?->sessionKey, 'An event goes before an admin\'s unlock on a tie.');
     }
 
     public function test_the_changes_in_a_window_are_the_ends_of_the_joined_spans_inside_it(): void

@@ -9,7 +9,7 @@ use Closure;
 
 /**
  * What one read of the API has read, kept for that request alone so that a fact several steps of it ask
- * is read once (P6): who the caller's sign-in session is and when it was last used, a course, an event's
+ * is read once (P6): who the caller's sign-in session is and when it was last used, a program, a session's
  * rules, a membership's facts, a person by public id. It is on only while an operation that reads and
  * changes nothing is answered ({@see KeepRequestMemo}), it is emptied when that
  * request ends, and it is emptied whenever a record is written, so a fact is never answered from before a

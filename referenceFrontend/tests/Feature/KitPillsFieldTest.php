@@ -99,7 +99,7 @@ final class KitPillsFieldTest extends TestCase
 
         $this->assertSame(['act' => 'remove', 'line' => 'accessPlaces', 'of' => 'laser', 'within' => null], Pills::pressed('remove accessPlaces laser'));
         $this->assertSame(['act' => 'add', 'line' => 'accessPlaces', 'of' => 'places', 'within' => null], Pills::pressed('add accessPlaces places'));
-        $this->assertSame(['act' => 'add', 'line' => 'instructorIds', 'of' => 'instructors', 'within' => 'course1'], Pills::pressed('add instructorIds instructors course1'), 'A search within one record names it.');
+        $this->assertSame(['act' => 'add', 'line' => 'instructorIds', 'of' => 'instructors', 'within' => 'program1'], Pills::pressed('add instructorIds instructors program1'), 'A search within one record names it.');
         $this->assertNull(Pills::pressed('add accessPlaces elsewhere'), 'Only a search the kit knows is opened.');
         $removed = Pills::removed($typed, 'accessPlaces', 'laser');
         $this->assertArrayNotHasKey('laser', $removed['access']['tools']);

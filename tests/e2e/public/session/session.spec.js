@@ -1,0 +1,217 @@
+// One session's own page, /sessions/{sessionId} (docs/design.md EVT-2, EVT-12, EVT-28, SEC-16, SEC-19), on the
+// sessions the publicSessionScreens fixture makes: each state passes the accessibility check and fits 360
+// pixels; for a visitor the registration panel stands beside the facts on a wide screen and above them at
+// 360 pixels, its two sides one above the other, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the session, which then shows the member's side
+// alone; an open night and a fair held elsewhere, which nobody registers for, each say so on one line; an
+// session for members draws its title, when it is, the server's sentence, and the plans with the way to join beside the
+// sign-in; a draft and a private booking are not
+// found. A line of the calendar opens it as a page of its own, and Back goes back to the calendar. With
+// script off its way back leads to the calendar.
+//
+// The line of the calendar that opens it is drawn by the calendar's own package; these specs find it by
+// the address it leads to, once the two are joined.
+
+import { PASSWORD } from '../../admin/adminSession.js';
+import { checkAccessibility } from '../../helpers/accessibility.js';
+import { runFixture } from '../../helpers/fixtures.js';
+import { NARROWEST, openPage } from '../../helpers/pages.js';
+import { expect, expectErrorStatus, test } from '../../helpers/watch.js';
+
+// A flow here opens several pages, each checked at two widths: more than ten seconds hold on the stage.
+test.describe.configure({ timeout: 30_000 });
+
+/** A wide screen, in CSS pixels. */
+const WIDE = 1440;
+
+/**
+ * The sessions of each state, made for this spec.
+ *
+ * @param {import('@playwright/test').APIRequestContext} request The fixture's request context.
+ * @returns {Promise<Record<string, { type: string, publicId: string }>>} The sessions, by state.
+ */
+async function makeEvents(request) {
+    return runFixture(request, 'publicSessionScreens', 'events');
+}
+
+/**
+ * A session's own path.
+ *
+ * @param {{ publicId: string }} session The session.
+ * @returns {string} Its path.
+ */
+function pathOf(session) {
+    return `/sessions/${session.publicId}`;
+}
+
+/**
+ * Sign in on the member's side of a session's panel, with the frontend's own form.
+ *
+ * @param {import('@playwright/test').Locator} panel The panel.
+ * @param {string} address The sign-in address.
+ */
+async function signInOnPanel(panel, address) {
+    const side = panel.getByTestId('eventRegisterMember');
+    await side.getByLabel('Email address').fill(address);
+    await side.getByLabel('Password').fill(PASSWORD);
+    await side.getByRole('button', { name: 'Sign in' }).click();
+}
+
+test('on a wide screen a visitor sees the registration panel beside the facts, each price, the nonmember\'s form and the closing line', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await page.setViewportSize({ width: WIDE, height: 900 });
+    await openPage(page, pathOf(events.twoPriceClass));
+    const panel = page.getByTestId('eventPanel');
+
+    const side = await panel.getByTestId('eventSide').boundingBox();
+    const facts = await panel.getByTestId('eventFacts').boundingBox();
+    expect(side.x, 'the registration panel stands to the right of the facts').toBeGreaterThanOrEqual(facts.x + facts.width);
+    const nonmember = await panel.getByTestId('eventRegisterNonmember').boundingBox();
+    const member = await panel.getByTestId('eventRegisterMember').boundingBox();
+    expect(member.y, 'the member\'s side is under the nonmember\'s').toBeGreaterThanOrEqual(nonmember.y + nonmember.height);
+    await expect(panel.getByTestId('eventRegisterJump')).toBeVisible();
+
+    await expect(panel.getByRole('heading', { name: /^Make and take class /, level: 1 })).toBeVisible();
+    await expect(panel.getByTestId('eventFacts')).toContainText('8 of 8 left');
+    await expect(panel.getByTestId('eventFacts')).toContainText('$15.00');
+    await expect(panel.getByTestId('eventRegisterNonmember')).toContainText('Not a member? Register here');
+    await expect(panel.getByTestId('eventRegisterNonmember')).toContainText('$35.00');
+    await expect(panel.getByTestId('eventPurchaseButton')).toHaveText('Continue to payment');
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('Members pay the member price.');
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20.00');
+    await expect(panel.getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await expect(panel.getByTestId('eventPanelFoot')).toContainText('for a full refund');
+    await expect(panel.getByRole('checkbox')).toHaveCount(0);
+});
+
+test('at 360 pixels the sides stand one above the other and the link jumps to the member\'s side', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await page.setViewportSize({ width: NARROWEST, height: 800 });
+    await openPage(page, pathOf(events.freeForMembers));
+    const panel = page.getByTestId('eventPanel');
+
+    const nonmember = await panel.getByTestId('eventRegisterNonmember').boundingBox();
+    const member = await panel.getByTestId('eventRegisterMember').boundingBox();
+    expect(member.y, 'the member\'s side is under the nonmember\'s').toBeGreaterThanOrEqual(nonmember.y + nonmember.height);
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('Free');
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('for members');
+
+    const facts = await panel.getByTestId('eventFacts').boundingBox();
+    expect(facts.y, 'the registration panel stands above the facts').toBeGreaterThanOrEqual(member.y + member.height);
+
+    await panel.getByTestId('eventRegisterJump').click();
+    await expect(panel.getByTestId('eventRegisterMember').getByLabel('Email address')).toBeInViewport();
+});
+
+test('a member who signs in from the panel comes back to the session and sees their own side alone', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    const member = await runFixture(request, 'publicSessionScreens', 'member', { password: PASSWORD });
+    await openPage(page, pathOf(events.twoPriceClass));
+
+    await signInOnPanel(page.getByTestId('eventPanel'), member.address);
+
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    const panel = page.getByTestId('eventPanel');
+    await expect(page.getByTestId('portalNavigation')).toHaveCount(1);
+    await expect(panel.getByTestId('eventRegisterNonmember')).toHaveCount(0);
+    await expect(panel.getByRole('heading', { name: 'Register', level: 2 })).toBeVisible();
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('$20.00');
+    await expect(panel.getByTestId('eventRegisterMember')).toContainText('member price');
+    await expect(panel.getByTestId('eventMethod')).toContainText('Another card');
+    await expect(panel.getByTestId('eventRegisterButton')).toHaveText('Register and pay $35.00');
+    await expect(panel.getByLabel('Password')).toHaveCount(0);
+    await checkAccessibility(page);
+});
+
+test('a refused sign-in comes back to the session with the server\'s words and an empty form', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await openPage(page, pathOf(events.twoPriceClass));
+
+    await signInOnPanel(page.getByTestId('eventPanel'), 'nobody.on.file@example.org');
+
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    const side = page.getByTestId('eventRegisterMember');
+    await expect(side.getByTestId('signInError')).toBeVisible();
+    await expect(side.getByLabel('Password')).toHaveValue('');
+    await checkAccessibility(page);
+});
+
+test('an open night and a fair held elsewhere each say no sign-up is needed', async ({ page, request }) => {
+    const events = await makeEvents(request);
+
+    await openPage(page, pathOf(events.openNight));
+    await expect(page.getByTestId('eventWay')).toHaveText('No sign-up needed. Just come.');
+    await expect(page.getByTestId('eventRegister')).toHaveCount(0);
+
+    await openPage(page, pathOf(events.elsewhere));
+    await expect(page.getByTestId('eventWay')).toHaveText('No sign-up needed. Just come.');
+    await expect(page.getByTestId('eventFacts')).toContainText('The parking lot');
+});
+
+test('a long class says when it is and how long it lasts, and a canceled class says why', async ({ page, request }) => {
+    const events = await makeEvents(request);
+
+    await openPage(page, pathOf(events.longClass));
+    await expect(page.getByTestId('eventFacts')).toContainText('When');
+    await expect(page.getByTestId('eventFacts')).toContainText('Length');
+
+    await openPage(page, pathOf(events.canceled));
+    await expect(page.getByTestId('eventPanelNotice')).toHaveText('Canceled: The instructor is unwell.');
+    await expect(page.getByTestId('eventRegister')).toHaveCount(0);
+});
+
+test('a session for members draws its title, when it is, the server\'s sentence, the way to join beside the sign-in, and a draft and a private booking are refused with the way to sign in', async ({ page, request }) => {
+    const events = await makeEvents(request);
+
+    expect((await page.goto(pathOf(events.forMembers))).status()).toBe(200);
+    await expect(page.getByTestId('eventPanel').getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByTestId('eventFacts')).toContainText('When');
+    await expect(page.getByTestId('eventFacts')).not.toContainText('Seats');
+    await expect(page.getByTestId('eventPanelNotice')).toHaveText('This is for members.');
+    await expect(page.getByTestId('eventRegisterMember').getByLabel('Password')).toBeVisible();
+    const join = page.getByTestId('eventRegisterNonmember');
+    await expect(join.getByRole('heading', { name: 'Not a member yet?', level: 2 })).toBeVisible();
+    await expect(join.getByTestId('eventJoinButton')).toHaveAttribute('href', '/join');
+    await checkAccessibility(page);
+
+    for (const hidden of [events.draft, events.privateBooking]) {
+        expectErrorStatus(page, pathOf(hidden), 403);
+        expect((await page.goto(pathOf(hidden))).status()).toBe(403);
+        await expect(page.getByTestId('eventPanel')).toHaveCount(0);
+        await expect(page.getByTestId('refusal')).toHaveAttribute('data-code', 'permissionMissing');
+        await expect(page.getByTestId('signInLink')).toHaveAttribute('href', new RegExp(`returnTo=${encodeURIComponent(pathOf(hidden))}`));
+    }
+});
+
+test('a line of the calendar opens the session as a page of its own, and Back goes back to the calendar', async ({ page, request }) => {
+    const events = await makeEvents(request);
+    await page.setViewportSize({ width: WIDE, height: 900 });
+    await openPage(page, '/');
+
+    await page.locator(`a[data-mh-page][href$="${pathOf(events.twoPriceClass)}"]`).first().click();
+
+    await expect(page).toHaveURL(new RegExp(`${pathOf(events.twoPriceClass)}$`));
+    await expect(page.getByTestId('eventRegisterNonmember')).toBeVisible();
+    await expect(page.getByTestId('modalDialog')).toBeHidden();
+    await checkAccessibility(page);
+    await page.goBack();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+
+    await page.locator(`a[data-mh-page][href$="${pathOf(events.openNight)}"]`).first().click();
+    await expect(page.getByTestId('eventWay')).toBeVisible();
+    await page.getByTestId('eventHead').getByRole('link', { name: 'Calendar' }).click();
+    await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+});
+
+test.describe('with script off', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the session is a page of its own, and its way back leads to the calendar', async ({ page, request }) => {
+        const events = await makeEvents(request);
+        await openPage(page, pathOf(events.twoPriceClass));
+        const panel = page.getByTestId('eventPanel');
+
+        await expect(panel).toBeVisible();
+        await panel.getByTestId('eventHead').getByRole('link', { name: 'Calendar' }).click();
+        await expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/);
+    });
+});

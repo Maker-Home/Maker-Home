@@ -6,22 +6,22 @@ namespace App\Http\Requests\TeachingOffers;
 
 use App\Enums\TeachingOffers\TeachingOfferStatus;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Courses\CourseFields;
-use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\Programs\ProgramFields;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of listing offers to teach (docs/design.md EVT-18): only those for one course, for one class,
+ * The input of listing offers to teach (docs/design.md EVT-18): only those for one program, for one session,
  * or of one status, a page at a time.
  */
-#[Describes('Only the offers for this course or a class of it, by its id.', field: 'courseId')]
-#[Describes('Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.', field: 'eventId')]
+#[Describes('Only the offers for this program or a session of it, by its id.', field: 'programId')]
+#[Describes('Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.', field: 'sessionId')]
 #[Describes('Only the offers of this status.', field: 'status')]
-#[Filter('courseId', reads: 'course')]
-#[Filter('eventId', reads: 'event')]
+#[Filter('programId', reads: 'program')]
+#[Filter('sessionId', reads: 'session')]
 #[Filter('status')]
 final class ListTeachingOffersRequest extends ApiRequest
 {
@@ -36,19 +36,19 @@ final class ListTeachingOffersRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'courseId' => ['sometimes', 'string', CourseFields::ID_PATTERN],
-            'eventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'programId' => ['sometimes', 'string', ProgramFields::ID_PATTERN],
+            'sessionId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'status' => ['sometimes', Rule::enum(TeachingOfferStatus::class)],
             ...$this->pageRules(),
         ];
     }
 
     /**
-     * The course whose offers are asked for; null for any.
+     * The program whose offers are asked for; null for any.
      */
-    public function courseId(): ?string
+    public function programId(): ?string
     {
-        $id = $this->validated('courseId');
+        $id = $this->validated('programId');
 
         return is_string($id) ? $id : null;
     }
@@ -56,9 +56,9 @@ final class ListTeachingOffersRequest extends ApiRequest
     /**
      * The class whose offers are asked for; null for any.
      */
-    public function eventId(): ?string
+    public function sessionId(): ?string
     {
-        $id = $this->validated('eventId');
+        $id = $this->validated('sessionId');
 
         return is_string($id) ? $id : null;
     }

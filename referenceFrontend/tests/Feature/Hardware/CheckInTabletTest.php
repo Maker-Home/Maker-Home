@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\ApiClient\ApiTransport;
-use App\Http\Controllers\Hardware\Tablet\ShowTabletClass;
+use App\Http\Controllers\Hardware\Tablet\ShowTabletSession;
 use App\Http\Controllers\Public\Signing\SigningCodes;
 use App\Http\Middleware\RespondToModal;
 use App\Support\Hardware\HardwareKeys;
@@ -92,22 +92,22 @@ final class CheckInTabletTest extends TestCase
         $document = self::document($page);
         $this->assertSame('Woodshop basics', trim((string) $document->querySelector('[data-testid="tabletTitle"]')?->textContent));
         $page->assertSeeInOrder([TabletWords::SCAN, TabletWords::SCAN_FIELD, TabletWords::TYPE]);
-        $this->assertSame(ShowTabletClass::ANSWERED, $document->getElementById('scanForm')?->getAttribute('data-mh-target'));
+        $this->assertSame(ShowTabletSession::ANSWERED, $document->getElementById('scanForm')?->getAttribute('data-mh-target'));
         $this->assertSame('', $document->querySelector('#scanForm input[name="credential"]')?->getAttribute('value'));
         $this->assertTrue((bool) $document->getElementById('scanPanel')?->hasAttribute('hidden'), 'The camera is drawn hidden, for the script to show.');
         $this->assertSame(self::screen(), $document->querySelector('#tabletSearch form[method="post"]')?->getAttribute('action'));
-        $this->assertSame('', trim((string) $document->getElementById(ShowTabletClass::MATCHES)?->textContent));
+        $this->assertSame('', trim((string) $document->getElementById(ShowTabletSession::MATCHES)?->textContent));
         self::assertKiosk($page, [self::screen().'/agreements']);
         $page->assertHeader('Cache-Control', 'no-store, private');
         $page->assertSee('/assets/hardware/tablet.js', false)->assertSee('/assets/portal/scan.js', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/registrations'), 'No roster is read.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/registrations'), 'No roster is read.');
         $this->assertSame(['GET /api/v1/integrationKeys/current', 'GET /api/v1/integrationKeys/current'], array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->callsBesideTheOrganization()));
     }
 
     public function test_a_read_again_goes_to_the_tablets_own_page_once_it_is_not_pointed_at_this_class_which_leads_to_its_class(): void
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(null));
-        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['eventId' => A::id('otherClass'), 'title' => 'Another class']));
+        $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(['sessionId' => A::id('otherClass'), 'title' => 'Another class']));
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
         $this->get(self::screen(), self::quiet())->assertStatus(303)->assertRedirect('/hardware/tablet');
@@ -119,7 +119,7 @@ final class CheckInTabletTest extends TestCase
     {
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 503, A::refusal('unavailable', 'The member system could not be reached just now.'));
 
-        $line = InPlace::part((string) $this->get(self::screen(), self::quiet())->assertOk()->getContent(), ShowTabletClass::STATUS);
+        $line = InPlace::part((string) $this->get(self::screen(), self::quiet())->assertOk()->getContent(), ShowTabletSession::STATUS);
 
         $this->assertStringContainsString('The member system could not be reached just now.', $line);
     }
@@ -138,7 +138,7 @@ final class CheckInTabletTest extends TestCase
         foreach (['A', 'Am', 'a - m', ' -- '] as $typed) {
             $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
-            $matches = InPlace::part((string) $this->post(self::screen(), ['search' => $typed])->assertOk()->getContent(), ShowTabletClass::MATCHES);
+            $matches = InPlace::part((string) $this->post(self::screen(), ['search' => $typed])->assertOk()->getContent(), ShowTabletSession::MATCHES);
 
             $this->assertSame('', trim(strip_tags($matches)), "{$typed} draws nothing.");
         }
@@ -154,11 +154,11 @@ final class CheckInTabletTest extends TestCase
 
         $this->assertSame(['name' => self::TYPED], $this->api->callsTo('GET', self::path('registrationSearch'))[0]['query'], 'What was typed is sent trimmed, in the call alone.');
         $document = self::document($page);
-        $forms = iterator_to_array($document->querySelectorAll('#'.ShowTabletClass::MATCHES.' form'));
+        $forms = iterator_to_array($document->querySelectorAll('#'.ShowTabletSession::MATCHES.' form'));
         $this->assertCount(2, $forms);
         $this->assertSame(['Amy Arrived', 'Arlo Arrives'], array_map(static fn (Element $form): string => trim((string) $form->textContent), $forms), 'Each holds the name alone.');
         $this->assertSame(self::screen().'/registrations/'.A::id('amy').'/checkIn', $forms[0]->getAttribute('action'));
-        $this->assertSame(ShowTabletClass::ANSWERED, $forms[0]->getAttribute('data-mh-target'));
+        $this->assertSame(ShowTabletSession::ANSWERED, $forms[0]->getAttribute('data-mh-target'));
         $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', (string) $forms[0]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'));
         $this->assertNotSame($forms[0]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'), $forms[1]->querySelector('input[name="idempotencyKey"]')?->getAttribute('value'), 'Each press carries its own key.');
         $this->assertStringContainsString('btn-lg', (string) $forms[0]->querySelector('button')?->getAttribute('class'));
@@ -171,7 +171,7 @@ final class CheckInTabletTest extends TestCase
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         $this->api->respond('GET', self::path('registrationSearch'), 200, ['items' => []]);
 
-        $matches = InPlace::part((string) $this->post(self::screen(), ['search' => self::TYPED])->assertOk()->getContent(), ShowTabletClass::MATCHES);
+        $matches = InPlace::part((string) $this->post(self::screen(), ['search' => self::TYPED])->assertOk()->getContent(), ShowTabletSession::MATCHES);
 
         $this->assertStringContainsString(TabletWords::NO_MATCH, $matches);
     }
@@ -197,7 +197,7 @@ final class CheckInTabletTest extends TestCase
         $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect(self::screen());
 
         $call = $this->api->callsTo('POST', self::path('checkIns'))[0];
-        $this->assertSame(['eventRegistrationId' => A::id('amy')], $call['body']);
+        $this->assertSame(['registrationId' => A::id('amy')], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
     }
 
@@ -207,21 +207,21 @@ final class CheckInTabletTest extends TestCase
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
 
-        $this->call('POST', self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTabletClass::ANSWERED, self::screen()))
+        $this->call('POST', self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowTabletSession::ANSWERED, self::screen()))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::screen());
-        $html = (string) $this->get(self::screen(), InPlace::read(ShowTabletClass::ANSWERED))->assertOk()->getContent();
+        $html = (string) $this->get(self::screen(), InPlace::read(ShowTabletSession::ANSWERED))->assertOk()->getContent();
 
-        $parts = InPlace::parts($html, ShowTabletClass::ANSWERED);
-        $answer = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(ShowTabletClass::ANSWER);
+        $parts = InPlace::parts($html, ShowTabletSession::ANSWERED);
+        $answer = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(ShowTabletSession::ANSWER);
         $this->assertNotNull($answer);
         $this->assertSame((string) TabletAnswers::SHOWN_SECONDS, $answer->getAttribute('data-mh-good-for'), 'It is cleared after five seconds.');
         $this->assertSame('Accepted: '.TabletWords::checkedIn('Amy Arrived'), preg_replace('/\s+/', ' ', trim((string) $answer->textContent)), 'The line alone, with the name the server answered.');
-        $this->assertStringNotContainsString('<form', $parts[ShowTabletClass::ANSWER], 'A check-in taken offers nothing.');
-        $this->assertStringContainsString('value=""', $parts[ShowTabletClass::SEARCH], 'The name\'s field is drawn empty.');
-        $this->assertSame('', trim(strip_tags($parts[ShowTabletClass::MATCHES])), 'The matches are cleared.');
-        $this->assertNotNull(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('template[data-mh-stale-for="'.ShowTabletClass::ANSWER.'"]'), 'The empty words it is cleared with stand beside it.');
-        foreach (['amyP', 'guest', 'Sign', 'photo', 'classPass', '11:02'] as $more) {
-            $this->assertStringNotContainsStringIgnoringCase($more, $parts[ShowTabletClass::ANSWER], "Nothing else of the person: {$more}.");
+        $this->assertStringNotContainsString('<form', $parts[ShowTabletSession::ANSWER], 'A check-in taken offers nothing.');
+        $this->assertStringContainsString('value=""', $parts[ShowTabletSession::SEARCH], 'The name\'s field is drawn empty.');
+        $this->assertSame('', trim(strip_tags($parts[ShowTabletSession::MATCHES])), 'The matches are cleared.');
+        $this->assertNotNull(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('template[data-mh-stale-for="'.ShowTabletSession::ANSWER.'"]'), 'The empty words it is cleared with stand beside it.');
+        foreach (['amyP', 'guest', 'Sign', 'photo', 'sessionPass', '11:02'] as $more) {
+            $this->assertStringNotContainsStringIgnoringCase($more, $parts[ShowTabletSession::ANSWER], "Nothing else of the person: {$more}.");
         }
     }
 
@@ -237,7 +237,7 @@ final class CheckInTabletTest extends TestCase
         $lines = [];
         foreach ([$today, $later] as $opens) {
             $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
-            $lines[] = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletClass::ANSWER);
+            $lines[] = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletSession::ANSWER);
         }
 
         $this->assertStringContainsString('Check-in opens at 5:00 PM.', $lines[0], 'On today, the time alone.');
@@ -256,15 +256,15 @@ final class CheckInTabletTest extends TestCase
     public function test_a_private_class_checks_in_at_the_class_its_own_read_names_and_the_class_is_never_read(): void
     {
         $this->scriptClass();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 404, A::refusal('notFound', 'There is no such event.'));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 404, A::refusal('notFound', 'There is no such session.'));
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse());
 
         $this->post(self::screen().'/registrations/'.A::id('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::screen());
-        $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletClass::ANSWER);
+        $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletSession::ANSWER);
 
         $this->assertStringContainsString(TabletWords::checkedIn('Amy Arrived'), $answer);
-        $this->assertSame(A::id('amy'), $this->api->callsTo('POST', self::path('checkIns'))[0]['body']['eventRegistrationId'] ?? null);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD)), 'The class is not read: its own read names it.');
+        $this->assertSame(A::id('amy'), $this->api->callsTo('POST', self::path('checkIns'))[0]['body']['registrationId'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD)), 'The class is not read: its own read names it.');
     }
 
     public function test_a_search_draws_no_answer_so_a_key_typed_clears_the_line_of_the_last_press_and_the_line_that_offers_sign_stays_fifteen_seconds(): void
@@ -275,9 +275,9 @@ final class CheckInTabletTest extends TestCase
         }
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
-        $this->assertSame('15', self::document($this->get(self::screen())->assertOk())->getElementById(ShowTabletClass::ANSWER)?->getAttribute('data-mh-good-for'));
+        $this->assertSame('15', self::document($this->get(self::screen())->assertOk())->getElementById(ShowTabletSession::ANSWER)?->getAttribute('data-mh-good-for'));
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
-        $answer = InPlace::part((string) $this->post(self::screen(), ['search' => 'A'])->assertOk()->getContent(), ShowTabletClass::ANSWER);
+        $answer = InPlace::part((string) $this->post(self::screen(), ['search' => 'A'])->assertOk()->getContent(), ShowTabletSession::ANSWER);
 
         $this->assertSame('', trim(strip_tags($answer)), 'A search draws the line empty.');
     }
@@ -288,9 +288,9 @@ final class CheckInTabletTest extends TestCase
 
         $document = self::document($this->get(self::screen())->assertOk());
 
-        $this->assertSame((string) ShowTabletClass::MATCHES_SECONDS, $document->getElementById(ShowTabletClass::MATCHES)?->getAttribute('data-mh-good-for'));
-        $this->assertSame('30', (string) ShowTabletClass::MATCHES_SECONDS);
-        $template = $document->querySelector('template[data-mh-stale-for="'.ShowTabletClass::MATCHES.'"]');
+        $this->assertSame((string) ShowTabletSession::MATCHES_SECONDS, $document->getElementById(ShowTabletSession::MATCHES)?->getAttribute('data-mh-good-for'));
+        $this->assertSame('30', (string) ShowTabletSession::MATCHES_SECONDS);
+        $template = $document->querySelector('template[data-mh-stale-for="'.ShowTabletSession::MATCHES.'"]');
         $this->assertNotNull($template, 'The empty words they are cleared with stand beside them.');
         $this->assertSame('', trim((string) $template->innerHTML));
     }
@@ -312,7 +312,7 @@ final class CheckInTabletTest extends TestCase
         foreach ($refusals as [, , $words, $tone]) {
             $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
 
-            $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletClass::ANSWER);
+            $answer = InPlace::part((string) $this->get(self::screen())->assertOk()->getContent(), ShowTabletSession::ANSWER);
             $this->assertStringContainsString($words, $answer);
             $this->assertStringContainsString($tone, $answer, $words);
         }
@@ -324,12 +324,12 @@ final class CheckInTabletTest extends TestCase
         $this->scriptClass();
         $this->api->respond('POST', self::path('checkIns'), 201, self::checkInResponse(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
         $this->api->respond('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
-        $this->api->respond('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
+        $this->api->respond('POST', '/api/v1/checkIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
         $document = self::document($this->get(self::screen())->assertOk());
 
-        $answer = $document->getElementById(ShowTabletClass::ANSWER);
+        $answer = $document->getElementById(ShowTabletSession::ANSWER);
         $this->assertStringContainsString(TabletWords::toSign('Amy Arrived', 'Liability agreement'), (string) $answer?->textContent);
         $this->assertSame('15', $answer?->getAttribute('data-mh-good-for'), 'It stays fifteen seconds, long enough to press.');
         $form = $document->querySelector('[data-testid="tabletSignForm"]');
@@ -341,11 +341,11 @@ final class CheckInTabletTest extends TestCase
         $key = (string) $form->querySelector('input[name="idempotencyKey"]')?->getAttribute('value');
         $this->post((string) $form->getAttribute('action'), ['idempotencyKey' => $key])->assertRedirect('/hardware/sign/'.A::id('request'));
 
-        $call = $this->api->callsTo('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/checkIns/'.A::id('amyC').'/signatureRequests')[0];
         $this->assertSame(['delivery' => 'code'], $call['body']);
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
         $kept = (array) session(TabletSigning::SESSION);
-        $this->assertSame([A::id('request'), self::requestSecret(), A::id(self::CLASS_WORD)], [$kept['id'] ?? null, $kept['secret'] ?? null, $kept['eventId'] ?? null], 'The code is kept for the tablet\'s page alone.');
+        $this->assertSame([A::id('request'), self::requestSecret(), A::id(self::CLASS_WORD)], [$kept['id'] ?? null, $kept['secret'] ?? null, $kept['sessionId'] ?? null], 'The code is kept for the tablet\'s page alone.');
         $this->assertSame($this->now->getTimestamp() + TabletSigning::WAIT_SECONDS, $kept['until'] ?? null);
         $this->assertNull(session(SigningCodes::SESSION), 'Not among the codes a phone keeps.');
     }
@@ -398,7 +398,7 @@ final class CheckInTabletTest extends TestCase
      */
     private static function path(string $rest): string
     {
-        return '/api/v1/events/'.A::id(self::CLASS_WORD).'/'.$rest;
+        return '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/'.$rest;
     }
 
     /**
@@ -408,7 +408,7 @@ final class CheckInTabletTest extends TestCase
      */
     private static function quiet(): array
     {
-        return ['MH-Read-Again' => ShowTabletClass::STATUS, 'Accept' => 'text/html'];
+        return ['MH-Read-Again' => ShowTabletSession::STATUS, 'Accept' => 'text/html'];
     }
 
     /**
@@ -440,7 +440,7 @@ final class CheckInTabletTest extends TestCase
         $now = CarbonImmutable::now('UTC');
         $tonight = $now->setTime(18, 0);
 
-        return ['eventId' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'startsAt' => $tonight->format(C::MOMENT), 'endsAt' => $tonight->modify('+2 hours')->format(C::MOMENT), 'checkIn' => [
+        return ['sessionId' => A::id(self::CLASS_WORD), 'title' => 'Woodshop basics', 'startsAt' => $tonight->format(C::MOMENT), 'endsAt' => $tonight->modify('+2 hours')->format(C::MOMENT), 'checkIn' => [
             'opensAt' => $tonight->modify('-1 hour')->format(C::MOMENT), 'closesAt' => $tonight->modify('+2 hours 15 minutes')->format(C::MOMENT),
         ]];
     }
@@ -453,7 +453,7 @@ final class CheckInTabletTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
+        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.checkIn.create', 'events.registrationSearch.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
             'id' => A::id('doorTablet'), 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pointedAt' => $pointedAt, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null,
         ])];
     }
@@ -470,8 +470,8 @@ final class CheckInTabletTest extends TestCase
 
         return [
             'id' => A::id('amyC'),
-            'etag' => '"r4f1499437d8274020a8e2188101edcdf"', 'eventRegistrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"r09e8250c63c37a9ca7bab28ef97c651d"', 'name' => 'Amy Arrived'],
-            'guestCount' => 2, 'guestsPresent' => 2, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => 'classPass', ...$fields,
+            'etag' => '"r4f1499437d8274020a8e2188101edcdf"', 'registrationId' => A::id('amy'), 'person' => ['id' => A::id('amyP'), 'etag' => '"r09e8250c63c37a9ca7bab28ef97c651d"', 'name' => 'Amy Arrived'],
+            'guestCount' => 2, 'guestsPresent' => 2, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => 'sessionPass', ...$fields,
         ];
     }
 
@@ -493,8 +493,8 @@ final class CheckInTabletTest extends TestCase
         return [
             'id' => A::id('request'),
             'etag' => '"r143ebccaf08183c1a45857197dee9330"', 'status' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT), 'agreement' => null,
-            'place' => null, 'forName' => 'Amy Arrived', 'stillToSign' => ['person'], 'signers' => ['person'], 'event' => null, 'secret' => self::requestSecret(),
-            'eventCheckInId' => A::id('amyC'), 'delivery' => 'code', 'createdBy' => null, 'createdAt' => CarbonImmutable::now('UTC')->format(C::MOMENT),
+            'place' => null, 'forName' => 'Amy Arrived', 'stillToSign' => ['person'], 'signers' => ['person'], 'session' => null, 'secret' => self::requestSecret(),
+            'checkInId' => A::id('amyC'), 'delivery' => 'code', 'createdBy' => null, 'createdAt' => CarbonImmutable::now('UTC')->format(C::MOMENT),
             'addressHint' => null, 'addressTyped' => false, 'signedAt' => null,
         ];
     }

@@ -26,7 +26,7 @@ enum CertificationState: string
     case Revoked = 'revoked';
 
     /**
-     * Whether a holding in this state counts at a tool, or for a course that requires it (CERT-6).
+     * Whether a holding in this state counts at a tool, or for a program that requires it (CERT-6).
      */
     public function counts(): bool
     {

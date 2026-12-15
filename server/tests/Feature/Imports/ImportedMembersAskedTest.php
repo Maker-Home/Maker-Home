@@ -238,8 +238,8 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
     {
         $person = $this->imported();
         $forDoors = $this->signedAgreements->agreement();
-        $forEvents = $this->signedAgreements->agreement();
-        $this->app->make(TestAgreements::class)->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forEvents, [AgreementRequiredFor::Membership, AgreementRequiredFor::Events]]], function () use ($person, $forDoors): void {
+        $forSessions = $this->signedAgreements->agreement();
+        $this->app->make(TestAgreements::class)->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forSessions, [AgreementRequiredFor::Membership, AgreementRequiredFor::Events]]], function () use ($person, $forDoors): void {
             $this->runOn(0);
 
             $told = $this->toldOf($person, ImportedMembersNotices::AGREEMENTS_ASKED);

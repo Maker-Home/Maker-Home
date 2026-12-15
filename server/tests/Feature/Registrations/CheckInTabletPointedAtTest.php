@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Hardware\PointedEvents;
+use App\Services\Hardware\PointedSessions;
 use App\Services\IntegrationKeys\KeyColumns;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
@@ -29,11 +29,11 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
         $reader = $this->hardwareOf(HardwareType::Reader);
         [, $admin] = $this->signedIn([Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]);
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
-        $named = ['eventId' => $at['event']->public_id, 'title' => $at['event']->title];
+        $named = ['sessionId' => $at['event']->public_id, 'title' => $this->programOf($at['event'])->name];
 
         $this->callOperation('GET', '/api/v1/hardware/'.$tablet['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', $named);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)
-            ->assertJsonPath('hardware.pointedAt.eventId', $named['eventId'])->assertJsonPath('hardware.pointedAt.title', $named['title']);
+            ->assertJsonPath('hardware.pointedAt.sessionId', $named['sessionId'])->assertJsonPath('hardware.pointedAt.title', $named['title']);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($idle))->assertStatus(200)->assertJsonPath('hardware.pointedAt', null);
         $this->callOperation('GET', '/api/v1/hardware/'.$reader['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', null);
         $listed = array_column((array) $this->callOperation('GET', '/api/v1/hardware?type=checkInTablet&state=online', headers: $admin)->assertStatus(200)->json('items'), 'pointedAt', 'id');
@@ -54,11 +54,11 @@ final class CheckInTabletPointedAtTest extends CheckInTabletTestCase
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE hardware DROP COLUMN pointed_event_id, DROP COLUMN pointed_at, DROP COLUMN pointed_by_person_id, DROP COLUMN pointed_by_integration_key_id');
+                DB::statement('ALTER TABLE hardware DROP COLUMN pointed_session_id, DROP COLUMN pointed_at, DROP COLUMN pointed_by_person_id, DROP COLUMN pointed_by_integration_key_id');
             });
-            $pending = new PointedEvents($this->app->make(ConnectionResolverInterface::class), $this->app->make(ClockInterface::class), new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
+            $pending = new PointedSessions($this->app->make(ConnectionResolverInterface::class), $this->app->make(ClockInterface::class), new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
-            $this->assertNull($pending->eventKeyReachedBy($tablet['hardware']->id), 'A tablet reaches nothing.');
+            $this->assertNull($pending->sessionKeyReachedBy($tablet['hardware']->id), 'A tablet reaches nothing.');
             $this->assertSame([], $pending->reachedBy([$tablet['hardware']->fresh() ?? $tablet['hardware']]));
             $this->callOperation('GET', '/api/v1/hardware/'.$tablet['hardware']->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('pointedAt', null);
             $this->callOperation('GET', '/api/v1/hardware?type=checkInTablet', headers: $admin)->assertStatus(200);

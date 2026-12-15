@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\MemberRegisterScreens;
 
 use App\Enums\Memberships\MembershipStatus;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\Memberships\MembershipStatusService;
 use App\Services\Payments\PaymentMethods;
 use Carbon\CarbonImmutable;
@@ -13,20 +13,20 @@ use Database\Fixtures\MemberRegisterScreensFixture;
 use Database\Fixtures\RegistrationFixture;
 use Psr\Clock\ClockInterface;
 use Tests\ApiTestCase;
-use Tests\Feature\Events\EventsTestCase;
+use Tests\Feature\Sessions\SessionsTestCase;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
  * The fixture the browser specs of a member registering build with (docs/codingStandards.md, Tests):
- * with the clock moved, each event is after that moment, and readEvent answers each to its member as the
+ * with the clock moved, each event is after that moment, and readSession answers each to its member as the
  * panel needs it: the free class may be registered for at no cost; the priced class at the member's price
  * may be registered for, and names to sign the agreement the fixture made, which its area lists; the class
  * of one seat is full; its member is in good standing; where the development payment plugin is not on the
  * machine, as in this run, the member has no saved card and the fixture says so; a second call makes
- * a set of its own; and the class whose course carries an agreement asks it and not the place's agreement, carries the
+ * a set of its own; and the class whose program carries an agreement asks it and not the place's agreement, carries the
  * agreement and the handout in that order, and names the agreement to sign to a member registered for it.
  */
-final class MemberRegisterScreensFixtureTest extends EventsTestCase
+final class MemberRegisterScreensFixtureTest extends SessionsTestCase
 {
     /** A password long enough for any account. */
     private const string PASSWORD = 'aMemberRegisterScreensPassword';
@@ -41,7 +41,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $member = $fixture->member(self::PASSWORD);
 
         [, $asMember] = $this->signedIn(person: $member['person']);
-        $read = fn (Event $event): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $asMember)->assertStatus(200)->json();
+        $read = fn (Session $session): array => (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $asMember)->assertStatus(200)->json();
         foreach (['freeClass', 'pricedClass', 'fullClass'] as $name) {
             $this->assertGreaterThan($now, new \DateTimeImmutable((string) $read($made[$name])['startsAt']), "The {$name} is after the moved clock.");
         }
@@ -54,7 +54,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertSame([['documentId' => $made['placeAgreement']->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$made['placeAgreement']])[$made['placeAgreement']->id]->title]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the agreement to sign, then or later.');
         $full = $read($made['fullClass']);
         $this->assertSame(['limit' => 1, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
-        $this->assertSame('eventFull', $full['yours']['missing']['code']);
+        $this->assertSame('sessionFull', $full['yours']['missing']['code']);
     }
 
     public function test_its_member_is_in_good_standing_with_no_card_where_the_development_plugin_is_not_on_the_machine(): void
@@ -81,14 +81,14 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertNotSame($first['placeAgreement']->public_id, $second['placeAgreement']->public_id);
     }
 
-    public function test_the_class_whose_course_carries_an_agreement_asks_it_of_a_member_registered_and_not_the_place_s_agreement(): void
+    public function test_the_class_whose_program_carries_an_agreement_asks_it_of_a_member_registered_and_not_the_place_s_agreement(): void
     {
         $fixture = $this->app->make(MemberRegisterScreensFixture::class);
 
-        $made = $fixture->courseAgreementClass('Fixturekiln');
+        $made = $fixture->programAgreementClass('Fixturekiln');
         $member = $fixture->member(self::PASSWORD);
         [, $asMember] = $this->signedIn(person: $member['person']);
-        $path = '/api/v1/events/'.$made['event']->public_id;
+        $path = '/api/v1/sessions/'.$made['event']->public_id;
         $before = $this->callOperation('GET', $path, headers: $asMember)->assertStatus(200);
         $this->app->make(RegistrationFixture::class)->registered($made['event'], $member['person']);
         $after = $this->callOperation('GET', $path, headers: $asMember)->assertStatus(200);

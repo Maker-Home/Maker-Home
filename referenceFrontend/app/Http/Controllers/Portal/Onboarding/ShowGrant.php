@@ -24,8 +24,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/onboarding/{personId}/grant`: Grant, the last step of a person's onboarding
  * (docs/design.md MEM-22, CERT-15, grantCertification), the confirm that the person's page opens in the
- * modal. Opened from a course ({@see OnboardingFrom}), it names the certifications the course grants that
- * the person does not hold (`readCourse`); opened with no course, those entering requires
+ * modal. Opened from a program ({@see OnboardingFrom}), it names the certifications the program grants that
+ * the person does not hold (`readProgram`); opened with no program, those entering requires
  * (`listCertifications` with `requiredToEnter`); in either list's order, and only those the person does
  * not hold, current or due for renewal, read again with their certifications. With none left, it says
  * so and offers only Close. Note is filled in and open to change. The form carries an idempotency key
@@ -78,9 +78,9 @@ final readonly class ShowGrant
             return $this->responses->refusedPage($person, 'readPerson', self::TITLE);
         }
         $from = OnboardingFrom::query($request);
-        $granted = self::granted($this->api, $from[OnboardingFrom::COURSE] ?? null);
+        $granted = self::granted($this->api, $from[OnboardingFrom::PROGRAM] ?? null);
         if ($granted instanceof Refusal) {
-            return $this->responses->refusedPage($granted, isset($from[OnboardingFrom::COURSE]) ? 'readCourse' : 'listCertifications', self::TITLE);
+            return $this->responses->refusedPage($granted, isset($from[OnboardingFrom::PROGRAM]) ? 'readProgram' : 'listCertifications', self::TITLE);
         }
 
         return new Response($this->views->make('portal.onboarding.grant', [
@@ -95,19 +95,19 @@ final readonly class ShowGrant
     }
 
     /**
-     * What the step grants, each by id and name, in order: the certifications the course grants, or,
-     * with no course, those entering requires.
+     * What the step grants, each by id and name, in order: the certifications the program grants, or,
+     * with no program, those entering requires.
      *
      * @param  ApiClient  $api  The API.
-     * @param  ?string  $courseId  The course the person's page was opened from; null for none.
-     * @return list<array{id: string, name: string}>|Refusal The refusal of the course's read or of the list.
+     * @param  ?string  $programId  The program the person's page was opened from; null for none.
+     * @return list<array{id: string, name: string}>|Refusal The refusal of the program's read or of the list.
      */
-    public static function granted(ApiClient $api, ?string $courseId): array|Refusal
+    public static function granted(ApiClient $api, ?string $programId): array|Refusal
     {
-        if ($courseId !== null) {
-            $course = $api->readCourse($courseId);
+        if ($programId !== null) {
+            $program = $api->readProgram($programId);
 
-            return $course instanceof Refusal ? $course : array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $course->grantedCertifications);
+            return $program instanceof Refusal ? $program : array_map(static fn (Reference $certification): array => ['id' => $certification->id, 'name' => $certification->name], $program->grantedCertifications ?? []);
         }
         $required = $api->listCertifications(requiredToEnter: true, limit: self::REQUIRED);
 

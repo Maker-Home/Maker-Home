@@ -7,20 +7,20 @@ namespace App\Http\Controllers\Portal\Registrations;
 /**
  * The page a change of a registration's option, its pricing level, was opened from (docs/design.md EVT-44,
  * W-134), which it goes back to: a person's registrations, an admin's list of who is registered for an
- * event, or an instructor's card of a class. It is carried in the query of the form's page and in the form.
+ * session, or an instructor's card of a class. It is carried in the query of the form's page and in the form.
  */
 enum OptionChangePlace: string
 {
     /** The field that carries it. */
     public const string FIELD = 'from';
 
-    /** The field that carries the event, for the pages of an event. */
-    public const string EVENT = 'eventId';
+    /** The field that carries the session, for the pages of a session. */
+    public const string EVENT = 'sessionId';
 
     /** A person's page of their registrations. */
     case Registrations = 'registrations';
 
-    /** An admin's page of an event's registrations. */
+    /** An admin's page of a session's registrations. */
     case Admin = 'admin';
 
     /** An instructor's card of a class. */
@@ -38,15 +38,15 @@ enum OptionChangePlace: string
     /**
      * The route of the page it goes back to, and its parameters.
      *
-     * @param  string  $eventId  The registration's event.
+     * @param  string  $sessionId  The registration's session.
      * @return array{0: string, 1: array<string, string>}
      */
-    public function back(string $eventId): array
+    public function back(string $sessionId): array
     {
         return match ($this) {
             self::Registrations => ['portal.registrations', []],
-            self::Admin => ['admin.events.show', ['eventId' => $eventId]],
-            self::Teaching => ['portal.teaching.class', ['eventId' => $eventId]],
+            self::Admin => ['admin.sessions.show', ['sessionId' => $sessionId]],
+            self::Teaching => ['portal.teaching.session', ['sessionId' => $sessionId]],
         };
     }
 }

@@ -18,7 +18,7 @@ use Illuminate\Validation\Validator;
  */
 #[Describes('The set of people the channel follows from now on. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
-#[Describes('The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
+#[Describes('The id of the plan, role, certification or session in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
 #[Example(['peopleSet' => ['set' => 'instructors']])]
 #[IdTypedBy('peopleSet.recordId', 'peopleSet.key')]
 final class ChangeDirectorySyncRequest extends ApiRequest

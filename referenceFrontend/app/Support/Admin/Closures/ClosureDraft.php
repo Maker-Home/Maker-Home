@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin\Closures;
 
 use App\ApiClient\AnnouncementWebsiteVisibility;
-use App\ApiClient\ClosureEventAction;
+use App\ApiClient\ClosureSessionAction;
 use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
@@ -14,19 +14,19 @@ use Illuminate\Http\Request;
  * A closure as the pages that declare it carry it from one to the next (docs/design.md EVT-27): the
  * period as typed, From and Until each a date and a time where the organization is, the reason, the
  * announcement's fields as the New announcement form names them ({@see AnnouncementInput}), and the choice
- * for each event of the period by its id. Each page sends all of it again as hidden fields of its form, so
- * nothing is kept in the session or put in an address. An event with no
+ * for each session of the period by its id. Each page sends all of it again as hidden fields of its form, so
+ * nothing is kept in the session or put in an address. A session with no
  * choice sent is kept; a choice that is not one of the three is read as Keep.
  */
 final readonly class ClosureDraft
 {
-    /** The choice that leaves an event as it is, which the server is never sent. */
+    /** The choice that leaves a session as it is, which the server is never sent. */
     public const string KEEP = 'keep';
 
     /** The fields the period's page asks, as the operation names them. */
     public const array PERIOD_FIELDS = ['startsAt', 'endsAt', 'reason'];
 
-    /** The group of fields that holds the choice for each event, by its id. */
+    /** The group of fields that holds the choice for each session, by its id. */
     public const string CHOICES = 'choices';
 
     /** The button that sets every row at once, and the choice it sets. */
@@ -38,7 +38,7 @@ final readonly class ClosureDraft
      * @param  string  $reason  The reason.
      * @param  AnnouncementInput  $announcement  The announcement's fields, as typed and ticked; its own period and
      *                                           key are not its own, but the closure's.
-     * @param  array<string, string>  $choices  The choice for each event, by its id: keep, cancel or askInstructor.
+     * @param  array<string, string>  $choices  The choice for each session, by its id: keep, cancel or askInstructor.
      */
     public function __construct(
         public string $startsAt = '',
@@ -56,9 +56,9 @@ final readonly class ClosureDraft
     public static function from(Request $request): self
     {
         $choices = [];
-        foreach (FormInput::named($request, self::CHOICES) as $eventId => $choice) {
-            if (preg_match('/^[A-Za-z0-9]{22,64}$/', $eventId) === 1) {
-                $choices[$eventId] = self::choice($choice);
+        foreach (FormInput::named($request, self::CHOICES) as $sessionId => $choice) {
+            if (preg_match('/^[A-Za-z0-9]{22,64}$/', $sessionId) === 1) {
+                $choices[$sessionId] = self::choice($choice);
             }
         }
 
@@ -82,7 +82,7 @@ final readonly class ClosureDraft
     }
 
     /**
-     * Whether the announcement's title and body are both empty, as before the events' page first drew them.
+     * Whether the announcement's title and body are both empty, as before the sessions' page first drew them.
      */
     public function announcementEmpty(): bool
     {
@@ -102,39 +102,39 @@ final readonly class ClosureDraft
     }
 
     /**
-     * The choice for one event: Keep where none was sent.
+     * The choice for one session: Keep where none was sent.
      *
-     * @param  string  $eventId  The event's id.
+     * @param  string  $sessionId  The session's id.
      */
-    public function choiceFor(string $eventId): string
+    public function choiceFor(string $sessionId): string
     {
-        return $this->choices[$eventId] ?? self::KEEP;
+        return $this->choices[$sessionId] ?? self::KEEP;
     }
 
     /**
-     * The same closure with each of these events set to one choice.
+     * The same closure with each of these sessions set to one choice.
      *
-     * @param  list<string>  $eventIds  The events.
+     * @param  list<string>  $sessionIds  The sessions.
      * @param  string  $choice  The choice.
      */
-    public function withAll(array $eventIds, string $choice): self
+    public function withAll(array $sessionIds, string $choice): self
     {
         $choices = $this->choices;
-        foreach ($eventIds as $eventId) {
-            $choices[$eventId] = $choice;
+        foreach ($sessionIds as $sessionId) {
+            $choices[$sessionId] = $choice;
         }
 
         return new self($this->startsAt, $this->endsAt, $this->reason, $this->announcement, $choices);
     }
 
     /**
-     * The same closure with only these events' choices, the rest dropped.
+     * The same closure with only these sessions' choices, the rest dropped.
      *
-     * @param  list<string>  $eventIds  The events of the period.
+     * @param  list<string>  $sessionIds  The sessions of the period.
      */
-    public function onlyFor(array $eventIds): self
+    public function onlyFor(array $sessionIds): self
     {
-        return new self($this->startsAt, $this->endsAt, $this->reason, $this->announcement, array_intersect_key($this->choices, array_flip($eventIds)));
+        return new self($this->startsAt, $this->endsAt, $this->reason, $this->announcement, array_intersect_key($this->choices, array_flip($sessionIds)));
     }
 
     /**
@@ -144,7 +144,7 @@ final readonly class ClosureDraft
      */
     private static function choice(string $sent): string
     {
-        $action = ClosureEventAction::tryFrom($sent);
+        $action = ClosureSessionAction::tryFrom($sent);
 
         return $action === null ? self::KEEP : $action->value;
     }

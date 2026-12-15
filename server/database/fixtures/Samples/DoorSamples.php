@@ -30,7 +30,7 @@ use App\Support\Refusal;
  * set up, so plain HTTP for legacy hardware stays off.
  *
  * The machine shop's door requires a certification granted by hand, by a steward or an admin, and by no
- * course ({@see SampleSetWords::MACHINE_SHOP_ACCESS}), beside the metal lathe that the lathe course grants
+ * program ({@see SampleSetWords::MACHINE_SHOP_ACCESS}), beside the metal lathe that the lathe program grants
  * on completion. Where it is not there yet, it is made, in the machine shop, the machine shop is
  * set to require it, and the first few adults of the roster who hold the orientation today are granted
  * it, so the door opens for some members and refuses the rest.

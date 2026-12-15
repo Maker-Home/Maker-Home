@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * The one decider of the units of items included without charge (docs/design.md SVC-11, MEM-3, P5, P6):
  * which rows cover a person on a day, the room on each, how far a term given under one runs, and whether a
- * holding is included. Every other class asks it, and nothing it answers is stored. It writes nothing.
+ * holding is included. Every other session asks it, and nothing it answers is stored. It writes nothing.
  *
  * Only a row still offered covers anyone. The rows that cover a person on a day are a list, tried in a
  * fixed order: the row of the plan of the membership that covers them that day, where their standing is

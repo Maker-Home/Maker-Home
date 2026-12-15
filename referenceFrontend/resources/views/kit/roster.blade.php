@@ -1,14 +1,14 @@
 {{--
     The roster's parts (App\Http\Controllers\Kit\ShowRosterParts), in the member's layout, with sample
-    words: the scan panel (<x-feature::events.scan-panel>) closed, open with a stand-in for the camera's view, open
+    words: the scan panel (<x-feature::sessions.scan-panel>) closed, open with a stand-in for the camera's view, open
     under an answer in each of its three tones, and with its button sending a form of the page to $send; the code panel (<x-code-panel>) in each of its four
     states, open with a stand-in for the code, its buttons sending the page's own forms to $send, and with
     the words of the code to sign, open, signed and ended; then the
-    roster (<x-feature::events.roster>) in its groups with a row in each state: not here yet, with guests, with something
+    roster (<x-feature::sessions.roster>) in its groups with a row in each state: not here yet, with guests, with something
     not signed yet, with a photo, a no-show, waiting to sign with Show code to sign before and after a
     link is sent, and with it drawn disabled, here with guests all or some, late, with
     Mark completed and Completed, and with marks that can no longer be changed; and a person's sheet
-    (<x-feature::events.roster.sheet>), which each row's More ($more) opens in the modal, taken from this page, and the
+    (<x-feature::sessions.roster.sheet>), which each row's More ($more) opens in the modal, taken from this page, and the
     sheet of a person waiting, with Email the link.
     The panel's button opens nothing and nothing reads a code. Each row's and the sheet's forms send to
     $send, which keeps nothing and comes back here: the scan panel's and the code panel's forms in place,
@@ -36,36 +36,36 @@
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Closed, before the first scan</h3>
-                <x-feature::events.scan-panel id="sampleScanClosed" testid="sampleScanClosed" />
+                <x-feature::sessions.scan-panel id="sampleScanClosed" testid="sampleScanClosed" />
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Open, before the first scan</h3>
-                <x-feature::events.scan-panel id="sampleScanOpen" testid="sampleScanOpen" :open="true">
+                <x-feature::sessions.scan-panel id="sampleScanOpen" testid="sampleScanOpen" :open="true">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The camera's view</span>
-                </x-feature::events.scan-panel>
+                </x-feature::sessions.scan-panel>
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Open, after a code was accepted</h3>
-                <x-feature::events.scan-panel id="sampleScanAccepted" testid="sampleScanAccepted" :open="true" answer="Sample Person is checked in." :tone="\App\Enums\ScanTone::Accepted">
+                <x-feature::sessions.scan-panel id="sampleScanAccepted" testid="sampleScanAccepted" :open="true" answer="Sample Person is checked in." :tone="\App\Enums\ScanTone::Accepted">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The camera's view</span>
-                </x-feature::events.scan-panel>
+                </x-feature::sessions.scan-panel>
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Open, after a warning</h3>
-                <x-feature::events.scan-panel id="sampleScanWarning" testid="sampleScanWarning" :open="true" answer="Another Person was already checked in at 6:42 PM." :tone="\App\Enums\ScanTone::Warning">
+                <x-feature::sessions.scan-panel id="sampleScanWarning" testid="sampleScanWarning" :open="true" answer="Another Person was already checked in at 6:42 PM." :tone="\App\Enums\ScanTone::Warning">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The camera's view</span>
-                </x-feature::events.scan-panel>
+                </x-feature::sessions.scan-panel>
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Open, after a refusal</h3>
-                <x-feature::events.scan-panel id="sampleScanRefused" testid="sampleScanRefused" :open="true" answer="This code is too old. Ask for a new one." :tone="\App\Enums\ScanTone::Refused">
+                <x-feature::sessions.scan-panel id="sampleScanRefused" testid="sampleScanRefused" :open="true" answer="This code is too old. Ask for a new one." :tone="\App\Enums\ScanTone::Refused">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The camera's view</span>
-                </x-feature::events.scan-panel>
+                </x-feature::sessions.scan-panel>
             </div>
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Sending a form, with no camera</h3>
                 <form id="sampleScanSend" method="post" action="{{ $send }}" data-mh-target="scanParts">@csrf</form>
-                <x-feature::events.scan-panel id="sampleScanForm" testid="sampleScanForm" form="sampleScanSend" />
+                <x-feature::sessions.scan-panel id="sampleScanForm" testid="sampleScanForm" form="sampleScanSend" />
             </div>
         </div>
     </section>
@@ -124,35 +124,35 @@
     <section class="mh-kit-part" aria-labelledby="rosterPartsTitle" data-testid="rosterParts">
         <h2 class="mh-kit-part__title" id="rosterPartsTitle">The roster</h2>
         <p class="mh-kit-part__line">Each button is a form of its own and works with script off. Nothing here is kept.</p>
-        <x-feature::events.roster heading="Waiting to sign" :count="3" testid="sampleWaitingGroup">
-            <x-feature::events.roster.row name="A Third Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowArrived"
+        <x-feature::sessions.roster heading="Waiting to sign" :count="3" testid="sampleWaitingGroup">
+            <x-feature::sessions.roster.row name="A Third Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowArrived"
                           :signing="['action' => $send, 'key' => 'sampleKeyCode', 'permitted' => true]" />
-            <x-feature::events.roster.row name="A Thirteenth Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowLinkSent"
+            <x-feature::sessions.roster.row name="A Thirteenth Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowLinkSent"
                           :signing="['action' => $send, 'key' => 'sampleKeyLink', 'permitted' => true]" sent="Link sent to s•••@e•••.com at 9:58" />
-            <x-feature::events.roster.row name="A Fourteenth Person" :signed="false" :arrived="true" :editable="false" testid="sampleRowSigningNoPermission"
+            <x-feature::sessions.roster.row name="A Fourteenth Person" :signed="false" :arrived="true" :editable="false" testid="sampleRowSigningNoPermission"
                           :signing="['action' => $send, 'key' => '', 'permitted' => false]" />
-        </x-feature::events.roster>
-        <x-feature::events.roster heading="Not here yet" :count="5" testid="sampleRoster">
-            <x-feature::events.roster.row name="Sample Person" :check-in="$send" :more="$more" key="sampleKeyOne" testid="sampleRowWaiting" />
-            <x-feature::events.roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests" />
-            <x-feature::events.roster.row name="A Fourth Person" :signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowUnsigned" />
-            <x-feature::events.roster.row name="A Fifth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
-            <x-feature::events.roster.row name="A Sixth Person" :no-show="true" :check-in="$send" :more="$more" key="sampleKeyTen" testid="sampleRowNoShow" />
-        </x-feature::events.roster>
-        <x-feature::events.roster heading="Here" :count="5" testid="sampleHereGroup">
-            <x-feature::events.roster.row name="A Seventh Person" :guests="3" :guests-present="3" :checked-in-at="$arrived" :more="$more" testid="sampleRowCheckedIn" />
-            <x-feature::events.roster.row name="An Eighth Person" :guests="2" :guests-present="1" :checked-in-at="$arrived" :late="true" :more="$more" testid="sampleRowGuestsSome" />
-            <x-feature::events.roster.row name="A Ninth Person" :checked-in-at="$arrived" :completion="$send" :more="$more" testid="sampleRowMarkCompleted" />
-            <x-feature::events.roster.row name="A Tenth Person" :checked-in-at="$arrived" :left-early="true" :completed="true" :completion="$send" :more="$more" testid="sampleRowCompleted" />
-            <x-feature::events.roster.row name="An Eleventh Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" testid="sampleRowLockedDone" />
-        </x-feature::events.roster>
-        <x-feature::events.roster heading="Did not come" :count="1" testid="sampleLockedGroup">
-            <x-feature::events.roster.row name="A Twelfth Person" :no-show="true" :editable="false" testid="sampleRowLockedNoShow" />
-        </x-feature::events.roster>
+        </x-feature::sessions.roster>
+        <x-feature::sessions.roster heading="Not here yet" :count="5" testid="sampleRoster">
+            <x-feature::sessions.roster.row name="Sample Person" :check-in="$send" :more="$more" key="sampleKeyOne" testid="sampleRowWaiting" />
+            <x-feature::sessions.roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests" />
+            <x-feature::sessions.roster.row name="A Fourth Person" :signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowUnsigned" />
+            <x-feature::sessions.roster.row name="A Fifth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
+            <x-feature::sessions.roster.row name="A Sixth Person" :no-show="true" :check-in="$send" :more="$more" key="sampleKeyTen" testid="sampleRowNoShow" />
+        </x-feature::sessions.roster>
+        <x-feature::sessions.roster heading="Here" :count="5" testid="sampleHereGroup">
+            <x-feature::sessions.roster.row name="A Seventh Person" :guests="3" :guests-present="3" :checked-in-at="$arrived" :more="$more" testid="sampleRowCheckedIn" />
+            <x-feature::sessions.roster.row name="An Eighth Person" :guests="2" :guests-present="1" :checked-in-at="$arrived" :late="true" :more="$more" testid="sampleRowGuestsSome" />
+            <x-feature::sessions.roster.row name="A Ninth Person" :checked-in-at="$arrived" :completion="$send" :more="$more" testid="sampleRowMarkCompleted" />
+            <x-feature::sessions.roster.row name="A Tenth Person" :checked-in-at="$arrived" :left-early="true" :completed="true" :completion="$send" :more="$more" testid="sampleRowCompleted" />
+            <x-feature::sessions.roster.row name="An Eleventh Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :checked-in-at="$arrived" :completed="true" :editable="false" testid="sampleRowLockedDone" />
+        </x-feature::sessions.roster>
+        <x-feature::sessions.roster heading="Did not come" :count="1" testid="sampleLockedGroup">
+            <x-feature::sessions.roster.row name="A Twelfth Person" :no-show="true" :editable="false" testid="sampleRowLockedNoShow" />
+        </x-feature::sessions.roster>
         <div class="mh-kit-samples">
             <div class="mh-kit-sample" id="sampleSheet">
                 <h3 class="mh-kit-sample__title">A person's sheet, which More opens</h3>
-                <x-feature::events.roster.sheet name="An Eighth Person" line="Checked in 9:52. Late." :back="$components" testid="sampleSheet" :level="4"
+                <x-feature::sessions.roster.sheet name="An Eighth Person" line="Checked in 9:52. Late." :back="$components" testid="sampleSheet" :level="4"
                                 :guests="['present' => 1, 'of' => 2, 'action' => $send]"
                                 :acts="[
                                     ['words' => 'Late', 'action' => $send, 'method' => 'PATCH', 'fields' => ['late' => '0'], 'testid' => 'Late', 'pressed' => true],
@@ -162,7 +162,7 @@
             </div>
             <div class="mh-kit-sample" id="sampleWaitingSheet">
                 <h3 class="mh-kit-sample__title">The sheet of a person waiting to sign</h3>
-                <x-feature::events.roster.sheet name="A Third Person" line="Waiting to sign: Shop safety agreement." :back="$components" testid="sampleWaitingSheet" :level="4"
+                <x-feature::sessions.roster.sheet name="A Third Person" line="Waiting to sign: Shop safety agreement." :back="$components" testid="sampleWaitingSheet" :level="4"
                                 :email="['action' => $send, 'key' => 'sampleKeyEmail', 'hint' => 's•••@e•••.com', 'guardian' => true, 'permitted' => true, 'fault' => null, 'typed' => '']"
                                 :acts="[['words' => 'Undo', 'action' => $send, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo']]" />
             </div>

@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  * catalogue that a path names ({@see CatalogueEntryInPath}), and an id the operation's own code reads for the
  * caller ({@see ReadByOperationInPath}), name no record here. An operation on the caller's own records alone
  * (`ownRecords`), and one whose own code asks the permission function of each record it lists or its body names
- * (`eachRecord`), are not asked, nor is a call on the practice class, which the step that resolved its path
+ * (`eachRecord`), are not asked, nor is a call on the practice session, which the step that resolved its path
  * judged ({@see PracticeCall}, docs/design.md EVT-48). A public operation asks nothing. A refusal is counted as a security event
  * against the caller, as the step for the operation counts its own (SEC-28).
  */

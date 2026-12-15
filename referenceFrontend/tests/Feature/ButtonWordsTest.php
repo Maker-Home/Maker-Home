@@ -99,10 +99,10 @@ final class ButtonWordsTest extends TestCase
         ], $found);
 
         $heads = $this->walk(['head.blade.php' => <<<'BLADE'
-            <x-record-head title="New course" form="courseForm" save="Save" />
-            <x-record-head title="New course" form="courseForm" save="Create" />
+            <x-record-head title="New program" form="programForm" save="Save" />
+            <x-record-head title="New program" form="programForm" save="Create" />
             <x-record-head title="Spring" form="codeForm" save="Update" />
-            <x-record-head :title="$course->name" form="courseForm" />
+            <x-record-head :title="$program->name" form="programForm" />
             BLADE]);
 
         $this->assertSame(['head.blade.php: Save (use Create)', 'head.blade.php: Update (use Save)'], $heads, 'A record\'s head is read as a form is: Save on a new record\'s page, and a word the table replaces.');

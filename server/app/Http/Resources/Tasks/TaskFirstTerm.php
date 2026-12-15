@@ -13,7 +13,7 @@ use App\Support\Tasks\FirstTermDetails;
 
 /**
  * The membership a task of the list Members without access yet is about, as the API gives it (docs/design.md
- * MEM-24, QUE-3): its plan, the course its holder has not completed, and the day its first term started at
+ * MEM-24, QUE-3): its plan, the program its holder has not completed, and the day its first term started at
  * the limit on the first term's start.
  */
 final readonly class TaskFirstTerm
@@ -21,13 +21,13 @@ final readonly class TaskFirstTerm
     /**
      * @param  PublicId  $membershipId  The membership.
      * @param  Reference  $plan  Its plan.
-     * @param  Reference  $course  The course its plan names, which the holder has not completed.
+     * @param  Reference  $program  The program its plan names, which the holder has not completed.
      * @param  string  $startedOn  The day its first term started.
      */
     public function __construct(
         public PublicId $membershipId,
         #[References('plan')] public Reference $plan,
-        #[References('course')] public Reference $course,
+        #[References('program')] public Reference $program,
         #[Format(StringFormat::Date)] public string $startedOn,
     ) {}
 
@@ -38,6 +38,6 @@ final readonly class TaskFirstTerm
      */
     public static function of(FirstTermDetails $facts): self
     {
-        return new self($facts->membershipId, $facts->plan, $facts->course, $facts->startedOn);
+        return new self($facts->membershipId, $facts->plan, $facts->program, $facts->startedOn);
     }
 }

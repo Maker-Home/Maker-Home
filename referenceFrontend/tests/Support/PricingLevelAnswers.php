@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 /**
- * A course's or an event's pricing levels as readCourse and readEvent answer them (docs/design.md EVT-43),
+ * A program's or a session's pricing levels as readProgram and readSession answer them (docs/design.md EVT-43),
  * for the tests that script those answers: one level with no name, as a record with one level has, or
  * several, each with its name. A test scripts each through a transport that holds it to the contract.
  */

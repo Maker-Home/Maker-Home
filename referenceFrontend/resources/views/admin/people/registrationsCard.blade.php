@@ -1,12 +1,12 @@
 {{--
     The Registrations card of the Registrations section of a person's page (EVT-7, EVT-8): each registration of the person's,
-    the newest first, with its event, linked to the admin's page of it, and the guests it brings; when the
-    event starts; when it was made; its status, with the moment of a cancel under it; and
+    the newest first, with its session, linked to the admin's page of it, and the guests it brings; when the
+    session starts; when it was made; its status, with the moment of a cancel under it; and
     the person's attendance: completed, Did not complete with the instructor's note where the server gives it
     (EVT-10), attended or a no-show. $registrations is the page of
-    listPersonEventRegistrations, ten at a time with the pager in the foot, a ShownRefusal where it was
+    listPersonRegistrations, ten at a time with the pager in the foot, a ShownRefusal where it was
     refused, or null where the caller may not read the person's registrations, which draws no card. The acts
-    on a registration are on its event's page. The card is the part personRegistrations, drawn empty where
+    on a registration are on its session's page. The card is the part personRegistrations, drawn empty where
     there is no card; the pager redraws both paged cards (ShowPerson::PAGED) and keeps the
     no-shows' cursor.
 --}}
@@ -29,17 +29,17 @@
         @elseif ($registrations->items === [])
             <x-empty testid="noRegistrations">No registrations.</x-empty>
         @else
-            <x-table label="Registrations" :headings="['Event', 'Starts', 'Registered', 'Status', 'Attendance']">
+            <x-table label="Registrations" :headings="['Session', 'Starts', 'Registered', 'Status', 'Attendance']">
                 @foreach ($registrations->items as $registration)
                     <tr data-testid="registration">
                         <td>
-                            <a href="{{ route('admin.events.show', ['eventId' => $registration->event->id]) }}">{{ $registration->event->name }}</a>
+                            <a href="{{ route('admin.sessions.show', ['sessionId' => $registration->session->id]) }}">{{ $registration->session->name }}</a>
                             @if ($registration->guestCount > 0)
                                 <span class="text-secondary ms-1" data-testid="registrationGuests">+{{ $registration->guestCount }} {{ $registration->guestCount === 1 ? 'guest' : 'guests' }}</span>
                             @endif
                         </td>
                         <td>
-                            <x-moment :at="$registration->eventStartsAt" />
+                            <x-moment :at="$registration->sessionStartsAt" />
                         </td>
                         <td><x-moment :at="$registration->createdAt" /></td>
                         <td data-testid="registrationStatus">

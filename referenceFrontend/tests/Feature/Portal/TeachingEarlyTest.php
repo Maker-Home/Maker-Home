@@ -40,24 +40,24 @@ final class TeachingEarlyTest extends PortalTestCase
     {
         parent::setUp();
         $this->giveClassesReads();
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/people/'.A::id('signedIn').'/reimbursementRequests', 200, ['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->sessionId, [], 'Sample Member', 'member@example.org'));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, ['teaching' => true, 'rolePowersLive' => true] + A::currentToken($this->personId, $this->signInSessionId, [], 'Sample Member', 'member@example.org'));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, self::personResponse($this->personId, ['memberships' => [], ...self::agreementsIncluded([])]));
-        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventWaitlistEntries', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([$this->entry()]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/sessionWaitlistEntries', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/walkInCodes', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries', 200, A::list([$this->entry()]));
         $id = A::id(self::CLASS_WORD);
-        $this->api->respond('GET', '/api/v1/events/'.$id, 200, $this->taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0)));
-        $this->api->respond('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([self::registrant('amy', 'Amy Arrived'), self::registrant('bob', 'Bob Early')]));
-        $this->api->respond('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id, 200, $this->taught(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0)));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/registrations', 200, A::list([self::registrant('amy', 'Amy Arrived'), self::registrant('bob', 'Bob Early')]));
+        $this->api->respond('GET', '/api/v1/sessions/'.$id.'/checkIns', 200, A::list([]));
     }
 
     public function test_a_check_in_too_early_opens_the_confirm_box_whose_button_sends_it_again_confirmed_and_the_class_is_then_remembered(): void
@@ -67,7 +67,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('bob', 'Bob Early'));
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
-        $this->assertSame(['eventRegistrationId' => A::id('amy')], $this->api->callsTo('POST', $this->checkIns())[0]['body']);
+        $this->assertSame(['registrationId' => A::id('amy')], $this->api->callsTo('POST', $this->checkIns())[0]['body']);
 
         $page = $this->get(self::card())->assertOk()->assertDontSee('data-testid="rosterRowRefused"', false);
         $html = (string) $page->getContent();
@@ -80,8 +80,8 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->from(self::card())->post(self::person('bob').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
 
         $calls = $this->api->callsTo('POST', $this->checkIns());
-        $this->assertSame(['eventRegistrationId' => A::id('amy'), 'allowEarly' => true], $calls[1]['body']);
-        $this->assertSame(['eventRegistrationId' => A::id('bob'), 'allowEarly' => true], $calls[2]['body'], 'The next person is not asked again.');
+        $this->assertSame(['registrationId' => A::id('amy'), 'allowEarly' => true], $calls[1]['body']);
+        $this->assertSame(['registrationId' => A::id('bob'), 'allowEarly' => true], $calls[2]['body'], 'The next person is not asked again.');
         $this->get(self::card())->assertOk()->assertDontSee('data-testid="earlyCheckIn"', false);
     }
 
@@ -123,10 +123,10 @@ final class TeachingEarlyTest extends PortalTestCase
 
     public function test_a_confirmation_for_one_class_is_never_sent_for_another_class(): void
     {
-        $start = '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start';
+        $start = '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start';
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('amy', 'Amy Arrived'));
         $this->api->respond('POST', $start, 200, $this->entry('11:58'));
-        $other = '/api/v1/events/'.A::id('otherClass').'/checkIns';
+        $other = '/api/v1/sessions/'.A::id('otherClass').'/checkIns';
         $this->api->respond('POST', $other, 409, A::refusal('tooEarly', self::CHECK_IN_WORDS));
 
         $this->from(self::card())->post(self::person('amy').'/checkIn', ['allowEarly' => '1', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect(self::card());
@@ -151,7 +151,7 @@ final class TeachingEarlyTest extends PortalTestCase
 
     public function test_start_class_too_early_opens_the_box_with_start_class_and_its_confirmed_press_is_remembered_for_the_check_ins(): void
     {
-        $start = '/api/v1/events/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start';
+        $start = '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/timeEntries/'.$this->personId.'/start';
         $this->api->respond('POST', $start, 409, A::refusal('tooEarly', 'This class starts Friday, December 4 at 6:00 pm. Start it anyway?'));
         $this->api->respond('POST', $start, 200, $this->entry('11:58'));
         $this->api->respond('POST', $this->checkIns(), 201, self::checkInResponse('amy', 'Amy Arrived'));
@@ -184,8 +184,8 @@ final class TeachingEarlyTest extends PortalTestCase
         $closed = $this->taught('closedClass', 'Closed class', $ended, ['teachingClosedAt' => $ended->modify('+3 days')->setTime(20, 0)->format(C::MOMENT)]);
         $closed['yours']['mayTakeAttendance'] = false;
         $closed['yours']['maySubmitAttendance'] = false;
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([$closed]));
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$closed]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
         $page = $this->get('/portal/classes')->assertOk();
 
@@ -198,8 +198,8 @@ final class TeachingEarlyTest extends PortalTestCase
     {
         $ended = $this->now->modify('-4 days')->setTime(18, 0);
         $closed = $this->taught('closedClass', 'Closed class', $ended, ['teachingClosedAt' => $ended->modify('+3 days')->setTime(20, 0)->format(C::MOMENT)]);
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([$closed]));
-        $this->api->respond('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([$closed]));
+        $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
 
         $page = $this->get('/portal/classes')->assertOk();
 
@@ -208,7 +208,7 @@ final class TeachingEarlyTest extends PortalTestCase
     }
 
     /**
-     * A class the person teaches, as listEvents and readEvent answer it to them.
+     * A class the person teaches, as listSessions and readSession answer it to them.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
@@ -218,7 +218,7 @@ final class TeachingEarlyTest extends PortalTestCase
      */
     private function taught(string $word, string $title, \DateTimeImmutable $starts, array $fields = []): array
     {
-        return ['etag' => '"r6d561c7278942078c659217badefff1f"', ...C::event($word, $title, $starts, [
+        return ['etag' => '"r6d561c7278942078c659217badefff1f"', ...C::session($word, $title, $starts, [
             'etag' => '"rc1a104d1dc263dbd6ae2a8a8906257ca"',
             'priceFor' => 'member',
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
@@ -256,7 +256,7 @@ final class TeachingEarlyTest extends PortalTestCase
 
         return [
             'id' => A::id($word.'C'),
-            'etag' => '"r598fc6eb7e830fe1cc37083747699e6b"', 'eventRegistrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name],
+            'etag' => '"r598fc6eb7e830fe1cc37083747699e6b"', 'registrationId' => A::id($word), 'person' => ['id' => A::id($word.'P'), 'etag' => '"r99fa3711dfc0e83e6a98eff172263f04"', 'name' => $name],
             'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ];
     }
@@ -271,7 +271,7 @@ final class TeachingEarlyTest extends PortalTestCase
     {
         return [
             'etag' => '"r6831f9bb498a9fb2f12cbc5235130b46"',
-            'eventId' => A::id(self::CLASS_WORD), 'instructor' => ['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member'],
+            'sessionId' => A::id(self::CLASS_WORD), 'instructor' => ['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member'],
             'scheduledStartsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'scheduledEndsAt' => $this->now->setTime(20, 0)->format(C::MOMENT),
             'startedAt' => $started === null ? null : $this->now->setTimeFromTimeString($started)->format(C::MOMENT), 'stoppedAt' => null, 'correction' => null,
         ];
@@ -282,7 +282,7 @@ final class TeachingEarlyTest extends PortalTestCase
      */
     private function checkIns(): string
     {
-        return '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns';
+        return '/api/v1/sessions/'.A::id(self::CLASS_WORD).'/checkIns';
     }
 
     /**

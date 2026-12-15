@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Plugins\GoogleCalendar\Tests;
 
-use App\Contracts\Capabilities\EventListingDate;
-use App\Contracts\Capabilities\EventListingRequest;
-use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\PublishedEventListing;
+use App\Contracts\Capabilities\PublishedSessionListing;
+use App\Contracts\Capabilities\SessionListingDate;
+use App\Contracts\Capabilities\SessionListingRequest;
+use App\Contracts\Capabilities\SessionPublisherInterface;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\EventRegistration;
 use App\Enums\Integrations\Capability;
+use App\Enums\Sessions\SessionRegistration;
 use App\Services\Integrations\PluginFolders;
 use App\Support\Integrations\ManifestSetting;
 use App\Support\Integrations\PluginManifest;
@@ -20,17 +20,17 @@ use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use Plugins\GoogleCalendar\GoogleCalendarApi;
 use Plugins\GoogleCalendar\GoogleCalendarSettings;
-use Tests\Support\Integrations\Conformance\EventPublisherInterfaceConformance;
+use Tests\Support\Integrations\Conformance\SessionPublisherInterfaceConformance;
 
 /**
- * Event listings on Google Calendar (docs/design.md EVT-13, EVT-38) pass the `eventPublisherInterface`
+ * Event listings on Google Calendar (docs/design.md EVT-13, EVT-38) pass the `sessionPublisherInterface`
  * conformance suite, and post, change and cancel as Google's reference documents the Event resource and
  * its insert, update, delete and list: one event for each date under ids made from the post's key, the
  * text escaped as HTML with a last line that says how a person comes, under one token for each call whose
  * JWT the recorded token address proved, and Google's refusals each to the code the core acts on, with
  * nothing of an answer's body and no secret in any words.
  */
-final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
+final class GoogleCalendarPluginTest extends SessionPublisherInterfaceConformance
 {
     /** The plugin's world, fresh for each test. */
     private GoogleCalendarHarness $harness;
@@ -49,7 +49,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
      * The plugin, with complete settings.
      */
     #[\Override]
-    protected function publisher(): EventPublisherInterface
+    protected function publisher(): SessionPublisherInterface
     {
         return $this->harness->plugin();
     }
@@ -71,7 +71,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'GoogleCalendar');
 
         $this->assertNull(PluginFolders::unfit($manifest));
-        $this->assertSame(Capability::EventPublisherInterface, $manifest->capability);
+        $this->assertSame(Capability::SessionPublisherInterface, $manifest->capability);
         $this->assertSame([], $manifest->abilities);
         $this->assertNull($manifest->webhookContractVersion);
         $this->assertTrue(PluginFolders::hasExternalServices($manifest), 'It reaches Google.');
@@ -95,7 +95,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $posted = $this->harness->plugin()->publish($listing);
 
         $listingId = substr(hash('sha256', 'post-two'), 0, 32);
-        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertInstanceOf(PublishedSessionListing::class, $posted);
         $this->assertSame($listingId, $posted->externalId);
         $this->assertSame([$listingId.'000', $listingId.'001'], array_keys($this->harness->google->events));
         $this->assertSame($this->harness->google->events[$listingId.'000']['htmlLink'], $posted->url);
@@ -126,7 +126,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     public function test_the_line_of_how_a_person_comes_follows_the_registration(): void
     {
         $plugin = $this->harness->plugin();
-        $plugin->publish($this->listing('come-none', 1, registration: EventRegistration::None));
+        $plugin->publish($this->listing('come-none', 1, registration: SessionRegistration::None));
 
         $descriptions = array_map(static fn (Request $request): string => (string) ($request->data()['description'] ?? ''), $this->harness->google->calendarRequests('POST'));
         $this->assertStringEndsWith('<br><br>Free, no registration needed. Details: <a href="https://members.example.org/events/come-none">https://members.example.org/events/come-none</a>', $descriptions[0]);
@@ -142,8 +142,8 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
 
         $again = $plugin->publish($this->listing('post-again', 2));
 
-        $this->assertInstanceOf(PublishedEventListing::class, $again);
-        $this->assertInstanceOf(PublishedEventListing::class, $first);
+        $this->assertInstanceOf(PublishedSessionListing::class, $again);
+        $this->assertInstanceOf(PublishedSessionListing::class, $first);
         $this->assertSame([$first->externalId, $first->url], [$again->externalId, $again->url]);
         $this->assertCount(2, $this->harness->google->events);
         $this->assertCount(2, $this->harness->google->calendarRequests('PUT'), 'Each insert Google answered as a duplicate is an update.');
@@ -156,7 +156,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $posted = $plugin->publish($this->listing('change', 3));
-        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertInstanceOf(PublishedSessionListing::class, $posted);
         $id = $posted->externalId;
         $this->harness->google->deleteByHand($id.'001');
 
@@ -185,7 +185,7 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $this->harness->google->keepsDeletedIds = true;
         $plugin = $this->harness->plugin();
         $posted = $plugin->publish($this->listing('kept-id', 1));
-        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertInstanceOf(PublishedSessionListing::class, $posted);
         $this->harness->google->deleteByHand($posted->externalId.'000');
 
         $changed = $plugin->update($posted->externalId, $this->listing('kept-id', 1));
@@ -203,8 +203,8 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
         $plugin = $this->harness->plugin();
         $posted = $plugin->publish($this->listing('cancel', 3));
         $other = $plugin->publish($this->listing('cancel-other', 1));
-        $this->assertInstanceOf(PublishedEventListing::class, $posted);
-        $this->assertInstanceOf(PublishedEventListing::class, $other);
+        $this->assertInstanceOf(PublishedSessionListing::class, $posted);
+        $this->assertInstanceOf(PublishedSessionListing::class, $other);
         $this->harness->google->deleteByHand($posted->externalId.'002');
 
         $this->assertTrue($plugin->unpublish($posted->externalId, $this->listing('cancel', 3)));
@@ -397,11 +397,11 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     /**
      * That a call refused with a code and words that hold nothing of an answer's body.
      *
-     * @param  PublishedEventListing|true|Refusal  $result  What the call answered.
+     * @param  PublishedSessionListing|true|Refusal  $result  What the call answered.
      * @param  RefusalCode  $code  The code it refused with.
      * @param  string  $message  Its words.
      */
-    private function assertRefused(PublishedEventListing|true|Refusal $result, RefusalCode $code, string $message): void
+    private function assertRefused(PublishedSessionListing|true|Refusal $result, RefusalCode $code, string $message): void
     {
         $this->assertInstanceOf(Refusal::class, $result);
         $this->assertSame([$code, $message], [$result->code, $result->message]);
@@ -411,9 +411,9 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     /**
      * The words of a refusal, for a person and for a developer.
      *
-     * @param  PublishedEventListing|true|Refusal  $result  What the call answered.
+     * @param  PublishedSessionListing|true|Refusal  $result  What the call answered.
      */
-    private function refusalWords(PublishedEventListing|true|Refusal $result): string
+    private function refusalWords(PublishedSessionListing|true|Refusal $result): string
     {
         $this->assertInstanceOf(Refusal::class, $result);
 
@@ -441,16 +441,16 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
      * @param  string  $title  Its title.
      * @param  string  $text  Its text.
      * @param  string  $place  Its place's words.
-     * @param  EventRegistration  $registration  How a person comes.
+     * @param  SessionRegistration  $registration  How a person comes.
      */
-    private function listing(string $key, int $dates, string $title = 'A test listing', string $text = 'A listing the tests post.', string $place = 'The workshop', EventRegistration $registration = EventRegistration::Here): EventListingRequest
+    private function listing(string $key, int $dates, string $title = 'A test listing', string $text = 'A listing the tests post.', string $place = 'The workshop', SessionRegistration $registration = SessionRegistration::Here): SessionListingRequest
     {
         $list = [];
         for ($index = 0; $index < $dates; $index++) {
             $startsAt = $this->harness->now->modify('+'.(7 * ($index + 1)).' days');
-            $list[] = new EventListingDate($startsAt, $startsAt->modify('+2 hours'));
+            $list[] = new SessionListingDate($startsAt, $startsAt->modify('+2 hours'));
         }
 
-        return new EventListingRequest($key, $title, $text, 'https://members.example.org/events/'.$key, $list, $place, $registration);
+        return new SessionListingRequest($key, $title, $text, 'https://members.example.org/events/'.$key, $list, $place, $registration);
     }
 }

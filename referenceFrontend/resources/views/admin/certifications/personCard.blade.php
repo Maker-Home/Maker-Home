@@ -4,7 +4,7 @@
     listPersonCertificationHoldings, by the certification's name, a refusal where it was refused, or null
     where the admin may not see holdings, which draws nothing. The holdings are the kit's table, one row
     each: the certification's name, leading to its page; its state as the kit's status, with under it the
-    reason of one revoked, or the refresher course and that course's next class of one not current whose
+    reason of one revoked, or the refresher program and that program's next class of one not current whose
     refresher the server names; its last day, or the moment it was revoked; how its last grant was made and
     the day; and the grant's note with what it was granted without, cut short, its whole as the line's title
     (App\Support\Admin\CertificationWords::note()). Revoke is drawn on each one not revoked, and Grant in
@@ -41,7 +41,7 @@
                             @if ($holding->revocation !== null)
                                 <div class="small" data-testid="personCertificationReason">Reason: {{ $holding->revocation->reason }}</div>
                             @elseif ($holding->refresher !== null && CertificationWords::state($holding->state) !== CertificationState::Current)
-                                <div class="small" data-testid="personCertificationRefresher">Refresher due: {{ $holding->refresher->course->name }}, @if ($holding->refresher->nextClass !== null)next class <x-moment :at="$holding->refresher->nextClass->startsAt" />@else{{ 'no class scheduled' }}@endif</div>
+                                <div class="small" data-testid="personCertificationRefresher">Refresher due: {{ $holding->refresher->program->name }}, @if ($holding->refresher->nextSession !== null)next class <x-moment :at="$holding->refresher->nextSession->startsAt" />@else{{ 'no class scheduled' }}@endif</div>
                             @endif
                         </td>
                         <td data-testid="personCertificationUntil">

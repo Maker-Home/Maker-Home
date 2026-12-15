@@ -29,7 +29,7 @@ use Symfony\Component\HttpFoundation\Response;
  * under the list's own filters, as listing the documents gives it to the caller. The documents on either side are
  * those beside it on the list's own pages, two of one title told apart by when each was made; for every type of
  * caller they are the rows a walk of the list gives that caller, so the two cannot drift. Each filter keeps its
- * own list, and a document the filter no longer keeps holds its place by its title; a course's or a
+ * own list, and a document the filter no longer keeps holds its place by its title; a program's or a
  * certification's list is in its order, and a document it does not carry has nothing beside it. A caller with no
  * credential steps through the documents for everyone alone, a member through those and their sets', a caller who
  * reads every document through every one; a personal token as its person, a key by its permissions, and a caller
@@ -44,7 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
 {
-    /** The start of the titles of this test's own documents: it sorts before any title the other classes leave. */
+    /** The start of the titles of this test's own documents: it sorts before any title the other sessiones leave. */
     private const string FIRST = '00000000000000000000000000000000';
 
     /** A number past every moment in microseconds, which a prefix counts down from, so a later prefix sorts first. */
@@ -132,24 +132,24 @@ final class ReadDocumentNeighborsTest extends AttachedDocumentsTestCase
         $this->assertSame([$made[1]->public_id, $made[3]->public_id, false, null], [$unsigned->json('previous.id'), $unsigned->json('next.id'), $unsigned->json('inList'), $unsigned->json('place')]);
     }
 
-    public function test_a_course_or_a_certification_keeps_its_own_order_and_a_document_it_does_not_carry_has_nothing_beside_it(): void
+    public function test_a_program_or_a_certification_keeps_its_own_order_and_a_document_it_does_not_carry_has_nothing_beside_it(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentView]);
         $prefix = $this->prefix();
         [$a, $b, $c, $loose] = [$this->made("{$prefix} A"), $this->made("{$prefix} B"), $this->made("{$prefix} C"), $this->made("{$prefix} D")];
         $certification = $this->certificationIn(null);
         $this->carriedBy($certification, [$c, $a, $b]);
-        $course = $this->course();
-        $this->carriedByCourse($course, [$b, $c]);
+        $program = $this->program();
+        $this->carriedByProgram($program, [$b, $c]);
 
         $byCertification = 'certificationId='.$certification->public_id;
         $this->assertSame([$c->public_id, $a->public_id, $b->public_id], $this->walkedWhole($byCertification, $viewer));
         $this->assertStepsAsListed($byCertification, $viewer, null, [$a, $b, $c], 'the certification');
         $middle = $this->neighborsOf($a, $byCertification, $viewer);
         $this->assertSame([$c->public_id, $b->public_id, 2, 3], [$middle->json('previous.id'), $middle->json('next.id'), $middle->json('place'), $middle->json('totalSize')]);
-        $byCourse = 'courseId='.$course->public_id;
-        $this->assertStepsAsListed($byCourse, $viewer, null, [$b, $c], 'the course');
-        foreach ([[$loose, $byCertification], [$a, $byCourse], [$a, 'courseId='.$this->unknownId()->value], [$a, 'certificationId='.$this->unknownId()->value]] as [$document, $filter]) {
+        $byProgram = 'programId='.$program->public_id;
+        $this->assertStepsAsListed($byProgram, $viewer, null, [$b, $c], 'the program');
+        foreach ([[$loose, $byCertification], [$a, $byProgram], [$a, 'programId='.$this->unknownId()->value], [$a, 'certificationId='.$this->unknownId()->value]] as [$document, $filter]) {
             $none = $this->neighborsOf($document, $filter, $viewer)->assertStatus(200);
             $this->assertSame([null, null, false, null, 0], [$none->json('previous'), $none->json('next'), $none->json('inList'), $none->json('place'), $none->json('totalSize')], $filter);
         }

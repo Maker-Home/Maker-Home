@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * The test's clock carried into a process of its own. A test that sets the clock, as the registrations' and
- * events' tests do in their setUp, starts its processes at the same moment, so what they do is judged by the
+ * sessions' tests do in their setUp, starts its processes at the same moment, so what they do is judged by the
  * day and the hour the test built its records from, and not by the machine's. A process's clock then runs on
  * from that moment as a real one does, so two processes that act one after the other act at two moments.
  */

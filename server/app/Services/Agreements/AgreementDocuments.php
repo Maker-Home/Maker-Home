@@ -33,7 +33,7 @@ use Illuminate\Database\Query\JoinClause;
  * its signing on and publishing a version of it are the documents' own ({@see DocumentRepository}).
  *
  * An agreement that is retired asks nobody to sign: it is found here for no new signature, holds no
- * membership and no event asks it, while every version and signature of it is kept. A version of a
+ * membership and no session asks it, while every version and signature of it is kept. A version of a
  * document that must be signed is published under the lock on its document that every write of a document
  * takes, which shuts out every signer, and a signature takes a lock on it shared with every other signer,
  * so a signature of the version that was current is never recorded after a newer one took effect, while
@@ -268,7 +268,7 @@ final readonly class AgreementDocuments
      * Why an agreement may not be retired now, or null where it may: it is required for membership, for classes
      * and events or for entering the building and using tools, or a certification not deleted or an area not
      * retired requires it (MEM-6, AGR-4, CERT-15, ACC-30, CNT-7). Retired, it would ask nobody, so a membership,
-     * the events, the doors and tools, a certification or a place would stop asking it unseen.
+     * the sessions, the doors and tools, a certification or a place would stop asking it unseen.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
@@ -284,7 +284,7 @@ final readonly class AgreementDocuments
     /**
      * Why signing may not be cleared from an agreement now, or null where it may: a certification not deleted
      * or an area not retired requires it (AGR-4, CERT-15, ACC-30), since nobody could meet the requirement, and
-     * the doors and the events held in that area would refuse everyone. An agreement required for membership, for
+     * the doors and the sessions held in that area would refuse everyone. An agreement required for membership, for
      * classes and events or for entering the building and using tools may be cleared: clearing its signing ends
      * what it is required for with it, so nothing is left asking it (CNT-7).
      *

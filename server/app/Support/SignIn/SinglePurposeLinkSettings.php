@@ -6,7 +6,7 @@ namespace App\Support\SignIn;
 
 use App\Enums\SettingType;
 use App\Enums\SignIn\SinglePurposeLinkType;
-use App\Support\ClassReviews\ClassReviewSettings;
+use App\Support\SessionReviews\SessionReviewSettings;
 use App\Support\SettingDeclaration;
 use App\Support\Settings\SettingChecks;
 use App\Support\Stubs\SinglePurposeLinkTypes;
@@ -92,7 +92,7 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::PayOverdue => 3_888_000,
             SinglePurposeLinkType::ConfirmSubscription => 604_800,
             SinglePurposeLinkType::ManageSubscriptions,
-            // A registration's links stop when its event ends, which their owner answers; this is the most.
+            // A registration's links stop when its session ends, which their owner answers; this is the most.
             SinglePurposeLinkType::ManageRegistration,
             SinglePurposeLinkType::ConfirmRegistrationAddress,
             // A waitlist's link stops once its place has ended, which its owner answers; this is the most.
@@ -106,7 +106,7 @@ final class SinglePurposeLinkSettings
             SinglePurposeLinkType::NoShowAppeal => 7_776_000,
             // A review's link stops once it is answered or closes, which its owner answers; this is the
             // most, as long as the longest a review stays open.
-            SinglePurposeLinkType::ClassReview => ClassReviewSettings::MOST_OPEN_DAYS * 86_400,
+            SinglePurposeLinkType::SessionReview => SessionReviewSettings::MOST_OPEN_DAYS * 86_400,
         };
     }
 }

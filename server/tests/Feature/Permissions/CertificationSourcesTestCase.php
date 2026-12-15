@@ -13,8 +13,8 @@ use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Certifications\CertificationPermission;
-use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\Permissions\GrantsMemo;
@@ -23,7 +23,7 @@ use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Certifications\CertificationDetails;
 use App\Support\Refusal;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\Permissions\SwitchedRolePowers;
@@ -67,10 +67,10 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
      * @param  ?PermissionsWithin  $within  Where they reach; null for everywhere.
      * @param  ?Area  $area  The area it is managed from; null for none.
      * @param  ?int  $validityDays  How many days a period lasts; null where it never expires.
-     * @param  ?Course  $course  The course that grants it; null for none.
-     * @param  ?Course  $refresher  The course that refreshes it; null for none.
+     * @param  ?Program  $program  The program that grants it; null for none.
+     * @param  ?Program  $refresher  The program that refreshes it; null for none.
      */
-    protected function carrying(array $permissions, ?PermissionsWithin $within = null, ?Area $area = null, ?int $validityDays = null, ?Course $course = null, ?Course $refresher = null): Certification
+    protected function carrying(array $permissions, ?PermissionsWithin $within = null, ?Area $area = null, ?int $validityDays = null, ?Program $program = null, ?Program $refresher = null): Certification
     {
         $certification = $this->app->make(Certifications::class)->create(new CertificationDetails(
             'Certification '.bin2hex(random_bytes(6)),
@@ -80,7 +80,7 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
             self::RENEWAL_OPENS_DAYS,
             self::RENEWABLE_DAYS,
             [RenewalMethod::Grant],
-            $course,
+            $program,
             $refresher,
         ));
         DB::transaction(static function () use ($certification, $permissions, $within): void {
@@ -126,21 +126,21 @@ abstract class CertificationSourcesTestCase extends KeyActsTestCase
     }
 
     /**
-     * A course made now whose instructor certification is the one given.
+     * A program made now whose instructor certification is the one given.
      *
      * @param  ?Certification  $instructors  Its instructor certification; null for none.
      */
-    protected function courseTaughtBy(?Certification $instructors): Course
+    protected function programTaughtBy(?Certification $instructors): Program
     {
-        $course = $this->app->make(CourseFixture::class)->forMembers();
+        $program = $this->app->make(ProgramFixture::class)->forMembers();
         if ($instructors !== null) {
-            DB::transaction(static function () use ($course, $instructors): void {
-                $course->instructor_certification_id = $instructors->id;
-                $course->save();
+            DB::transaction(static function () use ($program, $instructors): void {
+                $program->instructor_certification_id = $instructors->id;
+                $program->save();
             });
         }
 
-        return $course;
+        return $program;
     }
 
     /**

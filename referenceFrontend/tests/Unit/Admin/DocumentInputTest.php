@@ -145,9 +145,9 @@ final class DocumentInputTest extends TestCase
         $this->assertSame('Members on the plan Sample basic', DocumentWords::audience(new DocumentAudience(PeopleSetKey::OnPlan, self::record(self::PLAN, 'Sample basic'))));
         $this->assertSame('People who hold a role', DocumentWords::audience(new DocumentAudience(PeopleSetKey::RoleHolders, null)));
         $this->assertSame('Holders of the certification Sample lathe', DocumentWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, self::record(self::CERTIFICATION, 'Sample lathe'))));
-        $this->assertSame(['Holders of a certification', 'People registered for an event', 'Instructors'], [
+        $this->assertSame(['Holders of a certification', 'People registered for a session', 'Instructors'], [
             DocumentWords::audience(new DocumentAudience(PeopleSetKey::CertificationHolders, null)),
-            DocumentWords::audience(new DocumentAudience(PeopleSetKey::EventRegistrants, self::record(self::PLAN))),
+            DocumentWords::audience(new DocumentAudience(PeopleSetKey::SessionRegistrants, self::record(self::PLAN))),
             DocumentWords::audience(new DocumentAudience(PeopleSetKey::Instructors, null)),
         ]);
         $this->assertSame('Members nearby', DocumentWords::audience(new DocumentAudience('membersNearby', null)), 'A set a newer server sends reads as its own words.');

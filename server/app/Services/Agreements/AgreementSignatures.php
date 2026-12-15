@@ -37,7 +37,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * that comes after moves the signature to the person kept. A person known to be under 18 is current
  * only once two have signed, in any order: they themselves, and a parent or guardian (AGR-8). Under 18 is
  * decided by {@see Minors} alone. A guardian on record signs for them, and is named on the signature; or,
- * through a signature request at a class's check-in or at onboarding, or on a paper an admin records, a
+ * through a signature request at a session's check-in or at onboarding, or on a paper an admin records, a
  * parent or guardian signs in the name they give, with no guardian on record named, and the signature is
  * marked so (AGR-6, AGR-7, MEM-22). Both count alike as the guardian's part. Each signer's part is a
  * row of its own. On the child's eighteenth birthday neither counts any more, and they sign as an adult;
@@ -981,7 +981,7 @@ final readonly class AgreementSignatures implements AgreementRepository
     /**
      * Why a signature by a parent or guardian not on record may not be recorded, if it may not: it is taken
      * only for a person under 18, naming no guardian, once the column that keeps it is there: through a
-     * signature request, at a class's check-in, a check-in tablet included, or at onboarding, or on paper, where an admin records the
+     * signature request, at a session's check-in, a check-in tablet included, or at onboarding, or on paper, where an admin records the
      * name written there (AGR-6, AGR-7, AGR-8, MEM-22). Every other way of signing refuses it as a person
      * under 18 signing without a guardian on record is refused.
      *

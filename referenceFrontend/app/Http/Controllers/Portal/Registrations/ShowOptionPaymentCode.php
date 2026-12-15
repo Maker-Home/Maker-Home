@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/registrations/optionPayments/{purchaseId}`: the code a person scans to pay for a dearer
  * option on their own phone (docs/design.md EVT-44, W-134), where an admin or an instructor changed it for
- * them, as an event walk-in pays (EVT-40). It draws the address of the page that pays it, with the
+ * them, as a session walk-in pays (EVT-40). It draws the address of the page that pays it, with the
  * purchase's secret this browser keeps ({@see OptionPayments}), as a QR code, and Done back to the page the
  * change was made from. The registration keeps its option until it is paid. Where this browser keeps no
  * secret for the purchase, it goes back to that page.
@@ -39,14 +39,14 @@ final readonly class ShowOptionPaymentCode
     /**
      * The page.
      *
-     * @param  Request  $request  The request, with the page the change was made from and its event.
+     * @param  Request  $request  The request, with the page the change was made from and its session.
      * @param  string  $purchaseId  The purchase, from the path.
      */
     public function __invoke(Request $request, string $purchaseId): Response|RedirectResponse
     {
         $place = OptionChangePlace::tryFrom(FormInput::query($request, OptionChangePlace::FIELD) ?? '') ?? OptionChangePlace::Registrations;
         [$route, $parameters] = $place->back(FormInput::query($request, OptionChangePlace::EVENT) ?? '');
-        $back = $place === OptionChangePlace::Registrations || ($parameters['eventId'] ?? '') !== '' ? $this->urls->route($route, $parameters) : $this->urls->route('portal.registrations');
+        $back = $place === OptionChangePlace::Registrations || ($parameters['sessionId'] ?? '') !== '' ? $this->urls->route($route, $parameters) : $this->urls->route('portal.registrations');
         $secret = $this->payments->secretOf($purchaseId);
         if ($secret === null) {
             return new RedirectResponse($back, 303);

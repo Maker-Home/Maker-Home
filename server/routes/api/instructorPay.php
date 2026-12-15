@@ -2,8 +2,8 @@
 
 /*
  * The operations of the instructor pay tag (docs/design.md INS-2 to INS-7). How the instructors of a
- * course's classes, and of one class, are paid is set in the pay arrangements tag; the
- * arrangements are read on a course and on a class, by a caller who sees money or may set them. What each
+ * program's classes, and of one class, are paid is set in the pay arrangements tag; the
+ * arrangements are read on a program and on a class, by a caller who sees money or may set them. What each
  * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
  * money lists every line and a person their own, and the treasurer approves a line or sets the figure an
  * instructor is to have for the class, with a reason (INS-5). The treasurer records a payment made outside
@@ -31,7 +31,7 @@ use App\Http\Controllers\Api\InstructorPay\ListAllPersonPayments;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPaymentsDue;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonEarnings;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonPayments;
-use App\Http\Controllers\Api\InstructorPay\ListPersonTaughtEvents;
+use App\Http\Controllers\Api\InstructorPay\ListPersonTaughtSessions;
 use App\Http\Controllers\Api\InstructorPay\ReadPersonInstructorPay;
 use App\Http\Controllers\Api\InstructorPay\ReadPersonPayment;
 use App\Http\Controllers\Api\InstructorPay\RecordPersonPayment;
@@ -146,18 +146,18 @@ Route::get('/people/{personId}/instructorPay', [ReadPersonInstructorPay::class, 
     CheckScope::using(TokenScope::Everything),
 ]);
 // The classes a person taught in a year, with their own times and no other instructor's.
-Route::get('/people/{personId}/taughtEvents', [ListPersonTaughtEvents::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/taughtSessions', [ListPersonTaughtSessions::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'personEarning', alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // Taken at any time, attendance submitted or not, by a person who has just proven who they are.
-Route::post('/events/{eventId}/timeEntries/{personId}/correct', [CorrectTimeEntry::class, '__invoke'])->middleware([
+Route::post('/sessions/{sessionId}/timeEntries/{personId}/correct', [CorrectTimeEntry::class, '__invoke'])->middleware([
     CheckPermission::byPath(addressesPerson: []),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::SessionCanceled, RefusalCode::Unavailable, RefusalCode::NotAClass),
     RequireIfMatch::of('timeEntry'),
 ]);

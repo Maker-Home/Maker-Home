@@ -8,16 +8,16 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use App\Models\Programs\Program;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\Courses;
+use App\Services\Programs\Programs;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationDetails;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +36,7 @@ final class PlanOperationsTest extends MembershipsTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'publicCanBuy', 'description', 'createdAt', 'updatedAt', 'areas', 'hours', 'firstTermStartsAfterCourse'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'price', 'term', 'peopleCovered', 'gracePeriodSeconds', 'needsApproval', 'publicCanBuy', 'description', 'createdAt', 'updatedAt', 'areas', 'hours', 'firstTermStartsAfterProgram'], array_keys((array) $response->json()));
         $response->assertJsonPath('name', 'Plan made')->assertJsonPath('price.amount', 2500)->assertJsonPath('price.currency', 'USD')
             ->assertJsonPath('term', 'monthly')->assertJsonPath('peopleCovered', 1)->assertJsonPath('gracePeriodSeconds', 1209600)
             ->assertJsonPath('needsApproval', false)->assertJsonPath('publicCanBuy', true)->assertJsonPath('description', null);
@@ -253,46 +253,46 @@ final class PlanOperationsTest extends MembershipsTestCase
         $this->callOperation('GET', '/api/v1/plans?name=x', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
     }
 
-    public function test_a_plan_names_the_course_its_first_term_starts_after_keeps_it_when_retired_and_refuses_one_that_cannot_be_completed(): void
+    public function test_a_plan_names_the_program_its_first_term_starts_after_keeps_it_when_retired_and_refuses_one_that_cannot_be_completed(): void
     {
-        [$course] = $this->courseGranting(true);
-        [$empty] = $this->courseGranting(false);
-        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::EventsCourseView]);
-        [, $viewer] = $this->signedIn([Permission::MembersPlanView, Permission::EventsCourseView]);
+        [$program] = $this->programGranting(true);
+        [$empty] = $this->programGranting(false);
+        [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::EventsProgramView]);
+        [, $viewer] = $this->signedIn([Permission::MembersPlanView, Permission::EventsProgramView]);
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Plan after a course'), 'firstTermStartsAfterCourseId' => $course->public_id], $as)->assertStatus(201)
-            ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id)->assertJsonPath('firstTermStartsAfterCourse.name', $course->name);
+        $made = $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Plan after a program'), 'firstTermStartsAfterProgramId' => $program->public_id], $as)->assertStatus(201)
+            ->assertJsonPath('firstTermStartsAfterProgram.id', $program->public_id)->assertJsonPath('firstTermStartsAfterProgram.name', $program->name);
         $path = '/api/v1/plans/'.$made->json('id');
         $stored = $this->stored(Plan::class)->where('public_id', $made->json('id'))->sole();
-        $this->assertSame($course->id, $stored->first_term_course_id);
-        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterCourseId' => $empty->public_id], $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'courseGrantsNothing')->assertJsonPath('error.fields.firstTermStartsAfterCourseId', 'The course grants no certification.');
-        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterCourseId' => $course->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPlanEdit->value);
+        $this->assertSame($program->id, $stored->first_term_program_id);
+        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterProgramId' => $empty->public_id], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'programGrantsNothing')->assertJsonPath('error.fields.firstTermStartsAfterProgramId', 'The program grants no certification.');
+        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterProgramId' => $program->public_id], $viewer)->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPlanEdit->value);
 
-        $this->app->make(Courses::class)->retire($course);
-        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterCourseId' => $course->public_id, 'name' => 'Plan after a retired course'], $as)->assertStatus(200)
-            ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id);
-        $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Plan refused'), 'firstTermStartsAfterCourseId' => $course->public_id], $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.firstTermStartsAfterCourseId', fn (mixed $words): bool => is_string($words));
-        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterCourseId' => null], $as)->assertStatus(200)->assertJsonPath('firstTermStartsAfterCourse', null);
+        $this->app->make(Programs::class)->retire($program);
+        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterProgramId' => $program->public_id, 'name' => 'Plan after a retired program'], $as)->assertStatus(200)
+            ->assertJsonPath('firstTermStartsAfterProgram.id', $program->public_id);
+        $this->callOperationFromRead('POST', '/api/v1/plans', [...$this->planBody('Plan refused'), 'firstTermStartsAfterProgramId' => $program->public_id], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonPath('error.fields.firstTermStartsAfterProgramId', fn (mixed $words): bool => is_string($words));
+        $this->callOperationFromRead('PATCH', $path, ['firstTermStartsAfterProgramId' => null], $as)->assertStatus(200)->assertJsonPath('firstTermStartsAfterProgram', null);
         $entries = DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $made->json('id'))->where('action', 'updated')->count();
         $this->assertSame(2, $entries, 'Each change is a line of the trail.');
     }
 
     /**
-     * A course, granting a certification or none.
+     * A program, granting a certification or none.
      *
      * @param  bool  $grants  Whether it grants a certification.
-     * @return array{0: Course}
+     * @return array{0: Program}
      */
-    private function courseGranting(bool $grants): array
+    private function programGranting(bool $grants): array
     {
-        $course = $this->app->make(CourseFixture::class)->forMembers(stem: 'Sample orientation');
+        $program = $this->app->make(ProgramFixture::class)->forMembers(stem: 'Sample orientation');
         if ($grants) {
-            $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
+            $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationDetails('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $program, null)));
         }
 
-        return [$course];
+        return [$program];
     }
 
     /**

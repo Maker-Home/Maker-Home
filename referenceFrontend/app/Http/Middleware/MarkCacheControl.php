@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\SignInStore;
-use App\Http\Controllers\Public\Events\HeldPurchases;
-use App\Http\Controllers\Public\Events\PanelChoices;
-use App\Http\Controllers\Public\Events\WalkInCodes;
+use App\Http\Controllers\Public\Sessions\HeldPurchases;
+use App\Http\Controllers\Public\Sessions\PanelChoices;
+use App\Http\Controllers\Public\Sessions\WalkInCodes;
 use App\Http\Controllers\Public\Signing\SigningCodes;
 use App\Services\Checkout\CheckoutSessions;
 use App\Services\Links\LinkTokens;
@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   by every face and drawn in the admin's marks itself so ({@see self::forFace()}).
  * - An answer to a signed-in person anywhere else, or to a browser whose session holds what one person
  *   typed or started (a form's old input, a seat held, a joining, a checkout, a discount code or donation
- *   chosen on an event's panel, a link's token, an event walk-in code, a code to sign at a class's check-in, a code
+ *   chosen on a session's panel, a link's token, a session walk-in code, a code to sign at a class's check-in, a code
  *   to sign at onboarding, or the key of the hardware the browser is), is `private`: kept by that
  *   person's own browser at most, never by the front or any shared cache along the way. A page, and any
  *   file that does not say otherwise, is `private, no-cache`, so the browser asks the site again before

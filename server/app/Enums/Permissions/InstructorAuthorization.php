@@ -7,19 +7,19 @@ namespace App\Enums\Permissions;
 use App\Enums\Catalogue\Permission;
 
 /**
- * How far the relationship `instructor` reaches a class for a permission (docs/design.md EVT-11, EVT-46): the one
- * rule of who teaches now for most, and the class's time for messages for the messages about a registration.
+ * How far the relationship `instructor` reaches a session for a permission (docs/design.md EVT-11, EVT-46): the one
+ * rule of who teaches now for most, and the session's time for messages for the messages about a registration.
  */
 enum InstructorAuthorization: string
 {
-    /** The class counts now: named on it, not canceled, and not done with (EVT-11). */
+    /** The session counts now: named on it, not canceled, and not done with (EVT-11). */
     case Teaching = 'teaching';
 
-    /** Named on a class not canceled whose time for messages has not passed (EVT-46). */
+    /** Named on a session not canceled whose time for messages has not passed (EVT-46). */
     case Messaging = 'messaging';
 
     /** The permissions of the messages about a registration. */
-    private const array MESSAGING = ['events.eventRegistrationMessage.create', 'events.eventRegistrationMessage.mine.create', 'events.eventRegistrationMessage.view', 'events.eventRegistrationMessage.mine.view'];
+    private const array MESSAGING = ['events.registrationMessage.create', 'events.registrationMessage.mine.create', 'events.registrationMessage.view', 'events.registrationMessage.mine.view'];
 
     /**
      * The reach of the keys asked: of the messages where any is one of theirs, and the one rule otherwise.

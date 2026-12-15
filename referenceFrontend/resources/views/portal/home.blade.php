@@ -30,7 +30,7 @@
     Every press acts in place (public/assets/parts.js). Keep membership redraws ShowHome::STANDING; To finish is the part ShowHome::TO_FINISH, always
     drawn and empty where nothing is left, which Acknowledge and Send the link again redraw, and Appeal and
     Sign now, which open their pages in the modal, redraw when they close. Each part is drawn as its contents,
-    so the column's gaps are as before. An event of the calendar opens its panel in the modal, which runs no
+    so the column's gaps are as before. A session of the calendar opens its panel in the modal, which runs no
     script of its own, so the page loads assets/formFits.js, which shows the ways to pay of the member's side
     only while "Another card" is chosen.
 --}}
@@ -68,15 +68,15 @@
                                     <x-refusal :refusal="$noShowRefused" />
                                 @endif
                                 @if ($noShowWarning !== null)
-                                    <p class="mb-2">You missed {{ $noShowWarning->event->name }} on {{ $noShowMissedOn }}. Missing another can block you from registering.</p>
-                                    <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['eventRegistrationId' => $noShowWarning->registrationId]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
+                                    <p class="mb-2">You missed {{ $noShowWarning->session->name }} on {{ $noShowMissedOn }}. Missing another can block you from registering.</p>
+                                    <form method="post" action="{{ route('portal.home.noShowAcknowledgment', ['registrationId' => $noShowWarning->registrationId]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH }}">
                                         @csrf
                                         @method('PUT')
                                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Home\ShowHome::NO_SHOW_FORM, $noShowTag)" />
                                         <x-button small>Acknowledge</x-button>
                                     </form>
                                     @if ($noShowAppealOffered)
-                                        <x-button small :href="route('portal.noShowAppeal.show', ['eventRegistrationId' => $noShowWarning->registrationId, \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM => \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM_HOME])" modal :target="\App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH" testid="noShowAppeal" class="mt-2">Appeal</x-button>
+                                        <x-button small :href="route('portal.noShowAppeal.show', ['registrationId' => $noShowWarning->registrationId, \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM => \App\Http\Controllers\Portal\NoShows\NoShowAppealForm::FROM_HOME])" modal :target="\App\Http\Controllers\Portal\Home\ShowHome::TO_FINISH" testid="noShowAppeal" class="mt-2">Appeal</x-button>
                                     @elseif ($noShowAppealStatus !== null)
                                         <p class="mt-2 mb-0 text-secondary" data-testid="noShowAppealStatus">{{ $noShowAppealStatus }}</p>
                                     @endif

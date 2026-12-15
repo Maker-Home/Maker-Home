@@ -46,12 +46,12 @@ use App\Support\PublicId;
  *
  * The fields read alone ({@see ReadAlone}) are given by the person's own read and by every answer that
  * gives the record as its read does, and a row of the list of people leaves them out: their values of the
- * organization's fields, their household, their memberships not ended, their warning for a missed class,
+ * organization's fields, their household, their memberships not ended, their warning for a missed session,
  * their roles and their balance. A
  * row is built without them, so each is null here where it was not read: in a row, and for a class the
  * caller does not see of the person ({@see PersonWhole}). What the answer holds is each one's `@var`. An
  * instructor whose student the person is sees their record, whether they gave a photo and, read alone, their
- * private photo's record, and nothing else by that (EVT-1); one who may set a field a course lists for
+ * private photo's record, and nothing else by that (EVT-1); one who may set a field a program lists for
  * them is given, read alone, that field's present value and no other field of its class.
  */
 final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowResource
@@ -89,7 +89,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     public ?PostalAddress $postalAddress;
 
     /** @var ?EmergencyContact Who to call in an emergency. */
-    #[Visibility(VisibilityClass::Profile)] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.edit within that course).')]
+    #[Visibility(VisibilityClass::Profile)] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists it among the fields its instructors may set, and who may set it (members.programField.edit within that program).')]
     public ?EmergencyContact $emergencyContact;
 
     /** @var list<ContactPoint> Each way the person can be reached and whether it works. Derived. */
@@ -124,7 +124,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     public bool $useGravatar;
 
     /** @var ?string The day of birth. */
-    #[Visibility(VisibilityClass::Private)] #[Format(StringFormat::Date)] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.edit within that course).')]
+    #[Visibility(VisibilityClass::Private)] #[Format(StringFormat::Date)] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists it among the fields its instructors may set, and who may set it (members.programField.edit within that program).')]
     public ?string $dateOfBirth;
 
     /** @var ?StatedAge The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22). */
@@ -170,7 +170,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Account)] #[Format(StringFormat::Date)] #[Derived]
     public ?string $paidThrough;
 
-    /** @var ?\DateTimeInterface When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived. */
+    /** @var ?\DateTimeInterface When the block from registering for missed sessions that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived. */
     #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?\DateTimeInterface $registrationBlockedUntil;
 
@@ -203,11 +203,11 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     public array $unlinkedChatAccounts;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order. */
-    #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.edit within that course): then it holds the values of the fields so listed alone.')]
+    #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists one of these fields among the fields its instructors may set, and who may set it (members.programField.edit within that program): then it holds the values of the fields so listed alone.')]
     public ?array $profileFields;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order. */
-    #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.edit within that course): then it holds the values of the fields so listed alone.')]
+    #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[VisibleOutsideClass('Also given, on the read of the person alone, to an instructor whose student the person is through a program that lists one of these fields among the fields its instructors may set, and who may set it (members.programField.edit within that program): then it holds the values of the fields so listed alone.')]
     public ?array $adminFields;
 
     /** @var bool Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read. */
@@ -226,7 +226,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Roles)] #[ReadAlone] #[Derived]
     public ?array $roles;
 
-    /** @var ?NoShowWarning Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21). */
+    /** @var ?NoShowWarning Their warning for a missed session: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21). */
     #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[Derived]
     public ?NoShowWarning $noShowWarning;
 
@@ -238,9 +238,9 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
     #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived]
     public ?LedgerBalance $balance;
 
-    /** @var ?PersonCourseFields Which of the fields the course the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonCourseFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no course. */
+    /** @var ?PersonProgramFields Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program. */
     #[ReadAlone] #[Derived]
-    public ?PersonCourseFields $courseFields;
+    public ?PersonProgramFields $programFields;
 
     /** @var array<string, object> Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given. */
     #[IncludeDependent(PersonInclude::class)]
@@ -273,9 +273,9 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
      * @param  PersonView  $view  The person with what is read about them.
      * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
      * @param  bool  $row  Whether it is answered alone as a row of the list of people ({@see self::row()}).
-     * @param  ?PersonCourseFields  $courseFields  What the caller may set of the person through the course the read named; null where it named none.
+     * @param  ?PersonProgramFields  $programFields  What the caller may set of the person through the program the read named; null where it named none.
      */
-    public function __construct(PersonView $view, ?Included $included = null, bool $row = false, ?PersonCourseFields $courseFields = null)
+    public function __construct(PersonView $view, ?Included $included = null, bool $row = false, ?PersonProgramFields $programFields = null)
     {
         $this->row = $row;
         $this->visibleClasses = $view->visibleClasses;
@@ -321,7 +321,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
         $whole = $view->whole;
         $values = [ProfileFieldVisibility::Profile->value => [], ProfileFieldVisibility::Admin->value => []];
         foreach ($whole === null ? [] : $whole->profileValues as [$field, $value]) {
-            // A value of a class not seen is given only where a course the caller teaches the person in lists its field.
+            // A value of a class not seen is given only where a program the caller teaches the person in lists its field.
             if ($whole !== null && $whole->givesValueOf($field)) {
                 $values[$field->visibility->value][] = ProfileFieldValue::of($field, $value);
             }
@@ -336,7 +336,7 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
         $this->noShowWarning = NoShowWarning::of($whole?->noShowWarning);
         $this->balance = $whole?->balance === null ? null : LedgerBalance::of($whole->balance);
         $this->violations = ViolationTally::of($whole?->violations);
-        $this->courseFields = $courseFields;
+        $this->programFields = $programFields;
         $this->included = $included?->values;
         /** @var ?list<PersonInclude> $includable */
         $includable = $included?->includable;
@@ -351,11 +351,11 @@ final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowR
      *
      * @param  PersonView  $view  The person with what is read about them.
      * @param  ?Included  $included  What the read gives beside the record for the includes named; null where the call sent no `include`.
-     * @param  ?PersonCourseFields  $courseFields  What the caller may set of the person through the course the read named; null where it named none.
+     * @param  ?PersonProgramFields  $programFields  What the caller may set of the person through the program the read named; null where it named none.
      */
-    public static function of(PersonView $view, ?Included $included = null, ?PersonCourseFields $courseFields = null): self
+    public static function of(PersonView $view, ?Included $included = null, ?PersonProgramFields $programFields = null): self
     {
-        return new self($view, $included, false, $courseFields);
+        return new self($view, $included, false, $programFields);
     }
 
     /**

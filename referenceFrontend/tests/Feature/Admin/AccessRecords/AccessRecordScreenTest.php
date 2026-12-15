@@ -20,8 +20,8 @@ use Tests\Feature\Admin\IntegrationScreenTestCase;
  * pill, a mended address, one page read for each page drawn, the reauthentication the read asks for, a
  * person, tool, area or hardware the API gave as null not shown, a refusal above the checks in the API's
  * words, the menu entry offered only to a person who may read it, and a check that was only asked tagged
- * Ask, listed by the Action filter as the bar's other filters are, and a door kept unlocked for an event
- * tagged Unlocked with its event and until when.
+ * Ask, listed by the Action filter as the bar's other filters are, and a door kept unlocked for a session
+ * tagged Unlocked with its session and until when.
  */
 final class AccessRecordScreenTest extends IntegrationScreenTestCase
 {
@@ -271,7 +271,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $until = self::at('+2 hours');
         $unlock = ['person' => null, 'tool' => null, 'credentialType' => null, 'unlockedUntil' => $until];
         $this->api->respond('GET', self::PATH, 200, ['items' => [
-            ['etag' => '"rc2d1f56c0f721571b9055e0fbb9866b5"', ...self::record('RecordId00000000000008', '-1 minute', action: 'unlock'), ...$unlock, 'event' => ['id' => 'SampleEventId000000001', 'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c61"', 'name' => 'Open shop night']],
+            ['etag' => '"rc2d1f56c0f721571b9055e0fbb9866b5"', ...self::record('RecordId00000000000008', '-1 minute', action: 'unlock'), ...$unlock, 'session' => ['id' => 'SampleEventId000000001', 'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c61"', 'name' => 'Open shop night']],
             ['etag' => '"r834ae3756cd6a4448a5060c1c357fa73"', ...self::record('RecordId00000000000009', '-2 minutes', action: 'unlock'), ...$unlock],
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -280,10 +280,10 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $time = CarbonImmutable::parse($until)->setTimezone(self::ZONE)->format('g:i A');
         $named = $this->rowOf($html, 'RecordId00000000000008');
         $this->assertStringContainsString('<span class="badge bg-warning-lt" data-testid="accessRecordUnlock">Unlocked</span>', $named);
-        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">For <a href="http://localhost/admin/events/SampleEventId000000001">Open shop night</a> until '.$time.'</span>', $named);
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">For <a href="http://localhost/admin/sessions/SampleEventId000000001">Open shop night</a> until '.$time.'</span>', $named);
         $this->assertStringNotContainsString('Allowed', $named, 'The tag stands in place of the result.');
         $this->assertMatchesRegularExpression('#data-testid="accessRecordPerson"[^>]*>\s*<span class="text-secondary">—</span>#', $named);
-        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">Until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000009'), 'An event the caller may not read is not named.');
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">Until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000009'), 'A session the caller may not read is not named.');
     }
 
     public function test_an_admins_unlock_entry_names_who_unlocked_it_a_person_linked_to_their_page_or_a_key_by_its_name(): void
@@ -430,9 +430,9 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             'tool' => $tool,
             'area' => $area,
             'hardware' => $hardware,
-            'eventRegistrationId' => null,
+            'registrationId' => null,
             'ruleRefusal' => null,
-            'event' => null,
+            'session' => null,
             'unlockedUntil' => null,
             'unlockedBy' => null,
             'unlockedByIntegrationKey' => null,

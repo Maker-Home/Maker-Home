@@ -1,10 +1,10 @@
 key	mayBeLimitedTo
 access.access.check	
-access.accessCard.create	course
+access.accessCard.create	program
 access.accessCard.delete	
 access.accessCard.mine.delete	
 access.accessCard.mine.view	
-access.accessCard.view	course
+access.accessCard.view	program
 access.accessRecord.view	area
 access.area.create	area
 access.area.delete	area
@@ -38,12 +38,12 @@ access.toolSession.view	area
 certifications.certification.create	area
 certifications.certification.delete	area
 certifications.certification.edit	area
-certifications.certification.view	area course
+certifications.certification.view	area program
 certifications.certificationDocument.create	area
-certifications.certificationHolding.create	area course
+certifications.certificationHolding.create	area program
 certifications.certificationHolding.mine.view	
-certifications.certificationHolding.revoke	area course
-certifications.certificationHolding.view	area course
+certifications.certificationHolding.revoke	area program
+certifications.certificationHolding.view	area program
 events.calendarFeed.mine.resetUrl	
 events.checkInSignatureRequest.create	
 events.checkInSignatureRequest.mine.create	
@@ -53,108 +53,109 @@ events.checkInTablet.mine.create
 events.checkInTablet.mine.delete	
 events.checkInTablet.mine.view	
 events.checkInTablet.view	
-events.classRequest.delete	area
-events.classRequest.edit	area
-events.classRequest.mine.create	
-events.classRequest.mine.delete	
-events.classRequest.mine.edit	
-events.classRequest.mine.view	
-events.classRequest.view	area
-events.classReview.mine.edit	
-events.classReview.mine.submit	
-events.classReview.mine.view	
-events.classReview.view	
-events.classReviewPicture.approve	
-events.classReviewPicture.delete	
-events.classReviewPicture.mine.create	
-events.classReviewPicture.mine.delete	
-events.classReviewPicture.mine.view	
-events.classReviewPicture.view	
-events.classReviewSummary.mine.view	
-events.classReviewSummary.view	
-events.classScheduling.mine.view	
+events.sessionRequest.delete	area
+events.sessionRequest.edit	area
+events.sessionRequest.mine.create	
+events.sessionRequest.mine.delete	
+events.sessionRequest.mine.edit	
+events.sessionRequest.mine.view	
+events.sessionRequest.view	area
+events.sessionReview.mine.edit	
+events.sessionReview.mine.submit	
+events.sessionReview.mine.view	
+events.sessionReview.view	
+events.sessionReviewPicture.approve	
+events.sessionReviewPicture.delete	
+events.sessionReviewPicture.mine.create	
+events.sessionReviewPicture.mine.delete	
+events.sessionReviewPicture.mine.view	
+events.sessionReviewPicture.view	
+events.sessionReviewSummary.mine.view	
+events.sessionReviewSummary.view	
+events.sessionScheduling.mine.view	
 events.closure.create	
 events.closure.lift	
 events.closure.view	
-events.course.create	
-events.course.delete	
-events.course.edit	
-events.course.mine.view	
-events.course.view	
-events.courseInstructor.create	
-events.courseInstructor.delete	
-events.courseInstructor.edit	
-events.courseInstructor.mine.edit	
-events.courseInstructor.view	
-events.courseText.edit	
-events.courseText.mine.edit	
+events.program.create	
+events.program.delete	
+events.program.edit	
+events.program.mine.view	
+events.program.view	
+events.programInstructor.create	
+events.programInstructor.delete	
+events.programInstructor.edit	
+events.programInstructor.mine.edit	
+events.programInstructor.view	
+events.programText.edit	
+events.programText.mine.edit	
 events.demand.mine.view	
 events.demand.view	
-events.event.cancel	
-events.event.create	
-events.event.edit	
-events.event.message	
-events.event.mine.create	
-events.event.mine.message	
-events.event.mine.reset	
-events.event.mine.submitAttendance	
-events.event.mine.view	
-events.event.publish	
-events.event.repeat	
-events.event.submitAttendance	
-events.event.view	
-events.eventArea.view	
-events.eventAttendance.edit	
-events.eventAttendance.mine.edit	
-events.eventCategory.create	
-events.eventCategory.delete	
-events.eventCategory.edit	
-events.eventChangeRequest.approve	
-events.eventChangeRequest.decline	
-events.eventChangeRequest.mine.create	
-events.eventChangeRequest.mine.delete	
-events.eventChangeRequest.mine.view	
-events.eventChangeRequest.view	
-events.eventChangeRequestList.view	
-events.eventCheckIn.create	
-events.eventCheckIn.delete	
-events.eventCheckIn.edit	
-events.eventCheckIn.mine.create	
-events.eventCheckIn.mine.delete	
-events.eventCheckIn.mine.edit	
-events.eventPublisher.edit	
-events.eventPublisher.view	
-events.eventPurchase.delete	
-events.eventPurchase.view	
-events.eventRegistration.cancel	
-events.eventRegistration.changePricingLevel	
-events.eventRegistration.clearNoShowExcuse	
-events.eventRegistration.create	
-events.eventRegistration.excuseNoShow	
-events.eventRegistration.mine.acknowledgeNoShow	
-events.eventRegistration.mine.cancel	
-events.eventRegistration.mine.changePricingLevel	
-events.eventRegistration.mine.confirmAddress	
-events.eventRegistration.mine.create	
-events.eventRegistration.mine.reissuePass	
-events.eventRegistration.mine.view	
-events.eventRegistration.reissuePass	
-events.eventRegistration.view	
-events.eventRegistrationMessage.create	
-events.eventRegistrationMessage.mine.create	
-events.eventRegistrationMessage.mine.view	
-events.eventRegistrationMessage.view	
-events.eventRegistrationSearch.mine.view	
-events.eventRegistrationSearch.view	
-events.eventRoster.mine.view	
-events.eventRoster.view	
-events.eventText.edit	
-events.eventText.mine.edit	
-events.eventWaitlistEntry.delete	
-events.eventWaitlistEntry.mine.delete	
-events.eventWaitlistEntry.mine.view	
-events.eventWaitlistEntry.view	
-events.eventWalkInCode.mine.create	
+events.session.cancel	
+events.session.create	
+events.session.edit	
+events.session.message	
+events.session.mine.create	
+events.session.mine.edit	
+events.session.mine.message	
+events.session.mine.reset	
+events.session.mine.submitAttendance	
+events.session.mine.view	
+events.session.publish	
+events.session.repeat	
+events.session.submitAttendance	
+events.session.view	
+events.sessionArea.view	
+events.attendance.edit	
+events.attendance.mine.edit	
+events.category.create	
+events.category.delete	
+events.category.edit	
+events.sessionChangeRequest.approve	
+events.sessionChangeRequest.decline	
+events.sessionChangeRequest.mine.create	
+events.sessionChangeRequest.mine.delete	
+events.sessionChangeRequest.mine.view	
+events.sessionChangeRequest.view	
+events.sessionChangeRequestList.view	
+events.checkIn.create	
+events.checkIn.delete	
+events.checkIn.edit	
+events.checkIn.mine.create	
+events.checkIn.mine.delete	
+events.checkIn.mine.edit	
+events.sessionPublisher.edit	
+events.sessionPublisher.view	
+events.sessionPurchase.delete	
+events.sessionPurchase.view	
+events.registration.cancel	
+events.registration.changePricingLevel	
+events.registration.clearNoShowExcuse	
+events.registration.create	
+events.registration.excuseNoShow	
+events.registration.mine.acknowledgeNoShow	
+events.registration.mine.cancel	
+events.registration.mine.changePricingLevel	
+events.registration.mine.confirmAddress	
+events.registration.mine.create	
+events.registration.mine.reissuePass	
+events.registration.mine.view	
+events.registration.reissuePass	
+events.registration.view	
+events.registrationMessage.create	
+events.registrationMessage.mine.create	
+events.registrationMessage.mine.view	
+events.registrationMessage.view	
+events.registrationSearch.mine.view	
+events.registrationSearch.view	
+events.roster.mine.view	
+events.roster.view	
+events.sessionLink.edit	
+events.sessionLink.mine.edit	
+events.sessionWaitlistEntry.delete	
+events.sessionWaitlistEntry.mine.delete	
+events.sessionWaitlistEntry.mine.view	
+events.sessionWaitlistEntry.view	
+events.walkInCode.mine.create	
 events.instructorApplication.accept	
 events.instructorApplication.decline	
 events.instructorApplication.mine.create	
@@ -189,7 +190,7 @@ members.agreementSignature.mine.view
 members.agreementSignature.view	
 members.appData.mine.edit	
 members.appData.mine.view	
-members.courseField.edit	course
+members.programField.edit	program
 members.dateOfBirth.edit	
 members.dateOfBirth.mine.edit	
 members.freeMonthGrant.create	
@@ -198,9 +199,9 @@ members.freeMonthGrant.mine.view
 members.freeMonthGrant.view	
 members.guardian.create	
 members.guardian.delete	
-members.identityCheck.create	course
+members.identityCheck.create	program
 members.identityCheck.mine.view	
-members.identityCheck.view	course
+members.identityCheck.view	program
 members.importRefresh.create	
 members.importRefresh.view	
 members.item.create	

@@ -20,7 +20,7 @@ use App\Support\Areas\AreaChain;
  * service. A tool is asked about free or in use: in use where it has an open session that the scan does
  * not belong to (ACC-9). A credential that is the person's and does not work now, such as a badge's code too old,
  * carries its reason, which the decider answers at the first step of ACC-2. The type of the credential,
- * with the row key of its record, says whether it was a class pass and which, since a pass is read by its
+ * with the row key of its record, says whether it was a session pass and which, since a pass is read by its
  * own registration and nothing else of the person. The question is asked of {@see AccessDecision} and
  * nothing else.
  */
@@ -33,14 +33,14 @@ final readonly class AccessQuestion
      * @param  ?AccessReason  $credentialRefusal  Why the credential shown, though it is the person's, does
      *                                            not work now: a reason of a credential alone; null where it works.
      * @param  ?AccessCredentialType  $credentialType  The type of credential shown; null where none is named.
-     * @param  ?int  $credentialKey  The row key of the credential's record, which a class pass always has; null where its type keeps none.
+     * @param  ?int  $credentialKey  The row key of the credential's record, which a session pass always has; null where its type keeps none.
      * @param  Tool|Area|null  $place  Where the hardware that asked is located; null for nowhere.
      * @param  ?AreaChain  $chain  The place's areas as the asker read them already: a tool's area and every
      *                             area above it, empty for a tool in no area, or the area and every area
      *                             above it; null where the asker did not, when the decider reads it.
      * @param  bool  $inUse  Whether the tool asked about has an open session that this scan does not belong to.
      *
-     * @throws \InvalidArgumentException When the reason is not one a credential gives by itself, or a class pass names no record.
+     * @throws \InvalidArgumentException When the reason is not one a credential gives by itself, or a session pass names no record.
      */
     public function __construct(
         public ?Person $person,
@@ -56,8 +56,8 @@ final readonly class AccessQuestion
         if ($credentialRefusal !== null && ! $credentialRefusal->isOfCredential()) {
             throw new \InvalidArgumentException('A credential is refused by itself only for a reason of a credential.');
         }
-        if ($credentialType === AccessCredentialType::ClassPass && $credentialKey === null) {
-            throw new \InvalidArgumentException('A class pass is asked about by its record.');
+        if ($credentialType === AccessCredentialType::SessionPass && $credentialKey === null) {
+            throw new \InvalidArgumentException('A session pass is asked about by its record.');
         }
     }
 

@@ -97,11 +97,11 @@ final class PersonActivitySectionTest extends AdminTestCase
             self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver', 'method' => 'checkout']),
             self::line('certification', 'renewed', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
             self::line('certification', 'revoked', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
-            self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'canceled', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'attended', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'completed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
-            self::line('registration', 'missed', ['eventId' => 'EventEventEventEvent01', 'event' => 'Wood shop basics']),
+            self::line('registration', 'registered', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'canceled', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'attended', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'completed', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'missed', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Wood shop basics']),
         ]));
 
         $page = $this->get(self::PAGE)->assertOk();
@@ -197,7 +197,7 @@ final class PersonActivitySectionTest extends AdminTestCase
             'href="http://localhost/admin/invoices/InvoiceInvoiceInvoice1" data-testid="activityLink">View invoice</a>',
             'href="http://localhost/admin/payments/PaymentPaymentPayment1" data-testid="activityLink">View payment</a>',
             'href="http://localhost/admin/payments/PaymentPaymentPayment1" data-testid="activityLink">View payment</a>',
-            'href="http://localhost/admin/events/EventEventEventEvent01" data-testid="activityLink">View event</a>',
+            'href="http://localhost/admin/sessions/EventEventEventEvent01" data-testid="activityLink">View session</a>',
             'href="http://localhost/admin/certifications/CertCertCertCertCert01" data-testid="activityLink">View certification</a>',
             'href="http://localhost/admin/people/ByByByByByByByByByBy01" data-testid="activityLink">View person</a>',
         ], false);
@@ -215,8 +215,8 @@ final class PersonActivitySectionTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $html = (string) $page->getContent();
-        $this->assertSame(1, preg_match_all('#<a [^>]*data-testid="activityLink">#', $html), 'Only the event, which every admin reads, is linked.');
-        $page->assertSee('href="http://localhost/admin/events/EventEventEventEvent01" data-testid="activityLink">View event</a>', false);
+        $this->assertSame(1, preg_match_all('#<a [^>]*data-testid="activityLink">#', $html), 'Only the session, which every admin reads, is linked.');
+        $page->assertSee('href="http://localhost/admin/sessions/EventEventEventEvent01" data-testid="activityLink">View session</a>', false);
         foreach (['View invoice', 'View payment', 'View certification', 'View person'] as $label) {
             $this->assertMatchesRegularExpression('#<button type="button"[^>]*\sdisabled title="'.preg_quote(NoPermission::WORDS, '#').'" data-testid="activityLink">'.$label.'<span#', $html, $label.' is drawn disabled.');
         }
@@ -418,7 +418,7 @@ final class PersonActivitySectionTest extends AdminTestCase
             self::line('invoice', 'raised', ['reference' => 'INV-1001', 'total' => '5000', 'currency' => 'USD'], null, null, 'InvoiceInvoiceInvoice1'),
             self::line('payment', 'received', ['reference' => 'PAY-2001', 'amount' => '2500', 'currency' => 'USD', 'method' => 'cash'], null, null, 'PaymentPaymentPayment1'),
             self::line('payment', 'refunded', ['amount' => '1000', 'currency' => 'USD', 'paymentId' => 'PaymentPaymentPayment1', 'paymentReference' => 'PAY-2001'], null, null, 'RefundRefundRefundRef1'),
-            self::line('registration', 'registered', ['eventId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
+            self::line('registration', 'registered', ['sessionId' => 'EventEventEventEvent01', 'event' => 'Welding basics']),
             self::line('certification', 'granted', ['certificationId' => 'CertCertCertCertCert01', 'certification' => 'Laser engraver']),
             self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy01', 'by' => 'Sample Admin']),
             self::line('change', 'changed', ['fields' => 'displayName,updatedAt', 'byPersonId' => 'ByByByByByByByByByBy02']),

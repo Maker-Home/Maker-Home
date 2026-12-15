@@ -29,7 +29,7 @@ final readonly class ReadPersonPhoto
 {
     /**
      * @param  PersonPhotos  $photos  Gives the photo.
-     * @param  Authorizer  $permissions  Which of the person's classes the caller sees.
+     * @param  Authorizer  $permissions  Which of the person's sessions the caller sees.
      * @param  StudentAuthorization  $students  Whether the caller is the person's instructor.
      */
     public function __construct(

@@ -87,20 +87,20 @@ Route::post('/registrationBlocks/{registrationBlockId}/end', [EndRegistrationBlo
     DeclareRefusals::using(RefusalCode::RegistrationBlockDecided, RefusalCode::Unavailable),
     RequireIfMatch::of('registrationBlockId'),
 ]);
-Route::post('/eventRegistrations/{eventRegistrationId}/excuseNoShow', [ExcuseNoShow::class, '__invoke'])->middleware([
+Route::post('/registrations/{registrationId}/excuseNoShow', [ExcuseNoShow::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotANoShow, RefusalCode::Unavailable),
-    RequireIfMatch::of('eventRegistrationId'),
+    RequireIfMatch::of('registrationId'),
 ]);
-Route::post('/eventRegistrations/{eventRegistrationId}/clearNoShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
+Route::post('/registrations/{registrationId}/clearNoShowExcuse', [ClearNoShowExcuse::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('eventRegistrationId'),
+    RequireIfMatch::of('registrationId'),
 ]);
 // A person the caller may not read is answered as one that does not exist.
 Route::get('/people/{personId}/noShows', [ListPersonNoShows::class, '__invoke'])->middleware([
@@ -111,7 +111,7 @@ Route::get('/people/{personId}/noShows', [ListPersonNoShows::class, '__invoke'])
 ]);
 // The person, their guardian, or the link the no-show's notice carries, which the appeal spends (SEC-32). A
 // repeat answers the first appeal, and appeals nothing twice.
-Route::post('/eventRegistrations/{eventRegistrationId}/noShowAppeals', [AppealNoShow::class, '__invoke'])->middleware([
+Route::post('/registrations/{registrationId}/noShowAppeals', [AppealNoShow::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Guardian, Relationship::Own, Relationship::ScopeSubject]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),

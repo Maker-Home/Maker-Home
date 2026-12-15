@@ -14,7 +14,7 @@ final readonly class RetirementItem
 {
     /**
      * @param  PublicId  $id  The record's id.
-     * @param  string  $name  Its name, or an event's or a course's title.
+     * @param  string  $name  Its name, or a session's or a program's title.
      */
     public function __construct(
         public PublicId $id,

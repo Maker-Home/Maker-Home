@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/noShows/{eventRegistrationId}/appeal`: Appeal, a form's own page that the home's To finish
+ * `GET /portal/noShows/{registrationId}/appeal`: Appeal, a form's own page that the home's To finish
  * and the person's registrations open in the modal (docs/design.md EVT-22). It says the class and the day
  * it ended ({@see NoShowAppealSubjects}) and asks the reason. A guardian opens it for their child's no-show
  * as for their own, since the server decides who may appeal. The form carries its own idempotency key
@@ -33,7 +33,7 @@ final readonly class ShowNoShowAppeal
      * @param  NoShowAppealSubjects  $subjects  The registration and its class's day.
      * @param  PortalResponses  $responses  The page when the registration cannot be read.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
-     * @param  Session  $session  What the last sending of the form left.
+     * @param  Session  $sessionStore  What the last sending of the form left.
      * @param  UrlGenerator  $urls  The page it comes back to and the form's address.
      * @param  Factory  $views  Blade.
      */
@@ -43,7 +43,7 @@ final readonly class ShowNoShowAppeal
         private NoShowAppealSubjects $subjects,
         private PortalResponses $responses,
         private IdempotencyKeys $keys,
-        private Session $session,
+        private Session $sessionStore,
         private UrlGenerator $urls,
         private Factory $views,
     ) {}
@@ -52,26 +52,26 @@ final readonly class ShowNoShowAppeal
      * The page.
      *
      * @param  Request  $request  The request, with the page it comes back to and what the last sending left.
-     * @param  string  $eventRegistrationId  The no-show's registration, from the path.
+     * @param  string  $registrationId  The no-show's registration, from the path.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): Response
+    public function __invoke(Request $request, string $registrationId): Response
     {
         $this->access->token();
-        $subject = $this->subjects->read($this->api, $this->api, $eventRegistrationId);
+        $subject = $this->subjects->read($this->api, $this->api, $registrationId);
         if ($subject instanceof Refusal) {
-            return $this->responses->refusedPage($subject, 'readEventRegistration', NoShowAppealForm::TITLE);
+            return $this->responses->refusedPage($subject, 'readRegistration', NoShowAppealForm::TITLE);
         }
         $carried = NoShowAppealForm::carried($request);
 
         return new Response($this->views->make('portal.noShows.appeal', [
             'title' => NoShowAppealForm::TITLE,
-            'classTitle' => $subject['registration']->event->name,
+            'classTitle' => $subject['registration']->session->name,
             'day' => $subject['day'],
             'carried' => $carried,
             'back' => NoShowAppealForm::backTo($request, $this->urls),
-            'action' => $this->urls->route('portal.noShowAppeal.send', ['eventRegistrationId' => $eventRegistrationId]),
+            'action' => $this->urls->route('portal.noShowAppeal.send', ['registrationId' => $registrationId]),
             'idempotencyKey' => $this->keys->forForm($request, NoShowAppealForm::FORM),
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }

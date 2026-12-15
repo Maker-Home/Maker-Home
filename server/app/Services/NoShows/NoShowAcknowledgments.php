@@ -15,7 +15,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * A person's acknowledgment of their warning for a missed class (docs/design.md EVT-21): the person, or
+ * A person's acknowledgment of their warning for a missed session (docs/design.md EVT-21): the person, or
  * their guardian, says they have seen it. Only a no-show that counts at the first step of the ladder is
  * acknowledged, and once: when and by whom are written on the registration, and a repeat changes nothing.
  * It holds nothing back and lifts nothing.
@@ -57,7 +57,7 @@ final readonly class NoShowAcknowledgments
             }
             $locked->fill(['no_show_acknowledged_at' => $this->clock->now(), 'no_show_acknowledged_by_person_id' => $by->id]);
             $locked->save();
-            $this->log->info('A warning for a missed class was acknowledged', ['eventRegistrationId' => $locked->public_id]);
+            $this->log->info('A warning for a missed class was acknowledged', ['registrationId' => $locked->public_id]);
 
             return $locked;
         });

@@ -28,7 +28,7 @@ enum TaskListKey: string
     /** A security event counted past the number its type's setting gives, or a key calling from a new address (SEC-28). */
     case SecurityEvents = 'securityEvents';
     // The memberships part.
-    /** A member whose first term started at the limit without completing the course their plan names, until they complete it or the membership ends (MEM-24). */
+    /** A member whose first term started at the limit without completing the program their plan names, until they complete it or the membership ends (MEM-24). */
     case MembersWithoutAccessYet = 'membersWithoutAccessYet';
 
     // The recovery part.
@@ -55,7 +55,7 @@ enum TaskListKey: string
 
     /**
      * A payment a plugin reported that matched nobody or arrived after the member moved to another method,
-     * a payment kept as credit awaiting a decision, or a payment for a canceled event's registrations whose
+     * a payment kept as credit awaiting a decision, or a payment for a canceled session's registrations whose
      * refund was not made (PAY-41, PAY-54, PAY-55, PAY-59, R163, EVT-8). The ledger part declares it, and
      * its item is the payment.
      */
@@ -66,27 +66,27 @@ enum TaskListKey: string
     /** A registration taken with a certification on its way whose person did not earn it in time (CERT-5). */
     case CertificationNotEarned = 'certificationNotEarned';
 
-    /** An event that ended and whose attendance was not submitted by the day it was due (EVT-24). */
+    /** A session that ended and whose attendance was not submitted by the day it was due (EVT-24). */
     case AttendanceDue = 'attendanceDue';
 
-    // The class change requests part.
+    // The session change requests part.
 
-    /** An instructor's request to move or cancel a class they teach, until an admin approves or declines it (EVT-11). */
+    /** An instructor's request to move or cancel a session they teach, until an admin approves or declines it (EVT-11). */
     case InstructorRequests = 'instructorRequests';
 
     // The no-shows part.
 
-    /** A block from registering for missed classes, until an admin approves or declines it (EVT-21). */
+    /** A block from registering for missed sessions, until an admin approves or declines it (EVT-21). */
     case NoShows = 'noShows';
 
-    // The class demand part.
+    // The session demand part.
 
-    /** A course that needs a teacher, or that is not meeting demand (EVT-20, REP-10). */
-    case ClassDemand = 'classDemand';
+    /** A program that needs a teacher, or that has unmet demand (EVT-20, REP-10). */
+    case Demand = 'demand';
 
     // The teaching offers part.
 
-    /** A course that needs a teacher, or a class that is coming with no instructor (EVT-18). */
+    /** A program that needs a teacher, or a session that is coming with no instructor (EVT-18). */
     case NeedsTeacher = 'needsTeacher';
 
     /** An instructor's offer to teach, until an admin accepts or declines it or its instructor withdraws it (EVT-18). */
@@ -94,12 +94,12 @@ enum TaskListKey: string
 
     // The instructor applications part.
 
-    /** A member's instructor application, until an admin certifies the person to teach the course or declines, or the person withdraws it (EVT-41). */
+    /** A member's instructor application, until an admin certifies the person to teach the program or declines, or the person withdraws it (EVT-41). */
     case InstructorApplications = 'instructorApplications';
 
     // The instructor pay part.
 
-    /** A line of what an instructor earned for a class, waiting for the treasurer's approval (INS-5). */
+    /** A line of what an instructor earned for a session, waiting for the treasurer's approval (INS-5). */
     case InstructorPay = 'instructorPay';
 
     // The reimbursements part.
@@ -107,9 +107,9 @@ enum TaskListKey: string
     /** A reimbursement request waiting for the treasurer's answer, or approved paid out and not paid yet (PAY-76). */
     case Reimbursements = 'reimbursements';
 
-    // The event listings part.
+    // The session listings part.
 
-    /** A listing of an event at a place that takes it only by hand, with a post, a change or a cancel due (EVT-38). */
+    /** A listing of a session at a place that takes it only by hand, with a post, a change or a cancel due (EVT-38). */
     case ListingsToPost = 'listingsToPost';
 
     // The feedback part.
@@ -156,7 +156,7 @@ enum TaskListKey: string
             // The no-shows part.
             self::NoShows => [VisibilityClass::Account],
             // The class demand part.
-            self::ClassDemand => [],
+            self::Demand => [],
             // The teaching offers part.
             self::NeedsTeacher => [],
             self::TeachingOffers => [],
@@ -205,7 +205,7 @@ enum TaskListKey: string
             // The no-shows part.
             self::NoShows => 'Board member',
             // The class demand part.
-            self::ClassDemand => 'Events',
+            self::Demand => 'Events',
             // The teaching offers part.
             self::NeedsTeacher => 'Events',
             self::TeachingOffers => 'Events',

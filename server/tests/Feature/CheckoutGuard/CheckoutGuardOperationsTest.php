@@ -138,8 +138,8 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->settings->set(CheckoutGuardSettings::PAUSE_DECLINES, 6);
         $address = $this->ownAddress();
         $email = $this->ownEmail();
-        $eventId = $this->ids->next()->value;
-        $this->decline(3, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($email, $address, $eventId));
+        $sessionId = $this->ids->next()->value;
+        $this->decline(3, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($email, $address, $sessionId));
         $this->decline(1, fn (int $i): CheckoutAttempt => $this->checkoutAttempt($this->ownEmail()));
         $this->guard()->recordResult($this->ids->next()->value, $this->checkoutAttempt($email, $address), null, true);
 
@@ -157,7 +157,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame('ownNumber', $bySource['address']['threshold']);
         $this->assertNull($bySource['address']['payer']);
         $this->assertNull($bySource['emailAddress']['subject'], 'An email address is kept only as a fingerprint.');
-        $this->assertSame($eventId, $bySource['event']['subject']);
+        $this->assertSame($sessionId, $bySource['event']['subject']);
         $this->assertNull($bySource['allTogether']['subject']);
         $this->assertSame(4, $bySource['allTogether']['declines'], 'Every public decline once.');
         $this->assertSame('challengeNumber', $bySource['allTogether']['threshold']);

@@ -53,7 +53,7 @@ final class MessageChannelWordsTest extends TestCase
         'resources/views/public/join/purchase.blade.php' => ['the email we'],
         'resources/views/admin/audit/index.blade.php' => true,
         // A visitor with no account, at the address they typed: the confirmation and the place on a waiting list (EVT-4).
-        'app/Http/Controllers/Public/Events/NonmemberSide.php' => true,
+        'app/Http/Controllers/Public/Sessions/NonmemberSide.php' => true,
         'app/Http/Controllers/Public/Waitlist/ShowWaitlistPlace.php' => true,
         'resources/views/kit/registerParts.blade.php' => true,
         'resources/views/kit/sketches/visitorPanel.blade.php' => true,

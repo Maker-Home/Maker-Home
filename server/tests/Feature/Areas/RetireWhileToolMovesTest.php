@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use App\Enums\Catalogue\Area;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\Areas\Area as AreaRecord;
-use App\Models\Events\Event;
-use App\Models\Events\EventAccessArea;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionAccessArea;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\CategoryFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Areas\ConcurrentAreaRetire;
@@ -20,14 +20,14 @@ use Tests\Support\Areas\ConcurrentAreaRetire;
  * A tool, a piece of hardware located at the area, or an area inside it, moved to another area while the
  * area it was in is retired, each in a process of its own (docs/design.md ACC-29, HW-5): the retiring locks
  * what it moves as it lists it, and the tree for an area, so the move waits for it, and what was moved ends
- * where the move put it, never pulled back out of an area the retiring did not name. An event put in the
+ * where the move put it, never pulled back out of an area the retiring did not name. A session put in the
  * area while it is retired takes the area's row before it reads it, so it waits for the retiring and is
  * refused, and is never left in a retired area; so does an access given the area. The retiring waits at
  * a gate once it has listed what moves; the test lets it go once the move is either done or waiting on a
- * lock. An event already in the area, saved through the API while the area is retired through it, takes
- * the event's row and then the area's, the other way round from the retiring: the test holds the area's
+ * lock. A session already in the area, saved through the API while the area is retired through it, takes
+ * the session's row and then the area's, the other way round from the retiring: the test holds the area's
  * row until both wait on it, the database ends one of the two for the deadlock, its transaction step runs
- * it again, and both end with the event in the area that takes it.
+ * it again, and both end with the session in the area that takes it.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -83,11 +83,11 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $elsewhere = $this->area($admin['headers']);
-        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
+        $session = $this->app->make(SessionFixture::class)->event('Session '.$this->ids->next()->value, [$this->app->make(CategoryFixture::class)->category()], SessionFixture::areaById($elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
 
-        $this->assertSame(['done', 'unknownReference'], $this->moveWhileRetired($shop, $moveTo, 'moveEvent', $event->public_id, $shop, '%areas%'), 'The save reads the area retired once the retiring is done.');
+        $this->assertSame(['done', 'unknownReference'], $this->moveWhileRetired($shop, $moveTo, 'moveSession', $session->public_id, $shop, '%areas%'), 'The save reads the area retired once the retiring is done.');
 
-        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $elsewhere)->firstOrFail()->id, $this->firstAreaKey($event));
+        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $elsewhere)->firstOrFail()->id, $this->firstAreaKey($session));
     }
 
     public function test_an_access_given_the_area_while_it_is_retired_waits_for_the_retiring_and_is_refused_never_left_naming_the_retired_area(): void
@@ -96,11 +96,11 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $elsewhere = $this->area($admin['headers']);
-        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
+        $session = $this->app->make(SessionFixture::class)->event('Session '.$this->ids->next()->value, [$this->app->make(CategoryFixture::class)->category()], SessionFixture::areaById($elsewhere), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
 
-        $this->assertSame(['done', 'unknownReference'], $this->moveWhileRetired($shop, $moveTo, 'setEventAccess', $event->public_id, $shop, '%areas%'), 'The save reads the area retired once the retiring is done.');
+        $this->assertSame(['done', 'unknownReference'], $this->moveWhileRetired($shop, $moveTo, 'setSessionAccess', $session->public_id, $shop, '%areas%'), 'The save reads the area retired once the retiring is done.');
 
-        $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count(), 'No access names the retired area.');
+        $this->assertSame(0, $this->stored(SessionAccessArea::class)->where('session_id', $session->id)->count(), 'No access names the retired area.');
     }
 
     public function test_an_event_already_in_the_area_saved_while_the_area_is_retired_meets_it_the_other_way_round_and_the_one_ended_runs_again(): void
@@ -109,14 +109,14 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $shop = $this->area($admin['headers']);
         $moveTo = $this->area($admin['headers']);
         $start = CarbonImmutable::now()->utc()->addDays(3)->startOfMinute();
-        $event = $this->app->make(EventFixture::class)->event('Event '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], EventFixture::areaById($shop), $start->toDateTimeImmutable(), ['registration' => EventRegistration::None]);
+        $session = $this->app->make(SessionFixture::class)->event('Session '.$this->ids->next()->value, [$this->app->make(CategoryFixture::class)->category()], SessionFixture::areaById($shop), $start->toDateTimeImmutable(), ['registration' => SessionRegistration::None]);
         $body = ['startsAt' => $start->addHour()->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $start->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'areas' => [['areaId' => $shop]], 'place' => ['type' => 'area'], 'reason' => 'An hour later.'];
         $retire = ['DELETE', '/api/v1/areas/'.$shop.'?moveTo='.$moveTo];
-        $save = ['PATCH', '/api/v1/events/'.$event->public_id];
+        $save = ['PATCH', '/api/v1/sessions/'.$session->public_id];
         $retireHeaders = $this->withTagOfWritten($retire[0], $retire[1], null, $admin['headers']);
         $saveHeaders = $this->withTagOfWritten($save[0], $save[1], $body, $admin['headers']);
         // The test holds the area's row, so the retiring waits for it first, then the save, which has taken
-        // the event's row by its version check, waits behind it.
+        // the session's row by its version check, waits behind it.
         $gatekeeper = $this->connect();
         $gatekeeper->beginTransaction();
         $gatekeeper->prepare('SELECT id FROM areas WHERE public_id = ? FOR UPDATE')->execute([$shop]);
@@ -133,7 +133,7 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $this->assertSame('200', $retired[0], 'The retiring ends, at once or run again.');
         $this->assertContains($saved[0].' '.$saved[1], ['200 ', '412 changedSinceRead'], 'The save ends, at once or, run again after the retiring, refused for the event changed since its read.');
         $this->assertGreaterThan(0, (int) $retired[2] + (int) $saved[2], 'One of the two was ended by the database and run again.');
-        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $moveTo)->firstOrFail()->id, $this->firstAreaKey($event), 'The event is held in the area that takes it.');
+        $this->assertSame($this->stored(AreaRecord::class)->where('public_id', $moveTo)->firstOrFail()->id, $this->firstAreaKey($session), 'The event is held in the area that takes it.');
     }
 
     /**

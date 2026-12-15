@@ -27,9 +27,9 @@ final readonly class AccessRecordFilters
      * @param  ?AccessReason  $reason  Only entries refused for this reason; null for any.
      * @param  ?\DateTimeImmutable  $checkedAtFrom  Only entries answered at or after this moment; null for no bound.
      * @param  ?\DateTimeImmutable  $checkedAtBefore  Only entries answered before this moment; null for no bound.
-     * @param  ?list<int>  $classPasses  Only entries of these class passes, by row key; null for any.
+     * @param  ?list<int>  $sessionPasses  Only entries of these session passes, by row key; null for any.
      * @param  ?AccessAction  $action  Only entries made with this action; null for any.
-     * @param  ?int  $unlocksOfEvent  Beside the entries the other filters keep, the unlock entries naming this event, by its row key; null for none.
+     * @param  ?int  $unlocksOfSession  Beside the entries the other filters keep, the unlock entries naming this session, by its row key; null for none.
      * @param  ?bool  $agreementsNotAsked  Only entries that let in a member the agreements were not asked of (MIG-24), or only the others; null for both.
      */
     public function __construct(
@@ -42,9 +42,9 @@ final readonly class AccessRecordFilters
         public ?AccessReason $reason = null,
         public ?\DateTimeImmutable $checkedAtFrom = null,
         public ?\DateTimeImmutable $checkedAtBefore = null,
-        public ?array $classPasses = null,
+        public ?array $sessionPasses = null,
         public ?AccessAction $action = null,
-        public ?int $unlocksOfEvent = null,
+        public ?int $unlocksOfSession = null,
         public ?bool $agreementsNotAsked = null,
     ) {}
 }

@@ -31,7 +31,7 @@
                         @foreach ($listed->items as $asked)
                             <tr id="reimbursementRequest-{{ $asked->id }}" data-testid="reimbursementRow">
                                 <td><x-person-link :person="$asked->person" data-testid="reimbursementPerson" /></td>
-                                <td>@if ($asked->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $asked->event->id]) }}" data-testid="reimbursementClass">{{ $asked->event->name }}</a>@else<span class="text-secondary">—</span>@endif</td>
+                                <td>@if ($asked->session !== null)<a href="{{ route('admin.sessions.show', ['sessionId' => $asked->session->id]) }}" data-testid="reimbursementClass">{{ $asked->session->name }}</a>@else<span class="text-secondary">—</span>@endif</td>
                                 <td data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</td>
                                 <td>{{ $asked->description }}</td>
                                 <td data-testid="reimbursementMethod">{{ ReimbursementWords::method($asked) }}</td>

@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 
 /**
  * A donation added to something paid (docs/design.md PAY-18), for the part <x-feature::billing.donation-line> on the
- * member's side of an event's panel, on an event's held seats and on the join page: the donations it
+ * member's side of a session's panel, on a session's held seats and on the join page: the donations it
  * offers, which are the donation items given once that the Donate page lists ({@see ShowDonate::given()}),
  * each set amount as a choice and "Other amount" for a price with no amount of its own; what a press
  * chose; and its words. What a donation costs, and whether it may be given, are the server's.

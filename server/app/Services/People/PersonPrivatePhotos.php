@@ -34,8 +34,8 @@ use Psr\Clock\ClockInterface;
  * Its purpose declares the class `private`: the API layer gives the file only to a caller who sees that
  * class of the person, by the permission to view people, which no household or guardian holds by a
  * relationship, and answers anyone else as not found.
- * The person is given their own by the operation itself ({@see shownDownload()}), and a class's roster
- * gives it to the class's instructors the same way, the registrations part having decided.
+ * The person is given their own by the operation itself ({@see shownDownload()}), and a session's roster
+ * gives it to the session's instructors the same way, the registrations part having decided.
  */
 final readonly class PersonPrivatePhotos
 {

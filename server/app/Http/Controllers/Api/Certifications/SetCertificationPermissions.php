@@ -42,7 +42,7 @@ final readonly class SetCertificationPermissions
      * @param  CertificationRecord  $certificationId  The certification the path named.
      * @return Certification|Refusal A refusal with code `globalAdminOnCertification` for the global admin
      *                               permission among its permissions, `limitNotAllowed` for a reach
-     *                               the certification has no area or course for, `ownRoles` for a raise of
+     *                               the certification has no area or program for, `ownRoles` for a raise of
      *                               one the caller holds, `permissionMissing` for a caller who no longer
      *                               holds the global admin permission, or `notFound` for one deleted.
      */

@@ -10,7 +10,7 @@ use App\Enums\Access\AccessReason;
 /**
  * The one decider's answer (docs/design.md ACC-1, ACC-2, ACC-3): allowed or not, every reason it found
  * in the order of ACC-2's steps, and what an allowed answer also tells the person. An answer that allows
- * holds no reason; one that refuses holds at least one, and no notice. A class pass refused for its time
+ * holds no reason; one that refuses holds at least one, and no notice. A session pass refused for its time
  * also says when its next window opens, or that none is left, and one refused for its registration says
  * whether it was the class that was canceled, or the seat that was refunded whole, so a reader can say
  * which (EVT-34, EVT-35). A member refused for the hours also says when the place next opens for them
@@ -33,8 +33,8 @@ final readonly class AccessResult
      *                                        the class opens, and for a first reason `outsideHours`, the earliest
      *                                        moment within 7 days at which the place opens for the person; null
      *                                        where none is, and for every other answer.
-     * @param  bool  $eventCanceled  For a first reason `registrationCanceled`, whether it is the class that
-     *                               was canceled; false for every other answer.
+     * @param  bool  $sessionCanceled  For a first reason `registrationCanceled`, whether it is the class that
+     *                                 was canceled; false for every other answer.
      * @param  list<CertificationShortfall>  $shortfalls  What it found lacking of the certifications the place
      *                                                    asks for, one for each certification reason, in the
      *                                                    order of the reasons; empty when allowed.
@@ -66,7 +66,7 @@ final readonly class AccessResult
         public array $reasons,
         public ?AccessNotice $notice,
         public ?\DateTimeImmutable $opensAt = null,
-        public bool $eventCanceled = false,
+        public bool $sessionCanceled = false,
         public array $shortfalls = [],
         public array $missingAgreements = [],
         public bool $birthDateMissing = false,
@@ -86,10 +86,10 @@ final readonly class AccessResult
         if ($opensAt !== null && ! in_array($this->reason(), [AccessReason::PassNotValidNow, AccessReason::OutsideHours], true)) {
             throw new \InvalidArgumentException('Only a pass refused for its time, or a member refused for the hours, says when the place opens.');
         }
-        if ($eventCanceled && $this->reason() !== AccessReason::RegistrationCanceled) {
+        if ($sessionCanceled && $this->reason() !== AccessReason::RegistrationCanceled) {
             throw new \InvalidArgumentException('Only a pass refused for its registration says the class was canceled.');
         }
-        if ($registrationRefunded && ($eventCanceled || $this->reason() !== AccessReason::RegistrationCanceled)) {
+        if ($registrationRefunded && ($sessionCanceled || $this->reason() !== AccessReason::RegistrationCanceled)) {
             throw new \InvalidArgumentException('Only a pass refused for its registration, of a class not canceled, says it was refunded.');
         }
         if (($missingAgreements !== []) !== in_array(AccessReason::AgreementMissing, $reasons, true)) {
@@ -142,7 +142,7 @@ final readonly class AccessResult
     }
 
     /**
-     * A class pass refused because the moment is in no window of its class.
+     * A session pass refused because the moment is in no window of its class.
      *
      * @param  ?\DateTimeImmutable  $opensAt  When the next window opens; null where the last has closed.
      */
@@ -163,17 +163,17 @@ final readonly class AccessResult
     }
 
     /**
-     * A class pass refused because its registration is not confirmed or is canceled, or its class is canceled.
+     * A session pass refused because its registration is not confirmed or is canceled, or its session is canceled.
      *
-     * @param  bool  $eventCanceled  Whether it is the class that was canceled.
+     * @param  bool  $sessionCanceled  Whether it is the class that was canceled.
      */
-    public static function registrationCanceled(bool $eventCanceled): self
+    public static function registrationCanceled(bool $sessionCanceled): self
     {
-        return new self(false, [AccessReason::RegistrationCanceled], null, null, $eventCanceled);
+        return new self(false, [AccessReason::RegistrationCanceled], null, null, $sessionCanceled);
     }
 
     /**
-     * A class pass refused because everything paid for its registration went back, the registration still
+     * A session pass refused because everything paid for its registration went back, the registration still
      * confirmed and its class not canceled (EVT-35).
      */
     public static function registrationRefunded(): self
@@ -218,7 +218,7 @@ final readonly class AccessResult
      */
     public function withAgreementsNotAsked(): self
     {
-        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->missingAgreements, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded, $this->ruleRefusals);
+        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->sessionCanceled, $this->shortfalls, $this->missingAgreements, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded, $this->ruleRefusals);
     }
 
     /**
@@ -240,7 +240,7 @@ final readonly class AccessResult
             return new self(false, $reasons, null, ruleRefusals: $refusals);
         }
 
-        return new self(false, $reasons, null, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->missingAgreements, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, false, $this->noReaderToScan, $this->registrationRefunded, [...$this->ruleRefusals, ...$refusals]);
+        return new self(false, $reasons, null, $this->opensAt, $this->sessionCanceled, $this->shortfalls, $this->missingAgreements, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, false, $this->noReaderToScan, $this->registrationRefunded, [...$this->ruleRefusals, ...$refusals]);
     }
 
     /**

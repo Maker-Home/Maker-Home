@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * present ({@see AccessPresence}), read at each area at the top that is not retired, over the setting
  * {@see AccessSettings::BUILDING_PRESENCE_SECONDS}. A person who scanned in at more than one area at the
  * top is on the roster once, under the area of their latest allowed check. Nobody is left off it: a
- * person under 18 and a nonmember on a class pass are on it as everyone is. It decides nothing, stores
+ * person under 18 and a nonmember on a session pass are on it as everyone is. It decides nothing, stores
  * nothing and writes nothing. Its statements grow with the areas at
  * the top and never with the people on it.
  *

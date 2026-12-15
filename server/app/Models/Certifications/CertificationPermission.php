@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One permission held by one certification, for every record or within its area or its course
+ * One permission held by one certification, for every record or within its area or its program
  * (docs/design.md PRM-3, PRM-5), as a role holds one: a certification holds each at most once.
  *
  * The key is read as the text it was stored as and mapped to the catalogue when asked

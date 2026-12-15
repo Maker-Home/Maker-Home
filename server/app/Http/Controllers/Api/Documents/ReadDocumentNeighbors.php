@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * before anything of the list is read, and counted the same. The list is the one the caller is given
  * ({@see DocumentRepository::readableQuery()}): a document it would not give them is never a neighbor and never counted.
  * A steward who writes a document the list does not give them reads its place: it is not in their list, and its
- * neighbors are the documents of their list on either side of its title. In a list kept to what a course or a
+ * neighbors are the documents of their list on either side of its title. In a list kept to what a program or a
  * certification carries, a document it does not carry, or an id that names none, has nothing beside it.
  */
 final readonly class ReadDocumentNeighbors
@@ -58,7 +58,7 @@ final readonly class ReadDocumentNeighbors
         if ($refused !== null) {
             return $refused->code === RefusalCode::PermissionMissing ? RecordPermissions::notPermitted($request, Permission::MessagesDocumentView) : $refused;
         }
-        $neighbors = $this->repository->neighbors($caller, $document, $request->inMenu(), $request->signing(), $request->courseId(), $request->certificationId(), $request->retired());
+        $neighbors = $this->repository->neighbors($caller, $document, $request->inMenu(), $request->signing(), $request->programId(), $request->certificationId(), $request->retired());
 
         return ListNeighbors::of($neighbors->map(static fn (Document $neighbor): ListNeighbor => new ListNeighbor($neighbor->publicId(), (string) $neighbor->getAttribute('current_title'))));
     }

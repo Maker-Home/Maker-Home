@@ -84,12 +84,12 @@ final class KitRecordHeadTest extends TestCase
 
     public function test_a_new_records_head_says_its_own_word_has_no_more_and_no_discard_and_its_button_can_be_pressed_from_the_start(): void
     {
-        $html = (string) $this->blade('<x-record-head title="New course" form="courseForm" save="Create" :steps="$steps" />', ['steps' => Steps::backAlone('/admin/courses', 'Courses')]);
+        $html = (string) $this->blade('<x-record-head title="New program" form="programForm" save="Create" :steps="$steps" />', ['steps' => Steps::backAlone('/admin/programs', 'Programs')]);
 
-        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="courseForm" id="recordHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $html, 'Its word stands where Save stands, drawn to press.');
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="programForm" id="recordHeadSave" data-mh-record-save(="")? data-testid="save">Create</button>#', $html, 'Its word stands where Save stands, drawn to press.');
         $this->assertStringNotContainsString('data-testid="more"', $html);
         $this->assertStringNotContainsString('data-mh-record-discard', $html, 'Back is its way out.');
-        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="save">Create<', (string) $this->blade('<x-record-head title="New course" form="courseForm" save="Create" :save-why-off="$off" />', ['off' => NoPermission::WORDS]), 'Without the permission its word is drawn disabled.');
+        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="save">Create<', (string) $this->blade('<x-record-head title="New program" form="programForm" save="Create" :save-why-off="$off" />', ['off' => NoPermission::WORDS]), 'Without the permission its word is drawn disabled.');
         $script = (string) file_get_contents(public_path('assets/recordHead.js'));
         $this->assertStringContainsString("save.disabled = !any && head.querySelector('[data-mh-record-discard]') !== null;", $script, 'The script holds Save back until a field changes only where the head draws Discard.');
     }

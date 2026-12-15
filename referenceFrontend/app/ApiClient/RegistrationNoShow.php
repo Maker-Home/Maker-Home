@@ -14,8 +14,8 @@ final readonly class RegistrationNoShow
     /**
      * The fields, as the contract names them.
      *
-     * @param  bool|null  $counts  Whether it counts: it is not excused, and its event has a seat limit or the policy counts one without.
-     * @param  int|null  $step  Its step, 1 or more: one more than the person's other counted no-shows whose class ended in the policy's window before its own; step 1 is a warning, and a later step calls for a block that an admin decides. Null where it does not count.
+     * @param  bool|null  $counts  Whether it counts: it is not excused, and its session has a seat limit or the policy counts one without.
+     * @param  int|null  $step  Its step, 1 or more: one more than the person's other counted no-shows whose session ended in the policy's window before its own; step 1 is a warning, and a later step calls for a block that an admin decides. Null where it does not count.
      * @param  \DateTimeImmutable|null  $acknowledgedAt  When its person, or their guardian, acknowledged it as a warning (acknowledgeNoShow); null for one not acknowledged.
      * @param  \DateTimeImmutable|null  $excusedAt  When an admin excused it, so it counts for nothing; null for one not excused.
      * @param  \DateTimeImmutable|null  $appealUntil  When appeals of it close (appealNoShow), the start of a day where the organization is, the moment itself counting as closed; null where it does not count.

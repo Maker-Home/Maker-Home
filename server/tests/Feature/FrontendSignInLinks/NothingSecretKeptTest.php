@@ -53,7 +53,7 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
                 $pages[] = (string) json_encode($this->handleValues($handle));
             }
         }
-        $pages[] = (string) json_encode(DB::table('sessions')->get());
+        $pages[] = (string) json_encode(DB::table('laravel_sessions')->get());
         $this->assertNowhere([$signInSecret, $resetSecret, $wrongSecret, $short, $chosen, $again], $pages);
     }
 
@@ -83,7 +83,7 @@ final class NothingSecretKeptTest extends FrontendSignInLinksTestCase
                 $pages[] = (string) json_encode($this->handleValues($handle));
             }
         }
-        $pages[] = (string) json_encode(DB::table('sessions')->get());
+        $pages[] = (string) json_encode(DB::table('laravel_sessions')->get());
         $this->assertNowhere([$confirming, $undo, $forMessages], $pages);
     }
 

@@ -8,9 +8,9 @@ use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
-use App\Services\Events\Practice\PracticeAuthorization;
 use App\Services\People\PersonPathResolver;
 use App\Services\Permissions\RecordPermissions;
+use App\Services\Sessions\Practice\PracticeAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\FileBodyRequest;
 use App\Support\Api\InputIdNames;
@@ -57,9 +57,9 @@ use Symfony\Component\HttpFoundation\Response;
  * query is a list's filter, which only narrows the rows the caller reads, and is never looked for. The records found
  * are kept on the request ({@see InputRecords}), so the operation takes them from there.
  *
- * A call on the practice class (docs/design.md EVT-48) looks for none of its ids: each is a practice id or the
+ * A call on the practice session (docs/design.md EVT-48) looks for none of its ids: each is a practice id or the
  * caller's own person, any other is answered `unknownReference`, and the call is marked for the step that answers
- * the practice class ({@see PracticeCall}).
+ * the practice session ({@see PracticeCall}).
  */
 final readonly class ResolveInputIds
 {
@@ -72,8 +72,8 @@ final readonly class ResolveInputIds
      * @param  RecordPermissions  $records  Judges a record a field declares judged as a record of the path.
      * @param  RefusedPermissions  $refusals  Counts the refusal of such a field as a security event.
      * @param  Authorizer  $permissions  Asks a permission a request declares asked before another person.
-     * @param  PracticeAuthorization  $practiceAuthorization  Whether the caller is given the practice class.
-     * @param  OperationDeclarations  $operations  The permission the operation asks, which a lapsed second factor refuses on the practice class.
+     * @param  PracticeAuthorization  $practiceAuthorization  Whether the caller is given the practice session.
+     * @param  OperationDeclarations  $operations  The permission the operation asks, which a lapsed second factor refuses on the practice session.
      */
     public function __construct(
         private Container $container,
@@ -169,8 +169,8 @@ final readonly class ResolveInputIds
     }
 
     /**
-     * A call on the practice class (docs/design.md EVT-48): one whose path holds a practice id, or whose input
-     * does and whose path names no record but the caller's own person, for a caller given the practice class
+     * A call on the practice session (docs/design.md EVT-48): one whose path holds a practice id, or whose input
+     * does and whose path names no record but the caller's own person, for a caller given the practice session
      * ({@see PracticeAuthorization}). Its input's ids are not looked for: each must be a practice id or the caller's own
      * person, and any other is answered `unknownReference` on its field, as an id that names nothing, and counted.
      * The call is marked for the step that answers it. False for any other call, whose practice ids are looked for

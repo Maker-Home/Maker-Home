@@ -6,7 +6,7 @@ namespace App\Enums;
 
 /**
  * How the calendar is shown: the coming weeks as a list, a month of boxes, or one week. The list comes
- * first and is the default, since a few events a day read best one full line each.
+ * first and is the default, since a few sessions a day read best one full line each.
  */
 enum CalendarView: string
 {

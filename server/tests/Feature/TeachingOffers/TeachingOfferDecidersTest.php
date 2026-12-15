@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
 /**
  * Who may accept, decline and withdraw an offer to teach (docs/design.md EVT-18, API-10, P12, PRM-14):
  * accepting is decided by a person who holds `events.teachingOffer.accept`, declining by one who holds
- * `events.teachingOffer.decline`, and accepting also asks `events.event.create`; withdrawing is the instructor's own act on their own offer alone. Each
+ * `events.teachingOffer.decline`, and accepting also asks `events.session.create`; withdrawing is the instructor's own act on their own offer alone. Each
  * operation is called by a role with and without the permission, by the instructor for their own offer and
  * another's, by a key that holds everything a key may, and by a personal token. Nobody refused ends the offer
  * or announces anything.
@@ -22,8 +22,8 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     public function test_accepting_is_for_a_person_who_decides_offers_and_manages_events(): void
     {
         [$id, $teacher, $as, $other] = $this->twoOffers();
-        [$admin, $asAdmin] = $this->eventsAdmin();
-        [, $asEditor] = $this->signedIn([Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$admin, $asAdmin] = $this->sessionsAdmin();
+        [, $asEditor] = $this->signedIn([Permission::EventsSessionRequestDelete, Permission::EventsSessionRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $body = ['startsAt' => $this->starts()[0]];
 
         $this->accept($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -40,8 +40,8 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     public function test_declining_is_for_a_person_who_decides_offers(): void
     {
         [$id, , $as, $other] = $this->twoOffers();
-        [$admin, $asAdmin] = $this->eventsAdmin();
-        [, $asEditor] = $this->signedIn([Permission::EventsClassRequestDelete, Permission::EventsClassRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [$admin, $asAdmin] = $this->sessionsAdmin();
+        [, $asEditor] = $this->signedIn([Permission::EventsSessionRequestDelete, Permission::EventsSessionRequestEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $body = ['reason' => 'Another instructor is teaching it.'];
 
         $this->decline($id, $body, $asEditor)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -58,7 +58,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     public function test_withdrawing_is_the_instructor_s_own_act_on_their_own_offer_alone(): void
     {
         [$id, $teacher, $as, $other] = $this->twoOffers();
-        [, $asAdmin] = $this->eventsAdmin();
+        [, $asAdmin] = $this->sessionsAdmin();
         [, $asGlobal] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
         $this->withdraw($other, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -73,7 +73,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
     }
 
     /**
-     * An instructor's open offer for a course and another instructor's for the same course.
+     * An instructor's open offer for a program and another instructor's for the same program.
      *
      * @return array{0: string, 1: Person, 2: array<string, string>, 3: string} The first offer's id, its
      *                                                                          instructor, their header, and the
@@ -81,11 +81,11 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
      */
     private function twoOffers(): array
     {
-        $course = $this->neededCourse();
-        [$teacher, $as] = $this->teacherOf($course);
-        [$otherTeacher, $asOther] = $this->teacherOf($course);
-        $id = (string) $this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        $other = (string) $this->offer($otherTeacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asOther)->assertStatus(201)->json('id');
+        $program = $this->neededProgram();
+        [$teacher, $as] = $this->teacherOf($program);
+        [$otherTeacher, $asOther] = $this->teacherOf($program);
+        $id = (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
+        $other = (string) $this->offer($otherTeacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $asOther)->assertStatus(201)->json('id');
 
         return [$id, $teacher, $as, $other];
     }
@@ -98,7 +98,7 @@ final class TeachingOfferDecidersTest extends TeachingOffersTestCase
      */
     private function key(): array
     {
-        $permissions = [Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+        $permissions = [Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsTeachingOfferView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, ...$permissions]);
         $key = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->unknownId()->value,

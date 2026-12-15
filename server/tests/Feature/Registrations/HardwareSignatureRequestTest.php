@@ -13,9 +13,9 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Areas\Area;
 use App\Models\Badges\BadgeEnrollment;
@@ -25,8 +25,8 @@ use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\People\Person;
-use App\Models\Registrations\ClassPass;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SessionPass;
 use App\Models\Registrations\SignatureRequest;
 use App\Models\Tools\Tool;
 use App\Services\Badges\BadgeEnrollments;
@@ -34,8 +34,8 @@ use App\Services\Documents\DocumentRepository;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\Ledger;
-use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\RegistrationReader;
+use App\Services\Registrations\SessionPasses;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentChange;
@@ -63,7 +63,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
 /**
- * A signature request a check-in tablet makes from a badge or a class pass scanned at it (docs/design.md
+ * A signature request a check-in tablet makes from a badge or a session pass scanned at it (docs/design.md
  * HW-11, HW-12, AGR-6, ACC-30), the clock stopped: it asks the first agreement the tablet's place requires
  * that the person is not current in, nearest area first, and answers what the place still asks; a tablet
  * located nowhere asks what the areas at the top list. A text that is nobody's, an access card, a type the
@@ -104,17 +104,17 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
             ->assertJsonPath('forName', $person->display_name)
             ->assertJsonPath('status', 'open')
             ->assertJsonPath('agreement.documentId', $near->public_id)
-            ->assertJsonPath('event', null)
+            ->assertJsonPath('session', null)
             ->assertJsonPath('place.toSign.0.documentId', $near->public_id)
             ->assertJsonPath('place.toSign.1.documentId', $this->placeAgreement->public_id)
             ->assertJsonCount(2, 'place.toSign')
             ->assertHeader('Cache-Control', 'no-store');
         $this->assertNotSame('', (string) $made->json('secret'));
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place', 'secret', 'createdByIntegrationKey'], array_keys((array) $made->json()), 'The tablet is given nothing of the person but the name it greets them by.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'session', 'place', 'secret', 'createdByIntegrationKey'], array_keys((array) $made->json()), 'The tablet is given nothing of the person but the name it greets them by.');
 
         $stored = $this->requestOf($made);
         $key = $this->keyOf($tablet);
-        $this->assertSame([AccessCredentialType::Badge, $key->id, null, null, $person->id, $near->id], [$stored->credential_type, $stored->made_by_integration_key_id, $stored->made_by_person_id, $stored->event_check_in_id, $stored->person_id, $stored->document_id]);
+        $this->assertSame([AccessCredentialType::Badge, $key->id, null, null, $person->id, $near->id], [$stored->credential_type, $stored->made_by_integration_key_id, $stored->made_by_person_id, $stored->check_in_id, $stored->person_id, $stored->document_id]);
         $entry = DB::table('audit_entries')->where('record_public_id', $stored->public_id)->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['integrationKey', $key->public_id, null], [$entry->actor_type, $entry->actor_integration_key_id, $entry->actor_person_id]);
@@ -130,11 +130,11 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $area = $this->ground->area();
         $forDoors = $this->agreement('Rules for doors');
-        $forEvents = $this->agreement('Rules for events');
+        $forSessions = $this->agreement('Rules for events');
         $tablet = $this->tabletAt($area->key);
         $badge = $this->badgeOf($this->people->person());
 
-        $this->app->make(TestAgreements::class)->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forEvents, [AgreementRequiredFor::Events]]], function () use ($tablet, $badge, $forDoors): void {
+        $this->app->make(TestAgreements::class)->whileRequired([[$forDoors, [AgreementRequiredFor::Access]], [$forSessions, [AgreementRequiredFor::Events]]], function () use ($tablet, $badge, $forDoors): void {
             $this->scan($tablet, $badge)->assertStatus(201)
                 ->assertJsonPath('agreement.documentId', $forDoors->public_id)
                 ->assertJsonPath('place.toSign.0.documentId', $forDoors->public_id)
@@ -143,42 +143,42 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         });
     }
 
-    public function test_a_class_pass_of_a_confirmed_registration_makes_one_and_a_pointed_tablet_makes_one_too(): void
+    public function test_a_session_pass_of_a_confirmed_registration_makes_one_and_a_pointed_tablet_makes_one_too(): void
     {
         $at = $this->classAtItsStart();
         $tablet = $this->tabletAt($this->ground->area()->key);
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
-        $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][1])->text();
+        $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][1])->text();
 
         $made = $this->scan($tablet, $pass)->assertStatus(201)->assertJsonPath('forName', $at['people'][1]->display_name)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
 
-        $this->assertSame([AccessCredentialType::ClassPass, $at['people'][1]->id], [$this->requestOf($made)->credential_type, $this->requestOf($made)->person_id]);
+        $this->assertSame([AccessCredentialType::SessionPass, $at['people'][1]->id], [$this->requestOf($made)->credential_type, $this->requestOf($made)->person_id]);
         $this->signAs($made, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed');
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->sole();
-        $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::ClassPass, null], [$signature->place, $signature->credential_type, $signature->pointed_by_person_id], 'Signed at the tablet, with the pass shown, even where the tablet is pointed.');
+        $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::SessionPass, null], [$signature->place, $signature->credential_type, $signature->pointed_by_person_id], 'Signed at the tablet, with the pass shown, even where the tablet is pointed.');
     }
 
     public function test_what_is_nobodys_not_taken_or_not_confirmed_is_not_known_and_names_nobody(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         [$member, $guest] = [$this->member(null), $this->people->person()];
-        $this->registered($event, $member);
-        $canceled = $this->registered($event, $guest);
-        $canceledPass = $this->app->make(ClassPasses::class)->issue($canceled)->text();
+        $this->registered($session, $member);
+        $canceled = $this->registered($session, $guest);
+        $canceledPass = $this->app->make(SessionPasses::class)->issue($canceled)->text();
         $this->registrations->canceled($canceled, $this->people->person());
-        $this->travelTo($event->starts_at);
+        $this->travelTo($session->starts_at);
         $tablet = $this->tabletAt($this->ground->area()->key);
         $cards = $this->app->make(AccessCardFixture::class);
         $number = $cards->newNumber();
         $cards->assign($member, $number);
-        $this->setTypes($tablet, [AccessCredentialType::Badge, AccessCredentialType::ClassPass, AccessCredentialType::AccessCard]);
+        $this->setTypes($tablet, [AccessCredentialType::Badge, AccessCredentialType::SessionPass, AccessCredentialType::AccessCard]);
 
         foreach (['A text that is nobody\'s' => 'nobody '.bin2hex(random_bytes(6)), 'A canceled registration\'s pass' => $canceledPass, 'An access card\'s number' => $number] as $what => $text) {
             $this->assertUnknown($this->scan($tablet, $text), $what, [$member, $guest]);
         }
 
         $passesAlone = $this->tabletAt($this->ground->area()->key);
-        $this->setTypes($passesAlone, [AccessCredentialType::ClassPass]);
+        $this->setTypes($passesAlone, [AccessCredentialType::SessionPass]);
         $badge = $this->badgeOf($guest);
         $this->assertUnknown($this->scan($passesAlone, $badge), 'A badge where the tablet reads passes alone', [$guest]);
         $this->scan($tablet, $badge)->assertStatus(201);
@@ -189,7 +189,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->tabletAt($this->ground->area()->key);
-        $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][1])->text();
+        $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][1])->text();
         $this->scan($tablet, $pass, 'over-before')->assertStatus(201);
 
         $this->travelTo(CarbonImmutable::instance($at['event']->ends_at)->addMinute());
@@ -208,22 +208,22 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         if ($this->stored(Registration::class)->whereKey($refunded->id)->value('confirmed_at') === null) {
             DB::transaction(fn (): int|Refusal => $this->app->make(Ledger::class)->spendCredit($invoice));
         }
-        $refundedPass = $this->app->make(ClassPasses::class)->issue($this->stored(Registration::class)->whereKey($refunded->id)->sole())->text();
-        $passKey = (int) $this->stored(ClassPass::class)->where('event_registration_id', $refunded->id)->value('id');
+        $refundedPass = $this->app->make(SessionPasses::class)->issue($this->stored(Registration::class)->whereKey($refunded->id)->sole())->text();
+        $passKey = (int) $this->stored(SessionPass::class)->where('registration_id', $refunded->id)->value('id');
         foreach ($this->app->make(RegistrationReader::class)->linesOf($refunded) as $line) {
             $void = DB::transaction(fn (): InvoiceAdjustment|Refusal => $this->app->make(Ledger::class)->adjust($invoice, $line, LedgerAdjustmentType::Void, $line->amount, 'Voided.', ActedBy::person($this->people->person())));
             $this->assertInstanceOf(InvoiceAdjustment::class, $void);
         }
-        $read = $this->app->make(AccessRegistrations::class)->findByClassPass($passKey);
+        $read = $this->app->make(AccessRegistrations::class)->findBySessionPass($passKey);
         $this->assertNotNull($read);
         $this->assertSame([RegistrationState::Confirmed, true], [$read->state, $read->refunded], 'Refunded, and still confirmed until an admin cancels it.');
 
-        $canceledClass = $this->eventWithAgeLines([], $this->at(3));
+        $canceledSession = $this->sessionWithAgeLines([], $this->at(3));
         $guest = $this->people->person();
-        $standing = $this->registered($canceledClass, $guest);
-        $canceledPass = $this->app->make(ClassPasses::class)->issue($standing)->text();
+        $standing = $this->registered($canceledSession, $guest);
+        $canceledPass = $this->app->make(SessionPasses::class)->issue($standing)->text();
         $this->scan($tablet, $canceledPass)->assertStatus(201);
-        $this->cancelClass($canceledClass);
+        $this->cancelClass($canceledSession);
         $this->assertSame(RegistrationState::Confirmed, $this->stored(Registration::class)->whereKey($standing->id)->sole()->state(), 'Its registration still stands.');
 
         $this->assertUnknown($this->scan($tablet, $refundedPass), 'A refunded registration\'s pass', [$refundedPerson]);
@@ -306,9 +306,9 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
             $this->scan($tablet, 'guess '.$guess)->assertStatus(422);
         }
 
-        $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][1])->text();
+        $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][1])->text();
         $this->scan($tablet, $pass)->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
-        $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $pass], $this->asHardware($tablet))->assertStatus(429);
+        $this->callOperation('POST', '/api/v1/sessions/'.$at['event']->public_id.'/checkIns', ['credential' => $pass], $this->asHardware($tablet))->assertStatus(429);
         $this->scan($this->tabletAt($this->ground->area()->key), $pass)->assertStatus(201);
     }
 
@@ -345,7 +345,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $display = $this->displayAt($area->key);
         $person = $this->people->person();
 
-        foreach (['whosHere' => null, 'upcomingEvents' => null, 'web page' => 'https://example.org/news', '' => null] as $layout => $url) {
+        foreach (['whosHere' => null, 'upcomingSessions' => null, 'web page' => 'https://example.org/news', '' => null] as $layout => $url) {
             $this->showOn($display, $url === null ? $layout : '', $url);
             $this->scan($display, $this->badgeOf($person))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }

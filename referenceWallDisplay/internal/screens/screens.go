@@ -28,7 +28,7 @@ var templateFiles embed.FS
 type Source interface {
 	Presences(ctx context.Context) ([]server.Presence, error)
 	PresencePhoto(ctx context.Context, address string) (server.Picture, error)
-	Events(ctx context.Context, from, until string) ([]server.Event, error)
+	Sessions(ctx context.Context, from, until string) ([]server.Session, error)
 }
 
 // Layout is a screen the server can name for the display.

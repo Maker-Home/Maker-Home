@@ -46,10 +46,10 @@ enum PersonInclude: string implements RecordIncludeName
     /** The person's phones enrolled for the badge, newest first, revoked ones included, fifty to a page, as listBadgeEnrollments lists them. */
     case BadgeEnrollments = 'badgeEnrollments';
 
-    /** The person's registrations for events, canceled ones included, newest first, ten to a page, as listPersonEventRegistrations lists them. */
-    case EventRegistrations = 'eventRegistrations';
+    /** The person's registrations for sessions, canceled ones included, newest first, ten to a page, as listPersonRegistrations lists them. */
+    case Registrations = 'registrations';
 
-    /** The person's no-shows, the newest class first, fifty to a page, as listPersonNoShows lists them. */
+    /** The person's no-shows, the newest session first, fifty to a page, as listPersonNoShows lists them. */
     case NoShows = 'noShows';
 
     /**

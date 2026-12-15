@@ -67,21 +67,21 @@ final readonly class NoShowForms
     /**
      * The name of Excuse's form for one no-show, as its refusal names it.
      *
-     * @param  string  $eventRegistrationId  The no-show's registration.
+     * @param  string  $registrationId  The no-show's registration.
      */
-    public static function excuse(string $eventRegistrationId): string
+    public static function excuse(string $registrationId): string
     {
-        return 'excuseNoShow-'.$eventRegistrationId;
+        return 'excuseNoShow-'.$registrationId;
     }
 
     /**
      * The name of Clear excuse's form for one no-show, as its refusal names it.
      *
-     * @param  string  $eventRegistrationId  The no-show's registration.
+     * @param  string  $registrationId  The no-show's registration.
      */
-    public static function clearExcuse(string $eventRegistrationId): string
+    public static function clearExcuse(string $registrationId): string
     {
-        return 'clearNoShowExcuse-'.$eventRegistrationId;
+        return 'clearNoShowExcuse-'.$registrationId;
     }
 
     /**

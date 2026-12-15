@@ -22,10 +22,10 @@ enum PeopleSetKey: string
 
     /**
      * The members as events and classes count them (EVT-1, MEM-24): in good standing or in grace, or pending
-     * only because their paid first term waits for a course. Events alone follow it, so no record names it
-     * ({@see eventsAlone()}).
+     * only because their paid first term waits for a program. Sessions alone follow it, so no record names it
+     * ({@see sessionsAlone()}).
      */
-    case EventMembers = 'eventMembers';
+    case SessionMembers = 'sessionMembers';
 
     /** Members on one plan, whose membership on it is in good standing or in grace (MEM-3). */
     case OnPlan = 'onPlan';
@@ -36,21 +36,21 @@ enum PeopleSetKey: string
     /** The people whose holding of one certification is current or due for renewal (CERT-6). As a document's audience, the people whose holding is current, due for renewal, or expired and still renewable (CNT-7). */
     case CertificationHolders = 'certificationHolders';
 
-    /** The people with a confirmed registration for one event, not canceled (EVT-3). */
-    case EventRegistrants = 'eventRegistrants';
+    /** The people with a confirmed registration for one session, not canceled (EVT-3). */
+    case SessionRegistrants = 'sessionRegistrants';
 
-    /** The people on the list of instructors of any course in use (CERT-11). */
+    /** The people on the list of instructors of any program in use (CERT-11). */
     case Instructors = 'instructors';
 
-    /** The people who completed a class of one course: their completion took effect, and its mark stands (EVT-10, SLK-12). */
-    case CompletedCourse = 'completedCourse';
+    /** The people who completed a session of one program: their completion took effect, and its mark stands (EVT-10, SLK-12). */
+    case CompletedProgram = 'completedProgram';
 
     /**
-     * The people registered for a class of a course the document goes with, the class's instructors and the
-     * guardians of a registrant under 18 (CNT-1). It names no record: it follows the courses of the document it
+     * The people registered for a session of a program the document goes with, the session's instructors and the
+     * guardians of a registrant under 18 (CNT-1). It names no record: it follows the programs of the document it
      * is the audience of, so it is a document's alone ({@see readsWithDocument()}).
      */
-    case CourseRegistrants = 'courseRegistrants';
+    case ProgramRegistrants = 'programRegistrants';
 
     /**
      * The type of record the set is chosen with, by that record's id; null for a set chosen with none.
@@ -58,12 +58,12 @@ enum PeopleSetKey: string
     public function recordType(): ?PeopleSetRecordType
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::EventMembers, self::Instructors, self::CourseRegistrants => null,
+            self::GoodStanding, self::GoodStandingOrGrace, self::SessionMembers, self::Instructors, self::ProgramRegistrants => null,
             self::OnPlan => PeopleSetRecordType::Plan,
             self::RoleHolders => PeopleSetRecordType::Role,
             self::CertificationHolders => PeopleSetRecordType::Certification,
-            self::EventRegistrants => PeopleSetRecordType::Event,
-            self::CompletedCourse => PeopleSetRecordType::Course,
+            self::SessionRegistrants => PeopleSetRecordType::Event,
+            self::CompletedProgram => PeopleSetRecordType::Program,
         };
     }
 
@@ -77,16 +77,16 @@ enum PeopleSetKey: string
 
     /**
      * Whether the set only grows by its key, before the record it names is asked, so that a directory sync
-     * that follows it adds people and removes nobody (SLK-4, SLK-12). Only the people who completed a course
+     * that follows it adds people and removes nobody (SLK-4, SLK-12). Only the people who completed a program
      * do: a person leaves it only where an admin clears their mark of completion, which no channel acts on,
-     * unless the course grants a certification that removes people from its channel; the registry asks the
+     * unless the program grants a certification that removes people from its channel; the registry asks the
      * set for that ({@see PeopleSets::isGrowOnly()}). Each of the others loses people.
      */
     public function isGrowOnly(): bool
     {
         return match ($this) {
-            self::GoodStanding, self::GoodStandingOrGrace, self::EventMembers, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::EventRegistrants, self::Instructors, self::CourseRegistrants => false,
-            self::CompletedCourse => true,
+            self::GoodStanding, self::GoodStandingOrGrace, self::SessionMembers, self::OnPlan, self::RoleHolders, self::CertificationHolders, self::SessionRegistrants, self::Instructors, self::ProgramRegistrants => false,
+            self::CompletedProgram => true,
         };
     }
 
@@ -97,14 +97,14 @@ enum PeopleSetKey: string
     {
         return match ($this) {
             self::GoodStanding => 'members in good standing',
-            self::GoodStandingOrGrace, self::EventMembers => 'members',
+            self::GoodStandingOrGrace, self::SessionMembers => 'members',
             self::OnPlan => 'members on one plan',
             self::RoleHolders => 'the holders of one role',
             self::CertificationHolders => 'the holders of one certification',
-            self::EventRegistrants => 'the people registered for one event',
+            self::SessionRegistrants => 'the people registered for one event',
             self::Instructors => 'instructors',
-            self::CompletedCourse => 'the people who completed one course',
-            self::CourseRegistrants => 'the people registered for a class of its course',
+            self::CompletedProgram => 'the people who completed one program',
+            self::ProgramRegistrants => 'the people registered for a class of its program',
         };
     }
 
@@ -115,7 +115,7 @@ enum PeopleSetKey: string
      */
     public function readsWithDocument(): bool
     {
-        return $this === self::CourseRegistrants;
+        return $this === self::ProgramRegistrants;
     }
 
     /**
@@ -134,8 +134,8 @@ enum PeopleSetKey: string
      *
      * @return list<self>
      */
-    public static function eventsAlone(): array
+    public static function sessionsAlone(): array
     {
-        return [self::EventMembers];
+        return [self::SessionMembers];
     }
 }

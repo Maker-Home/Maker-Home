@@ -57,7 +57,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
     {
         [, $admin] = $this->signedIn(self::VIEW);
         [$memberPerson, $member] = $this->signedIn();
-        [$eventsAdminPerson, $eventsAdmin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [$sessionsAdminPerson, $sessionsAdmin] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $word = $this->word('Dormer');
         $this->callOperation('POST', '/api/v1/plans', $this->planBody('Student '.$word), $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit])[1])->assertStatus(201);
         $role = $this->role('Steward '.$word);
@@ -76,14 +76,14 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         }
         $this->assertNotSame([], $this->linesOf(SearchGroup::Plugins, $this->plugin->name(), $admin));
 
-        foreach (['a member' => $member, 'an admin who looks after events alone' => $eventsAdmin] as $who => $caller) {
+        foreach (['a member' => $member, 'an admin who looks after events alone' => $sessionsAdmin] as $who => $caller) {
             foreach ([SearchGroup::Plans, SearchGroup::Roles, SearchGroup::Clients] as $group) {
                 $this->assertFindsNothing($group, $word, $caller, "No {$group->value} for {$who}.");
             }
             $this->assertFindsNothing(SearchGroup::Plugins, $this->plugin->name(), $caller, "No plugin for {$who}.");
         }
         $planId = (string) ($this->linesOf(SearchGroup::Plans, $word, $admin)[0]['id'] ?? '');
-        foreach ([$memberPerson, $eventsAdminPerson] as $person) {
+        foreach ([$memberPerson, $sessionsAdminPerson] as $person) {
             foreach ([[SearchGroup::Plans, $planId], [SearchGroup::Roles, $role->public_id], [SearchGroup::Clients, $client->public_id], [SearchGroup::Plugins, $this->plugin->id->value]] as [$group, $id]) {
                 $this->assertSourceRefuses($group, $person, $id, $group->value);
             }

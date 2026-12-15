@@ -70,20 +70,20 @@ final class ApiCallRecordTest extends TestCase
     {
         $api = (new ScriptedApi)
             ->always('GET', '/api/v1/health', 200, ['etag' => '"r9ab175cb13a173166d69aa370b9b7681"', 'status' => 'ok'])
-            ->respond('GET', '/api/v1/eventCategories', 403, ['error' => ['code' => 'addressBlocked', 'message' => 'No.', 'devMessage' => 'None.', 'fields' => new \stdClass]]);
+            ->respond('GET', '/api/v1/categories', 403, ['error' => ['code' => 'addressBlocked', 'message' => 'No.', 'devMessage' => 'None.', 'fields' => new \stdClass]]);
         $log = new ApiCallLog;
         $log->begin([]);
         $pool = new ApiPool(new RecordingApiTransport($api, $log));
 
         $health = $pool->readHealth();
-        $categories = $pool->listEventCategories(null, 5);
+        $categories = $pool->listCategories(null, 5);
         $pool->send();
 
         $this->assertInstanceOf(Health::class, $health->answer());
         $this->assertInstanceOf(Refusal::class, $categories->answer());
-        $this->assertSame([['readHealth', 'listEventCategories']], $api->sentTogether);
+        $this->assertSame([['readHealth', 'listCategories']], $api->sentTogether);
         $made = $log->made();
-        $this->assertSame(['readHealth', 'listEventCategories'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $made));
+        $this->assertSame(['readHealth', 'listCategories'], array_map(static fn (ApiCallRecord $call): string => $call->operation, $made));
         $this->assertSame([[], ['limit']], array_map(static fn (ApiCallRecord $call): array => $call->queryNames, $made));
         $this->assertSame([null, 'addressBlocked'], array_map(static fn (ApiCallRecord $call): ?string => $call->refusalCode, $made));
         $this->assertSame([1, 1], array_map(static fn (ApiCallRecord $call): ?int => $call->round, $made));

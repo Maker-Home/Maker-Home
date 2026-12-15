@@ -90,12 +90,12 @@ final class ConfirmSignInAddressFromLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $old = $this->addressOf($person);
         $handle = $this->opened($this->confirmingLink($person, 'new-'.Str::lower(Str::random(10)).'@example.org', false));
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $this->pass('signInAddressConfirmations', null, $handle, $this->unmarkedKey())
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
 
         $this->assertSame($old, $this->addressOf($person));
-        $this->assertSame($sessions, DB::table('sessions')->count());
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count());
     }
 }

@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
 
 /**
- * `POST /registrations/{eventRegistrationId}/messages`: Send, in the messages of the page the link that manages
+ * `POST /registrations/{registrationId}/messages`: Send, in the messages of the page the link that manages
  * a registration opens (docs/design.md EVT-46, SEC-32, `sendRegistrationMessage`). With the link's token, and
  * the form's idempotency key so a second press sends once, it writes to the class's instructors as the
  * registration's person. It goes back to the page, redrawing the messages in place, which then show it; a
@@ -49,16 +49,16 @@ final readonly class SendManagedRegistrationMessage
      * Send it.
      *
      * @param  Request  $request  The form: the words and its idempotency key.
-     * @param  string  $eventRegistrationId  The registration the link is for.
+     * @param  string  $registrationId  The registration the link is for.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
-        $page = $this->urls->route('registrationLinks.show', ['eventRegistrationId' => $eventRegistrationId], false);
-        $token = $this->tokens->tokenFor($eventRegistrationId, SinglePurposeLinkType::ManageRegistration->value, $this->clock->now()->getTimestamp());
+        $page = $this->urls->route('registrationLinks.show', ['registrationId' => $registrationId], false);
+        $token = $this->tokens->tokenFor($registrationId, SinglePurposeLinkType::ManageRegistration->value, $this->clock->now()->getTimestamp());
         if ($token === null) {
             return $this->outcome->to($page);
         }
-        $sent = $this->links->client($token)->sendRegistrationMessage($eventRegistrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
+        $sent = $this->links->client($token)->sendRegistrationMessage($registrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendRegistrationMessage', ShowManagedRegistration::MESSAGE_FORM, $page);
         }

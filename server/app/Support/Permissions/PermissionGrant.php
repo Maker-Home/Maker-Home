@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
  * One permission a holding gives, everywhere or only under one limit (docs/design.md PRM-5).
  *
  * {@see within()} is the one rule of what a source gives under its limits, for a role held with a limit
- * and a certification whose permissions reach its area or its course alike: a source with no limit gives
+ * and a certification whose permissions reach its area or its program alike: a source with no limit gives
  * everything it carries everywhere; a limited one gives each permission it carries that may be limited to
  * a limit's type ({@see GrantLimit::limits()}), under that limit, and nothing else of what it carries.
  * A permission given only within a limit ({@see Permission::isGrantedOnlyWithinLimit()}) is given by no source

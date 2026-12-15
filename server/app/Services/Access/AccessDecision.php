@@ -24,10 +24,10 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
-use App\Enums\Events\AgeLine;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Enums\Memberships\MembershipStatus;
+use App\Enums\Sessions\AgeLine;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -49,10 +49,10 @@ use App\Support\Access\RuleVerdict;
 use App\Support\Access\UnlockCandidate;
 use App\Support\Access\UnlockQuestion;
 use App\Support\Areas\AreaChain;
-use App\Support\Events\HeldParts;
-use App\Support\Events\TimeSpan;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Memberships\PersonStatus;
+use App\Support\Sessions\HeldParts;
+use App\Support\Sessions\TimeSpan;
 
 /**
  * The one decider of access (docs/design.md ACC-1, ACC-2, EVT-34, EVT-35, EVT-36, P5): whether a person
@@ -67,16 +67,16 @@ use App\Support\Memberships\PersonStatus;
  * scan does not belong to, refuses `inUse` (ACC-9), naming nobody. The steps after it are still taken,
  * for their reasons.
  *
- * Step 4, a reason to be there. For a class pass it reads that pass's registration and nothing else of the
+ * Step 4, a reason to be there. For a session pass it reads that pass's registration and nothing else of the
  * person, so a fixed code never carries a membership's access (D303), through {@see AccessRegistrations},
  * which the registrations part implements. In this order: the registration is confirmed and not
  * canceled, and its class is not canceled, else `registrationCanceled`, saying whether it was the class;
  * it is not refunded, everything paid for it having gone back by a refund or by a void into credit
  * (EVT-35), else `registrationCanceled` saying it was refunded;
  * the tool or the area the reader is located at is on the class's list, exactly, else `passNotValidHere`;
- * the moment is inside the class's window, from so long before it starts up to, but not including, so
+ * the moment is inside the session's window, from so long before it starts up to, but not including, so
  * long after it ends, else `passNotValidNow`, with when the window opens or none. A class held in areas
- * holds the place for the parts of the rows whose area is in the place's chain, and for the whole class
+ * holds the place for the parts of the rows whose area is in the place's chain, and for the whole session
  * where no row does ({@see HeldParts}), so the window is around each such part (EVT-25): a door above
  * every area named keeps the class's, an area's door its part's, and a tool or an area inside a named area
  * that area's part's; at an area, the address the confirmation went to is proven, else `addressNotConfirmed` (a tool
@@ -114,7 +114,7 @@ use App\Support\Memberships\PersonStatus;
  * hours, refuses `outsideHours`, saying when it next opens for the person within 7 days, or that it does
  * not. Where the membership does not allow, it asks for the person's confirmed registrations at the same
  * reader (EVT-36): the same steps as a pass's, the address and the instructor among them, and never a plan
- * or an area's hours, since a class's window is its hours. One that holds allows. Otherwise the reason is
+ * or an area's hours, since a session's window is its hours. One that holds allows. Otherwise the reason is
  * `addressNotConfirmed` where a registration stopped at the address, else `instructorNotPresent` where one
  * stopped at the instructor, else the membership's. A suspension is read through the same standing, which answers suspended whatever covers
  * the person, so a suspended person's one reason is the suspension. Confirmed, canceled and the window are read at the moment from the registration's and the class's own
@@ -126,7 +126,7 @@ use App\Support\Memberships\PersonStatus;
  * lists, a person under 18 with both signatures each asks (AGR-8), else `agreementMissing`, naming each they
  * are not current in, in the place's order. At hardware placed nowhere and a tool in no area, the place
  * requires what every area at the top that is not retired lists. Where no area lists an agreement, nothing
- * is asked. The ID check is never asked here. It is asked of every credential, a class pass and a
+ * is asked. The ID check is never asked here. It is asked of every credential, a session pass and a
  * registration as of a membership. While the move from the import source is under way (MIG-24), a member
  * not current in them whose record came from the import and who is in good standing is not refused for
  * them before the day the setting {@see AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM} names, whatever
@@ -149,14 +149,14 @@ use App\Support\Memberships\PersonStatus;
  * Step 7, certifications ({@see certified()}), read through {@see AccessCertifications}, with where a
  * holding stands worked out by the certifications part's one place for it: current and due count, and a
  * due one that counted tells the person it expires soon where nothing else is told. It is not taken for a
- * class pass, which reads its registration alone, and is passed where a registration let the person in
+ * session pass, which reads its registration alone, and is passed where a registration let the person in
  * at step 4, or holds at the place now; the step is taken otherwise, the membership's refusal or not.
  * Where it finds something lacking and a registration at the place stopped at the address or at the
  * instructor, that reason is given before what lacks, so the person is told what truly stops them.
  *
  * Step 8, the rules plugins add (INT-10), read through {@see AccessRules}, which the integrations part
  * implements, so nothing here names a plugin (P3). It is asked for any credential once the person is known
- * and is not suspended, after steps 5 to 7, or for a class pass after the pass's own steps and steps 5
+ * and is not suspended, after steps 5 to 7, or for a session pass after the pass's own steps and steps 5
  * and 6, whatever they found, so every reason is collected; never where the answer ended before it. A rule
  * is handed public ids alone: the person, the place's type and id, the areas of its chain nearest first,
  * the moment in UTC and the type of the credential, and never what was scanned. A rule that allows or has
@@ -164,12 +164,12 @@ use App\Support\Memberships\PersonStatus;
  * `ruleDenied`, and one that failed, could not be made, does not fit or ran past its time adds
  * `ruleFailed`, each with its plugin's name, in the rules' order, after every reason of steps 3 to 7.
  *
- * For any credential but a class pass, every reason is collected from the out-of-service step on (ACC-3):
+ * For any credential but a session pass, every reason is collected from the out-of-service step on (ACC-3):
  * a reader shows the first, and the portal all of them: out of service first, then in use. Steps 5 and 6 are taken whatever steps 4 and 7
- * find. For a class pass whose registration is found, steps 5 and 6 are taken after the pass's own steps,
+ * find. For a session pass whose registration is found, steps 5 and 6 are taken after the pass's own steps,
  * and their reasons collected after its reason (EVT-34); a pass reads nothing else of the person. The steps before it, an unknown credential, a
  * credential's own refusal and a suspension, are each the one reason, and so are a place out of service
- * and then a tool in use for a class pass, whose registration is then not read.
+ * and then a tool in use for a session pass, whose registration is then not read.
  *
  * Each later step of ACC-2 is one more step of this class, taken in its place in the order: never a
  * second path.
@@ -179,13 +179,13 @@ use App\Support\Memberships\PersonStatus;
  * about. It reads the spans through {@see AccessUnlocks}, which the events part implements, in one
  * statement for each type of place of one moment, and counts an admin's unlock of the piece asking as one
  * more span, for that piece alone. A place is unlocked when all hold: no out-of-service mark is on it or on
- * an area above it (ACC-12); an event that is published or private, and not canceled, names the place
+ * an area above it (ACC-12); a session that is published or private, and not canceled, names the place
  * with a set time, or an admin's unlock of the piece holds; and the moment is inside a span of it. A span runs from
- * the opening of an event's window for the time stored, cut at the setting
+ * the opening of a session's window for the time stored, cut at the setting
  * {@see AccessSettings::DOOR_UNLOCK_MAX_SECONDS} as it stands now, its opening included and its end not;
  * spans at one area that overlap or meet run as one, so the answer's end is the end of the joined span
- * that holds the moment. What it names is the one whose own span holds the moment and ends last: an event,
- * the lower row key on a tie, and an event before an admin's unlock on a tie. Neither an area's hours nor a
+ * that holds the moment. What it names is the one whose own span holds the moment and ends last: a session,
+ * the lower row key on a tie, and a session before an admin's unlock on a tie. Neither an area's hours nor a
  * plan's apply, and nobody is asked. Only the place the hardware is located at counts, exactly, as for a
  * pass: hardware located nowhere is never unlocked, and an area inside or above the one named is not it.
  * The moments inside a window at which the answer changes ({@see changesBetween()}) are read from the same
@@ -196,7 +196,7 @@ final readonly class AccessDecision
 {
     /**
      * @param  MembershipStatuses  $statuses  Where a person stands at a moment.
-     * @param  AccessRegistrations  $registrations  A class pass's registration, and a person's registrations near a moment.
+     * @param  AccessRegistrations  $registrations  A session pass's registration, and a person's registrations near a moment.
      * @param  AccessDoors  $doors  Whether an area a reader is located at is an outside door.
      * @param  AccessCertifications  $certifications  What a place asks for, and where a person's holdings stand.
      * @param  AccessAgreements  $agreements  The agreements a place requires that a person is not current in.
@@ -249,13 +249,13 @@ final readonly class AccessDecision
         if ($status === MembershipStatus::Suspended) {
             return AccessResult::refused(AccessReason::Suspended);
         }
-        if (! $question->inService && $question->credentialType === AccessCredentialType::ClassPass) {
+        if (! $question->inService && $question->credentialType === AccessCredentialType::SessionPass) {
             return AccessResult::refused(AccessReason::OutOfService);
         }
-        if ($question->inUse && $question->credentialType === AccessCredentialType::ClassPass) {
+        if ($question->inUse && $question->credentialType === AccessCredentialType::SessionPass) {
             return AccessResult::refused(AccessReason::InUse);
         }
-        if ($question->credentialType === AccessCredentialType::ClassPass && $question->credentialKey !== null) {
+        if ($question->credentialType === AccessCredentialType::SessionPass && $question->credentialKey !== null) {
             return $this->byPass($question->credentialKey, $question, $status);
         }
         $closed = [...($question->inService ? [] : [AccessReason::OutOfService]), ...($question->inUse ? [AccessReason::InUse] : [])];
@@ -327,7 +327,7 @@ final readonly class AccessDecision
             $spans = [];
             foreach ($this->unlocks->listCandidatesAt(array_values(array_unique($areaKeys)), $first->at, array_values(array_unique($toolKeys))) as $candidate) {
                 if (self::unlocks($candidate)) {
-                    $spans[self::placeOf($candidate)][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds'), $candidate->eventKey, null];
+                    $spans[self::placeOf($candidate)][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds'), $candidate->sessionKey, null];
                 }
             }
             foreach ($atOnce as $index => $question) {
@@ -345,7 +345,7 @@ final readonly class AccessDecision
 
     /**
      * Every moment inside a window at which the second question's answer changes for a place, as the spans
-     * of events and the admins' unlocks given stand: the opening and the end of each joined span of a place
+     * of sessions and the admins' unlocks given stand: the opening and the end of each joined span of a place
      * that falls inside it, each once. A mark and the place's hardware are not asked of: a
      * moment named is a moment to look again, and the answer at it is still worked out at each read.
      *
@@ -402,7 +402,7 @@ final readonly class AccessDecision
     }
 
     /**
-     * Whether a span's event keeps a door unlocked at all: published or private, and not canceled. A draft
+     * Whether a span's session keeps a door unlocked at all: published or private, and not canceled. A draft
      * keeps nothing unlocked.
      *
      * @param  UnlockCandidate  $candidate  The span.
@@ -415,23 +415,23 @@ final readonly class AccessDecision
     /**
      * The joined span of some spans at one place that holds a moment: its end, after every span that
      * overlaps or meets it is joined, and what keeps the place unlocked, the one whose own span holds the
-     * moment and ends last: an event, the lower row key on a tie, or an admin's unlock, which an event
+     * moment and ends last: a session, the lower row key on a tie, or an admin's unlock, which a session
      * goes before on a tie.
      *
-     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: ?int, 3: ?HandUnlock}>  $spans  Each span's opening, its end once cut at the limit, and its event's row key or the admin's unlock.
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: ?int, 3: ?HandUnlock}>  $spans  Each span's opening, its end once cut at the limit, and its session's row key or the admin's unlock.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return ?AccessUnlock Null where no span holds the moment.
      */
     private static function spanHolding(array $spans, \DateTimeImmutable $at): ?AccessUnlock
     {
         $named = null;
-        foreach ($spans as [$opens, $ends, $eventKey, $hand]) {
+        foreach ($spans as [$opens, $ends, $sessionKey, $hand]) {
             if ($opens > $at || $at >= $ends) {
                 continue;
             }
-            $rank = $eventKey ?? PHP_INT_MAX;
+            $rank = $sessionKey ?? PHP_INT_MAX;
             if ($named === null || $ends > $named[0] || (($ends <=> $named[0]) === 0 && $rank < $named[3])) {
-                $named = [$ends, $eventKey, $hand, $rank];
+                $named = [$ends, $sessionKey, $hand, $rank];
             }
         }
         if ($named === null) {
@@ -720,11 +720,11 @@ final readonly class AccessDecision
 
     /**
      * Every reason found from the out-of-service step on, in ACC-2's order (ACC-3): around step 4's answer,
-     * or a class pass's own, then step 5's, step 6's and step 7's, with what each says. That the agreements
+     * or a session pass's own, then step 5's, step 6's and step 7's, with what each says. That the agreements
      * were not asked is said only of an answer that allows, since a check refused for anything let nobody past.
      *
      * @param  list<AccessReason>  $closed  Step 3's reasons: out of service, then in use, or none.
-     * @param  AccessResult  $entry  Step 4's answer, or a class pass's own.
+     * @param  AccessResult  $entry  Step 4's answer, or a session pass's own.
      * @param  ?AccessResult  $agreements  Step 5's refusal, or its answer that the agreements were not asked; null where it found nothing.
      * @param  ?AccessResult  $age  Step 6's refusal; null where it found nothing.
      * @param  list<CertificationShortfall>  $shortfalls  What step 7 found lacking.
@@ -747,7 +747,7 @@ final readonly class AccessDecision
             $reasons,
             null,
             $closed === [] ? $entry->opensAt : null,
-            $closed === [] && $entry->eventCanceled,
+            $closed === [] && $entry->sessionCanceled,
             $shortfalls,
             $agreements->missingAgreements ?? [],
             $age !== null && $age->birthDateMissing,
@@ -858,16 +858,16 @@ final readonly class AccessDecision
     }
 
     /**
-     * Step 4 for a class pass: its registration, the class's places, its window, the address and the
+     * Step 4 for a session pass: its registration, the class's places, its window, the address and the
      * instructor; then steps 5 and 6, whose reasons come after its own.
      *
-     * @param  int  $classPassKey  The pass's row key.
+     * @param  int  $sessionPassKey  The pass's row key.
      * @param  AccessQuestion  $question  The question.
      * @param  ?MembershipStatus  $status  Where the person stands, which step 5 reads.
      */
-    private function byPass(int $classPassKey, AccessQuestion $question, ?MembershipStatus $status): AccessResult
+    private function byPass(int $sessionPassKey, AccessQuestion $question, ?MembershipStatus $status): AccessResult
     {
-        $registration = $this->registrations->findByClassPass($classPassKey);
+        $registration = $this->registrations->findBySessionPass($sessionPassKey);
         if ($registration === null || $question->person === null) {
             return AccessResult::refused(AccessReason::CredentialUnknown);
         }
@@ -908,7 +908,7 @@ final readonly class AccessDecision
     }
 
     /**
-     * A class pass's own steps, its registration found, in their order: the registration stands and is not
+     * A session pass's own steps, its registration found, in their order: the registration stands and is not
      * refunded, the class names the place, the moment is in a window, the address at an area, and the
      * instructor where the place waits. A member's registration is read by the same steps (EVT-36).
      *
@@ -943,8 +943,8 @@ final readonly class AccessDecision
                 $chain ??= array_map(static fn (Area $area): int => $area->id, ($question->chain ?? self::chainOf($place))->areas);
             }
             $spans = self::spansFor($registration, $registration->heldParts === [] ? [] : ($chain ?? []));
-            if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed) {
-                $answers[$index] = AccessResult::registrationCanceled($registration->eventCanceled);
+            if ($registration->sessionCanceled || $registration->state !== RegistrationState::Confirmed) {
+                $answers[$index] = AccessResult::registrationCanceled($registration->sessionCanceled);
             } elseif ($registration->refunded) {
                 $answers[$index] = AccessResult::registrationRefunded();
             } elseif (! self::names($registration, $place)) {
@@ -1017,7 +1017,7 @@ final readonly class AccessDecision
 
     /**
      * The spans a registration's class holds a place for, by the one rule of {@see HeldParts}: the parts of
-     * the rows whose area is in the place's chain, else the whole class.
+     * the rows whose area is in the place's chain, else the whole session.
      *
      * @param  RegistrationAccess  $registration  The registration.
      * @param  list<int>  $chainKeys  The row keys of the place's chain; empty where the class names no areas, or at no place.
@@ -1053,7 +1053,7 @@ final readonly class AccessDecision
      * When the window of a class, or of a part of it, opens.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  \DateTimeImmutable  $start  The class's start, or the part's.
+     * @param  \DateTimeImmutable  $start  The session's start, or the part's.
      */
     private static function opens(RegistrationAccess $registration, \DateTimeImmutable $start): \DateTimeImmutable
     {
@@ -1086,7 +1086,7 @@ final readonly class AccessDecision
      * When the window of a class, or of a part of it, closes: so long after it ends, that moment not included.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  \DateTimeImmutable  $end  The class's end, or the part's.
+     * @param  \DateTimeImmutable  $end  The session's end, or the part's.
      */
     private static function closes(RegistrationAccess $registration, \DateTimeImmutable $end): \DateTimeImmutable
     {
@@ -1097,7 +1097,7 @@ final readonly class AccessDecision
      * Whether an instructor of the class checked the registration in while a window of the class's spans at
      * the place holds the moment, the check-in made inside the window of the class itself, never of its part:
      * from the class's opening up to the moment. So a check-in in one area at the start of the class counts
-     * at a tool held for a later part. A check-in made before the class's window opened, an early one among
+     * at a tool held for a later part. A check-in made before the session's window opened, an early one among
      * them, does not count.
      *
      * @param  RegistrationAccess  $registration  The registration.

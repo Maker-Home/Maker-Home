@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Registrations;
 
 /**
- * Where a place on an event's waitlist stands (docs/design.md EVT-31), worked out when asked and never
+ * Where a place on a session's waitlist stands (docs/design.md EVT-31), worked out when asked and never
  * stored, by the first that fits.
  */
 enum WaitlistEntryState: string
@@ -16,7 +16,7 @@ enum WaitlistEntryState: string
     /** It ended as the person left the list, or an admin removed it; leaving with an offer declines the seat. */
     case Left = 'left';
 
-    /** The event no longer takes registrations, so the place waits for nothing. */
+    /** The session no longer takes registrations, so the place waits for nothing. */
     case Closed = 'closed';
 
     /** A seat is held for it until its offer runs out. */

@@ -71,7 +71,7 @@ final class ConcurrentDiscountClaim
         }
         $locks->releaseForSession($gate);
         $redemptions = $app->make(DiscountRedemptions::class);
-        $result = $app->make(ConnectionInterface::class)->transaction(static fn (): DiscountRedemption|Refusal => $redemptions->claim($code, $payer, new ClaimingOrder(ClaimingOrderType::EventRegistration, $order), $day));
+        $result = $app->make(ConnectionInterface::class)->transaction(static fn (): DiscountRedemption|Refusal => $redemptions->claim($code, $payer, new ClaimingOrder(ClaimingOrderType::SessionRegistration, $order), $day));
         fwrite(STDOUT, $result instanceof Refusal ? $result->code->value : 'claimed');
     }
 }

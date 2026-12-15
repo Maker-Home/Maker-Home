@@ -8,9 +8,9 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
-use App\Enums\Events\AgeLine;
-use App\Enums\Events\RegistrationState;
 use App\Enums\Memberships\MembershipStatus;
+use App\Enums\Sessions\AgeLine;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -25,10 +25,10 @@ use App\Support\Access\AgreementNotCurrent;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
-use App\Support\Events\EventAccess;
-use App\Support\Events\TimeSpan;
 use App\Support\People\AgeBand;
 use App\Support\PublicId;
+use App\Support\Sessions\SessionAccess;
+use App\Support\Sessions\TimeSpan;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
@@ -43,7 +43,7 @@ use Tests\Support\Access\ScriptedStepsFiveAndSix;
  * the person's band, at a tool or an area and never at no place, nothing asked where every line is alone,
  * an unknown age refused where one is not, the age from which a place lets people in named, and a guardian
  * asked for where present, at the area the place is; and the reasons of both collected in ACC-2's order,
- * after a class pass's own. The words of each reason fit a reader's line.
+ * after a session pass's own. The words of each reason fit a reader's line.
  */
 final class AgreementAndAgeDecisionTest extends TestCase
 {
@@ -210,8 +210,8 @@ final class AgreementAndAgeDecisionTest extends TestCase
         foreach ([AccessCredentialType::Badge, AccessCredentialType::AccessCard] as $type) {
             $this->assertTrue($this->decision->decide(new AccessQuestion($this->person, $this->at, true, null, $type, 1, $door, new AreaChain([$door])))->agreementsNotAsked, $type->value);
         }
-        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([1], [], 7200, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
-        $this->assertSame([true, true], [$this->pass($door, true)->allowed, $this->pass($door, true)->agreementsNotAsked], 'A class pass of the same member: the grace is the person\'s.');
+        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new SessionAccess([1], [], 7200, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
+        $this->assertSame([true, true], [$this->pass($door, true)->allowed, $this->pass($door, true)->agreementsNotAsked], 'A session pass of the same member: the grace is the person\'s.');
 
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->given(AgeLine::NotAtAll, AgeLine::Alone, AgeLine::Alone);
@@ -261,10 +261,10 @@ final class AgreementAndAgeDecisionTest extends TestCase
         $this->assertSame([true, AccessNotice::PaymentOverdue], [$allowed->allowed, $allowed->notice], 'Nothing found: the notice is kept.');
     }
 
-    public function test_a_class_pass_takes_both_steps_after_its_own_and_a_place_out_of_service_still_answers_alone(): void
+    public function test_a_session_pass_takes_both_steps_after_its_own_and_a_place_out_of_service_still_answers_alone(): void
     {
         $door = $this->area(2, null);
-        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 900, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
+        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new SessionAccess([2], [], 900, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
         $this->steps->agreements->notCurrentInOne();
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->given(AgeLine::WithGuardian, AgeLine::Alone, AgeLine::Alone);
@@ -273,7 +273,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
         $this->assertSame([AccessReason::PassNotValidNow, AccessReason::AgreementMissing, AccessReason::GuardianRequired], $early->reasons);
         $this->assertEquals($this->at->modify('+45 minutes'), $early->opensAt, 'The pass\'s own reason keeps when its window opens.');
 
-        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 7200, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
+        $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new SessionAccess([2], [], 7200, 900, false), new TimeSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours')), [], null);
         $this->assertSame([AccessReason::AgreementMissing, AccessReason::GuardianRequired], $this->pass($door, true)->reasons, 'In its window, the agreements and the age are its reasons.');
         $this->assertSame([AccessReason::OutOfService], $this->pass($door, false)->reasons, 'Out of service is the one reason, and the registration is not read.');
     }
@@ -328,14 +328,14 @@ final class AgreementAndAgeDecisionTest extends TestCase
     }
 
     /**
-     * Ask about the person's class pass, row key 7.
+     * Ask about the person's session pass, row key 7.
      *
      * @param  Area  $place  Where.
      * @param  bool  $inService  Whether the place is in service.
      */
     private function pass(Area $place, bool $inService): AccessResult
     {
-        return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::ClassPass, 7, $place, self::chainOf($place)));
+        return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::SessionPass, 7, $place, self::chainOf($place)));
     }
 
     /**

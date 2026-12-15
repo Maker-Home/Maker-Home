@@ -48,7 +48,7 @@ abstract class AdminScreenTestCase extends TestCase
     protected string $personId;
 
     /** The signed-in person's sign-in session. */
-    protected string $sessionId;
+    protected string $signInSessionId;
 
     /** The fake transport every call of the request goes to. */
     protected RoutedApiTransport $api;
@@ -64,17 +64,17 @@ abstract class AdminScreenTestCase extends TestCase
         // a value a test asserts the dialog does not hold.
         $this->app->instance(RandomSource::class, new FixedRandomSource);
         $this->personId = A::id('signedIn');
-        $this->sessionId = A::id('thisBrowser');
+        $this->signInSessionId = A::id('thisBrowser');
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::ownRecord($this->personId));
         // Every portal page reads the person's open payment cases for its banner: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/recoveryCases', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/categories', 200, A::list([]));
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->fallback('GET', '/api/v1/savedViews', 200, A::list([]));
         // A list's Export asks the catalogue of the reports the person may run; refused, it is drawn as the
         // permission to run reports alone says, so a test of what Export offers scripts the catalogue itself.
         $this->api->fallback('GET', '/api/v1/reports', 403, A::refusal('permissionMissing', 'You may not list the reports.', permission: 'reports.report.view'));
-        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areaBusyTimes', 200, A::list([]));
         // How public checkout stands, which a paying form reads to draw the check it asks: open, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/checkoutState', 200, ['etag' => '"r9f15c8fa3597f5980383226fbabd486a"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]);
@@ -86,13 +86,13 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api->fallback('GET', '/api/v1/announcements', 200, A::list([]));
         // A paying page's donation line reads the donation items offered: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
-        // A course's form offers the organization's own fields its instructors can be let edit: none, unless a test says otherwise.
+        // A program's form offers the organization's own fields its instructors can be let edit: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([]));
         // A role's form offers the certifications in use as what the role needs: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
-        // The forms that give and change a role offer the courses a holding can be limited to: none, unless a test says otherwise.
-        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
-        // A course's and a certification's Edit offer the documents they may carry: none, unless a test says otherwise.
+        // The forms that give and change a role offer the programs a holding can be limited to: none, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/programs', 200, A::list([]));
+        // A program's and a certification's Edit offer the documents they may carry: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
     }
 
@@ -119,7 +119,7 @@ abstract class AdminScreenTestCase extends TestCase
     protected function signInHolding(array $permissions, string $timeZone = 'UTC', string $name = self::ACCOUNT_NAME, ?string $signInAddress = self::ACCOUNT_ADDRESS): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, $permissions, $name, $signInAddress));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->signInSessionId, $permissions, $name, $signInAddress));
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization($timeZone));
     }
 

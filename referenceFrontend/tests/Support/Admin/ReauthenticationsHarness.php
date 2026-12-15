@@ -150,6 +150,6 @@ final class ReauthenticationsHarness
      */
     public static function token(): string
     {
-        return (string) json_encode(['etag' => '"r51a426dca66dfeaebeb0b1781f972539"', 'person' => ['id' => self::PERSON_ID, 'etag' => '"r4c7c38f8261f60124f34d33d7648c336"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
+        return (string) json_encode(['etag' => '"r51a426dca66dfeaebeb0b1781f972539"', 'person' => ['id' => self::PERSON_ID, 'etag' => '"r4c7c38f8261f60124f34d33d7648c336"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
     }
 }

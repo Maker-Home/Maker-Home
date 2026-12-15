@@ -9,11 +9,11 @@ use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\ProgramAnswers;
 
 /**
- * A holding of a role limited to one area, one course or one mailing list, and for a time
+ * A holding of a role limited to one area, one program or one mailing list, and for a time
  * (docs/design.md PRM-5, PRM-6, PRM-7): what Give a role and a holding's Change offer as Limited to, each
  * from the API's answers, what each sends, the faults found before the API is asked and the API's refusals
  * drawn beside the field, and the line under each holding that says what it is limited to, on the person's
@@ -69,11 +69,11 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         return ['etag' => '"rcac42c69b8c0771c987f078dc0ed1792"', ...A::roleGrant($word, 'sam', 'Sample Holder', 'front', 'Employee', endsAt: $endsAt), 'limit' => $limit];
     }
 
-    /** Script the three reads Limited to is drawn from: two areas, one inside the other, a course and a list. */
+    /** Script the three reads Limited to is drawn from: two areas, one inside the other, a program and a list. */
     private function limitReads(): void
     {
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('quarry', 'Quarry room'), PlaceScreensTest::area('loft', 'Quarry loft', parent: 'quarry')]));
-        $this->api->respond('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('binding', ['name' => 'Bookbinding basics'])]));
+        $this->api->respond('GET', '/api/v1/programs', 200, A::list([ProgramAnswers::program('binding', ['name' => 'Bookbinding basics'])]));
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('stitchers', 'Stitchers news')]));
     }
 
@@ -112,7 +112,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         return $found[0] ?? '';
     }
 
-    public function test_give_a_role_offers_everything_then_the_areas_as_their_tree_the_courses_and_the_lists_with_the_hint(): void
+    public function test_give_a_role_offers_everything_then_the_areas_as_their_tree_the_programs_and_the_lists_with_the_hint(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
@@ -121,9 +121,9 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/roles/people/'.$personId.'/give')->assertOk()->getContent();
 
         $select = self::limitSelect($html);
-        $this->assertMatchesRegularExpression('#<option value="" selected>Everything</option>\s*<optgroup label="Areas">\s*<option value="area:'.A::id('quarry').'" >Quarry room</option>\s*<option value="area:'.A::id('loft').'" >\x{00A0}\x{00A0}\x{00A0}Quarry loft</option>\s*</optgroup>\s*<optgroup label="Courses">\s*<option value="course:'.A::id('binding').'" >Bookbinding basics</option>\s*</optgroup>\s*<optgroup label="Mailing lists">\s*<option value="mailingList:'.A::id('stitchers').'" >Stitchers news</option>\s*</optgroup>#u', $select);
-        $this->assertStringContainsString('An area reaches that area and everything inside it. A course reaches the instructors&#039; own classes and the certifications it grants. A mailing list limits sending to that list.', $html);
-        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/courses')[0]['query']['limit']);
+        $this->assertMatchesRegularExpression('#<option value="" selected>Everything</option>\s*<optgroup label="Areas">\s*<option value="area:'.A::id('quarry').'" >Quarry room</option>\s*<option value="area:'.A::id('loft').'" >\x{00A0}\x{00A0}\x{00A0}Quarry loft</option>\s*</optgroup>\s*<optgroup label="Programs">\s*<option value="program:'.A::id('binding').'" >Bookbinding basics</option>\s*</optgroup>\s*<optgroup label="Mailing lists">\s*<option value="mailingList:'.A::id('stitchers').'" >Stitchers news</option>\s*</optgroup>#u', $select);
+        $this->assertStringContainsString('An area reaches that area and everything inside it. A program reaches the instructors&#039; own classes and the certifications it grants. A mailing list limits sending to that list.', $html);
+        $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/programs')[0]['query']['limit']);
         $this->assertSame('200', $this->api->callsTo('GET', '/api/v1/mailingLists')[0]['query']['limit']);
     }
 
@@ -135,7 +135,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         $this->get('/admin/roles/people/'.$personId.'/give')->assertOk();
 
-        $this->assertSame([['readOrganization', 'listRoles', 'readPerson', 'listAreas', 'listCourses', 'listMailingLists']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'listRoles', 'readPerson', 'listAreas', 'listPrograms', 'listMailingLists']], $this->api->sentTogether);
     }
 
     public function test_change_sends_its_reads_together_after_who_is_calling(): void
@@ -147,7 +147,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
 
         $this->get('/admin/roles/people/'.$personId.'/'.A::id('holding').'/change')->assertOk();
 
-        $this->assertSame([['readOrganization', 'readPerson', 'listAreas', 'listCourses', 'listMailingLists']], $this->api->sentTogether);
+        $this->assertSame([['readOrganization', 'readPerson', 'listAreas', 'listPrograms', 'listMailingLists']], $this->api->sentTogether);
     }
 
     public function test_a_group_whose_read_is_refused_holds_one_disabled_option_that_says_so(): void
@@ -157,12 +157,12 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
         $this->api->respond('GET', '/api/v1/areas', 403, A::refusal('permissionMissing', 'You may not see the areas.'));
-        $this->api->respond('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see the courses.'));
+        $this->api->respond('GET', '/api/v1/programs', 403, A::refusal('permissionMissing', 'You may not see the programs.'));
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('stitchers', 'Stitchers news')]));
 
         $select = self::limitSelect((string) $this->get('/admin/roles/people/'.$personId.'/give')->assertOk()->getContent());
 
-        $this->assertMatchesRegularExpression('#<optgroup label="Areas">\s*<option value="" disabled>Could not be read.</option>\s*</optgroup>\s*<optgroup label="Courses">\s*<option value="" disabled>Could not be read.</option>\s*</optgroup>#', $select);
+        $this->assertMatchesRegularExpression('#<optgroup label="Areas">\s*<option value="" disabled>Could not be read.</option>\s*</optgroup>\s*<optgroup label="Programs">\s*<option value="" disabled>Could not be read.</option>\s*</optgroup>#', $select);
         $this->assertStringContainsString('>Stitchers news</option>', $select);
         $this->assertSame(2, substr_count($select, 'Could not be read.'), 'The list that was read is offered whole.');
     }
@@ -172,7 +172,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
         $path = '/api/v1/people/'.$personId.'/roleGrants';
-        $sent = ['' => null, 'area:'.A::id('loft') => ['type' => 'area', 'recordId' => A::id('loft')], 'course:'.A::id('binding') => ['type' => 'course', 'recordId' => A::id('binding')], 'mailingList:'.A::id('stitchers') => ['type' => 'mailingList', 'recordId' => A::id('stitchers')]];
+        $sent = ['' => null, 'area:'.A::id('loft') => ['type' => 'area', 'recordId' => A::id('loft')], 'program:'.A::id('binding') => ['type' => 'program', 'recordId' => A::id('binding')], 'mailingList:'.A::id('stitchers') => ['type' => 'mailingList', 'recordId' => A::id('stitchers')]];
         foreach (array_keys($sent) as $_) {
             $this->api->respond('POST', $path, 201, A::roleGrant('holding', 'sam', 'Sample Holder', 'front', 'Employee'));
         }
@@ -194,7 +194,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
 
-        foreach (['garden:'.A::id('loft'), 'course:', A::id('loft'), 'course:short', 'area:../'.A::id('loft')] as $value) {
+        foreach (['garden:'.A::id('loft'), 'program:', A::id('loft'), 'program:short', 'area:../'.A::id('loft')] as $value) {
             $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => $value])
                 ->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give');
             $this->assertSame('Choose one of the choices.', session(AdminFeedback::REFUSAL.'.fields')['limit'] ?? null, $value.' is refused.');
@@ -211,17 +211,17 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->api->respond('POST', '/api/v1/people/'.$personId.'/roleGrants', 422, A::refusal('limitNotAllowed', 'The role could not be given.', ['limit.type' => 'This role gives nothing that may be limited to a course.']));
+        $this->api->respond('POST', '/api/v1/people/'.$personId.'/roleGrants', 422, A::refusal('limitNotAllowed', 'The role could not be given.', ['limit.type' => 'This role gives nothing that may be limited to a program.']));
 
-        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => 'course:'.A::id('binding')], self::FROM_MODAL)
+        $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => 'program:'.A::id('binding')], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/roles/people/'.$personId.'/give');
         $this->giveFormReads($personId);
         $html = (string) $this->get('/admin/roles/people/'.$personId.'/give', self::FROM_MODAL)->getContent();
 
         $this->assertStringContainsString('data-mh-modal-refusal', $html);
         $this->assertStringContainsString('<select class="form-select is-invalid" id="giveLimit" name="limit"', $html);
-        $this->assertStringContainsString('id="giveLimit-error">This role gives nothing that may be limited to a course.</div>', $html);
-        $this->assertStringContainsString('<option value="course:'.A::id('binding').'" selected>Bookbinding basics</option>', $html);
+        $this->assertStringContainsString('id="giveLimit-error">This role gives nothing that may be limited to a program.</div>', $html);
+        $this->assertStringContainsString('<option value="program:'.A::id('binding').'" selected>Bookbinding basics</option>', $html);
     }
 
     public function test_change_opens_in_a_modal_with_the_holdings_limit_and_end_and_carries_its_tag(): void
@@ -229,7 +229,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE, 'America/New_York');
         $personId = A::id('sam');
         $holdingId = A::id('holding');
-        $this->personHolds($personId, [self::holding('holding', ['type' => 'course', 'recordId' => A::id('binding')], '2030-03-01T18:30:00Z')]);
+        $this->personHolds($personId, [self::holding('holding', ['type' => 'program', 'recordId' => A::id('binding')], '2030-03-01T18:30:00Z')]);
         $this->limitReads();
 
         $html = (string) $this->get('/admin/roles/people/'.$personId.'/'.$holdingId.'/change', self::FROM_MODAL)->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
@@ -237,8 +237,8 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-modal-title="Change Employee"', $html);
         $this->assertStringContainsString('<p class="mh-modal__line">For Sample Holder</p>', $html);
         $this->assertMatchesRegularExpression('#action="http://localhost/admin/roles/people/'.$personId.'/'.$holdingId.'" data-testid="changeGivenRoleForm">\s*<input type="hidden" name="_token"[^>]*>\s*<input type="hidden" name="etag" value="'.preg_quote(e(self::TAG), '#').'">\s*<input type="hidden" name="_method" value="PATCH">#', $html);
-        $this->assertStringContainsString('<input type="hidden" name="limitShown" value="course:'.A::id('binding').'">', $html);
-        $this->assertStringContainsString('<option value="course:'.A::id('binding').'" selected>Bookbinding basics</option>', $html);
+        $this->assertStringContainsString('<input type="hidden" name="limitShown" value="program:'.A::id('binding').'">', $html);
+        $this->assertStringContainsString('<option value="program:'.A::id('binding').'" selected>Bookbinding basics</option>', $html);
         $this->assertStringContainsString('<option value="" >Everything</option>', $html);
         $this->assertMatchesRegularExpression('/id="changeEndsAt" name="endsAt" value="2030-03-01T13:30"/', $html);
         $this->assertStringContainsString('<input type="hidden" name="endsAtShown" value="2030-03-01T18:30:00+00:00">', $html);
@@ -249,12 +249,12 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $this->personHolds($personId, [self::holding('holding', ['type' => 'course', 'recordId' => A::id('retired')])]);
+        $this->personHolds($personId, [self::holding('holding', ['type' => 'program', 'recordId' => A::id('retired')])]);
         $this->limitReads();
 
         $select = self::limitSelect((string) $this->get('/admin/roles/people/'.$personId.'/'.A::id('holding').'/change')->assertOk()->getContent());
 
-        $this->assertMatchesRegularExpression('#<optgroup label="Courses">\s*<option value="course:'.A::id('retired').'" selected>One course</option>\s*<option value="course:'.A::id('binding').'" >Bookbinding basics</option>#', $select);
+        $this->assertMatchesRegularExpression('#<optgroup label="Programs">\s*<option value="program:'.A::id('retired').'" selected>One program</option>\s*<option value="program:'.A::id('binding').'" >Bookbinding basics</option>#', $select);
     }
 
     public function test_change_sends_no_limit_when_it_was_not_changed_none_for_everything_a_new_one_when_changed_and_the_tag(): void
@@ -263,7 +263,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $holdingId = A::id('holding');
         $path = '/api/v1/people/'.$personId.'/roleGrants/'.$holdingId;
-        $shown = 'course:'.A::id('binding');
+        $shown = 'program:'.A::id('binding');
         foreach ([1, 2, 3] as $_) {
             $this->api->respond('PATCH', $path, 200, self::holding('holding', null));
         }
@@ -317,7 +317,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->api->respond('PATCH', $path, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->respond('PATCH', $path, 400, A::refusal('invalidArgument', 'The role could not be changed.', ['endsAt' => 'The end must be in the future.']));
 
-        $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => 'course:'.A::id('binding'), 'limitShown' => '', 'endsAt' => '', 'endsAtShown' => '', 'etag' => $sent], self::FROM_MODAL)
+        $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => 'program:'.A::id('binding'), 'limitShown' => '', 'endsAt' => '', 'endsAtShown' => '', 'etag' => $sent], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost'.$form);
         $this->personHolds($personId, [[...self::holding('holding', null), 'etag' => $newer]]);
         $this->limitReads();
@@ -327,7 +327,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-modal-refusal', $stale);
         $this->assertStringContainsString('Someone changed this since you opened it. Open it again and make your change there.', $stale);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($sent).'">', $stale, 'The form keeps the tag it was sent with.');
-        $this->assertStringContainsString('<option value="course:'.A::id('binding').'" selected>Bookbinding basics</option>', $stale, 'What was chosen is kept.');
+        $this->assertStringContainsString('<option value="program:'.A::id('binding').'" selected>Bookbinding basics</option>', $stale, 'What was chosen is kept.');
 
         $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => '', 'limitShown' => '', 'endsAt' => '2020-01-01T10:00', 'endsAtShown' => '', 'etag' => self::TAG], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost'.$form);
@@ -345,7 +345,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $holdingId = A::id('holding');
 
-        foreach ([['endsAt' => 'next week', 'limit' => ''], ['endsAt' => '', 'limit' => 'course:']] as $input) {
+        foreach ([['endsAt' => 'next week', 'limit' => ''], ['endsAt' => '', 'limit' => 'program:']] as $input) {
             $this->from('/admin/roles/people/'.$personId)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, [...$input, 'limitShown' => '', 'endsAtShown' => '', 'etag' => self::TAG])
                 ->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/'.$holdingId.'/change')->assertSessionHas(AdminFeedback::REFUSAL);
         }
@@ -353,11 +353,11 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/people/'.$personId.'/roleGrants/'.$holdingId));
     }
 
-    public function test_a_give_form_drawn_again_keeps_the_course_chosen_where_the_courses_cannot_be_read(): void
+    public function test_a_give_form_drawn_again_keeps_the_program_chosen_where_the_programs_cannot_be_read(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
-        $chosen = 'course:'.A::id('binding');
+        $chosen = 'program:'.A::id('binding');
         $this->api->respond('POST', '/api/v1/people/'.$personId.'/roleGrants', 400, A::refusal('invalidArgument', 'The role could not be given.', ['endsAt' => 'The end must be in the future.']));
 
         $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, ['roleId' => A::id('front'), 'endsAt' => '2020-01-01T10:00', 'limit' => $chosen])
@@ -365,14 +365,14 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('front', 'Employee')]));
         $this->api->respond('GET', '/api/v1/people/'.$personId, 200, A::person('sam', 'Sample Holder'));
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see the courses.'));
+        $this->api->respond('GET', '/api/v1/programs', 403, A::refusal('permissionMissing', 'You may not see the programs.'));
         $select = self::limitSelect((string) $this->get('/admin/roles/people/'.$personId.'/give')->assertOk()->getContent());
 
-        $this->assertMatchesRegularExpression('#<optgroup label="Courses">\s*<option value="'.preg_quote($chosen, '#').'" selected>One course</option>\s*<option value="" disabled>Could not be read.</option>#', $select);
+        $this->assertMatchesRegularExpression('#<optgroup label="Programs">\s*<option value="'.preg_quote($chosen, '#').'" selected>One program</option>\s*<option value="" disabled>Could not be read.</option>#', $select);
         $this->assertStringNotContainsString('<option value="" selected>Everything</option>', $select, 'Everything is never shown in place of what was chosen.');
     }
 
-    public function test_a_change_drawn_again_keeps_the_course_chosen_where_the_courses_cannot_be_read_and_saves_it(): void
+    public function test_a_change_drawn_again_keeps_the_program_chosen_where_the_programs_cannot_be_read_and_saves_it(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
@@ -380,25 +380,25 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $form = '/admin/roles/people/'.$personId.'/'.$holdingId.'/change';
         $path = '/api/v1/people/'.$personId.'/roleGrants/'.$holdingId;
         $shown = 'area:'.A::id('loft');
-        $chosen = 'course:'.A::id('binding');
+        $chosen = 'program:'.A::id('binding');
         $this->api->respond('PATCH', $path, 400, A::refusal('invalidArgument', 'The role could not be changed.', ['endsAt' => 'The end must be in the future.']));
-        $this->api->respond('PATCH', $path, 200, self::holding('holding', ['type' => 'course', 'recordId' => A::id('binding')]));
+        $this->api->respond('PATCH', $path, 200, self::holding('holding', ['type' => 'program', 'recordId' => A::id('binding')]));
 
         $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => $chosen, 'limitShown' => $shown, 'endsAt' => '2020-01-01T10:00', 'endsAtShown' => '', 'etag' => self::TAG])
             ->assertRedirect($form);
         $this->personHolds($personId, [self::holding('holding', ['type' => 'area', 'recordId' => A::id('loft')])]);
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
-        $this->api->respond('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see the courses.'));
+        $this->api->respond('GET', '/api/v1/programs', 403, A::refusal('permissionMissing', 'You may not see the programs.'));
         $html = (string) $this->get($form)->assertOk()->getContent();
 
         $select = self::limitSelect($html);
-        $this->assertMatchesRegularExpression('#<optgroup label="Courses">\s*<option value="'.preg_quote($chosen, '#').'" selected>One course</option>#', $select);
+        $this->assertMatchesRegularExpression('#<optgroup label="Programs">\s*<option value="'.preg_quote($chosen, '#').'" selected>One program</option>#', $select);
         $this->assertSame(1, substr_count($select, ' selected>'), 'Only what was chosen is chosen.');
         $this->assertSame([$chosen], self::selectedValues($select));
         $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => self::selectedValues($select)[0], 'limitShown' => self::hiddenValue($html, 'limitShown'), 'endsAt' => '', 'endsAtShown' => '', 'etag' => self::TAG])
             ->assertRedirect('/admin/roles/people/'.$personId);
 
-        $this->assertSame(['endsAt' => null, 'limit' => ['type' => 'course', 'recordId' => A::id('binding')]], $this->api->callsTo('PATCH', $path)[1]['body'], 'The second Save sends the course chosen.');
+        $this->assertSame(['endsAt' => null, 'limit' => ['type' => 'program', 'recordId' => A::id('binding')]], $this->api->callsTo('PATCH', $path)[1]['body'], 'The second Save sends the program chosen.');
     }
 
     public function test_a_limit_not_among_those_read_goes_back_through_save_unchanged(): void
@@ -408,9 +408,9 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $holdingId = A::id('holding');
         $form = '/admin/roles/people/'.$personId.'/'.$holdingId.'/change';
         $path = '/api/v1/people/'.$personId.'/roleGrants/'.$holdingId;
-        $this->personHolds($personId, [self::holding('holding', ['type' => 'course', 'recordId' => A::id('retired')])]);
+        $this->personHolds($personId, [self::holding('holding', ['type' => 'program', 'recordId' => A::id('retired')])]);
         $this->limitReads();
-        $this->api->respond('PATCH', $path, 200, self::holding('holding', ['type' => 'course', 'recordId' => A::id('retired')]));
+        $this->api->respond('PATCH', $path, 200, self::holding('holding', ['type' => 'program', 'recordId' => A::id('retired')]));
 
         $html = (string) $this->get($form)->assertOk()->getContent();
         $this->from($form)->patch('/admin/roles/people/'.$personId.'/'.$holdingId, ['limit' => self::selectedValues(self::limitSelect($html))[0], 'limitShown' => self::hiddenValue($html, 'limitShown'), 'endsAt' => '', 'endsAtShown' => '', 'etag' => self::TAG])
@@ -424,7 +424,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
 
-        foreach ([['roleId' => A::id('front'), 'endsAt' => ''], ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ['type' => 'course']]] as $input) {
+        foreach ([['roleId' => A::id('front'), 'endsAt' => ''], ['roleId' => A::id('front'), 'endsAt' => '', 'limit' => ['type' => 'program']]] as $input) {
             $this->from('/admin/roles/people/'.$personId)->post('/admin/roles/people/'.$personId, $input)
                 ->assertStatus(303)->assertRedirect('/admin/roles/people/'.$personId.'/give');
             $this->assertSame('Choose one of the choices.', session(AdminFeedback::REFUSAL.'.fields')['limit'] ?? null);
@@ -442,7 +442,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->api->respond('PATCH', $path, 200, self::holding('holding', null));
         $this->api->respond('PATCH', $path, 200, self::holding('holding', null));
 
-        foreach ([[], ['limit' => ['type' => 'course']]] as $limit) {
+        foreach ([[], ['limit' => ['type' => 'program']]] as $limit) {
             $this->patch('/admin/roles/people/'.$personId.'/'.$holdingId, [...$limit, 'limitShown' => 'area:'.A::id('loft'), 'endsAt' => '', 'endsAtShown' => '', 'etag' => self::TAG])
                 ->assertRedirect('/admin/roles/people/'.$personId);
         }
@@ -528,28 +528,28 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $personId = A::id('sam');
         $this->personHolds($personId, [
             self::holding('first', ['type' => 'area', 'recordId' => A::id('loft')]),
-            self::holding('second', ['type' => 'course', 'recordId' => A::id('binding')]),
-            self::holding('third', ['type' => 'course', 'recordId' => A::id('retired')]),
+            self::holding('second', ['type' => 'program', 'recordId' => A::id('binding')]),
+            self::holding('third', ['type' => 'program', 'recordId' => A::id('retired')]),
             self::holding('fourth', null),
         ]);
         $this->api->respond('GET', '/api/v1/people/'.$personId.'/permissions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
-        $this->api->respond('GET', '/api/v1/courses', 200, A::list([CourseAnswers::course('binding', ['name' => 'Bookbinding basics'])]));
+        $this->api->respond('GET', '/api/v1/programs', 200, A::list([ProgramAnswers::program('binding', ['name' => 'Bookbinding basics'])]));
 
         $html = (string) $this->get('/admin/roles/people/'.$personId)->assertOk()->getContent();
 
         $lines = InPlace::part($html, 'rolesHeld');
         $this->assertSame(3, substr_count($lines, 'data-testid="holdingLimit"'), 'A holding with no limit has no line.');
         $this->assertStringContainsString('data-testid="holdingLimit">Limited to the area Quarry loft</div>', $lines);
-        $this->assertStringContainsString('data-testid="holdingLimit">Limited to the course Bookbinding basics</div>', $lines);
-        $this->assertStringContainsString('data-testid="holdingLimit">Limited to one course</div>', $lines);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses'), 'The courses are read once for the page.');
+        $this->assertStringContainsString('data-testid="holdingLimit">Limited to the program Bookbinding basics</div>', $lines);
+        $this->assertStringContainsString('data-testid="holdingLimit">Limited to one program</div>', $lines);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/programs'), 'The programs are read once for the page.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/mailingLists'), 'No holding is limited to a list, so none is read.');
     }
 
-    public function test_a_page_whose_holdings_have_no_limit_reads_no_area_course_or_list(): void
+    public function test_a_page_whose_holdings_have_no_limit_reads_no_area_program_or_list(): void
     {
         $this->signInHolding(self::MAY_CHANGE);
         $personId = A::id('sam');
@@ -561,7 +561,7 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/roles/people/'.$personId)->assertOk()->getContent();
 
         $this->assertStringNotContainsString('data-testid="holdingLimit"', $html);
-        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/areas'), ...$this->api->callsTo('GET', '/api/v1/courses'), ...$this->api->callsTo('GET', '/api/v1/mailingLists')]);
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/areas'), ...$this->api->callsTo('GET', '/api/v1/programs'), ...$this->api->callsTo('GET', '/api/v1/mailingLists')]);
     }
 
     public function test_the_report_says_what_each_holding_is_limited_to_in_both_lists(): void
@@ -574,10 +574,10 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
             self::holding('fourth', null),
             self::holding('sixth', ['type' => 'area', 'recordId' => A::id('loft')]),
         ]));
-        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([['etag' => '"r780dfae6d9f70e90a2494ad90620eab3"', ...self::holding('fifth', ['type' => 'course', 'recordId' => A::id('binding')]), 'status' => 'stopped']]));
+        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([['etag' => '"r780dfae6d9f70e90a2494ad90620eab3"', ...self::holding('fifth', ['type' => 'program', 'recordId' => A::id('binding')]), 'status' => 'stopped']]));
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('stitchers', 'Stitchers news')]));
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('loft', 'Quarry loft')]));
-        $this->api->respond('GET', '/api/v1/courses', 403, A::refusal('permissionMissing', 'You may not see the courses.'));
+        $this->api->respond('GET', '/api/v1/programs', 403, A::refusal('permissionMissing', 'You may not see the programs.'));
 
         $html = (string) $this->get('/admin/roles/holdings')->assertOk()->getContent();
 
@@ -587,8 +587,8 @@ final class RoleLimitsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="holdingLimit">Limited to the mailing list Stitchers news</div>', $everyone);
         $this->assertStringContainsString('data-testid="holdingLimit">Limited to one mailing list</div>', $everyone);
         $this->assertStringContainsString('data-testid="holdingLimit">Limited to one area</div>', $everyone);
-        $this->assertStringContainsString('data-testid="holdingLimit">Limited to one course</div>', InPlace::part($html, 'stoppedList'), 'A read refused names no record.');
-        foreach (['/api/v1/mailingLists', '/api/v1/areas', '/api/v1/courses'] as $read) {
+        $this->assertStringContainsString('data-testid="holdingLimit">Limited to one program</div>', InPlace::part($html, 'stoppedList'), 'A read refused names no record.');
+        foreach (['/api/v1/mailingLists', '/api/v1/areas', '/api/v1/programs'] as $read) {
             $this->assertCount(1, $this->api->callsTo('GET', $read), $read.' is read once for the page.');
         }
     }

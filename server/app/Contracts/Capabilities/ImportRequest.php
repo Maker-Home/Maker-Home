@@ -14,14 +14,14 @@ use App\Support\Imports\ImportFields;
  * that reads everything is still right, since the import keeps only what it asked for.
  *
  * An outline is asked only of a source that declares `readsOutlines`, and only for invoices, payments and
- * events: each record as the source's lists show it. An invoice's or a payment's carries its id, its payer,
+ * sessions: each record as the source's lists show it. An invoice's or a payment's carries its id, its payer,
  * its days, its amounts, the day it was voided, and the moment the source says it last changed as the
  * record's `changedAt` (the moment it was made where it never changed), and no line of an invoice and
- * nothing of what a payment pays. An event's is the event as the source's list shows it: every field of an
- * event but its description and its start and end ({@see ImportFields}). Every record of the type is given, so
+ * nothing of what a payment pays. A session's is the session as the source's list shows it: every field of an
+ * session but its description and its start and end ({@see ImportFields}). Every record of the type is given, so
  * the list is whole.
  *
- * The import may ask for some records alone, by the source's own ids for them: for now only events, which
+ * The import may ask for some records alone, by the source's own ids for them: for now only sessions, which
  * it then reads in full a few at a time. A source gives those and no other; one that gives every record
  * is still right, since the import keeps only what it asked for.
  *

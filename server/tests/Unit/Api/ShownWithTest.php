@@ -50,13 +50,13 @@ final class ShownWithTest extends TestCase
             /**
              * @param  string  $review  Shown to a holder of either permission.
              */
-            public function __construct(#[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] public string $review) {}
+            public function __construct(#[ShownWith(Permission::EventsProgramView, Permission::EventsProgramEdit)] public string $review) {}
         };
         $permissions = new ScriptedAuthorizer;
 
         $this->assertSame([], (new ResponseWriter($permissions))->fields($answer, $caller));
 
-        $permissions->grant($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsCourseEdit);
+        $permissions->grant($caller->personId ?? PublicId::fromBits(str_repeat("\2", 16)), Permission::EventsProgramEdit);
         $this->assertSame(['review' => 'A sketch'], (new ResponseWriter($permissions))->fields($answer, $caller));
     }
 

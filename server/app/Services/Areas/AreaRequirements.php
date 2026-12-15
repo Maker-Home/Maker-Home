@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
  * What a person must have to be in a place (docs/design.md ACC-30): the agreements and the ID check an area
  * lists, which every area inside it and every tool in it asks too. An area's list is a list of requirements as a
  * certification's is ({@see Requirements}), written whole and audited, and it never names a credential. A place
- * in no area, a tool or hardware placed nowhere or an event held elsewhere, asks what every area at the top
+ * in no area, a tool or hardware placed nowhere or a session held elsewhere, asks what every area at the top
  * lists, taken together. Nothing is copied down: what a place asks is read from the lists at each read (P6).
  */
 final readonly class AreaRequirements
@@ -78,7 +78,7 @@ final readonly class AreaRequirements
 
     /**
      * The agreements a place asks (ACC-30, ACC-2 step 5), as {@see agreementsOfEach()} answers them for one
-     * chain, so the door and the events read one list with one filter.
+     * chain, so the door and the sessions read one list with one filter.
      *
      * @param  AreaChain  $chain  The place's chain, nearest first; empty for a place in no area.
      * @return list<Document> Empty where the place asks none.

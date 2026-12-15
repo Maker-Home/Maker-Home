@@ -18,16 +18,16 @@ enum AgreementSigningPlace: string
     /** On an admin's screen handed over to the person, which reaches only their own forms (ADM-10). */
     case HandOver = 'handOver';
 
-    /** While registering for an event without signing in, signed before the person was on record (AGR-2). */
+    /** While registering for a session without signing in, signed before the person was on record (AGR-2). */
     case Registering = 'registering';
 
     /** On paper, recorded afterwards by an admin against the person, with its scan (AGR-7). */
     case Paper = 'paper';
 
-    /** At a class's check-in, on the person's own phone, through a signature request the instructor made (AGR-6). */
+    /** At a session's check-in, on the person's own phone, through a signature request the instructor made (AGR-6). */
     case CheckIn = 'checkIn';
 
-    /** At a check-in tablet, through a signature request the tablet's own key made at a class's check-in (AGR-2, HW-11). */
+    /** At a check-in tablet, through a signature request the tablet's own key made at a session's check-in (AGR-2, HW-11). */
     case CheckInTablet = 'checkInTablet';
 
     /** At onboarding, on the person's own phone, through a signature request made for them by an admin who brings them on (MEM-22). */

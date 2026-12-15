@@ -86,7 +86,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r65d8bb8b3c99ff3dcfd6649d492e7531"', ...B::discountCode('code', ['forPersonId' => A::id('member')]), 'claims' => [B::claim('claim')]]);
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([
             B::claim('claim'),
-            B::claim('old', ['counts' => false, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
+            B::claim('old', ['counts' => false, 'orderType' => 'registration', 'orderReference' => A::id('registration')]),
             B::claim('unknown', ['payerId' => null, 'orderReference' => A::id('open')]),
         ]));
 
@@ -118,7 +118,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"ra4ff130a584e7555052e2277890c06ee"', ...B::discountCode('code'), 'claims' => []]);
         $this->api->respond('GET', $path, 200, A::list([
             B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
-            B::claim('seat', ['payerId' => null, 'orderType' => 'eventRegistration', 'orderReference' => A::id('registration')]),
+            B::claim('seat', ['payerId' => null, 'orderType' => 'registration', 'orderReference' => A::id('registration')]),
         ], 'nextClaims'));
 
         $page = $this->get('/admin/discountCodes/'.A::id('code').'?orderReference=ORDER-1');
@@ -221,7 +221,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->forgetResponses();
-        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->sessionId, self::TREASURER, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
+        $this->api->respond('GET', '/api/v1/tokens/current', 200, A::currentToken($this->personId, $this->signInSessionId, self::TREASURER, self::ACCOUNT_NAME, self::ACCOUNT_ADDRESS));
         $this->api->respond('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.'));
 
         $this->get('/admin/discountCodes/new')->assertStatus(503)->assertSee(OrganizationTime::NO_CURRENCY)->assertDontSee('data-testid="createCodeForm"', false);

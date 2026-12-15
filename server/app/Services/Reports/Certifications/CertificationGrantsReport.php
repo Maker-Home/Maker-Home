@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * A row that names a granter is that person's, and the engine gives it only to a caller who may see their
  * name; a row that names nobody is given to everyone who may run the report. The report needs the
  * permission that views holdings, held for every record ({@see WholeReport}), since a steward or an
- * instructor who holds it for their own areas or courses alone would be told of every other grant. It
+ * instructor who holds it for their own areas or programs alone would be told of every other grant. It
  * stores nothing.
  */
 final readonly class CertificationGrantsReport implements WholeReport

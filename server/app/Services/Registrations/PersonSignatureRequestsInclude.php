@@ -107,7 +107,7 @@ final readonly class PersonSignatureRequestsInclude implements RecordInclude
      * the size; for where each stands the signatures, the person, the agreements, the person's standing in
      * all of them, the newest codes, the makers' suspensions and who holds the permission by a role, and
      * which certifications may give it, with two more for their holders where any does; the tablets' keys,
-     * what they hold and the events their tablets reach; and for the answers the people, the agreements,
+     * what they hold and the sessions their tablets reach; and for the answers the people, the agreements,
      * their current versions, the versions signed, who still signs each agreement, its versions and the
      * person's signatures, the keys that made them, and for those made at a tablet its place: the tablets,
      * their areas and those above them, the agreements required for entering the building and using tools, the

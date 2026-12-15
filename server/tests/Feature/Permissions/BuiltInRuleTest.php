@@ -52,7 +52,7 @@ use Tests\Support\Permissions\Holders\HolderWorldTestCase;
 final class BuiltInRuleTest extends HolderWorldTestCase
 {
     /** The relationships whose caller the world finds by the records they stand in them to. */
-    private const array BY_RECORD = ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'registrar', 'instructor', 'courseInstructor', 'student', 'agreementManager', 'certificationSteward'];
+    private const array BY_RECORD = ['own', 'payer', 'householdAdult', 'householdUnder18', 'guardian', 'child', 'registrar', 'instructor', 'programInstructor', 'student', 'agreementManager', 'certificationSteward'];
 
     /**
      * The holders a caller stands in by who they are, to every record of the type an operation names, by the

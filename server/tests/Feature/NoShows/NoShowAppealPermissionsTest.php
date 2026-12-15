@@ -20,8 +20,8 @@ use Tests\Support\FakeActorContext;
 /**
  * Who may appeal a no-show, read an appeal and decline one (docs/design.md EVT-22, PRM-2, PRM-3, SEC-10,
  * SEC-32): the full set, since an appeal decides who may register again. The person and their guardian
- * appeal, a personal token of theirs too, and nobody else who holds no role: another member, the events
- * role and a key appeal nothing. Reading is the view level of events, deciding stands apart, for the board and the
+ * appeal, a personal token of theirs too, and nobody else who holds no role: another member, the sessions
+ * role and a key appeal nothing. Reading is the view level of sessions, deciding stands apart, for the board and the
  * system admin; a key reads with the view permission and declines nothing. An appeal of a person the
  * caller may not name is refused, read or declined.
  *
@@ -39,7 +39,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $refused['a reader of blocks'] = $this->appeal($missed, $this->reader())->status();
         $refused['the system admin'] = $this->appeal($missed, $this->holding(StartingRoles::SYSTEM_ADMIN))->status();
         $this->assertSame(['another member' => 403, 'the events role' => 403, 'a reader of blocks' => 403, 'the system admin' => 403], ApiTestCase::withoutTags($refused));
-        $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists());
+        $this->assertFalse($this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->exists());
 
         $this->appeal($missed, $this->signedInWithPersonalToken(person: $person)[1])->assertStatus(201);
     }
@@ -47,8 +47,8 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
     public function test_a_key_and_the_token_of_another_link_appeal_nothing_and_read_no_step(): void
     {
         [$person, $missed] = $this->missedOne();
-        [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView]);
-        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::EventsEventPurchaseView->value, Permission::EventsEventRegistrationView->value, Permission::EventsEventWaitlistEntryView->value]), $maker)->assertStatus(201)->json('key');
+        [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView]);
+        $text = (string) $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::EventsSessionPurchaseView->value, Permission::EventsRegistrationView->value, Permission::EventsSessionWaitlistEntryView->value]), $maker)->assertStatus(201)->json('key');
         $asKey = ['MH-Integration-Key' => $text];
         $this->assertContains($this->appeal($missed, $asKey)->status(), [401, 403]);
 
@@ -65,8 +65,8 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $manage = $this->exchanged($secret);
         $this->appeal($missed, $manage)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->appeal($upcoming, $manage)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$missed->public_id, headers: $manage)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertFalse($this->stored(NoShowAppeal::class)->where('event_registration_id', $missed->id)->exists());
+        $this->callOperation('GET', '/api/v1/registrations/'.$missed->public_id, headers: $manage)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertFalse($this->stored(NoShowAppeal::class)->where('registration_id', $missed->id)->exists());
 
         $this->readAppeal($this->unknownId()->value, $asKey)->assertStatus(404);
         $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
@@ -88,9 +88,9 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
 
         $this->readAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.view');
         $this->declineAppeal($appeal, $own)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
-        $events = $this->holding(StartingRoles::EVENTS);
-        $this->readAppeal($appeal, $events)->assertStatus(200)->assertJsonPath('status', 'pending')->assertHeader('Cache-Control', 'no-store');
-        $this->declineAppeal($appeal, $events)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
+        $sessions = $this->holding(StartingRoles::EVENTS);
+        $this->readAppeal($appeal, $sessions)->assertStatus(200)->assertJsonPath('status', 'pending')->assertHeader('Cache-Control', 'no-store');
+        $this->declineAppeal($appeal, $sessions)->assertStatus(403)->assertJsonPath('error.permission', 'events.noShowAppeal.decline');
         $this->declineAppeal($appeal, $this->reader())->assertStatus(403);
         $this->assertNull($this->appealOf($missed)->declined_at);
 
@@ -104,7 +104,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         [$person, $missed] = $this->missedOne();
         $this->appeal($missed, $this->signedIn(person: $person)[1])->assertStatus(201);
         $appeal = $this->appealOf($missed);
-        [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
+        [$admin, $deciding] = $this->signedIn([Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd]);
 
         $this->readAppeal($appeal, $deciding)->assertStatus(200)->assertJsonPath('status', 'pending');
         $this->readAppeal($this->unknownId()->value, $this->reader())->assertStatus(404)->assertJsonPath('error.code', 'notFound');

@@ -6,7 +6,7 @@ namespace App\Enums\PeopleSets;
 
 /**
  * The type of record a set of people is chosen with (docs/design.md MSG-3, CNT-1, SLK-4): the plan, role,
- * certification, event or course whose id the set names.
+ * certification, session or program whose id the set names.
  */
 enum PeopleSetRecordType: string
 {
@@ -19,9 +19,9 @@ enum PeopleSetRecordType: string
     /** A certification. */
     case Certification = 'certification';
 
-    /** An event. */
+    /** A session. */
     case Event = 'event';
 
-    /** A course. */
-    case Course = 'course';
+    /** A program. */
+    case Program = 'program';
 }

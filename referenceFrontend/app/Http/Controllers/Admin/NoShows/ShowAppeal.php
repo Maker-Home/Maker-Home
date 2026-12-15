@@ -31,7 +31,7 @@ use Illuminate\Http\Response;
  * no-show's own; End block, while the block it called for holds; and Decline, a box that asks the reason,
  * sending its own idempotency key. Each is drawn disabled for a person who may not make its call, in the
  * kit's words. A refusal of the appeal is the refused page. Where the person may act on an appeal that
- * waits, the registration of its no-show is read (readEventRegistration), and the facts say the no-show it
+ * waits, the registration of its no-show is read (readRegistration), and the facts say the no-show it
  * decides on: whether it counts, with its step, and any excuse; Excuse carries that read's version tag. The
  * block that holds is read too (readRegistrationBlock), so End block carries its tag ({@see RecordTags}). A
  * refused read draws its box with none and its facts not at all.
@@ -94,7 +94,7 @@ final readonly class ShowAppeal
             return $this->pages->refusedPage($appeal, 'readNoShowAppeal', self::TITLE);
         }
         $waits = $appeal->status === NoShowAppealStatus::Pending;
-        $registration = $waits && $this->access->mayCall('excuseNoShow') && $this->access->mayCall('readEventRegistration') ? $this->pool->readEventRegistration($appeal->registration->id)->answer() : null;
+        $registration = $waits && $this->access->mayCall('excuseNoShow') && $this->access->mayCall('readRegistration') ? $this->pool->readRegistration($appeal->registration->id)->answer() : null;
         $block = $waits && $this->access->mayCall('endRegistrationBlock') && $this->access->mayCall('readRegistrationBlock') && $appeal->block !== null && $appeal->block->status === RegistrationBlockStatus::Active ? $this->pool->readRegistrationBlock($appeal->block->id)->answer() : null;
 
         return new Response($this->views->make('admin.noShows.appeal', [

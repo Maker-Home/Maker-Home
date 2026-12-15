@@ -18,14 +18,14 @@ use Illuminate\View\View as BladeView;
 /**
  * The treasurer's page Reimbursements (docs/design.md PAY-76 to PAY-78), in routes/web/adminReimbursements.php:
  * its Waiting, To pay and All tabs, and a request's Approve, Decline and Void. It adds one entry to the menu:
- * Reimbursements, in the Money group, after Instructor pay, to a person who may read reimbursement requests. Each
+ * Reimbursements, in the Money group, after the disputes, to a person who may read reimbursement requests. Each
  * of its views is given what its last form left ({@see FormFaults}). The lists of its Waiting and All tabs register
  * their declarations (ADM-1).
  */
 final class AdminReimbursementsServiceProvider extends ServiceProvider
 {
-    /** Where Reimbursements stands in the menu: in the Money group, after Instructor pay. */
-    public const int POSITION = AdminInstructorPayServiceProvider::POSITION + 1;
+    /** Where Reimbursements stands in the menu: in the Money group, after the disputes. */
+    public const int POSITION = 36;
 
     /**
      * Add Reimbursements to the menu, and register the lists of its Waiting and All tabs.

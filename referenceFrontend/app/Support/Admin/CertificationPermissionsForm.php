@@ -42,7 +42,7 @@ final readonly class CertificationPermissionsForm
     ) {}
 
     /**
-     * The same form with only what its reach can carry: within an area or a course, a permission that can't
+     * The same form with only what its reach can carry: within an area or a program, a permission that can't
      * be limited to that type gives nothing there, so it is left out of what is sent and stored, and named
      * among what was dropped, which the review says. Everywhere carries all.
      *
@@ -57,7 +57,7 @@ final readonly class CertificationPermissionsForm
 
     /**
      * Of a certification's permissions, those its reach carries, which are all it gives: within an area or
-     * a course, those that may be limited to that type; everywhere, all.
+     * a program, those that may be limited to that type; everywhere, all.
      *
      * @param  PermissionGrid  $grid  The catalogue.
      * @param  list<string>  $permissions  The permissions it holds or is sent.
@@ -113,7 +113,7 @@ final readonly class CertificationPermissionsForm
 
     /**
      * What the permissions component is limited to for a reach: the type of record for its area or its
-     * course, and everywhere for a reach not limited; everywhere where the reach is not known.
+     * program, and everywhere for a reach not limited; everywhere where the reach is not known.
      *
      * @param  GrantedWithin|string|null  $within  The reach, as answered or sent.
      */
@@ -123,7 +123,7 @@ final readonly class CertificationPermissionsForm
 
         return match ($known) {
             GrantedWithin::Area => 'area',
-            GrantedWithin::Course => 'course',
+            GrantedWithin::Program => 'program',
             default => PermissionsShown::EVERYWHERE,
         };
     }

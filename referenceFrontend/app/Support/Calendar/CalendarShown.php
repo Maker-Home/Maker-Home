@@ -6,7 +6,7 @@ namespace App\Support\Calendar;
 
 /**
  * What one page's calendar draws, as App\Services\Calendar\CalendarFeed read it from the server: the lines,
- * the times areas are taken by private events, the organization's categories for the chips, the address it
+ * the times areas are taken by private sessions, the organization's categories for the chips, the address it
  * answers, today, and the link to the month after the list. `<x-calendar :feed="...">` takes it whole.
  */
 final readonly class CalendarShown
@@ -19,7 +19,7 @@ final readonly class CalendarShown
     public const string WHOLE = 'calendarWhole';
 
     /**
-     * @param  list<CalendarEvent>  $events  The lines, in the order the server listed them.
+     * @param  list<CalendarSession>  $sessions  The lines, in the order the server listed them.
      * @param  list<array{id: string, name: string}>  $categories  The organization's categories, each a chip, the most used first.
      * @param  ?string  $unavailable  Null where the calendar was read; where it could not be, the server's
      *                                own words for why, or empty where it gave none.
@@ -30,13 +30,13 @@ final readonly class CalendarShown
      * @param  ?array{href: string, label: string}  $more  The link under the list to the month after the
      *                                                     last one listed; null where there is none.
      * @param  bool  $signedIn  Whether a person is signed in, for whom the chip Mine is drawn.
-     * @param  list<CalendarBusyTime>  $busyTimes  The times areas are taken by private events, in the order
+     * @param  list<CalendarBusyTime>  $busyTimes  The times areas are taken by private sessions, in the order
      *                                             the server listed them; none in the list of what is
      *                                             coming, on a filtered calendar, or where they could not
      *                                             be read.
      */
     public function __construct(
-        public array $events,
+        public array $sessions,
         public array $categories,
         public ?string $unavailable,
         public CalendarQuery $query,

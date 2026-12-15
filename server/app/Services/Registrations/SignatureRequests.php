@@ -6,13 +6,13 @@ namespace App\Services\Registrations;
 
 use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Authorizer;
-use App\Contracts\Events\Teaching;
 use App\Contracts\People\Minors;
 use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\KeyOperationAuthorization;
 use App\Contracts\Permissions\ScopeSubjectResolver;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
+use App\Contracts\Sessions\Teaching;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
@@ -27,19 +27,19 @@ use App\Enums\Registrations\SignatureRequestStatus;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
+use App\Models\Sessions\Session;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RoleGrantReader;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Caller;
@@ -63,13 +63,13 @@ use Psr\Log\LoggerInterface;
  * and where each stands, worked out each time and never stored ({@see statusesOf()}).
  *
  * An instructor's press, an admin's who checks people in to any class, or a key's that holds the class's
- * check-in, a check-in tablet's among them, makes a request for one person who waits at a class's check-in,
- * asking one document they still sign: an agreement its place requires, or one the class's course asks (CNT-7). At onboarding, an admin who records paper signatures by a
+ * check-in, a check-in tablet's among them, makes a request for one person who waits at a session's check-in,
+ * asking one document they still sign: an agreement its place requires, or one the class's program asks (CNT-7). At onboarding, an admin who records paper signatures by a
  * role makes one for a person to sign one agreement, with no check-in: a request made for a person, signed
  * at the place `onboarding`. A check-in tablet, pointed at a class or not, makes one too, with no check-in, from a
- * badge or a class pass shown to it ({@see HardwareSignatureRequests}): a request made for a person, which keeps
+ * badge or a session pass shown to it ({@see HardwareSignatureRequests}): a request made for a person, which keeps
  * the type of credential shown and is signed at the place `checkInTablet`. A code's secret, 256 random bits, is shown once, in the
- * answer of the press alone, and kept only as a fingerprint, as an event walk-in code's is: its id alone
+ * answer of the press alone, and kept only as a fingerprint, as a walk-in code's is: its id alone
  * is no credential. A new code for the same check-in ends the one before it, by the rule of where a
  * request stands, with nothing stored.
  *
@@ -90,13 +90,13 @@ final readonly class SignatureRequests
      * @param  Teaching  $teaching  Whether its maker teaches the class.
      * @param  RoleGrantReader  $grants  Whether its maker checks people in to every class by a role.
      * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
-     * @param  RegistrationChecks  $checks  What an event asks to be signed, and who is current in it.
+     * @param  RegistrationChecks  $checks  What a session asks to be signed, and who is current in it.
      * @param  AgreementDocuments  $repository  The agreements and their versions.
      * @param  AgreementRepository  $agreements  Records the signature.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
      * @param  FailureLimit  $failures  Records a wrong secret.
-     * @param  EventDays  $days  The moment now.
+     * @param  SessionDays  $days  The moment now.
      * @param  CursorPager  $pager  Pages a list.
      * @param  LoggerInterface  $log  The log.
      * @param  Minors  $minors  Whether the person is under 18, so a parent or guardian signs too, and whether any age is on record.
@@ -118,7 +118,7 @@ final readonly class SignatureRequests
         private RandomSource $random,
         private SettingsReader $settings,
         private FailureLimit $failures,
-        private EventDays $days,
+        private SessionDays $days,
         private CursorPager $pager,
         private LoggerInterface $log,
         private Minors $minors,
@@ -155,13 +155,13 @@ final readonly class SignatureRequests
      *
      * @param  SignatureRequest  $request  The request.
      */
-    public function eventOf(SignatureRequest $request): ?Event
+    public function sessionOf(SignatureRequest $request): ?Session
     {
-        if ($request->event_check_in_id === null) {
+        if ($request->check_in_id === null) {
             return null;
         }
 
-        return Event::query()->whereKey(EventCheckIn::query()->whereKey($request->event_check_in_id)->firstOrFail()->instructedEventKey())->firstOrFail();
+        return Session::query()->whereKey(CheckIn::query()->whereKey($request->check_in_id)->firstOrFail()->instructedSessionKey())->firstOrFail();
     }
 
     /**
@@ -197,15 +197,15 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Make a code for a person who waits on what their class asks to be signed, under the event's lock
+     * Make a code for a person who waits on what their class asks to be signed, under the session's lock
      * ({@see waitingUnderLock()}).
      *
-     * @param  EventCheckIn  $checkIn  The check-in the path names.
+     * @param  CheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $documentId  The id of the document the request asks, one still to sign; null for the first that is.
      * @return MadeSignatureRequest|Refusal A refusal as {@see waitingUnderLock()} gives one.
      */
-    public function makeCode(EventCheckIn $checkIn, ActedBy $by, ?string $documentId = null): MadeSignatureRequest|Refusal
+    public function makeCode(CheckIn $checkIn, ActedBy $by, ?string $documentId = null): MadeSignatureRequest|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($checkIn, $by, $documentId): MadeSignatureRequest|Refusal {
             $waiting = $this->waitingUnderLock($checkIn, $by, $documentId);
@@ -215,7 +215,7 @@ final readonly class SignatureRequests
             $now = CarbonImmutable::instance($this->days->now());
             $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
             $request = new SignatureRequest([
-                'event_check_in_id' => $waiting->checkIn->id,
+                'check_in_id' => $waiting->checkIn->id,
                 ...$this->checkInSubject($waiting),
                 'delivery' => SignatureRequestDelivery::Code,
                 ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
@@ -225,7 +225,7 @@ final readonly class SignatureRequests
                 'expires_at' => $now->addSeconds(max(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS))),
             ]);
             $request->save();
-            $this->log->info('A signature request was made', ['signatureRequestId' => $request->public_id, 'eventCheckInId' => $waiting->checkIn->public_id, 'eventId' => $waiting->event->public_id]);
+            $this->log->info('A signature request was made', ['signatureRequestId' => $request->public_id, 'checkInId' => $waiting->checkIn->public_id, 'sessionId' => $waiting->session->public_id]);
 
             return new MadeSignatureRequest($request, $secret);
         });
@@ -233,42 +233,42 @@ final readonly class SignatureRequests
 
     /**
      * A check-in that still waits on what its class asks to be signed, for a request to be made for it, under
-     * the event's lock, taken as a check-in takes it: the event for share, then the registration and the
+     * the session's lock, taken as a check-in takes it: the event for share, then the registration and the
      * check-in for update. Its maker is asked again to teach the class or to check people in to every class, a
-     * key to hold the class's check-in as its permissions and its maker give it now, and the
+     * key to hold the session's check-in as its permissions and its maker give it now, and the
      * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day the
      * class starts, and the person to wait still. A request asks one document (CNT-7): the one named,
      * which must be one the check-in waits on; where none is named, the first it waits on, in the class's
      * order. Called inside the transaction the request is made in.
      *
-     * @param  EventCheckIn  $checkIn  The check-in the path names.
+     * @param  CheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $documentId  The id of the document the request asks; null to take the first the check-in waits on.
      * @return WaitingCheckIn|Refusal A refusal: `permissionMissing` at the records naming
      *                                `events.checkInSignatureRequest.create` for a maker who no longer may, as
      *                                the permission step answers one, which the operation marks; `notFound`
-     *                                for a check-in gone; `eventCanceled`; `attendanceSubmitted`;
+     *                                for a check-in gone; `sessionCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
      *                                `notWaiting` for a person
      *                                checked in, a class on another day than today, or a person current
      *                                in everything the class asks; `unknownReference` naming `documentId`
      *                                for a document the check-in does not wait on.
      */
-    public function waitingUnderLock(EventCheckIn $checkIn, ActedBy $by, ?string $documentId = null): WaitingCheckIn|Refusal
+    public function waitingUnderLock(CheckIn $checkIn, ActedBy $by, ?string $documentId = null): WaitingCheckIn|Refusal
     {
-        $event = CheckIns::lockedEvent($checkIn->instructedEventKey());
-        $registration = Registration::query()->whereKey($checkIn->event_registration_id)->lockForUpdate()->firstOrFail();
-        $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
-        if (! $this->mayTake($by, $event)) {
+        $session = CheckIns::lockedSession($checkIn->instructedSessionKey());
+        $registration = Registration::query()->whereKey($checkIn->registration_id)->lockForUpdate()->firstOrFail();
+        $stored = CheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
+        if (! $this->mayTake($by, $session)) {
             return StandardRefusals::recordRefused(Permission::EventsCheckInSignatureRequestCreate);
         }
         if ($stored === null) {
             return StandardRefusals::notFound();
         }
-        if ($event->canceled_at !== null) {
-            return EventRepository::canceled();
+        if ($session->canceled_at !== null) {
+            return SessionRepository::canceled();
         }
-        if ($event->attendance_submitted_at !== null) {
+        if ($session->attendance_submitted_at !== null) {
             return self::submittedRefusal();
         }
         $unconfirmed = CheckIns::unconfirmed($registration);
@@ -276,7 +276,7 @@ final readonly class SignatureRequests
             return $unconfirmed;
         }
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
-        $left = $stored->checked_in_at !== null || ! $this->onTheEventsDay($event) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($event), $person);
+        $left = $stored->checked_in_at !== null || ! $this->onTheSessionsDay($session) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($session), $person);
         if ($left === []) {
             return self::notWaiting($person->display_name);
         }
@@ -288,7 +288,7 @@ final readonly class SignatureRequests
             return self::nothingLeftThere($person->display_name);
         }
 
-        return new WaitingCheckIn($event, $stored, $person, $chosen['document'], $chosen['version']);
+        return new WaitingCheckIn($session, $stored, $person, $chosen['document'], $chosen['version']);
     }
 
     /**
@@ -310,7 +310,7 @@ final readonly class SignatureRequests
             $now = CarbonImmutable::instance($this->days->now());
             $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
             $request = new SignatureRequest([
-                'event_check_in_id' => null,
+                'check_in_id' => null,
                 'person_id' => $person->id,
                 'document_id' => $agreement->id,
                 'delivery' => SignatureRequestDelivery::Code,
@@ -336,7 +336,7 @@ final readonly class SignatureRequests
      *
      * @param  Person  $person  The person the credential names.
      * @param  Document  $agreement  The agreement to sign.
-     * @param  AccessCredentialType  $type  The type of credential shown, a badge or a class pass.
+     * @param  AccessCredentialType  $type  The type of credential shown, a badge or a session pass.
      * @param  ActedBy  $by  The tablet's key.
      * @return MadeSignatureRequest|Refusal A refusal: `permissionMissing` at the records naming
      *                                      `events.signatureRequest.create` for a key that no longer holds it, as
@@ -357,7 +357,7 @@ final readonly class SignatureRequests
         $now = CarbonImmutable::instance($this->days->now());
         $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
         $request = new SignatureRequest([
-            'event_check_in_id' => null,
+            'check_in_id' => null,
             'person_id' => $stored->id,
             'document_id' => $agreement->id,
             'delivery' => SignatureRequestDelivery::Code,
@@ -495,9 +495,9 @@ final readonly class SignatureRequests
                 return $this->signForPerson($locked, $documentId, $versionNumber, $nameAsSigned, $signer);
             }
             $tablet = $this->tabletOf($locked);
-            $checkIn = EventCheckIn::query()->whereKey($locked->event_check_in_id)->firstOrFail();
-            $event = $this->eventOf($locked) ?? throw new \LogicException('A check-in\'s request has a class.');
-            $person = Person::query()->whereKey(Registration::query()->whereKey($checkIn->event_registration_id)->value('person_id'))->firstOrFail();
+            $checkIn = CheckIn::query()->whereKey($locked->check_in_id)->firstOrFail();
+            $session = $this->sessionOf($locked) ?? throw new \LogicException('A check-in\'s request has a class.');
+            $person = Person::query()->whereKey(Registration::query()->whereKey($checkIn->registration_id)->value('person_id'))->firstOrFail();
             $asked = $this->askedVersionsOf([$locked])[$locked->id] ?? null;
             if ($asked === null) {
                 return self::refused();
@@ -515,7 +515,7 @@ final readonly class SignatureRequests
                 : $this->recordPart(
                     $locked, $version, $person, $nameAsSigned, AgreementSigningPlace::CheckInTablet, $signer,
                     $checkIn->credential_type,
-                    $tablet->pointed_event_id === $event->id ? $tablet->pointed_by_person_id : null,
+                    $tablet->pointed_session_id === $session->id ? $tablet->pointed_by_person_id : null,
                 );
             if ($signed instanceof Refusal) {
                 return $signed;
@@ -642,17 +642,17 @@ final readonly class SignatureRequests
     }
 
     /**
-     * One page of an event's requests, newest first.
+     * One page of a session's requests, newest first.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  PageRequest  $page  The page.
      * @return Page<SignatureRequest>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(Event $event, PageRequest $page): Page|Refusal
+    public function page(Session $session, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = SignatureRequest::query()
-            ->whereIn('event_check_in_id', EventCheckIn::query()->whereIn('event_registration_id', Registration::query()->where('event_id', $event->id)->select('id'))->select('id'))
+            ->whereIn('check_in_id', CheckIn::query()->whereIn('registration_id', Registration::query()->where('session_id', $session->id)->select('id'))->select('id'))
             ->orderByDesc('id');
 
         /** @var Page<SignatureRequest>|Refusal */
@@ -669,7 +669,7 @@ final readonly class SignatureRequests
     public function pageOfPerson(Person $person, PageRequest $page): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = SignatureRequest::query()->where('person_id', $person->id)->whereNull('event_check_in_id')->orderByDesc('id');
+        $query = SignatureRequest::query()->where('person_id', $person->id)->whereNull('check_in_id')->orderByDesc('id');
 
         /** @var Page<SignatureRequest>|Refusal */
         return $this->pager->page($query, $page);
@@ -698,7 +698,7 @@ final readonly class SignatureRequests
 
     /**
      * Where each of some requests stands now, by the first that fits, in a fixed number of statements for
-     * each event and each maker of a check-in's request, and for each person of a request made for a
+     * each session and each maker of a check-in's request, and for each person of a request made for a
      * person. Either is `signed` once a signature names it that made its person current when it was given,
      * as the agreements part judges it ({@see AgreementSignatures::currentWhenSigned()}): an adult's first,
      * and for a person under 18 the second of their two parts. Until then a request that names a signature
@@ -711,7 +711,7 @@ final readonly class SignatureRequests
      *   person not current in it; the
      *   event is neither canceled nor submitted; its maker is not suspended
      *   and still teaches the class or checks people in to every class by a role, or, made by a key, the
-     *   key still holds the class's check-in; and, for a code, it is the newest code of its check-in;
+     *   key still holds the session's check-in; and, for a code, it is the newest code of its check-in;
      * - `ended`: otherwise.
      *
      * A request made for a person, at onboarding or at a check-in tablet:
@@ -782,7 +782,7 @@ final readonly class SignatureRequests
             }
         }
         $newest = [];
-        foreach (SignatureRequest::query()->whereNull('event_check_in_id')->whereIn('person_id', array_keys($people))->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('person_id, document_id, max(id) as newest')->groupBy('person_id', 'document_id')->toBase()->get() as $row) {
+        foreach (SignatureRequest::query()->whereNull('check_in_id')->whereIn('person_id', array_keys($people))->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('person_id, document_id, max(id) as newest')->groupBy('person_id', 'document_id')->toBase()->get() as $row) {
             $newest[(int) $row->person_id.':'.(int) $row->document_id] = (int) $row->newest;
         }
         $mayRecord = $this->makersWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))), $now);
@@ -824,43 +824,43 @@ final readonly class SignatureRequests
         }
         $now = CarbonImmutable::instance($this->days->now());
         $signed = $this->completed($requests);
-        $checkInKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->event_check_in_id, $requests)));
-        $checkIns = EventCheckIn::query()->whereKey($checkInKeys)->get()->keyBy('id')->all();
-        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (EventCheckIn $checkIn): int => $checkIn->event_registration_id, $checkIns))))->get()->keyBy('id')->all();
-        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
-        $waiting = $this->waitingOf($requests, $checkIns, $registrations, $events);
+        $checkInKeys = array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->check_in_id, $requests)));
+        $checkIns = CheckIn::query()->whereKey($checkInKeys)->get()->keyBy('id')->all();
+        $registrations = Registration::query()->whereKey(array_values(array_unique(array_map(static fn (CheckIn $checkIn): int => $checkIn->registration_id, $checkIns))))->get()->keyBy('id')->all();
+        $sessions = Session::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))))->get()->keyBy('id')->all();
+        $waiting = $this->waitingOf($requests, $checkIns, $registrations, $sessions);
         $newest = [];
-        foreach (SignatureRequest::query()->whereIn('event_check_in_id', $checkInKeys)->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('event_check_in_id, max(id) as newest')->groupBy('event_check_in_id')->toBase()->get() as $row) {
-            $newest[(int) $row->event_check_in_id] = (int) $row->newest;
+        foreach (SignatureRequest::query()->whereIn('check_in_id', $checkInKeys)->where('delivery', SignatureRequestDelivery::Code->value)->selectRaw('check_in_id, max(id) as newest')->groupBy('check_in_id')->toBase()->get() as $row) {
+            $newest[(int) $row->check_in_id] = (int) $row->newest;
         }
         $makerKeys = array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests))));
-        $mayTake = $this->makersWhoMayTake($makerKeys, array_keys($events), $now);
+        $mayTake = $this->makersWhoMayTake($makerKeys, array_keys($sessions), $now);
         $keyPairs = [];
         foreach ($requests as $request) {
-            $checkIn = $checkIns[(int) $request->event_check_in_id] ?? null;
-            $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
+            $checkIn = $checkIns[(int) $request->check_in_id] ?? null;
+            $registration = $checkIn === null ? null : ($registrations[$checkIn->registration_id] ?? null);
             if ($request->made_by_integration_key_id !== null && $registration !== null) {
-                $keyPairs[$registration->event_id.':'.$request->made_by_integration_key_id] = [$request->made_by_integration_key_id, $registration->event_id];
+                $keyPairs[$registration->session_id.':'.$request->made_by_integration_key_id] = [$request->made_by_integration_key_id, $registration->session_id];
             }
         }
-        $keysMayTake = $this->keysWhoMayTake(array_values($keyPairs), $events);
+        $keysMayTake = $this->keysWhoMayTake(array_values($keyPairs), $sessions);
 
         $statuses = [];
         foreach ($requests as $request) {
-            $checkInKey = (int) $request->event_check_in_id;
+            $checkInKey = (int) $request->check_in_id;
             $checkIn = $checkIns[$checkInKey] ?? null;
-            $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
-            $event = $registration === null ? null : ($events[$registration->event_id] ?? null);
+            $registration = $checkIn === null ? null : ($registrations[$checkIn->registration_id] ?? null);
+            $session = $registration === null ? null : ($sessions[$registration->session_id] ?? null);
             $statuses[$request->id] = match (true) {
                 isset($signed[$request->id]) => SignatureRequestStatus::Signed,
-                $event !== null
+                $session !== null
                     && $request->expires_at > $now
                     && CheckIns::unconfirmed($registration) === null
-                    && $this->days->dayOf($now) === $this->days->dayOf($event->starts_at)
+                    && $this->days->dayOf($now) === $this->days->dayOf($session->starts_at)
                     && isset($waiting[$request->id])
-                    && $event->canceled_at === null
-                    && $event->attendance_submitted_at === null
-                    && ($request->made_by_person_id !== null ? isset($mayTake[$event->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$event->id.':'.($request->made_by_integration_key_id ?? 0)]))
+                    && $session->canceled_at === null
+                    && $session->attendance_submitted_at === null
+                    && ($request->made_by_person_id !== null ? isset($mayTake[$session->id.':'.$request->made_by_person_id]) : isset($keysMayTake[$session->id.':'.($request->made_by_integration_key_id ?? 0)]))
                     && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$checkInKey] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
             };
@@ -891,31 +891,31 @@ final readonly class SignatureRequests
     }
 
     /**
-     * Whether today, in the organization's days, is the day an event starts on: the one day a request for a
+     * Whether today, in the organization's days, is the day a session starts on: the one day a request for a
      * check-in at it is made and stays open.
      *
-     * @param  Event  $event  The check-in's event.
+     * @param  Session  $session  The check-in's session.
      */
-    private function onTheEventsDay(Event $event): bool
+    private function onTheSessionsDay(Session $session): bool
     {
-        return $this->days->dayOf($this->days->now()) === $this->days->dayOf($event->starts_at);
+        return $this->days->dayOf($this->days->now()) === $this->days->dayOf($session->starts_at);
     }
 
     /**
      * Whether a maker may make a request for a class now: a person who teaches it, or whom a role gives
-     * every class's check-in, as {@see makersWhoMayTake()} asks it; a key that holds the class's check-in,
+     * every session's check-in, as {@see makersWhoMayTake()} asks it; a key that holds the session's check-in,
      * as {@see keysWhoMayTake()} asks it.
      *
      * @param  ActedBy  $by  The person, or the integration key; the system makes none.
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private function mayTake(ActedBy $by, Event $event): bool
+    private function mayTake(ActedBy $by, Session $session): bool
     {
         if ($by->key !== null) {
-            return $this->keysWhoMayTake([[$by->key->id, $event->id]], [$event->id => $event]) !== [];
+            return $this->keysWhoMayTake([[$by->key->id, $session->id]], [$session->id => $session]) !== [];
         }
 
-        return $by->person !== null && isset($this->makersWhoMayTake([$by->person->id], [$event->id], CarbonImmutable::instance($this->days->now()))[$event->id.':'.$by->person->id]);
+        return $by->person !== null && isset($this->makersWhoMayTake([$by->person->id], [$session->id], CarbonImmutable::instance($this->days->now()))[$session->id.':'.$by->person->id]);
     }
 
     /**
@@ -923,11 +923,11 @@ final readonly class SignatureRequests
      * class or holding `events.checkInSignatureRequest.create` for every class by a role.
      *
      * @param  list<int>  $makerKeys  The makers' row keys.
-     * @param  list<int>  $eventKeys  The events' row keys.
+     * @param  list<int>  $sessionKeys  The sessions' row keys.
      * @param  CarbonImmutable  $now  The moment asked about.
-     * @return array<string, true> By `eventKey:makerKey`.
+     * @return array<string, true> By `sessionKey:makerKey`.
      */
-    private function makersWhoMayTake(array $makerKeys, array $eventKeys, CarbonImmutable $now): array
+    private function makersWhoMayTake(array $makerKeys, array $sessionKeys, CarbonImmutable $now): array
     {
         $suspended = array_fill_keys($this->suspensions->listSuspendedAt($makerKeys, $now), true);
         $may = [];
@@ -936,8 +936,8 @@ final readonly class SignatureRequests
                 continue;
             }
             $everywhere = $this->grants->of($makerKey)->isGranted(Permission::EventsCheckInSignatureRequestCreate);
-            foreach ($everywhere ? $eventKeys : $this->teaching->listTaught($makerKey, $eventKeys) as $eventKey) {
-                $may[$eventKey.':'.$makerKey] = true;
+            foreach ($everywhere ? $sessionKeys : $this->teaching->listTaught($makerKey, $sessionKeys) as $sessionKey) {
+                $may[$sessionKey.':'.$makerKey] = true;
             }
         }
 
@@ -1029,18 +1029,18 @@ final readonly class SignatureRequests
      * now (HW-11), asked once for each key and class.
      *
      * @param  list<array{0: int, 1: int}>  $pairs  Each key's row key and the class's.
-     * @param  array<int, Event>  $events  The classes, by their row keys.
-     * @return array<string, true> By `eventKey:keyKey`.
+     * @param  array<int, Session>  $sessions  The classes, by their row keys.
+     * @return array<string, true> By `sessionKey:keyKey`.
      */
-    private function keysWhoMayTake(array $pairs, array $events): array
+    private function keysWhoMayTake(array $pairs, array $sessions): array
     {
         $keys = $pairs === [] ? [] : IntegrationKey::query()->whereKey(array_values(array_unique(array_map(static fn (array $pair): int => $pair[0], $pairs))))->get()->keyBy('id')->all();
         $may = [];
-        foreach ($pairs as [$keyKey, $eventKey]) {
+        foreach ($pairs as [$keyKey, $sessionKey]) {
             $key = $keys[$keyKey] ?? null;
-            $event = $events[$eventKey] ?? null;
-            if ($key !== null && $event !== null && $this->permissions->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInSignatureRequestCreate, $event) === true) {
-                $may[$eventKey.':'.$keyKey] = true;
+            $session = $sessions[$sessionKey] ?? null;
+            if ($key !== null && $session !== null && $this->permissions->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInSignatureRequestCreate, $session) === true) {
+                $may[$sessionKey.':'.$keyKey] = true;
             }
         }
 
@@ -1079,22 +1079,22 @@ final readonly class SignatureRequests
      * its person not current in it, every person's parts read in one reading for them all.
      *
      * @param  list<SignatureRequest>  $requests  The requests, each a check-in's.
-     * @param  array<int, EventCheckIn>  $checkIns  Their check-ins, by their row keys.
+     * @param  array<int, CheckIn>  $checkIns  Their check-ins, by their row keys.
      * @param  array<int, Registration>  $registrations  Their registrations, by their row keys.
-     * @param  array<int, Event>  $events  Their events, by their row keys.
+     * @param  array<int, Session>  $sessions  Their sessions, by their row keys.
      * @return array<int, true> By the requests' row keys.
      */
-    private function waitingOf(array $requests, array $checkIns, array $registrations, array $events): array
+    private function waitingOf(array $requests, array $checkIns, array $registrations, array $sessions): array
     {
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
-        $eventOf = [];
+        $sessionOf = [];
         $open = [];
         foreach ($requests as $request) {
-            $checkIn = $checkIns[(int) $request->event_check_in_id] ?? null;
-            $registration = $checkIn === null ? null : ($registrations[$checkIn->event_registration_id] ?? null);
-            $event = $registration === null ? null : ($events[$registration->event_id] ?? null);
-            if ($checkIn !== null && $checkIn->checked_in_at === null && $registration !== null && $event !== null && isset($people[$registration->person_id])) {
-                $eventOf[$request->id] = $event;
+            $checkIn = $checkIns[(int) $request->check_in_id] ?? null;
+            $registration = $checkIn === null ? null : ($registrations[$checkIn->registration_id] ?? null);
+            $session = $registration === null ? null : ($sessions[$registration->session_id] ?? null);
+            if ($checkIn !== null && $checkIn->checked_in_at === null && $registration !== null && $session !== null && isset($people[$registration->person_id])) {
+                $sessionOf[$request->id] = $session;
                 $open[] = $request;
             }
         }
@@ -1106,11 +1106,11 @@ final readonly class SignatureRequests
             if ($version === null) {
                 continue;
             }
-            $event = $eventOf[$request->id];
-            $askedOf[$event->id] ??= $this->checks->askedOf($event);
-            foreach ($askedOf[$event->id] as $one) {
+            $session = $sessionOf[$request->id];
+            $askedOf[$session->id] ??= $this->checks->askedOf($session);
+            foreach ($askedOf[$session->id] as $one) {
                 if ($one['document']->id === $version->document_id) {
-                    $pairs[$request->id] = [$people[$registrations[$checkIns[(int) $request->event_check_in_id]->event_registration_id]->person_id], $one['document']];
+                    $pairs[$request->id] = [$people[$registrations[$checkIns[(int) $request->check_in_id]->registration_id]->person_id], $one['document']];
                 }
             }
         }
@@ -1125,8 +1125,8 @@ final readonly class SignatureRequests
     }
 
     /**
-     * The refusal of a signature request once the class's attendance is submitted: the one sentence, which the
-     * practice class answers too (docs/design.md EVT-48).
+     * The refusal of a signature request once the session's attendance is submitted: the one sentence, which the
+     * practice session answers too (docs/design.md EVT-48).
      */
     public static function submittedRefusal(): Refusal
     {
@@ -1135,7 +1135,7 @@ final readonly class SignatureRequests
 
     /**
      * The refusal of a signature request for a person who waits to sign nothing: the one sentence, which the
-     * practice class answers too (docs/design.md EVT-48).
+     * practice session answers too (docs/design.md EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */
@@ -1146,7 +1146,7 @@ final readonly class SignatureRequests
 
     /**
      * The refusal of a signature request that names a document the person does not wait on: the one sentence,
-     * which the practice class answers too (docs/design.md EVT-48).
+     * which the practice session answers too (docs/design.md EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */

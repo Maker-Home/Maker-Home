@@ -84,7 +84,7 @@ final class VisibleClasses
 
     /**
      * Whether the caller holds a permission for one record, worked out by `$work` the first time for this
-     * caller: a page of rows that name one record, as a roster's rows name its event, asks once.
+     * caller: a page of rows that name one record, as a roster's rows name its session, asks once.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  object  $record  The record: a model by its type and key, anything else by itself.

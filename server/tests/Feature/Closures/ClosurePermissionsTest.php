@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Closures\Closure;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -18,7 +18,7 @@ use Symfony\Component\HttpFoundation\Response;
  * test set, since declaring cancels every class of a week and gives its money back. A role holding the
  * declaring and the lifting that may also post an announcement declares and lifts, with a fresh
  * reauthentication and not without one (the second permission is {@see ClosureAnnouncementsTest}'s); a role
- * holding the reading alone, or every other permission of events, reads them and declares nothing; a person
+ * holding the reading alone, or every other permission of sessions, reads them and declares nothing; a person
  * with no role reads nothing; a personal token is shut out; and a key may hold the reading and never the
  * declaring.
  */
@@ -26,13 +26,13 @@ final class ClosurePermissionsTest extends ClosuresTestCase
 {
     public function test_a_role_holding_the_declaring_and_the_lifting_declares_and_lifts_with_a_fresh_reauthentication(): void
     {
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         [$admin, $as] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
 
-        $declared = $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 201, 'declaring')
+        $declared = $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $as), 201, 'declaring')
             ->assertJsonPath('state', 'declared')->assertJsonPath('declaredBy.id', $admin->public_id)->assertJsonPath('reason', 'A storm is coming.');
         $this->assertStringContainsString('no-store', (string) $declared->headers->get('Cache-Control'));
-        $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertNotNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
         $id = (string) $declared->json('id');
 
         $this->answered($this->lift($id, $as), 200, 'lifting')->assertJsonPath('state', 'lifted')->assertJsonPath('liftedBy.id', $admin->public_id);
@@ -41,23 +41,23 @@ final class ClosurePermissionsTest extends ClosuresTestCase
 
     public function test_without_a_fresh_reauthentication_nothing_is_declared_or_lifted(): void
     {
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         $as = $this->boardAdmin();
         $id = (string) $this->declareClosure($this->closureBody(), $as)->assertStatus(201)->json('id');
         $before = $this->stored(Closure::class)->count();
         $this->reauthentications->given = false;
 
-        $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 403, 'declaring')->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $as), 403, 'declaring')->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->answered($this->lift($id, $as), 403, 'lifting')->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame($before, $this->stored(Closure::class)->count());
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
         $this->assertNull($this->stored(Closure::class)->where('public_id', $id)->sole()->lifted_at);
     }
 
     public function test_a_role_holding_the_reading_or_every_other_permission_of_events_reads_closures_and_declares_and_lifts_nothing(): void
     {
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
         [, $viewer] = $this->signedIn([Permission::EventsClosureView]);
         [, $editor] = $this->signedIn(self::everyPermissionOf([Area::Events], [Permission::EventsClosureCreate, Permission::EventsClosureLift]));
@@ -65,10 +65,10 @@ final class ClosurePermissionsTest extends ClosuresTestCase
         foreach (['the reading alone' => $viewer, 'every other permission of events' => $editor] as $who => $as) {
             $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $as), 200, $who.' reading')->assertJsonPath('id', $id);
             $this->answered($this->callOperation('GET', '/api/v1/closures?limit=200', headers: $as), 200, $who.' listing');
-            $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 403, $who.' declaring')->assertJsonPath('error.code', 'permissionMissing');
+            $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $as), 403, $who.' declaring')->assertJsonPath('error.code', 'permissionMissing');
             $this->answered($this->lift($id, $as), 403, $who.' lifting')->assertJsonPath('error.code', 'permissionMissing');
         }
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
         $this->assertNull($this->stored(Closure::class)->where('public_id', $id)->sole()->lifted_at);
     }
 
@@ -84,17 +84,17 @@ final class ClosurePermissionsTest extends ClosuresTestCase
 
     public function test_a_key_reads_closures_and_never_declares_or_lifts_one(): void
     {
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        $reading = [Permission::EventsClosureView, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish];
+        $reading = [Permission::EventsClosureView, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish];
         [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::EventsClosureCreate, Permission::EventsClosureLift, ...$reading]);
         $made = $this->answered($this->makeKey($admin, $reading), 201, 'a key given the reading');
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
 
         $this->answered($this->callOperation('GET', '/api/v1/closures/'.$id, headers: $key), 200, 'a key reading')->assertJsonPath('id', $id);
-        $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $key), 403, 'a key declaring')->assertJsonPath('error.code', 'permissionMissing');
+        $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $key), 403, 'a key declaring')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->lift($id, $key), 403, 'a key lifting')->assertJsonPath('error.code', 'permissionMissing');
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
         $this->assertSame(0, $this->closureHooks(HookName::ClosureLifted, $id));
     }
 

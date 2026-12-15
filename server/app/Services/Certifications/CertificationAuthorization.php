@@ -8,18 +8,18 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * The certifications a caller's limited holdings reach (docs/design.md PRM-5, CERT-1): those of
- * the areas of their limits and every area inside them, and those the courses of their limits grant or
+ * the areas of their limits and every area inside them, and those the programs of their limits grant or
  * refresh. Where the limits name nothing it reaches no certification at all.
  */
 final readonly class CertificationAuthorization
 {
     /**
      * @param  list<int>  $areaKeys  The row keys of the areas reached, each area inside a limit's included.
-     * @param  list<int>  $courseKeys  The row keys of the courses reached.
+     * @param  list<int>  $programKeys  The row keys of the programs reached.
      */
     public function __construct(
         public array $areaKeys,
-        public array $courseKeys,
+        public array $programKeys,
     ) {}
 
     /**
@@ -30,7 +30,7 @@ final readonly class CertificationAuthorization
      */
     public function keep(Builder $query, string $table): void
     {
-        if ($this->areaKeys === [] && $this->courseKeys === []) {
+        if ($this->areaKeys === [] && $this->programKeys === []) {
             $query->whereRaw('false');
 
             return;
@@ -39,8 +39,8 @@ final readonly class CertificationAuthorization
             if ($this->areaKeys !== []) {
                 $reached->orWhereIn("{$table}.area_id", $this->areaKeys);
             }
-            if ($this->courseKeys !== []) {
-                $reached->orWhereIn("{$table}.course_id", $this->courseKeys)->orWhereIn("{$table}.refresher_course_id", $this->courseKeys);
+            if ($this->programKeys !== []) {
+                $reached->orWhereIn("{$table}.program_id", $this->programKeys)->orWhereIn("{$table}.refresher_program_id", $this->programKeys);
             }
         });
     }

@@ -323,7 +323,7 @@ final readonly class Places
      * @param  string  $id  Its id.
      * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
      * @param  ?string  $moveTo  For an area, the area that takes what uses it; null for none.
-     * @param  bool  $allowDoubleBooking  For an area, whether a coming event moved is saved although the area that takes it is held then.
+     * @param  bool  $allowDoubleBooking  For an area, whether a coming session moved is saved although the area that takes it is held then.
      */
     public function retirePlace(HardwareLocationType $type, string $id, string $etag, ?string $moveTo = null, bool $allowDoubleBooking = false): PlaceShown|Refusal
     {

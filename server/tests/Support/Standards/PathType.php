@@ -21,7 +21,7 @@ enum PathType: string
     /** `app/Services/`: the one place a model's static query methods are called. */
     case Services = 'services';
 
-    /** Every other class: collaborators by constructor only. */
+    /** Every other session: collaborators by constructor only. */
     case Code = 'code';
 
     /**

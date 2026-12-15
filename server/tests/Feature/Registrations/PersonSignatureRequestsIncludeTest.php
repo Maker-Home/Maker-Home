@@ -148,7 +148,7 @@ final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTe
     private function atTablet(Person $person, IntegrationKey $key): void
     {
         DB::transaction(fn (): bool => (new SignatureRequest([
-            'event_check_in_id' => null,
+            'check_in_id' => null,
             'person_id' => $person->id,
             'document_id' => $this->agreement->id,
             'delivery' => SignatureRequestDelivery::Code,
@@ -176,7 +176,7 @@ final class PersonSignatureRequestsIncludeTest extends PersonSignatureRequestsTe
         $code = $delivery === SignatureRequestDelivery::Code;
         $address = $code ? null : $this->addressOf($person);
         DB::transaction(static fn (): bool => (new SignatureRequest([
-            'event_check_in_id' => null,
+            'check_in_id' => null,
             'person_id' => $person->id,
             'document_id' => $agreement->id,
             'delivery' => $delivery,

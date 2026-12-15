@@ -13,7 +13,7 @@
     </x-slot:lead>
     @include('announcements.card', ['announcements' => $announcements])
     <x-calendar :feed="$calendar" title="Upcoming" views feed-line>
-        @include('events.membersCard', ['signInHref' => route('signIn.start')])
+        @include('sessions.membersCard', ['signInHref' => route('signIn.start')])
         @if ($joinCard !== null)
             @include('public.lists.joinCard', ['card' => $joinCard, 'plain' => true])
         @endif

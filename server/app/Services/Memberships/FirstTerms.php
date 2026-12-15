@@ -7,10 +7,10 @@ namespace App\Services\Memberships;
 use App\Contracts\Memberships\RefundedMembershipTerms;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PeriodSource;
-use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
+use App\Models\Programs\Program;
 use App\Support\Billing\BillingDay;
 use App\Support\Billing\Term;
 use App\Support\Ledger\LineTerm;
@@ -21,8 +21,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The first terms that wait for a course, read (docs/design.md MEM-24): the one place that says whether a
- * membership's first term has not started yet, and the first term a plan bills. A plan may name a course its
+ * The first terms that wait for a program, read (docs/design.md MEM-24): the one place that says whether a
+ * membership's first term has not started yet, and the first term a plan bills. A plan may name a program its
  * first term starts after. A new member's first term on it is paid with no last day, and its payment records
  * the span from the first day of cover with no end; until a correction gives that span its last day, which
  * is the start, the term waits. So a waiting first term is a span recorded by `payment` with no last day and
@@ -34,7 +34,7 @@ final readonly class FirstTerms
 {
     /**
      * @param  SettingsReader  $settings  The limit on the first term's start.
-     * @param  MembershipPlans  $plans  The plan each membership is on, whose course its first term waits for.
+     * @param  MembershipPlans  $plans  The plan each membership is on, whose program its first term waits for.
      * @param  RefundedMembershipTerms  $givenBack  The first terms refunded or voided whole, which wait for nothing.
      */
     public function __construct(
@@ -44,34 +44,34 @@ final readonly class FirstTerms
     ) {}
 
     /**
-     * The course a plan's first term starts after, retired or not; null where it names none.
+     * The program a plan's first term starts after, retired or not; null where it names none.
      *
      * @param  Plan  $plan  The plan.
      */
-    public function courseOf(Plan $plan): ?Course
+    public function programOf(Plan $plan): ?Program
     {
-        return $plan->first_term_course_id === null ? null : Course::query()->whereKey($plan->first_term_course_id)->first();
+        return $plan->first_term_program_id === null ? null : Program::query()->whereKey($plan->first_term_program_id)->first();
     }
 
     /**
-     * The courses some plans' first terms start after, by the plan's row key, in one statement; a plan that
+     * The programs some plans' first terms start after, by the plan's row key, in one statement; a plan that
      * names none is left out.
      *
      * @param  list<Plan>  $plans  The plans.
-     * @return array<int, Course>
+     * @return array<int, Program>
      */
-    public function coursesOf(array $plans): array
+    public function programsOf(array $plans): array
     {
-        $keys = array_values(array_unique(array_filter(array_map(static fn (Plan $plan): ?int => $plan->first_term_course_id, $plans), static fn (?int $key): bool => $key !== null)));
+        $keys = array_values(array_unique(array_filter(array_map(static fn (Plan $plan): ?int => $plan->first_term_program_id, $plans), static fn (?int $key): bool => $key !== null)));
         if ($keys === []) {
             return [];
         }
-        $courses = Course::query()->whereIn('id', $keys)->get()->keyBy('id');
+        $programs = Program::query()->whereIn('id', $keys)->get()->keyBy('id');
         $answers = [];
         foreach ($plans as $plan) {
-            $course = $plan->first_term_course_id === null ? null : $courses->get($plan->first_term_course_id);
-            if ($course instanceof Course) {
-                $answers[$plan->id] = $course;
+            $program = $plan->first_term_program_id === null ? null : $programs->get($plan->first_term_program_id);
+            if ($program instanceof Program) {
+                $answers[$plan->id] = $program;
             }
         }
 
@@ -80,11 +80,11 @@ final readonly class FirstTerms
 
     /**
      * The days the first term of a plan bills from a first day: a whole term from that day, or, where the
-     * term waits for the plan's course, that day with no last day.
+     * term waits for the plan's program, that day with no last day.
      *
      * @param  Plan  $plan  The plan.
      * @param  string  $firstDay  The first day of cover, `Y-m-d`.
-     * @param  bool  $waits  Whether the term waits for the course: the plan names one and the holder has not completed it.
+     * @param  bool  $waits  Whether the term waits for the program: the plan names one and the holder has not completed it.
      */
     public function firstTerm(Plan $plan, string $firstDay, bool $waits): LineTerm
     {
@@ -92,7 +92,7 @@ final readonly class FirstTerms
     }
 
     /**
-     * What the line of a plan's first term says: its days, or, for a term that waits, the course it starts after.
+     * What the line of a plan's first term says: its days, or, for a term that waits, the program it starts after.
      *
      * @param  Plan  $plan  The plan.
      * @param  LineTerm  $term  The term's days.
@@ -102,9 +102,9 @@ final readonly class FirstTerms
         if ($term->endsOn !== null) {
             return "{$plan->name} membership, {$term->startsOn} to {$term->endsOn}";
         }
-        $course = $this->courseOf($plan);
+        $program = $this->programOf($plan);
 
-        return "{$plan->name} membership, first {$plan->term->word()} from completing ".($course === null ? 'the course' : $course->name);
+        return "{$plan->name} membership, first {$plan->term->word()} from completing ".($program === null ? 'the program' : $program->name);
     }
 
     /**
@@ -146,7 +146,7 @@ final readonly class FirstTerms
 
     /**
      * The limit on the first term's start, in days from the first day of cover; null where the setting is 0,
-     * no limit, so a first term waits for the course alone.
+     * no limit, so a first term waits for the program alone.
      */
     public function limitDays(): ?int
     {
@@ -225,7 +225,7 @@ final readonly class FirstTerms
             if (isset($waiting[$period->membership_id]) || ! isset($plans[$period->membership_id]) || isset($givenBack[$period->membership_id.'/'.$period->starts_on])) {
                 continue;
             }
-            $waiting[$period->membership_id] = new WaitingFirstTerm($period->membership_id, $period, $plans[$period->membership_id]->first_term_course_id, $limit === null ? null : MembershipDetails::addDays($period->starts_on, $limit));
+            $waiting[$period->membership_id] = new WaitingFirstTerm($period->membership_id, $period, $plans[$period->membership_id]->first_term_program_id, $limit === null ? null : MembershipDetails::addDays($period->starts_on, $limit));
         }
 
         return $waiting;

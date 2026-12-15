@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PATCH /admin/roles/people/{personId}/{roleGrantId}`: change when a person's role ends, or that it holds
- * until it is ended, and the one area, course or mailing list it is limited to, or that it has no limit
+ * until it is ended, and the one area, program or mailing list it is limited to, or that it has no limit
  * (`changeRoleGrant`, docs/design.md PRM-5, PRM-6, PRM-7), which asks for a reauthentication each time.
  *
  * The form is a page of its own ({@see ShowChangeRoleGrant}), which the person's roles open in a modal. It

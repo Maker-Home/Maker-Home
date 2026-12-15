@@ -23,7 +23,7 @@ final readonly class References
     public const string INTEGRATION_KEY = 'integrationKey';
 
     /**
-     * @param  string  $type  The type of record mentioned, as the contract names it: `person`, `area`, `course`.
+     * @param  string  $type  The type of record mentioned, as the contract names it: `person`, `area`, `program`.
      */
     public function __construct(public string $type) {}
 }

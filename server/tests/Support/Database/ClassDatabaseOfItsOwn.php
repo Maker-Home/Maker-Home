@@ -16,7 +16,7 @@ use Tests\TestRun;
 /**
  * Runs every test of a class against one database of the class's own, made and migrated before its first
  * test and dropped after its last, so that what the class commits (the samples loaded, a fixture's fixed key
- * or pass) never reaches the run's database, which every later class of the run shares, and nothing another
+ * or pass) never reaches the run's database, which every later session of the run shares, and nothing another
  * class left reaches the class.
  *
  * The tests of the class share the database as they would share the run's: each loads what it needs, and a
@@ -30,7 +30,7 @@ trait ClassDatabaseOfItsOwn
 
     /**
      * Make the class's database beside the run's, migrate it as the run's is migrated, and point every
-     * application made until the class ends (and every process a test starts) at it.
+     * application made until the session ends (and every process a test starts) at it.
      *
      * The run's own database is migrated first where no test has migrated it yet, since the first test of
      * the class would otherwise take the class's database for the run's.

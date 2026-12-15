@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventRegistration;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleService;
@@ -21,54 +21,54 @@ use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Registrations\RegistrationFilter;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a class presents of its course's documents (docs/design.md CNT-7, EVT-1): a class's page answers the
- * documents its course carries that the caller may read, beside its course's picture, and a person's registration
- * for it, as the portal lists them, answers the same with the course it teaches by its id and name; a general event answers none, nor does the short answer of
- * a class for members to a caller outside it, and every other answer of a registration answers null, its course as its documents. A list costs the same statements however many classes and documents it holds.
+ * What a class presents of its program's documents (docs/design.md CNT-7, EVT-1): a session's page answers the
+ * documents its program carries that the caller may read, beside its program's picture, and a person's registration
+ * for it, as the portal lists them, answers the same with its program by its id and name, a session of an event as a class, whose program carries none here; nor does the short answer of
+ * a class for members to a caller outside it, and every other answer of a registration answers null, its program as its documents. A list costs the same statements however many classes and documents it holds.
  *
  * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
  * landing runs: `mh test phpunit integration --group slow`.
  */
 final class PresentedClassDocumentsTest extends AttendanceTestCase
 {
-    public function test_a_class_and_a_registration_for_it_present_the_course_s_documents_the_caller_may_read_and_the_registration_names_its_course(): void
+    public function test_a_class_and_a_registration_for_it_present_the_program_s_documents_the_caller_may_read_and_the_registration_names_its_program(): void
     {
-        $class = $this->aClass(5);
+        $session = $this->aClass(5);
         [$forEveryone, $forMembers, $forRole] = [$this->handout(null), $this->handout(new PeopleSetChoice(PeopleSetKey::GoodStanding)), $this->handout(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->roleId()))];
-        $this->carried($class, [$forRole, $forMembers, $forEveryone]);
+        $this->carried($session, [$forRole, $forMembers, $forEveryone]);
         $person = $this->member(null);
-        $registration = $this->registered($class, $person);
+        $registration = $this->registered($session, $person);
         $asMember = $this->callers->signedIn($person)['headers'];
-        $general = $this->events->event('Open night', [$this->category], EventFixture::area($this->ground->area()), $this->at(6), ['registration' => EventRegistration::None]);
+        $general = $this->sessions->event('Open night', [$this->category], SessionFixture::area($this->ground->area()), $this->at(6), ['registration' => SessionRegistration::None]);
 
-        $this->assertSame([$forMembers->public_id, $forEveryone->public_id], $this->ids((array) $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $asMember)->assertStatus(200)->json('documents')), 'The class, to a member.');
+        $this->assertSame([$forMembers->public_id, $forEveryone->public_id], $this->ids((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $asMember)->assertStatus(200)->json('documents')), 'The class, to a member.');
         // A class for members is answered short to nobody signed in, and its short answer presents nothing.
-        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertStatus(200)->assertJsonMissingPath('documents');
-        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $asMember)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonMissingPath('documents');
+        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $asMember)->assertStatus(200);
         $this->assertSame([$forMembers->public_id, $forEveryone->public_id], $this->ids((array) $listed->json('items.0.documents')), 'The registration, as the portal lists it.');
         $this->assertSame('Handout', substr((string) $listed->json('items.0.documents.0.title'), 0, 7));
-        $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $asMember)->assertStatus(200)->assertJsonMissingPath('documents');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('documents', null)->assertJsonPath('course', null);
+        $this->callOperation('GET', '/api/v1/sessions/'.$general->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('documents', []);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('documents', null)->assertJsonPath('program', null);
 
-        // The row names the class's course beside its documents, and a general event's names none.
-        $course = $this->courseOf($class);
-        $freeEvening = $this->eventWithAgeLines([], $this->at(7));
+        // The row names the session's program beside its documents, of a class or of an event alike.
+        $program = $this->programOf($session);
+        $freeEvening = $this->sessionWithAgeLines([], $this->at(7));
         $this->registered($freeEvening, $person);
         $rows = [];
-        foreach ((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $asMember)->assertStatus(200)->json('items') as $item) {
+        foreach ((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations', headers: $asMember)->assertStatus(200)->json('items') as $item) {
             $this->assertIsArray($item);
-            $this->assertArrayHasKey('course', $item);
-            $rows[(string) $item['event']['id']] = $item;
+            $this->assertArrayHasKey('program', $item);
+            $rows[(string) $item['session']['id']] = $item;
         }
-        $this->assertSame(['id' => $course->public_id, 'name' => $course->name], self::withoutTags($rows[$class->public_id]['course']));
-        $this->assertNull($rows[$freeEvening->public_id]['course'], 'A general event teaches no course.');
-        $this->assertNull($rows[$freeEvening->public_id]['documents']);
+        $this->assertSame(['id' => $program->public_id, 'name' => $program->name], self::withoutTags($rows[$session->public_id]['program']));
+        $this->assertSame(['id' => $this->programOf($freeEvening)->public_id, 'name' => $this->programOf($freeEvening)->name], self::withoutTags($rows[$freeEvening->public_id]['program']), 'A session of an event names its program too.');
+        $this->assertSame([], $rows[$freeEvening->public_id]['documents'], 'Its program carries none.');
     }
 
     #[Group('slow')]
@@ -76,13 +76,13 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $asMember = $this->callers->signedIn($person)['headers'];
-        [, $admin] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
         $days = 3;
         $make = function (int $count) use ($person, &$days): void {
             for ($made = 0; $made < $count; $made++) {
-                $class = $this->aClass($days++);
-                $this->carried($class, [$this->handout(null), $this->handout(new PeopleSetChoice(PeopleSetKey::GoodStanding))]);
-                $this->registered($class, $person);
+                $session = $this->aClass($days++);
+                $this->carried($session, [$this->handout(null), $this->handout(new PeopleSetChoice(PeopleSetKey::GoodStanding))]);
+                $this->registered($session, $person);
             }
         };
         $make(3);
@@ -96,17 +96,17 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
             };
         };
         // The classes have no instructor, so the calendar lists them to nobody: the admins' list of every event does.
-        $classes = fn (): TestResponse => $this->callOperation('GET', '/api/v1/events?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200);
-        $classes();
-        $few = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($classes)];
+        $sessions = fn (): TestResponse => $this->callOperation('GET', '/api/v1/sessions?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200);
+        $sessions();
+        $few = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($sessions)];
         $make(27);
-        $many = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($classes)];
+        $many = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($sessions)];
 
         $this->assertSame($few, $many);
-        $listed = $classes();
+        $listed = $sessions();
         $this->assertCount(30, (array) $listed->json('items'));
         $this->assertCount(1, (array) $listed->json('items.0.documents'), 'An admin who is no member is presented the handout for everyone alone.');
-        $this->assertCount(30, (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations?limit=50', headers: $asMember)->assertStatus(200)->json('items'));
+        $this->assertCount(30, (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations?limit=50', headers: $asMember)->assertStatus(200)->json('items'));
     }
 
     /**
@@ -123,14 +123,14 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
     }
 
     /**
-     * Set the documents of a class's course, past the operations.
+     * Set the documents of a class's program, past the operations.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      * @param  list<Document>  $documents  The documents, in order.
      */
-    private function carried(Event $class, array $documents): void
+    private function carried(Session $session, array $documents): void
     {
-        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($this->courseOf($class), $documents)));
+        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnProgram($this->programOf($session), $documents)));
     }
 
     /**

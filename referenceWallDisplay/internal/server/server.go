@@ -52,7 +52,7 @@ const (
 const (
 	pathCurrent   = "/api/v1/integrationKeys/current"
 	pathPresences = "/api/v1/presences"
-	pathEvents    = "/api/v1/events"
+	pathSessions  = "/api/v1/sessions"
 	pathHealth    = "/api/v1/hardware/current/health"
 	pathOrg       = "/api/v1/organization"
 	pathLogos     = "/api/v1/organization/logos/"

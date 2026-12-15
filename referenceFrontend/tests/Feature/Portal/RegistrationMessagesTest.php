@@ -53,7 +53,7 @@ final class RegistrationMessagesTest extends PortalTestCase
      */
     private function message(string $word, ?array $writtenBy, string $writtenAs, string $text, ?array $deliveries = null): array
     {
-        return ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'eventRegistrationId' => A::id(self::REGISTRATION), 'writtenBy' => $writtenBy, 'writtenByIntegrationKey' => null,
+        return ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'registrationId' => A::id(self::REGISTRATION), 'writtenBy' => $writtenBy, 'writtenByIntegrationKey' => null,
             'writtenAs' => $writtenAs, 'arrivedBy' => 'portal', 'text' => $text, 'attachmentsDropped' => $writtenAs === 'instructor' ? 2 : 0, 'createdAt' => A::MOMENT,
             ...($deliveries === null ? [] : ['deliveries' => $deliveries])];
     }
@@ -61,19 +61,19 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_the_thread_names_the_person_s_own_as_you_and_an_unnamed_writer_by_what_they_are_and_asks_the_message(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead());
+        $this->api->respond('GET', '/api/v1/registrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead());
 
         $page = $this->get('/portal/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
 
         $page->assertSeeTextInOrder(['Messages about Sample class', 'Instructor', 'Yes, bring a pair.', '2 attachments were not kept.', 'You', 'Do I need safety glasses?', 'Your message', 'Send']);
         $page->assertSee('name="text"', false)->assertSee('maxlength="4000"', false);
-        $this->assertSame(['messages'], [$this->api->callsTo('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION))[0]['query']['include'] ?? null]);
+        $this->assertSame(['messages'], [$this->api->callsTo('GET', '/api/v1/registrations/'.A::id(self::REGISTRATION))[0]['query']['include'] ?? null]);
     }
 
     public function test_once_the_time_for_messages_has_passed_the_thread_says_so_and_draws_no_send(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead(false, '2020-01-15T09:30:00Z'));
+        $this->api->respond('GET', '/api/v1/registrations/'.A::id(self::REGISTRATION), 200, $this->registrationRead(false, '2020-01-15T09:30:00Z'));
 
         $page = $this->get('/portal/registrations/'.A::id(self::REGISTRATION).'/messages')->assertOk();
 
@@ -83,12 +83,12 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_send_sends_the_words_once_with_the_form_s_key_and_lands_on_the_thread(): void
     {
         $this->signInAsMember();
-        $this->api->respond('POST', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages', 201, $this->message('sent', A::personSummary('signedIn', 'Sample Member'), 'student', 'Can I come late?'));
+        $this->api->respond('POST', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages', 201, $this->message('sent', A::personSummary('signedIn', 'Sample Member'), 'student', 'Can I come late?'));
 
         $this->post('/portal/registrations/'.A::id(self::REGISTRATION).'/messages', ['idempotencyKey' => str_repeat('b', 32), 'text' => "Can I come late?\nAround seven."])
             ->assertRedirect('/portal/registrations/'.A::id(self::REGISTRATION).'/messages');
 
-        $sends = $this->api->callsTo('POST', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages');
+        $sends = $this->api->callsTo('POST', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages');
         $this->assertCount(1, $sends);
         $this->assertSame(['text' => "Can I come late?\nAround seven."], $sends[0]['body']);
         $this->assertSame(str_repeat('b', 32), $sends[0]['headers']['Idempotency-Key'] ?? null);
@@ -106,8 +106,8 @@ final class RegistrationMessagesTest extends PortalTestCase
     public function test_the_thread_under_teaching_says_whom_it_is_with_and_asks_a_reply(): void
     {
         $this->signInAsMember();
-        $this->api->respond('GET', '/api/v1/events/'.A::id('event'), 200, C::event('event', 'Woodshop basics', new \DateTimeImmutable('2030-01-16 18:00', new \DateTimeZone('UTC'))));
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.A::id(self::REGISTRATION).'/messages', 200, A::list([
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id('event'), 200, C::session('event', 'Woodshop basics', new \DateTimeImmutable('2030-01-16 18:00', new \DateTimeZone('UTC'))));
+        $this->api->respond('GET', '/api/v1/registrations/'.A::id(self::REGISTRATION).'/messages', 200, A::list([
             $this->message('question', A::personSummary('student', 'Sample Student'), 'student', 'Do I need safety glasses?'),
         ]));
 
@@ -119,10 +119,10 @@ final class RegistrationMessagesTest extends PortalTestCase
 
     public function test_the_roster_row_counts_the_messages_and_the_sheet_offers_messages(): void
     {
-        $row = Blade::render('<x-feature::events.roster.row name="Sample Person" :messages="2" :editable="false" />');
-        $one = Blade::render('<x-feature::events.roster.row name="Sample Person" :messages="1" :editable="false" />');
-        $none = Blade::render('<x-feature::events.roster.row name="Sample Person" :editable="false" />');
-        $sheet = Blade::render('<x-feature::events.roster.sheet name="Sample Person" back="/back" messages="/thread" />');
+        $row = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :messages="2" :editable="false" />');
+        $one = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :messages="1" :editable="false" />');
+        $none = Blade::render('<x-feature::sessions.roster.row name="Sample Person" :editable="false" />');
+        $sheet = Blade::render('<x-feature::sessions.roster.sheet name="Sample Person" back="/back" messages="/thread" />');
 
         $this->assertStringContainsString('2 messages', $row);
         $this->assertStringContainsString('1 message<', $one);

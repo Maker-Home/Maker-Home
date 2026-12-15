@@ -169,14 +169,14 @@ final readonly class FiguresQuery
      */
     public static function owedSteps(ConnectionInterface $database, array $lineKeys): QueryBuilder
     {
-        $events = $database->table('invoice_lines')->whereIn('id', $lineKeys)->selectRaw('id as line_id, created_at as at, amount as total, 0 as voided, 0 as waived, 0 as paid')
+        $sessions = $database->table('invoice_lines')->whereIn('id', $lineKeys)->selectRaw('id as line_id, created_at as at, amount as total, 0 as voided, 0 as waived, 0 as paid')
             ->unionAll($database->table('invoice_line_taxes')->whereIn('invoice_line_id', $lineKeys)->selectRaw('invoice_line_id, created_at, amount, 0, 0, 0'))
             ->unionAll($database->table('invoice_adjustments')->whereIn('invoice_line_id', $lineKeys)
                 ->selectRaw("invoice_line_id, created_at, 0, case when type = 'void' then amount else 0 end, case when type = 'waive' then amount else 0 end, 0"))
             ->unionAll($database->table('payment_allocations')->whereIn('invoice_line_id', $lineKeys)->selectRaw('invoice_line_id, created_at, 0, 0, 0, amount'))
             ->unionAll($database->table('credits')->whereIn('given_back_of_line_id', $lineKeys)->selectRaw('given_back_of_line_id, created_at, 0, 0, 0, -amount'));
         $window = 'over (partition by e.line_id order by e.at)';
-        $sums = $database->table($events, 'e')
+        $sums = $database->table($sessions, 'e')
             ->selectRaw("e.line_id, e.at, sum(e.total) {$window} as total, sum(e.voided) {$window} as voided, sum(e.waived) {$window} as waived, sum(e.paid) {$window} as paid");
 
         return $database->table($sums, 's')->selectRaw('s.line_id, s.at, '.self::OWED.' as owed');

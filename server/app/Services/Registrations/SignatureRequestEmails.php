@@ -13,13 +13,13 @@ use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Registrations\SendSignatureRequestLink;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
-use App\Services\Events\EventDays;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Sessions\SessionDays;
 use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
@@ -35,9 +35,9 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Email the link (docs/design.md AGR-6, AGR-8, SEC-14, SEC-32): signature requests sent by email for a
- * person who waits to sign at a class's check-in, each a link to sign on their own phone.
+ * person who waits to sign at a session's check-in, each a link to sign on their own phone.
  *
- * One press makes one request for each address the link goes to, under the event's lock, as a code is
+ * One press makes one request for each address the link goes to, under the session's lock, as a code is
  * made: for a person under 18, first one to each parent or guardian on record who has an email address;
  * then one to the address the instructor typed, or where none was typed to the address the person's own
  * messages go to, where there is one. A typed address is used for that one message, changes nothing on
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
  * requests, a typed address counted as theirs, and each parent or guardian on record at most as many, a
  * guardian past it left out of the press; a class is sent at most
  * {@see RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR} in an hour, this press's among
- * them. The counts are taken holding the event's row for update, as a class's seats are counted, so two
+ * them. The counts are taken holding the session's row for update, as a session's seats are counted, so two
  * presses of one class are counted one after the other and cannot be raced.
  *
  * At onboarding one press makes one request for a person to sign one agreement, with no check-in: to the
@@ -73,12 +73,12 @@ final readonly class SignatureRequestEmails
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the requests are made in. Its default connection is asked at each call.
-     * @param  SignatureRequests  $requests  The check that the person still waits, under the event's lock.
+     * @param  SignatureRequests  $requests  The check that the person still waits, under the session's lock.
      * @param  PersonRepository  $people  The address each person's messages go to.
      * @param  GuardianshipRepository  $guardianships  The parents and guardians on record of a person under 18.
      * @param  Minors  $minors  Whether a person is under 18, as the one place that decides it says.
      * @param  SettingsReader  $settings  The limits and the link's lifetime.
-     * @param  EventDays  $days  The moment now, and the organization's time of a moment.
+     * @param  SessionDays  $days  The moment now, and the organization's time of a moment.
      * @param  Dispatcher  $jobs  Pushes the jobs that send the links.
      * @param  LoggerInterface  $log  The log.
      * @param  SentToPersonColumn  $sentToPerson  Whether a request keeps whom its link went to yet.
@@ -91,7 +91,7 @@ final readonly class SignatureRequestEmails
         private GuardianshipRepository $guardianships,
         private Minors $minors,
         private SettingsReader $settings,
-        private EventDays $days,
+        private SessionDays $days,
         private Dispatcher $jobs,
         private LoggerInterface $log,
         private SentToPersonColumn $sentToPerson,
@@ -101,10 +101,10 @@ final readonly class SignatureRequestEmails
     /**
      * Send the link for a person who waits on what their class asks to be signed, asking one document.
      *
-     * @param  EventCheckIn  $checkIn  The check-in the path names.
+     * @param  CheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address the instructor typed in place of the person's own; null for none.
-     * @param  ?string  $documentId  The id of the document the request asks; null for the first of what the event asks that is still to sign.
+     * @param  ?string  $documentId  The id of the document the request asks; null for the first of what the session asks that is still to sign.
      * @return SignatureRequest|Refusal|RefusalResponse The last request made. A refusal as
      *                                                  {@see SignatureRequests::waitingUnderLock()} gives
      *                                                  one; `emailNeeded`, naming `email`, where no request
@@ -115,7 +115,7 @@ final readonly class SignatureRequestEmails
      *                                                  the migration that keeps whom a link went to is
      *                                                  pending.
      */
-    public function send(EventCheckIn $checkIn, ActedBy $by, ?string $typed, ?string $documentId = null): SignatureRequest|Refusal|RefusalResponse
+    public function send(CheckIn $checkIn, ActedBy $by, ?string $typed, ?string $documentId = null): SignatureRequest|Refusal|RefusalResponse
     {
         $notOffered = $this->notOffered();
         if ($notOffered !== null) {
@@ -123,8 +123,8 @@ final readonly class SignatureRequestEmails
         }
 
         return $this->connections->connection()->transaction(function () use ($checkIn, $by, $typed, $documentId): SignatureRequest|Refusal|RefusalResponse {
-            // The event's row for update, as a class's seats are counted under, so that two presses of one class count one after the other.
-            Event::query()->whereKey($checkIn->instructedEventKey())->lockForUpdate()->firstOrFail();
+            // The session's row for update, as a session's seats are counted under, so that two presses of one class count one after the other.
+            Session::query()->whereKey($checkIn->instructedSessionKey())->lockForUpdate()->firstOrFail();
             $waiting = $this->requests->waitingUnderLock($checkIn, $by, $documentId);
             if ($waiting instanceof Refusal) {
                 return $waiting;
@@ -142,7 +142,7 @@ final readonly class SignatureRequestEmails
             $expiresAt = $now->addSeconds($this->settings->integer(SinglePurposeLinkSettings::lifetime(SinglePurposeLinkType::SignatureRequest)));
             foreach ($targets as [$to, $address]) {
                 $made = new SignatureRequest([
-                    'event_check_in_id' => $waiting->checkIn->id,
+                    'check_in_id' => $waiting->checkIn->id,
                     ...$subject,
                     'delivery' => SignatureRequestDelivery::Email,
                     ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
@@ -154,7 +154,7 @@ final readonly class SignatureRequestEmails
                 ]);
                 $made->save();
                 $this->jobs->dispatch(new SendSignatureRequestLink($made->public_id));
-                $this->log->info('A signature request was sent by email', ['signatureRequestId' => $made->public_id, 'eventCheckInId' => $waiting->checkIn->public_id, 'eventId' => $waiting->event->public_id]);
+                $this->log->info('A signature request was sent by email', ['signatureRequestId' => $made->public_id, 'checkInId' => $waiting->checkIn->public_id, 'sessionId' => $waiting->session->public_id]);
             }
 
             return $made;
@@ -200,7 +200,7 @@ final readonly class SignatureRequestEmails
                 return $over;
             }
             $made = new SignatureRequest([
-                'event_check_in_id' => null,
+                'check_in_id' => null,
                 'person_id' => $person->id,
                 'document_id' => $agreement->id,
                 'delivery' => SignatureRequestDelivery::Email,
@@ -234,7 +234,7 @@ final readonly class SignatureRequestEmails
     {
         $now = CarbonImmutable::instance($this->days->now());
         $over = StandardRefusals::overLimit();
-        $ofPeople = SignatureRequest::query()->whereNull('event_check_in_id')->where('delivery', SignatureRequestDelivery::Email->value);
+        $ofPeople = SignatureRequest::query()->whereNull('check_in_id')->where('delivery', SignatureRequestDelivery::Email->value);
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
         $sent = (clone $ofPeople)->where('person_id', $person->id)->where('document_id', $agreement->id)->where('created_at', '>', $now->subSeconds(self::DAY))->count();
         if ($sent + 1 > $perPerson) {
@@ -307,7 +307,7 @@ final readonly class SignatureRequestEmails
     }
 
     /**
-     * Whom this press sends to within the limits, counted from the requests stored while the event's row is
+     * Whom this press sends to within the limits, counted from the requests stored while the session's row is
      * held for update: the requests of this check-in to the person or a typed address, with this press's,
      * past the person's number refuse the press; a guardian sent their number for this check-in already is
      * left out of it, and the press is refused where nobody is left; and the class's requests of the last
@@ -320,7 +320,7 @@ final readonly class SignatureRequestEmails
     private function withinLimits(WaitingCheckIn $waiting, array $targets): array|Refusal|RefusalResponse
     {
         $personKey = $waiting->person->id;
-        $ofCheckIn = SignatureRequest::query()->where('event_check_in_id', $waiting->checkIn->id)->where('delivery', SignatureRequestDelivery::Email->value);
+        $ofCheckIn = SignatureRequest::query()->where('check_in_id', $waiting->checkIn->id)->where('delivery', SignatureRequestDelivery::Email->value);
         $perPerson = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_PERSON));
         $personOver = self::personOverRefusal($waiting->person->display_name);
         $notToGuardian = count(array_filter($targets, static fn (array $target): bool => $target[0] === null || $target[0]->id === $personKey));
@@ -346,19 +346,19 @@ final readonly class SignatureRequestEmails
         }
         $now = CarbonImmutable::instance($this->days->now());
         $inTheHour = SignatureRequest::query()
-            ->whereIn('event_check_in_id', EventCheckIn::query()->whereIn('event_registration_id', Registration::query()->where('event_id', $waiting->event->id)->select('id'))->select('id'))
+            ->whereIn('check_in_id', CheckIn::query()->whereIn('registration_id', Registration::query()->where('session_id', $waiting->session->id)->select('id'))->select('id'))
             ->where('delivery', SignatureRequestDelivery::Email->value)
             ->where('created_at', '>', $now->subSeconds(self::HOUR))
             ->orderBy('created_at')
             ->get(['created_at'])
             ->map(static fn (SignatureRequest $request): CarbonImmutable => $request->created_at)
             ->all();
-        $perEvent = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR));
-        if (count($inTheHour) + count($targets) <= $perEvent) {
+        $perSession = max(1, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR));
+        if (count($inTheHour) + count($targets) <= $perSession) {
             return $targets;
         }
         // Room is made as the oldest of the hour's requests age out of it: as many as this press passes the limit by.
-        $freed = count($inTheHour) + count($targets) - $perEvent;
+        $freed = count($inTheHour) + count($targets) - $perSession;
         $oldest = $inTheHour[min($freed, count($inTheHour)) - 1] ?? null;
         $until = $oldest === null ? $now->addSeconds(self::HOUR) : $oldest->addSeconds(self::HOUR);
 
@@ -367,7 +367,7 @@ final readonly class SignatureRequestEmails
 
     /**
      * The refusal of a link to sign sent by email once the person of a check-in was sent their number of them:
-     * the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     * the one sentence, which the practice session answers too (docs/design.md EVT-48).
      *
      * @param  string  $name  The person's name, as the roster gives it.
      */
@@ -378,7 +378,7 @@ final readonly class SignatureRequestEmails
 
     /**
      * The refusal of a link to sign sent by email once the class was sent its number of them in an hour, with the
-     * seconds to wait: the one sentence, which the practice class answers too (docs/design.md EVT-48).
+     * seconds to wait: the one sentence, which the practice session answers too (docs/design.md EVT-48).
      *
      * @param  \DateTimeImmutable  $until  When a link may be sent again, where the organization is.
      * @param  int  $seconds  How long until then, at least one.
@@ -386,7 +386,7 @@ final readonly class SignatureRequestEmails
     public static function classOverRefusal(\DateTimeImmutable $until, int $seconds): RefusalResponse
     {
         return new RefusalResponse(
-            new Refusal(StandardRefusals::overLimit()->code, "You can't send more links for this class until {$until->format('g:i a')}. Show them the code instead.", 'The class was sent the most signature requests by email in an hour (signatureRequestEmailsPerEventPerHour). Retry-After gives the seconds to wait.'),
+            new Refusal(StandardRefusals::overLimit()->code, "You can't send more links for this class until {$until->format('g:i a')}. Show them the code instead.", 'The class was sent the most signature requests by email in an hour (signatureRequestEmailsPerSessionPerHour). Retry-After gives the seconds to wait.'),
             ['Retry-After' => (string) $seconds],
         );
     }

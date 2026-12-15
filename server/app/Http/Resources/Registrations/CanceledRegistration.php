@@ -14,7 +14,7 @@ use App\Support\PublicId;
 /**
  * One registration a cancel canceled, as the API gives it (docs/design.md EVT-7, CERT-5): the one asked
  * for, or a registration of the same person linked to it and canceled with it, by its id
- * and its event's title, with what its cancel gives back under its own event's terms; nothing where
+ * and its session's title, with what its cancel gives back under its own session's terms; nothing where
  * nothing was paid or the terms give nothing back; and what of it is held as credit the payer can spend,
  * where it could not go back to the method that paid (EVT-7). It is the registered person's record: the registration
  * is given to a caller who may see that person's name, what is given back only to one who may see their
@@ -24,7 +24,7 @@ final readonly class CanceledRegistration implements BilledRecordResource
 {
     /**
      * @param  PublicId  $registrationId  The registration canceled.
-     * @param  string  $eventTitle  Its event's title.
+     * @param  string  $sessionTitle  Its session's title.
      * @param  ?Money  $givenBack  What is given back for it, tax included; null for nothing.
      * @param  ?PublicId  $refundOrderId  The refund ordered for it, which the client may read; null for none.
      * @param  ?Money  $heldAsCredit  What of its lines is held as credit the payer can spend; null for nothing.
@@ -33,7 +33,7 @@ final readonly class CanceledRegistration implements BilledRecordResource
      */
     public function __construct(
         #[AlwaysPresent] public PublicId $registrationId,
-        #[AlwaysPresent] public string $eventTitle,
+        #[AlwaysPresent] public string $sessionTitle,
         #[Visibility(VisibilityClass::Money)] public ?Money $givenBack,
         #[Visibility(VisibilityClass::Money)] public ?PublicId $refundOrderId,
         #[Visibility(VisibilityClass::Money)] public ?Money $heldAsCredit,

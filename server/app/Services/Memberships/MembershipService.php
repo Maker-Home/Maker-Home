@@ -21,13 +21,13 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
 use App\Http\Resources\Reference;
 use App\Jobs\Memberships\SendMembershipNotice;
-use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Services\Billing\FirstTermInvoices;
 use App\Services\Billing\RenewalsByInvoice;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -120,7 +120,7 @@ final readonly class MembershipService implements MembershipRepository
      * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
      * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
      * @param  StatusCandidates  $candidates  The memberships a standing could hold for.
-     * @param  FirstTerms  $firstTermsWaiting  The first terms that wait for a course, as the answer gives them.
+     * @param  FirstTerms  $firstTermsWaiting  The first terms that wait for a program, as the answer gives them.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -796,11 +796,11 @@ final readonly class MembershipService implements MembershipRepository
         $byInvoice = array_flip($this->byInvoice->byInvoiceOf($memberships));
         $freeMonthsLeft = $this->freeMonths->leftOf($memberships);
         $firstTerms = $this->firstTermsWaiting->waitingOf($memberships);
-        $firstTermCourses = [];
-        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (WaitingFirstTerm $waiting): ?int => $waiting->courseKey, $firstTerms), static fn (?int $key): bool => $key !== null)));
-        if ($courseKeys !== []) {
-            foreach (Course::query()->whereIn('id', $courseKeys)->get() as $course) {
-                $firstTermCourses[$course->id] = Reference::of($course);
+        $firstTermPrograms = [];
+        $programKeys = array_values(array_unique(array_filter(array_map(static fn (WaitingFirstTerm $waiting): ?int => $waiting->programKey, $firstTerms), static fn (?int $key): bool => $key !== null)));
+        if ($programKeys !== []) {
+            foreach (Program::query()->whereIn('id', $programKeys)->get() as $program) {
+                $firstTermPrograms[$program->id] = Reference::of($program);
             }
         }
         // The renewal holds are asked once for the memberships that renew, each on today.
@@ -838,7 +838,7 @@ final readonly class MembershipService implements MembershipRepository
                 isset($byInvoice[$membership->public_id]),
                 $freeMonthsLeft[$membership->id] ?? 0,
                 $firstTerms[$membership->id] ?? null,
-                self::firstTermCourse($firstTerms[$membership->id] ?? null, $firstTermCourses),
+                self::firstTermProgram($firstTerms[$membership->id] ?? null, $firstTermPrograms),
             );
         }
 
@@ -846,15 +846,15 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * The course a waiting first term starts after, as the answer names it; null where none waits, or the plan
-     * names no course now.
+     * The program a waiting first term starts after, as the answer names it; null where none waits, or the plan
+     * names no program now.
      *
      * @param  ?WaitingFirstTerm  $waiting  The first term that waits; null for none.
-     * @param  array<int, Reference>  $courses  The courses named, by row key.
+     * @param  array<int, Reference>  $programs  The programs named, by row key.
      */
-    private static function firstTermCourse(?WaitingFirstTerm $waiting, array $courses): ?Reference
+    private static function firstTermProgram(?WaitingFirstTerm $waiting, array $programs): ?Reference
     {
-        return $waiting?->courseKey === null ? null : ($courses[$waiting->courseKey] ?? null);
+        return $waiting?->programKey === null ? null : ($programs[$waiting->programKey] ?? null);
     }
 
     /**

@@ -79,12 +79,12 @@ final class PermissionFormsTest extends TestCase
 
     public function test_by_path_with_a_resource_asks_that_resource_with_the_methods_action_or_the_verb(): void
     {
-        $text = FormSamples::add($this->router, 'PATCH', '/events/{eventId}/text', 'Events\\ChangeEventText', [CheckPermission::byPath(resource: 'eventText')]);
+        $text = FormSamples::add($this->router, 'PUT', '/sessions/{sessionId}/links', 'Events\\SetSessionLinks', [CheckPermission::byPath(resource: 'sessionLink')]);
         $replay = FormSamples::add($this->router, 'POST', '/hooks/{hookId}/replay', 'Hooks\\ReplayHook', [CheckPermission::byPath(resource: 'webhookDelivery')]);
 
-        $this->assertPermissionMissing('events.eventText.edit', $this->call($text));
+        $this->assertPermissionMissing('events.sessionLink.edit', $this->call($text));
         $this->assertPermissionMissing('system.webhookDelivery.replay', $this->call($replay));
-        $this->permissions->grant($this->person, Permission::EventsEventTextEdit);
+        $this->permissions->grant($this->person, Permission::EventsSessionLinkEdit);
         $this->permissions->grant($this->person, Permission::SystemWebhookDeliveryReplay);
         $this->assertSame(200, $this->call($text)->getStatusCode());
         $this->assertSame(200, $this->call($replay)->getStatusCode());
@@ -126,7 +126,7 @@ final class PermissionFormsTest extends TestCase
     {
         $this->permissions->grant($this->person, Permission::MembersPersonView);
         $alone = FormSamples::add($this->router, 'GET', '/people/{personId}', 'People\\ReadPerson', [CheckPermission::byPath(onlyFor: [Relationship::Own])]);
-        $aloneForEach = FormSamples::add($this->router, 'GET', '/events/{eventId}/people/{personId}', 'People\\ReadEventPerson', [CheckPermission::byPath(onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])]);
+        $aloneForEach = FormSamples::add($this->router, 'GET', '/sessions/{sessionId}/people/{personId}', 'People\\ReadSessionPerson', [CheckPermission::byPath(onlyForEach: ['sessionId' => Relationship::Instructor, 'personId' => Relationship::Own])]);
         $also = FormSamples::add($this->router, 'GET', '/people/{personId}/x', 'People\\ReadPersonX', [CheckPermission::byPath(resource: 'person', alsoFor: [Relationship::Own, BuiltInHolder::GoodStanding], alsoForEach: ['personId' => Relationship::Guardian], inGoodStanding: true)]);
 
         $signedIn = FormSamples::add($this->router, 'GET', '/people/{personId}/tokens', 'People\\ListPersonTokens', [CheckPermission::byPath(onlyFor: [BuiltInHolder::SignedIn], ownRecords: true)]);
@@ -165,7 +165,7 @@ final class PermissionFormsTest extends TestCase
     {
         $prefix = CheckPermission::class.':';
         $this->assertSame($prefix.'byPath', CheckPermission::byPath());
-        $this->assertSame($prefix.'byPath,resource=eventRoster', CheckPermission::byPath(resource: 'eventRoster'));
+        $this->assertSame($prefix.'byPath,resource=roster', CheckPermission::byPath(resource: 'roster'));
         $this->assertSame($prefix.'partOf,record=event', CheckPermission::partOf('event'));
         $this->assertSame($prefix.'partOf,record=event,onlyFor=instructor', CheckPermission::partOf('event', onlyFor: [Relationship::Instructor]));
         $this->assertSame($prefix.'preview,operation=retireArea', CheckPermission::preview('retireArea'));
@@ -176,8 +176,8 @@ final class PermissionFormsTest extends TestCase
         $this->assertSame($prefix.'byPath,onlyFor=goodStanding', CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding]));
         $this->assertSame($prefix.'byPath,alsoFor=own|signedIn', CheckPermission::byPath(alsoFor: [Relationship::Own, BuiltInHolder::SignedIn]));
         $this->assertSame($prefix.'byPath,onlyFor=', CheckPermission::byPath(onlyFor: []), 'A list given empty is written, so the walk finds it built in for nobody.');
-        $this->assertSame($prefix.'byPath,alsoForEach=courseId:courseInstructor|personId:own', CheckPermission::byPath(alsoForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own]));
-        $this->assertSame($prefix.'byPath,onlyForEach=eventId:instructor|personId:own', CheckPermission::byPath(onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]));
+        $this->assertSame($prefix.'byPath,alsoForEach=programId:programInstructor|personId:own', CheckPermission::byPath(alsoForEach: ['programId' => Relationship::ProgramInstructor, 'personId' => Relationship::Own]));
+        $this->assertSame($prefix.'byPath,onlyForEach=sessionId:instructor|personId:own', CheckPermission::byPath(onlyForEach: ['sessionId' => Relationship::Instructor, 'personId' => Relationship::Own]));
         $this->assertSame($prefix.'byPath,inGoodStanding=true,ownRecords=true,eachRecord=true,addressesPerson=true', CheckPermission::byPath(inGoodStanding: true, ownRecords: true, eachRecord: true, addressesPerson: []));
         $this->assertSame($prefix.'byPath,addressesPerson=true|private|admin', CheckPermission::byPath(addressesPerson: [VisibilityClass::Private, VisibilityClass::Admin]));
 

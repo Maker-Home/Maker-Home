@@ -12,8 +12,8 @@ use App\Support\Kit\Repeater;
 use App\Support\SignIn\TokenGrant;
 use Dom\Element;
 use Dom\HTMLDocument;
-use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\ProgramAnswers;
 
 /**
  * A plan's page as its form, and its areas and hours (docs/design.md MEM-3, ACC-16, D317), with the client
@@ -51,8 +51,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // A plan's form lists the courses its first term may start after (MEM-24).
-        $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
+        // A plan's form lists the programs its first term may start after (MEM-24).
+        $this->api->always('GET', '/api/v1/programs', 200, self::page([]));
     }
 
     public function test_the_plans_edit_draws_the_group_areas_as_the_tree_and_the_group_hours_as_rows_after_its_own_fields(): void
@@ -123,22 +123,22 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertSame(['name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [self::period('sunday', '12:00', '18:00')]], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
     }
 
-    public function test_the_course_a_first_term_starts_after_is_chosen_from_the_courses_with_none_first_and_sent_only_when_it_changed(): void
+    public function test_the_program_a_first_term_starts_after_is_chosen_from_the_programs_with_none_first_and_sent_only_when_it_changed(): void
     {
-        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView, PermissionKey::EventsCourseView);
-        $course = ['id' => self::id('orientation'), 'etag' => CourseAnswers::ETAG, 'name' => 'Sample orientation'];
-        $this->scriptPlan(self::plan(self::PLAN, ['firstTermStartsAfterCourse' => $course]));
-        $this->api->always('GET', '/api/v1/courses', 200, self::page([CourseAnswers::course('orientation', ['name' => 'Sample orientation']), CourseAnswers::course('safety', ['name' => 'Safety class one'])]));
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MembersPlanCreate, PermissionKey::MembersPlanEdit, PermissionKey::AccessAreaView, PermissionKey::EventsProgramView);
+        $program = ['id' => self::id('orientation'), 'etag' => ProgramAnswers::ETAG, 'name' => 'Sample orientation'];
+        $this->scriptPlan(self::plan(self::PLAN, ['firstTermStartsAfterProgram' => $program]));
+        $this->api->always('GET', '/api/v1/programs', 200, self::page([ProgramAnswers::program('orientation', ['name' => 'Sample orientation']), ProgramAnswers::program('safety', ['name' => 'Safety class one'])]));
         $this->api->respond('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
         $this->assertInOrder($html, ['<label', 'First term starts after', '<option value="">None</option>', '<option value="'.self::id('orientation').'" selected', 'Safety class one',
-            'A new member&#039;s membership, and the day they are paid through, start on the day they complete this course. Until then their membership is pending: they take classes and events as a member, and nothing more is charged.', 'If they have not completed it within 60 days, the term starts then.']);
+            'A new member&#039;s membership, and the day they are paid through, start on the day they complete this program. Until then their membership is pending: they take classes and events as a member, and nothing more is charged.', 'If they have not completed it within 60 days, the term starts then.']);
         $form = self::fieldsOf($html);
 
         $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing changed');
-        $this->patch(self::PAGE, [...$form, 'firstTermStartsAfterCourseId' => ''])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Plan saved');
+        $this->patch(self::PAGE, [...$form, 'firstTermStartsAfterProgramId' => ''])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Plan saved');
 
-        $this->assertSame(['firstTermStartsAfterCourseId' => null], $this->api->callsTo('PATCH', self::PATH)[0]['body'], 'None sends none, and nothing else changed.');
+        $this->assertSame(['firstTermStartsAfterProgramId' => null], $this->api->callsTo('PATCH', self::PATH)[0]['body'], 'None sends none, and nothing else changed.');
     }
 
     public function test_no_area_ticked_where_some_were_granted_sends_an_empty_list(): void

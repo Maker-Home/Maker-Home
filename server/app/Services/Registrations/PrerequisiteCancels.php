@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\NamedLock;
-use App\Models\Events\Event;
+use App\Enums\Sessions\ProgramType;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionDays;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,14 +42,14 @@ final readonly class PrerequisiteCancels
      * @param  NamedLock  $locks  The claim.
      * @param  PrerequisiteWindows  $windows  Which registrations are due to be canceled.
      * @param  Registrations  $registrations  Cancels each.
-     * @param  EventDays  $days  The moment now.
+     * @param  SessionDays  $days  The moment now.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private NamedLock $locks,
         private PrerequisiteWindows $windows,
         private Registrations $registrations,
-        private EventDays $days,
+        private SessionDays $days,
         private LoggerInterface $log,
     ) {}
 
@@ -73,7 +75,7 @@ final readonly class PrerequisiteCancels
                     $done = $this->registrations->cancelForPrerequisiteNotPassed($registration);
                     if ($done instanceof Refusal) {
                         $counts['refused']++;
-                        $this->log->warning('A registration whose prerequisite class was not passed could not be canceled; it waits on the task list', ['eventRegistrationId' => $registration->public_id, 'code' => $done->code->value]);
+                        $this->log->warning('A registration whose prerequisite class was not passed could not be canceled; it waits on the task list', ['registrationId' => $registration->public_id, 'code' => $done->code->value]);
                     } elseif ($done !== null) {
                         $counts['canceled']++;
                     }
@@ -98,7 +100,7 @@ final readonly class PrerequisiteCancels
             ->where('certification_on_its_way', true)
             ->whereNotNull('confirmed_at')
             ->whereNull('canceled_at')
-            ->whereIn('event_id', Event::query()->select('id')->whereNotNull('course_id')->whereNull('canceled_at')
+            ->whereIn('session_id', Session::query()->select('id')->whereIn('program_id', Program::query()->select('id')->where('type', ProgramType::ClassProgram->value))->whereNull('canceled_at')
                 ->where('starts_at', '>', CarbonImmutable::instance($this->days->now())));
     }
 }

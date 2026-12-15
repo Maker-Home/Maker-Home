@@ -10,8 +10,8 @@ use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
@@ -33,14 +33,14 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $event_id
+ * @property int $session_id
  * @property int $person_id The instructor.
  * @property int $percent A whole percent, 0 to 100.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Table('event_submitted_pay_shares')]
-#[Fillable(['event_id', 'person_id', 'percent'])]
+#[Table('session_submitted_pay_shares')]
+#[Fillable(['session_id', 'person_id', 'percent'])]
 final class SubmittedPayShare extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -79,7 +79,7 @@ final class SubmittedPayShare extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'person_id', 'percent', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'session_id', 'person_id', 'percent', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -95,7 +95,7 @@ final class SubmittedPayShare extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'event_id' => AuditReference::toRecord(Event::class),
+            'session_id' => AuditReference::toRecord(Session::class),
             'person_id' => AuditReference::toRecord(Person::class),
         ];
     }
@@ -141,7 +141,7 @@ final class SubmittedPayShare extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'event_id' => 'integer',
+            'session_id' => 'integer',
             'person_id' => 'integer',
             'percent' => 'integer',
             'created_at' => 'immutable_datetime',

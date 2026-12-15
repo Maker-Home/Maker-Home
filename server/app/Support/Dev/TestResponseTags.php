@@ -118,10 +118,10 @@ final class TestResponseTags
         'referenceFrontend/tests/Feature/Admin/CertificationScreensTest.php' => ['\'id\' => $refusedCertification', '\'id\' => $refusedDocument'],
         // What a refusal names of a registration linked to the one canceled, which carries no tag.
         'referenceFrontend/tests/Feature/Portal/RegistrationsTest.php' => ['\'id\' => A::id(\'router\')'],
-        'referenceFrontend/tests/Feature/Admin/Events/RegistrantsScreensTest.php' => ['\'id\' => $linkedId'],
+        'referenceFrontend/tests/Feature/Admin/Sessions/RegistrantsScreensTest.php' => ['\'id\' => $linkedId'],
         // A walk-in code as the frontend keeps it in the session and sends it back.
-        'referenceFrontend/tests/Feature/PublicEvents/WalkInSecretTest.php' => ['\'id\' => $this->codeId'],
-        'referenceFrontend/tests/Feature/PublicEvents/WalkInTest.php' => ['\'id\' => $this->codeId'],
+        'referenceFrontend/tests/Feature/PublicSessions/WalkInSecretTest.php' => ['\'id\' => $this->codeId'],
+        'referenceFrontend/tests/Feature/PublicSessions/WalkInTest.php' => ['\'id\' => $this->codeId'],
     ];
 
     /**
@@ -611,7 +611,7 @@ final class TestResponseTags
 
     /**
      * The schema of a class of the generated client, by its full name: the contract's schema of its name;
-     * none for any other class.
+     * none for any other session.
      *
      * @param  string  $class  The class's full name.
      * @return ?array<array-key, mixed>
@@ -903,7 +903,8 @@ final class TestResponseTags
         $found = [];
         foreach ((new NodeFinder)->findInstanceOf($function->getStmts() ?? [], Expr\Assign::class) as $assign) {
             /** @var Expr\Assign $assign */
-            if ($assign->getStartFilePos() >= $at) {
+            // Only an assignment finished before the read: one that holds the read, as `$x = [...$x, ...]`, means what $x was before it.
+            if ($assign->getEndFilePos() >= $at) {
                 continue;
             }
             $target = $assign->var;

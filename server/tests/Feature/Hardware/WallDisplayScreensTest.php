@@ -7,15 +7,15 @@ namespace Tests\Feature\Hardware;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Events\SetUpForEvents;
+use Tests\Support\Sessions\SetUpForSessions;
 
 /**
  * A wall display's screen and what its key holds (docs/design.md HW-9, HW-14, SEC-67, EVT-2), with the
  * clock stopped: its key reads who is in the building only while its screen is `whosHere`, and on
- * `upcomingEvents`, on no screen and once its screen is changed away it is refused exactly as a key
+ * `upcomingSessions`, on no screen and once its screen is changed away it is refused exactly as a key
  * without the permission is, at the very next call; on every screen it reads the calendar as a visitor
  * does; what its key says it holds follows its screen, Sign an agreement giving it the making of a signature
  * request and a web page nothing; setHardwareScreen takes each of its layouts, a web page address or none,
@@ -43,7 +43,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $this->assertSame($refused->json('error'), $this->roster($this->withKey($display['key']))->json('error'), 'With no screen it is refused as a key without the permission is.');
         $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200);
         $this->roster($this->withKey($display['key']))->assertStatus(200);
-        $this->setScreen($display['id'], 'upcomingEvents', $admin['headers'])->assertStatus(200);
+        $this->setScreen($display['id'], 'upcomingSessions', $admin['headers'])->assertStatus(200);
         $this->assertSame([403, $refused->json('error')], $this->refusalOf($this->roster($this->withKey($display['key']))), 'On upcoming events it is refused at the next call.');
         $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200);
         $this->roster($this->withKey($display['key']))->assertStatus(200);
@@ -59,7 +59,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         foreach ([
             'none' => ['', null, []],
             'whosHere' => ['whosHere', null, ['access.presence.view']],
-            'upcomingEvents' => ['upcomingEvents', null, []],
+            'upcomingSessions' => ['upcomingSessions', null, []],
             'signAgreement' => ['signAgreement', null, ['events.signatureRequest.create']],
             'a web page' => ['', 'https://example.org/news', []],
         ] as $case => [$layout, $url, $held]) {
@@ -116,17 +116,17 @@ final class WallDisplayScreensTest extends HardwareTestCase
     {
         $admin = $this->manager();
         $display = $this->wallDisplay($admin['headers']);
-        $ground = $this->app->make(SetUpForEvents::class);
-        $events = $this->app->make(EventFixture::class);
+        $ground = $this->app->make(SetUpForSessions::class);
+        $sessions = $this->app->make(SessionFixture::class);
         $area = $ground->area();
         $category = $ground->category();
         $start = CarbonImmutable::now()->utc()->startOfDay()->addDays(3)->setTime(18, 0)->toDateTimeImmutable();
-        $forMembers = $events->membersClass($area, $category, $ground->membersCourse($events->money(1000)), $start);
-        $query = '/api/v1/events?from='.CarbonImmutable::now()->utc()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(14)->format('Y-m-d');
+        $forMembers = $sessions->membersClass($area, $category, $ground->membersProgram($sessions->money(1000)), $start);
+        $query = '/api/v1/sessions?from='.CarbonImmutable::now()->utc()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(14)->format('Y-m-d');
         $visitor = $this->calendar($query, []);
         $this->assertContains($forMembers->public_id, array_column($visitor, 'id'), 'A visitor sees an event for members in its short form.');
 
-        foreach (['', 'whosHere', 'upcomingEvents'] as $layout) {
+        foreach (['', 'whosHere', 'upcomingSessions'] as $layout) {
             $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200);
             $this->assertSame($visitor, $this->calendar($query, $this->withKey($display['key'])), "On the screen '{$layout}' it reads what a visitor reads.");
         }
@@ -137,7 +137,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $admin = $this->manager();
         $display = $this->wallDisplay($admin['headers']);
 
-        foreach (['whosHere', 'upcomingEvents', 'signAgreement', ''] as $layout) {
+        foreach (['whosHere', 'upcomingSessions', 'signAgreement', ''] as $layout) {
             $this->setScreen($display['id'], $layout, $admin['headers'])->assertStatus(200)->assertJsonPath('screen.layout', $layout);
         }
         $this->setScreen($display['id'], 'whosHere', $admin['headers'])->assertStatus(200);
@@ -146,7 +146,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $this->assertSame('whosHere', $this->current($display['key'])->json('hardware.screen.layout'), 'A refusal changes nothing.');
 
         $reader = $this->reader($admin['headers']);
-        $this->setScreen($reader['id'], 'upcomingEvents', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.values.heading', 'Welcome');
+        $this->setScreen($reader['id'], 'upcomingSessions', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.values.heading', 'Welcome');
         $this->setScreen($reader['id'], 'welcome', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.layout', 'welcome');
         $this->assertSame([Permission::AccessAccessCheck->value, Permission::AccessToolSessionEnd->value], $this->current($reader['key'])->json('grantedPermissions'), 'A reader holds its own shape whatever its screen names.');
     }
@@ -181,8 +181,8 @@ final class WallDisplayScreensTest extends HardwareTestCase
     }
 
     /**
-     * Every event of the calendar in a span, read page by page to its end: other tests of the same run leave
-     * events of their own in the span, so the first page alone need not hold this test's.
+     * Every session of the calendar in a span, read page by page to its end: other tests of the same run leave
+     * sessions of their own in the span, so the first page alone need not hold this test's.
      *
      * @param  string  $query  The calendar's path with its span.
      * @param  array<string, string>  $headers  Who calls; none for a visitor.

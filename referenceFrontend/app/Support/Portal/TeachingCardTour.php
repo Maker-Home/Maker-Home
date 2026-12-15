@@ -39,7 +39,7 @@ final readonly class TeachingCardTour
         return new Tour(self::NAME, self::VERSION, [
             new TourStep(null, 'Practice class', 'This is a practice class. Nothing you press here is saved, charged or sent.'),
             new TourStep('classSummary', 'Who is here', 'How many people are here, the guests with them, and anyone still waiting to sign.'),
-            new TourStep('startClass', 'Start class', 'Only on a class paid by the hours taught. Press it when you start.'),
+            new TourStep('startTimeEntry', 'Start class', 'Only on a class paid by the hours taught. Press it when you start.'),
             new TourStep('scanPanel', 'Scan a code', "Scan each person's badge or pass as they arrive. The answer shows here."),
             new TourStep('addWalkIn', 'Add a walk-in', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'),
             new TourStep('walkInCode', "The walk-in's code", 'They scan this code with their own phone, then register and pay there. You take no money. One code is for one person and the people they register with them, and lasts ten minutes.'),

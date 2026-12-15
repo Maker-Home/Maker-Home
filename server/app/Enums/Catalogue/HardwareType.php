@@ -50,10 +50,10 @@ enum HardwareType: string implements CatalogueEntryInPath
     case WallDisplay = 'wallDisplay';
 
     /**
-     * A check-in tablet left at a class's room or at an entrance (HW-11, HW-12, EVT-9): an instructor points
-     * it at their own class, and until the class's window ends its key checks people in there by a scan or a
+     * A check-in tablet left at a session's room or at an entrance (HW-11, HW-12, EVT-9): an instructor points
+     * it at their own session, and until the session's window ends its key checks people in there by a scan or a
      * typed name. Pointed or not, its key makes a signature request for the person who shows a badge or a
-     * class pass. It never reads the roster or takes attendance.
+     * session pass. It never reads the roster or takes attendance.
      */
     case CheckInTablet = 'checkInTablet';
 
@@ -66,7 +66,7 @@ enum HardwareType: string implements CatalogueEntryInPath
 
     /**
      * A program on the server host that watches a camera at a door (HW-18): a person shows the camera a badge
-     * or a class pass, and it asks the access check as a reader does, opens the door it is set to by the
+     * or a session pass, and it asks the access check as a reader does, opens the door it is set to by the
      * unlock any admin uses (HW-16), and speaks the answer through the camera. It reads no card.
      */
     case CameraBarcodeReader = 'cameraBarcodeReader';
@@ -122,7 +122,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * The types of credential a piece of this type reads where it is added with none chosen (ACC-24): a
      * reader starts from the codes a camera reads, and reads cards once an admin says it does. A wall
      * display and a check-in tablet ask no access check, so what they read is used by nothing, a check-in
-     * reading a badge and a class pass whatever reads them; every piece reads one type at least, and they
+     * reading a badge and a session pass whatever reads them; every piece reads one type at least, and they
      * start as a reader does. A legacy reader reads the access card, the one type it may read. A camera barcode reader
      * reads the codes, and no card.
      *
@@ -162,9 +162,9 @@ enum HardwareType: string implements CatalogueEntryInPath
      * given that no instructor holds, it holds for every record, as a key tied to hardware of any other type
      * holds all it holds.
      */
-    public function isPointedAtEvent(): bool
+    public function isPointedAtSession(): bool
     {
-        return $this->definition()->isPointedAtEvent();
+        return $this->definition()->isPointedAtSession();
     }
 
     /**

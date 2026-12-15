@@ -12,18 +12,18 @@ use App\Support\PublicId;
 
 /**
  * An earlier registration of the same person that gives a certification a registration needs before its
- * class starts (docs/design.md CERT-5).
+ * session starts (docs/design.md CERT-5).
  */
 final readonly class EarlierRegistration
 {
     /**
      * @param  PublicId  $id  The earlier registration's id.
-     * @param  Reference  $event  Its event.
-     * @param  string  $endsOn  The day its event ends, where the organization is.
+     * @param  Reference  $session  Its session.
+     * @param  string  $endsOn  The day its session ends, where the organization is.
      */
     public function __construct(
         public PublicId $id,
-        #[References('event')] public Reference $event,
+        #[References('session')] public Reference $session,
         #[Format(StringFormat::Date)] public string $endsOn,
     ) {}
 }

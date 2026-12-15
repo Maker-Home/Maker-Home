@@ -21,17 +21,6 @@
 
 declare(strict_types=1);
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
-use App\Models\Courses\CoursePicture;
-use App\Models\Events\EventPicture;
-use App\Models\Files\StoredFile;
-use App\Services\Courses\CoursePictures;
-use App\Services\Events\EventPictures;
-use App\Services\Files\StoredFiles;
-use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -39,9 +28,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** What the trail names as the cause. */
-    private const string CAUSE = 'migration:classPictureOnItsCourse';
-
     /**
      * Make the table, and move the classes' pictures to their courses.
      */
@@ -59,38 +45,5 @@ return new class extends Migration
             DB::statement('ALTER TABLE course_pictures ADD CONSTRAINT course_pictures_size_above_nothing CHECK (width > 0 AND height > 0)');
             DB::statement('ALTER TABLE course_pictures ADD CONSTRAINT course_pictures_one_per_course UNIQUE (course_id) DEFERRABLE INITIALLY DEFERRED');
         }
-
-        // The newest class of each course first, so the first picture met for a course is the one it keeps.
-        $pictures = DB::table('event_pictures')->join('events', 'events.id', '=', 'event_pictures.event_id')
-            ->whereNotNull('events.course_id')->orderByDesc('events.id')->orderByDesc('event_pictures.id')
-            ->get(['event_pictures.id', 'events.course_id']);
-        if ($pictures->isEmpty()) {
-            return;
-        }
-
-        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
-        app(ActorContext::class)->actingAs($system, static function () use ($pictures): void {
-            DB::transaction(static function () use ($pictures): void {
-                $files = app(StoredFiles::class);
-                $given = [];
-                foreach ($pictures as $row) {
-                    $picture = (new EventPicture)->newQuery()->whereKey((int) $row->id)->firstOrFail();
-                    $courseKey = (int) $row->course_id;
-                    if (! isset($given[$courseKey]) && ! (new CoursePicture)->newQuery()->where('course_id', $courseKey)->exists()) {
-                        $given[$courseKey] = true;
-                        $course = new CoursePicture(['course_id' => $courseKey, 'width' => $picture->width, 'height' => $picture->height]);
-                        $course->save();
-                        foreach ((new StoredFile)->newQuery()->where('purpose', EventPictures::PURPOSE)->where('owner_id', $picture->id)->orderBy('id')->get() as $file) {
-                            $file->fill(['purpose' => CoursePictures::PURPOSE, 'owner_id' => $course->id]);
-                            $file->save();
-                        }
-                    } else {
-                        $given[$courseKey] = true;
-                        $files->removeAllOf(EventPictures::PURPOSE, $picture);
-                    }
-                    $picture->delete();
-                }
-            });
-        });
     }
 };

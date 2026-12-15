@@ -21,7 +21,7 @@ final readonly class QuoteAsk
      * @param  string  $onDay  The day the price is for, `Y-m-d` in the organization's time zone.
      * @param  ?Person  $for  Whom the thing is for, where its price depends on the person, as a seat's
      *                        does; null for nobody named.
-     * @param  ?string  $pricingLevelId  The pricing level of a seat or its materials, where the thing is an event's (EVT-43); null for none named.
+     * @param  ?string  $pricingLevelId  The pricing level of a seat or its materials, where the thing is a session's (EVT-43); null for none named.
      */
     public function __construct(
         public ?string $thingId,

@@ -17,8 +17,8 @@ use App\Enums\Memberships\MembershipStatus;
  * On a day, in this order: a suspended holder is suspended; past the day it ends, or canceled and past
  * its last paid day, it is ended; a span that covers the day makes it good; with no span begun by then it
  * is pending; within the grace after the last paid day of the spans begun by then it is in grace; and
- * otherwise lapsed. A paid first term that waits for a course covers no day, so a membership with nothing
- * else stands pending until that term starts (MEM-24), and the person is a member for events alone
+ * otherwise lapsed. A paid first term that waits for a program covers no day, so a membership with nothing
+ * else stands pending until that term starts (MEM-24), and the person is a member for sessions alone
  * ({@see firstTermWaitsOn()}). The grace is the one that held on the day asked about. Days are `Y-m-d` in the
  * organization's time zone, and a span's last day and a grace period's days are whole days.
  *
@@ -69,7 +69,7 @@ final readonly class MembershipDetails
     }
 
     /**
-     * Whether a membership stands pending on a day only because its paid first term waits for a course
+     * Whether a membership stands pending on a day only because its paid first term waits for a program
      * (MEM-24): no condition holds the person, nothing else makes it good, in grace, lapsed or ended, and the
      * waiting term's first day has come. Such a person is a member for events and classes alone (EVT-1).
      *
@@ -293,7 +293,7 @@ final readonly class MembershipDetails
      * The last day paid for, across every span, and never past the day it ends where one is set (MEM-11):
      * a membership ended early is paid for no longer. Null while no span is recorded, null for a
      * membership without charge with a span that has no end and no end of its own, and a first term that
-     * waits for a course pays for no day yet (MEM-24).
+     * waits for a program pays for no day yet (MEM-24).
      */
     public function paidThrough(): ?string
     {

@@ -137,7 +137,7 @@ final class AskAccessTest extends ToolSessionsTestCase
         $this->scan($person, $reader)->assertJsonPath('allowed', true);
         $lines = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));
         $this->assertSame(['start'], array_map(static fn (array $line): mixed => $line['context']['action'] ?? null, $lines), 'A start says so too.');
-        $this->assertSame([HookName::SessionStarted->value], $this->announcedAt($toolId), 'The start that follows is announced.');
+        $this->assertSame([HookName::ToolSessionStarted->value], $this->announcedAt($toolId), 'The start that follows is announced.');
     }
 
     public function test_a_new_phones_notice_stays_owed_after_an_ask_and_is_given_by_the_start_that_follows(): void

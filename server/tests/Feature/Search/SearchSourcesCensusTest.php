@@ -6,23 +6,23 @@ namespace Tests\Feature\Search;
 
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Events\EventPlaceType;
-use App\Enums\Events\EventRegistration;
+use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionRegistration;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationsSearchSource;
-use App\Services\Courses\CoursesSearchSource;
-use App\Services\Events\EventRepository;
-use App\Services\Events\EventsSearchSource;
 use App\Services\People\PeopleSearchSource;
+use App\Services\Programs\ProgramsSearchSource;
+use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionsSearchSource;
 use App\Support\ActedBy;
-use App\Support\Events\EventPlaceInput;
 use App\Support\Refusal;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
+use App\Support\Sessions\SessionPlaceInput;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Tests\Feature\Memberships\MembershipsTestCase;
-use Tests\Support\Events\SetUpForEvents;
+use Tests\Support\Sessions\SetUpForSessions;
 
 /**
  * The census of what the parts' search sources copy (docs/design.md ADM-13, D212, P6): each part offers its
@@ -36,8 +36,8 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $sources = $this->app->make(SearchSources::class);
 
         $this->assertInstanceOf(PeopleSearchSource::class, $sources->source(SearchGroup::People));
-        $this->assertInstanceOf(EventsSearchSource::class, $sources->source(SearchGroup::Events));
-        $this->assertInstanceOf(CoursesSearchSource::class, $sources->source(SearchGroup::Courses));
+        $this->assertInstanceOf(SessionsSearchSource::class, $sources->source(SearchGroup::Sessions));
+        $this->assertInstanceOf(ProgramsSearchSource::class, $sources->source(SearchGroup::Programs));
         $this->assertInstanceOf(CertificationsSearchSource::class, $sources->source(SearchGroup::Certifications));
     }
 
@@ -46,14 +46,14 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $person = $this->people->personWithEveryDetail();
         $suspension = $this->app->make(SuspensionRepository::class)->suspend($person, 'Census reason '.bin2hex(random_bytes(4)).'.', ActedBy::person($this->people->person(50)));
         $this->assertNotInstanceOf(Refusal::class, $suspension);
-        $ground = $this->app->make(SetUpForEvents::class);
-        $fixture = $this->app->make(EventFixture::class);
+        $ground = $this->app->make(SetUpForSessions::class);
+        $fixture = $this->app->make(SessionFixture::class);
         $link = 'https://meet.example.org/census-'.bin2hex(random_bytes(4));
-        $online = $fixture->event('Census online', [$ground->category()], new EventPlaceInput(EventPlaceType::Online, onlineLink: $link), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => EventRegistration::None, 'description' => 'Plain words.']);
+        $online = $fixture->event('Census online', [$ground->category()], new SessionPlaceInput(SessionPlaceType::Online, onlineLink: $link), CarbonImmutable::now()->addDays(3)->toDateTimeImmutable(), ['registration' => SessionRegistration::None, 'description' => 'Plain words.']);
         $reason = 'Census canceling '.bin2hex(random_bytes(4)).'.';
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventRepository::class)->cancel($online, $reason));
-        $course = $ground->membersCourse($fixture->money(0));
-        $ids = [$person->public_id, $online->public_id, $course->id];
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SessionRepository::class)->cancel($online, $reason));
+        $program = $ground->membersProgram($fixture->money(0));
+        $ids = [$person->public_id, $online->public_id, $program->id];
         $forbidden = [$link, $reason, $suspension->reason, ...$this->personValues($person)];
 
         $documents = [];
@@ -68,7 +68,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
         $fields = array_keys($documents['people'][0]->fields ?? []);
         sort($fields, SORT_STRING);
         $this->assertSame(['displayName', 'email', 'legalName', 'phone', 'phoneDigits'], $fields, 'A person\'s document holds the two names and the contact details alone.');
-        foreach (['events', 'courses'] as $group) {
+        foreach (['sessions', 'programs'] as $group) {
             $this->assertCount(1, $documents[$group] ?? [], "The {$group} have a document of their record.");
         }
     }

@@ -16,7 +16,7 @@ use App\Enums\Catalogue\Permission;
 final class PersonMessagesTest extends NotificationsTestCase
 {
     /** The fields of a message, in their order. */
-    private const array FIELDS = ['id', 'etag', 'person', 'source', 'from', 'fromIntegrationKey', 'sender', 'notificationKey', 'channel', 'subject', 'createdAt', 'sentAt', 'state', 'test', 'broadcast', 'eventRegistrationId'];
+    private const array FIELDS = ['id', 'etag', 'person', 'source', 'from', 'fromIntegrationKey', 'sender', 'notificationKey', 'channel', 'subject', 'createdAt', 'sentAt', 'state', 'test', 'broadcast', 'registrationId'];
 
     public function test_a_person_reads_their_own_messages_newest_first_and_paged(): void
     {

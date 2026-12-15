@@ -9,7 +9,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Loads the sample set of a development site, styled after the organization itself (docs/codingStandards.md,
- * Containers): the areas its events are held in, its courses and a calendar of events, its plans, its people with a year of money
+ * Containers): the areas its sessions are held in, its programs and a calendar of events, its plans, its people with a year of money
  * behind them, the rest an admin keeps, and work left on every task list an admin opens, through the services as every fixture writes, as whoever the
  * caller sets as acting.
  *
@@ -36,29 +36,29 @@ final readonly class SampleSetLoader
      * @param  ClockInterface  $clock  The real now, as the load begins.
      * @param  SampleClock  $sampleClock  Moves the clock through the walk.
      * @param  OrganizationSamples  $organization  The organization's settings.
-     * @param  AreaSamples  $areas  The areas events are held in, and the categories.
-     * @param  CourseSamples  $courses  The courses.
-     * @param  EventSamples  $events  The events.
+     * @param  AreaSamples  $areas  The areas sessions are held in, and the categories.
+     * @param  ProgramSamples  $programs  The programs.
+     * @param  SessionSamples  $sessions  The sessions.
      * @param  PlanSamples  $plans  The plans.
      * @param  PeopleSamples  $people  The people.
      * @param  MoneySamples  $money  The year of money.
      * @param  RestSamples  $rest  The rest.
      * @param  CardSamples  $cards  The paying members' saved cards.
      * @param  ToolSessionSamples  $toolSessions  The sessions at the sample tools over the past weeks.
-     * @param  RegistrationSamples  $registrations  The registrations for events.
+     * @param  RegistrationSamples  $registrations  The registrations for sessions.
      * @param  InstructorSamples  $instructors  Who teaches some of the classes.
-     * @param  AttendanceSamples  $attendance  The attendance taken at a past class.
+     * @param  AttendanceSamples  $attendance  The attendance taken at a past session.
      * @param  NoShowSamples  $noShows  The no-shows at past classes, with a warning and blocks that wait.
-     * @param  TimeEntrySamples  $timeEntries  When the sample instructor started and stopped the timed class.
-     * @param  PayArrangementSamples  $payArrangements  How each course pays its instructors.
+     * @param  TimeEntrySamples  $timeEntries  When the sample instructor started and stopped the timed session.
+     * @param  PayArrangementSamples  $payArrangements  How each program pays its instructors.
      * @param  PersonEarningSamples  $personEarnings  One line of what the instructors earned, approved.
      * @param  PersonPaymentSamples  $personPayments  Two person payments, by check and by transfer.
      * @param  ReimbursementRequestSamples  $reimbursementRequests  Five reimbursement requests, on a class and from Billing, paid out and as credit.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
-     * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
-     * @param  TeachingOfferSamples  $teachingOffers  The offer to teach a course that needs a teacher.
-     * @param  InstructorApplicationSamples  $instructorApplications  A course's active instructor, one not active, and an open instructor application.
-     * @param  EventChangeRequestSamples  $changeRequests  The request from an instructor to move a class.
+     * @param  SessionRequestSamples  $sessionRequests  The session requests and suggestions.
+     * @param  TeachingOfferSamples  $teachingOffers  The offer to teach a program that needs a teacher.
+     * @param  InstructorApplicationSamples  $instructorApplications  A program's active instructor, one not active, and an open instructor application.
+     * @param  SessionChangeRequestSamples  $changeRequests  The request from an instructor to move a class.
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
      * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
      * @param  CertificationSamples  $certifications  The certifications and who holds them.
@@ -68,7 +68,7 @@ final readonly class SampleSetLoader
      * @param  MailingListSamples  $mailingLists  The mailing lists and the broadcasts, every one a draft.
      * @param  AnnouncementSamples  $announcements  The announcements on the homes, none sent anywhere else.
      * @param  ReferralSamples  $referrals  The referral codes of three members, and referrals in each standing.
-     * @param  ClosureSamples  $closures  The times the space is closed, after the last sample event.
+     * @param  ClosureSamples  $closures  The times the space is closed, after the last sample session.
      * @param  MemberRecordSamples  $memberRecords  A member's phones for the badge and ID checks, and an instructor's walk-in codes.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
@@ -78,8 +78,8 @@ final readonly class SampleSetLoader
         private SampleClock $sampleClock,
         OrganizationSamples $organization,
         AreaSamples $areas,
-        CourseSamples $courses,
-        EventSamples $events,
+        ProgramSamples $programs,
+        SessionSamples $sessions,
         PlanSamples $plans,
         PeopleSamples $people,
         MoneySamples $money,
@@ -96,10 +96,10 @@ final readonly class SampleSetLoader
         PersonPaymentSamples $personPayments,
         ReimbursementRequestSamples $reimbursementRequests,
         PayoutSamples $payouts,
-        ClassRequestSamples $classRequests,
+        SessionRequestSamples $sessionRequests,
         TeachingOfferSamples $teachingOffers,
         InstructorApplicationSamples $instructorApplications,
-        EventChangeRequestSamples $changeRequests,
+        SessionChangeRequestSamples $changeRequests,
         ShadowBillingSamples $shadowBilling,
         RecoverySamples $recovery,
         CertificationSamples $certifications,
@@ -113,7 +113,7 @@ final readonly class SampleSetLoader
         MemberRecordSamples $memberRecords,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $personEarnings, $personPayments, $reimbursementRequests, $tasks, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
+        $this->chapters = [$organization, $areas, $programs, $sessions, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $sessionRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $personEarnings, $personPayments, $reimbursementRequests, $tasks, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
     }
 
     /**

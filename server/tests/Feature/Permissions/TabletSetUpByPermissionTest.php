@@ -27,7 +27,7 @@ use Tests\Feature\Hardware\HardwareTestCase;
 final class TabletSetUpByPermissionTest extends HardwareTestCase
 {
     /** @var list<string> The check-in tablet's preset, as its key is answered. */
-    private const array PRESET_KEYS = ['events.eventCheckIn.create', 'events.eventRegistrationSearch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'];
+    private const array PRESET_KEYS = ['events.checkIn.create', 'events.registrationSearch.view', 'events.checkInSignatureRequest.create', 'events.signatureRequest.create'];
 
     public function test_a_system_admin_sets_a_tablet_up_and_its_key_holds_both(): void
     {
@@ -86,12 +86,12 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
      * holds the events permissions named, and who holds every permission of Access within one area.
      *
      * @param  string  $areaId  The area's id.
-     * @param  list<Permission>  $events  The events permissions their role with no limit holds.
+     * @param  list<Permission>  $sessions  The events permissions their role with no limit holds.
      * @return array<string, string> Their headers.
      */
-    private function steward(string $areaId, array $events): array
+    private function steward(string $areaId, array $sessions): array
     {
-        $steward = $this->admin([Permission::SystemIntegrationKeyCreate, ...$events]);
+        $steward = $this->admin([Permission::SystemIntegrationKeyCreate, ...$sessions]);
         $this->grantPermissions($steward['person'], self::everyPermissionOf([Area::Access]), new GrantLimit(HoldingLimitType::Area, $areaId));
 
         return $steward['headers'];
@@ -111,6 +111,6 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         $answer = $this->app->make(Authorizer::class);
 
         $this->assertTrue($answer->checkAllRecords($caller, Permission::EventsSignatureRequestCreate));
-        $this->assertNotTrue($answer->checkAllRecords($caller, Permission::EventsEventCheckInCreate));
+        $this->assertNotTrue($answer->checkAllRecords($caller, Permission::EventsCheckInCreate));
     }
 }

@@ -1,8 +1,8 @@
 {{--
     The kit's group The calendar (App\Enums\KitGroup::Calendar), in the reference's own layout
-    (<x-layouts.reference>): the calendar with sample lines counted from $today ($events) and a time an
-    area is taken by a private event ($busyTimes, App\Support\Kit\ComponentSamples), with its views and a
-    card beside it; then as every page draws it until events can be read, empty, and with a filter on that
+    (<x-layouts.reference>): the calendar with sample lines counted from $today ($sessions) and a time an
+    area is taken by a private session ($busyTimes, App\Support\Kit\ComponentSamples), with its views and a
+    card beside it; then as every page draws it until sessions can be read, empty, and with a filter on that
     nothing matches. It is an <x-kit.part>.
 --}}
 @php
@@ -11,9 +11,9 @@
 <x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part tag="calendar" testid="calendars" :usage="['feed' => 'what the calendar\'s feed read', 'events, categories, today, query, page' => 'the same, one by one', 'busyTimes' => 'times taken by private events', 'unavailable' => 'the server could not be read', 'views' => 'List, Month and Week', 'signedIn' => 'offers Mine', 'title, id' => 'its heading', 'first, slot' => 'the cards beside it', 'x-calendar.list' => 'the days and their lines', 'x-calendar.month' => 'a month, small or big', 'x-calendar.event' => 'one line', 'x-calendar.busy' => 'a time taken']" :pages="['Home', 'Member home', 'Classes']">
-        <p class="mh-kit-part__line">With sample events, and as every page draws it until events can be read: empty, and with a filter on that nothing matches.</p>
-        <x-calendar :events="$events" :busy-times="$busyTimes" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
+    <x-kit.part tag="calendar" testid="calendars" :usage="['feed' => 'what the calendar\'s feed read', 'sessions, categories, today, query, page' => 'the same, one by one', 'busyTimes' => 'times taken by private sessions', 'unavailable' => 'the server could not be read', 'views' => 'List, Month and Week', 'signedIn' => 'offers Mine', 'title, id' => 'its heading', 'first, slot' => 'the cards beside it', 'x-calendar.list' => 'the days and their lines', 'x-calendar.month' => 'a month, small or big', 'x-calendar.session' => 'one line', 'x-calendar.busy' => 'a time taken']" :pages="['Home', 'Member home', 'Classes']">
+        <p class="mh-kit-part__line">With sample sessions, and as every page draws it until sessions can be read: empty, and with a filter on that nothing matches.</p>
+        <x-calendar :sessions="$sessions" :busy-times="$busyTimes" :today="$today" id="sampleCalendar" title="Sample calendar" testid="sampleCalendar" views>
             <x-card title="Members pay less" id="sampleMembersCard" level="3">
                 <p class="text-secondary">Members take most classes at a lower price.</p>
                 <x-button :href="$here">Sign in</x-button>

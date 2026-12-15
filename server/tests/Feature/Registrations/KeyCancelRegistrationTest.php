@@ -32,10 +32,10 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
     {
         $this->freezeTime();
         $member = $this->member();
-        $event = $this->membersClass(seats: 2, price: 2500);
-        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $session = $this->membersClass(seats: 2, price: 2500);
+        $registration = $this->registrations->registered($session, $member)->registrations[0];
         $this->work();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $headers = KeysAlone::headers($made);
 
         $first = $this->cancel($registration, $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('registration.state', 'canceled');
@@ -62,11 +62,11 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
     {
         $this->freezeTime();
         $member = $this->member();
-        $event = $this->membersClass(price: 2500);
-        $registrar = KeysAlone::make($this->app, $this->people, [Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], KeysAlone::headers($registrar))->assertStatus(201);
+        $session = $this->membersClass(price: 2500);
+        $registrar = KeysAlone::make($this->app, $this->people, [Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $member->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], KeysAlone::headers($registrar))->assertStatus(201);
         $registration = $this->stored(Registration::class)->where('person_id', $member->id)->sole();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         $this->cancel($registration, KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
 
@@ -81,10 +81,10 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
     {
         $this->freezeTime();
         $member = $this->member();
-        $event = $this->membersClass(price: 2500);
-        $registration = $this->registrations->registered($event, $member)->registrations[0];
+        $session = $this->membersClass(price: 2500);
+        $registration = $this->registrations->registered($session, $member)->registrations[0];
         $this->work();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->cancel($registration, KeysAlone::headers($made))->assertStatus(200);
         $refundOrderId = $this->stored(RefundOrder::class)->whereKey($this->stored(Registration::class)->whereKey($registration->id)->value('refund_order_id'))->value('public_id');
         $this->assertIsString($refundOrderId);
@@ -101,18 +101,18 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
     {
         $this->freezeTime();
         $member = $this->member();
-        $event = $this->membersClass(price: 0);
-        $registration = $this->registrations->registered($event, $member)->registrations[0];
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $session = $this->membersClass(price: 0);
+        $registration = $this->registrations->registered($session, $member)->registrations[0];
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsRegistrationCancel, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         DB::beginTransaction();
         try {
             $this->app->make(MigrationWindow::class)->during(static function () use ($registration, $member, $made): void {
-                DB::table('event_registrations')->where('id', $registration->id)->update(['canceled_at' => now(), 'canceled_by_person_id' => $member->id, 'canceled_by_integration_key_id' => $made->key->id]);
+                DB::table('registrations')->where('id', $registration->id)->update(['canceled_at' => now(), 'canceled_by_person_id' => $member->id, 'canceled_by_integration_key_id' => $made->key->id]);
             });
             $this->fail('The check refuses a cancel by a person and a key at once.');
         } catch (QueryException $refused) {
-            $this->assertStringContainsString('event_registrations_one_canceled_by', $refused->getMessage());
+            $this->assertStringContainsString('registrations_one_canceled_by', $refused->getMessage());
         } finally {
             DB::rollBack();
         }
@@ -127,7 +127,7 @@ final class KeyCancelRegistrationTest extends RegistrationsTestCase
      */
     private function cancel(Registration $registration, array $headers): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', ['reason' => 'Moved by the front desk.'], $headers);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', ['reason' => 'Moved by the front desk.'], $headers);
     }
 
     /**

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\ClassRequestMessage;
-use App\ApiClient\ClassRequestMessageWrittenAs;
 use App\ApiClient\RegistrationMessage;
 use App\ApiClient\RegistrationMessageDelivery;
 use App\ApiClient\RegistrationMessageWrittenAs;
+use App\ApiClient\SessionRequestMessage;
+use App\ApiClient\SessionRequestMessageWrittenAs;
 use App\Support\Admin\RecoveryWords;
 
 /**
@@ -51,18 +51,18 @@ final readonly class MessageThread
     /**
      * The rows of a class suggestion's thread, as {@see rows()} gives a registration's.
      *
-     * @param  list<ClassRequestMessage>  $messages  The messages, newest first, as the server lists them.
+     * @param  list<SessionRequestMessage>  $messages  The messages, newest first, as the server lists them.
      * @param  ?string  $readerId  The id of the person reading.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return list<array{id: string, who: string, as: string, when: string, text: string, dropped: ?string, deliveries: list<string>}>
      */
     public static function suggestionRows(array $messages, ?string $readerId, \DateTimeZone $zone): array
     {
-        return array_map(static function (ClassRequestMessage $message) use ($readerId, $zone): array {
+        return array_map(static function (SessionRequestMessage $message) use ($readerId, $zone): array {
             $as = match ($message->writtenAs) {
-                ClassRequestMessageWrittenAs::Member => 'Member',
-                ClassRequestMessageWrittenAs::Steward => 'Steward',
-                ClassRequestMessageWrittenAs::Admin => 'Admin',
+                SessionRequestMessageWrittenAs::Member => 'Member',
+                SessionRequestMessageWrittenAs::Steward => 'Steward',
+                SessionRequestMessageWrittenAs::Admin => 'Admin',
                 default => 'Someone',
             };
             $who = match (true) {

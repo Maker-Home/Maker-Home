@@ -11,9 +11,9 @@ use App\Http\Middleware\ResolveInputIds;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationDocument;
-use App\Models\Courses\Course;
-use App\Models\Courses\CourseDocument;
 use App\Models\Documents\Document;
+use App\Models\Programs\Program;
+use App\Models\Programs\ProgramDocument;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
 use App\Support\Refusal;
@@ -21,13 +21,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * The documents a course and a certification carry (docs/design.md CNT-7): the one place each list is written and
+ * The documents a program and a certification carry (docs/design.md CNT-7): the one place each list is written and
  * read. A list is in the order it is shown, at most {@see MOST}, each document once and none retired, sent whole and
- * replacing the record's own; a record starts with none, and one document may go with a course and with a
+ * replacing the record's own; a record starts with none, and one document may go with a program and with a
  * certification. Each row goes through the audit path, as a change of the record it belongs to. A document a
- * course or a certification carries is not retired.
+ * program or a certification carries is not retired.
  *
- * A document that goes with certifications and with no course, need not be signed and is not in the menu is written by those
+ * A document that goes with certifications and with no program, need not be signed and is not in the menu is written by those
  * certifications' stewards as well: whoever holds the permission to manage every one of them (PRM-5). Which they
  * are is read here, when the permission function first asks the document ({@see readLater()}), or for a list at
  * once ({@see readStewards()}), and never kept. A caller who does not manage documents names on a certification
@@ -58,24 +58,24 @@ final readonly class AttachedDocuments
     ) {}
 
     /**
-     * Check a list sent for a course or a certification, before anything is written: each id names a document
+     * Check a list sent for a program or a certification, before anything is written: each id names a document
      * not retired; each document the record does not carry already is one the caller reads or writes, so naming
      * one tells nothing of a document they may not read; and on a certification, for a caller who does not manage
      * documents, each document it does not carry already is one they write ({@see DocumentRepository::mayChange()}).
      *
      * @param  Caller  $caller  Who is calling.
      * @param  list<string>  $ids  The public ids sent, in order, each once.
-     * @param  Course|Certification  $record  The course or the certification the list is for, saved.
+     * @param  Program|Certification  $record  The program or the certification the list is for, saved.
      * @return list<Document>|Refusal The documents, in the order sent; a refusal with code `unknownReference`
      *                                naming the field for an id that names no document, a retired one, or one the
      *                                caller neither reads nor writes, each in the same words,
      *                                `permissionMissing` naming the permission to manage documents for one a
      *                                steward reads and may not name, or `unavailable` while the migration is pending.
      */
-    public function checked(Caller $caller, array $ids, Course|Certification $record): array|Refusal
+    public function checked(Caller $caller, array $ids, Program|Certification $record): array|Refusal
     {
         if ($ids !== [] && ! $this->isThere()) {
-            return new Refusal(RefusalCode::Unavailable, 'You can\'t choose documents until the update finishes.', 'The migration that adds course_documents and certification_documents is pending.');
+            return new Refusal(RefusalCode::Unavailable, 'You can\'t choose documents until the update finishes.', 'The migration that adds program_documents and certification_documents is pending.');
         }
         /** @var array<string, Document> $found */
         $found = $ids === [] ? [] : Document::query()->whereIn('public_id', $ids)->whereNull('retired_at')->get()->keyBy('public_id')->all();
@@ -84,7 +84,7 @@ final readonly class AttachedDocuments
         }
         // What the caller may name is worked out for every document found before the list is walked, so each place
         // is given its one answer in order and the place a refusal names tells nothing of a document further on.
-        $carried = array_map(static fn (Document $document): int => $document->id, ($record instanceof Course ? $this->ofCourses([$record->id]) : $this->ofCertifications([$record->id]))[$record->id] ?? []);
+        $carried = array_map(static fn (Document $document): int => $document->id, ($record instanceof Program ? $this->ofPrograms([$record->id]) : $this->ofCertifications([$record->id]))[$record->id] ?? []);
         $added = array_values(array_filter($found, static fn (Document $document): bool => ! in_array($document->id, $carried, true)));
         $managesDocuments = $added === [] || $this->permissions->checkAllRecords($caller, Permission::MessagesDocumentEdit) === true;
         $readable = [];
@@ -135,15 +135,15 @@ final readonly class AttachedDocuments
     }
 
     /**
-     * Write a course's list whole, inside the caller's transaction ({@see set()}).
+     * Write a program's list whole, inside the caller's transaction ({@see set()}).
      *
-     * @param  Course  $course  The course, saved.
+     * @param  Program  $program  The program, saved.
      * @param  list<Document>  $documents  The list, as {@see checked()} answered it.
      * @return ?Refusal What {@see set()} refuses; null where it was written.
      */
-    public function setOnCourse(Course $course, array $documents): ?Refusal
+    public function setOnProgram(Program $program, array $documents): ?Refusal
     {
-        return $this->set(CourseDocument::class, 'course_id', $course->id, $documents);
+        return $this->set(ProgramDocument::class, 'program_id', $program->id, $documents);
     }
 
     /**
@@ -185,14 +185,14 @@ final readonly class AttachedDocuments
     }
 
     /**
-     * Each course's documents, in its order: one statement however many.
+     * Each program's documents, in its order: one statement however many.
      *
-     * @param  list<int>  $courseKeys  The courses' row keys.
-     * @return array<int, list<Document>> By the course's row key; a course that carries none is left out.
+     * @param  list<int>  $programKeys  The programs' row keys.
+     * @return array<int, list<Document>> By the program's row key; a program that carries none is left out.
      */
-    public function ofCourses(array $courseKeys): array
+    public function ofPrograms(array $programKeys): array
     {
-        return $this->of('course_documents', 'course_id', $courseKeys);
+        return $this->of('program_documents', 'program_id', $programKeys);
     }
 
     /**
@@ -207,24 +207,24 @@ final readonly class AttachedDocuments
     }
 
     /**
-     * The courses and the certifications a document goes with, each by name: two statements.
+     * The programs and the certifications a document goes with, each by name: two statements.
      *
      * @param  Document  $document  The document.
-     * @return array{courses: list<Course>, certifications: list<Certification>}
+     * @return array{programs: list<Program>, certifications: list<Certification>}
      */
     public function carriersOf(Document $document): array
     {
         if (! $this->isThere()) {
-            return ['courses' => [], 'certifications' => []];
+            return ['programs' => [], 'certifications' => []];
         }
-        $courses = Course::query()->whereIn('id', CourseDocument::query()->where('document_id', $document->id)->select('course_id'))->orderBy('name')->orderBy('id')->get()->all();
+        $programs = Program::query()->whereIn('id', ProgramDocument::query()->where('document_id', $document->id)->select('program_id'))->orderBy('name')->orderBy('id')->get()->all();
         $certifications = Certification::query()->whereIn('id', CertificationDocument::query()->where('document_id', $document->id)->select('certification_id'))->orderBy('name')->orderBy('id')->get()->all();
 
-        return ['courses' => array_values($courses), 'certifications' => array_values($certifications)];
+        return ['programs' => array_values($programs), 'certifications' => array_values($certifications)];
     }
 
     /**
-     * Why a document cannot be retired: a course or a certification carries it, the first by name, a course
+     * Why a document cannot be retired: a program or a certification carries it, the first by name, a program
      * before a certification; null where none does.
      *
      * @param  Document  $document  The document, locked.
@@ -232,12 +232,12 @@ final readonly class AttachedDocuments
     public function refusalToRetire(Document $document): ?Refusal
     {
         $carriers = $this->carriersOf($document);
-        $first = $carriers['courses'][0] ?? $carriers['certifications'][0] ?? null;
+        $first = $carriers['programs'][0] ?? $carriers['certifications'][0] ?? null;
         if ($first === null) {
             return null;
         }
 
-        return new Refusal(RefusalCode::DocumentInUse, "You can't delete it while {$first->name} carries it. Take it off there first.", 'A course or a certification carries the document, so it is not retired.');
+        return new Refusal(RefusalCode::DocumentInUse, "You can't delete it while {$first->name} carries it. Take it off there first.", 'A program or a certification carries the document, so it is not retired.');
     }
 
     /**
@@ -285,11 +285,11 @@ final readonly class AttachedDocuments
 
     /**
      * The certifications whose stewards write each document: every certification it goes with, deleted ones among
-     * them, for a document that need not be signed, is not in the menu, is not retired and goes with no course;
-     * none for any other. A document a course carries is the admins' alone, so a steward never changes what a
-     * course's registrants are handed. Read in four statements however many documents: the certifications with
-     * their areas and courses, and the areas above those, so asking whether a caller's limits reach each reads
-     * nothing more. Asked again for the document as it is locked, so a course that took it meanwhile counts.
+     * them, for a document that need not be signed, is not in the menu, is not retired and goes with no program;
+     * none for any other. A document a program carries is the admins' alone, so a steward never changes what a
+     * program's registrants are handed. Read in four statements however many documents: the certifications with
+     * their areas and programs, and the areas above those, so asking whether a caller's limits reach each reads
+     * nothing more. Asked again for the document as it is locked, so a program that took it meanwhile counts.
      *
      * @param  list<Document>  $documents  The documents.
      * @return array<int, list<Certification>> By the document's row key; a document none write is left out.
@@ -308,14 +308,14 @@ final readonly class AttachedDocuments
         $rows = Certification::query()->join('certification_documents', 'certification_documents.certification_id', '=', 'certifications.id')
             ->whereIn('certification_documents.document_id', $keys)
             ->whereNotExists(static function (QueryBuilder $query): void {
-                $query->selectRaw('1')->from('course_documents')->whereColumn('course_documents.document_id', 'certification_documents.document_id');
+                $query->selectRaw('1')->from('program_documents')->whereColumn('program_documents.document_id', 'certification_documents.document_id');
             })
             ->orderBy('certification_documents.position')
             ->get(['certifications.*', 'certification_documents.document_id as carried_document_id'])->all();
         if ($rows === []) {
             return [];
         }
-        (new Certification)->newCollection($rows)->load(['area', 'course', 'refresherCourse']);
+        (new Certification)->newCollection($rows)->load(['area', 'program', 'refresherProgram']);
         $areas = [];
         foreach ($rows as $certification) {
             if ($certification->area !== null) {
@@ -365,7 +365,7 @@ final readonly class AttachedDocuments
      * when the change commits, so rows trade places one by one. Each document named is read again under a shared
      * lock, the one its retirement waits on, so a document retired meanwhile is never carried.
      *
-     * @param  class-string<CourseDocument|CertificationDocument>  $model  The rows' model.
+     * @param  class-string<ProgramDocument|CertificationDocument>  $model  The rows' model.
      * @param  string  $column  The column of the record a row belongs to.
      * @param  int  $key  The record's row key.
      * @param  list<Document>  $documents  The list.
@@ -385,7 +385,7 @@ final readonly class AttachedDocuments
         foreach ($documents as $index => $document) {
             $wanted[$document->id] = $index + 1;
         }
-        /** @var list<CourseDocument|CertificationDocument> $rows */
+        /** @var list<ProgramDocument|CertificationDocument> $rows */
         $rows = $model::query()->where($column, $key)->orderBy('id')->lockForUpdate()->get()->all();
         foreach ($rows as $row) {
             if (! isset($wanted[$row->document_id])) {
@@ -409,7 +409,7 @@ final readonly class AttachedDocuments
     }
 
     /**
-     * Whether a course and a certification can carry documents yet: the migration that adds the tables has run.
+     * Whether a program and a certification can carry documents yet: the migration that adds the tables has run.
      */
     public function isThere(): bool
     {

@@ -1,7 +1,7 @@
 {{--
     What canceling means, before it is done (App\Http\Controllers\Portal\Membership\ShowCancelMembership):
     the day the membership would end, in words, and that nothing more is charged, or, for a first term that waits
-    for a course, that the membership ends now and what was paid for it goes back to the way it was paid (MEM-24); the extra services the
+    for a program, that the membership ends now and what was paid for it goes back to the way it was paid (MEM-24); the extra services the
     person still holds, which stop renewing once it ends; then "Cancel membership", which sends it, and "Keep
     membership", which leads back to Billing, where the membership's card is, with nothing done. Works with script switched off.
 --}}

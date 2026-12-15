@@ -11,7 +11,7 @@ use App\Support\Admin\MoneyAmount;
 /**
  * Where the money of a purchase that was paid and could not be given is, as one sentence for the buyer
  * (docs/design.md PAY-24), drawn after the server's reason on the join page, the donation page and both
- * sides of an event. It works out nothing: the state and the amount are the purchase's `refund` as the
+ * sides of a session. It works out nothing: the state and the amount are the purchase's `refund` as the
  * server answered it.
  */
 final class RefundWords

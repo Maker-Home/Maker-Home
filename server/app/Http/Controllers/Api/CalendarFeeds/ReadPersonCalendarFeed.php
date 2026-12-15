@@ -12,14 +12,14 @@ use App\Services\CalendarFeeds\CalendarFeedFiles;
 use App\Support\Refusal;
 
 /**
- * Read a person's private calendar feed (docs/design.md EVT-14, API-23): the events they are registered
+ * Read a person's private calendar feed (docs/design.md EVT-14, API-23): the sessions they are registered
  * for or teach, as an iCalendar file that their calendar program subscribes to and fetches again every hour, at the
  * secret address the person made.
  *
- * It holds every event that starts from 30 days back to 366 days ahead that the person holds a
- * registration for that is not canceled, or is named on as an instructor, each once, events for members
- * included, at most 1000 events: one entry an event, with its title, its times in UTC and its status, and nothing else, so no place and no link. A
- * draft and a private event are in no feed.
+ * It holds every session that starts from 30 days back to 366 days ahead that the person holds a
+ * registration for that is not canceled, or is named on as an instructor, each once, sessions for members
+ * included, at most 1000 sessions: one entry a session, with its title, its times in UTC and its status, and nothing else, so no place and no link. A
+ * draft and a private session are in no feed.
  *
  * Anyone may read it with the secret of the address, in the query: the person's id alone is answered as a
  * person who does not exist, and so is a secret that is wrong or was replaced, which is written as a

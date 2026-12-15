@@ -23,7 +23,7 @@ use App\Support\Admin\MoneyAmount;
  * "Needs Wood Shop Safety, from a seat in Intro to the Wood Shop on Tuesday, March 3.", "The
  * registration for Router Table on Saturday, March 14 depends on this one." and "Canceling this one also
  * cancels their registration for Router Table on Saturday, March 14." A linked registration is named by
- * its event's title and its first day, as the server answers it.
+ * its session's title and its first day, as the server answers it.
  */
 final class OnItsWayWords
 {
@@ -41,7 +41,7 @@ final class OnItsWayWords
     {
         $lines = [];
         foreach ($restsOn as $resting) {
-            $seat = $resting->registration->event->name.' on '.self::day($resting->registration->endsOn);
+            $seat = $resting->registration->session->name.' on '.self::day($resting->registration->endsOn);
             $lines[] = $own
                 ? 'Needs '.$resting->certification->name.'. Your seat in '.$seat.' gives it.'
                 : 'Needs '.$resting->certification->name.', from a seat in '.$seat.'.';
@@ -61,7 +61,7 @@ final class OnItsWayWords
     {
         return array_map(static fn (LinkedRegistration|RefusalErrorLinked $one): array => [
             'id' => $one->id,
-            'title' => $one instanceof LinkedRegistration ? $one->event->name : $one->eventTitle,
+            'title' => $one instanceof LinkedRegistration ? $one->session->name : $one->sessionTitle,
             'day' => $one->startsOn,
             'link' => $one->link instanceof RegistrationLink ? $one->link->value : $one->link,
         ], $linked);

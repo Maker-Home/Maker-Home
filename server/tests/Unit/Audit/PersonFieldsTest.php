@@ -35,7 +35,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\Badges\BadgeEnrollment' => ['name' => 'what a phone enrolled for a badge is listed by, which its answer gives with no visibility class'],
         'App\Models\Tasks\TaskNote' => ['text' => 'a note by the person who wrote it, about a task, not a field of a person'],
         'App\Models\Checkouts\Checkout' => ['attempt_address' => 'the network address a checkout was started from, which the checkout guard counts it by and no answer gives'],
-        'App\Models\Registrations\EventWaitlistEntry' => ['address' => 'the address of a place on a waitlist made without signing in, which is no person\'s on record and which only an admin who lists who is registered is given'],
+        'App\Models\Registrations\SessionWaitlistEntry' => ['address' => 'the address of a place on a waitlist made without signing in, which is no person\'s on record and which only an admin who lists who is registered is given'],
         'App\Models\Memberships\GraceExtension' => ['reason' => 'an admin\'s words about a member\'s circumstances on a row that names the membership and the admin, never the member, which the membership\'s answer gives to admins'],
         'App\Models\Memberships\MembershipInvitation' => ['legal_name' => 'the legal name a payer typed to invite someone, which no person\'s record holds until they accept', 'email' => 'the address a payer typed to invite someone, which is no person\'s on record until they accept'],
         'App\Models\Imports\ImportLink' => ['linked_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
@@ -53,7 +53,7 @@ final class PersonFieldsTest extends TestCase
             'person_id' => 'who came in at a check, which only the access record\'s own read gives, under its permission, a recent reauthentication and the steward\'s limit',
             'tool_id' => 'where a check was, read as the person is',
             'area_id' => 'where a check was, read as the person is',
-            'class_pass_id' => 'the class pass shown, which names its registration and so the person, read as the person is',
+            'session_pass_id' => 'the session pass shown, which names its registration and so the person, read as the person is',
         ],
         'App\Models\Access\ToolSession' => [
             'person_id' => 'who used a tool, which only the tool sessions\' own list gives, under the access record\'s permission, a recent reauthentication and the steward\'s limit',

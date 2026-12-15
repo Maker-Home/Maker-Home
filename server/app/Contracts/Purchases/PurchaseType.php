@@ -40,7 +40,7 @@ interface PurchaseType
     public function listRequiredAgreements(PurchaseContext $purchase): array;
 
     /**
-     * Take the type's own locks for the transaction, before any payer's: the event's row, for a seat.
+     * Take the type's own locks for the transaction, before any payer's: the session's row, for a seat.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */
@@ -74,11 +74,11 @@ interface PurchaseType
     public function afterPlaced(PurchaseContext $purchase): void;
 
     /**
-     * The public id of the event it buys seats at, which the checkout guard counts by; null for none.
+     * The public id of the session it buys seats at, which the checkout guard counts by; null for none.
      *
      * @param  PurchaseContext  $purchase  The purchase.
      */
-    public function getEventId(PurchaseContext $purchase): ?string;
+    public function getSessionId(PurchaseContext $purchase): ?string;
 
     /**
      * What the payer's statement may say of it: one line of plain words, naming no person, of 1 to 200

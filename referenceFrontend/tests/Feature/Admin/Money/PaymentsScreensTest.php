@@ -593,7 +593,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             'id' => A::id('item'),
             'etag' => '"r02a14b729eda00de5eca29689255fa5b"', 'taskListKey' => 'paymentsWithNoMember', 'record' => ['type' => 'payment', 'id' => A::id('payment'), 'etag' => '"ra1482a6269c30d8d78393c88af8ae7a9"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
-            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
         $page = $this->get('/admin/taskLists/paymentsWithNoMember');
@@ -606,17 +606,17 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
             'awaitingDecision' => true, 'leftAsCredit' => M::money(4000), 'paidLines' => [],
-            'purchase' => ['id' => A::id('purchase'), 'etag' => '"rb63ac3588b01ceb6ab5c45dbe90c148b"', 'type' => 'eventRegistration', 'subject' => ['type' => 'event', 'id' => A::id('event'), 'etag' => '"r3121bf603d1ef46dc12687da59bc963c"', 'name' => 'Intro to welding'],
+            'purchase' => ['id' => A::id('purchase'), 'etag' => '"rb63ac3588b01ceb6ab5c45dbe90c148b"', 'type' => 'registration', 'subject' => ['type' => 'event', 'id' => A::id('event'), 'etag' => '"r3121bf603d1ef46dc12687da59bc963c"', 'name' => 'Intro to welding'],
                 'state' => 'unfulfilled', 'unfulfilledReason' => 'The last seat was taken while the card was charged.'],
         ]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Waiting for your decision', 'It paid for a place at an event: Intro to welding.', 'It was not given: The last seat was taken while the card was charged.']);
+        $page->assertSeeInOrder(['Waiting for your decision', 'It paid for a place at a session: Intro to welding.', 'It was not given: The last seat was taken while the card was charged.']);
         $page->assertSeeInOrder(['data-testid="refund">Refund</a>', 'Keep it as credit'], false);
-        $page->assertSeeInOrder(['Paid for', 'A place at an event: Intro to welding', 'Paid, and not given']);
-        $page->assertDontSee('unfulfilled')->assertDontSee('eventRegistration');
+        $page->assertSeeInOrder(['Paid for', 'A place at a session: Intro to welding', 'Paid, and not given']);
+        $page->assertDontSee('unfulfilled')->assertDontSee('registration');
     }
 
     public function test_a_stuck_charge_with_no_person_on_it_says_so_and_what_it_was_for_and_is_settled_by_hand(): void

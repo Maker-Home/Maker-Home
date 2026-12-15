@@ -13,7 +13,7 @@
     or Reimbursement, EarningWords::type with the lines of the page, $read), Worked from (the words of the
     treasurer's page, EarningWords), Amount and Status (Waiting, Approved, "Paid {date}").
 
-    The part #payTaught: the classes taught in the year ($taught, listPersonTaughtEvents), each its title,
+    The part #payTaught: the classes taught in the year ($taught, listPersonTaughtSessions), each its title,
     leading to the class's card, where a reimbursement is asked for (portal.teaching.class), then one row: Date (its day), Scheduled (start to end) and, for a class paid by the hours taught
     ($class->timed), Started and Ended, each "Not recorded. The scheduled time stands." where the server
     gives none; a class not timed has no such columns. Then "Earned", "Approved so far" (paid lines among
@@ -84,7 +84,7 @@
             <x-table label="Your earnings" :headings="['Class', 'Type', 'Worked from', 'Amount', 'Status']">
                 @foreach ($earnings->items as $line)
                     <tr id="earning-{{ $line->id }}" data-testid="payEarning">
-                        <td data-testid="earningClass">{{ $line->event?->name ?? 'Reimbursement: '.($line->reimbursementRequest->name ?? '') }}</td>
+                        <td data-testid="earningClass">{{ $line->session?->name ?? 'Reimbursement: '.($line->reimbursementRequest->name ?? '') }}</td>
                         <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>
                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
@@ -103,10 +103,10 @@
             <div class="card-body"><x-empty icon="calendar-event" testid="payNoClasses">No classes taught in {{ $year }}.</x-empty></div>
         @else
             @foreach ($taught->items as $class)
-                <section class="card-body border-bottom" aria-labelledby="taught-{{ $class->event->id }}" data-testid="taughtClass">
-                    <h3 class="card-title mb-2" id="taught-{{ $class->event->id }}"><a href="{{ route('portal.teaching.class', ['eventId' => $class->event->id]) }}" data-testid="taughtClassLink">{{ $class->event->name }}</a></h3>
+                <section class="card-body border-bottom" aria-labelledby="taught-{{ $class->session->id }}" data-testid="taughtClass">
+                    <h3 class="card-title mb-2" id="taught-{{ $class->session->id }}"><a href="{{ route('portal.teaching.session', ['sessionId' => $class->session->id]) }}" data-testid="taughtClassLink">{{ $class->session->name }}</a></h3>
                     @php($words = PayWords::times($class, $zone))
-                    <x-table :label="'Times of '.$class->event->name" :headings="$class->timed ? ['Date', 'Scheduled', 'Started', 'Ended'] : ['Date', 'Scheduled']">
+                    <x-table :label="'Times of '.$class->session->name" :headings="$class->timed ? ['Date', 'Scheduled', 'Started', 'Ended'] : ['Date', 'Scheduled']">
                         <tr data-testid="taughtTimes">
                             <td>{{ $words['day'] }}</td>
                             <td>{{ $words['scheduled'] }}</td>
@@ -159,7 +159,7 @@
             <x-table label="Your reimbursement requests" :headings="['Class', 'Amount', 'What for', 'Status', 'Reason']">
                 @foreach ($requests->items as $asked)
                     <tr data-testid="payReimbursement">
-                        <td>@if ($asked->event !== null)<a href="{{ route('portal.teaching.class', ['eventId' => $asked->event->id]) }}">{{ $asked->event->name }}</a>@else—@endif</td>
+                        <td>@if ($asked->session !== null)<a href="{{ route('portal.teaching.session', ['sessionId' => $asked->session->id]) }}">{{ $asked->session->name }}</a>@else—@endif</td>
                         <td data-testid="reimbursementAmount">{{ ReimbursementWords::amount($asked) }}</td>
                         <td>{{ $asked->description }}</td>
                         <td data-testid="reimbursementState">{{ ReimbursementWords::state($asked) }}</td>

@@ -12,7 +12,7 @@ use Dom\Text;
 /**
  * HTML as Markdown of the subset a document's text is written in ({@see DocumentText::MARKDOWN}), and of
  * nothing beyond it (docs/design.md CNT-7, MIG-6): what an outside system keeps as HTML, such as an
- * event's description, read so that its headings, lists, emphasis and links stand.
+ * session's description, read so that its headings, lists, emphasis and links stand.
  *
  * Paragraphs stand apart with a blank line between them, and a line break inside one is a backslash at
  * the line's end. A heading of levels 1 to 3 keeps its level, and a deeper one is of level 3. Bulleted

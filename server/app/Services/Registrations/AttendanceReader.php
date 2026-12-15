@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\Events\RosterCounts;
-use App\Enums\Events\Attendance;
-use App\Models\Events\Event;
-use App\Models\Registrations\EventCheckIn;
-use App\Models\Registrations\EventNoShow;
+use App\Contracts\Sessions\RosterCounts;
+use App\Enums\Sessions\Attendance;
+use App\Models\Registrations\CheckIn;
+use App\Models\Registrations\NoShow;
 use App\Models\Registrations\Registration;
-use App\Support\Events\RosterCount;
+use App\Models\Sessions\Session;
 use App\Support\Registrations\RegistrationAttendance;
+use App\Support\Sessions\RosterCount;
 
 /**
  * Attendance as it is worked out, never stored (docs/design.md EVT-9, EVT-10, P6): for each registration,
- * attended once it is checked in; a no-show once its event's attendance is submitted, where
+ * attended once it is checked in; a no-show once its session's attendance is submitted, where
  * it is not checked in and was not canceled before the cancellation deadline, the end of the full
  * refund that held for it (EVT-8), and was confirmed before the submission: one never confirmed, still
  * awaiting its payment or canceled because its charge failed, and one a walk-in's payment confirmed late,
- * were on no roster while attendance was taken (EVT-40), and one an import brought to an event passed over
+ * were on no roster while attendance was taken (EVT-40), and one an import brought to a session passed over
  * for attendance, whose person was never on a roster here (MIG-23); nothing otherwise. A row that waits to sign
  * is no check-in, and a no-show mark changes nothing of it. For the events part, how many are registered, how many are checked in and marked
  * no-shows, and the guests among those registered and checked in ({@see RosterCounts}).
@@ -48,33 +48,33 @@ final readonly class AttendanceReader implements RosterCounts
             return [];
         }
         $keys = array_map(static fn (Registration $registration): int => $registration->id, $registrations);
-        /** @var array<int, Event> $events */
-        $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id')->all();
-        $terms = $this->terms->of($registrations, $events);
-        $passedOver = AttendanceDueAnnouncements::passedOverOf(array_keys($events));
+        /** @var array<int, Session> $sessions */
+        $sessions = Session::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->session_id, $registrations))))->get()->keyBy('id')->all();
+        $terms = $this->terms->of($registrations, $sessions);
+        $passedOver = AttendanceDueAnnouncements::passedOverOf(array_keys($sessions));
         $submitted = [];
-        foreach ($events as $event) {
-            $submitted[$event->id] = $event->attendance_submitted_at;
+        foreach ($sessions as $session) {
+            $submitted[$session->id] = $session->attendance_submitted_at;
         }
         $latest = [];
-        foreach (EventCheckIn::query()->whereIn('event_registration_id', $keys)->whereNotNull('checked_in_at')->get()->all() as $checkIn) {
+        foreach (CheckIn::query()->whereIn('registration_id', $keys)->whereNotNull('checked_in_at')->get()->all() as $checkIn) {
             $at = $checkIn->checked_in_at?->toDateTimeImmutable();
-            $known = $latest[$checkIn->event_registration_id] ?? null;
+            $known = $latest[$checkIn->registration_id] ?? null;
             if ($at !== null && ($known === null || $at > $known)) {
-                $latest[$checkIn->event_registration_id] = $at;
+                $latest[$checkIn->registration_id] = $at;
             }
         }
-        $noShows = array_flip(array_map(intval(...), EventNoShow::query()->whereIn('event_registration_id', $keys)->pluck('event_registration_id')->all()));
+        $noShows = array_flip(array_map(intval(...), NoShow::query()->whereIn('registration_id', $keys)->pluck('registration_id')->all()));
         $resources = [];
         foreach ($registrations as $registration) {
             $checkedInAt = $latest[$registration->id] ?? null;
-            $submittedAt = $submitted[$registration->event_id] ?? null;
+            $submittedAt = $submitted[$registration->session_id] ?? null;
             $isSubmitted = $submittedAt !== null;
             $deadline = $terms[$registration->id]->fullRefundUntil;
             $excused = ($registration->canceled_at !== null && $registration->canceled_at <= $deadline)
                 || $registration->confirmed_at === null
                 || ($submittedAt !== null && $registration->confirmed_at > $submittedAt)
-                || (isset($passedOver[$registration->event_id]) && Registrations::wasBrought($registration));
+                || (isset($passedOver[$registration->session_id]) && Registrations::wasBrought($registration));
             $resources[$registration->id] = new RegistrationAttendance(
                 match (true) {
                     $checkedInAt !== null => Attendance::Attended,
@@ -91,48 +91,51 @@ final readonly class AttendanceReader implements RosterCounts
     }
 
     /**
-     * How many are registered for each of some events, how many are checked in and marked no-shows,
+     * How many are registered for each of some sessions, how many are checked in and marked no-shows,
      * with the guests among those registered and those checked in. A check-in counts the guests it keeps,
      * never more than its registration now brings, and every guest while its column's migration is pending.
      *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, RosterCount> By the events' row keys, every event given among them.
+     * @param  list<Session>  $sessions  The sessions.
+     * @return array<int, RosterCount> By the sessions' row keys, every session given among them.
      */
     #[\Override]
-    public function getCountsByEvent(array $events): array
+    public function getCountsBySession(array $sessions): array
     {
-        if ($events === []) {
+        if ($sessions === []) {
             return [];
         }
-        $eventKeys = array_map(static fn (Event $event): int => $event->id, $events);
+        $sessionKeys = array_map(static fn (Session $session): int => $session->id, $sessions);
         $registered = [];
         $registeredGuests = [];
-        foreach (Registration::query()->whereIn('event_id', $eventKeys)->whereNull('canceled_at')
-            ->selectRaw('event_id, count(*) as taken, sum(guest_count) as guests')->groupBy('event_id')->toBase()->get()->all() as $row) {
-            $registered[(int) $row->event_id] = (int) $row->taken;
-            $registeredGuests[(int) $row->event_id] = (int) $row->guests;
+        foreach (Registration::query()->whereIn('session_id', $sessionKeys)->whereNull('canceled_at')
+            ->selectRaw('session_id, count(*) as taken, sum(guest_count) as guests')->groupBy('session_id')->toBase()->get()->all() as $row) {
+            $registered[(int) $row->session_id] = (int) $row->taken;
+            $registeredGuests[(int) $row->session_id] = (int) $row->guests;
         }
-        $guests = $this->guestsPresent->isThere() ? 'least(event_check_ins.guests_present, event_registrations.guest_count)' : 'event_registrations.guest_count';
+        $completed = Registration::query()->whereIn('session_id', $sessionKeys)->whereNull('canceled_at')->whereNotNull('completed_at')
+            ->selectRaw('session_id, count(*) as taken')->groupBy('session_id')->pluck('taken', 'session_id')->all();
+        $guests = $this->guestsPresent->isThere() ? 'least(check_ins.guests_present, registrations.guest_count)' : 'registrations.guest_count';
         $checkedIn = [];
         $guestsCheckedIn = [];
-        foreach (EventCheckIn::query()
-            ->join('event_registrations', 'event_registrations.id', '=', 'event_check_ins.event_registration_id')
-            ->whereIn('event_registrations.event_id', $eventKeys)->whereNotNull('event_check_ins.checked_in_at')
-            ->selectRaw('event_registrations.event_id as event, count(*) as taken, sum('.$guests.') as guests')->groupBy('event_registrations.event_id')->toBase()->get()->all() as $row) {
-            $checkedIn[(int) $row->event] = (int) $row->taken;
-            $guestsCheckedIn[(int) $row->event] = (int) $row->guests;
+        foreach (CheckIn::query()
+            ->join('registrations', 'registrations.id', '=', 'check_ins.registration_id')
+            ->whereIn('registrations.session_id', $sessionKeys)->whereNotNull('check_ins.checked_in_at')
+            ->selectRaw('registrations.session_id as session, count(*) as taken, sum('.$guests.') as guests')->groupBy('registrations.session_id')->toBase()->get()->all() as $row) {
+            $checkedIn[(int) $row->session] = (int) $row->taken;
+            $guestsCheckedIn[(int) $row->session] = (int) $row->guests;
         }
-        $noShows = EventNoShow::query()->join('event_registrations', 'event_registrations.id', '=', 'event_no_shows.event_registration_id')
-            ->whereIn('event_registrations.event_id', $eventKeys)
-            ->selectRaw('event_registrations.event_id as event, count(*) as taken')->groupBy('event_registrations.event_id')->pluck('taken', 'event')->all();
+        $noShows = NoShow::query()->join('registrations', 'registrations.id', '=', 'no_shows.registration_id')
+            ->whereIn('registrations.session_id', $sessionKeys)
+            ->selectRaw('registrations.session_id as session, count(*) as taken')->groupBy('registrations.session_id')->pluck('taken', 'session')->all();
         $counts = [];
-        foreach ($events as $event) {
-            $counts[$event->id] = new RosterCount(
-                $registered[$event->id] ?? 0,
-                $checkedIn[$event->id] ?? 0,
-                (int) ($noShows[$event->id] ?? 0),
-                $registeredGuests[$event->id] ?? 0,
-                $guestsCheckedIn[$event->id] ?? 0,
+        foreach ($sessions as $session) {
+            $counts[$session->id] = new RosterCount(
+                $registered[$session->id] ?? 0,
+                $checkedIn[$session->id] ?? 0,
+                (int) ($noShows[$session->id] ?? 0),
+                $registeredGuests[$session->id] ?? 0,
+                $guestsCheckedIn[$session->id] ?? 0,
+                (int) ($completed[$session->id] ?? 0),
             );
         }
 

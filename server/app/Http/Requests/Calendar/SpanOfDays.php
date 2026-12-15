@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Calendar;
 
-use App\Http\Requests\Events\EventFields;
+use App\Http\Requests\Sessions\SessionFields;
 use Illuminate\Validation\Validator;
 
 /**
@@ -28,8 +28,8 @@ trait SpanOfDays
     protected function spanRules(): array
     {
         return [
-            'from' => ['required', 'string', EventFields::DAY_FORMAT],
-            'until' => ['required', 'string', EventFields::DAY_FORMAT],
+            'from' => ['required', 'string', SessionFields::DAY_FORMAT],
+            'until' => ['required', 'string', SessionFields::DAY_FORMAT],
         ];
     }
 
@@ -41,8 +41,8 @@ trait SpanOfDays
     protected function openSpanRules(): array
     {
         return [
-            'from' => ['sometimes', 'string', EventFields::DAY_FORMAT],
-            'until' => ['sometimes', 'string', EventFields::DAY_FORMAT],
+            'from' => ['sometimes', 'string', SessionFields::DAY_FORMAT],
+            'until' => ['sometimes', 'string', SessionFields::DAY_FORMAT],
         ];
     }
 

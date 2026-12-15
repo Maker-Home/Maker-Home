@@ -5,7 +5,7 @@
  * person, with the search of the roll for its guardian, a person's page and its forms, and merging two records. From the page also: the link that
  * confirms the email address sent again (SEC-14), a sign-in address given after a photo ID is checked
  * (MEM-21), a chat account tied and untied by hand (SLK-2), a message an admin writes to the person (ADM-2), an access card assigned, replaced and unassigned, and a phone's badge revoked
- * (ACC-6, ACC-18), the events the person registered for (EVT-7), the person's activity in time order (ADM-2),
+ * (ACC-6, ACC-18), the sessions the person registered for (EVT-7), the person's activity in time order (ADM-2),
  * and the person brought up to date from the import source (MIG-29).
  */
 

@@ -34,27 +34,27 @@ final class NoShowAppealLinkTokenTest extends TestCase
     {
         parent::setUp();
         $this->registrationId = A::id('missed');
-        $eventId = A::id('missedEvent');
+        $sessionId = A::id('missedEvent');
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::MEMBER_TOKEN, 'renewalValue', time() + 600))->toArray()]);
-        Http::fake(function (SentRequest $sent) use ($eventId): PromiseInterface {
+        Http::fake(function (SentRequest $sent) use ($sessionId): PromiseInterface {
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);
             $ended = (new \DateTimeImmutable('-3 days'))->setTime(18, 0);
 
             return match (true) {
                 str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'noShowAppeal', 'recordId' => $this->registrationId], 201),
-                str_ends_with($path, '/eventRegistrations/'.$this->registrationId) => Http::response([
+                str_ends_with($path, '/registrations/'.$this->registrationId) => Http::response([
                     'id' => $this->registrationId,
-                    'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'event' => ['id' => $eventId, 'etag' => '"r32f9b16f70d7cb476336621fff51b3dc"', 'name' => 'Sample laser class'], 'person' => A::personSummary('missing', 'Sample Missing'),
+                    'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'session' => ['id' => $sessionId, 'etag' => '"r32f9b16f70d7cb476336621fff51b3dc"', 'name' => 'Sample laser class'], 'person' => A::personSummary('missing', 'Sample Missing'),
                     'registeredBy' => null, 'registeredByIntegrationKey' => null, 'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(0), 'invoiceId' => null, 'withoutCharge' => false,
-                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'eventStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
+                    'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false, 'sessionStartsAt' => '2030-01-15T09:30:00Z', 'mayCancelUntil' => '2030-01-15T09:30:00Z', 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
                     'noShow' => ['counts' => true, 'step' => 1, 'acknowledgedAt' => null, 'excusedAt' => null, 'appealUntil' => gmdate('Y-m-d\TH:i:s\Z', time() + 4 * 86400), 'appeal' => null],
-                    'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null]),
-                str_ends_with($path, '/eventRegistrations/'.$this->registrationId.'/noShowAppeals') => Http::response([
+                    'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => 'noShow', 'completedAt' => null, 'notCompletedAt' => null]),
+                str_ends_with($path, '/registrations/'.$this->registrationId.'/noShowAppeals') => Http::response([
                     'id' => A::id('appeal'),
                     'etag' => '"rc59ae4fa42e66f91fc89ea1a356e3b40"', 'person' => A::personSummary('missing', 'Sample Missing'),
-                    'registration' => ['id' => $this->registrationId, 'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'event' => ['id' => $eventId, 'etag' => '"r32f9b16f70d7cb476336621fff51b3dc"', 'name' => 'Sample laser class'], 'endsOn' => $ended->format('Y-m-d')],
+                    'registration' => ['id' => $this->registrationId, 'etag' => '"rf635d72300520d6ce0df21aa32dbc1dd"', 'session' => ['id' => $sessionId, 'etag' => '"r32f9b16f70d7cb476336621fff51b3dc"', 'name' => 'Sample laser class'], 'endsOn' => $ended->format('Y-m-d')],
                     'status' => 'pending', 'reason' => 'My car broke down.', 'appealedAt' => A::MOMENT, 'declinedBy' => null, 'declinedAt' => null, 'declineReason' => null], 201),
-                str_ends_with($path, '/events/'.$eventId) => Http::response(C::event('missedEvent', 'Sample laser class', $ended)),
+                str_ends_with($path, '/sessions/'.$sessionId) => Http::response(C::session('missedEvent', 'Sample laser class', $ended)),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
                 default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
@@ -70,10 +70,10 @@ final class NoShowAppealLinkTokenTest extends TestCase
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
         Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/noShowAppeals') && $sent->method() === 'POST' && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
-        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/eventRegistrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
-        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/eventRegistrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/events/'))
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/registrations/'.$this->registrationId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
+        Http::assertNotSent(static fn (SentRequest $sent): bool => (str_contains($sent->url(), '/registrations/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/sessions/'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);
-        Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/events/') && ! $sent->hasHeader('Authorization'));
+        Http::assertSent(static fn (SentRequest $sent): bool => str_contains($sent->url(), '/sessions/') && ! $sent->hasHeader('Authorization'));
         $this->assertSame(self::MEMBER_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The member stays signed in, apart.');
     }
 }

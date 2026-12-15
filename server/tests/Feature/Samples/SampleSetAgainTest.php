@@ -42,7 +42,7 @@ use Tests\Support\Badges\PhoneKey;
  * worked out by the server, and a second load grants nothing more; a load a week on adds only events and
  * paid days; the set names its agreement and a sample member registers for a free public class; the sample
  * member's own list holds her next woodshop class, confirmed, and one further ahead; a load as of a Saturday
- * while the woodshop class is under way, after it, and a Wednesday at noon, weeks on, fills the next classes
+ * while the woodshop class is under way, after it, and a Wednesday at noon, weeks on, fills the next sessiones
  * as the set says; and a second load adds no registration while a load two weeks on fills the new next
  * classes. The quick tests of the set are {@see SampleSetTest}, which runs whole on one load.
  *
@@ -136,7 +136,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
         $after = $this->counts();
         $changed = array_keys(array_filter($after, static fn (int $count, string $table): bool => $count !== ($before[$table] ?? 0), ARRAY_FILTER_USE_BOTH));
         $this->assertGreaterThan($before['events'], $after['events'], 'The events of the new week are added.');
-        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'event_categories', 'courses', 'course_editable_fields', 'plans', 'agreements', 'agreement_signatures', 'documents', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'settings', 'suspensions'] as $table) {
+        foreach (['people', 'contact_points', 'memberships', 'households', 'areas', 'categories', 'programs', 'program_editable_fields', 'plans', 'agreements', 'agreement_signatures', 'documents', 'items', 'item_units', 'discount_codes', 'saved_views', 'role_grants', 'settings', 'suspensions'] as $table) {
             $this->assertNotContains($table, $changed, "A load a week on changes no {$table}.");
         }
     }
@@ -151,7 +151,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
             $this->asSystem(fn (): int => $this->app->make(OrganizationSamples::class)->settings());
             $this->app->make(StoredSettings::class)->refresh();
             $today = CarbonImmutable::now()->utc();
-            $query = '/api/v1/events?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
+            $query = '/api/v1/sessions?coming=true&from='.$today->format('Y-m-d').'&until='.$today->addDays(28)->format('Y-m-d');
 
             $free = [];
             $cursor = null;
@@ -168,7 +168,7 @@ final class SampleSetAgainTest extends SampleSetTestCase
             $this->assertNotEmpty($free, 'The calendar says the sample member may register for a free public class.');
             $this->assertSame(0, $free[0]['pricingLevels'][0]['memberPrice']['amount']);
 
-            $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/eventRegistrations', ['eventId' => $free[0]['id']], [...$signedIn['headers'], 'Idempotency-Key' => 'sample-'.bin2hex(random_bytes(8))])
+            $this->callOperation('POST', '/api/v1/people/'.$ada->public_id.'/registrations', ['sessionId' => $free[0]['id']], [...$signedIn['headers'], 'Idempotency-Key' => 'sample-'.bin2hex(random_bytes(8))])
                 ->assertStatus(201)->assertJsonPath('registrations.0.state', 'confirmed')->assertJsonPath('charge', null);
         } finally {
             DB::rollBack();
@@ -218,11 +218,11 @@ final class SampleSetAgainTest extends SampleSetTestCase
 
     public function test_a_second_load_adds_no_registration_and_a_load_two_weeks_on_fills_the_new_next_classes(): void
     {
-        $before = DB::table('event_registrations')->count();
+        $before = DB::table('registrations')->count();
         $this->assertGreaterThan(20, $before);
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
-        $this->assertSame($before, DB::table('event_registrations')->count(), 'A second load adds no registration.');
+        $this->assertSame($before, DB::table('registrations')->count(), 'A second load adds no registration.');
         $firstWoodshop = $this->nextComing('woodshopSafety', [])['id'];
 
         $this->travel(14)->days();

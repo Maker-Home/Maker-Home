@@ -263,17 +263,17 @@ final class TakeItemTest extends RecurringItemsTestCase
     {
         $item = $this->items->item(numbered: false);
         $term = $this->yearly($item);
-        $events = $this->fixture->family();
-        $this->savedFake($events['payer'], $this->plugin);
-        $asEvents = $this->holdingStartingRole($events['adult'], StartingRoles::EVENTS);
+        $sessions = $this->fixture->family();
+        $this->savedFake($sessions['payer'], $this->plugin);
+        $asSessions = $this->holdingStartingRole($sessions['adult'], StartingRoles::EVENTS);
         $membership = $this->fixture->family();
         $this->savedFake($membership['payer'], $this->plugin);
         $asMembership = $this->holdingStartingRole($membership['adult'], StartingRoles::MEMBERSHIP);
 
-        $this->callOperation('POST', '/api/v1/people/'.$events['adult']->public_id.'/recurringItems/take', $this->shownTake($events['adult']->public_id, ['itemPriceId' => $term->public_id], $asEvents), $asEvents)
+        $this->callOperation('POST', '/api/v1/people/'.$sessions['adult']->public_id.'/recurringItems/take', $this->shownTake($sessions['adult']->public_id, ['itemPriceId' => $term->public_id], $asSessions), $asSessions)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.create');
-        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $events['payer']->id)->count(), "Nothing is charged to the payer's method.");
-        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $events['adult']->id)->count());
+        $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $sessions['payer']->id)->count(), "Nothing is charged to the payer's method.");
+        $this->assertSame(0, $this->stored(RecurringItem::class)->where('holder_person_id', $sessions['adult']->id)->count());
 
         $this->callOperation('POST', '/api/v1/people/'.$membership['adult']->public_id.'/recurringItems/take', $this->shownTake($membership['adult']->public_id, ['itemPriceId' => $term->public_id], $asMembership), $asMembership)
             ->assertStatus(202)->assertJsonPath('recurringItem.payer.id', $membership['payer']->public_id);

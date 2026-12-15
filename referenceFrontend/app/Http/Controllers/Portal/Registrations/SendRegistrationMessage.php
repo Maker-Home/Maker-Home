@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/registrations/{eventRegistrationId}/messages`: Send, from the messages about a registration
+ * `POST /portal/registrations/{registrationId}/messages`: Send, from the messages about a registration
  * ({@see ShowRegistrationMessages}) (`sendRegistrationMessage`, docs/design.md EVT-46). It sends the message as
  * typed, with the key the form carries, so a second press sends once (API-4). Sent, it lands back on the
  * thread, which shows it at the top; refused, it goes back to the form in the server's words, what was typed
@@ -44,12 +44,12 @@ final readonly class SendRegistrationMessage
      * Send it.
      *
      * @param  Request  $request  The form's request.
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $registrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
-        $thread = $this->urls->route('portal.registrations.messages', ['eventRegistrationId' => $eventRegistrationId]);
-        $sent = $this->api->sendRegistrationMessage($eventRegistrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
+        $thread = $this->urls->route('portal.registrations.messages', ['registrationId' => $registrationId]);
+        $sent = $this->api->sendRegistrationMessage($registrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendRegistrationMessage', self::FORM, $thread);
         }

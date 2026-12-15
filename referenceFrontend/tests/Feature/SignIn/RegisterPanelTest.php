@@ -16,7 +16,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The registration panel (<x-feature::events.register>, <x-feature::events.register.side>, <x-feature::events.register.sign-in>), as its sample page
+ * The registration panel (<x-feature::sessions.register>, <x-feature::sessions.register.side>, <x-feature::sessions.register.sign-in>), as its sample page
  * draws it with sample words, and its member's side, which is the frontend's own sign-in coming back to
  * the page the panel is on (docs/design.md API-13, D199): two sides with the line between them, the
  * member's side alone for a person signed in, a sign-in that comes back to the page, through the second
@@ -181,34 +181,34 @@ final class RegisterPanelTest extends TestCase
 
     public function test_the_panel_stands_two_sides_with_the_line_or_one_side_for_a_member(): void
     {
-        $two = $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
+        $two = $this->blade('<x-feature::sessions.register id="aPanel" label="Register" :signed-in="false"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::sessions.register>');
         $two->assertSeeInOrder(['role="group" aria-label="Register" data-testid="register"', 'href="#aPanelMember"', 'data-testid="registerNonmember"', 'The nonmember side', 'data-testid="registerRule"', '<span class="mh-register__or">or</span>', 'id="aPanelMember" data-testid="registerMember"', 'The member side'], false);
         $this->assertStringNotContainsString('mh-register--one', (string) $two);
 
-        $one = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="true"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
+        $one = (string) $this->blade('<x-feature::sessions.register id="aPanel" label="Register" :signed-in="true"><x-slot:nonmember><p>The nonmember side</p></x-slot:nonmember><x-slot:member><p>The member side</p></x-slot:member></x-feature::sessions.register>');
         $this->assertStringContainsString('mh-register--one', $one);
         $this->assertStringNotContainsString('The nonmember side', $one);
         $this->assertStringNotContainsString('mh-register__rule', $one);
         $this->assertStringNotContainsString('#aPanelMember', $one);
         $this->assertStringContainsString('The member side', $one);
 
-        $noGuest = (string) $this->blade('<x-feature::events.register id="aPanel" label="Register" :signed-in="false"><x-slot:member><p>The member side</p></x-slot:member></x-feature::events.register>');
+        $noGuest = (string) $this->blade('<x-feature::sessions.register id="aPanel" label="Register" :signed-in="false"><x-slot:member><p>The member side</p></x-slot:member></x-feature::sessions.register>');
         $this->assertStringNotContainsString('mh-register__rule', $noGuest);
     }
 
     public function test_a_side_says_its_title_its_line_and_its_price(): void
     {
-        $view = $this->blade('<x-feature::events.register.side id="aSide" title="I am a member" line="Sign in to register." price="$35" price-note="member price" level="4"><p>Inside</p></x-feature::events.register.side>');
+        $view = $this->blade('<x-feature::sessions.register.side id="aSide" title="I am a member" line="Sign in to register." price="$35" price-note="member price" level="4"><p>Inside</p></x-feature::sessions.register.side>');
 
         $view->assertSeeInOrder(['aria-labelledby="aSide"', '<h4 class="mh-register__title" id="aSide">I am a member</h4>', 'Sign in to register.', '$35', 'member price', 'Inside'], false);
-        $bare = (string) $this->blade('<x-feature::events.register.side id="aSide" title="Register"><p>Inside</p></x-feature::events.register.side>');
+        $bare = (string) $this->blade('<x-feature::sessions.register.side id="aSide" title="Register"><p>Inside</p></x-feature::sessions.register.side>');
         $this->assertStringNotContainsString('data-testid="price"', $bare);
         $this->assertStringNotContainsString('mh-register__line', $bare);
     }
 
     public function test_the_panels_sign_in_never_sends_an_address_that_is_not_a_path_here(): void
     {
-        $html = (string) $this->blade('<x-feature::events.register.sign-in id="aSignIn" return-to="//elsewhere.example" />');
+        $html = (string) $this->blade('<x-feature::sessions.register.sign-in id="aSignIn" return-to="//elsewhere.example" />');
 
         $this->assertStringNotContainsString('name="returnTo"', $html);
         $this->assertStringNotContainsString('elsewhere.example', $html);

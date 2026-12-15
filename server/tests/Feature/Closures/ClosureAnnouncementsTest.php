@@ -13,8 +13,8 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Models\Announcements\Announcement;
 use App\Models\Closures\Closure;
-use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
+use App\Models\Sessions\Session;
 use App\Services\Closures\ClosureRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
@@ -82,7 +82,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
     {
         $transport = $this->placeTransport(['carriesChat', 'postsToDestinations']);
         $this->listing($transport, 'storm-channel');
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $book = $this->app->make(ClosureRepository::class);
         $writing = static fn (CarbonImmutable $endsAt): AnnouncementWriting => new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $endsAt, AnnouncementWebsiteVisibility::SignedIn, [], [new TransportDestination($transport->id, 'storm-channel')]);
@@ -100,10 +100,10 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->assertSame([0, 0], [$this->outbox->destinationsLevels[0], $this->outbox->destinationsLevels[$liftAsked]], 'A declaration and a lift each check the announcement with no transaction open.');
         $before = [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()];
         $this->outbox->destinationsThrow = true;
-        $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['destinations' => [['pluginId' => $transport->id->value, 'destination' => 'storm-channel']]]), $this->boardAdmin())
+        $this->declareClosure($this->closureBody([[$session, 'cancel']], announcement: ['destinations' => [['pluginId' => $transport->id->value, 'destination' => 'storm-channel']]]), $this->boardAdmin())
             ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertSame($before, [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()], 'No closure and no announcement.');
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'No event is canceled.');
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at, 'No event is canceled.');
     }
 
     public function test_an_event_that_cannot_be_canceled_leaves_no_announcement_and_no_broadcast(): void
@@ -116,11 +116,11 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $broadcasts = DB::table('broadcasts')->count();
 
         $this->declareClosure($this->closureBody([[$later, 'cancel'], [$over, 'cancel']], -2, 20, ['title' => $title, 'channels' => ['email']]), $this->boardAdmin())
-            ->assertStatus(409)->assertJsonPath('error.code', 'eventEnded');
+            ->assertStatus(409)->assertJsonPath('error.code', 'sessionEnded');
 
         $this->assertSame(0, $this->stored(Announcement::class)->where('title', $title)->count(), 'No announcement.');
         $this->assertSame($broadcasts, DB::table('broadcasts')->count(), 'No broadcast.');
-        $this->assertNull($this->stored(Event::class)->whereKey($later->id)->sole()->canceled_at);
+        $this->assertNull($this->stored(Session::class)->whereKey($later->id)->sole()->canceled_at);
         $this->travelBack();
     }
 
@@ -128,45 +128,45 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
     {
         $transport = $this->placeTransport(['carriesEmail', 'carriesChat', 'postsToDestinations']);
         $this->listing($transport, 'storm-channel');
-        $event = $this->membersClass(seats: 4, price: 2500, days: 3);
+        $session = $this->membersClass(seats: 4, price: 2500, days: 3);
         $member = $this->member();
-        $this->registrations->registered($event, $member);
+        $this->registrations->registered($session, $member);
         $this->work();
         $as = $this->boardAdmin();
         $before = $this->stored(Closure::class)->count();
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
 
-        $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['channels' => ['email']]), $as)
+        $this->declareClosure($this->closureBody([[$session, 'cancel']], announcement: ['channels' => ['email']]), $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
-        $unlisted = $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['destinations' => [['pluginId' => $transport->id->value, 'destination' => 'other-channel']]]), $as)
+        $unlisted = $this->declareClosure($this->closureBody([[$session, 'cancel']], announcement: ['destinations' => [['pluginId' => $transport->id->value, 'destination' => 'other-channel']]]), $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame(['announcement.destinations.0.destination'], array_keys((array) $unlisted->json('error.fields')));
         $this->assertSame($before, $this->stored(Closure::class)->count(), 'No closure.');
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'The class marked to cancel is not canceled.');
-        $this->assertSame(0, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count());
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at, 'The class marked to cancel is not canceled.');
+        $this->assertSame(0, DB::table('hook_outbox')->where('name', HookName::SessionCanceled->value)->whereRaw("ids->>'sessionId' = ?", [$session->public_id])->count());
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $member->id)->count(), 'No refund is ordered.');
     }
 
     public function test_without_the_permission_an_announcement_asks_nothing_is_declared_or_lifted(): void
     {
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         $id = (string) $this->declareClosure($this->closureBody(), $this->boardAdmin())->assertStatus(201)->json('id');
-        [, $closing] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit]);
+        [, $closing] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit]);
         [, $sending] = $this->signedIn([Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $before = [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()];
 
         foreach (['the closure\'s alone' => $closing, 'the announcement\'s alone' => $sending] as $who => $as) {
-            $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 403, $who.' declaring')->assertJsonPath('error.code', 'permissionMissing');
+            $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $as), 403, $who.' declaring')->assertJsonPath('error.code', 'permissionMissing');
             $this->answered($this->lift($id, $as), 403, $who.' lifting')->assertJsonPath('error.code', 'permissionMissing');
         }
         [, $both] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $this->reauthentications->given = false;
-        $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $both), 403, 'both, stale')->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->answered($this->declareClosure($this->closureBody([[$session, 'cancel']]), $both), 403, 'both, stale')->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->answered($this->lift($id, $both), 403, 'both, stale lifting')->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->assertSame($before, [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()], 'Nothing is written.');
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
         $closure = $this->stored(Closure::class)->where('public_id', $id)->sole();
         $this->assertNull($closure->lifted_at);
         $this->assertNull($this->stored(Announcement::class)->whereKey($closure->announcement_id)->sole()->retired_at, 'Nothing is retired.');
@@ -175,7 +175,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
     public function test_the_permission_lapsing_before_the_broadcast_is_locked_writes_nothing(): void
     {
         $this->placeTransport(['carriesEmail']);
-        $event = $this->aClass(3);
+        $session = $this->aClass(3);
         $as = $this->boardAdmin();
         $permissions = new LapsingAuthorizer($this->app->make(Authorizer::class), Permission::MessagesBroadcastSend);
         $this->swap(Authorizer::class, $permissions);
@@ -187,12 +187,12 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         // The permission lapses between the operation's asking and the announcement's own asking of the broadcast locked.
         $permissions->asked = 0;
         $permissions->lapsesAfter = $byTheOperation;
-        $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['channels' => ['email']]), $as)
+        $this->declareClosure($this->closureBody([[$session, 'cancel']], announcement: ['channels' => ['email']]), $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $this->assertGreaterThan($byTheOperation, $permissions->asked, 'Asked again of the broadcast locked.');
         $this->assertSame($before, [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count(), DB::table('broadcasts')->count()], 'Nothing is written.');
-        $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
+        $this->assertNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at);
     }
 
     public function test_a_key_with_both_permissions_declares_and_lifts_in_its_own_name_and_one_with_the_closures_alone_is_refused(): void

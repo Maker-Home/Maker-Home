@@ -115,7 +115,7 @@ final readonly class TabletSigningPlace
 
                     return new RedirectResponse($back, 303);
                 }
-                $next = $signed->event?->toSign[0] ?? null;
+                $next = $signed->session?->toSign[0] ?? null;
                 $next !== null && $checkInId !== null
                     ? $this->answers->keep(TabletWords::toSign($signed->forName, $next->title), ScanTone::Warning, $checkInId, $next->title)
                     : $this->answers->keep(TabletWords::SIGNED, ScanTone::Accepted);
@@ -134,13 +134,13 @@ final readonly class TabletSigningPlace
      */
     public function back(string $signatureRequestId): string
     {
-        $eventId = $this->signing->eventOf($signatureRequestId);
-        if ($eventId === null) {
+        $sessionId = $this->signing->eventOf($signatureRequestId);
+        if ($sessionId === null) {
             return $this->urls->route('hardware.tablet', [], false);
         }
 
         return $this->signing->checkInOf($signatureRequestId) === null
-            ? $this->urls->route('hardware.tablet.agreements', ['eventId' => $eventId], false)
-            : $this->urls->route('hardware.tablet.class', ['eventId' => $eventId], false);
+            ? $this->urls->route('hardware.tablet.agreements', ['sessionId' => $sessionId], false)
+            : $this->urls->route('hardware.tablet.session', ['sessionId' => $sessionId], false);
     }
 }

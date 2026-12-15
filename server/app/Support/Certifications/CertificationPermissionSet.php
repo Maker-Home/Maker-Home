@@ -15,7 +15,7 @@ final readonly class CertificationPermissionSet
 {
     /**
      * @param  list<Permission>  $permissions  The permissions, each one a role may hold, in the catalogue's order.
-     * @param  GrantedWithin  $within  Where they reach: everywhere, its area or its course.
+     * @param  GrantedWithin  $within  Where they reach: everywhere, its area or its program.
      */
     public function __construct(
         public array $permissions,

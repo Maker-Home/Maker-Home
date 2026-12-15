@@ -30,7 +30,7 @@ final class Tasks
         'attendanceDue' => ['startingRole' => 'Events', 'tells' => []],
         'instructorRequests' => ['startingRole' => 'Events', 'tells' => []],
         'noShows' => ['startingRole' => 'Board member', 'tells' => ['account']],
-        'classDemand' => ['startingRole' => 'Events', 'tells' => []],
+        'demand' => ['startingRole' => 'Events', 'tells' => []],
         'needsTeacher' => ['startingRole' => 'Events', 'tells' => []],
         'teachingOffers' => ['startingRole' => 'Events', 'tells' => []],
         'instructorApplications' => ['startingRole' => 'Events', 'tells' => []],

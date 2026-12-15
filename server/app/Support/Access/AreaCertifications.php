@@ -18,7 +18,7 @@ final readonly class AreaCertifications
 {
     /**
      * @param  Area  $area  The area.
-     * @param  list<Certification>  $required  The certifications it marks as required, by name, each with its courses read.
+     * @param  list<Certification>  $required  The certifications it marks as required, by name, each with its programs read.
      * @param  list<int>  $inside  The row keys of every certification attached to it or to anything inside it.
      * @param  list<Certification>  $choices  The first of those by name, at most
      *                                        {@see PlaceCertifications::MOST_CHOICES}; empty where it marks one as

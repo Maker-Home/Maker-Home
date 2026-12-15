@@ -1,6 +1,6 @@
 {{--
     Giving a person a role (App\Http\Controllers\Admin\Roles\ShowGiveRole, PRM-4, PRM-5, PRM-6, PRM-7, D126):
-    $roles, the roles the API offers, $limits, the areas, courses and mailing lists it may be limited to
+    $roles, the roles the API offers, $limits, the areas, programs and mailing lists it may be limited to
     (admin.roles.limitField), $personId, and $name, the person's name where the caller may read it. It is
     a form's own page (<x-modal-page>): the person's roles open it in a modal, and it is a page of its own
     with script off. A refusal comes back here, drawn in the server's words with what was typed.

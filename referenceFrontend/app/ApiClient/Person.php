@@ -42,7 +42,7 @@ final readonly class Person
      * @param  MembershipStatus|string|null  $status  Where the person stands now: the best status of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
      * @param  Reference|null  $plan  The plan of the membership the status comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
      * @param  string|null  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
-     * @param  \DateTimeImmutable|null  $registrationBlockedUntil  When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived.
+     * @param  \DateTimeImmutable|null  $registrationBlockedUntil  When the block from registering for missed sessions that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived.
      * @param  string|null  $referralCode  Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1).
      * @param  ReferralCounts|null  $referrals  How many of the referrals they made stand each way now, worked out at each read (REF-4).
      * @param  ReferredBy|null  $referredBy  The referral they joined by, with the member who referred them and where it stands now, worked out at each read; null where they joined by none (REF-1, REF-4).
@@ -56,10 +56,10 @@ final readonly class Person
      * @param  Household|null  $household  The household they are in, with its payer, the people on it whom the caller may read and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none.
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
      * @param  list<RoleGrant>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records.
-     * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
+     * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed session: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
      * @param  ViolationTally|null  $violations  Their tally of violations: how many count now, their points and the threshold they reach, worked out at each read (VIO-3). Given only to a caller who reads violations.
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
-     * @param  PersonCourseFields|null  $courseFields  Which of the fields the course the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonCourseFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no course.
+     * @param  PersonProgramFields|null  $programFields  Which of the fields the program the read named lists the caller may set for the person now (EVT-1, MEM-13), the answer setPersonProgramFields and setPersonPrivatePhoto keep to. Worked out at each read; null where the read named no program.
      * @param  PersonIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<PersonInclude|string>|null  $includable  Every include this caller may be given for this person, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  list<PersonInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them: by the second factor while their roles' powers are not live, or by a reauthentication (R579). Given only by a read that sent `include`.
@@ -110,7 +110,7 @@ final readonly class Person
         public ?NoShowWarning $noShowWarning,
         public ?ViolationTally $violations,
         public ?LedgerBalance $balance,
-        public ?PersonCourseFields $courseFields,
+        public ?PersonProgramFields $programFields,
         public ?PersonIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -171,7 +171,7 @@ final readonly class Person
             noShowWarning: ($data['noShowWarning'] ?? null) === null ? null : NoShowWarning::fromArray(Decode::asObject($data['noShowWarning'] ?? null)),
             violations: ($data['violations'] ?? null) === null ? null : ViolationTally::fromArray(Decode::asObject($data['violations'] ?? null)),
             balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
-            courseFields: ($data['courseFields'] ?? null) === null ? null : PersonCourseFields::fromArray(Decode::asObject($data['courseFields'] ?? null)),
+            programFields: ($data['programFields'] ?? null) === null ? null : PersonProgramFields::fromArray(Decode::asObject($data['programFields'] ?? null)),
             included: ($data['included'] ?? null) === null ? null : PersonIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): PersonInclude|string => Decode::caseOrValue(PersonInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -231,7 +231,7 @@ final readonly class Person
         $fields['noShowWarning'] = $this->noShowWarning === null ? null : $this->noShowWarning->toArray();
         $fields['violations'] = $this->violations === null ? null : $this->violations->toArray();
         $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();
-        $fields['courseFields'] = $this->courseFields === null ? null : $this->courseFields->toArray();
+        $fields['programFields'] = $this->programFields === null ? null : $this->programFields->toArray();
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (PersonInclude|string $item): string => ($item instanceof PersonInclude ? $item->value : $item), $this->includeWaiting);

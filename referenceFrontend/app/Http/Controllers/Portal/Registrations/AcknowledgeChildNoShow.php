@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /portal/profile/children/{personId}/registrations/{eventRegistrationId}/noShowAcknowledgment`: a
+ * `PUT /portal/profile/children/{personId}/registrations/{registrationId}/noShowAcknowledgment`: a
  * guardian acknowledges the warning for their child's missed class (docs/design.md EVT-21,
  * acknowledgeNoShow) from their page of the child's registrations ({@see ShowChildRegistrations}), and goes
  * back to it, which then says so. The server decides who may acknowledge it. Acknowledging twice changes
@@ -30,11 +30,11 @@ final readonly class AcknowledgeChildNoShow
     /**
      * The name of one row's form, as its refusal names it.
      *
-     * @param  string  $eventRegistrationId  The registration's id.
+     * @param  string  $registrationId  The registration's id.
      */
-    public static function form(string $eventRegistrationId): string
+    public static function form(string $registrationId): string
     {
-        return self::FORM.'-'.$eventRegistrationId;
+        return self::FORM.'-'.$registrationId;
     }
 
     /**
@@ -53,18 +53,18 @@ final readonly class AcknowledgeChildNoShow
      *
      * @param  Request  $request  The form.
      * @param  string  $personId  The child, from the path, whose page it goes back to.
-     * @param  string  $eventRegistrationId  The registration that is the no-show, from the path.
+     * @param  string  $registrationId  The registration that is the no-show, from the path.
      */
-    public function __invoke(Request $request, string $personId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $personId, string $registrationId): RedirectResponse
     {
         $backTo = $this->urls->route('portal.profile.child.registrations', ['personId' => $personId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'acknowledgeNoShow', self::form($eventRegistrationId), $backTo);
+            return $this->outcome->untagged($request, 'acknowledgeNoShow', self::form($registrationId), $backTo);
         }
-        $acknowledged = $this->api->acknowledgeNoShow($eventRegistrationId, $etag);
+        $acknowledged = $this->api->acknowledgeNoShow($registrationId, $etag);
         if ($acknowledged instanceof Refusal) {
-            return $this->outcome->refused($request, $acknowledged, 'acknowledgeNoShow', self::form($eventRegistrationId), $backTo);
+            return $this->outcome->refused($request, $acknowledged, 'acknowledgeNoShow', self::form($registrationId), $backTo);
         }
 
         return $this->outcome->done($request, $backTo, AcknowledgeNoShow::DONE);

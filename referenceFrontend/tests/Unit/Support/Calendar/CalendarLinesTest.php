@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Calendar;
 
-use App\ApiClient\CalendarEvent as Answer;
+use App\ApiClient\Session as Answer;
 use App\Enums\CalendarSeats;
 use App\Enums\CalendarTone;
-use App\Support\Calendar\CalendarEvent;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Calendar\CalendarMark;
+use App\Support\Calendar\CalendarSession;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\PricingLevelAnswers;
@@ -45,27 +45,27 @@ final class CalendarLinesTest extends TestCase
     /**
      * The line for an answer.
      *
-     * @param  array<string, mixed>  $answer  The event as listEvents answers it.
+     * @param  array<string, mixed>  $answer  The session as listSessions answers it.
      */
-    private static function line(array $answer): CalendarEvent
+    private static function line(array $answer): CalendarSession
     {
-        return CalendarLines::line(Answer::fromArray($answer), '/events/'.$answer['id'], new \DateTimeZone(self::ZONE));
+        return CalendarLines::line(Answer::fromArray($answer), '/sessions/'.$answer['id'], new \DateTimeZone(self::ZONE));
     }
 
     /**
      * The words of a line's marks after the first.
      *
-     * @param  CalendarEvent  $line  The line.
+     * @param  CalendarSession  $line  The line.
      * @return list<string>
      */
-    private static function marks(CalendarEvent $line): array
+    private static function marks(CalendarSession $line): array
     {
         return array_map(static fn (CalendarMark $mark): string => $mark->words, $line->marks);
     }
 
     public function test_a_visitor_reads_a_class_by_its_category_at_the_nonmembers_price_with_the_members_small_under_it(): void
     {
-        $line = self::line(C::event('priced', 'A priced class', self::at(1)));
+        $line = self::line(C::session('priced', 'A priced class', self::at(1)));
 
         $this->assertSame('Sample category', $line->type);
         $this->assertSame(CalendarTone::Teaching, $line->typeTone);
@@ -77,15 +77,15 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame(CalendarSeats::Plenty, $line->seats);
         $this->assertSame('Details', $line->action);
         $this->assertFalse($line->actionLeads);
-        $this->assertSame('/events/'.C::event('priced', '', self::at(1))['id'], $line->href);
+        $this->assertSame('/sessions/'.C::session('priced', '', self::at(1))['id'], $line->href);
         $this->assertSame(self::at(1)->format('Y-m-d'), $line->day());
         $this->assertSame(['Registration required'], self::marks($line));
     }
 
     public function test_an_event_for_members_answered_short_reads_its_title_and_time_under_for_members_with_no_place_seats_price_or_register(): void
     {
-        $whole = C::event('members', 'Members night', self::at(2), zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false];
+        $whole = C::session('members', 'Members night', self::at(2), zone: self::ZONE);
+        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false, 'type' => $whole['type'], 'program' => $whole['program']];
 
         $line = self::line($short);
 
@@ -99,8 +99,8 @@ final class CalendarLinesTest extends TestCase
 
     public function test_an_event_for_members_answered_short_and_canceled_is_marked_canceled(): void
     {
-        $whole = C::event('members', 'Members night', self::at(2), zone: self::ZONE);
-        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false,
+        $whole = C::session('members', 'Members night', self::at(2), zone: self::ZONE);
+        $short = ['id' => $whole['id'], 'etag' => '"r66d6341541996b16fb0a8076309f0619"', 'title' => $whole['title'], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'startsAt' => $whole['startsAt'], 'endsAt' => $whole['endsAt'], 'startsOn' => $whole['startsOn'], 'whole' => false, 'type' => $whole['type'], 'program' => $whole['program'],
             'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'The room is flooded.']];
 
         $this->assertSame(['Canceled'], self::marks(self::line($short)));
@@ -108,7 +108,7 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_member_reads_the_members_price_as_the_price_because_the_server_says_so(): void
     {
-        $line = self::line(C::event('member', 'A class', self::at(1), ['priceFor' => 'member']));
+        $line = self::line(C::session('member', 'A class', self::at(1), ['priceFor' => 'member']));
 
         $this->assertSame('$20.00', $line->price);
         $this->assertSame('member price', $line->otherPrice);
@@ -116,7 +116,7 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_member_who_pays_nothing_reads_free_alone_with_no_label_under_it(): void
     {
-        $line = self::line(C::event('memberFree', 'A class', self::at(1), ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]));
+        $line = self::line(C::session('memberFree', 'A class', self::at(1), ['priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]));
 
         $this->assertSame('Free', $line->price);
         $this->assertNull($line->otherPrice, 'The price a member pays is labelled once, and "Free" says all there is.');
@@ -124,8 +124,8 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_free_members_price_reads_members_free_and_both_free_read_free_alone(): void
     {
-        $membersFree = self::line(C::event('membersFree', 'A class', self::at(1), ['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]));
-        $bothFree = self::line(C::event('bothFree', 'A class', self::at(1), ['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]));
+        $membersFree = self::line(C::session('membersFree', 'A class', self::at(1), ['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(4000), null)]));
+        $bothFree = self::line(C::session('bothFree', 'A class', self::at(1), ['pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null)]));
 
         $this->assertSame('$40.00', $membersFree->price);
         $this->assertSame('members free', $membersFree->otherPrice);
@@ -139,7 +139,7 @@ final class CalendarLinesTest extends TestCase
             PricingLevelAnswers::level(PricingLevelAnswers::ID, 'Regular', C::money(2000), C::money(3500)),
             PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', C::money(6000), C::money(8000)),
         ];
-        $line = self::line(C::event('levels', 'A class', self::at(1), ['pricingLevels' => $levels, 'severalPricingLevels' => true, 'lowestPrice' => C::money(3500)]));
+        $line = self::line(C::session('levels', 'A class', self::at(1), ['pricingLevels' => $levels, 'severalPricingLevels' => true, 'lowestPrice' => C::money(3500)]));
 
         $this->assertSame('From $35.00', $line->price);
         $this->assertNull($line->otherPrice);
@@ -171,8 +171,8 @@ final class CalendarLinesTest extends TestCase
 
     public function test_an_online_event_is_online_and_one_with_no_place_says_when_alone(): void
     {
-        $online = self::line(C::event('online', 'Online class', self::at(1), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]));
-        $nowhere = self::line(C::event('nowhere', 'A class', self::at(1), ['place' => null]));
+        $online = self::line(C::session('online', 'Online class', self::at(1), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]));
+        $nowhere = self::line(C::session('nowhere', 'A class', self::at(1), ['place' => null]));
 
         $this->assertSame('Online', $online->place);
         $this->assertSame('6:30 pm to 8:30 pm', $nowhere->whenAndWhere());
@@ -180,10 +180,10 @@ final class CalendarLinesTest extends TestCase
 
     public function test_the_server_standing_chooses_the_dot_and_the_words_and_the_number_left_is_the_servers(): void
     {
-        $few = self::line(C::event('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
-        $one = self::line(C::event('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
-        $full = self::line(C::event('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
-        $noLimit = self::line(C::event('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'status' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $few = self::line(C::session('few', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $one = self::line(C::session('one', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $full = self::line(C::session('full', 'A class', self::at(1), ['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
+        $noLimit = self::line(C::session('noLimit', 'A class', self::at(1), ['seats' => ['limit' => null, 'left' => null, 'status' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]));
 
         $this->assertSame(['3 seats left', CalendarSeats::Few], [$few->seatsWords, $few->seats]);
         $this->assertSame('1 seat left', $one->seatsWords);
@@ -194,7 +194,7 @@ final class CalendarLinesTest extends TestCase
     public function test_two_more_categories_at_most_follow_the_first_then_a_move_and_a_canceling(): void
     {
         $categories = [C::category('one', 'First'), C::category('two', 'Second'), C::category('three', 'Third'), C::category('four', 'Fourth')];
-        $line = self::line(C::event('marked', 'A class', self::at(1), [
+        $line = self::line(C::session('marked', 'A class', self::at(1), [
             'categories' => $categories,
             'move' => ['movedAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'A sample reason.'],
             'cancellation' => ['canceledAt' => self::at(-1)->setTimezone(new \DateTimeZone('UTC'))->format(C::MOMENT), 'reason' => 'A sample reason.'],
@@ -204,13 +204,13 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame(['Second', 'Third', 'Registration required', 'Moved', 'Canceled'], self::marks($line));
         $this->assertSame(CalendarTone::Lacking, $line->marks[3]->tone);
         $this->assertSame(CalendarTone::Stopped, $line->marks[4]->tone);
-        $this->assertNull($line->seatsWords, 'A canceled event says nothing of its seats.');
+        $this->assertNull($line->seatsWords, 'A canceled session says nothing of its seats.');
     }
 
     public function test_a_line_carries_the_age_marks_alone_in_the_servers_words(): void
     {
-        $line = self::line(C::event('asks', 'A class', self::at(1), ['asks' => [['type' => 'membersOnly', 'words' => 'For members.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'Another sample sentence.'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
+        $line = self::line(C::session('asks', 'A class', self::at(1), ['asks' => [['type' => 'membersOnly', 'words' => 'For members.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'Another sample sentence.'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
 
-        $this->assertSame(['Ages 16 and up', 'Ages 16 and 17 come with a guardian'], $line->asks, 'The agreement and being for members are said on the event\'s page.');
+        $this->assertSame(['Ages 16 and up', 'Ages 16 and 17 come with a guardian'], $line->asks, 'The agreement and being for members are said on the session\'s page.');
     }
 }

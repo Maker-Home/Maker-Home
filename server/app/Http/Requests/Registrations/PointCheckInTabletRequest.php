@@ -9,10 +9,10 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\JudgedAsPath;
 
 /**
- * The input of pointing a check-in tablet at a class (docs/design.md HW-11): the tablet. Whether that id
+ * The input of pointing a check-in tablet at a session (docs/design.md HW-11): the tablet. Whether that id
  * names a tablet the caller may reach is the operation's to answer, as not found.
  */
-#[Describes('The check-in tablet pointed at the class.', field: 'hardwareId')]
+#[Describes('The check-in tablet pointed at the session.', field: 'hardwareId')]
 #[JudgedAsPath('hardwareId')]
 final class PointCheckInTabletRequest extends ApiRequest
 {

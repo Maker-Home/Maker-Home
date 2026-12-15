@@ -1,8 +1,8 @@
 {{--
-    The pricing levels of a course or a general event, on the forms that make and change them (docs/design.md
-    EVT-43, App\Support\Admin\Events\PricingLevelForm): one row for each level it offers, none for a new
+    The pricing levels of a program or a session, on the forms that make and change them (docs/design.md
+    EVT-43, App\Support\Admin\Sessions\PricingLevelForm): one row for each level it offers, none for a new
     record, each a name, a line of description, a member's price, a nonmember's price, a materials fee and
-    the most registrations of it at one event, with Remove, and "+ Add pricing level" under them (<x-repeater>,
+    the most registrations of it at one session, with Remove, and "+ Add pricing level" under them (<x-repeater>,
     admin.shared.pricingLevelRow), eight at most. The levels are a table, one row each under the columns' head,
     and on a phone each stands as a small card; the hint under the legend says once what the fields take. A level's name is asked only where there are several: with
     one, it may be left empty and no page names it. Each price is typed in $currency, the organization's
@@ -13,10 +13,10 @@
     PricingLevelForm::DRAWN, so a list left with no rows is sent empty and refused, and a fieldset drawn
     disabled sends nothing. After a refusal, or a press of Add or Remove with
     script off, the rows are drawn as they were typed. A refusal of the whole list is drawn above the rows,
-    and one of a row's field beside that field. $rowTaxChoices, given on the forms that make a course or a
-    general event (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), draws each row's own tax
+    and one of a row's field beside that field. $rowTaxChoices, given on the forms that make a program or a
+    session (App\Http\Controllers\Admin\Programs\TaxClassChoices::choices()), draws each row's own tax
     class of the seat and of the materials fee, since a level has no id until it is made
-    (App\Support\Admin\Events\LevelTaxClasses); null draws none.
+    (App\Support\Admin\Sessions\LevelTaxClasses); null draws none.
 
     Seats are limited by one number for the record or by a number on each level, never both (docs/design.md
     EVT-43, EVT-6), and the table holds both: each row's Seats cell is a switch No limit, on where the level
@@ -31,7 +31,7 @@
     set at once; the refusal is drawn where it names its field. $seatsHint, where given, is a further
     sentence of the hint under the legend.
 --}}
-@use('App\Support\Admin\Events\PricingLevelForm')
+@use('App\Support\Admin\Sessions\PricingLevelForm')
 @php
     $levelsTyped = $faults->form === $form && is_array(old(PricingLevelForm::FIELD));
     $levelRows = $levelsTyped ? PricingLevelForm::rowsTyped(old(PricingLevelForm::FIELD)) : PricingLevelForm::rowsOf($levels);
@@ -60,7 +60,7 @@
     @endif
     <x-repeater :name="PricingLevelForm::FIELD" thing="pricing level" :rows="$levelRows" :blank="PricingLevelForm::BLANK" row="admin.shared.pricingLevelRow" testid="pricingLevelRow"
                 :columns="['Level and description' => 'text', 'Member' => 'money', 'Nonmember' => 'money', 'Materials fee' => 'money', 'Seats' => 'count']"
-                :most="8" most-words="A course or an event offers eight pricing levels at most."
+                :most="8" most-words="A program or a session offers eight pricing levels at most."
                 :with="['form' => $form, 'faults' => $faults, 'currency' => $currency, 'taxChoices' => $rowTaxChoices ?? null]">
         <x-slot:foot>
             <tr data-mh-seats-total data-testid="totalSeats" @if (! $totalShown) hidden @endif>

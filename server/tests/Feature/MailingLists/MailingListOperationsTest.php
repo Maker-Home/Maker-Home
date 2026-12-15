@@ -58,8 +58,8 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $made(['name' => 'Members', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $made(['name' => 'Members', 'type' => 'computed', 'size' => 3, 'peopleSet' => ['set' => 'goodStanding']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
         $made(['name' => "Bell \x07", 'type' => 'subscribed'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        // The people registered for a class of a document's course are a document's audience alone.
-        $made(['name' => 'Registered', 'type' => 'computed', 'peopleSet' => ['set' => 'courseRegistrants']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
+        // The people registered for a class of a document's program are a document's audience alone.
+        $made(['name' => 'Registered', 'type' => 'computed', 'peopleSet' => ['set' => 'programRegistrants']])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
         $this->assertSame($before, DB::table('mailing_lists')->count());
 
         $made(['name' => 'On the plan', 'type' => 'computed', 'peopleSet' => ['set' => 'onPlan', 'recordId' => $plan->public_id]])->assertStatus(201)
@@ -162,7 +162,7 @@ final class MailingListOperationsTest extends MailingListsTestCase
 
         $listed = [];
         foreach (PeopleSetKey::cases() as $key) {
-            if ($key !== PeopleSetKey::CourseRegistrants && $key !== PeopleSetKey::EventMembers) {
+            if ($key !== PeopleSetKey::ProgramRegistrants && $key !== PeopleSetKey::SessionMembers) {
                 $listed[] = $key->value;
             }
         }

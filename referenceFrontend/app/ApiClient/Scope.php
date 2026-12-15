@@ -38,6 +38,6 @@ enum Scope: string
     case MembershipInvitationLink = 'membershipInvitationLink';
     case SignatureRequestLink = 'signatureRequestLink';
     case NoShowAppealLink = 'noShowAppealLink';
-    case ClassReviewLink = 'classReviewLink';
+    case SessionReviewLink = 'sessionReviewLink';
     case HandOver = 'handOver';
 }

@@ -6,9 +6,9 @@ namespace App\Services\TeachingOffers;
 
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Models\TeachingOffers\TeachingOffer;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
@@ -17,10 +17,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The events role's task list of offers to teach (docs/design.md EVT-18, QUE-2, QUE-3): each open offer, about
- * its instructor, since it was made, oldest first, with the course's name, the class and its day for an
- * offer for a class, and how many starts an offer for a course gives. It leaves by itself when it is
+ * its instructor, since it was made, oldest first, with the program's name, the class and its day for an
+ * offer for a class, and how many starts an offer for a program gives. It leaves by itself when it is
  * accepted, declined or withdrawn; nothing is stored to say it is in the task list. A page is read in four
- * statements however many offers it holds: the offers, their instructors, their courses and their classes'
+ * statements however many offers it holds: the offers, their instructors, their programs and their classes'
  * first starts.
  */
 final readonly class TeachingOffersTaskList implements TaskListReader
@@ -72,7 +72,7 @@ final readonly class TeachingOffersTaskList implements TaskListReader
     }
 
     /**
-     * The items of some offers, with their instructors, their courses and their classes' first starts
+     * The items of some offers, with their instructors, their programs and their classes' first starts
      * each read in one statement.
      *
      * @param  list<TeachingOffer>  $offers  The offers.
@@ -84,19 +84,19 @@ final readonly class TeachingOffersTaskList implements TaskListReader
             return [];
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (TeachingOffer $offer): int => $offer->person_id, $offers))))->get()->keyBy('id');
-        $courses = Course::query()->whereKey(array_values(array_unique(array_map(static fn (TeachingOffer $offer): int => $offer->course_id, $offers))))->pluck('name', 'id')->all();
-        $eventKeys = array_values(array_unique(array_filter(array_map(static fn (TeachingOffer $offer): ?int => $offer->event_id, $offers), static fn (?int $key): bool => $key !== null)));
-        $classes = [];
-        if ($eventKeys !== []) {
-            foreach (Event::query()->whereKey($eventKeys)->get()->all() as $event) {
-                $classes[$event->id] = [$event->publicId(), $event->starts_at->toDateTimeImmutable()];
+        $programs = Program::query()->whereKey(array_values(array_unique(array_map(static fn (TeachingOffer $offer): int => $offer->program_id, $offers))))->pluck('name', 'id')->all();
+        $sessionKeys = array_values(array_unique(array_filter(array_map(static fn (TeachingOffer $offer): ?int => $offer->session_id, $offers), static fn (?int $key): bool => $key !== null)));
+        $sessionsByKey = [];
+        if ($sessionKeys !== []) {
+            foreach (Session::query()->whereKey($sessionKeys)->get()->all() as $session) {
+                $sessionsByKey[$session->id] = [$session->publicId(), $session->starts_at->toDateTimeImmutable()];
             }
         }
         $items = [];
         foreach ($offers as $offer) {
             $person = $people->get($offer->person_id);
-            $class = $offer->event_id === null ? null : ($classes[$offer->event_id] ?? null);
-            $details = new TeachingOfferDetails((string) ($courses[$offer->course_id] ?? ''), $class[0] ?? null, $class[1] ?? null, $offer->event_id === null ? count($offer->startList()) : null);
+            $ofSession = $offer->session_id === null ? null : ($sessionsByKey[$offer->session_id] ?? null);
+            $details = new TeachingOfferDetails((string) ($programs[$offer->program_id] ?? ''), $ofSession[0] ?? null, $ofSession[1] ?? null, $offer->session_id === null ? count($offer->startList()) : null);
             $items[] = new TaskDetails(TaskRecordType::TeachingOffer, $offer->publicId(), $person instanceof Person ? $person : null, $offer->created_at->toDateTimeImmutable(), teachingOffer: $details);
         }
 

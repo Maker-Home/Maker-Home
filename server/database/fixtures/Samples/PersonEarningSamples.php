@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Models\Events\Event;
-use App\Models\Events\EventInstructor;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
+use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionInstructor;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Support\ActedBy;
 
@@ -82,9 +82,9 @@ final readonly class PersonEarningSamples implements SampleChapter
         if ($teacher === null) {
             return 0;
         }
-        $taught = (new EventInstructor)->newQuery()->where('person_id', $teacher->id)->select('event_id');
-        $class = (new Event)->newQuery()->whereIn('id', $taught)->whereNotNull('attendance_submitted_at')->orderByDesc('id')->first();
-        $first = $class instanceof Event ? (new PersonEarning)->newQuery()->where('event_id', $class->id)->orderBy('id')->first() : null;
+        $taught = (new SessionInstructor)->newQuery()->where('person_id', $teacher->id)->select('session_id');
+        $session = (new Session)->newQuery()->whereIn('id', $taught)->whereNotNull('attendance_submitted_at')->orderByDesc('id')->first();
+        $first = $session instanceof Session ? (new PersonEarning)->newQuery()->where('session_id', $session->id)->orderBy('id')->first() : null;
         if (! $first instanceof PersonEarning || (new PersonEarningApproval)->newQuery()->where('person_earning_id', $first->id)->exists()) {
             return 0;
         }

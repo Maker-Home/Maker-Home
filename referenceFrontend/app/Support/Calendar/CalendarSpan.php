@@ -11,7 +11,7 @@ use App\Enums\CalendarView;
  * time zone. The list runs from today to the end of the month the small month shows, and on through the
  * next month when fewer than fourteen days of this one are left; a month other than today's is listed
  * whole. The week is the week that holds today, or the month's first week. The month is the month. The
- * list alone is followed by a link to the month after the last one listed. Nothing here reads an event.
+ * list alone is followed by a link to the month after the last one listed. Nothing here reads a session.
  */
 final readonly class CalendarSpan
 {

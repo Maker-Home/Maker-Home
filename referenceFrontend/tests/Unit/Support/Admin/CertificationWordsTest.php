@@ -36,7 +36,7 @@ final class CertificationWordsTest extends TestCase
             $this->assertNotSame($method->value, CertificationWords::renewalMethod($method));
             $this->assertSame(CertificationWords::renewalMethod($method), CertificationWords::renewalMethod($method->value), 'The text the API sent reads as its case does.');
         }
-        $this->assertSame('Refresher course, New grant by hand', CertificationWords::renewal([RenewalMethod::RefresherCourse, 'grant']));
+        $this->assertSame('Refresher program, New grant by hand', CertificationWords::renewal([RenewalMethod::RefresherProgram, 'grant']));
         $this->assertSame('None. It is earned again from the start each time.', CertificationWords::renewal([]));
         $this->assertSame('Retake', CertificationWords::renewalMethod('retake'), 'A way this client does not know reads as plain words.');
     }

@@ -9,13 +9,13 @@ use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
-use App\Enums\Events\RegistrationAccountOutcome;
 use App\Enums\People\SignInAddressResult;
+use App\Enums\Sessions\RegistrationAccountOutcome;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
-use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SessionPurchase;
 use App\Services\Purchases\Purchases;
 use App\Support\Registrations\AddressConfirmed;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -34,8 +34,8 @@ use Psr\Log\LoggerInterface;
  * each registration is marked proven, and the one decider of whether the address is on file
  * ({@see AddressOnFile}) is asked, leaving the buyer out: for nobody, the address is confirmed and becomes
  * the buyer's sign-in address; for one record, that record registered each registration now, takes the
- * buyer's own seat where it holds none at the event, and the registrations' links go to it; for more,
- * nothing moves. What it came to is kept on the purchase's event row, and a later press answers it and
+ * buyer's own seat where it holds none at the session, and the registrations' links go to it; for more,
+ * nothing moves. What it came to is kept on the purchase's session row, and a later press answers it and
  * does nothing. It signs nobody in.
  */
 final readonly class RegistrationAddressConfirmations
@@ -47,7 +47,7 @@ final readonly class RegistrationAddressConfirmations
      * @param  ConnectionResolverInterface  $connections  The transaction of the press. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock of the address.
      * @param  Registrations  $registrations  Marks the address proven, and moves a registration.
-     * @param  RegistrationReader  $reader  The registrations of the same purchase, and who holds one at the event.
+     * @param  RegistrationReader  $reader  The registrations of the same purchase, and who holds one at the session.
      * @param  Purchases  $purchases  Whether the purchase was made with the buyer's address.
      * @param  PersonRepository  $people  The buyer's address, and confirming it.
      * @param  SignInAddressRepository  $signIn  Giving the address to the buyer.
@@ -85,18 +85,18 @@ final readonly class RegistrationAddressConfirmations
             });
         }
         $purchase = Purchase::query()->whereKey($registration->purchase_id)->first();
-        $eventPurchase = $purchase === null ? null : EventPurchase::query()->where('purchase_id', $purchase->id)->first();
-        if ($purchase === null || $eventPurchase === null) {
+        $sessionPurchase = $purchase === null ? null : SessionPurchase::query()->where('purchase_id', $purchase->id)->first();
+        if ($purchase === null || $sessionPurchase === null) {
             return new AddressConfirmed($registration->address_confirmed_at, RegistrationAccountOutcome::NotLinked);
         }
 
-        return $this->connections->connection()->transaction(function () use ($purchase, $eventPurchase): AddressConfirmed {
+        return $this->connections->connection()->transaction(function () use ($purchase, $sessionPurchase): AddressConfirmed {
             $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
             $email = $buyer === null ? null : $this->people->getEmail($buyer)?->value;
             if ($email !== null && ! $this->locks->acquireForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another change of this address did not finish in time.');
             }
-            $stored = EventPurchase::query()->whereKey($eventPurchase->id)->lockForUpdate()->firstOrFail();
+            $stored = SessionPurchase::query()->whereKey($sessionPurchase->id)->lockForUpdate()->firstOrFail();
             $all = $this->reader->ofPurchase($purchase->id);
             if ($stored->address_outcome !== null) {
                 return new AddressConfirmed(self::firstConfirmed($all), $stored->address_outcome);
@@ -138,7 +138,7 @@ final readonly class RegistrationAddressConfirmations
 
     /**
      * One record is on file: it registered each registration now, takes the buyer's own seat where it holds
-     * none at the event, and each registration's links go to it. The buyer's email is not confirmed.
+     * none at the session, and each registration's links go to it. The buyer's email is not confirmed.
      *
      * @param  Person  $buyer  The record the purchase made.
      * @param  Person  $onFile  The record on file.
@@ -147,7 +147,7 @@ final readonly class RegistrationAddressConfirmations
     private function linked(Person $buyer, Person $onFile, array $all): RegistrationAccountOutcome
     {
         foreach ($all as $one) {
-            $seatsThem = $one->person_id === $buyer->id && $this->reader->liveOfPeople($one->event_id, [$onFile->id]) === [];
+            $seatsThem = $one->person_id === $buyer->id && $this->reader->liveOfPeople($one->session_id, [$onFile->id]) === [];
             $this->registrations->moveToRecordOnFile($one, $onFile, $seatsThem);
             foreach ([SinglePurposeLinkType::ManageRegistration, SinglePurposeLinkType::ConfirmRegistrationAddress] as $type) {
                 $this->links->moveToPerson($type, $one->public_id, $onFile);
@@ -160,11 +160,11 @@ final readonly class RegistrationAddressConfirmations
     /**
      * Keep what the press came to, and answer it.
      *
-     * @param  EventPurchase  $stored  The purchase's event row, locked.
+     * @param  SessionPurchase  $stored  The purchase's session row, locked.
      * @param  list<Registration>  $all  The purchase's registrations, as they stand.
      * @param  RegistrationAccountOutcome  $outcome  What it came to.
      */
-    private function kept(EventPurchase $stored, array $all, RegistrationAccountOutcome $outcome): AddressConfirmed
+    private function kept(SessionPurchase $stored, array $all, RegistrationAccountOutcome $outcome): AddressConfirmed
     {
         $stored->address_outcome = $outcome;
         $stored->save();

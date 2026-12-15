@@ -5,30 +5,30 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\EventChangeRequestType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\RequestEventChangeRequest;
-use App\ApiClient\RequestEventChangeRequestAreas;
+use App\ApiClient\RequestSessionChangeRequest;
+use App\ApiClient\RequestSessionChangeRequestAreas;
+use App\ApiClient\SessionChangeRequestType;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\Events\AreaRows;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\Sessions\AreaRows;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{eventId}/changeRequests`: Send request, from Ask to move ({@see ShowAskToMove})
- * or Ask to cancel ({@see ShowAskToCancel}) (`requestEventChange`, docs/design.md EVT-11). The form says
+ * `POST /portal/teaching/{sessionId}/changeRequests`: Send request, from Ask to move ({@see ShowAskToMove})
+ * or Ask to cancel ({@see ShowAskToCancel}) (`requestSessionChange`, docs/design.md EVT-11). The form says
  * which in its field `type`. A move sends the class's start and end as typed, the date and times read in
  * the organization's time zone, and its areas and the part each is held for (EVT-25), where the form drew them; where nothing
  * differs from what stands the server refuses it in its own words. Where the form shows the end and asks
- * none, as where the course states its length, none is sent, and the server works it out. A cancel
+ * none, as where the program states its length, none is sent, and the server works it out. A cancel
  * sends the reason alone. Move anyway sends the move with the double booking allowed.
  *
  * Where it lands follows the server's answer, never what the form's words said, since somebody may have
@@ -75,23 +75,23 @@ final readonly class RequestChange
      * Send it.
      *
      * @param  Request  $request  The form's request.
-     * @param  string  $eventId  The class.
+     * @param  string  $sessionId  The class.
      */
-    public function __invoke(Request $request, string $eventId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId): RedirectResponse
     {
-        $move = FormInput::text($request, 'type') !== EventChangeRequestType::Cancel->value;
+        $move = FormInput::text($request, 'type') !== SessionChangeRequestType::Cancel->value;
         $form = $move ? self::MOVE_FORM : self::CANCEL_FORM;
-        $backTo = $this->urls->route($move ? 'portal.teaching.changeRequests.move' : 'portal.teaching.changeRequests.cancel', ['eventId' => $eventId]);
+        $backTo = $this->urls->route($move ? 'portal.teaching.changeRequests.move' : 'portal.teaching.changeRequests.cancel', ['sessionId' => $sessionId]);
         $body = $move ? $this->move($request) : self::cancel($request);
         if ($body instanceof Refusal) {
-            return $this->outcome->refused($request, $body, 'requestEventChange', $form, $backTo);
+            return $this->outcome->refused($request, $body, 'requestSessionChange', $form, $backTo);
         }
-        $asked = $this->api->requestEventChange($eventId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
+        $asked = $this->api->requestSessionChange($sessionId, $body, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($asked instanceof Refusal) {
-            return $this->outcome->refused($request, $asked, 'requestEventChange', $form, $backTo);
+            return $this->outcome->refused($request, $asked, 'requestSessionChange', $form, $backTo);
         }
 
-        $card = $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $card = $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         if ($asked->automatic) {
             return $move
                 ? $this->outcome->done($request, $card, 'Class moved')
@@ -106,14 +106,14 @@ final readonly class RequestChange
      *
      * @param  Request  $request  The form's request.
      */
-    private static function cancel(Request $request): RequestEventChangeRequest|Refusal
+    private static function cancel(Request $request): RequestSessionChangeRequest|Refusal
     {
         $reason = FormInput::text($request, 'reason');
         if ($reason === '') {
             return self::invalidArgument(['reason' => 'Give the reason.']);
         }
 
-        return new RequestEventChangeRequest(EventChangeRequestType::Cancel, $reason);
+        return new RequestSessionChangeRequest(SessionChangeRequestType::Cancel, $reason);
     }
 
     /**
@@ -122,12 +122,12 @@ final readonly class RequestChange
      *
      * @param  Request  $request  The form's request.
      */
-    private function move(Request $request): RequestEventChangeRequest|Refusal
+    private function move(Request $request): RequestSessionChangeRequest|Refusal
     {
         $faults = [];
         $fields = $request->all();
         $read = $this->times($fields, $faults);
-        $areas = AreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): RequestEventChangeRequestAreas => new RequestEventChangeRequestAreas($areaId, $startsAt, $endsAt), $faults);
+        $areas = AreaRows::read($request->input('areas'), 'areas', $this->time, static fn (string $areaId, \DateTimeImmutable|Omitted $startsAt, \DateTimeImmutable|Omitted $endsAt): RequestSessionChangeRequestAreas => new RequestSessionChangeRequestAreas($areaId, $startsAt, $endsAt), $faults);
         if ($areas instanceof ShownRefusal) {
             $faults = [...$faults, ...$areas->fields];
         }
@@ -139,8 +139,8 @@ final readonly class RequestChange
             return self::invalidArgument($faults);
         }
 
-        return new RequestEventChangeRequest(
-            EventChangeRequestType::Move,
+        return new RequestSessionChangeRequest(
+            SessionChangeRequestType::Move,
             $reason,
             $read[0],
             $read[1] ?? Omitted::Field,
@@ -152,7 +152,7 @@ final readonly class RequestChange
 
     /**
      * The class's start and end as typed, read in the organization's time zone; no end where the form asks
-     * none, as where it shows the end its course's length gives.
+     * none, as where it shows the end its program's length gives.
      *
      * @param  array<array-key, mixed>  $row  The form's fields.
      * @param  array<string, string>  $faults  The fields at fault so far, added to.

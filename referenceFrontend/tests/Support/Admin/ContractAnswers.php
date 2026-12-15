@@ -73,7 +73,7 @@ final class ContractAnswers
             'etag' => '"r47c0d66199f4af8b686320d2c52e67c2"',
             'person' => ['id' => $personId, 'etag' => '"rf9990e272ca6b314b8bf7419e423ec96"', 'name' => $name], 'signInAddress' => $signInAddress, 'grantedPermissions' => $grantedPermissions, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
-            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
+            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ];
     }
 
@@ -294,7 +294,7 @@ final class ContractAnswers
         $meanings = [
             'members' => 'people, their memberships, households and agreements',
             'money' => 'payments, invoices, refunds and what is owed',
-            'events' => 'the calendar, classes and registrations',
+            'events' => 'the calendar, sessions and registrations',
             'certifications' => 'who is signed off on what',
             'access' => 'doors, tools, readers and credentials',
             'messages' => 'notifications, mailing lists and chat accounts',

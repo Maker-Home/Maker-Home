@@ -45,7 +45,7 @@ use Symfony\Component\HttpFoundation\Response;
  * subject (LOG-3, SEC-28); a path's record by its id, which is a public id once the record is resolved.
  *
  * Declared on a route beside its rate limit class, and only for a class that counts a target, as
- * `CountTarget::field('code')`, `CountTarget::pathRecord('eventId')`, `CountTarget::caller()`, the
+ * `CountTarget::field('code')`, `CountTarget::pathRecord('sessionId')`, `CountTarget::caller()`, the
  * caller counted by a setting of its own as `CountTarget::caller('websiteDirectorySearchesPerMinute')`, or, for
  * an address a person typed for their own messages, `CountTarget::typedAddress('address')`. A typed
  * address is counted by its own setting under one count every class shares, the count
@@ -88,7 +88,7 @@ final readonly class CountTarget
     /**
      * The declaration of a limit counted by the id one parameter of the path names.
      *
-     * @param  string  $parameter  The path's parameter, such as `eventId`.
+     * @param  string  $parameter  The path's parameter, such as `sessionId`.
      */
     public static function pathRecord(string $parameter): string
     {

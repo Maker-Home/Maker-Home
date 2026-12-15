@@ -12,8 +12,8 @@ use Illuminate\Http\Request;
 
 /**
  * Read a certification (docs/design.md CERT-1, CERT-2, CERT-5, CERT-6, CERT-7, CERT-11): its figures, its
- * courses, the area it belongs to, and the tools, areas and courses that require it, those the caller
- * may see; and, to a caller who reads or manages every course, the courses whose instructors hold it. A
+ * programs, the area it belongs to, and the tools, areas and programs that require it, those the caller
+ * may see; and, to a caller who reads or manages every program, the programs whose instructors hold it. A
  * certification's page reads it when it opens.
  */
 final readonly class ReadCertification

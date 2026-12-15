@@ -9,20 +9,20 @@ use App\Contracts\Reports\RowPermissionReport;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Events\EventState;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Models\Courses\Course;
+use App\Enums\Sessions\SessionState;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
-use App\Services\ClassDemand\ClassDemand;
+use App\Models\Programs\Program;
+use App\Services\Demand\Demand;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Recovery\Reports\RecoveryResultsReport;
-use App\Services\Reports\Events\EventActivityReport;
 use App\Services\Reports\Membership\MemberCounts;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\MoneyReportWords;
 use App\Services\Reports\ReportEngine;
+use App\Services\Reports\Sessions\SessionActivityReport;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -35,22 +35,22 @@ use App\Support\Reports\ReportRowValues;
  * days, each given for the period and then for the period of the same length just before it
  * ({@see ReportEngine::previousOf()}), so each can be read beside the last. Its sections are the members,
  * by plan and standing at the period's end, with the joins, the departures and the net change; the income,
- * by account and currency; the failed payments and their recovery; and the classes, with each course not
- * meeting demand at the period's end.
+ * by account and currency; the failed payments and their recovery; and the classes, with each program with
+ * unmet demand at the period's end.
  *
  * Each figure is the figure its own report gives for the same days and moment, asked of that report's
  * definition and never worked out a second way (REP-1): {@see IncomeByTypeReport},
- * {@see RecoveryResultsReport}, {@see EventActivityReport}, and the demand board's rule
- * ({@see ClassDemand::unmetAt()}). Who is a member, and the joins and the departures, are counted in the
+ * {@see RecoveryResultsReport}, {@see SessionActivityReport}, and the demand board's rule
+ * ({@see Demand::unmetAt()}). Who is a member, and the joins and the departures, are counted in the
  * one place the reports count them ({@see MemberCounts}), by the one decider of standing
  * ({@see MembershipStatuses}), at the three moments the two periods need.
  *
  * A row names nobody, and yet tells of everyone's memberships, money and classes, so it is given only to a
  * caller who lists every membership ({@see WholeReport}); a figure of money or of classes is shown only to
  * a reader who holds that section's own permission for every record, and is empty otherwise, by the
- * engine's one mechanism ({@see ReportColumn::$shownWith}), and the figure of a course not meeting demand
- * only to a reader who sees every course's demand. A line that exists only because of such figures, one
- * for each account that took money and one for each course not meeting demand, is left out whole for a
+ * engine's one mechanism ({@see ReportColumn::$shownWith}), and the figure of a program with unmet demand
+ * only to a reader who sees every program's demand. A line that exists only because of such figures, one
+ * for each account that took money and one for each program with unmet demand, is left out whole for a
  * reader without that permission ({@see ReportRowValues::$shownWith}), so it names nothing they may not
  * be told; the fixed lines stay, their figures empty. A line of the income that holds sales read in from a
  * register, and a currency's total over one, asks the permission that reads those sales, as income by
@@ -80,8 +80,8 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     /** The words of a line for the period before. */
     public const string PERIOD_BEFORE = 'Period before';
 
-    /** The start of the words of a line of a course not meeting demand. */
-    public const string NOT_MEETING_DEMAND = 'Not meeting demand: ';
+    /** The start of the words of a line of a program with unmet demand. */
+    public const string UNMET_DEMAND = 'Unmet demand: ';
 
     /** The standings a member is counted in, with the words of each on a line. */
     private const array MEMBER_STATUSES = ['good' => 'good standing', 'grace' => 'grace'];
@@ -92,8 +92,8 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
      * @param  ReportEngine  $engine  The period just before.
      * @param  IncomeByTypeReport  $income  The income by account.
      * @param  RecoveryResultsReport  $recovery  The failed payments and their recovery.
-     * @param  EventActivityReport  $events  What each event did.
-     * @param  ClassDemand  $demand  Whether each course was meeting demand at a moment.
+     * @param  SessionActivityReport  $sessionActivity  What each session did.
+     * @param  Demand  $demand  Whether each program had unmet demand at a moment.
      */
     public function __construct(
         private MemberCounts $counts,
@@ -101,8 +101,8 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         private ReportEngine $engine,
         private IncomeByTypeReport $income,
         private RecoveryResultsReport $recovery,
-        private EventActivityReport $events,
-        private ClassDemand $demand,
+        private SessionActivityReport $sessionActivity,
+        private Demand $demand,
     ) {}
 
     /**
@@ -149,7 +149,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
             new ReportNumber('Income', 'For each account and currency, the net of the days of the period, as the report of income by type gives it, its months added together. '.MoneyReportWords::ACCOUNT.' '.MoneyReportWords::NET.' The total is every account\'s net, for each currency apart.'),
             new ReportNumber('Failed payments', 'The cases of failed payments opened in the period, all causes together, as the report of recovery results gives them: the cases opened, recovered, ended unpaid and still open, and what failed, what was recovered, what is at risk and what was lost.'),
             new ReportNumber('Classes', 'The events that started in the period, as the report of event activity gives them: those held, not canceled by the end of the period; those canceled; and their registrations, check-ins and no-shows.'),
-            new ReportNumber('Not meeting demand', 'Each course not retired that was not meeting demand at the end of the period, by the demand board\'s rule: of its last classes that had started by then, as many as the setting says, as many as the other setting says began with people still on the waiting list. Its figure is how many of its last classes began so, at the end of each period.'),
+            new ReportNumber('Unmet demand', 'Each program not retired that had unmet demand at the end of the period, by the demand board\'s rule: of its last classes that had started by then, as many as the setting says, as many as the other setting says began with people still on the waiting list. Its figure is how many of its last classes began so, at the end of each period.'),
         ];
     }
 
@@ -166,8 +166,8 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
 
     /**
      * Its columns: what a line is, then a figure column for each section's figures, filled only on its
-     * section's lines. The figure of a course not meeting demand has a column of its own, shown only to a
-     * reader who sees every course's demand, as a course's own answer shows it.
+     * section's lines. The figure of a program with unmet demand has a column of its own, shown only to a
+     * reader who sees every program's demand, as a program's own answer shows it.
      *
      * @return list<ReportColumn>
      */
@@ -179,7 +179,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
             new ReportColumn('line', 'Line', ReportColumnType::Text),
             new ReportColumn('period', 'Period', ReportColumnType::Text),
             new ReportColumn('members', 'Members', ReportColumnType::Integer),
-            new ReportColumn('classes', 'Classes', ReportColumnType::Integer, shownWith: Permission::EventsEventView),
+            new ReportColumn('classes', 'Classes', ReportColumnType::Integer, shownWith: Permission::EventsSessionView),
             new ReportColumn('cases', 'Cases', ReportColumnType::Integer, shownWith: Permission::MoneyRecoveryCaseView),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, shownWith: Permission::MoneyPaymentView),
             new ReportColumn('recoveryAmount', 'Recovery amount', ReportColumnType::Money, shownWith: Permission::MoneyRecoveryCaseView),
@@ -218,7 +218,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
 
     /**
      * The permissions its lines ask: the payments' for a line of income, that of the sales read in from a
-     * register for a line of theirs, and the demand's for a course not meeting it.
+     * register for a line of theirs, and the demand's for a program with unmet demand.
      *
      * @return list<Permission>
      */
@@ -417,7 +417,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     }
 
     /**
-     * The classes' lines: what the events of each period did, then a line for each course not meeting
+     * The classes' lines: what the events of each period did, then a line for each program with unmet
      * demand at either period's end.
      *
      * @param  ReportQuery  $query  The period.
@@ -428,8 +428,8 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     {
         $figures = array_map(function (ReportQuery $days): array {
             $figures = ['held' => 0, 'canceled' => 0, 'registrations' => 0, 'checkedIn' => 0, 'noShows' => 0];
-            foreach ($this->events->rows($days, self::EVERY_ROW) as $row) {
-                $figures[$row->cells['status'] === EventState::Canceled->value ? 'canceled' : 'held']++;
+            foreach ($this->sessionActivity->rows($days, self::EVERY_ROW) as $row) {
+                $figures[$row->cells['status'] === SessionState::Canceled->value ? 'canceled' : 'held']++;
                 foreach (['registrations', 'checkedIn', 'noShows'] as $cell) {
                     $figures[$cell] += self::count($row->cells[$cell] ?? null);
                 }
@@ -444,21 +444,21 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         $unmet = [$this->demand->unmetAt($query->at), $this->demand->unmetAt($before->at)];
         $flagged = [];
         foreach ($unmet as $atEnd) {
-            foreach ($atEnd as $courseKey => $course) {
-                if ($course['notMeetingDemand']) {
-                    $flagged[$courseKey] = $courseKey;
+            foreach ($atEnd as $programKey => $program) {
+                if ($program['unmetDemand']) {
+                    $flagged[$programKey] = $programKey;
                 }
             }
         }
-        /** @var list<Course> $courses */
-        $courses = $flagged === [] ? [] : array_values(Course::query()->whereKey(array_values($flagged))->orderBy('name')->orderBy('id')->get()->all());
-        foreach ($courses as $course) {
-            $retired = $course->retired_at?->toDateTimeImmutable();
-            $shown = array_map(static fn (array $atEnd, ReportQuery $days): bool => ($atEnd[$course->id]['notMeetingDemand'] ?? false) && ($retired === null || $retired > $days->at), $unmet, [$query, $before]);
+        /** @var list<Program> $programs */
+        $programs = $flagged === [] ? [] : array_values(Program::query()->whereKey(array_values($flagged))->orderBy('name')->orderBy('id')->get()->all());
+        foreach ($programs as $program) {
+            $retired = $program->retired_at?->toDateTimeImmutable();
+            $shown = array_map(static fn (array $atEnd, ReportQuery $days): bool => ($atEnd[$program->id]['unmetDemand'] ?? false) && ($retired === null || $retired > $days->at), $unmet, [$query, $before]);
             if ($shown === [false, false]) {
                 continue;
             }
-            array_push($rows, ...self::line(self::CLASSES, self::NOT_MEETING_DEMAND.$course->name, 'classesWaiting', $unmet[0][$course->id]['classesWaiting'] ?? 0, $unmet[1][$course->id]['classesWaiting'] ?? 0, Permission::EventsDemandView));
+            array_push($rows, ...self::line(self::CLASSES, self::UNMET_DEMAND.$program->name, 'classesWaiting', $unmet[0][$program->id]['classesWaiting'] ?? 0, $unmet[1][$program->id]['classesWaiting'] ?? 0, Permission::EventsDemandView));
         }
 
         return $rows;

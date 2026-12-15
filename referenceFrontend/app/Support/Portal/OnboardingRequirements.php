@@ -62,12 +62,12 @@ final readonly class OnboardingRequirements
      *
      * @param  ApiClient  $api  The API.
      * @param  string  $personId  The person.
-     * @param  ?string  $courseId  The course the tool is opened for; null for none.
+     * @param  ?string  $programId  The program the tool is opened for; null for none.
      * @return array{granted: list<array{id: string, name: string}>, requirements: list<PersonRequirement>}|Refusal
      */
-    public static function ofTheTool(ApiClient $api, string $personId, ?string $courseId): array|Refusal
+    public static function ofTheTool(ApiClient $api, string $personId, ?string $programId): array|Refusal
     {
-        $read = $api->listPersonRequirements($personId, null, $courseId);
+        $read = $api->listPersonRequirements($personId, null, $programId);
         if ($read instanceof Refusal) {
             return $read;
         }

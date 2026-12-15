@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Links;
 
-use App\Http\Controllers\Public\Events\WaitlistWords;
+use App\Http\Controllers\Public\Sessions\WaitlistWords;
 use App\Services\Checkout\CheckoutWords;
 use App\Services\Links\LinkTokens;
 use Carbon\CarbonImmutable;
@@ -17,10 +17,10 @@ use Tests\Support\PricingLevelAnswers;
 
 /**
  * The ways to pay of "Take the seat" on the page a waiting list's link opens (docs/design.md PAY-4,
- * EVT-31), with the client faked: drawn from the use the event names for its seats' checkout, both
+ * EVT-31), with the client faked: drawn from the use the session names for its seats' checkout, both
  * plugins in order with the first chosen; the press sends the one chosen to the checkout of the seat; a
  * choice no longer offered takes nothing, and the place's page says so in the server's words; one
- * plugin, a seat free to the visitor, or an event that names no use, draws nothing.
+ * plugin, a seat free to the visitor, or a session that names no use, draws nothing.
  */
 final class WaitlistPlacePayWithTest extends CheckoutTestCase
 {
@@ -30,7 +30,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
     private string $entryId;
 
-    private string $eventId;
+    private string $sessionId;
 
     private string $purchaseId;
 
@@ -39,7 +39,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     {
         parent::setUp();
         $this->entryId = A::id('entry');
-        $this->eventId = A::id('event');
+        $this->sessionId = A::id('event');
         $this->purchaseId = A::id('purchase');
         $this->withSession([LinkTokens::SESSION => ['waitlistEntry '.$this->entryId => ['token' => self::LINK_TOKEN, 'type' => 'waitlistEntry', 'recordId' => $this->entryId, 'expiresAt' => time() + 900]]]);
     }
@@ -58,7 +58,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
     public function test_the_press_sends_the_plugin_chosen_to_the_checkout_of_the_seat(): void
     {
-        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->twoPlugins());
 
         $this->post('/waitlist/'.$this->entryId.'/purchases', ['idempotencyKey' => str_repeat('e', 32), 'name' => 'Sample Visitor', ...self::chose()])
@@ -70,7 +70,7 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
     public function test_a_choice_no_longer_offered_takes_nothing_and_the_place_says_so_with_the_choice_offered_now(): void
     {
-        $this->api->respond('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
+        $this->api->respond('POST', '/api/v1/sessionWaitlistEntries/'.$this->entryId.'/purchases', 201, ['purchase' => $this->purchase(), 'secret' => self::PURCHASE_SECRET]);
         $this->scriptCheckout($this->plugins());
         // Nothing is taken, so the place is read again as the server answers it then: the seat still offered.
         $this->scriptPlace();
@@ -113,30 +113,30 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
     }
 
     /**
-     * Script the place, with a seat offered to it alone, and its event.
+     * Script the place, with a seat offered to it alone, and its session.
      *
-     * @param  bool  $names  Whether the event names the use of its seats' checkout.
-     * @param  ?array<string, mixed>  $prices  The event's prices; null for the class's own.
+     * @param  bool  $names  Whether the session names the use of its seats' checkout.
+     * @param  ?array<string, mixed>  $prices  The session's prices; null for the class's own.
      */
     private function scriptPlace(bool $names = true, ?array $prices = null): void
     {
-        $this->api->respond('GET', '/api/v1/eventWaitlistEntries/'.$this->entryId, 200, [
+        $this->api->respond('GET', '/api/v1/sessionWaitlistEntries/'.$this->entryId, 200, [
             'id' => $this->entryId,
-            'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'event' => ['id' => $this->eventId, 'etag' => '"rd0e1bf7d0f605637a8f41a45468e17fb"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'offered', 'position' => 1,
+            'etag' => '"r72ea550f27ad7180f468be481fe36acb"', 'session' => ['id' => $this->sessionId, 'etag' => '"rd0e1bf7d0f605637a8f41a45468e17fb"', 'name' => 'Sample class'], 'quantity' => 1, 'state' => 'offered', 'position' => 1,
             'offerExpiresAt' => CarbonImmutable::now('UTC')->addMinutes(30)->format(C::MOMENT), 'offerShared' => false, 'createdAt' => A::MOMENT,
         ]);
         $this->scriptEvent($names, $prices);
     }
 
     /**
-     * Script readEvent's answer for the place's event, a priced class a week away.
+     * Script readSession's answer for the place's session, a priced class a week away.
      *
      * @param  bool  $names  Whether it names the use of its seats' checkout.
      * @param  ?array<string, mixed>  $prices  Its prices; null for the class's own.
      */
     private function scriptEvent(bool $names, ?array $prices = null): void
     {
-        $this->api->respond('GET', '/api/v1/events/'.$this->eventId, 200, C::event('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0),
+        $this->api->respond('GET', '/api/v1/sessions/'.$this->sessionId, 200, C::session('event', 'Sample class', CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(14, 0),
             ['dateOfBirthAsked' => false, ...($names ? ['checkoutUse' => 'singlePayments', 'savesMethod' => false] : []), ...($prices === null ? [] : ['pricingLevels' => PricingLevelAnswers::one($prices['member'] ?? null, $prices['nonmember'] ?? null, $prices['materialsFee'] ?? null)])]));
     }
 
@@ -176,9 +176,9 @@ final class WaitlistPlacePayWithTest extends CheckoutTestCase
 
         return CreditAnswers::purchase([
             'id' => $this->purchaseId,
-            'etag' => '"r2e337b9ad4c5ede8da054936f90ca8f4"', 'type' => 'eventRegistration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
-            'subject' => ['type' => 'event', 'id' => $this->eventId, 'etag' => '"r16ab289c414dba66078714070e3319e7"', 'name' => 'Sample class'], 'quantity' => 1,
-            'price' => ['lines' => [['type' => 'classSeat', 'forId' => $this->eventId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
+            'etag' => '"r2e337b9ad4c5ede8da054936f90ca8f4"', 'type' => 'registration', 'state' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT),
+            'subject' => ['type' => 'event', 'id' => $this->sessionId, 'etag' => '"r16ab289c414dba66078714070e3319e7"', 'name' => 'Sample class'], 'quantity' => 1,
+            'price' => ['lines' => [['type' => 'classSeat', 'forId' => $this->sessionId, 'words' => 'A seat', 'listPrice' => $money, 'adjustments' => [], 'beforeTax' => $money, 'taxes' => [], 'total' => $money]], 'beforeTax' => $money, 'tax' => C::money(0), 'total' => $money],
             'discountCodeApplied' => false, 'paymentUnderWay' => false, 'savesMethod' => false, 'checkoutUse' => 'singlePayments', 'agreements' => [], 'checkoutId' => null, 'made' => [], 'unfulfilledReason' => null, 'refund' => null,
             'createdAt' => A::MOMENT, 'completedAt' => null, 'canceledAt' => null,
         ]);

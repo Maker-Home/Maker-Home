@@ -19,9 +19,7 @@ use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsMethodEnd;
 use App\Enums\Registrations\RefundNotMadeCause;
 use App\Enums\Tasks\TaskRecordType;
-use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
@@ -31,24 +29,25 @@ use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Ledger\Ledger;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\PaymentMethods;
+use App\Services\Programs\ProgramInstructors;
 use App\Services\Registrations\RefundsNotMade;
 use App\Services\Registrations\RefundsNotMadeTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
-use App\Support\Events\EventTermsSettings;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
@@ -56,6 +55,7 @@ use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
@@ -70,7 +70,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * A refund the system cannot make waits for the treasurer (docs/design.md EVT-8, PAY-10, PAY-11, QUE-2,
- * QUE-3, P6): an event's cancel cancels each registration whatever becomes of its refund, and the money
+ * QUE-3, P6): a session's cancel cancels each registration whatever becomes of its refund, and the money
  * stays on the paid line, worked out each time and never stored. A payment of such a line with something
  * left to give back is an item of the treasurer's task list of payments with no member, with what is owed back
  * and why: a refund failed, a payment made outside this site, or a refund the payment company could not be
@@ -93,15 +93,15 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_disputed_registration_is_canceled_with_no_order_told_of_the_dispute_and_kept_out_while_the_dispute_is_open(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration, $person] = $this->paidMember($event);
-        $owing = $this->owingRegistration($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($session);
+        $owing = $this->owingRegistration($session);
         $this->dispute($this->chargeOf($registration), PaymentDisputeState::Opened, '-1 hour');
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
         $this->forgetCancels();
 
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
 
         $stored = $this->stored(Registration::class)->whereKey($registration->id)->sole();
         $this->assertNotNull($stored->canceled_at);
@@ -116,12 +116,12 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_dispute_won_brings_the_payment_in_as_refused_and_one_lost_takes_it_out(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$won] = $this->paidMember($event);
-        [$lost] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$won] = $this->paidMember($session);
+        [$lost] = $this->paidMember($session);
         $this->dispute($this->chargeOf($won), PaymentDisputeState::Opened, '-2 hours');
         $this->dispute($this->chargeOf($lost), PaymentDisputeState::Opened, '-2 hours');
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
 
         $this->dispute($this->chargeOf($won), PaymentDisputeState::Won, '-1 hour');
         $this->dispute($this->chargeOf($lost), PaymentDisputeState::Lost, '-1 hour');
@@ -137,19 +137,19 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_plugin_switched_off_is_refused_and_an_admins_confirmed_order_takes_it_out_for_good(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration, $person] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($session);
         $this->switchOff();
         $this->forgetCancels();
 
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
 
         $payment = $this->paymentOf($registration);
         $item = $this->unmade($payment);
         $this->assertNotNull($item);
         $this->assertSame([RefundNotMadeCause::RefundRefused, self::PRICE], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
         $this->assertSame($person->id, $item->person?->id);
-        $this->assertEquals($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, CarbonImmutable::instance($item->since), 'Since the event was canceled.');
+        $this->assertEquals($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at, CarbonImmutable::instance($item->since), 'Since the event was canceled.');
         $this->assertSame('What was paid for it, $25.00, could not be refunded to the card it was paid with yet. The treasurer has been told and will refund it.', $this->toldOfRefund($registration));
 
         $this->enable($this->plugin->name());
@@ -167,10 +167,10 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_declined_refund_failed_since_it_settled_and_a_refund_recorded_outside_takes_it_out(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($session);
         $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'neverWorks';
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
         $this->travel(5)->minutes();
         $this->work();
         $order = $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($registration)->id)->sole();
@@ -189,10 +189,10 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_stuck_refund_is_on_the_stuck_list_not_here_until_it_is_settled_by_hand_as_not_given_back(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($session);
         $this->provider->refundsEnd[$this->chargeOf($registration)->public_id] = 'pending';
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
         $this->work();
         $this->travel(PaymentsSettings::DEFAULT_STUCK_AFTER_SECONDS + 1)->seconds();
         $order = $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($registration)->id)->sole();
@@ -210,14 +210,14 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_registration_paid_in_cash_is_paid_outside(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        $registration = $this->owingRegistration($event);
+        $session = $this->membersClass(price: self::PRICE);
+        $registration = $this->owingRegistration($session);
         $payer = $this->stored(Person::class)->whereKey($registration->person_id)->sole();
         $cash = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordPayment(new NewPayment($payer, new Money(self::PRICE, self::CURRENCY), LedgerPaymentMethod::Cash, 'cash.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->app->make(RegistrationReader::class)->linesOf($registration), recordedBy: $this->people->person())));
         $this->assertInstanceOf(Payment::class, $cash);
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
 
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
         $item = $this->unmade($cash);
@@ -228,23 +228,23 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_late_cancel_given_its_share_is_queued_for_the_rest_when_the_events_cancel_cannot_make_it_whole_and_told_nothing_more(): void
     {
-        $this->settings->set(EventTermsSettings::CANCEL_HOURS_BEFORE, 24);
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
-        $class = $this->classOf($this->course(self::PRICE), 10);
+        $this->settings->set(SessionTermsSettings::CANCEL_HOURS_BEFORE, 24);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $session = $this->classOf($this->program(self::PRICE), 10);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
-        $this->register($member, $class, $as)->assertStatus(201);
+        $this->register($member, $session, $as)->assertStatus(201);
         $this->work();
         $this->travelTo(CarbonImmutable::instance($this->at(10))->subHours(12));
-        $this->cancel($this->registrationOf($class, $member), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', 1000);
+        $this->cancel($this->registrationOf($session, $member), $as)->assertStatus(200)->assertJsonPath('givenBack.amount', 1000);
         $this->work();
-        $registration = $this->registrationOf($class, $member);
+        $registration = $this->registrationOf($session, $member);
         $told = $this->canceledNotices($registration);
         $this->switchOff();
         $this->forgetCancels();
         $this->travel(1)->minutes();
 
-        $this->cancelEvent($class);
+        $this->cancelSession($session);
 
         $item = $this->unmade($this->paymentOf($registration));
         $this->assertNotNull($item);
@@ -255,14 +255,14 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_void_takes_it_out_an_imported_payment_is_never_listed_and_one_awaiting_a_decision_is_listed_once(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$voided] = $this->paidMember($event);
-        [$awaiting] = $this->paidMember($event);
-        $importedEvent = $this->membersClass(price: self::PRICE);
-        $imported = $this->owingRegistration($importedEvent);
+        $session = $this->membersClass(price: self::PRICE);
+        [$voided] = $this->paidMember($session);
+        [$awaiting] = $this->paidMember($session);
+        $importedSession = $this->membersClass(price: self::PRICE);
+        $imported = $this->owingRegistration($importedSession);
         $this->switchOff();
         $this->forgetCancels();
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
         foreach ([$voided, $awaiting] as $each) {
             $this->assertNotNull($this->unmade($this->paymentOf($each)));
         }
@@ -299,11 +299,11 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
                 return $key;
             });
-            $this->cancelEvent($importedEvent);
+            $this->cancelSession($importedSession);
 
             $this->assertNotNull($this->stored(Registration::class)->whereKey($imported->id)->sole()->canceled_at);
             $this->assertNull($this->unmade($this->stored(Payment::class)->whereKey($paymentKey)->sole()), 'An imported payment is never listed.');
-            $this->callOperation('GET', '/api/v1/eventRegistrations/'.$imported->public_id, headers: $payerHeaders)->assertStatus(200)->assertJsonPath('refundOwed', null);
+            $this->callOperation('GET', '/api/v1/registrations/'.$imported->public_id, headers: $payerHeaders)->assertStatus(200)->assertJsonPath('refundOwed', null);
         } finally {
             DB::rollBack();
         }
@@ -311,11 +311,11 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_payment_awaiting_a_decision_whose_refund_under_way_holds_all_of_it_is_listed_here_once(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($session);
         $this->switchOff();
         $this->forgetCancels();
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
         $payment = $this->paymentOf($registration);
         $charge = $this->chargeOf($registration);
         DB::beginTransaction();
@@ -336,13 +336,13 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_the_member_reads_what_is_owed_back_and_nothing_when_refunded_free_or_under_way(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$refunded, $refundedPerson] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$refunded, $refundedPerson] = $this->paidMember($session);
         $free = $this->membersClass(price: 0);
         $freePerson = $this->member();
         $freeRegistration = $this->registrations->registered($free, $freePerson)->registrations[0];
-        $this->cancelEvent($event);
-        $this->cancelEvent($free);
+        $this->cancelSession($session);
+        $this->cancelSession($free);
         $free = $this->membersClass(price: 0);
 
         $this->assertNull($this->owedRead($refunded, $refundedPerson), 'Under way.');
@@ -350,8 +350,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertNull($this->owedRead($refunded, $refundedPerson), 'Refunded.');
         $this->assertNull($this->owedRead($freeRegistration, $freePerson), 'Free.');
         foreach ([[Permission::MoneyAccountView], []] as $money) {
-            [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, ...$money]);
-            $made = $this->callOperationFromRead('POST', '/api/v1/events/'.$free->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
+            [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, ...$money]);
+            $made = $this->callOperationFromRead('POST', '/api/v1/sessions/'.$free->public_id.'/registrations', ['personId' => $this->member()->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value]);
             $made->assertStatus(201)->assertJsonPath('registrations.0.state', 'confirmed');
             $this->assertSame($money !== [], array_key_exists('refundOwed', (array) $made->json('registrations.0')), 'Given only to a caller who may see the person\'s money.');
         }
@@ -364,11 +364,11 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView, Permission::SystemRoleView]);
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id, $this->roleOf($noMoney[0])->public_id]], $manager)->assertStatus(200);
         $counts = [$this->countFor($treasurer[1]), $this->countFor($noMoney[1])];
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration, $person] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($session);
         $this->switchOff();
         $this->forgetCancels();
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
         $payment = $this->paymentOf($registration);
 
         $item = $this->itemFor($treasurer[1], $payment);
@@ -383,8 +383,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_confirmation_refused_after_the_order_was_made_undoes_the_order_alone_and_the_payment_is_listed(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration, $person] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration, $person] = $this->paidMember($session);
         $charge = $this->chargeOf($registration);
         // The charge is disputed the moment the order is written, so its confirmation is refused.
         $this->app->make('events')->listen('eloquent.created: '.RefundOrder::class, function () use ($charge): void {
@@ -394,7 +394,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->swap(LoggerInterface::class, $log);
         $this->forgetCancels();
 
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
 
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('person_id', $person->id)->count(), 'The order written is undone.');
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at, 'The cancel stands.');
@@ -414,7 +414,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $reader = $this->app->make(RegistrationReader::class);
         $cash = $this->cashFor($person, self::PRICE + 1500, [...$reader->linesOf($first), ...$reader->linesOf($second)]);
 
-        $this->cancelEvent($canceled);
+        $this->cancelSession($canceled);
 
         $this->assertNull($this->stored(Registration::class)->whereKey($second->id)->sole()->canceled_at);
         $item = $this->unmade($cash);
@@ -434,7 +434,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $reader = $this->app->make(RegistrationReader::class);
         [$keptLine] = $reader->linesOf($kept);
         $cash = $this->cashFor($person, self::PRICE + 1500, [...$reader->linesOf($kept), ...$reader->linesOf($gone)]);
-        $this->cancelEvent($canceled);
+        $this->cancelSession($canceled);
         $lineIds = array_map(static fn (array $line): string => $line['lineId']->value, $this->unmade($cash)?->refundNotMade->lines ?? []);
         $this->assertCount(1, $lineIds);
         [, $as] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
@@ -460,8 +460,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         [$oneLine] = $reader->linesOf($one);
         [$twoLine] = $reader->linesOf($two);
         $cash = $this->cashFor($person, 2 * self::PRICE, [$oneLine, $twoLine]);
-        $this->cancelEvent($first);
-        $this->cancelEvent($second);
+        $this->cancelSession($first);
+        $this->cancelSession($second);
         [, $as] = $this->signedIn([Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         $record = fn (array $lines): mixed => $this->callOperationFromRead('POST', '/api/v1/payments/'.$cash->public_id.'/refunds', ['amount' => ['amount' => array_sum(array_column($lines, 'amount')), 'currency' => self::CURRENCY], 'givenBackOn' => $this->ledgerRows->day(0), 'reason' => 'Given back in cash.', 'lines' => $lines], [...$as, 'Idempotency-Key' => 'outside-'.$this->unknownId()->value]);
         $record([['lineId' => $oneLine->public_id, 'amount' => 1000], ['lineId' => $twoLine->public_id, 'amount' => 500]])->assertStatus(201);
@@ -478,9 +478,9 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_a_registration_paid_part_by_card_and_part_in_cash_is_refunded_to_the_card_and_listed_for_the_cash(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
+        $session = $this->membersClass(price: self::PRICE);
         $person = $this->member();
-        $registration = $this->owingRegistration($event, $person);
+        $registration = $this->owingRegistration($session, $person);
         $lines = $this->app->make(RegistrationReader::class)->linesOf($registration);
         $cash = $this->cashFor($person, 1000, $lines);
         [, $own] = $this->signedIn(person: $person);
@@ -489,7 +489,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
 
         $order = $this->stored(RefundOrder::class)->where('person_id', $person->id)->sole();
         $this->assertSame(self::PRICE - 1000, $order->amount, 'The card\'s share goes back to the card.');
@@ -502,22 +502,22 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_the_rosters_row_gives_what_is_owed_back_and_its_payment_to_a_reader_of_money_and_nothing_of_it_to_others(): void
     {
-        $event = $this->membersClass(seats: 5, price: self::PRICE);
-        $owing = $this->owingRegistration($event);
+        $session = $this->membersClass(seats: 5, price: self::PRICE);
+        $owing = $this->owingRegistration($session);
         $payer = $this->stored(Person::class)->whereKey($owing->person_id)->sole();
         $cash = $this->cashFor($payer, self::PRICE, $this->app->make(RegistrationReader::class)->linesOf($owing));
-        $unpaid = $this->owingRegistration($event);
+        $unpaid = $this->owingRegistration($session);
         $teacher = $this->people->withSignIn();
-        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->stored(Course::class)->whereKey($event->course_id)->sole(), $teacher));
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, [$teacher]));
+        $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $this->stored(Program::class)->whereKey($session->program_id)->sole(), $teacher));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$teacher]));
         [, $instructor] = $this->signedIn(person: $teacher);
-        $taught = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $instructor)->assertStatus(200)->json('items');
+        $taught = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $instructor)->assertStatus(200)->json('items');
         $this->assertNotSame([], $taught);
         $this->assertSame([], array_filter($taught, static fn (mixed $row): bool => is_array($row) && array_key_exists('money', $row)), 'An instructor is given none of it.');
-        $this->cancelEvent($event);
-        [, $money] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::EventsEventRosterView]);
-        [, $noMoney] = $this->signedIn([Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRosterView]);
-        $rows = fn (array $as): array => array_column((array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'), null, 'id');
+        $this->cancelSession($session);
+        [, $money] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::EventsRosterView]);
+        [, $noMoney] = $this->signedIn([Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRosterView]);
+        $rows = fn (array $as): array => array_column((array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->json('items'), null, 'id');
 
         $read = $rows($money);
 
@@ -532,17 +532,17 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $resources = $this->app->make(RegistrationResources::class);
         $pages = [];
         foreach ([1, 4] as $paid) {
-            $event = $this->membersClass(seats: 5, price: self::PRICE);
+            $session = $this->membersClass(seats: 5, price: self::PRICE);
             $registrations = [];
             for ($one = 0; $one < 5; $one++) {
-                $registration = $this->owingRegistration($event);
+                $registration = $this->owingRegistration($session);
                 if ($one < $paid) {
                     $this->cashFor($this->stored(Person::class)->whereKey($registration->person_id)->sole(), self::PRICE, $this->app->make(RegistrationReader::class)->linesOf($registration));
                 }
                 $registrations[] = $registration;
             }
-            $this->cancelEvent($event);
-            $pages[] = [$event, array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all())];
+            $this->cancelSession($session);
+            $pages[] = [$session, array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all())];
         }
         $resources->registrants(...$pages[0]);
 
@@ -556,14 +556,14 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     #[Group('slow')]
     public function test_what_is_owed_back_is_read_in_the_same_statements_for_three_registrations_and_for_thirty(): void
     {
-        $event = $this->membersClass(seats: 40, price: self::PRICE);
+        $session = $this->membersClass(seats: 40, price: self::PRICE);
         $registrations = [];
         foreach (range(1, 30) as $each) {
-            $registrations[] = $this->paidMember($event)[0];
+            $registrations[] = $this->paidMember($session)[0];
         }
         $this->switchOff();
         $this->forgetCancels();
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
         $stored = array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all());
         $refunds = $this->app->make(RefundsNotMade::class);
 
@@ -597,13 +597,13 @@ final class RefundNotMadeTest extends OnItsWayTestCase
             $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value.'/tasks?limit=1', headers: $treasurer[1])->assertStatus(200);
             $this->callOperation('GET', '/api/v1/taskLists', headers: $treasurer[1])->assertStatus(200);
         };
-        $this->cancelEvent($first);
+        $this->cancelSession($first);
         // The first read stamps the treasurer's role as used, at most once an hour; it is not what is measured.
         $read();
         $count = $this->countFor($treasurer[1]);
         $few = $this->queriesOf($read);
 
-        $this->cancelEvent($second);
+        $this->cancelSession($second);
         $many = $this->queriesOf($read);
 
         $this->assertSame($count + 6, $this->countFor($treasurer[1]), 'The task list holds the refunds not made.');
@@ -612,8 +612,8 @@ final class RefundNotMadeTest extends OnItsWayTestCase
 
     public function test_an_admins_cancel_of_a_disputed_registration_still_refuses_and_leaves_it_live(): void
     {
-        $event = $this->membersClass(price: self::PRICE);
-        [$registration] = $this->paidMember($event);
+        $session = $this->membersClass(price: self::PRICE);
+        [$registration] = $this->paidMember($session);
         $this->dispute($this->chargeOf($registration), PaymentDisputeState::Opened, '-1 hour');
         $admin = $this->people->person();
 
@@ -625,15 +625,15 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * A member registered for an event by themselves, with their charge worked and the registration confirmed.
+     * A member registered for a session by themselves, with their charge worked and the registration confirmed.
      *
-     * @param  Event  $event  The event, with a price.
+     * @param  Session  $session  The session, with a price.
      * @return array{0: Registration, 1: Person}
      */
-    private function paidMember(Event $event): array
+    private function paidMember(Session $session): array
     {
         $person = $this->member();
-        $registration = $this->registrations->registered($event, $person)->registrations[0];
+        $registration = $this->registrations->registered($session, $person)->registrations[0];
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 
@@ -641,19 +641,19 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * A member with no saved method registered for an event by an admin, owing its invoice.
+     * A member with no saved method registered for a session by an admin, owing its invoice.
      *
-     * @param  Event  $event  The event, with a price.
+     * @param  Session  $session  The session, with a price.
      * @param  ?Person  $person  Who is registered; a new member with no saved method when null.
      */
-    private function owingRegistration(Event $event, ?Person $person = null): Registration
+    private function owingRegistration(Session $session, ?Person $person = null): Registration
     {
         $person ??= $this->member(null);
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 
-        return $this->registrationOf($event, $person);
+        return $this->registrationOf($session, $person);
     }
 
     /**
@@ -695,16 +695,16 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * Cancel an event as an admin does and run the listener on its hook, as a worker does, with no person behind it.
+     * Cancel a session as an admin does and run the listener on its hook, as a worker does, with no person behind it.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function cancelEvent(Event $event): void
+    private function cancelSession(Session $session): void
     {
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($this->stored(Event::class)->whereKey($event->id)->sole(), 'The instructor is ill.'));
-        $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, null, null);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($this->stored(Session::class)->whereKey($session->id)->sole(), 'The instructor is ill.'));
+        $hook = new HookAnnouncement($this->unknownId(), HookName::SessionCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['sessionId' => $session->public_id], [], [], null, null, null);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {
-            $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle($hook);
+            $this->app->make(CancelRegistrationsOfCanceledSession::class)->handle($hook);
 
             return true;
         });
@@ -733,7 +733,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
      */
     private function forgetCancels(): void
     {
-        foreach ([CancelRegistrationsOfCanceledEvent::class, Registrations::class, RefundOrders::class] as $holder) {
+        foreach ([CancelRegistrationsOfCanceledSession::class, Registrations::class, RefundOrders::class] as $holder) {
             $this->app->forgetInstance($holder);
         }
     }
@@ -762,7 +762,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * What the notice that a registration's event was canceled says of its refund.
+     * What the notice that a registration's session was canceled says of its refund.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -776,7 +776,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     }
 
     /**
-     * How many notices that a registration's event was canceled are pushed.
+     * How many notices that a registration's session was canceled are pushed.
      *
      * @param  Registration  $registration  The registration.
      */
@@ -794,7 +794,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
     private function owedRead(Registration $registration, Person $person): ?int
     {
         [, $as] = $this->signedIn(person: $person);
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonStructure(['refundOwed']);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $as)->assertStatus(200)->assertJsonStructure(['refundOwed']);
         $owed = $read->json('refundOwed.amount');
 
         return $owed === null ? null : (int) $owed;

@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of places on waitlists (docs/design.md EVT-31): an event's by joining, or a person's newest first.
+ * A page of places on waitlists (docs/design.md EVT-31): a session's by joining, or a person's newest first.
  */
 final readonly class WaitlistEntryList
 {

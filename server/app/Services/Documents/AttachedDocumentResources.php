@@ -12,13 +12,13 @@ use App\Support\PeopleSets\PeopleSets;
 use Psr\Clock\ClockInterface;
 
 /**
- * The documents a course and a certification carry, as other records' answers name them (docs/design.md CNT-7):
+ * The documents a program and a certification carry, as other records' answers name them (docs/design.md CNT-7):
  * each by its id, its title, whether it must be signed and a link's web address where the caller may read it, in
  * the record's order. What a caller is given, by a
- * course, a certification, a class, a registration, a holding or a notice, is only what they may read, asked once
- * for each audience among them (CNT-2, POR-18); whoever sets a course's or a certification's list is given it whole. Each is read in two statements for a whole page, the lists and the versions
+ * program, a certification, a class, a registration, a holding or a notice, is only what they may read, asked once
+ * for each audience among them (CNT-2, POR-18); whoever sets a program's or a certification's list is given it whole. Each is read in two statements for a whole page, the lists and the versions
  * the documents stand at, however many records it holds. It asks the versions and the readers directly, never the
- * document book, so that answering a class or a course does not make the file store and the plugins it stands on.
+ * document book, so that answering a class or a program does not make the file store and the plugins it stands on.
  */
 final readonly class AttachedDocumentResources
 {
@@ -38,16 +38,16 @@ final readonly class AttachedDocumentResources
     ) {}
 
     /**
-     * Each course's documents, those the caller may read, and every one of a course whose list is theirs to see whole.
+     * Each program's documents, those the caller may read, and every one of a program whose list is theirs to see whole.
      *
-     * @param  list<int>  $courseKeys  The courses' row keys.
+     * @param  list<int>  $programKeys  The programs' row keys.
      * @param  Caller  $caller  Who is calling, who is given those they may read.
-     * @param  list<int>  $wholeTo  The row keys of the courses whose whole list the caller is given, since they set it.
-     * @return array<int, list<DocumentSummary>> By the course's row key; a course that carries none is left out.
+     * @param  list<int>  $wholeTo  The row keys of the programs whose whole list the caller is given, since they set it.
+     * @return array<int, list<DocumentSummary>> By the program's row key; a program that carries none is left out.
      */
-    public function ofCourses(array $courseKeys, Caller $caller, array $wholeTo = []): array
+    public function ofPrograms(array $programKeys, Caller $caller, array $wholeTo = []): array
     {
-        return $this->summaries($this->attached->ofCourses($courseKeys), $caller, $wholeTo);
+        return $this->summaries($this->attached->ofPrograms($programKeys), $caller, $wholeTo);
     }
 
     /**
@@ -79,16 +79,16 @@ final readonly class AttachedDocumentResources
     }
 
     /**
-     * A course's documents that a person reads, as the confirmation of a registration for one of its classes
+     * A program's documents that a person reads, as the confirmation of a registration for one of its classes
      * names them: one for everyone, and one for a set they are in now.
      *
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      * @param  Person  $person  The person.
-     * @return list<DocumentSummary> In the course's order.
+     * @return list<DocumentSummary> In the program's order.
      */
-    public function ofCourseFor(int $courseKey, Person $person): array
+    public function ofProgramFor(int $programKey, Person $person): array
     {
-        return $this->readBy($this->attached->ofCourses([$courseKey])[$courseKey] ?? [], $person, false);
+        return $this->readBy($this->attached->ofPrograms([$programKey])[$programKey] ?? [], $person, false);
     }
 
     /**

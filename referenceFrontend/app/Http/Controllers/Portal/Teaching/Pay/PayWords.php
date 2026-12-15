@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Teaching\Pay;
 
 use App\ApiClient\Money;
-use App\ApiClient\TaughtEvent;
-use App\Http\Controllers\Admin\Events\ClassTimeCard;
+use App\ApiClient\TaughtSession;
+use App\Http\Controllers\Admin\Sessions\SessionTimeCard;
 use App\Support\Admin\MoneyAmount;
 
 /**
@@ -41,17 +41,17 @@ final class PayWords
      * A class's words: its day, when it was scheduled, and when this instructor started and ended it,
      * each with its day where it falls on another than the class's.
      *
-     * @param  TaughtEvent  $class  The class.
+     * @param  TaughtSession  $class  The class.
      * @param  \DateTimeZone  $zone  The organization's zone.
      * @return array{day: string, scheduled: string, started: string, ended: string}
      */
-    public static function times(TaughtEvent $class, \DateTimeZone $zone): array
+    public static function times(TaughtSession $class, \DateTimeZone $zone): array
     {
         $starts = $class->scheduledStartsAt->setTimezone($zone);
 
         return [
-            'day' => $starts->format(ClassTimeCard::DAY.' Y'),
-            'scheduled' => $starts->format(ClassTimeCard::TIME).' to '.$class->scheduledEndsAt->setTimezone($zone)->format(ClassTimeCard::TIME),
+            'day' => $starts->format(SessionTimeCard::DAY.' Y'),
+            'scheduled' => $starts->format(SessionTimeCard::TIME).' to '.$class->scheduledEndsAt->setTimezone($zone)->format(SessionTimeCard::TIME),
             'started' => self::time($class->startedAt, $starts, $zone),
             'ended' => self::time($class->stoppedAt, $starts, $zone),
         ];
@@ -71,6 +71,6 @@ final class PayWords
         }
         $local = $moment->setTimezone($zone);
 
-        return $local->format('Y-m-d') === $day->format('Y-m-d') ? $local->format(ClassTimeCard::TIME) : $local->format(ClassTimeCard::DAY.', '.ClassTimeCard::TIME);
+        return $local->format('Y-m-d') === $day->format('Y-m-d') ? $local->format(SessionTimeCard::TIME) : $local->format(SessionTimeCard::DAY.', '.SessionTimeCard::TIME);
     }
 }

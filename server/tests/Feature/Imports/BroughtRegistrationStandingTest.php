@@ -7,10 +7,10 @@ namespace Tests\Feature\Imports;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
-use App\Enums\Events\Attendance;
-use App\Models\Events\Event;
+use App\Enums\Sessions\Attendance;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\AttendanceDueAnnouncements;
 use App\Services\Registrations\AttendanceReader;
 use App\Services\Registrations\Registrations;
@@ -22,7 +22,7 @@ use Tests\Feature\Registrations\OnItsWayTestCase;
  * What a registration an import brought stands for here (docs/design.md MIG-23, CERT-5, EVT-31): one in a
  * class passed over for attendance is never a certification on its way, so its person is refused a later
  * class that requires it as anyone without it is, while one brought to a class still to come is on its way
- * as any registration; being brought ends its person's place on the event's waitlist, so a seat that frees
+ * as any registration; being brought ends its person's place on the session's waitlist, so a seat that frees
  * later goes to the next in line; and once attendance is submitted for a passed-over event, a brought
  * registration not checked in is no no-show, while one made here follows the rule every registration has.
  */
@@ -30,10 +30,10 @@ final class BroughtRegistrationStandingTest extends OnItsWayTestCase
 {
     public function test_a_brought_registration_in_a_passed_over_class_is_no_certification_on_its_way(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 1);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 1);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $without = $this->member();
         $this->travel(3)->days();
@@ -50,10 +50,10 @@ final class BroughtRegistrationStandingTest extends OnItsWayTestCase
 
     public function test_a_brought_registration_to_a_class_still_to_come_is_a_certification_on_its_way(): void
     {
-        $earlierCourse = $this->course();
-        $safety = $this->grants($earlierCourse);
-        $earlier = $this->classOf($earlierCourse, 3);
-        $later = $this->classOf($this->course(requires: $safety), 10);
+        $earlierProgram = $this->program();
+        $safety = $this->grants($earlierProgram);
+        $earlier = $this->classOf($earlierProgram, 3);
+        $later = $this->classOf($this->program(requires: $safety), 10);
         $member = $this->member();
         $this->asImport(function () use ($earlier, $member): void {
             $this->bring($earlier, $member);
@@ -64,14 +64,14 @@ final class BroughtRegistrationStandingTest extends OnItsWayTestCase
 
     public function test_being_brought_ends_the_persons_place_on_the_waitlist_and_a_seat_freed_later_goes_to_the_next_in_line(): void
     {
-        [$event, $made] = $this->fullClass(2);
+        [$session, $made] = $this->fullClass(2);
         $brought = $this->member();
         $next = $this->member();
-        $broughtPlace = (string) $this->join($event, [], $this->signedIn(person: $brought)[1])->assertStatus(201)->json('id');
-        $nextPlace = (string) $this->join($event, [], $this->signedIn(person: $next)[1])->assertStatus(201)->json('id');
+        $broughtPlace = (string) $this->join($session, [], $this->signedIn(person: $brought)[1])->assertStatus(201)->json('id');
+        $nextPlace = (string) $this->join($session, [], $this->signedIn(person: $next)[1])->assertStatus(201)->json('id');
 
-        $this->asImport(function () use ($event, $brought): void {
-            $this->bring($event, $brought);
+        $this->asImport(function () use ($session, $brought): void {
+            $this->bring($session, $brought);
         });
 
         $ended = $this->entry($broughtPlace);
@@ -85,17 +85,17 @@ final class BroughtRegistrationStandingTest extends OnItsWayTestCase
 
     public function test_attendance_submitted_for_a_passed_over_event_makes_no_no_show_of_a_brought_registration(): void
     {
-        $class = $this->classOf($this->course(), 1);
-        $here = $this->registrations->registered($class, $this->member())->registrations[0];
+        $session = $this->classOf($this->program(), 1);
+        $here = $this->registrations->registered($session, $this->member())->registrations[0];
         $member = $this->member();
         $brought = null;
-        $this->asImport(function () use ($class, $member, &$brought): void {
-            $brought = $this->bring($class, $member);
-            $this->app->make(AttendanceDueAnnouncements::class)->passOver($class);
+        $this->asImport(function () use ($session, $member, &$brought): void {
+            $brought = $this->bring($session, $member);
+            $this->app->make(AttendanceDueAnnouncements::class)->passOver($session);
         });
         $this->assertInstanceOf(Registration::class, $brought);
 
-        $this->submit($class);
+        $this->submit($session);
 
         $answers = $this->app->make(AttendanceReader::class)->of([$here, $brought]);
         $this->assertNull($answers[$brought->id]->attendance, 'A brought registration not checked in is no no-show.');
@@ -103,14 +103,14 @@ final class BroughtRegistrationStandingTest extends OnItsWayTestCase
     }
 
     /**
-     * Bring a person's registration for an event, as an import run brings it.
+     * Bring a person's registration for a session, as an import run brings it.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  Person  $person  Who is registered.
      */
-    private function bring(Event $event, Person $person): Registration
+    private function bring(Session $session, Person $person): Registration
     {
-        $brought = $this->app->make(Registrations::class)->bring($event, $person, 0);
+        $brought = $this->app->make(Registrations::class)->bring($session, $person, 0);
         $this->assertNotInstanceOf(Refusal::class, $brought);
 
         return $brought;

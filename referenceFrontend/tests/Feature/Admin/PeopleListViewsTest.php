@@ -319,7 +319,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->holding(...$byRole);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
-        $this->api->always('GET', '/api/v1/courses', 200, self::page([]));
+        $this->api->always('GET', '/api/v1/programs', 200, self::page([]));
         $this->api->always('GET', self::VIEWS, 200, self::page([self::savedView(self::MINE, 'Mine', ['status' => 'lapsed'], null, true)]));
 
         $views = self::views((string) $this->get('/admin/people')->assertOk()->getContent());

@@ -13,8 +13,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/teaching/{eventId}/changeRequests/{eventChangeRequestId}`: Withdraw, in the notice of a
- * request still waiting on the class's card (`withdrawEventChangeRequest`, docs/design.md EVT-11), behind
+ * `DELETE /portal/teaching/{sessionId}/changeRequests/{sessionChangeRequestId}`: Withdraw, in the notice of a
+ * request still waiting on the class's card (`withdrawSessionChangeRequest`, docs/design.md EVT-11), behind
  * the kit's "are you sure". The card comes back and says "Request withdrawn" once; a refusal is shown at
  * its top, in the server's words. It goes with the request's version tag as the card drew it ({@see
  * RecordTags}), empty where the card could not read the class's requests.
@@ -42,19 +42,19 @@ final readonly class WithdrawChangeRequest
      * The press.
      *
      * @param  Request  $request  The form.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventChangeRequestId  The request.
+     * @param  string  $sessionId  The class.
+     * @param  string  $sessionChangeRequestId  The request.
      */
-    public function __invoke(Request $request, string $eventId, string $eventChangeRequestId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId, string $sessionChangeRequestId): RedirectResponse
     {
-        $card = $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $card = $this->urls->route('portal.teaching.session', ['sessionId' => $sessionId]);
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'withdrawEventChangeRequest', self::FORM, $card);
+            return $this->outcome->untagged($request, 'withdrawSessionChangeRequest', self::FORM, $card);
         }
-        $withdrawn = $this->api->withdrawEventChangeRequest($eventChangeRequestId, $etag);
+        $withdrawn = $this->api->withdrawSessionChangeRequest($sessionChangeRequestId, $etag);
         if ($withdrawn instanceof Refusal) {
-            return $this->outcome->refused($request, $withdrawn, 'withdrawEventChangeRequest', self::FORM, $card);
+            return $this->outcome->refused($request, $withdrawn, 'withdrawSessionChangeRequest', self::FORM, $card);
         }
 
         return $this->outcome->done($request, $card, self::WITHDRAWN);

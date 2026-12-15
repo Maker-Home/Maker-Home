@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * own with script off. It is read whole: who it is from, whom it went to, its channel, when it was sent, its
  * status, its notification and its broadcast, and its text as plain text, or "Not kept." for a message whose
  * content is not kept. A message of a registration's thread shows the whole conversation under it, read once the
- * message is given (listEventRegistrationMessages), newest first; where the person may not read it, its refusal
+ * message is given (listRegistrationMessages), newest first; where the person may not read it, its refusal
  * stands in its place. It changes nothing.
  */
 final readonly class ShowMessage
@@ -64,11 +64,11 @@ final readonly class ShowMessage
             return $this->pages->refusedPage($message, 'readMessage', self::TITLE);
         }
         $thread = null;
-        if ($message->eventRegistrationId !== null) {
-            $read = $this->pool->listEventRegistrationMessages($message->eventRegistrationId, limit: self::THREAD)->answer();
+        if ($message->registrationId !== null) {
+            $read = $this->pool->listRegistrationMessages($message->registrationId, limit: self::THREAD)->answer();
             $thread = $read instanceof RegistrationMessageList
                 ? MessageThread::rows($read->items, null, $this->time->zone())
-                : $this->refusals->forPerson($read, 'listEventRegistrationMessages');
+                : $this->refusals->forPerson($read, 'listRegistrationMessages');
         }
 
         return new Response($this->views->make('admin.messages.show', [

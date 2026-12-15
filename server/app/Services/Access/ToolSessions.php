@@ -45,7 +45,7 @@ use Psr\Log\LoggerInterface;
  * public ids, and never the credential. No audit entry is written beyond the row's own: a session is a
  * record of activity, as the access record is.
  *
- * Each open announces `session.started`, and each end heard announces `session.ended` once, in the
+ * Each open announces `toolSession.started`, and each end heard announces `toolSession.ended` once, in the
  * transaction that writes it ({@see ToolSessionAnnouncements}); an extension and a past session a loader
  * writes announce nothing. A hook is told after the fact and changes nothing of it.
  */

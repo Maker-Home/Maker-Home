@@ -257,8 +257,8 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
         if ($method !== null) {
             $sources[] = $method;
         }
-        if ($attempt->eventId !== null && $attempt->eventId !== '') {
-            $sources[] = new CountedSource(CheckoutGuardSource::Event, $attempt->eventId);
+        if ($attempt->sessionId !== null && $attempt->sessionId !== '') {
+            $sources[] = new CountedSource(CheckoutGuardSource::Event, $attempt->sessionId);
         }
         $sources[] = CheckoutConditions::allTogether();
 

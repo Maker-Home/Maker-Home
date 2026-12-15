@@ -14,7 +14,7 @@ use App\Support\PublicId;
 
 /**
  * A reimbursement request, as the API gives it (docs/design.md PAY-74 to PAY-78): the person who asked, the
- * class where it names one, the amount asked, what it was for, the way it is paid back and the pictures of its
+ * session where it names one, the amount asked, what it was for, the way it is paid back and the pictures of its
  * receipt; where it stands, worked out from how it ended and whether its line or its credit is voided; and, once
  * it ended, when, the treasurer's reason, the amount approved and the line owed or the credit the approval wrote,
  * whether that line is paid, and whether the approval may be voided now.
@@ -24,7 +24,7 @@ final readonly class ReimbursementRequest
     /**
      * @param  PublicId  $id  The request's id.
      * @param  Reference  $person  The person who asked.
-     * @param  ?Reference  $event  The class it was asked on, by its title; null for one that names no class.
+     * @param  ?Reference  $session  The session it was asked on, by its title; null for one that names no session.
      * @param  Money  $amount  What was asked, above nothing.
      * @param  string  $description  What it was for, in the person's words.
      * @param  ReimbursementMethod  $method  The way it is paid back: as approved once approved, and as the person asked before.
@@ -44,7 +44,7 @@ final readonly class ReimbursementRequest
     public function __construct(
         public PublicId $id,
         #[References('person')] public Reference $person,
-        #[References('event')] public ?Reference $event,
+        #[References('session')] public ?Reference $session,
         public Money $amount,
         public string $description,
         public ReimbursementMethod $method,

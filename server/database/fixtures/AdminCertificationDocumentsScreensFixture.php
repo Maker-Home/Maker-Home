@@ -90,7 +90,7 @@ final readonly class AdminCertificationDocumentsScreensFixture
 
     /**
      * A certification that belongs to an area, for the spec stewardDocuments: renewed by a grant, granted by
-     * hand, by no course.
+     * hand, by no program.
      *
      * @param  string  $areaId  The public id of the area it belongs to.
      * @param  string  $name  Its name, the caller's own.

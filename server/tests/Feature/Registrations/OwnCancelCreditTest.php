@@ -19,8 +19,7 @@ use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsMethodEnd;
-use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
-use App\Models\Events\Event;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
@@ -33,8 +32,8 @@ use App\Models\Payments\Charge;
 use App\Models\Payments\PaymentMethod;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -46,15 +45,16 @@ use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\Registrations;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
-use App\Support\Events\EventTermsSettings;
-use App\Support\Events\SeatsTaken;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\NewPayment;
 use App\Support\Memberships\Money;
 use App\Support\Payments\PaymentsSettings;
 use App\Support\Refusal;
+use App\Support\Sessions\SeatsTaken;
+use App\Support\Sessions\SessionTermsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -76,7 +76,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  * as not given back, becomes credit once, however often it is worked; a success reported after that is
  * recorded without giving the money twice. The credit pays the next invoice by itself and the treasurer
  * pays it out by hand. An admin's cancel of a cash seat, and a refund an admin's cancel ordered that
- * fails, give no credit. An event canceled afterwards gives nothing twice. While the migration that keeps
+ * fails, give no credit. A session canceled afterwards gives nothing twice. While the migration that keeps
  * whether a refund that fails becomes credit is pending, a failure gives no credit. Payments, so each
  * protection has its test; the clock stands still.
  */
@@ -90,9 +90,9 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
 
     public function test_a_seat_paid_in_cash_canceled_in_the_window_is_held_as_credit_and_frees_the_seat(): void
     {
-        $event = $this->membersClass(seats: 2, price: self::PRICE);
+        $session = $this->membersClass(seats: 2, price: self::PRICE);
         $person = $this->member(null);
-        $registration = $this->owingRegistration($event, $person);
+        $registration = $this->owingRegistration($session, $person);
         $cash = $this->outside($person, $registration, LedgerPaymentMethod::Cash);
         [, $as] = $this->signedIn(person: $person);
         $key = ['Idempotency-Key' => 'cancel-'.$this->unknownId()->value];
@@ -103,7 +103,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
             ->assertJsonPath('canceled.0.heldAsCredit.amount', self::PRICE)
             ->assertJsonPath('givenBack', null);
 
-        $this->assertSame([$event->id => 0], $this->app->make(SeatsTaken::class)->of([$event->id]), 'The seat is freed.');
+        $this->assertSame([$session->id => 0], $this->app->make(SeatsTaken::class)->of([$session->id]), 'The seat is freed.');
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $cash->id)->count(), 'Nothing is ordered of cash.');
         $credit = $this->stored(Credit::class)->where('given_back_of_line_id', $this->lineOf($registration)->id)->sole();
         $this->assertSame([$person->id, self::PRICE, $cash->id, false], [$credit->payer_person_id, $credit->amount, $credit->from_payment_id, $credit->awaiting_decision]);
@@ -167,7 +167,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
 
     public function test_a_share_a_whole_only_company_cannot_give_back_is_held_as_credit_and_the_rest_stays_paid(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $abilities = array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsInPart));
         $wholeOnly = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, $abilities)]);
         $person = $this->member(null);
@@ -220,14 +220,14 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     public function test_a_late_cancel_with_no_share_gives_nothing_and_frees_the_seat(): void
     {
         $person = $this->member(null);
-        $event = $this->soon();
-        $registration = $this->owingRegistration($event, $person);
+        $session = $this->soon();
+        $registration = $this->owingRegistration($session, $person);
         $this->outside($person, $registration, LedgerPaymentMethod::Cash);
         [, $as] = $this->signedIn(person: $person);
 
         $this->cancel($registration, $as)->assertStatus(200)->assertJsonPath('heldAsCredit', null)->assertJsonPath('givenBack', null);
 
-        $this->assertSame([$event->id => 0], $this->app->make(SeatsTaken::class)->of([$event->id]));
+        $this->assertSame([$session->id => 0], $this->app->make(SeatsTaken::class)->of([$session->id]));
         $this->assertSame(0, $this->stored(Credit::class)->where('payer_person_id', $person->id)->count());
     }
 
@@ -366,7 +366,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->outside($person, $cashSeat, LedgerPaymentMethod::Cash);
         [$cardSeat, $cardHolder] = $this->paidMember($this->membersClass(price: self::PRICE));
         $this->provider->refundsEnd[$this->chargeOf($cardSeat)->public_id] = 'neverWorks';
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
+        [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
 
         $this->cancel($cashSeat, $admin)->assertStatus(200);
         $this->cancel($cardSeat, $admin)->assertStatus(200);
@@ -379,16 +379,16 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
 
     public function test_an_event_canceled_after_an_own_cancels_credit_gives_nothing_twice(): void
     {
-        $this->settings->set(EventTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
+        $this->settings->set(SessionTermsSettings::CANCELLATION_FEE_PERCENT, 100 - self::SHARE);
         $person = $this->member(null);
-        $event = $this->soon();
-        $registration = $this->owingRegistration($event, $person);
+        $session = $this->soon();
+        $registration = $this->owingRegistration($session, $person);
         $this->outside($person, $registration, LedgerPaymentMethod::Cash);
         $this->registrations->canceled($registration, $person);
         $this->assertSame(1000, $this->inCredit($person));
 
-        $this->cancelEvent($event);
-        $this->cancelEvent($event);
+        $this->cancelSession($session);
+        $this->cancelSession($session);
 
         $this->assertSame(1000, $this->inCredit($person), 'The credit stands once.');
         $this->assertSame(1, $this->stored(Credit::class)->where('payer_person_id', $person->id)->count());
@@ -448,7 +448,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
      */
     private function cancel(Registration $registration, array $as, array $headers = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/cancel', [], [...$as, ...$headers]);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/cancel', [], [...$as, ...$headers]);
     }
 
     /**
@@ -464,23 +464,23 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     /**
      * A class for members that starts in ten hours, past its cancel deadline.
      */
-    private function soon(): Event
+    private function soon(): Session
     {
-        $course = $this->ground->membersCourse($this->money(self::PRICE), 4);
+        $program = $this->ground->membersProgram($this->money(self::PRICE), 4);
 
-        return $this->events->membersClass($this->ground->area(), $this->category, $course, CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable());
+        return $this->sessions->membersClass($this->ground->area(), $this->category, $program, CarbonImmutable::now()->addHours(10)->startOfHour()->toDateTimeImmutable());
     }
 
     /**
      * A member registered by themselves, their charge worked and the registration confirmed.
      *
-     * @param  Event  $event  The event, with a price.
+     * @param  Session  $session  The session, with a price.
      * @return array{0: Registration, 1: Person}
      */
-    private function paidMember(Event $event): array
+    private function paidMember(Session $session): array
     {
         $person = $this->member();
-        $registration = $this->registrations->registered($event, $person)->registrations[0];
+        $registration = $this->registrations->registered($session, $person)->registrations[0];
         $this->work();
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->confirmed_at);
 
@@ -488,18 +488,18 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     }
 
     /**
-     * A member registered for an event by an admin, owing its invoice.
+     * A member registered for a session by an admin, owing its invoice.
      *
-     * @param  Event  $event  The event, with a price.
+     * @param  Session  $session  The session, with a price.
      * @param  Person  $person  Who is registered.
      */
-    private function owingRegistration(Event $event, Person $person): Registration
+    private function owingRegistration(Session $session, Person $person): Registration
     {
-        [, $admin] = $this->signedIn([Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventRegistrationCancel]);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
+        [, $admin] = $this->signedIn([Permission::EventsSessionPurchaseDelete, Permission::EventsRegistrationCreate, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsRegistrationCancel]);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/registrations', ['personId' => $person->public_id, 'reason' => 'A sample reason.', 'withoutCharge' => false], [...$admin, 'Idempotency-Key' => 'admin-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('registrations.0.state', 'awaitingPayment');
 
-        return $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $person->id)->sole();
+        return $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $person->id)->sole();
     }
 
     /**
@@ -598,19 +598,19 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
     }
 
     /**
-     * Cancel an event and run the listener on its hook, as a worker does.
+     * Cancel a session and run the listener on its hook, as a worker does.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function cancelEvent(Event $event): void
+    private function cancelSession(Session $session): void
     {
-        $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
+        $stored = $this->stored(Session::class)->whereKey($session->id)->sole();
         if ($stored->canceled_at === null) {
-            $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($stored, 'The instructor is ill.'));
+            $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($stored, 'The instructor is ill.'));
         }
-        $hook = new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $event->public_id], [], [], null, null, null);
+        $hook = new HookAnnouncement($this->unknownId(), HookName::SessionCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['sessionId' => $session->public_id], [], [], null, null, null);
         $this->actors->actingAs(FakeActorContext::job('queuedJob:hooks'), function () use ($hook): bool {
-            $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle($hook);
+            $this->app->make(CancelRegistrationsOfCanceledSession::class)->handle($hook);
 
             return true;
         });
@@ -621,7 +621,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
      */
     private function forgetCancels(): void
     {
-        foreach ([CancelRegistrationsOfCanceledEvent::class, Registrations::class, RefundOrders::class, RefundWorker::class, RefundCreditOnFailureColumn::class] as $holder) {
+        foreach ([CancelRegistrationsOfCanceledSession::class, Registrations::class, RefundOrders::class, RefundWorker::class, RefundCreditOnFailureColumn::class] as $holder) {
             $this->app->forgetInstance($holder);
         }
     }

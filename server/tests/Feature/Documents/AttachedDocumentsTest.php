@@ -16,20 +16,20 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The documents a course and a certification carry (docs/design.md CNT-7): each given when its record is made, and each
+ * The documents a program and a certification carry (docs/design.md CNT-7): each given when its record is made, and each
  * list set whole by its record's change, in its order, twenty at most, none twice, none retired and none the caller neither reads nor writes;
- * answered by the course and the certification to each reader as far as they may read each, and whole to whoever
- * manages the record; the courses and certifications a document goes with answered by its read; the
+ * answered by the program and the certification to each reader as far as they may read each, and whole to whoever
+ * manages the record; the programs and certifications a document goes with answered by its read; the
  * list of documents kept to what one record carries, in its order; a document carried not retired; and a
  * document made from a certification, added last to it, once for a repeat.
  */
 final class AttachedDocumentsTest extends AttachedDocumentsTestCase
 {
-    public function test_a_course_carries_documents_in_order_replaced_whole_and_emptied(): void
+    public function test_a_program_carries_documents_in_order_replaced_whole_and_emptied(): void
     {
-        $course = $this->course();
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
-        $path = '/api/v1/courses/'.$course->public_id;
+        $program = $this->program();
+        [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
+        $path = '/api/v1/programs/'.$program->public_id;
         [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
 
         $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
@@ -40,20 +40,20 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)->assertJsonPath('documents.*.id', [$three->public_id, $two->public_id]);
         $this->callOperationFromRead('PATCH', $path, ['documentIds' => []], $admin)->assertStatus(200)->assertJsonPath('documents', []);
 
-        $this->assertSame(0, $this->rowsOf('course_documents', $two->id));
+        $this->assertSame(0, $this->rowsOf('program_documents', $two->id));
     }
 
-    public function test_a_course_is_made_with_its_documents_in_order_and_without_asking_for_reviews(): void
+    public function test_a_program_is_made_with_its_documents_in_order_and_without_asking_for_reviews(): void
     {
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
         [$one, $two] = [$this->procedure(), $this->procedure()];
-        $body = ['name' => 'Safety class '.$this->unknownId()->value, 'classReviewsAsked' => false, 'documentIds' => [$two->public_id, $one->public_id]];
+        $body = ['type' => 'class', 'name' => 'Safety class '.$this->unknownId()->value, 'reviewsAsked' => false, 'documentIds' => [$two->public_id, $one->public_id]];
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/courses', $body, [...$admin, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)
-            ->assertJsonPath('classReviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/programs', $body, [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)
+            ->assertJsonPath('reviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
 
-        $this->callOperation('GET', '/api/v1/courses/'.$made->json('id'), headers: $admin)->assertStatus(200)
-            ->assertJsonPath('classReviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
+        $this->callOperation('GET', '/api/v1/programs/'.$made->json('id'), headers: $admin)->assertStatus(200)
+            ->assertJsonPath('reviewsAsked', false)->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id]);
     }
 
     public function test_a_certification_carries_documents_in_order_replaced_whole_and_emptied_and_each_change_is_audited(): void
@@ -92,11 +92,11 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_list_of_twenty_one_a_repeat_an_unknown_and_a_retired_document_are_refused_and_nothing_is_changed(): void
     {
-        $course = $this->course();
-        [, $admin] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
-        $path = '/api/v1/courses/'.$course->public_id;
+        $program = $this->program();
+        [, $admin] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
+        $path = '/api/v1/programs/'.$program->public_id;
         $kept = $this->procedure();
-        $this->carriedByCourse($course, [$kept]);
+        $this->carriedByProgram($program, [$kept]);
         $retired = $this->procedure();
         $this->app->make(DocumentRepository::class)->retire($retired, ActedBy::system(), null);
         $many = [];
@@ -114,48 +114,48 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         $this->callOperation('GET', $path, headers: $admin)->assertJsonPath('documents.*.id', [$kept->public_id]);
     }
 
-    public function test_a_reader_of_a_course_or_a_certification_is_given_the_documents_they_may_read_and_its_manager_every_one(): void
+    public function test_a_reader_of_a_program_or_a_certification_is_given_the_documents_they_may_read_and_its_manager_every_one(): void
     {
-        $course = $this->course();
+        $program = $this->program();
         $certification = $this->certificationIn(null);
         $forHolders = $this->procedure(self::holdersOf($certification));
         $forEveryone = $this->procedure();
-        $this->carriedByCourse($course, [$forHolders, $forEveryone]);
+        $this->carriedByProgram($program, [$forHolders, $forEveryone]);
         $this->carriedBy($certification, [$forEveryone, $forHolders]);
         [, $member] = $this->memberSignedIn(fn (): mixed => $this->fixture->inGoodStanding());
         [$holder, $asHolder] = $this->memberSignedIn(fn (): mixed => $this->fixture->inGoodStanding());
         $this->grantNow($holder, $certification);
         [, $viewer] = $this->signedIn([Permission::CertificationsCertificationView]);
-        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $programs] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
         [, $certifications] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
-        $coursePath = '/api/v1/courses/'.$course->public_id;
+        $programPath = '/api/v1/programs/'.$program->public_id;
         $certificationPath = '/api/v1/certifications/'.$certification->public_id;
 
         // A document for another audience shows nothing of itself to the reader (CNT-2, POR-18).
-        $this->callOperation('GET', $coursePath, headers: $member)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id]);
-        $this->callOperation('GET', $coursePath, headers: $asHolder)->assertStatus(200)->assertJsonPath('documents.*.id', [$forHolders->public_id, $forEveryone->public_id]);
+        $this->callOperation('GET', $programPath, headers: $member)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id]);
+        $this->callOperation('GET', $programPath, headers: $asHolder)->assertStatus(200)->assertJsonPath('documents.*.id', [$forHolders->public_id, $forEveryone->public_id]);
         $this->callOperation('GET', $certificationPath, headers: $viewer)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id]);
         $listed = $this->callOperation('GET', '/api/v1/certifications?limit=100', headers: $viewer)->assertStatus(200);
         $this->assertSame([$forEveryone->public_id], array_column((array) collect((array) $listed->json('items'))->firstWhere('id', $certification->public_id)['documents'], 'id'));
         // Whoever manages the record sets its list, and is given it whole.
-        $this->callOperation('GET', $coursePath, headers: $courses)->assertStatus(200)->assertJsonPath('documents.*.id', [$forHolders->public_id, $forEveryone->public_id]);
+        $this->callOperation('GET', $programPath, headers: $programs)->assertStatus(200)->assertJsonPath('documents.*.id', [$forHolders->public_id, $forEveryone->public_id]);
         $this->callOperation('GET', $certificationPath, headers: $certifications)->assertStatus(200)->assertJsonPath('documents.*.id', [$forEveryone->public_id, $forHolders->public_id]);
     }
 
     public function test_a_manager_naming_a_document_they_may_not_read_is_refused_as_an_id_that_names_nothing(): void
     {
-        $course = $this->course();
+        $program = $this->program();
         $certification = $this->certificationIn(null);
         $kept = $this->procedure();
-        $this->carriedByCourse($course, [$kept]);
+        $this->carriedByProgram($program, [$kept]);
         $this->carriedBy($certification, [$kept]);
         $hidden = $this->procedure(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role()->public_id));
-        [, $courses] = $this->signedIn([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView]);
+        [, $programs] = $this->signedIn([Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete, Permission::EventsProgramView]);
         [, $certifications] = $this->signedIn([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate, Permission::CertificationsCertificationView]);
-        $coursePath = '/api/v1/courses/'.$course->public_id;
+        $programPath = '/api/v1/programs/'.$program->public_id;
         $certificationPath = '/api/v1/certifications/'.$certification->public_id;
 
-        foreach ([[$coursePath, $courses], [$certificationPath, $certifications]] as [$path, $manager]) {
+        foreach ([[$programPath, $programs], [$certificationPath, $certifications]] as [$path, $manager]) {
             $unknown = $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $this->unknownId()->value]], $manager)->assertStatus(422);
             $refused = $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$kept->public_id, $hidden->public_id]], $manager)->assertStatus(422);
 
@@ -174,34 +174,34 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
 
     public function test_a_document_s_read_names_what_carries_it_and_the_list_keeps_to_one_record_in_its_order(): void
     {
-        $course = $this->course();
+        $program = $this->program();
         $certification = $this->certificationIn(null);
         [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
-        $this->carriedByCourse($course, [$three, $one]);
+        $this->carriedByProgram($program, [$three, $one]);
         $this->carriedBy($certification, [$two, $one]);
         [, $member] = $this->signedIn();
 
         $this->callOperation('GET', self::pathOf($one), headers: $member)->assertStatus(200)
-            ->assertJsonPath('courses', [['id' => $course->public_id, 'name' => $course->name]])
+            ->assertJsonPath('programs', [['id' => $program->public_id, 'name' => $program->name]])
             ->assertJsonPath('certifications', [['id' => $certification->public_id, 'name' => $certification->name]]);
-        $this->callOperation('GET', '/api/v1/documents?courseId='.$course->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$three->public_id, $one->public_id]);
+        $this->callOperation('GET', '/api/v1/documents?programId='.$program->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$three->public_id, $one->public_id]);
         $this->callOperation('GET', '/api/v1/documents?certificationId='.$certification->public_id, headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$two->public_id, $one->public_id]);
         $this->callOperation('GET', '/api/v1/documents?certificationId='.$certification->public_id.'&limit=1', headers: $member)->assertStatus(200)->assertJsonPath('items.*.id', [$two->public_id]);
-        $this->callOperation('GET', '/api/v1/documents?courseId='.$this->unknownId()->value, headers: $member)->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/documents?programId='.$this->unknownId()->value, headers: $member)->assertStatus(200)->assertJsonPath('items', []);
     }
 
-    public function test_a_document_a_course_or_a_certification_carries_is_not_retired(): void
+    public function test_a_document_a_program_or_a_certification_carries_is_not_retired(): void
     {
         [, $admin] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $course = $this->course();
+        $program = $this->program();
         $certification = $this->certificationIn(null);
         $handout = $this->procedure();
         $procedure = $this->procedure();
-        $this->carriedByCourse($course, [$handout]);
+        $this->carriedByProgram($program, [$handout]);
         $this->carriedBy($certification, [$procedure]);
 
         $this->callOperationFromRead('DELETE', self::pathOf($handout), headers: $this->withTagOf(self::pathOf($handout), $admin))->assertStatus(409)
-            ->assertJsonPath('error.code', 'documentInUse')->assertJsonPath('error.message', "You can't delete it while {$course->name} carries it. Take it off there first.");
+            ->assertJsonPath('error.code', 'documentInUse')->assertJsonPath('error.message', "You can't delete it while {$program->name} carries it. Take it off there first.");
         $this->callOperationFromRead('DELETE', self::pathOf($procedure), headers: $this->withTagOf(self::pathOf($procedure), $admin))->assertStatus(409)
             ->assertJsonPath('error.message', "You can't delete it while {$certification->name} carries it. Take it off there first.");
 

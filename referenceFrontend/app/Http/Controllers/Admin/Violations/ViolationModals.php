@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Violations;
 
-use App\Http\Controllers\Admin\Courses\ChangeCourse;
 use App\Http\Controllers\Admin\People\PersonViolationsReader;
 use App\Http\Controllers\Admin\People\ShowPerson;
+use App\Http\Controllers\Admin\Programs\ChangeProgram;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\PersonSections;
@@ -51,7 +51,7 @@ final readonly class ViolationModals
      */
     public static function carried(Request $request): array
     {
-        $list = self::onPerson($request) ? ChangeCourse::listOf($request) : [];
+        $list = self::onPerson($request) ? ChangeProgram::listOf($request) : [];
 
         return [...($list === [] ? OpenedFrom::keptOrSent($request) : $list), ...(self::onPerson($request) ? [self::ON => self::PERSON] : [])];
     }

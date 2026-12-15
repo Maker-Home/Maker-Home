@@ -117,7 +117,7 @@ final readonly class MessageResources
             $writerKey = $writer?->personKey;
             $from = $writerKey === null ? null : ($people[$writerKey] ?? null);
             $broadcast = $message->broadcast_id === null ? null : ($broadcasts[$message->broadcast_id] ?? null);
-            $registration = $writer?->eventRegistrationId === null ? null : PublicId::fromText($writer->eventRegistrationId);
+            $registration = $writer?->registrationId === null ? null : PublicId::fromText($writer->registrationId);
             $resources[] = new MessageRecord(
                 $recipient->publicId(),
                 $message->publicId(),

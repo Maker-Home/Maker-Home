@@ -275,7 +275,7 @@ final class BreakingChangesTest extends TestCase
                 $contract['x-catalogues']['permissions']['members.person.create']['builtIn'] = true;
                 $contract['x-catalogues']['permissions']['members.person.mine.view']['builtInFor'] = ['own'];
                 unset($contract['x-catalogues']['permissions']['members.personList.view']['grantedInGoodStanding']);
-                $contract['x-catalogues']['permissions']['members.personList.view']['mayBeLimitedTo'][] = 'course';
+                $contract['x-catalogues']['permissions']['members.personList.view']['mayBeLimitedTo'][] = 'program';
 
                 return $contract;
             }, [
@@ -283,7 +283,7 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.mine.view.builtInFor  released ["own","payer"]  generated ["own"]',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.create.builtIn  released false  generated true',
                 'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.grantedInGoodStanding  released true  generated false',
-                'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
+                'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","program"]',
             ]],
             'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
                 $contract['x-catalogues']['visibilityClasses']['profile']['seenBy'] = ['relationships' => ['own'], 'permission' => 'members.dateOfBirth.edit'];

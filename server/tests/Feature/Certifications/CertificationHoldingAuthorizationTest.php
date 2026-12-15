@@ -13,7 +13,7 @@ use App\Models\Certifications\CertificationHolding;
  * Who reaches a holding of a certification (docs/design.md PRM-5, D142, SEC-10, CERT-10): an area's
  * steward grants, revokes and lists the holdings of the certifications managed from their area and every
  * area inside it, and is answered for any other as for one that does not exist; an instructor for one
- * course does the same for what the course grants or refreshes; a person reads their own, with a personal
+ * program does the same for what the program grants or refreshes; a person reads their own, with a personal
  * token too, and an adult of a household those of its people, and anyone else's id is answered as an id
  * that names nobody. The list of holdings keeps to a certification and to a state, worked out as the
  * holding's own read works it out.
@@ -74,14 +74,14 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         }
     }
 
-    public function test_an_instructor_grants_what_their_course_grants_or_refreshes_and_nothing_else(): void
+    public function test_an_instructor_grants_what_their_program_grants_or_refreshes_and_nothing_else(): void
     {
         $admin = $this->keeper();
-        $course = $this->course();
-        $granted = $this->certification($admin['headers'], ['courseId' => $course]);
-        $refreshed = $this->certification($admin['headers'], ['refresherCourseId' => $course]);
-        $other = $this->certification($admin['headers'], ['courseId' => $this->course()]);
-        $instructor = $this->limited(HoldingLimitType::Course, $course, [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
+        $program = $this->program();
+        $granted = $this->certification($admin['headers'], ['programId' => $program]);
+        $refreshed = $this->certification($admin['headers'], ['refresherProgramId' => $program]);
+        $other = $this->certification($admin['headers'], ['programId' => $this->program()]);
+        $instructor = $this->limited(HoldingLimitType::Program, $program, [Permission::CertificationsCertificationHoldingCreate, Permission::CertificationsCertificationHoldingView]);
         $person = $this->people->person();
 
         $this->grant($instructor['headers'], $person, $granted)->assertStatus(200);
@@ -89,7 +89,7 @@ final class CertificationHoldingAuthorizationTest extends CertificationsTestCase
         $this->grant($instructor['headers'], $person, $other)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $revoke = (string) $this->grant($admin['headers'], $person, $other)->assertStatus(200)->json('id');
 
-        // The person is no student of a course they are listed on, so a holding of theirs is not the role's to read,
+        // The person is no student of a program they are listed on, so a holding of theirs is not the role's to read,
         // in the list of their holdings as by its id (PRM-5; RowsAuthorizationTest holds a student's).
         $this->callOperation('GET', $this->holdingsOf($person), headers: $instructor['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoke.'/revoke', ['reason' => 'Not theirs.'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.revoke');

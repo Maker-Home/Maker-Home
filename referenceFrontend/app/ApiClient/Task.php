@@ -28,9 +28,9 @@ final readonly class Task
      * @param  bool|null  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other task, and when the caller may not see backups. Derived.
      * @param  TaskTeachingOffer|null  $teachingOffer  For a task of the list of offers to teach, what the offer is for; null for any other task. Derived.
      * @param  TaskInstructorApplication|null  $instructorApplication  For a task of the list of instructor applications, what the application is for; null for any other task. Derived.
-     * @param  TaskRefundNotMade|null  $refundNotMade  For a payment's task of the task list of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other task. Derived.
+     * @param  TaskRefundNotMade|null  $refundNotMade  For a payment's task of the task list of payments with no member whose refund for a canceled session was not made, what is owed back and why; null for any other task. Derived.
      * @param  TaskPersonEarning|null  $personEarning  For a task of the list of instructor pay, what the line of earnings is; null for any other task. Derived.
-     * @param  TaskEventListing|null  $eventListing  For a task of the list of listings to post, its event, its place and what is due there; null for any other task. Derived.
+     * @param  TaskSessionListing|null  $sessionListing  For a task of the list of listings to post, its session, its place and what is due there; null for any other task. Derived.
      * @param  TaskSourceRoll|null  $sourceRoll  For a task of the list out of step with the source, what the source should show of the membership and the two days compared; null for any other task. Derived.
      * @param  TaskUnitToClear|null  $unitToClear  For a task of the list of expired tasks, the unit still to be cleared, where it is and the day it was to be cleared by; null for any other task. Derived.
      * @param  string|null  $title  For a task of a task list that counts repeats, what the fault or the event is, from its newest occurrence; null for any other task. Derived.
@@ -38,9 +38,9 @@ final readonly class Task
      * @param  \DateTimeImmutable|null  $lastSeenAt  For a task of a task list that counts repeats, when its newest occurrence was; its first is `since`; null for any other task. Derived.
      * @param  TaskResolution|null  $lastResolution  For a task of a task list that counts repeats that came back after a resolution, who resolved it last and when; null where it was never resolved, and for any other task. Derived.
      * @param  string|null  $fingerprint  For a task of logged errors, what its lines share, by which listLogEntries lists them; null for any other task.
-     * @param  TaskFirstTerm|null  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the course not completed and the day the term started (MEM-24); null for any other task. Derived.
+     * @param  TaskFirstTerm|null  $firstTerm  For a task of the list of members without access yet, the membership whose first term started at the limit, its plan, the program not completed and the day the term started (MEM-24); null for any other task. Derived.
      * @param  TaskViolationReview|null  $violationReview  For a task of Violations to review, the person's points, the threshold reached and their newest counting violation's type and moment; null for any other task. Derived.
-     * @param  TaskReimbursementRequest|null  $reimbursementRequest  For a reimbursement request's task of the list Reimbursements, its class, the amount, what it was for and where it stands; null for any other task. Derived.
+     * @param  TaskReimbursementRequest|null  $reimbursementRequest  For a reimbursement request's task of the list Reimbursements, its session, the amount, what it was for and where it stands; null for any other task. Derived.
      */
     public function __construct(
         public string $id,
@@ -59,7 +59,7 @@ final readonly class Task
         public ?TaskInstructorApplication $instructorApplication,
         public ?TaskRefundNotMade $refundNotMade,
         public ?TaskPersonEarning $personEarning,
-        public ?TaskEventListing $eventListing,
+        public ?TaskSessionListing $sessionListing,
         public ?TaskSourceRoll $sourceRoll,
         public ?TaskUnitToClear $unitToClear,
         public ?string $title,
@@ -98,7 +98,7 @@ final readonly class Task
             instructorApplication: (Decode::field($data, 'instructorApplication')) === null ? null : TaskInstructorApplication::fromArray(Decode::asObject(Decode::field($data, 'instructorApplication'))),
             refundNotMade: (Decode::field($data, 'refundNotMade')) === null ? null : TaskRefundNotMade::fromArray(Decode::asObject(Decode::field($data, 'refundNotMade'))),
             personEarning: (Decode::field($data, 'personEarning')) === null ? null : TaskPersonEarning::fromArray(Decode::asObject(Decode::field($data, 'personEarning'))),
-            eventListing: (Decode::field($data, 'eventListing')) === null ? null : TaskEventListing::fromArray(Decode::asObject(Decode::field($data, 'eventListing'))),
+            sessionListing: (Decode::field($data, 'sessionListing')) === null ? null : TaskSessionListing::fromArray(Decode::asObject(Decode::field($data, 'sessionListing'))),
             sourceRoll: (Decode::field($data, 'sourceRoll')) === null ? null : TaskSourceRoll::fromArray(Decode::asObject(Decode::field($data, 'sourceRoll'))),
             unitToClear: (Decode::field($data, 'unitToClear')) === null ? null : TaskUnitToClear::fromArray(Decode::asObject(Decode::field($data, 'unitToClear'))),
             title: (Decode::field($data, 'title')) === null ? null : Decode::asString(Decode::field($data, 'title')),
@@ -136,7 +136,7 @@ final readonly class Task
         $fields['instructorApplication'] = $this->instructorApplication === null ? null : $this->instructorApplication->toArray();
         $fields['refundNotMade'] = $this->refundNotMade === null ? null : $this->refundNotMade->toArray();
         $fields['personEarning'] = $this->personEarning === null ? null : $this->personEarning->toArray();
-        $fields['eventListing'] = $this->eventListing === null ? null : $this->eventListing->toArray();
+        $fields['sessionListing'] = $this->sessionListing === null ? null : $this->sessionListing->toArray();
         $fields['sourceRoll'] = $this->sourceRoll === null ? null : $this->sourceRoll->toArray();
         $fields['unitToClear'] = $this->unitToClear === null ? null : $this->unitToClear->toArray();
         $fields['title'] = $this->title;

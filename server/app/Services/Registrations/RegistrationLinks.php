@@ -7,12 +7,12 @@ namespace App\Services\Registrations;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionRepository;
 use App\Support\Refusal;
-use App\Support\Registrations\ClassPassText;
+use App\Support\Registrations\SessionPassText;
 use App\Support\SignIn\LinkSubject;
 use App\Support\System\SystemSettings;
 
@@ -21,7 +21,7 @@ use App\Support\System\SystemSettings;
  * manages one a purchase made, which reads and cancels that one registration, and the link that proves
  * the address its confirmation went to, which reads nothing. Each is issued for the registration and goes
  * to whoever registered it, or, for one an admin made, to the person registered, whom its notice is sent
- * to. Each works until its event ends, a canceled registration's too, which it reads as canceled
+ * to. Each works until its session ends, a canceled registration's too, which it reads as canceled
  * and cancels no more. Neither signs anybody in.
  *
  * Each opens a page of the frontend, at a fixed path under the frontend's address, with the secret in its
@@ -29,7 +29,7 @@ use App\Support\System\SystemSettings;
  * link is made only in the worker that sends the message it is in, and its secret goes into that message
  * and nowhere else (R42).
  *
- * It also makes the address of the page that shows a class pass (EVT-33), which is no single-purpose link:
+ * It also makes the address of the page that shows a session pass (EVT-33), which is no single-purpose link:
  * the pass itself is the part after `#`, and the page reaches the server with nothing of it.
  */
 final readonly class RegistrationLinks
@@ -40,19 +40,19 @@ final readonly class RegistrationLinks
     /** The path of the frontend's page the link that proves a registration's address opens. */
     public const string CONFIRM_ADDRESS_PATH = '/registrations/confirmAddress';
 
-    /** The path of the frontend's page that shows a class pass. */
+    /** The path of the frontend's page that shows a session pass. */
     public const string PASS_PATH = '/registrations/pass';
 
     /**
      * @param  SinglePurposeLinkRepository  $links  Issues the links.
      * @param  RegistrationReader  $reader  The registrations.
-     * @param  EventRepository  $events  Whether an event has ended.
+     * @param  SessionRepository  $sessions  Whether a session has ended.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
         private SinglePurposeLinkRepository $links,
         private RegistrationReader $reader,
-        private EventRepository $events,
+        private SessionRepository $sessions,
         private SettingsReader $settings,
     ) {}
 
@@ -79,26 +79,26 @@ final readonly class RegistrationLinks
     }
 
     /**
-     * The address of the page that shows a registration's class pass (docs/design.md EVT-33): the page's
-     * path under the frontend's address, the event in its query, and the pass after `#`, which a browser
+     * The address of the page that shows a registration's session pass (docs/design.md EVT-33): the page's
+     * path under the frontend's address, the session in its query, and the pass after `#`, which a browser
      * sends to no server; null where no frontend's address is set.
      *
      * @param  Registration  $registration  The registration the pass is for.
-     * @param  ClassPassText  $pass  The pass, made in the worker that sends it.
+     * @param  SessionPassText  $pass  The pass, made in the worker that sends it.
      */
-    public function passLink(Registration $registration, ClassPassText $pass): ?string
+    public function passLink(Registration $registration, SessionPassText $pass): ?string
     {
         $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
-        $eventId = Event::query()->whereKey($registration->event_id)->value('public_id');
-        if ($frontend === '' || ! is_string($eventId)) {
+        $sessionId = Session::query()->whereKey($registration->session_id)->value('public_id');
+        if ($frontend === '' || ! is_string($sessionId)) {
             return null;
         }
 
-        return $frontend.self::PASS_PATH.'?event='.rawurlencode($eventId).'#'.$pass->text();
+        return $frontend.self::PASS_PATH.'?event='.rawurlencode($sessionId).'#'.$pass->text();
     }
 
     /**
-     * Whether the page of a class pass can be linked to: the frontend's address is set.
+     * Whether the page of a session pass can be linked to: the frontend's address is set.
      */
     public function passPageLinked(): bool
     {
@@ -123,7 +123,7 @@ final readonly class RegistrationLinks
     }
 
     /**
-     * Whether the link that manages a registration still works: its event has not ended.
+     * Whether the link that manages a registration still works: its session has not ended.
      *
      * @param  string  $registrationId  The registration's public id.
      */
@@ -131,11 +131,11 @@ final readonly class RegistrationLinks
     {
         $registration = $this->reader->find($registrationId);
 
-        return $registration !== null && $this->eventStands($registration);
+        return $registration !== null && $this->sessionStands($registration);
     }
 
     /**
-     * Whether the link that proves a registration's address still works: its event has not ended. A
+     * Whether the link that proves a registration's address still works: its session has not ended. A
      * second press changes nothing, so it works on after the first.
      *
      * @param  string  $registrationId  The registration's public id.
@@ -144,19 +144,19 @@ final readonly class RegistrationLinks
     {
         $registration = $this->reader->find($registrationId);
 
-        return $registration !== null && $this->eventStands($registration);
+        return $registration !== null && $this->sessionStands($registration);
     }
 
     /**
-     * Whether a registration's event has not ended.
+     * Whether a registration's session has not ended.
      *
      * @param  Registration  $registration  The registration.
      */
-    private function eventStands(Registration $registration): bool
+    private function sessionStands(Registration $registration): bool
     {
-        $event = Event::query()->whereKey($registration->event_id)->first();
+        $session = Session::query()->whereKey($registration->session_id)->first();
 
-        return $event !== null && ! $this->events->isOver($event);
+        return $session !== null && ! $this->sessions->isOver($session);
     }
 
     /**

@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Instructor applications as they stand (docs/design.md EVT-41): one by its id, a person's open one for a
- * course or for each of some courses, and the pages of a list. It writes nothing.
+ * program or for each of some programs, and the pages of a list. It writes nothing.
  */
 final readonly class InstructorApplicationReader
 {
@@ -36,31 +36,31 @@ final readonly class InstructorApplicationReader
     }
 
     /**
-     * The open application a person has for a course; null for none.
+     * The open application a person has for a program; null for none.
      *
      * @param  int  $personKey  The person's row key.
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      */
-    public function openFor(int $personKey, int $courseKey): ?InstructorApplication
+    public function openFor(int $personKey, int $programKey): ?InstructorApplication
     {
-        return InstructorApplication::query()->where('person_id', $personKey)->where('course_id', $courseKey)->whereNull('ended_at')->first();
+        return InstructorApplication::query()->where('person_id', $personKey)->where('program_id', $programKey)->whereNull('ended_at')->first();
     }
 
     /**
-     * The open applications a person has for some courses, read in one statement.
+     * The open applications a person has for some programs, read in one statement.
      *
      * @param  int  $personKey  The person's row key.
-     * @param  list<int>  $courseKeys  The courses' row keys.
-     * @return array<int, InstructorApplication> By the courses' row keys.
+     * @param  list<int>  $programKeys  The programs' row keys.
+     * @return array<int, InstructorApplication> By the programs' row keys.
      */
-    public function openForCourses(int $personKey, array $courseKeys): array
+    public function openForPrograms(int $personKey, array $programKeys): array
     {
-        if ($courseKeys === []) {
+        if ($programKeys === []) {
             return [];
         }
         $open = [];
-        foreach (InstructorApplication::query()->where('person_id', $personKey)->whereIn('course_id', $courseKeys)->whereNull('ended_at')->get()->all() as $application) {
-            $open[$application->course_id] = $application;
+        foreach (InstructorApplication::query()->where('person_id', $personKey)->whereIn('program_id', $programKeys)->whereNull('ended_at')->get()->all() as $application) {
+            $open[$application->program_id] = $application;
         }
 
         return $open;
@@ -77,14 +77,14 @@ final readonly class InstructorApplicationReader
     }
 
     /**
-     * The name of the course an application is for, as a notice to a role names the application; null for
+     * The name of the program an application is for, as a notice to a role names the application; null for
      * none.
      *
      * @param  string  $publicId  The application's public id.
      */
-    public function courseNameOf(string $publicId): ?string
+    public function programNameOf(string $publicId): ?string
     {
-        $name = InstructorApplication::query()->join('courses', 'courses.id', '=', 'instructor_applications.course_id')->where('instructor_applications.public_id', $publicId)->value('courses.name');
+        $name = InstructorApplication::query()->join('programs', 'programs.id', '=', 'instructor_applications.program_id')->where('instructor_applications.public_id', $publicId)->value('programs.name');
 
         return is_string($name) ? $name : null;
     }
@@ -93,19 +93,19 @@ final readonly class InstructorApplicationReader
      * One page of a person's applications, or of everyone's, newest first.
      *
      * @param  ?Person  $person  The person; null for everyone's.
-     * @param  ?int  $courseKey  Only applications for this course; null for any.
+     * @param  ?int  $programKey  Only applications for this program; null for any.
      * @param  ?InstructorApplicationStatus  $status  Only applications of this status; null for any.
      * @param  PageRequest  $page  The page.
      * @return Page<InstructorApplication>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(?Person $person, ?int $courseKey, ?InstructorApplicationStatus $status, PageRequest $page): Page|Refusal
+    public function page(?Person $person, ?int $programKey, ?InstructorApplicationStatus $status, PageRequest $page): Page|Refusal
     {
         $query = InstructorApplication::query()->orderByDesc('id');
         if ($person !== null) {
             $query->where('person_id', $person->id);
         }
-        if ($courseKey !== null) {
-            $query->where('course_id', $courseKey);
+        if ($programKey !== null) {
+            $query->where('program_id', $programKey);
         }
         match ($status) {
             null => null,

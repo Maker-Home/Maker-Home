@@ -32,9 +32,9 @@
                     <x-refusal :refusal="$refused" />
                 @endif
                 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
-                    <x-feature::events.scan-panel id="scan" testid="scanPanel">
+                    <x-feature::sessions.scan-panel id="scan" testid="scanPanel">
                         <video playsinline muted data-mh-scan-video></video>
-                    </x-feature::events.scan-panel>
+                    </x-feature::sessions.scan-panel>
                     <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> The camera could not be opened. Paste the key instead.</template>
                 </div>
                 <form method="post" action="{{ route('hardware.setUp.send') }}" id="scanForm" novalidate data-mh-page data-testid="hardwareSetUpForm">

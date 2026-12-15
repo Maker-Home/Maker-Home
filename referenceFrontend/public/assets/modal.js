@@ -34,7 +34,7 @@
 // event mh:file-not-arrived on the form).
 //
 // A page that draws the answers of its own forms inside itself marks its body data-mh-modal-stays (the
-// member's page of a course). While the dialog holds such a page, everything that follows a press stays in the dialog:
+// member's page of a program). While the dialog holds such a page, everything that follows a press stays in the dialog:
 // a 204 whose MH-Go names the page the dialog was opened at, or the page it shows now, is fetched and
 // drawn in the dialog in place of closing it; a link inside it
 // to either page, or marked data-mh-modal, opens its page in the same dialog, a page that holds the
@@ -59,7 +59,7 @@
 // then asks for its opener's parts to be redrawn, so the history has come back to the page under it.
 //
 // Opening adds one step to the browser's history, at the same address: Back closes the modal, and so do
-// Cancel and Keep it. A page whose body is marked data-mh-modal-address, the member's page of a course, adds that
+// Cancel and Keep it. A page whose body is marked data-mh-modal-address, the member's page of a program, adds that
 // step at its own address instead, so the address shown while it is open opens the same thing when it is
 // copied, and Back still closes it. Escape and a press outside close it only while nothing was typed into it, so
 // nothing typed is lost by a slip. While the dialog that confirms it is you is open, nothing opens here.

@@ -35,7 +35,7 @@ final class RegistrationFullRefundColumn
             if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The column is asked about through one of Laravel\'s connections.');
             }
-            $this->found = $this->connections->connection()->getSchemaBuilder()->hasColumn('event_registrations', 'full_refund_until');
+            $this->found = $this->connections->connection()->getSchemaBuilder()->hasColumn('registrations', 'full_refund_until');
         }
 
         return $this->found;

@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A signature request (docs/design.md AGR-6, MEM-22): an ask that one person sign one agreement on their
- * own phone, made by a press: the instructor's, for a person waiting to sign at a class's check-in,
+ * own phone, made by a press: the instructor's, for a person waiting to sign at a session's check-in,
  * or that of an admin who brings a person on at onboarding, for a request made for the person, with no
  * check-in; or a scan at a check-in tablet, pointed at a class or not, also made for the person with no
  * check-in, which keeps the type of credential shown. It names the person and the agreement, the waiting check-in where there is one, how
@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property ?int $event_check_in_id The check-in that waits to sign; null for a request made for a person, and for one whose check-in was removed, which has run out.
+ * @property ?int $check_in_id The check-in that waits to sign; null for a request made for a person, and for one whose check-in was removed, which has run out.
  * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
  * @property int $document_id The document that must be signed that is asked: for a check-in's request, one of the documents its class asked of the person.
  * @property SignatureRequestDelivery $delivery How it reaches the person.
@@ -47,13 +47,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $sent_to_address The address an email went to; null for a code.
  * @property bool $address_typed Whether the sender typed the address an email went to; false for a code.
  * @property ?int $sent_to_person_id The person an email's link went to, the person waiting or a parent or guardian on record; null for a code and for a typed address.
- * @property ?AccessCredentialType $credential_type The type of credential shown at a check-in tablet to make it, a badge or a class pass, never the credential; null for every request made anywhere else.
+ * @property ?AccessCredentialType $credential_type The type of credential shown at a check-in tablet to make it, a badge or a session pass, never the credential; null for every request made anywhere else.
  * @property CarbonImmutable $expires_at When it runs out.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('signature_requests')]
-#[Fillable(['event_check_in_id', 'person_id', 'document_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'credential_type', 'expires_at'])]
+#[Fillable(['check_in_id', 'person_id', 'document_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'credential_type', 'expires_at'])]
 final class SignatureRequest extends Model implements AuditedRecord
 {
     use Audited;
@@ -76,7 +76,7 @@ final class SignatureRequest extends Model implements AuditedRecord
     {
         return [
             'public_id' => AuditClass::Ordinary,
-            'event_check_in_id' => AuditClass::Ordinary,
+            'check_in_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'document_id' => AuditClass::Ordinary,
             // The old reference, kept empty for new requests until the cleanup of the migration that moved
@@ -105,7 +105,7 @@ final class SignatureRequest extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'event_check_in_id' => AuditReference::toRecord(EventCheckIn::class),
+            'check_in_id' => AuditReference::toRecord(CheckIn::class),
             'person_id' => AuditReference::toRecord(Person::class),
             'document_id' => AuditReference::toRecord(Document::class),
             'agreement_id' => AuditReference::withheld(),
@@ -121,7 +121,7 @@ final class SignatureRequest extends Model implements AuditedRecord
      */
     public function isForPerson(): bool
     {
-        return $this->event_check_in_id === null;
+        return $this->check_in_id === null;
     }
 
     /**
@@ -160,7 +160,7 @@ final class SignatureRequest extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'event_check_in_id' => 'integer',
+            'check_in_id' => 'integer',
             'person_id' => 'integer',
             'document_id' => 'integer',
             'delivery' => SignatureRequestDelivery::class,

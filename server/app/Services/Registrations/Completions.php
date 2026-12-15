@@ -8,15 +8,15 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\RegistrationState;
-use App\Models\Events\Event;
+use App\Enums\Sessions\RegistrationState;
 use App\Models\People\Person;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\EarnedCertification;
-use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRepository;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\ResponsiblePerson;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
@@ -27,21 +27,21 @@ use Psr\Log\LoggerInterface;
 /**
  * Who completed a class, and what they earned (docs/design.md EVT-10, CERT-3, CERT-7): the one writer of a
  * registration's mark of completion and of its {@see EarnedCertification} rows. The mark is set on a
- * registration confirmed and checked in, with the certifications its course grants that the
+ * registration confirmed and checked in, with the certifications its program grants that the
  * person earned, all of them where none is named, and it takes effect when attendance is submitted. A mark
- * is refused while the person does not meet every requirement of each certification the class's course
+ * is refused while the person does not meet every requirement of each certification the class's program
  * grants, whatever it says was earned, an empty list among them, as the grant itself
  * asks it (CERT-15, EVT-10). Nobody
- * marks their own registration but an admin who manages events, and an integration key, which acts within
+ * marks their own registration but an admin who manages sessions, and an integration key, which acts within
  * its maker's authority, marks its maker's on the same terms. A mark stands only while a check-in does:
  * removing the last one clears it ({@see unmark()}). Once attendance is submitted only an admin who manages
- * events changes a mark, and one they set takes effect at once with everything the registration earned;
- * a mark cleared revokes nothing. Each change takes the event's row for share and then the
+ * sessions changes a mark, and one they set takes effect at once with everything the registration earned;
+ * a mark cleared revokes nothing. Each change takes the session's row for share and then the
  * registration's for update, in the one order every mark keeps ({@see CheckIns}), so a mark and a
  * submission take turns and the mark reads the submission as it stands. Taking effect grants each certification earned with the class as its source,
  * through the certifications part's own grant, and the first time it takes effect for a registration it
  * announces `registration.completed` and renews each certification the person holds that the class's
- * course refreshes. What a grant refuses for one person is logged and stops nothing else. A person who came
+ * program refreshes. What a grant refuses for one person is logged and stops nothing else. A person who came
  * and did not finish is marked Did not complete instead, with a note, and is granted nothing
  * ({@see setIncomplete()}); a registration carries one mark or the other, never both.
  */
@@ -52,7 +52,7 @@ final readonly class Completions
 
     /**
      * The refusal of a mark of completion of a person not checked in at the class: the one sentence,
-     * which the practice class answers too (docs/design.md EVT-48).
+     * which the practice session answers too (docs/design.md EVT-48).
      */
     public static function notCheckedIn(): Refusal
     {
@@ -61,15 +61,15 @@ final readonly class Completions
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
-     * @param  EventDays  $days  The moment now.
-     * @param  ClassCertifications  $certifications  What a course grants and refreshes, and the grant.
+     * @param  SessionDays  $days  The moment now.
+     * @param  ClassCertifications  $certifications  What a program grants and refreshes, and the grant.
      * @param  HookAnnouncer  $hooks  Announces a completion that takes effect.
      * @param  LoggerInterface  $log  Where a grant refused is told.
      * @param  ResponsiblePerson  $responsible  The maker of a key that marks, whose own registration it is refused.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventDays $days,
+        private SessionDays $days,
         private ClassCertifications $certifications,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
@@ -80,31 +80,31 @@ final readonly class Completions
      * Mark a registration completed.
      *
      * @param  Registration  $registration  The registration the path names.
-     * @param  ?list<string>  $certificationIds  The certifications earned, among those its course grants; null for all of them.
+     * @param  ?list<string>  $certificationIds  The certifications earned, among those its program grants; null for all of them.
      * @param  ActedBy  $by  Who marks it: a person, or an integration key.
-     * @param  bool  $asManager  Whether the caller manages events.
+     * @param  bool  $asManager  Whether the caller manages sessions.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`;
      *                              `registrationNotValid` for one not confirmed; `notCheckedIn`;
      *                              `unknownReference` naming the certification; `requirementsNotMet`
-     *                              naming each certification the course grants whose requirements the
+     *                              naming each certification the program grants whose requirements the
      *                              person does not meet, with what is missing, whatever the mark names (CERT-15).
      */
     public function set(Registration $registration, ?array $certificationIds, ActedBy $by, bool $asManager): Registration|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($registration, $certificationIds, $by, $asManager): Registration|Refusal {
-            $event = CheckIns::lockedEvent($registration->event_id);
+            $session = CheckIns::lockedSession($registration->session_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
-            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
+            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($session, $asManager);
             if ($refusal !== null) {
                 return $refusal;
             }
             if ($locked->state() !== RegistrationState::Confirmed) {
                 return CheckIns::notValid('That registration is not confirmed, so it is not marked completed.');
             }
-            if (! EventCheckIn::query()->where('event_registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
+            if (! CheckIn::query()->where('registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
                 return self::notCheckedIn();
             }
-            $granted = $event->course_id === null ? [] : $this->certifications->listGrantedByCourse($event->course_id);
+            $granted = $this->certifications->listGrantedByProgram($session->program_id);
             $earned = [];
             if ($certificationIds === null) {
                 $earned = array_map(static fn (ClassCertification $certification): int => $certification->key, $granted);
@@ -112,18 +112,18 @@ final readonly class Completions
                 foreach ($certificationIds as $index => $id) {
                     $found = array_values(array_filter($granted, static fn (ClassCertification $certification): bool => $certification->id->value === $id));
                     if ($found === []) {
-                        return EventRepository::unknown(self::FIELD.".{$index}", 'It is not a certification this class\'s course grants.');
+                        return SessionRepository::unknown(self::FIELD.".{$index}", 'It is not a certification this class\'s program grants.');
                     }
                     $earned[] = $found[0]->key;
                 }
             }
-            // Completed means every requirement met, of every certification the course grants, whatever the mark names.
+            // Completed means every requirement met, of every certification the program grants, whatever the mark names.
             $needed = $this->certifications->checkRequirements(Person::query()->whereKey($locked->person_id)->firstOrFail(), array_map(static fn (ClassCertification $certification): int => $certification->key, $granted));
             if ($needed !== null) {
                 return $needed;
             }
             $had = [];
-            foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->orderBy('id')->get()->all() as $row) {
+            foreach (EarnedCertification::query()->where('registration_id', $locked->id)->orderBy('id')->get()->all() as $row) {
                 if (! in_array($row->certification_id, $earned, true)) {
                     $row->delete();
 
@@ -132,7 +132,7 @@ final readonly class Completions
                 $had[] = $row->certification_id;
             }
             foreach (array_values(array_diff($earned, $had)) as $key) {
-                (new EarnedCertification(['event_registration_id' => $locked->id, 'certification_id' => $key]))->save();
+                (new EarnedCertification(['registration_id' => $locked->id, 'certification_id' => $key]))->save();
             }
             if ($locked->completed_at === null) {
                 $locked->completed_at = CarbonImmutable::instance($this->days->now());
@@ -140,8 +140,8 @@ final readonly class Completions
                 $locked->completion_note = null;
                 $locked->save();
             }
-            if ($event->attendance_submitted_at !== null) {
-                $this->takeEffect($locked, $event, $earned, $by);
+            if ($session->attendance_submitted_at !== null) {
+                $this->takeEffect($locked, $session, $earned, $by);
             }
 
             return $locked;
@@ -150,33 +150,33 @@ final readonly class Completions
 
     /**
      * Mark a registration Did not complete, with the instructor's note (EVT-10): the person came and did not
-     * finish, and is granted nothing of the course. A mark of completion it replaces is cleared with what it
+     * finish, and is granted nothing of the program. A mark of completion it replaces is cleared with what it
      * earned, and after submission that revokes nothing, as clearing does. Nothing is asked of the
      * certifications, since none is granted, and a note set again replaces the note.
      *
      * @param  Registration  $registration  The registration the path names.
      * @param  string  $note  Why, and what is left to do, for whoever teaches them next.
      * @param  ActedBy  $by  Who marks it: a person, or an integration key.
-     * @param  bool  $asManager  Whether the caller manages events.
+     * @param  bool  $asManager  Whether the caller manages sessions.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`;
      *                              `registrationNotValid` for one not confirmed; `notCheckedIn`.
      */
     public function setIncomplete(Registration $registration, string $note, ActedBy $by, bool $asManager): Registration|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($registration, $note, $by, $asManager): Registration|Refusal {
-            $event = CheckIns::lockedEvent($registration->event_id);
+            $session = CheckIns::lockedSession($registration->session_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
-            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
+            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($session, $asManager);
             if ($refusal !== null) {
                 return $refusal;
             }
             if ($locked->state() !== RegistrationState::Confirmed) {
                 return CheckIns::notValid('That registration is not confirmed, so it is not marked.');
             }
-            if (! EventCheckIn::query()->where('event_registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
+            if (! CheckIn::query()->where('registration_id', $locked->id)->whereNotNull('checked_in_at')->exists()) {
                 return self::notCheckedIn();
             }
-            foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->get()->all() as $row) {
+            foreach (EarnedCertification::query()->where('registration_id', $locked->id)->get()->all() as $row) {
                 $row->delete();
             }
             $locked->completed_at = null;
@@ -195,15 +195,15 @@ final readonly class Completions
      *
      * @param  Registration  $registration  The registration the path names.
      * @param  ActedBy  $by  Who clears it: a person, or an integration key.
-     * @param  bool  $asManager  Whether the caller manages events.
+     * @param  bool  $asManager  Whether the caller manages sessions.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`.
      */
     public function clear(Registration $registration, ActedBy $by, bool $asManager): Registration|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($registration, $by, $asManager): Registration|Refusal {
-            $event = CheckIns::lockedEvent($registration->event_id);
+            $session = CheckIns::lockedSession($registration->session_id);
             $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
-            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($event, $asManager);
+            $refusal = $this->ownRefusal($locked, $by, $asManager) ?? CheckIns::submittedRefusal($session, $asManager);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -222,7 +222,7 @@ final readonly class Completions
      */
     public function unmark(Registration $locked): void
     {
-        foreach (EarnedCertification::query()->where('event_registration_id', $locked->id)->get()->all() as $row) {
+        foreach (EarnedCertification::query()->where('registration_id', $locked->id)->get()->all() as $row) {
             $row->delete();
         }
         if ($locked->completed_at !== null || $locked->not_completed_at !== null) {
@@ -236,14 +236,14 @@ final readonly class Completions
     /**
      * Give effect to a registration's completion, inside the caller's transaction: grant each certification
      * earned, the grant refusing what the person holds already, and the first time it takes effect for the
-     * registration announce it and renew what the course refreshes.
+     * registration announce it and renew what the program refreshes.
      *
-     * @param  Registration  $registration  The registration, marked completed, under its event's row taken by the caller.
-     * @param  Event  $event  Its event.
+     * @param  Registration  $registration  The registration, marked completed, under its session's row taken by the caller.
+     * @param  Session  $session  Its session.
      * @param  list<int>  $earned  The row keys of the certifications it earned.
      * @param  ActedBy  $by  Who submitted, or marked it after: a person, or an integration key.
      */
-    public function takeEffect(Registration $registration, Event $event, array $earned, ActedBy $by): void
+    public function takeEffect(Registration $registration, Session $session, array $earned, ActedBy $by): void
     {
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
         $first = $registration->completion_took_effect_at === null;
@@ -251,33 +251,33 @@ final readonly class Completions
             $registration->completion_took_effect_at = CarbonImmutable::instance($this->days->now());
             $registration->save();
             $this->hooks->announce(HookName::RegistrationCompleted, [
-                'eventRegistrationId' => $registration->public_id,
-                'eventId' => $event->public_id,
+                'registrationId' => $registration->public_id,
+                'sessionId' => $session->public_id,
                 'personId' => $person->public_id,
             ]);
         }
         foreach ($earned as $key) {
-            $granted = $this->certifications->grantForClass($person, $key, $event->id, $by);
+            $granted = $this->certifications->grantForClass($person, $key, $session->id, $by);
             if ($granted instanceof Refusal) {
-                $this->log->warning('A certification earned in a class was not granted.', ['eventId' => $event->public_id, 'eventRegistrationId' => $registration->public_id, 'code' => $granted->codeText()]);
+                $this->log->warning('A certification earned in a class was not granted.', ['sessionId' => $session->public_id, 'registrationId' => $registration->public_id, 'code' => $granted->codeText()]);
             }
         }
-        if ($first && $event->course_id !== null) {
-            foreach ($this->certifications->listRefreshedByCourse($event->course_id) as $refreshed) {
+        if ($first) {
+            foreach ($this->certifications->listRefreshedByProgram($session->program_id) as $refreshed) {
                 if (! in_array($refreshed->key, $earned, true)) {
-                    $this->certifications->renewForClass($person, $refreshed->key, $event->id, $by);
+                    $this->certifications->renewForClass($person, $refreshed->key, $session->id, $by);
                 }
             }
         }
     }
 
     /**
-     * The refusal of a mark of the caller's own registration, where the caller does not manage events: a
+     * The refusal of a mark of the caller's own registration, where the caller does not manage sessions: a
      * person's own, or for an integration key its maker's, as the person kept where the maker was merged.
      *
      * @param  Registration  $registration  The registration.
      * @param  ActedBy  $by  The caller: a person, or an integration key.
-     * @param  bool  $asManager  Whether the caller manages events.
+     * @param  bool  $asManager  Whether the caller manages sessions.
      */
     private function ownRefusal(Registration $registration, ActedBy $by, bool $asManager): ?Refusal
     {
@@ -303,8 +303,8 @@ final readonly class Completions
         if ($registrationKeys === []) {
             return $earned;
         }
-        foreach (EarnedCertification::query()->whereIn('event_registration_id', $registrationKeys)->orderBy('id')->get()->all() as $row) {
-            $earned[$row->event_registration_id][] = $row->certification_id;
+        foreach (EarnedCertification::query()->whereIn('registration_id', $registrationKeys)->orderBy('id')->get()->all() as $row) {
+            $earned[$row->registration_id][] = $row->certification_id;
         }
 
         return $earned;

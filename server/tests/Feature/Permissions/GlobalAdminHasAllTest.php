@@ -142,7 +142,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $role = $this->role([Permission::SystemGlobalAdmin]);
         $this->grantRoleTo($admin, $role);
         $as = $this->signedIn($admin);
-        $other = $this->role([Permission::EventsEventView]);
+        $other = $this->role([Permission::EventsSessionView]);
 
         $this->reauthentications->given = false;
         $this->callOperation('POST', '/api/v1/people/'.$this->person()->public_id.'/roleGrants', ['roleId' => $other->public_id], $as)
@@ -173,8 +173,8 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $name = 'Renamed '.$this->ids->next()->value;
         $this->callOperation('PATCH', $path, ['name' => $name, 'permissions' => [Permission::SystemGlobalAdmin->value, Permission::SystemCallerAddressState->value, Permission::SystemSignInPass->value]], $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('name', $name);
         $this->callOperation('PATCH', $path, ['name' => $name.' again'], $this->withTagOf($path, $as))->assertStatus(200)->assertJsonPath('name', $name.' again');
-        $plain = $this->role([Permission::EventsEventView]);
-        $this->callOperation('PATCH', '/api/v1/roles/'.$plain->public_id, ['permissions' => [Permission::EventsEventView->value, Permission::MoneyInvoiceCreate->value]], $this->withTagOf('/api/v1/roles/'.$plain->public_id, $as))->assertStatus(200)->assertJsonPath('permissions', [Permission::EventsEventView->value, Permission::MoneyInvoiceCreate->value]);
+        $plain = $this->role([Permission::EventsSessionView]);
+        $this->callOperation('PATCH', '/api/v1/roles/'.$plain->public_id, ['permissions' => [Permission::EventsSessionView->value, Permission::MoneyInvoiceCreate->value]], $this->withTagOf('/api/v1/roles/'.$plain->public_id, $as))->assertStatus(200)->assertJsonPath('permissions', [Permission::EventsSessionView->value, Permission::MoneyInvoiceCreate->value]);
     }
 
     public function test_a_key_made_by_a_global_admin_may_be_given_any_permission_a_role_gives_and_no_mine_permission(): void
@@ -184,7 +184,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $rules = $this->app->make(KeyGrantRules::class);
 
         $this->assertSame(IntegrationKeyType::General, $rules->typeForNamedMaker($admin, [Permission::MembersPlanCreate, Permission::MembersPlanEdit, Permission::SystemJobView, Permission::SystemScheduledJobView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]));
-        $refused = $rules->typeForNamedMaker($admin, [Permission::EventsEventRegistrationMineCreate]);
+        $refused = $rules->typeForNamedMaker($admin, [Permission::EventsRegistrationMineCreate]);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame('permissionNotHeld', $refused->code->value);
     }

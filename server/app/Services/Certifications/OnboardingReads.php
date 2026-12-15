@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Courses\CourseStudents;
-use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\StudentAuthorization;
+use App\Contracts\Programs\ProgramStudents;
+use App\Contracts\Sessions\ProgramInstructorList;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\CredentialAccepts;
@@ -16,7 +16,7 @@ use App\Enums\Requirements\RequirementType;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Requirements\Requirement;
-use App\Services\Courses\CourseCertifications;
+use App\Services\Programs\ProgramCertifications;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
@@ -28,10 +28,10 @@ use App\Support\Refusal;
  *
  * It is the tool's, so it is given only to a caller who may act on the person in one of the tool's steps
  * ({@see self::STEPS}), and only for what the tool grants: the certifications that entering requires, or those a
- * course grants, where the tool is opened for a course through which the caller reaches the person. A caller who
+ * program grants, where the tool is opened for a program through which the caller reaches the person. A caller who
  * holds a step for every person, by a role or a key's own permissions, is shown whether each requirement is met, as
  * the tool's steps say done or not whatever record the caller may read behind them. A caller who reaches the person
- * only through a course, an instructor, reads of the person the records of the steps their course's certification
+ * only through a program, an instructor, reads of the person the records of the steps their program's certification
  * carries and nothing else of the member roll, so they are shown whether a requirement is met only where they may
  * act on its step for the person.
  */
@@ -45,7 +45,7 @@ final readonly class OnboardingReads
     public const array STEPS = [
         Permission::MembersIdentityCheckCreate,
         Permission::MembersPrivatePhotoEdit,
-        Permission::MembersCourseFieldEdit,
+        Permission::MembersProgramFieldEdit,
         Permission::AccessAccessCardCreate,
     ];
 
@@ -53,26 +53,26 @@ final readonly class OnboardingReads
      * @param  Authorizer  $permissions  Whether the caller may act on the person in a step.
      * @param  StudentAuthorization  $studentAuthorization  Whether a narrowed token's person has students, as the scope step asks it.
      * @param  PersonRepository  $people  Finds the caller's person.
-     * @param  CourseInstructorList  $instructors  The courses on whose list of instructors the caller is.
-     * @param  CourseStudents  $students  Whether the person is the caller's student through the course.
+     * @param  ProgramInstructorList  $instructors  The programs on whose list of instructors the caller is.
+     * @param  ProgramStudents  $students  Whether the person is the caller's student through the program.
      * @param  Certifications  $certifications  What entering requires.
-     * @param  CourseCertifications  $courseCertifications  What a course grants.
-     * @param  CertificationReferences  $references  The course the read names.
+     * @param  ProgramCertifications  $programCertifications  What a program grants.
+     * @param  CertificationReferences  $references  The program the read names.
      */
     public function __construct(
         private Authorizer $permissions,
         private StudentAuthorization $studentAuthorization,
         private PersonRepository $people,
-        private CourseInstructorList $instructors,
-        private CourseStudents $students,
+        private ProgramInstructorList $instructors,
+        private ProgramStudents $students,
         private Certifications $certifications,
-        private CourseCertifications $courseCertifications,
+        private ProgramCertifications $programCertifications,
         private CertificationReferences $references,
     ) {}
 
     /**
      * Whether the caller may open the tool for the person: true where they hold a step for every person, and are
-     * shown whether each requirement is met; false where they hold one for this person only through a course.
+     * shown whether each requirement is met; false where they hold one for this person only through a program.
      *
      * @param  Caller  $caller  Who reads.
      * @param  Person  $person  The person the path named.
@@ -115,41 +115,41 @@ final readonly class OnboardingReads
     }
 
     /**
-     * What the tool grants, in the order the tool grants it: with no course, the certifications that entering
-     * requires; with one, those it grants. A course is read only where it is in use and, for a caller who reaches
-     * the person only through a course, where the caller is on its list of instructors and the person is their
+     * What the tool grants, in the order the tool grants it: with no program, the certifications that entering
+     * requires; with one, those it grants. A program is read only where it is in use and, for a caller who reaches
+     * the person only through a program, where the caller is on its list of instructors and the person is their
      * student through it.
      *
      * @param  Caller  $caller  Who reads.
      * @param  Person  $person  The person.
-     * @param  ?string  $courseId  The course the tool is opened for, as sent; null for none.
-     * @param  string  $field  The field that named the course.
+     * @param  ?string  $programId  The program the tool is opened for, as sent; null for none.
+     * @param  string  $field  The field that named the program.
      * @param  bool  $everyone  Whether the caller holds a step for every person.
-     * @return list<Certification>|Refusal A refusal with code `unknownReference` naming the field for a course not
+     * @return list<Certification>|Refusal A refusal with code `unknownReference` naming the field for a program not
      *                                     in use, or one through which the caller does not reach the person.
      */
-    public function granted(Caller $caller, Person $person, ?string $courseId, string $field, bool $everyone): array|Refusal
+    public function granted(Caller $caller, Person $person, ?string $programId, string $field, bool $everyone): array|Refusal
     {
-        if ($courseId === null) {
+        if ($programId === null) {
             return $this->certifications->requiredToEnterInUse();
         }
-        $course = $this->references->courseOrNone($courseId, $field);
-        if ($course instanceof Refusal || $course === null) {
-            return $course ?? [];
+        $program = $this->references->programOrNone($programId, $field);
+        if ($program instanceof Refusal || $program === null) {
+            return $program ?? [];
         }
-        if (! $everyone && ! $this->teachesThrough($caller, $person, $course->id)) {
-            return CertificationReferences::unknownCourse($field);
+        if (! $everyone && ! $this->teachesThrough($caller, $person, $program->id)) {
+            return CertificationReferences::unknownProgram($field);
         }
 
-        return $this->courseCertifications->grantedOf([$course->id])[$course->id] ?? [];
+        return $this->programCertifications->grantedOf([$program->id])[$program->id] ?? [];
     }
 
     /**
      * Whether the caller is shown whether a requirement is met. A caller who holds a step for every person is shown
      * each, but a narrowed personal token only those its choice gives the area of. A caller who reaches the
-     * person only through a course is shown one only where they may act on its step for the person, within its
+     * person only through a program is shown one only where they may act on its step for the person, within its
      * choice: the ID check by `members.identityCheck.create`; an agreement by `members.paperSignature.create`,
-     * which both a signature request and a paper signature ask, and which no course limit reaches a person by, so
+     * which both a signature request and a paper signature ask, and which no program limit reaches a person by, so
      * an instructor is shown an agreement's state only where a role gives it; a credential that accepts an access
      * card, alone or either, by `access.accessCard.create`, since whether it is met says whether the person holds
      * a card; and one that accepts the badge alone by `members.personList.view`, which Scan badge asks.
@@ -192,17 +192,17 @@ final readonly class OnboardingReads
     }
 
     /**
-     * Whether the caller is on a course's list of instructors and the person is their student through it.
+     * Whether the caller is on a program's list of instructors and the person is their student through it.
      *
      * @param  Caller  $caller  Who reads.
      * @param  Person  $person  The person.
-     * @param  int  $courseKey  The course's row key.
+     * @param  int  $programKey  The program's row key.
      */
-    private function teachesThrough(Caller $caller, Person $person, int $courseKey): bool
+    private function teachesThrough(Caller $caller, Person $person, int $programKey): bool
     {
         $holder = $caller->personId === null ? null : $this->people->find($caller->personId->value);
 
-        return $holder !== null && in_array($courseKey, $this->instructors->listCourses($holder->id), true)
-            && $this->students->listStudents($holder->id, [$person->id], $courseKey) !== [];
+        return $holder !== null && in_array($programKey, $this->instructors->listPrograms($holder->id), true)
+            && $this->students->listStudents($holder->id, [$person->id], $programKey) !== [];
     }
 }

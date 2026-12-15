@@ -13,11 +13,11 @@ use App\Enums\Registrations\RegistrationLink;
 final readonly class LinkedSeat
 {
     /**
-     * @param  ClassSeat  $seat  The linked registration's seat.
+     * @param  SessionSeat  $seat  The linked registration's seat.
      * @param  RegistrationLink  $link  Whether it rests on the other, or the other rests on it.
      */
     public function __construct(
-        public ClassSeat $seat,
+        public SessionSeat $seat,
         public RegistrationLink $link,
     ) {}
 }

@@ -7,8 +7,8 @@ namespace Tests\Feature\InstructorApplications;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
-use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
+use App\Models\Programs\Program;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
 use App\Services\InstructorApplications\InstructorApplications;
@@ -23,10 +23,10 @@ use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The record of instructor applications (docs/design.md EVT-41, AUD-9, MEM-14, NTF-1, R51): it passes the
- * audit census and the database holds one open application for a person and a course; the three notices
+ * audit census and the database holds one open application for a person and a program; the three notices
  * are declared as the part says; a merge moves the people, the later of two open applications for one
- * course withdrawn first; a page of courses reads the caller's applications in a fixed number of
- * statements; and while the migration that adds the table is pending, a course is read with none open,
+ * program withdrawn first; a page of programs reads the caller's applications in a fixed number of
+ * statements; and while the migration that adds the table is pending, a program is read with none open,
  * the task list is empty and a merge moves nothing.
  */
 final class InstructorApplicationRecordsTest extends InstructorApplicationsTestCase
@@ -51,17 +51,17 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->assertSame([HookName::InstructorApplicationAccepted, false], [$accepted->hook, $accepted->canBeTurnedOff]);
         $this->assertSame([HookName::InstructorApplicationDeclined, false], [$declined->hook, $declined->canBeTurnedOff]);
         $this->assertSame('{person} applied to teach', $created->defaults[0]->subject);
-        $this->assertSame('You can teach {course}', $accepted->defaults[0]->subject);
-        $this->assertSame('Your application to teach {course} was declined', $declined->defaults[0]->subject);
+        $this->assertSame('You can teach {program}', $accepted->defaults[0]->subject);
+        $this->assertSame('Your application to teach {program} was declined', $declined->defaults[0]->subject);
     }
 
-    public function test_a_merge_moves_the_people_and_withdraws_the_later_of_two_open_for_one_course(): void
+    public function test_a_merge_moves_the_people_and_withdraws_the_later_of_two_open_for_one_program(): void
     {
-        [$keptFirst, $kept, , $course] = $this->opened();
+        [$keptFirst, $kept, , $program] = $this->opened();
         [$merged, $mergedAs] = $this->member();
-        $later = (string) $this->apply($merged, ['courseId' => $course->public_id, 'note' => 'Me too.'], $mergedAs)->assertStatus(201)->json('id');
-        $other = $this->neededCourse();
-        $own = (string) $this->apply($merged, ['courseId' => $other->public_id, 'note' => 'Me.'], $mergedAs)->assertStatus(201)->json('id');
+        $later = (string) $this->apply($merged, ['programId' => $program->public_id, 'note' => 'Me too.'], $mergedAs)->assertStatus(201)->json('id');
+        $other = $this->neededProgram();
+        $own = (string) $this->apply($merged, ['programId' => $other->public_id, 'note' => 'Me.'], $mergedAs)->assertStatus(201)->json('id');
 
         DB::transaction(function () use ($merged, $kept): void {
             $this->app->make(InstructorApplicationReferenceHolder::class)->moveReferences(new PersonMerge($merged, $kept, null));
@@ -73,23 +73,23 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->assertSame([$kept->id, null], [$this->applicationRecord($own)->person_id, $this->applicationRecord($own)->ended_as]);
     }
 
-    public function test_a_page_of_courses_reads_the_caller_s_applications_in_the_same_statements_however_many_they_have(): void
+    public function test_a_page_of_programs_reads_the_caller_s_applications_in_the_same_statements_however_many_they_have(): void
     {
         $this->freezeTime();
         [$person, $as] = $this->member();
-        $courses = [];
+        $programs = [];
         // The three share a word of their own and the page is searched by it, so all three are on it both
-        // times whatever courses other tests of the run left: a page that shows none of the caller's
+        // times whatever programs other tests of the run left: a page that shows none of the caller's
         // applications is read in fewer statements.
         $word = $this->unknownId()->value;
         for ($made = 0; $made < 3; $made++) {
-            $course = $this->neededCourse();
-            $course->name = 'Course to teach '.$word.' '.$made;
-            DB::transaction(static fn (): bool => $course->save());
-            $courses[] = $course;
+            $program = $this->neededProgram();
+            $program->name = 'Program to teach '.$word.' '.$made;
+            DB::transaction(static fn (): bool => $program->save());
+            $programs[] = $program;
         }
-        $path = '/api/v1/courses?limit=20&search='.$word;
-        $count = function () use ($path, $as, $courses): array {
+        $path = '/api/v1/programs?limit=20&search='.$word;
+        $count = function () use ($path, $as, $programs): array {
             $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
             DB::flushQueryLog();
             DB::enableQueryLog();
@@ -100,24 +100,24 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
                 DB::disableQueryLog();
                 DB::flushQueryLog();
             }
-            $this->assertSame(array_map(static fn (Course $course): string => $course->public_id, $courses), array_slice((array) $page->json('items.*.id'), 0, 3), 'The three courses lead the page.');
+            $this->assertSame(array_map(static fn (Program $program): string => $program->public_id, $programs), array_slice((array) $page->json('items.*.id'), 0, 3), 'The three programs lead the page.');
 
             return [count($log), count(array_filter($log, static fn (array $query): bool => str_contains((string) $query['query'], 'instructor_applications')))];
         };
 
-        $this->apply($person, ['courseId' => $courses[0]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
+        $this->apply($person, ['programId' => $programs[0]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
         [$oneTotal, $oneRead] = $count();
-        $this->apply($person, ['courseId' => $courses[1]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
-        $this->apply($person, ['courseId' => $courses[2]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
+        $this->apply($person, ['programId' => $programs[1]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
+        $this->apply($person, ['programId' => $programs[2]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
         [$threeTotal, $threeRead] = $count();
 
         $this->assertSame($oneRead, $threeRead, 'The open applications for the page, in the same statements.');
         $this->assertSame($oneTotal, $threeTotal, 'Three open cost what one does.');
     }
 
-    public function test_while_the_migration_is_pending_a_course_has_none_open_the_task_list_is_empty_and_a_merge_moves_nothing(): void
+    public function test_while_the_migration_is_pending_a_program_has_none_open_the_task_list_is_empty_and_a_merge_moves_nothing(): void
     {
-        $course = $this->neededCourse();
+        $program = $this->neededProgram();
         [$person, $as] = $this->member();
         [$merged] = $this->member();
 
@@ -129,7 +129,7 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
             $tables = new InstructorApplicationTables($this->app->make(ConnectionResolverInterface::class));
             $this->swap(InstructorApplicationTables::class, $tables);
 
-            $yours = $this->yours($course, $as);
+            $yours = $this->yours($program, $as);
             $this->assertSame([null, true], [$yours['instructorApplication'], $yours['mayApply']]);
             $taskList = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::InstructorApplications);
             $this->assertNotNull($taskList);

@@ -13,7 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /admin/noShows/registrations/{eventRegistrationId}/excuse`: Clear excuse, from the confirm box
+ * `DELETE /admin/noShows/registrations/{registrationId}/excuse`: Clear excuse, from the confirm box
  * of a no-show's row on a block's page or a person's page (`clearNoShowExcuse`, docs/design.md EVT-21).
  * The page it was sent from then says "Excuse cleared" once; a refusal is shown at its top in the
  * server's words. It goes with the registration's version tag as the page drew it ({@see RecordTags}).
@@ -37,21 +37,21 @@ final readonly class ClearNoShowExcuse
      * Send it.
      *
      * @param  Request  $request  The form's request, with the page it was sent from.
-     * @param  string  $eventRegistrationId  The no-show's registration.
+     * @param  string  $registrationId  The no-show's registration.
      */
-    public function __invoke(Request $request, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $registrationId): RedirectResponse
     {
         $backTo = $this->forms->backTo($request, null);
         if ($this->access->knownNotPermitted('clearNoShowExcuse')) {
-            return $this->outcome->notPermitted($request, NoShowForms::clearExcuse($eventRegistrationId), $backTo);
+            return $this->outcome->notPermitted($request, NoShowForms::clearExcuse($registrationId), $backTo);
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'clearNoShowExcuse', NoShowForms::clearExcuse($eventRegistrationId), $backTo);
+            return $this->outcome->untagged($request, 'clearNoShowExcuse', NoShowForms::clearExcuse($registrationId), $backTo);
         }
-        $cleared = $this->api->clearNoShowExcuse($eventRegistrationId, $etag);
+        $cleared = $this->api->clearNoShowExcuse($registrationId, $etag);
         if ($cleared instanceof Refusal) {
-            return $this->outcome->refused($request, $cleared, 'clearNoShowExcuse', NoShowForms::clearExcuse($eventRegistrationId), $backTo);
+            return $this->outcome->refused($request, $cleared, 'clearNoShowExcuse', NoShowForms::clearExcuse($registrationId), $backTo);
         }
 
         return $this->outcome->shown($request, $backTo, NoShowHistory::PART);

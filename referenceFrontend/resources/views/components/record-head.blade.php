@@ -1,6 +1,6 @@
 {{--
     The head of a record's page that stands in sections (<x-record-section>): a page that is its form, as a
-    course's (admin/courses/show.blade.php), or a page that is no form. It stays in view under the site's
+    program's (admin/programs/show.blade.php), or a page that is no form. It stays in view under the site's
     top bar while the page scrolls. Its first row is small buttons: on the left the way back to the list
     and stepping through it (`steps`, <x-stepping>, the page's one way back), on the right More and Save.
     Under the row stands the record's title (`title`, the page's h1) with `line` beside it for a status
@@ -46,7 +46,7 @@
     marked data-mh-record-save where Save is, switched on and off with it by its script. Its script hands
     its press to Save itself. No button that sends the form stands before it.
 
-    A record whose one form is saved in several ways, as an event of a run saves this event, this and the
+    A record whose one form is saved in several ways, as a session of a run saves this session, this and the
     following ones, or all of them, gives `saves`, a list of the Saves beside the head's own, each with the
     `name` and `value` its button sends, its `words`, the choice of the form it is shown for (`shownWhen`,
     `name:value`, as <x-fits> takes it) and its `testid`; `saveShownWhen` is the choice the head's own Save is

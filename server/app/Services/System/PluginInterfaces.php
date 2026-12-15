@@ -8,7 +8,6 @@ use App\Contracts\Capabilities\AccessRule;
 use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
-use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OAuthConnector;
@@ -19,6 +18,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginInterface as EveryPlugin;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\PluginStore;
+use App\Contracts\Capabilities\SessionPublisherInterface;
 use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -61,7 +61,7 @@ final readonly class PluginInterfaces
         PaymentInterface::class => ServerPart::Payments,
         AccountingExporterInterface::class => ServerPart::Payments,
         MessageTransportInterface::class => ServerPart::Messages,
-        EventPublisherInterface::class => ServerPart::Events,
+        SessionPublisherInterface::class => ServerPart::Events,
         ImportSourceInterface::class => ServerPart::Imports,
         StorageInterface::class => ServerPart::Files,
         ChallengeInterface::class => ServerPart::Security,

@@ -14,8 +14,8 @@ final class HardwareLayouts
     /** @var array<string, list<string>> */
     public const array ROWS = [
         'whosHere' => ['access.presence.view'],
-        'upcomingEvents' => [],
-        'whosHereAndUpcomingEvents' => ['access.presence.view'],
+        'upcomingSessions' => [],
+        'whosHereAndUpcomingSessions' => ['access.presence.view'],
         'signAgreement' => ['events.signatureRequest.create'],
     ];
 }

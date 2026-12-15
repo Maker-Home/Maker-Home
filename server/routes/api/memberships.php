@@ -60,7 +60,7 @@ Route::post('/plans', [CreatePlan::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CourseGrantsNothing),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::ProgramGrantsNothing),
     KeepIdempotency::class,
     SetResponseStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -104,7 +104,7 @@ Route::patch('/plans/{planId}', [ChangePlan::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::UnknownReference, RefusalCode::CourseGrantsNothing),
+    DeclareRefusals::using(RefusalCode::StillDependedOn, RefusalCode::UnknownReference, RefusalCode::ProgramGrantsNothing),
     RequireIfMatch::of('planId'),
 ]);
 Route::get('/memberships', [ListMemberships::class, '__invoke'])->middleware([

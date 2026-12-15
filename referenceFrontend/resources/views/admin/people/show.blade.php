@@ -82,7 +82,7 @@
     $tone = $person->suspended === true ? \App\Enums\Tone::Danger : ($standing !== null ? \App\Support\Admin\MembershipWords::standingTone($standing) : \App\Enums\Tone::Neutral);
     $pagedParts = ShowPerson::PAGED;
     // The list the page was opened from, which every act that redraws the head carries back, so its stepping stays.
-    $fromList = \App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request());
+    $fromList = \App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request());
     // Resend confirmation email applies where an address on record is not confirmed; it says why where not.
     $emailLinkWhyOff = match (true) {
         ! $currentPerson->mayCallAs('sendEmailConfirmationLink', $relationships) => \App\Support\Kit\NoPermission::WORDS,
@@ -128,7 +128,7 @@
                 <x-permitted-action item operation="resetSecondFactor" label="Reset second factor" testid="resetSecondFactor">
                     <x-confirm-action item id="resetSecondFactor" testid="resetSecondFactor" label="Reset second factor" confirm="Reset"
                                       :title="'Reset '.$person->displayName.'\'s second factor?'"
-                                      :action="route('admin.sessions.reset', ['personId' => $person->id, ...$fromList])"
+                                      :action="route('admin.signInSessions.reset', ['personId' => $person->id, ...$fromList])"
                                       :target="\App\Http\Controllers\Admin\People\ShowPerson::SECOND_FACTOR">
                         <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                         <p>They are signed out everywhere and set up a new one at their next sign-in.</p>
@@ -139,7 +139,7 @@
             <x-permitted-action item operation="setTemporaryPassword" :when="$temporaryWhyOff === null" :words="$temporaryWhyOff ?? ''" label="Set temporary password" testid="temporaryPassword">
                 <x-confirm-action item id="temporaryPassword" testid="temporaryPassword" label="Set temporary password" confirm="Set password"
                                   :title="'Set a temporary password for '.$person->displayName.'?'"
-                                  :action="route('admin.sessions.temporaryPassword', ['personId' => $person->id, ...$fromList])" page shown-once>
+                                  :action="route('admin.signInSessions.temporaryPassword', ['personId' => $person->id, ...$fromList])" page shown-once>
                     <x-slot:fields>@foreach ($fromList as $field => $value)<input type="hidden" name="{{ $field }}" value="{{ $value }}">@endforeach</x-slot:fields>
                     <p>Their password stops working and they are signed out everywhere. The next page shows the new one once, for you to give them.</p>
                     <p class="mb-0">They sign in with it once and choose a new password. You may be asked to confirm it is you.</p>

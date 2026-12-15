@@ -6,9 +6,9 @@ namespace App\Services\InstructorApplications;
 
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Support\PublicId;
 use App\Support\Tasks\InstructorApplicationDetails;
 use App\Support\Tasks\TaskDetails;
@@ -16,10 +16,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The events role's task list of instructor applications (docs/design.md EVT-41, QUE-2, QUE-3): each open
- * application, about its person, since it was made, oldest first, with the course's name. It leaves by
+ * application, about its person, since it was made, oldest first, with the program's name. It leaves by
  * itself when it is accepted, declined or withdrawn; nothing is stored to say it is in the task list. A page
  * is read in three statements however many applications it holds: the applications, their people and
- * their courses' names. While the migration that adds the applications is pending, it is empty.
+ * their programs' names. While the migration that adds the applications is pending, it is empty.
  */
 final readonly class InstructorApplicationsTaskList implements TaskListReader
 {
@@ -70,7 +70,7 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
     }
 
     /**
-     * The items of some applications, with their people and their courses' names each read in one
+     * The items of some applications, with their people and their programs' names each read in one
      * statement.
      *
      * @param  list<InstructorApplication>  $applications  The applications.
@@ -82,11 +82,11 @@ final readonly class InstructorApplicationsTaskList implements TaskListReader
             return [];
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorApplication $application): int => $application->person_id, $applications))))->get()->keyBy('id');
-        $courses = Course::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorApplication $application): int => $application->course_id, $applications))))->pluck('name', 'id')->all();
+        $programs = Program::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorApplication $application): int => $application->program_id, $applications))))->pluck('name', 'id')->all();
         $items = [];
         foreach ($applications as $application) {
             $person = $people->get($application->person_id);
-            $details = new InstructorApplicationDetails((string) ($courses[$application->course_id] ?? ''));
+            $details = new InstructorApplicationDetails((string) ($programs[$application->program_id] ?? ''));
             $items[] = new TaskDetails(TaskRecordType::InstructorApplication, $application->publicId(), $person instanceof Person ? $person : null, $application->created_at->toDateTimeImmutable(), instructorApplication: $details);
         }
 

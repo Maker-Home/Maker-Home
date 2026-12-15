@@ -12,8 +12,8 @@ use Tests\Support\PricingLevelAnswers;
 /**
  * The member's Documents page in parts (docs/design.md POR-15, CNT-7, EVT-11), with the client faked: a person
  * with a few documents sees them and nothing else, no search and no card; a person who took many classes sees
- * a card for each course, newest class first, five open, each document once with Sign it beside one still to
- * sign, and each class's links under "From your class, {day}"; a general event's links in a part of their
+ * a card for each program, newest class first, five open, each document once with Sign it beside one still to
+ * sign, and each class's links under "From your class, {day}"; a session's links in a part of their
  * own; the search by title with script off, and its empty result; the classes' pager where the registrations
  * go on; nothing the server did not answer; and two calls for the page, whatever its rows.
  */
@@ -29,7 +29,7 @@ final class DocumentsForYouTest extends PortalTestCase
 
         $this->assertSame(3, substr_count($html, 'data-testid="pageLine"'));
         $this->assertStringNotContainsString('data-testid="documentsSearch"', $html, 'A short list has no search.');
-        $this->assertStringNotContainsString('data-testid="courseCard"', $html);
+        $this->assertStringNotContainsString('data-testid="programCard"', $html);
         $this->assertStringNotContainsString('data-testid="eventLinks"', $html);
         $this->assertStringNotContainsString('rel="next"', $html);
         $this->assertSame([['inMenu' => 'true', 'limit' => '50', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/documents'), 'query'));
@@ -48,13 +48,13 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->assertLessThan(strpos($html, '<h1'), strpos($html, 'Profile saved'));
     }
 
-    public function test_a_person_who_took_many_classes_sees_a_card_for_each_course_newest_first_five_open_each_document_once(): void
+    public function test_a_person_who_took_many_classes_sees_a_card_for_each_program_newest_first_five_open_each_document_once(): void
     {
         $this->signInAsMember();
         $this->answerDocuments(2);
         $rows = [];
-        foreach (['Lathe', 'Bandsaw', 'Router', 'Welding', 'Soldering', 'Sewing'] as $at => $course) {
-            $rows[] = self::registration(strtolower($course), $course.' class', '-'.(10 + $at).' days', $course.' basics', [self::document(strtolower($course).'Notes', $course.' notes')]);
+        foreach (['Lathe', 'Bandsaw', 'Router', 'Welding', 'Soldering', 'Sewing'] as $at => $program) {
+            $rows[] = self::registration(strtolower($program), $program.' class', '-'.(10 + $at).' days', $program.' basics', [self::document(strtolower($program).'Notes', $program.' notes')]);
         }
         $handout = self::document('laserHandout', 'Laser handout');
         $placeAgreement = self::document('laserRules', 'Laser rules', true);
@@ -63,24 +63,24 @@ final class DocumentsForYouTest extends PortalTestCase
             'links' => [['title' => 'Second slides', 'url' => 'https://slides.example.org/second']],
             'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 3, 'title' => 'Laser rules']],
         ]);
-        $rows[] = self::registration('dropped', 'Dropped class', '-1 days', 'Dropped course', [self::document('droppedNotes', 'Dropped notes')], ['state' => 'canceled', 'canceledAt' => A::MOMENT]);
-        $rows[] = self::registration('bare', 'Bare class', '-3 days', 'Bare course', []);
+        $rows[] = self::registration('dropped', 'Dropped class', '-1 days', 'Dropped program', [self::document('droppedNotes', 'Dropped notes')], ['state' => 'canceled', 'canceledAt' => A::MOMENT]);
+        $rows[] = self::registration('bare', 'Bare class', '-3 days', 'Bare program', []);
         $this->answerRegistrations($rows);
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="documentsSearch"', $html, 'A long list offers its search.');
-        $this->assertSame(7, substr_count($html, 'data-testid="courseCard"'), 'A course taken twice is one card, and a course that gave nothing, or a canceled class, none.');
-        $this->assertSame(5, preg_match_all('#data-testid="courseCard"\s+open#', $html), 'The first five are open.');
+        $this->assertSame(7, substr_count($html, 'data-testid="programCard"'), 'A program taken twice is one card, and a program that gave nothing, or a canceled class, none.');
+        $this->assertSame(5, preg_match_all('#data-testid="programCard"\s+open#', $html), 'The first five are open.');
         $this->assertMatchesRegularExpression('#Laser basics.*Lathe basics.*Bandsaw basics.*Router basics.*Welding basics.*Soldering basics.*Sewing basics#s', $html);
         $this->assertStringNotContainsString('Dropped notes', $html);
-        $this->assertStringNotContainsString('Bare course', $html);
-        $this->assertSame(1, substr_count($html, '>Laser handout</a>'), 'A document is listed once however many classes of its course the person took.');
-        $this->assertStringContainsString('href="/portal/agreements/'.A::id('laserRules').'/versions/3?event='.A::id('laserAgainEvent').'" data-testid="courseDocumentsSign">Sign it', $html, 'A document still to sign leads to its signing.');
+        $this->assertStringNotContainsString('Bare program', $html);
+        $this->assertSame(1, substr_count($html, '>Laser handout</a>'), 'A document is listed once however many classes of its program the person took.');
+        $this->assertStringContainsString('href="/portal/agreements/'.A::id('laserRules').'/versions/3?session='.A::id('laserAgainEvent').'" data-testid="programDocumentsSign">Sign it', $html, 'A document still to sign leads to its signing.');
         $this->assertMatchesRegularExpression('#Laser handout.*Laser rules.*Sign it.*From your class, '.self::shownDay('-2 days').'.*Second slides.*From your class, '.self::shownDay('-40 days').'.*First slides#s', $html);
         $this->assertStringContainsString('<a href="https://slides.example.org/second" target="_blank" rel="noopener noreferrer" data-testid="classLinksClassLink">Second slides</a>', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents'));
-        $this->assertCount(1, $this->api->callsTo('GET', $this->registrations()), 'One call for every course and class.');
+        $this->assertCount(1, $this->api->callsTo('GET', $this->registrations()), 'One call for every program and class.');
     }
 
     public function test_a_general_events_links_stand_in_a_part_of_their_own_by_its_name_and_day(): void
@@ -91,22 +91,22 @@ final class DocumentsForYouTest extends PortalTestCase
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#From your events.*Open night, '.self::shownDay('-4 days').'.*Night photos#s', $html);
-        $this->assertStringNotContainsString('data-testid="courseCard"', $html);
+        $this->assertMatchesRegularExpression('#From your sessions.*Open night, '.self::shownDay('-4 days').'.*Night photos#s', $html);
+        $this->assertStringNotContainsString('data-testid="programCard"', $html);
     }
 
     public function test_nothing_is_drawn_that_the_server_did_not_answer_for_the_person(): void
     {
         $this->signInAsMember();
         $this->answerDocuments(0);
-        $this->answerRegistrations([self::registration('quiet', 'Quiet class', '-4 days', 'Quiet course', [self::document('quietNotes', 'Quiet notes')], ['links' => null])]);
+        $this->answerRegistrations([self::registration('quiet', 'Quiet class', '-4 days', 'Quiet program', [self::document('quietNotes', 'Quiet notes')], ['links' => null])]);
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
 
         $this->assertStringContainsString('Quiet notes', $html);
         $this->assertStringNotContainsString('From your class', $html, 'Links the server gave none of are not drawn.');
         $this->assertStringNotContainsString('Sign it', $html, 'Nothing is said to be still to sign that the server did not name.');
-        $this->assertStringNotContainsString('data-testid="pages"', $html, 'The menu\'s part is not drawn when it has no rows and the courses do.');
+        $this->assertStringNotContainsString('data-testid="pages"', $html, 'The menu\'s part is not drawn when it has no rows and the programs do.');
     }
 
     public function test_the_search_narrows_every_part_by_title_with_script_off_and_says_when_nothing_matches(): void
@@ -179,7 +179,7 @@ final class DocumentsForYouTest extends PortalTestCase
      */
     private function registrations(): string
     {
-        return '/api/v1/people/'.$this->personId.'/eventRegistrations';
+        return '/api/v1/people/'.$this->personId.'/registrations';
     }
 
     /**
@@ -199,24 +199,24 @@ final class DocumentsForYouTest extends PortalTestCase
      * A registration of the person's, as their list answers it to them.
      *
      * @param  string  $word  What makes its ids.
-     * @param  string  $title  The event's title.
+     * @param  string  $title  The session's title.
      * @param  string  $starts  When its class starts, from now.
-     * @param  ?string  $course  The course's name; null for a general event.
-     * @param  ?list<array<string, mixed>>  $documents  The course's documents; null for a general event.
+     * @param  ?string  $program  The program's name; null for a session.
+     * @param  ?list<array<string, mixed>>  $documents  The program's documents; null for a session.
      * @param  array<string, mixed>  $fields  The fields that differ.
      * @return array<string, mixed>
      */
-    private static function registration(string $word, string $title, string $starts, ?string $course, ?array $documents, array $fields = []): array
+    private static function registration(string $word, string $title, string $starts, ?string $program, ?array $documents, array $fields = []): array
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'event' => ['id' => A::id($word.'Event'), 'etag' => '"rbbb530eb36634cc64056c3424681e7ef"', 'name' => $title],
+            'etag' => '"r'.md5($word.json_encode($fields)).'"', 'session' => ['id' => A::id($word.'Event'), 'etag' => '"rbbb530eb36634cc64056c3424681e7ef"', 'name' => $title],
             'person' => A::personSummary('member', 'Sample Member'), 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => ['amount' => 0, 'currency' => 'USD'], 'invoiceId' => null, 'withoutCharge' => false,
             'reason' => null, 'createdAt' => A::MOMENT, 'confirmedAt' => A::MOMENT, 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => false,
-            'eventStartsAt' => self::at($starts), 'mayCancelUntil' => self::at($starts), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
-            'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
-            'course' => $course === null ? null : ['id' => A::id(strtolower(strtr($course, [' ' => '']))), 'etag' => '"r'.md5($course).'"', 'name' => $course],
+            'sessionStartsAt' => self::at($starts), 'mayCancelUntil' => self::at($starts), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null, 'guestCount' => 0, 'restsOn' => [], 'linked' => [],
+            'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'program' => $program === null ? null : ['id' => A::id(strtolower(strtr($program, [' ' => '']))), 'etag' => '"r'.md5($program).'"', 'name' => $program],
             'documents' => $documents, 'toSign' => [], 'links' => [],
             ...$fields,
         ];

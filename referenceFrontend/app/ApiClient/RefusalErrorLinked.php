@@ -13,15 +13,15 @@ final readonly class RefusalErrorLinked
      * The fields, as the contract names them.
      *
      * @param  string  $id  The linked registration's id.
-     * @param  string  $eventId  Its event.
-     * @param  string  $eventTitle  Its event's title.
-     * @param  string  $startsOn  The day its event starts, where the organization is.
-     * @param  RegistrationLink|string  $link  restsOnThis where it rests on the one being canceled (a later class), thisRestsOn where the one being canceled rests on it (an earlier class).
+     * @param  string  $sessionId  Its session.
+     * @param  string  $sessionTitle  Its session's title.
+     * @param  string  $startsOn  The day its session starts, where the organization is.
+     * @param  RegistrationLink|string  $link  restsOnThis where it rests on the one being canceled (a later session), thisRestsOn where the one being canceled rests on it (an earlier session).
      */
     public function __construct(
         public string $id,
-        public string $eventId,
-        public string $eventTitle,
+        public string $sessionId,
+        public string $sessionTitle,
         public string $startsOn,
         public RegistrationLink|string $link,
     ) {}
@@ -37,8 +37,8 @@ final readonly class RefusalErrorLinked
     {
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
-            eventId: Decode::asString(Decode::field($data, 'eventId')),
-            eventTitle: Decode::asString(Decode::field($data, 'eventTitle')),
+            sessionId: Decode::asString(Decode::field($data, 'sessionId')),
+            sessionTitle: Decode::asString(Decode::field($data, 'sessionTitle')),
             startsOn: Decode::asString(Decode::field($data, 'startsOn')),
             link: Decode::caseOrValue(RegistrationLink::class, Decode::asString(Decode::field($data, 'link'))),
         );
@@ -53,8 +53,8 @@ final readonly class RefusalErrorLinked
     {
         $fields = [];
         $fields['id'] = $this->id;
-        $fields['eventId'] = $this->eventId;
-        $fields['eventTitle'] = $this->eventTitle;
+        $fields['sessionId'] = $this->sessionId;
+        $fields['sessionTitle'] = $this->sessionTitle;
         $fields['startsOn'] = $this->startsOn;
         $fields['link'] = ($this->link instanceof RegistrationLink ? $this->link->value : $this->link);
 

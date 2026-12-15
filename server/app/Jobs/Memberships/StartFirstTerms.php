@@ -17,8 +17,8 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Starts the first terms that waited for a course and are due (docs/design.md MEM-24): each whose limit on the
- * first term's start has run, each whose plan names no course, and each whose holder completes the course and
+ * Starts the first terms that waited for a program and are due (docs/design.md MEM-24): each whose limit on the
+ * first term's start has run, each whose plan names no program, and each whose holder completes the program and
  * whose start the listener missed, on the day it runs, never earlier ({@see FirstTermStarts::startDue()}), so a
  * limit set or lowered later starts no term in the past. Safe to run twice.
  * The memberships part's service provider schedules it daily at midnight in the organization's time zone; it
@@ -41,7 +41,7 @@ final readonly class StartFirstTerms implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Starts each first term that waited for a course whose limit has run, or whose holder completed the course, once.';
+        return 'Starts each first term that waited for a program whose limit has run, or whose holder completed the program, once.';
     }
 
     /**
@@ -99,6 +99,6 @@ final readonly class StartFirstTerms implements SchedulableJob
     private static function startAll(FirstTermStarts $starts, MembershipDays $days, LoggerInterface $log): void
     {
         $started = $starts->startDue($days->today());
-        $log->info('First terms that waited for a course started', ['started' => $started]);
+        $log->info('First terms that waited for a program started', ['started' => $started]);
     }
 }

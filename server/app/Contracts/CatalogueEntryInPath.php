@@ -16,7 +16,7 @@ use App\Http\Middleware\ResolvePathRecords;
  * answered as an id that names nothing.
  *
  * So only an enum of the catalogues, under `App\Enums\Catalogue`, implements it, and no PHP interface
- * extends it: the standards test (rule `catalogueEntry`) fails any other class that does, a record among
+ * extends it: the standards test (rule `catalogueEntry`) fails any other session that does, a record among
  * them. A record a path names beside such an entry is still asked about.
  */
 interface CatalogueEntryInPath {}

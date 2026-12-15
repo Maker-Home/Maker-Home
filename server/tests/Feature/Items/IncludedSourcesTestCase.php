@@ -96,7 +96,7 @@ abstract class IncludedSourcesTestCase extends IncludedUnitsTestCase
         DB::transaction(static function () use ($person, $certification, $startsOn, $revoked): void {
             $holding = new CertificationHolding(['person_id' => $person->id, 'certification_id' => $certification->id, 'revoked_at' => $revoked ? CarbonImmutable::now() : null, 'revoked_by_person_id' => null, 'revocation_reason' => $revoked ? 'Withdrawn.' : null]);
             $holding->save();
-            (new CertificationGrant(['certification_holding_id' => $holding->id, 'method' => GrantMethod::Import, 'granted_by_person_id' => null, 'event_id' => null, 'note' => null, 'granted_at' => CarbonImmutable::now(), 'period_starts_on' => $startsOn]))->save();
+            (new CertificationGrant(['certification_holding_id' => $holding->id, 'method' => GrantMethod::Import, 'granted_by_person_id' => null, 'session_id' => null, 'note' => null, 'granted_at' => CarbonImmutable::now(), 'period_starts_on' => $startsOn]))->save();
         });
     }
 

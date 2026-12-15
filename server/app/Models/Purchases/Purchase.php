@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A purchase (docs/design.md PAY-2, MEM-4, EVT-3): what a person buys before any invoice exists, from an
- * event or a plan, paid at a checkout or completed with nothing to pay. It is named outside by its public
+ * session or a plan, paid at a checkout or completed with nothing to pay. It is named outside by its public
  * id with a secret of its own, of which only the fingerprint is kept: the id is no credential. It holds no
  * person's details. What was typed waits beside it as working state, under the keyring, until it is
  * completed.
@@ -38,8 +38,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $buyer_person_id The buyer, where on record; null until completing it makes them.
  * @property ?int $started_by_person_id The person who started it; null for a caller with no person.
  * @property PurchaseSubjectType $subject_type
- * @property string $subject_reference The public id of the event, the plan or the item.
- * @property string $subject_name The event's title, or the plan's or the item's name, when it was made.
+ * @property string $subject_reference The public id of the session, the plan or the item.
+ * @property string $subject_name The session's title, or the plan's or the item's name, when it was made.
  * @property int $quantity Seats, or 1.
  * @property ?string $email_digest A keyed digest of the email typed; null where none was typed.
  * @property string $address_digest A keyed digest of the caller's address.

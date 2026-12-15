@@ -79,16 +79,16 @@ final class SlackChannelsTest extends TestCase
         $transport = $this->harness->transport();
 
         $public = $transport->createChatChannel('members-lounge', false);
-        $private = $transport->createChatChannel('course-laser', true);
+        $private = $transport->createChatChannel('program-laser', true);
 
         $this->assertInstanceOf(MessageDestination::class, $public);
         $this->assertSame(['members-lounge', false], [$public->name, $public->private]);
         $this->assertInstanceOf(MessageDestination::class, $private);
-        $this->assertSame(['course-laser', true], [$private->name, $private->private]);
+        $this->assertSame(['program-laser', true], [$private->name, $private->private]);
         $this->assertContains(RecordedSlack::APP_ACCOUNT, $this->harness->slack->members[$private->id]);
         $call = $this->harness->slack->requestsTo('conversations.create')[1];
         $this->assertTrue($call->isJson());
-        $this->assertSame(['name' => 'course-laser', 'is_private' => true], $call->data());
+        $this->assertSame(['name' => 'program-laser', 'is_private' => true], $call->data());
     }
 
     /**

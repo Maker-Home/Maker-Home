@@ -45,7 +45,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
     {
         return [
             'id' => A::id($word), 'etag' => '"r5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"',
-            'person' => A::personSummary('signedIn', 'Sample Member'), 'event' => null,
+            'person' => A::personSummary('signedIn', 'Sample Member'), 'session' => null,
             'amount' => ['amount' => 2899, 'currency' => 'USD'], 'description' => 'Filament for the printers', 'method' => 'paidOut', 'receipts' => [], 'state' => 'waiting',
             'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
             ...$fields,
@@ -72,7 +72,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
         $this->scriptPage();
         $this->api->respond('GET', $this->theirs(), 200, A::list([
             $this->request('older', ['state' => 'declined', 'reason' => 'A personal purchase.', 'endedAt' => A::MOMENT, 'description' => 'Hinges',
-                'event' => ['id' => A::id('woodshop'), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics']]),
+                'session' => ['id' => A::id('woodshop'), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics']]),
             $this->request('newer', ['method' => 'credit']),
         ]));
 

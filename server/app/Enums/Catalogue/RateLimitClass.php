@@ -69,17 +69,17 @@ enum RateLimitClass: string
     case IncomingNotification = 'incomingNotification';
 
     /**
-     * An instructor scheduling a class of a course they teach (EVT-11): counted for the person, a number
-     * of classes made a day, since each publishes a class at once that opens doors and tools to whoever
-     * registers. A move or a cancel an instructor makes at once of a class nobody is signed up for is asked
+     * An instructor scheduling a session of a program they teach (EVT-11): counted for the person, a number
+     * of sessions made a day, since each publishes a session at once that opens doors and tools to whoever
+     * registers. A move or a cancel an instructor makes at once of a session nobody is signed up for is asked
      * and counted against the same number by its own operation, whose route names another class; a request
      * that waits for an admin is neither refused for it nor counted. A call that makes nothing is not
      * counted.
      */
-    case ClassScheduling = 'classScheduling';
+    case SessionScheduling = 'sessionScheduling';
 
     /**
-     * Checking people in at a class (EVT-9, POR-12), by a tap on a name or a scan of the code a person
+     * Checking people in at a session (EVT-9, POR-12), by a tap on a name or a scan of the code a person
      * shows: counted for the person who checks them in, enough for a class walking in at once, and a
      * personal token apart from its person. A scanned code refused is a failure, as every refusal of a
      * type that fails is, so past the failure number every call of theirs, a scan or a tap on a name, is
@@ -88,11 +88,11 @@ enum RateLimitClass: string
     case CheckIn = 'checkIn';
 
     /**
-     * An instructor making event walk-in codes at the door (EVT-40): counted for the person, a number of
+     * An instructor making walk-in codes at the door (EVT-40): counted for the person, a number of
      * codes made an hour, since each lets a person past what would stop them registering. A call that
      * makes no code is not counted.
      */
-    case EventWalkInCode = 'eventWalkInCode';
+    case WalkInCode = 'walkInCode';
 
     /**
      * A signed-in person sending a feedback report (ADM-19): counted for the person, a number of reports
@@ -102,8 +102,8 @@ enum RateLimitClass: string
     case FeedbackReport = 'feedbackReport';
 
     /**
-     * A person writing a message about a registration, to its class's instructors or to its person's side
-     * (EVT-46), or about a class suggestion, to the stewards of its area or to the person who suggested it
+     * A person writing a message about a registration, to its session's instructors or to its person's side
+     * (EVT-46), or about a program suggestion, to the stewards of its area or to the person who suggested it
      * (EVT-17): counted for the person, a number of messages written an hour, by the portal and as replies
      * alike. A call that writes nothing is not counted.
      */
@@ -127,9 +127,9 @@ enum RateLimitClass: string
             self::Admin => [CountedBy::Person, CountedBy::Key, CountedBy::Target],
             self::Integration => [CountedBy::Key],
             self::AccessCheck => [CountedBy::Key, CountedBy::Target],
-            self::ClassScheduling => [CountedBy::Person],
+            self::SessionScheduling => [CountedBy::Person],
             self::CheckIn => [CountedBy::Person, CountedBy::Token],
-            self::EventWalkInCode => [CountedBy::Person],
+            self::WalkInCode => [CountedBy::Person],
             self::FeedbackReport => [CountedBy::Person],
             self::RegistrationMessage => [CountedBy::Person],
         };
@@ -143,7 +143,7 @@ enum RateLimitClass: string
      */
     public function countsWhatIsMade(): bool
     {
-        return $this === self::ClassScheduling || $this === self::EventWalkInCode || $this === self::FeedbackReport || $this === self::RegistrationMessage;
+        return $this === self::SessionScheduling || $this === self::WalkInCode || $this === self::FeedbackReport || $this === self::RegistrationMessage;
     }
 
     /**
@@ -164,8 +164,8 @@ enum RateLimitClass: string
     public function windowSeconds(): int
     {
         return match ($this) {
-            self::ClassScheduling => 86_400,
-            self::EventWalkInCode, self::FeedbackReport, self::RegistrationMessage => 3_600,
+            self::SessionScheduling => 86_400,
+            self::WalkInCode, self::FeedbackReport, self::RegistrationMessage => 3_600,
             default => 60,
         };
     }

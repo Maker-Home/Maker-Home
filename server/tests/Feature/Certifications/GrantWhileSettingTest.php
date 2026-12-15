@@ -35,7 +35,7 @@ final class GrantWhileSettingTest extends CertificationSourcesTestCase
         // The set takes the certification's row, as setting what it carries does, and gives it a permission the granter does not hold.
         $setter->prepare('UPDATE certifications SET updated_at = now() WHERE id = ?')->execute([$certification->id]);
         $setter->prepare('INSERT INTO certification_permissions (public_id, certification_id, permission, created_at, updated_at) VALUES (?, ?, ?, now(), now())')
-            ->execute(['grant-while-setting-'.bin2hex(random_bytes(6)), $certification->id, Permission::EventsEventView->value]);
+            ->execute(['grant-while-setting-'.bin2hex(random_bytes(6)), $certification->id, Permission::EventsSessionView->value]);
         $process = proc_open([PHP_BINARY, '-r', GrantWhileSetting::command($person->public_id, $granter->public_id, $certification->public_id, $gate)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
         $this->assertIsResource($process);
         $this->assertSame("ready\n", fgets($pipes[1]), 'The grant did not get ready.');

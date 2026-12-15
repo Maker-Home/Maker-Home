@@ -6,15 +6,15 @@ namespace App\Services\TeachingOffers;
 
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Support\PublicId;
 use App\Support\Tasks\TaskDetails;
 
 /**
- * The events role's task list of what needs a teacher (docs/design.md EVT-18, QUE-2, QUE-3): each course that
+ * The events role's task list of what needs a teacher (docs/design.md EVT-18, QUE-2, QUE-3): each program that
  * needs a teacher, by name, then each class that is coming with no instructor, by its first start, as
- * {@see TeacherNeeds} decides it, about the course or the class and no person. It is worked out when
+ * {@see TeacherNeeds} decides it, about the program or the class and no person. It is worked out when
  * asked, so an item leaves by itself once a class is coming or is given an instructor; nothing is stored
  * to say it is in the task list. A class's item holds since it was published.
  */
@@ -33,9 +33,9 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
     #[\Override]
     public function list(): array
     {
-        $items = array_map(self::getCourseDetails(...), $this->needs->courses());
-        foreach ($this->needs->classes()->select('events.*')->orderBy('events.starts_at')->orderBy('events.id')->get()->all() as $event) {
-            $items[] = self::getClassDetails($event);
+        $items = array_map(self::getProgramDetails(...), $this->needs->programs());
+        foreach ($this->needs->classes()->select('sessions.*')->orderBy('sessions.starts_at')->orderBy('sessions.id')->get()->all() as $session) {
+            $items[] = self::getClassDetails($session);
         }
 
         return $items;
@@ -47,43 +47,43 @@ final readonly class NeedsTeacherTaskList implements TaskListReader
     #[\Override]
     public function count(): int
     {
-        return count($this->needs->courses()) + $this->needs->classes()->count();
+        return count($this->needs->programs()) + $this->needs->classes()->count();
     }
 
     /**
-     * One course or one class, while it is in the task list.
+     * One program or one class, while it is in the task list.
      *
-     * @param  PublicId  $recordId  The course's or the class's id.
+     * @param  PublicId  $recordId  The program's or the session's id.
      */
     #[\Override]
     public function find(PublicId $recordId): ?TaskDetails
     {
-        $course = $this->needs->courses($recordId->value);
-        if ($course !== []) {
-            return self::getCourseDetails($course[0]);
+        $program = $this->needs->programs($recordId->value);
+        if ($program !== []) {
+            return self::getProgramDetails($program[0]);
         }
-        $event = $this->needs->classes()->select('events.*')->where('events.public_id', $recordId->value)->first();
+        $session = $this->needs->classes()->select('sessions.*')->where('sessions.public_id', $recordId->value)->first();
 
-        return $event instanceof Event ? self::getClassDetails($event) : null;
+        return $session instanceof Session ? self::getClassDetails($session) : null;
     }
 
     /**
-     * The item of one course.
+     * The item of one program.
      *
-     * @param  array{course: Course, since: \DateTimeImmutable}  $needing  The course and since when.
+     * @param  array{program: Program, since: \DateTimeImmutable}  $needing  The program and since when.
      */
-    private static function getCourseDetails(array $needing): TaskDetails
+    private static function getProgramDetails(array $needing): TaskDetails
     {
-        return new TaskDetails(TaskRecordType::Course, $needing['course']->publicId(), null, $needing['since']);
+        return new TaskDetails(TaskRecordType::Program, $needing['program']->publicId(), null, $needing['since']);
     }
 
     /**
      * The item of one class.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private static function getClassDetails(Event $event): TaskDetails
+    private static function getClassDetails(Session $session): TaskDetails
     {
-        return new TaskDetails(TaskRecordType::Event, $event->publicId(), null, ($event->published_at ?? $event->created_at)->toDateTimeImmutable());
+        return new TaskDetails(TaskRecordType::Event, $session->publicId(), null, ($session->published_at ?? $session->created_at)->toDateTimeImmutable());
     }
 }

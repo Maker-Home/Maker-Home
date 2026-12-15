@@ -13,7 +13,7 @@ use App\Enums\CalendarView;
  * link the calendar draws (a chip, a view, a month's arrow, the next month) is this with one thing
  * changed, so a link carries the calendar's own words and nothing else of the page's address. A word
  * that is not the calendar's is dropped, never refused: an address someone shared still opens the
- * calendar. What it asks is passed to the server, which filters; nothing here filters an event.
+ * calendar. What it asks is passed to the server, which filters; nothing here filters a session.
  */
 final readonly class CalendarQuery
 {

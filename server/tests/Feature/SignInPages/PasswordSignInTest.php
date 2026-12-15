@@ -18,7 +18,7 @@ use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Cookie;
-use Tests\Support\Events\ClassTaught;
+use Tests\Support\Sessions\SessionTaught;
 
 /**
  * Signing in with a password on the sign-in page (docs/design.md API-13, API-14, SEC-16, SEC-18,
@@ -156,7 +156,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $this->app->make(ClassTaught::class)->by($person);
+        $this->app->make(SessionTaught::class)->by($person);
 
         $signedIn = $this->signInWithPassword($this->addressOf($person));
 
@@ -169,17 +169,17 @@ final class PasswordSignInTest extends SignInPagesTestCase
     {
         $private = $this->people->withSignIn();
         $this->givePassword($private);
-        $this->app->make(ClassTaught::class)->privateBy($private);
+        $this->app->make(SessionTaught::class)->privateBy($private);
         $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($this->signInWithPassword($this->addressOf($private))), 'A private class counts as any other.');
 
         $canceled = $this->people->withSignIn();
         $this->givePassword($canceled);
-        $this->app->make(ClassTaught::class)->canceledBy($canceled);
+        $this->app->make(SessionTaught::class)->canceledBy($canceled);
         $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($canceled))), 'A canceled class counts for nothing.');
 
         $host = $this->people->withSignIn();
         $this->givePassword($host);
-        $this->app->make(ClassTaught::class)->hostedWithoutRegistration($host);
+        $this->app->make(SessionTaught::class)->hostedWithoutRegistration($host);
         $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($host))), 'An event nobody registers for here has no roster to take.');
     }
 

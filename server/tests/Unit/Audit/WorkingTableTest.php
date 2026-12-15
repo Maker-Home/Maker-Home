@@ -30,7 +30,7 @@ final class WorkingTableTest extends TestCase
             array_filter(WorkingTable::cases(), static fn (WorkingTable $table): bool => $table->writer() === WorkingTableWriter::Framework),
         ));
 
-        $this->assertSame(['migrations', 'jobs', 'failed_jobs', 'cache', 'cache_locks', 'sessions', 'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes'], $framework);
+        $this->assertSame(['migrations', 'jobs', 'failed_jobs', 'cache', 'cache_locks', 'laravel_sessions', 'oauth_access_tokens', 'oauth_refresh_tokens', 'oauth_auth_codes'], $framework);
         $this->assertSame(WorkingTableWriter::Store, WorkingTable::MigrationSteps->writer());
     }
 

@@ -4,29 +4,29 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\InstructorPay\PayArrangement;
 use App\Http\Resources\InstructorPay\PayShare;
+use App\Http\Resources\InstructorPay\SessionPayArrangement;
 use App\Http\Resources\Memberships\Money;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
-use App\Models\InstructorPay\CoursePayArrangement;
-use App\Models\InstructorPay\EventPayArrangement as EventPayArrangementRecord;
-use App\Models\InstructorPay\EventPayShare;
+use App\Models\InstructorPay\ProgramPayArrangement;
+use App\Models\InstructorPay\SessionPayArrangement as SessionPayArrangementRecord;
+use App\Models\InstructorPay\SessionPayShare;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\People\Person;
-use App\Services\Events\EventInstructors;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\InstructorPay\PayTerms;
 
 /**
- * How the instructors of courses and classes are paid, worked out when asked and never stored
- * (docs/design.md INS-3, P6). The arrangement in force for a class is its own, or else its course's; with
+ * How the instructors of programs and classes are paid, worked out when asked and never stored
+ * (docs/design.md INS-3, P6). The arrangement in force for a class is its own, or else its program's; with
  * neither it is none set. The shares in force are those stored while they name exactly the people who
  * teach the class now, and otherwise equal parts. A class whose attendance was submitted answers what it
- * kept at that moment ({@see PayAtSubmission}), whatever its course or its instructors say since: kept
+ * kept at that moment ({@see PayAtSubmission}), whatever its program or its instructors say since: kept
  * with none set, it answers none set, with the percents it kept, until its one set. One submitted
- * before anything was kept answers as any other. A page of courses is read in one statement, and
+ * before anything was kept answers as any other. A page of programs is read in one statement, and
  * a page of classes in a fixed number, however many it holds. While the migration that adds the tables is
  * pending, nothing is set and every share is equal; while the one that adds what is kept is pending,
  * nothing is kept.
@@ -35,47 +35,47 @@ final readonly class PayArrangementReader
 {
     /**
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
-     * @param  EventInstructors  $instructors  Who teaches each class.
+     * @param  SessionInstructors  $instructors  Who teaches each class.
      */
     public function __construct(
         private PayArrangementTables $tables,
-        private EventInstructors $instructors,
+        private SessionInstructors $instructors,
     ) {}
 
     /**
-     * The arrangement of each of some courses.
+     * The arrangement of each of some programs.
      *
-     * @param  list<Course>  $courses  The courses.
-     * @return array<int, PayArrangement> By the courses' row keys.
+     * @param  list<Program>  $programs  The programs.
+     * @return array<int, PayArrangement> By the programs' row keys.
      */
-    public function ofCourses(array $courses): array
+    public function ofPrograms(array $programs): array
     {
-        $stored = $this->courseTerms(array_map(static fn (Course $course): int => $course->id, $courses));
+        $stored = $this->programTerms(array_map(static fn (Program $program): int => $program->id, $programs));
         $answers = [];
-        foreach ($courses as $course) {
-            $answers[$course->id] = PayArrangement::of($stored[$course->id] ?? null);
+        foreach ($programs as $program) {
+            $answers[$program->id] = PayArrangement::of($stored[$program->id] ?? null);
         }
 
         return $answers;
     }
 
     /**
-     * The arrangement and the shares in force of each of some events.
+     * The arrangement and the shares in force of each of some sessions.
      *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, EventPayArrangement> By the events' row keys.
+     * @param  list<Session>  $sessions  The sessions.
+     * @return array<int, SessionPayArrangement> By the sessions' row keys.
      */
-    public function ofEvents(array $events): array
+    public function ofSessions(array $sessions): array
     {
         $answers = [];
-        foreach ($this->inForceOfEvents($events) as $key => [$terms, $fromCourse, $shares, $equal]) {
-            $answers[$key] = new EventPayArrangement(
+        foreach ($this->inForceOfSessions($sessions) as $key => [$terms, $fromProgram, $shares, $equal]) {
+            $answers[$key] = new SessionPayArrangement(
                 $terms?->type,
                 $terms?->amount === null ? null : Money::of($terms->amount),
                 $terms?->hours,
                 $terms?->percent,
                 $terms?->materialsFeeCounts,
-                $fromCourse,
+                $fromProgram,
                 array_map(static fn (array $share): PayShare => new PayShare($share[0]->publicId(), $share[0]->display_name, $share[1]), $shares),
                 $equal,
             );
@@ -85,35 +85,35 @@ final readonly class PayArrangementReader
     }
 
     /**
-     * The terms, whether they are the course's, the shares and whether they are equal parts, in force for
+     * The terms, whether they are the program's, the shares and whether they are equal parts, in force for
      * each of some events: what a class kept when its attendance was submitted, and otherwise as worked
      * out now.
      *
-     * @param  list<Event>  $events  The events.
-     * @return array<int, array{0: ?PayTerms, 1: bool, 2: list<array{0: Person, 1: int}>, 3: bool}> By the events' row keys: the terms, null for none set; whether they are its course's; each instructor with their percent, in the class's order; whether those are equal parts.
+     * @param  list<Session>  $sessions  The sessions.
+     * @return array<int, array{0: ?PayTerms, 1: bool, 2: list<array{0: Person, 1: int}>, 3: bool}> By the events' row keys: the terms, null for none set; whether they are its program's; each instructor with their percent, in the class's order; whether those are equal parts.
      */
-    public function inForceOfEvents(array $events): array
+    public function inForceOfSessions(array $sessions): array
     {
-        if ($events === []) {
+        if ($sessions === []) {
             return [];
         }
-        $kept = $this->keptOf($events);
-        $inForce = $this->termsOfEvents($events, $kept);
-        $live = array_values(array_filter($events, static fn (Event $event): bool => ! isset($kept[$event->id])));
-        $stored = $this->storedShares(array_map(static fn (Event $event): int => $event->id, $live));
+        $kept = $this->keptOf($sessions);
+        $inForce = $this->termsOfSessions($sessions, $kept);
+        $live = array_values(array_filter($sessions, static fn (Session $session): bool => ! isset($kept[$session->id])));
+        $stored = $this->storedShares(array_map(static fn (Session $session): int => $session->id, $live));
         $teaching = $this->instructors->of($live);
         $keptShares = $this->keptShares($kept);
         $answers = [];
-        foreach ($events as $event) {
-            $row = $kept[$event->id] ?? null;
+        foreach ($sessions as $session) {
+            $row = $kept[$session->id] ?? null;
             if ($row instanceof SubmittedPayArrangement) {
-                $answers[$event->id] = [$row->keptTerms(), $row->from_course, $keptShares[$event->id] ?? [], $row->shares_equal];
+                $answers[$session->id] = [$row->keptTerms(), $row->from_program, $keptShares[$session->id] ?? [], $row->shares_equal];
 
                 continue;
             }
-            [$terms, $fromCourse] = $inForce[$event->id];
-            [$shares, $equal] = self::sharesInForce($teaching[$event->id] ?? [], $stored[$event->id] ?? []);
-            $answers[$event->id] = [$terms, $fromCourse, $shares, $equal];
+            [$terms, $fromProgram] = $inForce[$session->id];
+            [$shares, $equal] = self::sharesInForce($teaching[$session->id] ?? [], $stored[$session->id] ?? []);
+            $answers[$session->id] = [$terms, $fromProgram, $shares, $equal];
         }
 
         return $answers;
@@ -123,48 +123,48 @@ final readonly class PayArrangementReader
      * What each of some classes kept when its attendance was submitted, in one statement; nothing for a
      * class not submitted, or submitted before anything was kept.
      *
-     * @param  list<Event>  $events  The classes.
+     * @param  list<Session>  $sessions  The classes.
      * @return array<int, SubmittedPayArrangement> By the classes' row keys, for those that kept it.
      */
-    public function keptOf(array $events): array
+    public function keptOf(array $sessions): array
     {
-        $keys = array_values(array_map(static fn (Event $event): int => $event->id, array_filter($events, static fn (Event $event): bool => $event->attendance_submitted_at !== null)));
+        $keys = array_values(array_map(static fn (Session $session): int => $session->id, array_filter($sessions, static fn (Session $session): bool => $session->attendance_submitted_at !== null)));
         if ($keys === [] || ! $this->tables->keptAreThere()) {
             return [];
         }
         $kept = [];
-        foreach (SubmittedPayArrangement::query()->whereIn('event_id', $keys)->get()->all() as $row) {
-            $kept[$row->event_id] = $row;
+        foreach (SubmittedPayArrangement::query()->whereIn('session_id', $keys)->get()->all() as $row) {
+            $kept[$row->session_id] = $row;
         }
 
         return $kept;
     }
 
     /**
-     * The terms in force for one class, its own or else its course's; null for none set.
+     * The terms in force for one class, its own or else its program's; null for none set.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      */
-    public function termsInForce(Event $event): ?PayTerms
+    public function termsInForce(Session $session): ?PayTerms
     {
-        return $this->termsOfEvents([$event])[$event->id][0];
+        return $this->termsOfSessions([$session])[$session->id][0];
     }
 
     /**
      * The terms in force for each of some classes, in a fixed number of statements: what it kept when its
-     * attendance was submitted, none set where it kept none set, or else its own, or else its course's, and
-     * whether they are its course's.
+     * attendance was submitted, none set where it kept none set, or else its own, or else its program's, and
+     * whether they are its program's.
      *
-     * @param  list<Event>  $events  The classes.
+     * @param  list<Session>  $sessions  The classes.
      * @param  ?array<int, SubmittedPayArrangement>  $kept  What they kept, where it is read already; null to read it.
-     * @return array<int, array{0: ?PayTerms, 1: bool}> By the classes' row keys: the terms, null for none set, and whether they are its course's.
+     * @return array<int, array{0: ?PayTerms, 1: bool}> By the classes' row keys: the terms, null for none set, and whether they are its program's.
      */
-    public function termsOfEvents(array $events, ?array $kept = null): array
+    public function termsOfSessions(array $sessions, ?array $kept = null): array
     {
-        $kept ??= $this->keptOf($events);
-        $terms = $this->liveTermsOf(array_values(array_filter($events, static fn (Event $event): bool => ! isset($kept[$event->id]))));
+        $kept ??= $this->keptOf($sessions);
+        $terms = $this->liveTermsOf(array_values(array_filter($sessions, static fn (Session $session): bool => ! isset($kept[$session->id]))));
         foreach ($kept as $key => $row) {
-            $terms[$key] = [$row->keptTerms(), $row->from_course];
+            $terms[$key] = [$row->keptTerms(), $row->from_program];
         }
 
         return $terms;
@@ -172,25 +172,25 @@ final readonly class PayArrangementReader
 
     /**
      * The terms in force now for each of some classes, in two statements: each one's own, or else its
-     * course's, and whether they are its course's.
+     * program's, and whether they are its program's.
      *
-     * @param  list<Event>  $events  The classes.
-     * @return array<int, array{0: ?PayTerms, 1: bool}> By the classes' row keys: the terms, null for none set, and whether they are its course's.
+     * @param  list<Session>  $sessions  The classes.
+     * @return array<int, array{0: ?PayTerms, 1: bool}> By the classes' row keys: the terms, null for none set, and whether they are its program's.
      */
-    private function liveTermsOf(array $events): array
+    private function liveTermsOf(array $sessions): array
     {
-        $own = $this->eventTerms(array_map(static fn (Event $event): int => $event->id, $events));
-        $courseKeys = [];
-        foreach ($events as $event) {
-            if (! isset($own[$event->id]) && $event->course_id !== null) {
-                $courseKeys[] = $event->course_id;
+        $own = $this->sessionTerms(array_map(static fn (Session $session): int => $session->id, $sessions));
+        $programKeys = [];
+        foreach ($sessions as $session) {
+            if (! isset($own[$session->id])) {
+                $programKeys[] = $session->program_id;
             }
         }
-        $ofCourses = $this->courseTerms(array_values(array_unique($courseKeys)));
+        $ofPrograms = $this->programTerms(array_values(array_unique($programKeys)));
         $terms = [];
-        foreach ($events as $event) {
-            $courseTerms = isset($own[$event->id]) || $event->course_id === null ? null : $ofCourses[$event->course_id] ?? null;
-            $terms[$event->id] = [$own[$event->id] ?? $courseTerms, $courseTerms !== null];
+        foreach ($sessions as $session) {
+            $programTerms = isset($own[$session->id]) ? null : $ofPrograms[$session->program_id] ?? null;
+            $terms[$session->id] = [$own[$session->id] ?? $programTerms, $programTerms !== null];
         }
 
         return $terms;
@@ -235,21 +235,21 @@ final readonly class PayArrangementReader
         if ($kept === []) {
             return [];
         }
-        $rows = SubmittedPayShare::query()->whereIn('event_id', array_keys($kept))->orderBy('id')->get()->all();
+        $rows = SubmittedPayShare::query()->whereIn('session_id', array_keys($kept))->orderBy('id')->get()->all();
         if ($rows === []) {
             return [];
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (SubmittedPayShare $row): int => $row->person_id, $rows))))->get()->keyBy('id');
         $percents = [];
         foreach ($rows as $row) {
-            $percents[$row->event_id][$row->person_id] = ($percents[$row->event_id][$row->person_id] ?? 0) + $row->percent;
+            $percents[$row->session_id][$row->person_id] = ($percents[$row->session_id][$row->person_id] ?? 0) + $row->percent;
         }
         $shares = [];
-        foreach ($percents as $eventKey => $byPerson) {
+        foreach ($percents as $sessionKey => $byPerson) {
             foreach ($byPerson as $personKey => $percent) {
                 $person = $people->get($personKey);
                 if ($person instanceof Person) {
-                    $shares[$eventKey][] = [$person, $percent];
+                    $shares[$sessionKey][] = [$person, $percent];
                 }
             }
         }
@@ -258,19 +258,19 @@ final readonly class PayArrangementReader
     }
 
     /**
-     * The terms stored on some courses, in one statement.
+     * The terms stored on some programs, in one statement.
      *
-     * @param  list<int>  $keys  The courses' row keys.
-     * @return array<int, PayTerms> By the courses' row keys, for those that have one.
+     * @param  list<int>  $keys  The programs' row keys.
+     * @return array<int, PayTerms> By the programs' row keys, for those that have one.
      */
-    private function courseTerms(array $keys): array
+    private function programTerms(array $keys): array
     {
         if ($keys === [] || ! $this->tables->areThere()) {
             return [];
         }
         $terms = [];
-        foreach (CoursePayArrangement::query()->whereIn('course_id', $keys)->get()->all() as $row) {
-            $terms[$row->course_id] = $row->terms();
+        foreach (ProgramPayArrangement::query()->whereIn('program_id', $keys)->get()->all() as $row) {
+            $terms[$row->program_id] = $row->terms();
         }
 
         return $terms;
@@ -282,14 +282,14 @@ final readonly class PayArrangementReader
      * @param  list<int>  $keys  The classes' row keys.
      * @return array<int, PayTerms> By the classes' row keys, for those that have one.
      */
-    private function eventTerms(array $keys): array
+    private function sessionTerms(array $keys): array
     {
         if ($keys === [] || ! $this->tables->areThere()) {
             return [];
         }
         $terms = [];
-        foreach (EventPayArrangementRecord::query()->whereIn('event_id', $keys)->get()->all() as $row) {
-            $terms[$row->event_id] = $row->terms();
+        foreach (SessionPayArrangementRecord::query()->whereIn('session_id', $keys)->get()->all() as $row) {
+            $terms[$row->session_id] = $row->terms();
         }
 
         return $terms;
@@ -307,8 +307,8 @@ final readonly class PayArrangementReader
             return [];
         }
         $shares = [];
-        foreach (EventPayShare::query()->whereIn('event_id', $keys)->get()->all() as $row) {
-            $shares[$row->event_id][$row->person_id] = $row->percent;
+        foreach (SessionPayShare::query()->whereIn('session_id', $keys)->get()->all() as $row) {
+            $shares[$row->session_id][$row->person_id] = $row->percent;
         }
 
         return $shares;

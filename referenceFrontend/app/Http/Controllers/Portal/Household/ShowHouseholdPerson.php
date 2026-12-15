@@ -13,8 +13,8 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationState;
-use App\Http\Controllers\Public\Events\MemberSides;
-use App\Http\Controllers\Public\Events\TermsWords;
+use App\Http\Controllers\Public\Sessions\MemberSides;
+use App\Http\Controllers\Public\Sessions\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
@@ -33,20 +33,20 @@ use Psr\Clock\ClockInterface;
  * `GET /portal/household/people/{personId}`: one person on the signed-in person's family account, as an
  * adult on it sees them (docs/design.md PRM-15, D142): their standing, plan and last paid day from their
  * record (`readPerson`), read with two includes (API-25): what recurs for them now, the first page of
- * `listPersonRecurringItems`, and their registrations, the first page of `listPersonEventRegistrations`, from
+ * `listPersonRecurringItems`, and their registrations, the first page of `listPersonRegistrations`, from
  * which the registrations they have coming are drawn. The page is offered only for a person the
  * signed-in person's own record names on their household; anyone else is refused as the API refuses a
  * person not reached, and the API is not asked (SEC-10). Whether the caller may see the person is the API's alone: a person under 18 on
  * the account is refused to anyone but themselves, and the page is that refusal.
  *
- * A registration is coming while it is not canceled and its event has not started. Every page of the registrations is read, newest first, up to {@see self::MOST_PAGES}: the
+ * A registration is coming while it is not canceled and its session has not started. Every page of the registrations is read, newest first, up to {@see self::MOST_PAGES}: the
  * first from the record's include, and the others from the list, from the include's cursor.
  *
  * A registration the signed-in person made for this person (`registeredBy`) offers Cancel while the server
  * says it may be canceled (`mayCancel`) and it is not waiting for its payment (docs/design.md EVT-7,
- * PRM-15): behind a box that says what is given back, from the event's terms, which its read gives
- * (`readEvent`, once for each such event). Whether the cancel goes through is the server's
- * ({@see CancelHouseholdRegistration}); where the event cannot be read, no Cancel is offered.
+ * PRM-15): behind a box that says what is given back, from the session's terms, which its read gives
+ * (`readSession`, once for each such session). Whether the cancel goes through is the server's
+ * ({@see CancelHouseholdRegistration}); where the session cannot be read, no Cancel is offered.
  */
 final readonly class ShowHouseholdPerson
 {
@@ -67,7 +67,7 @@ final readonly class ShowHouseholdPerson
      * @param  ClockInterface  $clock  Now, against which a registration is coming.
      * @param  Factory  $views  Blade.
      * @param  IdempotencyKeys  $keys  The key each cancel box carries.
-     * @param  Session  $session  What the last press left.
+     * @param  Session  $sessionStore  What the last press left.
      * @param  OrganizationTime  $organization  The time zone the day a materials fee is kept from is said in.
      */
     public function __construct(
@@ -78,7 +78,7 @@ final readonly class ShowHouseholdPerson
         private ClockInterface $clock,
         private Factory $views,
         private IdempotencyKeys $keys,
-        private Session $session,
+        private Session $sessionStore,
         private OrganizationTime $organization,
     ) {}
 
@@ -97,12 +97,12 @@ final readonly class ShowHouseholdPerson
         if (! self::onTheAccount($record, $personId)) {
             return $this->responses->refusedPage(PortalRefusals::notOnTheAccount(), 'readPerson', self::TITLE);
         }
-        $shown = $this->pool->readPerson($personId, PersonInclude::RecurringItems->value.','.PersonInclude::EventRegistrations->value)->answer();
+        $shown = $this->pool->readPerson($personId, PersonInclude::RecurringItems->value.','.PersonInclude::Registrations->value)->answer();
         if ($shown instanceof Refusal) {
             return $this->responses->refusedPage($shown, 'readPerson', self::TITLE);
         }
         $holdings = $shown->included->recurringItems ?? PortalRefusals::unreadable();
-        $registrations = $this->coming($personId, $shown->included?->eventRegistrations);
+        $registrations = $this->coming($personId, $shown->included?->registrations);
         $cancels = is_array($registrations) ? $this->cancels($request, $registrations, $record->id, $personId === $record->id ? null : $shown->displayName) : [];
 
         return new Response($this->views->make('portal.household.person', [
@@ -112,14 +112,14 @@ final readonly class ShowHouseholdPerson
             'registrations' => is_array($registrations) ? $registrations : [],
             'registrationsRefused' => $registrations instanceof ShownRefusal ? $registrations : null,
             'cancels' => $cancels,
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => FormFaults::fromSession($this->sessionStore),
         ])->render());
     }
 
     /**
      * The Cancel each registration offers: one the signed-in person registered, that the server says may
      * be canceled now and that is not waiting for its payment, with what canceling now gives back from its
-     * event's terms and the key its box carries. Each event is read once.
+     * session's terms and the key its box carries. Each session is read once.
      *
      * @param  Request  $request  The page's request.
      * @param  list<Registration>  $registrations  The registrations drawn.
@@ -130,18 +130,18 @@ final readonly class ShowHouseholdPerson
     private function cancels(Request $request, array $registrations, string $ownId, ?string $whose): array
     {
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
-        $events = [];
+        $sessions = [];
         $cancels = [];
         foreach ($registrations as $registration) {
             if (! $registration->mayCancel || $registration->state === RegistrationState::AwaitingPayment || ($registration->registeredBy->id ?? null) !== $ownId) {
                 continue;
             }
-            $event = $events[$registration->event->id] ??= $this->pool->readEvent($registration->event->id)->answer();
-            if ($event instanceof Refusal || $event->terms === null) {
+            $session = $sessions[$registration->session->id] ??= $this->pool->readSession($registration->session->id)->answer();
+            if ($session instanceof Refusal || $session->terms === null) {
                 continue;
             }
             $cancels[$registration->id] = [
-                'givenBack' => TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($event->terms, $registration->fullRefundUntil), $now, MemberSides::paid($event), $whose), TermsWords::feeKept($registration, $event, $now, $this->organization->zone())),
+                'givenBack' => TermsWords::withFee(TermsWords::givenBack(TermsWords::forRegistration($session->terms, $registration->fullRefundUntil), $now, MemberSides::paid($session), $whose), TermsWords::feeKept($registration, $session, $now, $this->organization->zone())),
                 'key' => $this->keys->forForm($request, CancelHouseholdRegistration::form($registration->id)),
             ];
         }
@@ -179,9 +179,9 @@ final readonly class ShowHouseholdPerson
         $coming = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $page === 0 ? ($first ?? PortalRefusals::unreadable()) : $this->pool->listPersonEventRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE)->answer();
+            $list = $page === 0 ? ($first ?? PortalRefusals::unreadable()) : $this->pool->listPersonRegistrations($personId, cursor: $cursor, limit: self::REGISTRATIONS_PAGE)->answer();
             if ($list instanceof Refusal) {
-                return $this->refusals->forPerson($list, 'listPersonEventRegistrations');
+                return $this->refusals->forPerson($list, 'listPersonRegistrations');
             }
             foreach ($list->items as $registration) {
                 if ($registration->state !== RegistrationState::Canceled && $registration->mayCancelUntil > $now) {

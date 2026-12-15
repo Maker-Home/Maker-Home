@@ -37,7 +37,7 @@ final class PaymentPurchaseTest extends PurchasesTestCase
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $as)->assertStatus(200)
             ->assertJsonPath('awaitingDecision', true)
             ->assertJsonPath('purchase.id', $purchase->public_id)
-            ->assertJsonPath('purchase.type', 'eventRegistration')
+            ->assertJsonPath('purchase.type', 'registration')
             ->assertJsonPath('purchase.subject.id', $purchase->subject_reference)
             ->assertJsonPath('purchase.subject.name', 'A sample class')
             ->assertJsonPath('purchase.state', 'unfulfilled')

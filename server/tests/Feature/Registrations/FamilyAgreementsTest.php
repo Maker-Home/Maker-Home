@@ -24,27 +24,27 @@ final class FamilyAgreementsTest extends AttendanceTestCase
     {
         ['payer' => $payer, 'adult' => $adult] = $this->people->household();
         $this->signAgreement($payer);
-        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $byPayer = $this->signedIn(person: $payer)[1];
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/people/'.$adult->public_id.'/eventRegistrations', ['eventId' => $event->public_id], [...$byPayer, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
+        $made = $this->callOperationFromRead('POST', '/api/v1/people/'.$adult->public_id.'/registrations', ['sessionId' => $session->public_id], [...$byPayer, 'Idempotency-Key' => 'register-'.$this->unknownId()->value]);
 
         $this->answered($made, 201, 'the payer registers the adult');
-        $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $adult->id)->sole();
+        $registration = $this->stored(Registration::class)->where('session_id', $session->id)->where('person_id', $adult->id)->sole();
         $this->assertInstanceOf(Registration::class, $registration);
         $this->assertNotNull($registration->confirmed_at, 'Confirmed, with something still to sign.');
         $this->assertSame($payer->id, $registration->registered_by_person_id);
-        $this->travelTo($event->starts_at);
-        [, $admin] = $this->signedIn([Permission::EventsEventCheckInCreate, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsEventRegistrationSearchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $roster = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $admin)->assertStatus(200)->json('items');
+        $this->travelTo($session->starts_at);
+        [, $admin] = $this->signedIn([Permission::EventsCheckInCreate, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsRegistrationSearchView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        $roster = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $admin)->assertStatus(200)->json('items');
         $row = array_values(array_filter($roster, static fn (mixed $item): bool => is_array($item) && ($item['person']['id'] ?? null) === $adult->public_id))[0] ?? [];
         $this->assertNotSame([], $row['toSign'] ?? [], 'The roster answers what the adult has still to sign.');
 
-        $this->checkIn($event, $registration, $admin)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonCount(1, 'toSign');
+        $this->checkIn($session, $registration, $admin)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonCount(1, 'toSign');
 
-        $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $byPayer)->assertStatus(200);
+        $read = $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $byPayer)->assertStatus(200);
         $this->assertNull($read->json('toSign'), 'Whoever registered them is given nothing of what they have signed.');
-        $listed = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/eventRegistrations', headers: $byPayer);
+        $listed = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id.'/registrations', headers: $byPayer);
         foreach ($listed->getStatusCode() === 200 ? (array) $listed->json('items') : [] as $item) {
             $this->assertIsArray($item);
             $this->assertNull($item['toSign'] ?? null, 'Nor in the list of the adult\'s registrations.');

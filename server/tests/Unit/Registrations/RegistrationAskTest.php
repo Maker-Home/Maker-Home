@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Registrations;
 
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Support\Registrations\RegistrationAsk;
 use PHPUnit\Framework\TestCase;
 
@@ -20,8 +20,8 @@ final class RegistrationAskTest extends TestCase
     {
         $person = $this->person(1);
 
-        $byPerson = new RegistrationAsk(new Event, $person, [], $this->person(2));
-        $byKey = new RegistrationAsk(new Event, $person, [], null, adminReason: 'A sample reason.', registrarKey: new IntegrationKey);
+        $byPerson = new RegistrationAsk(new Session, $person, [], $this->person(2));
+        $byKey = new RegistrationAsk(new Session, $person, [], null, adminReason: 'A sample reason.', registrarKey: new IntegrationKey);
 
         $this->assertNull($byPerson->registrarKey);
         $this->assertNull($byKey->registrar);
@@ -33,7 +33,7 @@ final class RegistrationAskTest extends TestCase
 
         foreach ([[null, null], [$this->person(2), new IntegrationKey]] as [$registrar, $key]) {
             try {
-                new RegistrationAsk(new Event, $person, [], $registrar, adminReason: 'A sample reason.', registrarKey: $key);
+                new RegistrationAsk(new Session, $person, [], $registrar, adminReason: 'A sample reason.', registrarKey: $key);
                 $this->fail('A call with not exactly one registrar is refused.');
             } catch (\InvalidArgumentException $refused) {
                 $this->assertSame('A registration is made by a person or by an integration key, and by one of them alone.', $refused->getMessage());
@@ -46,7 +46,7 @@ final class RegistrationAskTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage('An integration key registers a person only as an admin does, with a reason.');
 
-        new RegistrationAsk(new Event, $this->person(1), [], null, registrarKey: new IntegrationKey);
+        new RegistrationAsk(new Session, $this->person(1), [], null, registrarKey: new IntegrationKey);
     }
 
     /**

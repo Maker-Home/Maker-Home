@@ -16,8 +16,6 @@ use App\Support\Dev\DevelopmentSite;
 use App\Support\Refusal;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\AccessBenchFixture;
-use Database\Fixtures\ClassPassBenchFixture;
-use Database\Fixtures\ClassPassSampleFixture;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\ChapterCount;
@@ -25,6 +23,8 @@ use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
+use Database\Fixtures\SessionPassBenchFixture;
+use Database\Fixtures\SessionPassSampleFixture;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\Container;
@@ -50,8 +50,8 @@ use Illuminate\Contracts\Container\Container;
  * ({@see SampleSetLoader}): the whole set on a developer's machine and the small one in a test run, so the
  * commands the tests run stay quick. It prints each chapter's count and its seconds, then the total, and
  * beside the sample admin names the six sample people who sign in, with the sample admin's password. It
- * names the sample reader's key and codes, the sample class pass ({@see ClassPassSampleFixture}) and the
- * class pass to try at the bench reader ({@see ClassPassBenchFixture}).
+ * names the sample reader's key and codes, the sample session pass ({@see SessionPassSampleFixture}) and the
+ * session pass to try at the bench reader ({@see SessionPassBenchFixture}).
  * A step of a chapter that fails is undone and the load goes on with the rest; at the end the command says,
  * in a line each, which step failed and why, and fails.
  * Where the site is reached from other machines it warns, after the site's own notices, that their
@@ -116,10 +116,10 @@ final class LoadSamplesCommand extends DatabaseCommand
         foreach ($actors->actingAs($system, static fn (): array => $container->make(AccessBenchFixture::class)->bench()) as $line) {
             $this->line($line);
         }
-        foreach ($actors->actingAs($system, static fn (): array => $container->make(ClassPassSampleFixture::class)->sample()) as $line) {
+        foreach ($actors->actingAs($system, static fn (): array => $container->make(SessionPassSampleFixture::class)->sample()) as $line) {
             $this->line($line);
         }
-        foreach ($actors->actingAs($system, static fn (): array => $container->make(ClassPassBenchFixture::class)->sample()) as $line) {
+        foreach ($actors->actingAs($system, static fn (): array => $container->make(SessionPassBenchFixture::class)->sample()) as $line) {
             $this->line($line);
         }
         foreach ($site->notices() as $notice) {

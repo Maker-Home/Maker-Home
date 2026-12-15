@@ -161,6 +161,6 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
      */
     private function checkedInHooks(string $checkInId): int
     {
-        return DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'eventCheckInId' = ?", [$checkInId])->count();
+        return DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'checkInId' = ?", [$checkInId])->count();
     }
 }

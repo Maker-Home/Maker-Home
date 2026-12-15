@@ -10,14 +10,14 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\RegistrationActivity;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
-use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
-use App\Models\Events\Event;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\People\Person;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Activity\ActivitySources;
-use App\Services\Events\EventRepository;
-use App\Services\Events\EventRules;
+use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionRules;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\MergedBound;
 use App\Support\Hooks\HookAnnouncement;
@@ -33,7 +33,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 /**
  * The registration lines of a person's activity (docs/design.md ADM-2, R525, EVT-7, EVT-9, EVT-10,
  * EVT-21, MEM-14): a registration made, canceled and completed, each check-in, and each
- * no-show as the ladder works it out from the submitted attendance, newest first, each with its event; a registration of a canceled event; a guest, who has no line of their own;
+ * no-show as the ladder works it out from the submitted attendance, newest first, each with its session; a registration of a canceled session; a guest, who has no line of their own;
  * a child's lines under the child and not the guardian who registered them; two pages that neither repeat
  * nor skip a line; a caller without the permission to see the person's registrations is given none and is
  * not offered the type; a merged person's lines are read under the person kept; and a page is read in the
@@ -81,27 +81,27 @@ final class RegistrationActivityTest extends NoShowsTestCase
             [RegistrationActivity::Registered, $made['canceled']->public_id],
             [RegistrationActivity::Registered, $made['twice']->public_id],
         ], array_map(static fn (ActivityLine $line): array => [$line->what, $line->recordId->value], $lines));
-        $twice = $this->eventOf($made['twice']);
-        $missed = $this->eventOf($made['missed']);
-        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[0]->details));
-        $this->assertSame(['eventId' => $missed->public_id, 'event' => $this->titleOf($missed)], ApiTestCase::withoutTags($lines[1]->details));
+        $twice = $this->sessionOf($made['twice']);
+        $missed = $this->sessionOf($made['missed']);
+        $this->assertSame(['sessionId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[0]->details));
+        $this->assertSame(['sessionId' => $missed->public_id, 'event' => $this->titleOf($missed)], ApiTestCase::withoutTags($lines[1]->details));
         $this->assertEquals($missed->ends_at->toDateTimeImmutable(), $lines[1]->at, 'A no-show is at the end of the class missed.');
-        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[2]->details));
-        $canceled = $this->eventOf($made['canceled']);
-        $this->assertSame(['eventId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[4]->details));
+        $this->assertSame(['sessionId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[2]->details));
+        $canceled = $this->sessionOf($made['canceled']);
+        $this->assertSame(['sessionId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[4]->details));
         $this->assertSame([], $source->listLines($this->member(null), MergedBound::newest(), 20));
     }
 
     public function test_a_registration_of_a_canceled_event_gives_its_registered_and_canceled_lines_and_no_no_show(): void
     {
         $person = $this->member(null);
-        $class = $this->aClass();
-        $registration = $this->registered($class, $person);
+        $session = $this->aClass();
+        $registration = $this->registered($session, $person);
         $this->travel(1)->minutes();
-        $this->assertInstanceOf(Event::class, $this->app->make(EventRepository::class)->cancel($class, 'The room flooded.'));
-        // The registrations part cancels each registration of the event when the hook reaches it.
-        $this->app->make(CancelRegistrationsOfCanceledEvent::class)->handle(new HookAnnouncement($this->unknownId(), HookName::EventCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['eventId' => $class->public_id], [], [], null, null, null));
-        $this->travelTo($class->ends_at->addDay());
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'The room flooded.'));
+        // The registrations part cancels each registration of the session when the hook reaches it.
+        $this->app->make(CancelRegistrationsOfCanceledSession::class)->handle(new HookAnnouncement($this->unknownId(), HookName::SessionCanceled, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['sessionId' => $session->public_id], [], [], null, null, null));
+        $this->travelTo($session->ends_at->addDay());
 
         $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration)->listLines($person, MergedBound::newest(), 20);
 
@@ -111,8 +111,8 @@ final class RegistrationActivityTest extends NoShowsTestCase
     public function test_a_guest_has_no_line_of_their_own(): void
     {
         $person = $this->member(null);
-        $class = $this->aClass();
-        $registration = $this->registered($class, $person);
+        $session = $this->aClass();
+        $registration = $this->registered($session, $person);
         DB::transaction(static function () use ($registration): void {
             $registration->guest_count = 2;
             $registration->save();
@@ -129,8 +129,8 @@ final class RegistrationActivityTest extends NoShowsTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->signAgreement($guardian);
         $this->signAgreement($child, $guardian);
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
-        $registration = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
+        $registration = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration);
 
         $this->assertSame([$registration->public_id], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $source->listLines($child, MergedBound::newest(), 20)));
@@ -167,7 +167,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
     {
         $person = $this->member(null);
         $this->registered($this->aClass(), $person);
-        // An admin of people, without the view level of events.
+        // An admin of people, without the view level of sessions.
         [, $admin] = $this->signedIn([Permission::MembersActivityView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
 
         $answer = $this->callOperation('GET', $this->activityOf($person), headers: $admin)->assertStatus(200);
@@ -223,47 +223,47 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->travel(1)->minutes();
         $missed = $this->registered($this->aClass(5), $person);
         $checkIn = $this->attendAt($twice);
-        // Never checked in, so submitting the class's attendance makes it a no-show.
-        $this->submit($this->eventOf($missed));
-        $this->travelTo($this->eventOf($missed)->ends_at->addMinute());
-        $this->callOperationFromRead('PUT', '/api/v1/eventRegistrations/'.$twice->public_id.'/completion', ['status' => 'completed'], $this->attendanceTaker())->assertStatus(200);
+        // Never checked in, so submitting the session's attendance makes it a no-show.
+        $this->submit($this->sessionOf($missed));
+        $this->travelTo($this->sessionOf($missed)->ends_at->addMinute());
+        $this->callOperationFromRead('PUT', '/api/v1/registrations/'.$twice->public_id.'/completion', ['status' => 'completed'], $this->attendanceTaker())->assertStatus(200);
 
         return ['twice' => $twice, 'canceled' => $canceled, 'missed' => $missed, 'checkIn' => $checkIn];
     }
 
     /**
-     * Check a registration in at its class's start.
+     * Check a registration in at its session's start.
      *
      * @param  Registration  $registration  The registration.
      * @return string The check-in's id.
      */
     private function attendAt(Registration $registration): string
     {
-        $event = $this->eventOf($registration);
-        $this->travelTo($event->starts_at);
-        $this->checkIn($event, $registration, $this->attendanceTaker())->assertStatus(201);
+        $session = $this->sessionOf($registration);
+        $this->travelTo($session->starts_at);
+        $this->checkIn($session, $registration, $this->attendanceTaker())->assertStatus(201);
 
-        return $this->stored(EventCheckIn::class)->where('event_registration_id', $registration->id)->sole()->public_id;
+        return $this->stored(CheckIn::class)->where('registration_id', $registration->id)->sole()->public_id;
     }
 
     /**
-     * The event of a registration.
+     * The session of a registration.
      *
      * @param  Registration  $registration  The registration.
      */
-    private function eventOf(Registration $registration): Event
+    private function sessionOf(Registration $registration): Session
     {
-        return $this->stored(Event::class)->whereKey($registration->event_id)->sole();
+        return $this->stored(Session::class)->whereKey($registration->session_id)->sole();
     }
 
     /**
-     * The title of an event, a class's its course's name.
+     * The title of an event, a class's its program's name.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      */
-    private function titleOf(Event $event): string
+    private function titleOf(Session $session): string
     {
-        return $this->app->make(EventRules::class)->of([$event])[$event->id]->title;
+        return $this->app->make(SessionRules::class)->of([$session])[$session->id]->title;
     }
 
     /**
@@ -273,7 +273,7 @@ final class RegistrationActivityTest extends NoShowsTestCase
      */
     private function attendanceTaker(): array
     {
-        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null))[1];
     }
 
     /**

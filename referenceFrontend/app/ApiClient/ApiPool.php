@@ -53,23 +53,23 @@ final class ApiPool
      *
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  MembershipStatus|null  $status  Only people with a membership of this status.
-     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.
+     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the program their plan names (MEM-24): new members waiting for that program, a member for classes and events alone.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. For an instructor, their students alone. A course not on record is refused with unknownReference.
-     * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has not ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
+     * @param  string|null  $registeredForProgramId  Only the people registered for a session of this program, by its id: a registration not canceled, of any session of it, past or coming. For an instructor, their students alone. A program not on record is refused with unknownReference.
+     * @param  string|null  $completedProgramId  Only the people who have completed this program, by its id: who hold, counting now, every certification it grants, so nobody has completed a program that grants none. It reaches everyone the list holds. A program not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the program grants, a holding of it limited to the program counting, or it is refused with permissionMissing.
+     * @param  string|null  $notCompletedProgramId  Only the people who have not completed this program, by its id, as completedProgramId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A program not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the program grants, a holding of it limited to the program counting, or it is refused with permissionMissing.
+     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for a session not canceled that has not ended. It asks events.registration.view for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonList>
      */
-    public function listPeople(?string $search = null, ?MembershipStatus $status = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPeople(?string $search = null, ?MembershipStatus $status = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForProgramId = null, ?string $completedProgramId = null, ?string $notCompletedProgramId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -99,14 +99,14 @@ final class ApiPool
         if ($sort !== null) {
             $query['sort'] = $sort->value;
         }
-        if ($registeredForCourseId !== null) {
-            $query['registeredForCourseId'] = $registeredForCourseId;
+        if ($registeredForProgramId !== null) {
+            $query['registeredForProgramId'] = $registeredForProgramId;
         }
-        if ($completedCourseId !== null) {
-            $query['completedCourseId'] = $completedCourseId;
+        if ($completedProgramId !== null) {
+            $query['completedProgramId'] = $completedProgramId;
         }
-        if ($notCompletedCourseId !== null) {
-            $query['notCompletedCourseId'] = $notCompletedCourseId;
+        if ($notCompletedProgramId !== null) {
+            $query['notCompletedProgramId'] = $notCompletedProgramId;
         }
         if ($hasComingRegistration !== null) {
             $query['hasComingRegistration'] = $hasComingRegistration ? 'true' : 'false';
@@ -132,17 +132,17 @@ final class ApiPool
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $include  The includes to give beside the person, by name with a comma between and each once, as `messages,agreements`. Left out, the person alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
-     * @param  string|null  $course  A course, by its id: the answer then carries courseFields, the items of the fields that course lists that the caller may set for the person now, by teaching them through it or by each field's own set for every person. An id that names no course the caller may read, a retired course, or one through which they may set nothing, answers it with none, and the person's read is not refused for it. Left out, courseFields is null.
+     * @param  string|null  $program  A program, by its id: the answer then carries programFields, the items of the fields that program lists that the caller may set for the person now, by teaching them through it or by each field's own set for every person. An id that names no program the caller may read, a retired program, or one through which they may set nothing, answers it with none, and the person's read is not refused for it. Left out, programFields is null.
      * @return PendingCall<Person>
      */
-    public function readPerson(string $personId, ?string $include = null, ?string $course = null): PendingCall
+    public function readPerson(string $personId, ?string $include = null, ?string $program = null): PendingCall
     {
         $query = [];
         if ($include !== null) {
             $query['include'] = $include;
         }
-        if ($course !== null) {
-            $query['course'] = $course;
+        if ($program !== null) {
+            $query['program'] = $program;
         }
 
         return $this->waiting[] = new PendingCall('readPerson', strtr('/api/v1/people/{personId}', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -172,20 +172,20 @@ final class ApiPool
      * @param  string  $personId  The person's id.
      * @param  string|null  $search  Words to find in the display name, and in the legal name or the email address for a caller who sees those of everyone.
      * @param  MembershipStatus|null  $status  Only people with a membership of this status.
-     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the course their plan names (MEM-24): new members waiting for that course, a member for classes and events alone.
+     * @param  bool|null  $firstTermWaits  Only people who do, or do not, stand pending now only because their paid first term waits for the program their plan names (MEM-24): new members waiting for that program, a member for classes and events alone.
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. A course not on record is refused with unknownReference.
-     * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
-     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has not ended. It asks events.eventRegistration.view for every person, or it is refused with permissionMissing naming it.
+     * @param  string|null  $registeredForProgramId  Only the people registered for a session of this program, by its id: a registration not canceled, of any session of it, past or coming. A program not on record is refused with unknownReference.
+     * @param  string|null  $completedProgramId  Only the people who have completed this program, by its id: who hold, counting now, every certification it grants, so nobody has completed a program that grants none. It reaches everyone the list holds. A program not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the program grants, a holding of it limited to the program counting, or it is refused with permissionMissing.
+     * @param  string|null  $notCompletedProgramId  Only the people who have not completed this program, by its id, as completedProgramId says what completing is: with status good, the members who still need it. It reaches everyone the list holds. A program not on record is refused with unknownReference. It asks the permission certifications.certificationHolding.view for each certification the program grants, a holding of it limited to the program counting, or it is refused with permissionMissing.
+     * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for a session not canceled that has not ended. It asks events.registration.view for every person, or it is refused with permissionMissing naming it.
      * @return PendingCall<ListNeighbors>
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?MembershipStatus $status = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): PendingCall
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?MembershipStatus $status = null, ?bool $firstTermWaits = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForProgramId = null, ?string $completedProgramId = null, ?string $notCompletedProgramId = null, ?bool $hasComingRegistration = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -215,14 +215,14 @@ final class ApiPool
         if ($sort !== null) {
             $query['sort'] = $sort->value;
         }
-        if ($registeredForCourseId !== null) {
-            $query['registeredForCourseId'] = $registeredForCourseId;
+        if ($registeredForProgramId !== null) {
+            $query['registeredForProgramId'] = $registeredForProgramId;
         }
-        if ($completedCourseId !== null) {
-            $query['completedCourseId'] = $completedCourseId;
+        if ($completedProgramId !== null) {
+            $query['completedProgramId'] = $completedProgramId;
         }
-        if ($notCompletedCourseId !== null) {
-            $query['notCompletedCourseId'] = $notCompletedCourseId;
+        if ($notCompletedProgramId !== null) {
+            $query['notCompletedProgramId'] = $notCompletedProgramId;
         }
         if ($hasComingRegistration !== null) {
             $query['hasComingRegistration'] = $hasComingRegistration ? 'true' : 'false';
@@ -308,18 +308,18 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/requirements`, permission members.personList.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with courseId, those the course grants, and each requirement is answered once.
-     * @param  string|null  $courseId  Only without certificationId: the course the onboarding tool is opened for, whose certifications are read. A course not in use, or one through which the caller does not reach the person, is refused with unknownReference.
+     * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with invalidArgument, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with programId, those the program grants, and each requirement is answered once.
+     * @param  string|null  $programId  Only without certificationId: the program the onboarding tool is opened for, whose certifications are read. A program not in use, or one through which the caller does not reach the person, is refused with unknownReference.
      * @return PendingCall<PersonRequirementList>
      */
-    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $courseId = null): PendingCall
+    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $programId = null): PendingCall
     {
         $query = [];
         if ($certificationId !== null) {
             $query['certificationId'] = $certificationId;
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
 
         return $this->waiting[] = new PendingCall('listPersonRequirements', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
@@ -948,7 +948,7 @@ final class ApiPool
     }
 
     /**
-     * List the signature requests made for a person at onboarding, never a class's, newest first, each with where it stands, how it was sent and who made it.
+     * List the signature requests made for a person at onboarding, never a session's, newest first, each with where it stands, how it was sent and who made it.
      *
      * `GET /api/v1/people/{personId}/signatureRequests`, permission members.signatureRequest.view.
      *
@@ -995,24 +995,20 @@ final class ApiPool
      * `GET /api/v1/items`, public.
      *
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
-     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with invalidArgument.
-     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with invalidArgument.
+     * @param  string|null  $programId  Only the items this program lists for every session of it, by the program's id, in the order it lists them, those the Store does not show among them. A program that lists none, or an id that names no program, gives none.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ItemList>
      */
-    public function listItems(?bool $donation = null, ?string $courseId = null, ?string $eventId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listItems(?bool $donation = null, ?string $programId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($donation !== null) {
             $query['donation'] = $donation ? 'true' : 'false';
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -1055,21 +1051,17 @@ final class ApiPool
      *
      * @param  string  $itemId  The item's id.
      * @param  bool|null  $donation  `true` for only the donations, `false` for only the items that are no donation. Left out for both.
-     * @param  string|null  $courseId  Only the items this course lists for every class of it, by the course's id, in the order it lists them, those the Store does not show among them. A course that lists none, or an id that names no course, gives none. Sent with eventId, it is refused with invalidArgument.
-     * @param  string|null  $eventId  Only the items this event lists, by the event's id, in the order it lists them, those the Store does not show among them: a class's are its course's. An event that lists none, or an id that names no event, gives none. Sent with courseId, it is refused with invalidArgument.
+     * @param  string|null  $programId  Only the items this program lists for every session of it, by the program's id, in the order it lists them, those the Store does not show among them. A program that lists none, or an id that names no program, gives none.
      * @return PendingCall<ListNeighbors>
      */
-    public function readItemNeighbors(string $itemId, ?bool $donation = null, ?string $courseId = null, ?string $eventId = null): PendingCall
+    public function readItemNeighbors(string $itemId, ?bool $donation = null, ?string $programId = null): PendingCall
     {
         $query = [];
         if ($donation !== null) {
             $query['donation'] = $donation ? 'true' : 'false';
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
 
         return $this->waiting[] = new PendingCall('readItemNeighbors', strtr('/api/v1/items/{itemId}/neighbors', ['{itemId}' => rawurlencode((string) $itemId)]), $query, [],
@@ -2934,18 +2926,18 @@ final class ApiPool
     }
 
     /**
-     * List the classes one instructor taught.
+     * List the sessions one instructor taught.
      *
-     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.personEarning.view.
+     * `GET /api/v1/people/{personId}/taughtSessions`, permission money.personEarning.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
+     * @param  int|null  $year  Only the sessions whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<TaughtEventList>
+     * @return PendingCall<TaughtSessionList>
      */
-    public function listPersonTaughtEvents(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonTaughtSessions(string $personId, ?int $year = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($year !== null) {
@@ -2961,8 +2953,8 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listPersonTaughtEvents', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): TaughtEventList => TaughtEventList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listPersonTaughtSessions', strtr('/api/v1/people/{personId}/taughtSessions', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): TaughtSessionList => TaughtSessionList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2971,21 +2963,21 @@ final class ApiPool
      * `GET /api/v1/personEarnings`, permission money.personEarning.view.
      *
      * @param  string|null  $personId  Only the lines of this person. An id that names nobody lists nothing.
-     * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
+     * @param  string|null  $sessionId  Only the lines of this session. An id that names no session lists nothing.
      * @param  PersonEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PersonEarningList>
      */
-    public function listAllPersonEarnings(?string $personId = null, ?string $eventId = null, ?PersonEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listAllPersonEarnings(?string $personId = null, ?string $sessionId = null, ?PersonEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
             $query['personId'] = $personId;
         }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($sessionId !== null) {
+            $query['sessionId'] = $sessionId;
         }
         if ($status !== null) {
             $query['status'] = $status->value;
@@ -3188,18 +3180,18 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $eventId  Only the requests on this class, as the class's card asks. An id that names no class lists nothing.
+     * @param  string|null  $sessionId  Only the requests on this session, as the session's card asks. An id that names no session lists nothing.
      * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting`. Left out for every request.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReimbursementRequestList>
      */
-    public function listPersonReimbursementRequests(string $personId, ?string $eventId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonReimbursementRequests(string $personId, ?string $sessionId = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($sessionId !== null) {
+            $query['sessionId'] = $sessionId;
         }
         if ($state !== null) {
             $query['state'] = $state;
@@ -3224,29 +3216,29 @@ final class ApiPool
      * `GET /api/v1/reimbursementRequests`, permission money.reimbursementRequest.view.
      *
      * @param  string|null  $personId  Only the requests of this person. An id that names nobody lists nothing.
-     * @param  string|null  $eventId  Only the requests on this class. An id that names no class lists nothing.
+     * @param  string|null  $sessionId  Only the requests on this session. An id that names no session lists nothing.
      * @param  ReimbursementMethod|null  $method  Only the requests paid back this way: as approved once approved, and as asked before.
-     * @param  bool|null  $onClass  `true` for only the requests that name a class, as Instructor pay reads them, `false` for only those that name none. Left out for both.
+     * @param  bool|null  $onSession  `true` for only the requests that name a session, as Instructor pay reads them, `false` for only those that name none. Left out for both.
      * @param  string|null  $state  Only requests that stand one of these ways, by their values with a comma between, as `waiting` or `approved,voided`. Left out for every request.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReimbursementRequestList>
      */
-    public function listReimbursementRequests(?string $personId = null, ?string $eventId = null, ?ReimbursementMethod $method = null, ?bool $onClass = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listReimbursementRequests(?string $personId = null, ?string $sessionId = null, ?ReimbursementMethod $method = null, ?bool $onSession = null, ?string $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($personId !== null) {
             $query['personId'] = $personId;
         }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($sessionId !== null) {
+            $query['sessionId'] = $sessionId;
         }
         if ($method !== null) {
             $query['method'] = $method->value;
         }
-        if ($onClass !== null) {
-            $query['onClass'] = $onClass ? 'true' : 'false';
+        if ($onSession !== null) {
+            $query['onSession'] = $onSession ? 'true' : 'false';
         }
         if ($state !== null) {
             $query['state'] = $state;
@@ -3295,16 +3287,16 @@ final class ApiPool
     }
 
     /**
-     * List the categories of event.
+     * List the categories of program.
      *
-     * `GET /api/v1/eventCategories`, public.
+     * `GET /api/v1/categories`, public.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<EventCategoryHeadingList>
+     * @return PendingCall<CategoryHeadingList>
      */
-    public function listEventCategories(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listCategories(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3317,30 +3309,31 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventCategories', '/api/v1/eventCategories', $query, [],
-            static fn (Response $response): EventCategoryHeadingList => EventCategoryHeadingList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listCategories', '/api/v1/categories', $query, [],
+            static fn (Response $response): CategoryHeadingList => CategoryHeadingList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List the courses.
+     * List the programs.
      *
-     * `GET /api/v1/courses`, public.
+     * `GET /api/v1/programs`, public.
      *
-     * @param  string|null  $search  Words to find in the name, case ignored. A course is listed where every word is found.
-     * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
-     * @param  bool|null  $needsTeacher  `true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.
-     * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
-     * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
-     * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
-     * @param  string|null  $categoryId  Only the courses that name this category. A category that names nothing lists nothing.
-     * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
+     * @param  string|null  $search  Words to find in the name, case ignored. A program is listed where every word is found.
+     * @param  bool|null  $scheduled  `true` for only the programs with a session coming, `false` for only those with none. Left out for both.
+     * @param  bool|null  $needsTeacher  `true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $unmetDemand  `true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $needsMoreInstructors  `true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.
+     * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
+     * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
+     * @param  ProgramType|null  $type  Only the programs of this type: `class` or `event`. Left out for both.
+     * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<CourseList>
+     * @return PendingCall<ProgramList>
      */
-    public function listCourses(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?CourseSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPrograms(?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3352,8 +3345,8 @@ final class ApiPool
         if ($needsTeacher !== null) {
             $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
         }
-        if ($notMeetingDemand !== null) {
-            $query['notMeetingDemand'] = $notMeetingDemand ? 'true' : 'false';
+        if ($unmetDemand !== null) {
+            $query['unmetDemand'] = $unmetDemand ? 'true' : 'false';
         }
         if ($needsMoreInstructors !== null) {
             $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';
@@ -3363,6 +3356,9 @@ final class ApiPool
         }
         if ($categoryId !== null) {
             $query['categoryId'] = $categoryId;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
         }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
@@ -3380,42 +3376,42 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listCourses', '/api/v1/courses', $query, [],
-            static fn (Response $response): CourseList => CourseList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listPrograms', '/api/v1/programs', $query, [],
+            static fn (Response $response): ProgramList => ProgramList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read a course.
+     * Read a program.
      *
-     * `GET /api/v1/courses/{courseId}`, public.
+     * `GET /api/v1/programs/{programId}`, public.
      *
-     * @param  string  $courseId  The course's id.
-     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `events`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
-     * @return PendingCall<Course>
+     * @param  string  $programId  The program's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `sessions`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
+     * @return PendingCall<Program>
      */
-    public function readCourse(string $courseId, ?string $include = null): PendingCall
+    public function readProgram(string $programId, ?string $include = null): PendingCall
     {
         $query = [];
         if ($include !== null) {
             $query['include'] = $include;
         }
 
-        return $this->waiting[] = new PendingCall('readCourse', strtr('/api/v1/courses/{courseId}', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
-            static fn (Response $response): Course => Course::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readProgram', strtr('/api/v1/programs/{programId}', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
+            static fn (Response $response): Program => Program::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List a course's instructors.
+     * List a program's instructors.
      *
-     * `GET /api/v1/courses/{courseId}/instructors`, permission events.courseInstructor.view.
+     * `GET /api/v1/programs/{programId}/instructors`, permission events.programInstructor.view.
      *
-     * @param  string  $courseId  The course's id.
+     * @param  string  $programId  The program's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<CourseInstructorList>
+     * @return PendingCall<ProgramInstructorList>
      */
-    public function listCourseInstructors(string $courseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listProgramInstructors(string $programId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3428,28 +3424,29 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listCourseInstructors', strtr('/api/v1/courses/{courseId}/instructors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
-            static fn (Response $response): CourseInstructorList => CourseInstructorList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listProgramInstructors', strtr('/api/v1/programs/{programId}/instructors', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
+            static fn (Response $response): ProgramInstructorList => ProgramInstructorList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read where a course stands in the list of courses.
+     * Read where a program stands in the list of programs.
      *
-     * `GET /api/v1/courses/{courseId}/neighbors`, permission events.course.view.
+     * `GET /api/v1/programs/{programId}/neighbors`, permission events.program.view.
      *
-     * @param  string  $courseId  The course's id.
-     * @param  string|null  $search  Words to find in the name, case ignored. A course is listed where every word is found.
-     * @param  bool|null  $scheduled  `true` for only the courses with a class coming, `false` for only those with none. Left out for both.
-     * @param  bool|null  $needsTeacher  `true` for only the courses that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every course.
-     * @param  bool|null  $notMeetingDemand  `true` for only the courses not meeting demand, `false` for only those that are. Left out for both. Taken only from a caller who reads the demand for every course.
-     * @param  bool|null  $needsMoreInstructors  `true` for only the courses that need more instructors, `false` for only those that do not. Left out for both.
-     * @param  string|null  $instructorId  Only the courses this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every course.
-     * @param  string|null  $categoryId  Only the courses that name this category. A category that names nothing lists nothing.
-     * @param  CourseSort|null  $sort  The field to sort on: `name`, or `lastClass`, when its last class started. A leading minus sorts from last to first. A course never offered stands as the oldest. By name where left out.
+     * @param  string  $programId  The program's id.
+     * @param  string|null  $search  Words to find in the name, case ignored. A program is listed where every word is found.
+     * @param  bool|null  $scheduled  `true` for only the programs with a session coming, `false` for only those with none. Left out for both.
+     * @param  bool|null  $needsTeacher  `true` for only the programs that need a teacher, `false` for only those that do not. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $unmetDemand  `true` for only the programs with unmet demand, `false` for only those without. Left out for both. Taken only from a caller who reads the demand for every program.
+     * @param  bool|null  $needsMoreInstructors  `true` for only the programs that need more instructors, `false` for only those that do not. Left out for both.
+     * @param  string|null  $instructorId  Only the programs this person is on the list of instructors of. The caller's own person is taken from anyone; another person only from a caller who sees the instructors of every program.
+     * @param  string|null  $categoryId  Only the programs that name this category. A category that names nothing lists nothing.
+     * @param  ProgramType|null  $type  Only the programs of this type: `class` or `event`. Left out for both.
+     * @param  ProgramSort|null  $sort  The field to sort on: `name`, or `lastSession`, when its last session started. A leading minus sorts from last to first. A program never offered stands as the oldest. By name where left out.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readCourseNeighbors(string $courseId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $notMeetingDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?CourseSort $sort = null, ?bool $retired = null): PendingCall
+    public function readProgramNeighbors(string $programId, ?string $search = null, ?bool $scheduled = null, ?bool $needsTeacher = null, ?bool $unmetDemand = null, ?bool $needsMoreInstructors = null, ?string $instructorId = null, ?string $categoryId = null, ?ProgramType $type = null, ?ProgramSort $sort = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($search !== null) {
@@ -3461,8 +3458,8 @@ final class ApiPool
         if ($needsTeacher !== null) {
             $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
         }
-        if ($notMeetingDemand !== null) {
-            $query['notMeetingDemand'] = $notMeetingDemand ? 'true' : 'false';
+        if ($unmetDemand !== null) {
+            $query['unmetDemand'] = $unmetDemand ? 'true' : 'false';
         }
         if ($needsMoreInstructors !== null) {
             $query['needsMoreInstructors'] = $needsMoreInstructors ? 'true' : 'false';
@@ -3473,6 +3470,9 @@ final class ApiPool
         if ($categoryId !== null) {
             $query['categoryId'] = $categoryId;
         }
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
         if ($sort !== null) {
             $query['sort'] = $sort->value;
         }
@@ -3480,29 +3480,29 @@ final class ApiPool
             $query['retired'] = $retired ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('readCourseNeighbors', strtr('/api/v1/courses/{courseId}/neighbors', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
+        return $this->waiting[] = new PendingCall('readProgramNeighbors', strtr('/api/v1/programs/{programId}/neighbors', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read a course's picture, as the file.
+     * Read a program's picture, as the file.
      *
-     * `GET /api/v1/courses/{courseId}/pictures/{coursePictureId}`, public.
+     * `GET /api/v1/programs/{programId}/pictures/{programPictureId}`, public.
      *
-     * @param  string  $courseId  The course's id.
-     * @param  string  $coursePictureId  The course picture's id.
+     * @param  string  $programId  The program's id.
+     * @param  string  $programPictureId  The program picture's id.
      * @return PendingCall<FileAnswer>
      */
-    public function readCoursePicture(string $courseId, string $coursePictureId): PendingCall
+    public function readProgramPicture(string $programId, string $programPictureId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readCoursePicture', strtr('/api/v1/courses/{courseId}/pictures/{coursePictureId}', ['{courseId}' => rawurlencode((string) $courseId), '{coursePictureId}' => rawurlencode((string) $coursePictureId)]), [], [],
+        return $this->waiting[] = new PendingCall('readProgramPicture', strtr('/api/v1/programs/{programId}/pictures/{programPictureId}', ['{programId}' => rawurlencode((string) $programId), '{programPictureId}' => rawurlencode((string) $programPictureId)]), [], [],
             static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
     }
 
     /**
-     * List the roster types a course may choose among.
+     * List the roster types a program may choose among.
      *
-     * `GET /api/v1/rosterTypes`, permission events.course.view.
+     * `GET /api/v1/rosterTypes`, permission events.program.view.
      *
      * @return PendingCall<RosterTypeList>
      */
@@ -3513,17 +3513,31 @@ final class ApiPool
     }
 
     /**
-     * List a course's coming classes.
+     * Read what the form that schedules a session needs, in one read.
      *
-     * `GET /api/v1/courses/{courseId}/events`, permission events.event.view.
+     * `GET /api/v1/people/{personId}/sessionScheduling`, built in for own.
      *
-     * @param  string  $courseId  The course's id.
+     * @param  string  $personId  The person's id.
+     * @return PendingCall<SessionSchedulingOptions>
+     */
+    public function readSessionScheduling(string $personId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readSessionScheduling', strtr('/api/v1/people/{personId}/sessionScheduling', ['{personId}' => rawurlencode((string) $personId)]), [], [],
+            static fn (Response $response): SessionSchedulingOptions => SessionSchedulingOptions::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a program's coming sessions.
+     *
+     * `GET /api/v1/programs/{programId}/sessions`, permission events.session.view.
+     *
+     * @param  string  $programId  The program's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<CalendarEventList>
+     * @return PendingCall<SessionList>
      */
-    public function listCourseEvents(string $courseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listProgramSessions(string $programId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3536,21 +3550,21 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listCourseEvents', strtr('/api/v1/courses/{courseId}/events', ['{courseId}' => rawurlencode((string) $courseId)]), $query, [],
-            static fn (Response $response): CalendarEventList => CalendarEventList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listProgramSessions', strtr('/api/v1/programs/{programId}/sessions', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
+            static fn (Response $response): SessionList => SessionList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List the areas an event can be held in.
+     * List the areas a session can be held in.
      *
-     * `GET /api/v1/eventAreas`, permission events.eventArea.view.
+     * `GET /api/v1/sessionAreas`, permission events.sessionArea.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<ReferenceList>
      */
-    public function listEventAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSessionAreas(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3563,151 +3577,56 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventAreas', '/api/v1/eventAreas', $query, [],
+        return $this->waiting[] = new PendingCall('listSessionAreas', '/api/v1/sessionAreas', $query, [],
             static fn (Response $response): ReferenceList => ReferenceList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List events.
+     * Read one session's page.
      *
-     * `GET /api/v1/events`, public.
+     * `GET /api/v1/sessions/{sessionId}`, public.
      *
-     * @param  string|null  $from  The span's first day, where the organization is: only events that start on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
-     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
-     * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
-     * @param  EventAudience|null  $audience  Only events for this audience.
-     * @param  string|null  $categoryId  Only events that name this category.
-     * @param  EventType|null  $type  Only events of this type.
-     * @param  string|null  $courseId  Only classes of this course.
-     * @param  string|null  $areaId  Only events held in this area.
-     * @param  string|null  $instructorId  Only events this person teaches.
-     * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
-     * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
-     * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
-     * @param  bool|null  $coming  True for only the events still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
-     * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
-     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
-     * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<CalendarEventList>
-     */
-    public function listEvents(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($from !== null) {
-            $query['from'] = $from;
-        }
-        if ($until !== null) {
-            $query['until'] = $until;
-        }
-        if ($datePreset !== null) {
-            $query['datePreset'] = $datePreset;
-        }
-        if ($state !== null) {
-            $query['state'] = $state;
-        }
-        if ($audience !== null) {
-            $query['audience'] = $audience->value;
-        }
-        if ($categoryId !== null) {
-            $query['categoryId'] = $categoryId;
-        }
-        if ($type !== null) {
-            $query['type'] = $type->value;
-        }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($areaId !== null) {
-            $query['areaId'] = $areaId;
-        }
-        if ($instructorId !== null) {
-            $query['instructorId'] = $instructorId;
-        }
-        if ($firstOfRunId !== null) {
-            $query['firstOfRunId'] = $firstOfRunId;
-        }
-        if ($free !== null) {
-            $query['free'] = $free ? 'true' : 'false';
-        }
-        if ($registration !== null) {
-            $query['registration'] = $registration->value;
-        }
-        if ($coming !== null) {
-            $query['coming'] = $coming ? 'true' : 'false';
-        }
-        if ($mine !== null) {
-            $query['mine'] = $mine ? 'true' : 'false';
-        }
-        if ($needsTeacher !== null) {
-            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
-        }
-        if ($search !== null) {
-            $query['search'] = $search;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEvents', '/api/v1/events', $query, [],
-            static fn (Response $response): CalendarEventList => CalendarEventList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read one event's page.
-     *
-     * `GET /api/v1/events/{eventId}`, public.
-     *
-     * @param  string  $eventId  The event's id.
+     * @param  string  $sessionId  The session's id.
      * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `registrations`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
-     * @return PendingCall<CalendarEvent>
+     * @return PendingCall<Session>
      */
-    public function readEvent(string $eventId, ?string $include = null): PendingCall
+    public function readSession(string $sessionId, ?string $include = null): PendingCall
     {
         $query = [];
         if ($include !== null) {
             $query['include'] = $include;
         }
 
-        return $this->waiting[] = new PendingCall('readEvent', strtr('/api/v1/events/{eventId}', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): CalendarEvent => CalendarEvent::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readSession', strtr('/api/v1/sessions/{sessionId}', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): Session => Session::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read where an event stands in the list of events.
+     * Read where a session stands in the list of sessions.
      *
-     * `GET /api/v1/events/{eventId}/neighbors`, permission events.event.view.
+     * `GET /api/v1/sessions/{sessionId}/neighbors`, permission events.session.view.
      *
-     * @param  string  $eventId  The event's id.
-     * @param  string|null  $from  The span's first day, where the organization is: only events that start on this day or later. Left out for a span open before.
-     * @param  string|null  $until  Its last day, where the organization is: only events that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every event; one who does is held by the page alone. Left out for a span open after.
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $from  The span's first day, where the organization is: only sessions that start on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only sessions that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every session; one who does is held by the page alone. Left out for a span open after.
      * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
-     * @param  string|null  $state  Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.
-     * @param  EventAudience|null  $audience  Only events for this audience.
-     * @param  string|null  $categoryId  Only events that name this category.
-     * @param  EventType|null  $type  Only events of this type.
-     * @param  string|null  $courseId  Only classes of this course.
-     * @param  string|null  $areaId  Only events held in this area.
-     * @param  string|null  $instructorId  Only events this person teaches.
-     * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
-     * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
-     * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
-     * @param  bool|null  $coming  True for only the events still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
-     * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
-     * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
-     * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
+     * @param  string|null  $state  Only sessions in one of these states, by their values with a comma between, as `draft,private`. A draft and a private session are listed only to a caller who reads every session; to any other caller a state keeps only the published and canceled sessions they may read. Left out for the calendar: the published sessions that are not private, and canceled ones until they are over.
+     * @param  ProgramAudience|null  $audience  Only sessions for this audience.
+     * @param  string|null  $categoryId  Only sessions that name this category.
+     * @param  ProgramType|null  $type  Only sessions of this type.
+     * @param  string|null  $programId  Only sessions of this program.
+     * @param  string|null  $areaId  Only sessions held in this area.
+     * @param  string|null  $instructorId  Only sessions this person teaches.
+     * @param  string|null  $firstOfRunId  Only the sessions of the run whose first session this is, that session included.
+     * @param  bool|null  $free  Only sessions that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
+     * @param  SessionRegistration|null  $registration  Only sessions a person comes to this way: none is what a person can simply come to.
+     * @param  bool|null  $coming  True for only the sessions still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $mine  True for only the sessions the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
+     * @param  bool|null  $needsTeacher  `true` for only the sessions that need a teacher: coming, of a program, and with no instructor; `false` for only the sessions that do not. Left out for both.
+     * @param  string|null  $search  Words to find in the session's name, case ignored. A session is listed where every word is found.
      * @return PendingCall<ListNeighbors>
      */
-    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null): PendingCall
+    public function readSessionNeighbors(string $sessionId, ?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?ProgramAudience $audience = null, ?string $categoryId = null, ?ProgramType $type = null, ?string $programId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?SessionRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null): PendingCall
     {
         $query = [];
         if ($from !== null) {
@@ -3731,8 +3650,8 @@ final class ApiPool
         if ($type !== null) {
             $query['type'] = $type->value;
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($areaId !== null) {
             $query['areaId'] = $areaId;
@@ -3762,35 +3681,21 @@ final class ApiPool
             $query['search'] = $search;
         }
 
-        return $this->waiting[] = new PendingCall('readEventNeighbors', strtr('/api/v1/events/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
+        return $this->waiting[] = new PendingCall('readSessionNeighbors', strtr('/api/v1/sessions/{sessionId}/neighbors', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read what the form that schedules a class needs, in one read.
+     * List the destinations a session can be posted to now, by name.
      *
-     * `GET /api/v1/people/{personId}/classScheduling`, built in for own.
-     *
-     * @param  string  $personId  The person's id.
-     * @return PendingCall<ClassSchedulingOptions>
-     */
-    public function readClassScheduling(string $personId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readClassScheduling', strtr('/api/v1/people/{personId}/classScheduling', ['{personId}' => rawurlencode((string) $personId)]), [], [],
-            static fn (Response $response): ClassSchedulingOptions => ClassSchedulingOptions::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List the destinations an event can be posted to now, by name.
-     *
-     * `GET /api/v1/eventPublishers`, permission events.eventPublisher.view.
+     * `GET /api/v1/sessionPublishers`, permission events.sessionPublisher.view.
      *
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<EventPublisherList>
+     * @return PendingCall<SessionPublisherList>
      */
-    public function listEventPublishers(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSessionPublishers(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3803,8 +3708,8 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventPublishers', '/api/v1/eventPublishers', $query, [],
-            static fn (Response $response): EventPublisherList => EventPublisherList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listSessionPublishers', '/api/v1/sessionPublishers', $query, [],
+            static fn (Response $response): SessionPublisherList => SessionPublisherList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3839,32 +3744,112 @@ final class ApiPool
     }
 
     /**
-     * Read the photo an instructor of an event gave, as the file.
+     * List sessions.
      *
-     * `GET /api/v1/events/{eventId}/instructors/{personId}/photo`, public.
+     * `GET /api/v1/sessions`, public.
      *
-     * @param  string  $eventId  The event's id.
-     * @param  string  $personId  The person's id.
-     * @return PendingCall<FileAnswer>
+     * @param  string|null  $from  The span's first day, where the organization is: only sessions that start on this day or later. Left out for a span open before.
+     * @param  string|null  $until  Its last day, where the organization is: only sessions that start on this day or earlier, not before from, and where from is sent at most 92 days after it to a caller who does not read every session; one who does is held by the page alone. Left out for a span open after.
+     * @param  string|null  $datePreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
+     * @param  string|null  $state  Only sessions in one of these states, by their values with a comma between, as `draft,private`. A draft and a private session are listed only to a caller who reads every session; to any other caller a state keeps only the published and canceled sessions they may read. Left out for the calendar: the published sessions that are not private, and canceled ones until they are over.
+     * @param  ProgramAudience|null  $audience  Only sessions for this audience.
+     * @param  string|null  $categoryId  Only sessions that name this category.
+     * @param  ProgramType|null  $type  Only sessions of this type.
+     * @param  string|null  $programId  Only sessions of this program.
+     * @param  string|null  $areaId  Only sessions held in this area.
+     * @param  string|null  $instructorId  Only sessions this person teaches.
+     * @param  string|null  $firstOfRunId  Only the sessions of the run whose first session this is, that session included.
+     * @param  bool|null  $free  Only sessions that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
+     * @param  SessionRegistration|null  $registration  Only sessions a person comes to this way: none is what a person can simply come to.
+     * @param  bool|null  $coming  True for only the sessions still to come or under way: those that have not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
+     * @param  bool|null  $mine  True for only the sessions the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
+     * @param  bool|null  $needsTeacher  `true` for only the sessions that need a teacher: coming, of a program, and with no instructor; `false` for only the sessions that do not. Left out for both.
+     * @param  string|null  $search  Words to find in the session's name, case ignored. A session is listed where every word is found.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SessionList>
      */
-    public function readEventInstructorPhoto(string $eventId, string $personId): PendingCall
+    public function listSessions(?string $from = null, ?string $until = null, ?string $datePreset = null, ?string $state = null, ?ProgramAudience $audience = null, ?string $categoryId = null, ?ProgramType $type = null, ?string $programId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?SessionRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readEventInstructorPhoto', strtr('/api/v1/events/{eventId}/instructors/{personId}/photo', ['{eventId}' => rawurlencode((string) $eventId), '{personId}' => rawurlencode((string) $personId)]), [], [],
-            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+        $query = [];
+        if ($from !== null) {
+            $query['from'] = $from;
+        }
+        if ($until !== null) {
+            $query['until'] = $until;
+        }
+        if ($datePreset !== null) {
+            $query['datePreset'] = $datePreset;
+        }
+        if ($state !== null) {
+            $query['state'] = $state;
+        }
+        if ($audience !== null) {
+            $query['audience'] = $audience->value;
+        }
+        if ($categoryId !== null) {
+            $query['categoryId'] = $categoryId;
+        }
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($programId !== null) {
+            $query['programId'] = $programId;
+        }
+        if ($areaId !== null) {
+            $query['areaId'] = $areaId;
+        }
+        if ($instructorId !== null) {
+            $query['instructorId'] = $instructorId;
+        }
+        if ($firstOfRunId !== null) {
+            $query['firstOfRunId'] = $firstOfRunId;
+        }
+        if ($free !== null) {
+            $query['free'] = $free ? 'true' : 'false';
+        }
+        if ($registration !== null) {
+            $query['registration'] = $registration->value;
+        }
+        if ($coming !== null) {
+            $query['coming'] = $coming ? 'true' : 'false';
+        }
+        if ($mine !== null) {
+            $query['mine'] = $mine ? 'true' : 'false';
+        }
+        if ($needsTeacher !== null) {
+            $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessions', '/api/v1/sessions', $query, [],
+            static fn (Response $response): SessionList => SessionList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read an event's picture, as the file.
+     * Read the photo an instructor of a session gave, as the file.
      *
-     * `GET /api/v1/events/{eventId}/pictures/{eventPictureId}`, public.
+     * `GET /api/v1/sessions/{sessionId}/instructors/{personId}/photo`, public.
      *
-     * @param  string  $eventId  The event's id.
-     * @param  string  $eventPictureId  The event picture's id.
+     * @param  string  $sessionId  The session's id.
+     * @param  string  $personId  The person's id.
      * @return PendingCall<FileAnswer>
      */
-    public function readEventPicture(string $eventId, string $eventPictureId): PendingCall
+    public function readSessionInstructorPhoto(string $sessionId, string $personId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readEventPicture', strtr('/api/v1/events/{eventId}/pictures/{eventPictureId}', ['{eventId}' => rawurlencode((string) $eventId), '{eventPictureId}' => rawurlencode((string) $eventPictureId)]), [], [],
+        return $this->waiting[] = new PendingCall('readSessionInstructorPhoto', strtr('/api/v1/sessions/{sessionId}/instructors/{personId}/photo', ['{sessionId}' => rawurlencode((string) $sessionId), '{personId}' => rawurlencode((string) $personId)]), [], [],
             static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
     }
 
@@ -3873,7 +3858,7 @@ final class ApiPool
      *
      * `GET /api/v1/calendarFeed`, public.
      *
-     * @param  string|null  $categoryId  Only events that name this category; left out for every event. A category that does not exist gives a feed with no event.
+     * @param  string|null  $categoryId  Only sessions that name this category; left out for every session. A category that does not exist gives a feed with no session.
      * @return PendingCall<string>
      */
     public function readCalendarFeed(?string $categoryId = null): PendingCall
@@ -3906,241 +3891,9 @@ final class ApiPool
     }
 
     /**
-     * Read a registration for an event.
+     * List a person's registrations for sessions.
      *
-     * `GET /api/v1/eventRegistrations/{eventRegistrationId}`, permission events.eventRegistration.view.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @param  string|null  $include  The includes to give beside the registration, by name with a comma between and each once, as `messages`. Left out, the registration alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
-     * @return PendingCall<Registration>
-     */
-    public function readEventRegistration(string $eventRegistrationId, ?string $include = null): PendingCall
-    {
-        $query = [];
-        if ($include !== null) {
-            $query['include'] = $include;
-        }
-
-        return $this->waiting[] = new PendingCall('readEventRegistration', strtr('/api/v1/eventRegistrations/{eventRegistrationId}', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), $query, [],
-            static fn (Response $response): Registration => Registration::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read the photo of a person registered for an event, as the roster shows it.
-     *
-     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/photo`, permission events.eventRoster.view.
-     *
-     * @param  string  $eventRegistrationId  The event registration's id.
-     * @return PendingCall<FileAnswer>
-     */
-    public function readEventRegistrationPhoto(string $eventRegistrationId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readEventRegistrationPhoto', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/photo', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), [], [],
-            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
-    }
-
-    /**
-     * Read an event walk-in code.
-     *
-     * `GET /api/v1/eventWalkInCodes/{eventWalkInCodeId}`, public.
-     *
-     * @param  string  $eventWalkInCodeId  The event walk in code's id.
-     * @param  string  $secret  The secret the code was made with, which with its id is the credential: its id alone is none.
-     * @param  string|null  $pricingLevelId  The pricing level whose seat the price is for, by its id, where the event offers several (EVT-43). Left out, the price is for its first level offered. An id that is not one of the event's levels offered is the same as one left out.
-     * @return PendingCall<EventWalkInCode>
-     */
-    public function readEventWalkInCode(string $eventWalkInCodeId, string $secret, ?string $pricingLevelId = null): PendingCall
-    {
-        $query = [];
-        $query['secret'] = $secret;
-        if ($pricingLevelId !== null) {
-            $query['pricingLevelId'] = $pricingLevelId;
-        }
-
-        return $this->waiting[] = new PendingCall('readEventWalkInCode', strtr('/api/v1/eventWalkInCodes/{eventWalkInCodeId}', ['{eventWalkInCodeId}' => rawurlencode((string) $eventWalkInCodeId)]), $query, [],
-            static fn (Response $response): EventWalkInCode => EventWalkInCode::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List an event's access record.
-     *
-     * `GET /api/v1/events/{eventId}/accessRecords`, permission events.eventRegistration.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<AccessRecordList>
-     */
-    public function listEventAccessRecords(string $eventId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($allowed !== null) {
-            $query['allowed'] = $allowed ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventAccessRecords', strtr('/api/v1/events/{eventId}/accessRecords', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): AccessRecordList => AccessRecordList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List the check-in tablets for a class's page, to point one at the class.
-     *
-     * `GET /api/v1/events/{eventId}/checkInTablets`, permission events.checkInTablet.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @return PendingCall<CheckInTabletList>
-     */
-    public function listEventCheckInTablets(string $eventId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('listEventCheckInTablets', strtr('/api/v1/events/{eventId}/checkInTablets', ['{eventId}' => rawurlencode((string) $eventId)]), [], [],
-            static fn (Response $response): CheckInTabletList => CheckInTabletList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List a class's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
-     *
-     * `GET /api/v1/events/{eventId}/checkIns`, permission events.eventRoster.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<EventCheckInList>
-     */
-    public function listEventCheckIns(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventCheckIns', strtr('/api/v1/events/{eventId}/checkIns', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): EventCheckInList => EventCheckInList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Find a person registered for a class by their name as it is typed at check-in.
-     *
-     * `GET /api/v1/events/{eventId}/registrationSearch`, permission events.eventRegistrationSearch.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string  $name  What was typed of the person's name, 3 to 100 characters: a registration is found where a word of its person's display name starts with it, ignoring case and accents. Spaces and hyphens are not counted toward the three.
-     * @return PendingCall<RegistrationMatchList>
-     */
-    public function searchEventRegistrations(string $eventId, string $name): PendingCall
-    {
-        $query = [];
-        $query['name'] = $name;
-
-        return $this->waiting[] = new PendingCall('searchEventRegistrations', strtr('/api/v1/events/{eventId}/registrationSearch', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): RegistrationMatchList => RegistrationMatchList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List who is registered for an event, the roster.
-     *
-     * `GET /api/v1/events/{eventId}/registrations`, permission events.eventRoster.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<RegistrantList>
-     */
-    public function listEventRegistrations(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventRegistrations', strtr('/api/v1/events/{eventId}/registrations', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): RegistrantList => RegistrantList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List a class's signature requests, newest first, each with where it stands, whom it is for and who made it.
-     *
-     * `GET /api/v1/events/{eventId}/signatureRequests`, permission events.eventRoster.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<SignatureRequestList>
-     */
-    public function listEventSignatureRequests(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventSignatureRequests', strtr('/api/v1/events/{eventId}/signatureRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): SignatureRequestList => SignatureRequestList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List an event's walk-in codes, newest first, each with where it stands, who made it and the registrations made with it once used.
-     *
-     * `GET /api/v1/events/{eventId}/walkInCodes`, permission events.eventRoster.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<EventWalkInCodeList>
-     */
-    public function listEventWalkInCodes(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventWalkInCodes', strtr('/api/v1/events/{eventId}/walkInCodes', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): EventWalkInCodeList => EventWalkInCodeList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List a person's registrations for events.
-     *
-     * `GET /api/v1/people/{personId}/eventRegistrations`, permission events.eventRegistration.view.
+     * `GET /api/v1/people/{personId}/registrations`, permission events.registration.view.
      *
      * @param  string  $personId  The person's id.
      * @param  Attendance|null  $attendance  Only registrations with this attendance: noShow keeps the person's no-shows, excused ones among them; attended keeps those checked in. Every registration where left out.
@@ -4150,7 +3903,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrationList>
      */
-    public function listPersonEventRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonRegistrations(string $personId, ?Attendance $attendance = null, ?RegistrationSort $sort = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($attendance !== null) {
@@ -4169,8 +3922,218 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listPersonEventRegistrations', strtr('/api/v1/people/{personId}/eventRegistrations', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+        return $this->waiting[] = new PendingCall('listPersonRegistrations', strtr('/api/v1/people/{personId}/registrations', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
             static fn (Response $response): RegistrationList => RegistrationList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a registration for a session.
+     *
+     * `GET /api/v1/registrations/{registrationId}`, permission events.registration.view.
+     *
+     * @param  string  $registrationId  The registration's id.
+     * @param  string|null  $include  The includes to give beside the registration, by name with a comma between and each once, as `messages`. Left out, the registration alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
+     * @return PendingCall<Registration>
+     */
+    public function readRegistration(string $registrationId, ?string $include = null): PendingCall
+    {
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readRegistration', strtr('/api/v1/registrations/{registrationId}', ['{registrationId}' => rawurlencode((string) $registrationId)]), $query, [],
+            static fn (Response $response): Registration => Registration::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read the photo of a person registered for a session, as the roster shows it.
+     *
+     * `GET /api/v1/registrations/{registrationId}/photo`, permission events.roster.view.
+     *
+     * @param  string  $registrationId  The registration's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readRegistrationPhoto(string $registrationId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readRegistrationPhoto', strtr('/api/v1/registrations/{registrationId}/photo', ['{registrationId}' => rawurlencode((string) $registrationId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
+     * List a session's access record.
+     *
+     * `GET /api/v1/sessions/{sessionId}/accessRecords`, permission events.registration.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AccessRecordList>
+     */
+    public function listSessionAccessRecords(string $sessionId, ?bool $allowed = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($allowed !== null) {
+            $query['allowed'] = $allowed ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionAccessRecords', strtr('/api/v1/sessions/{sessionId}/accessRecords', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): AccessRecordList => AccessRecordList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the check-in tablets for a session's page, to point one at the session.
+     *
+     * `GET /api/v1/sessions/{sessionId}/checkInTablets`, permission events.checkInTablet.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @return PendingCall<CheckInTabletList>
+     */
+    public function listSessionCheckInTablets(string $sessionId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('listSessionCheckInTablets', strtr('/api/v1/sessions/{sessionId}/checkInTablets', ['{sessionId}' => rawurlencode((string) $sessionId)]), [], [],
+            static fn (Response $response): CheckInTabletList => CheckInTabletList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a session's check-ins, newest first, for the teacher card and the roster's page, each with who, how many guests they bring, when they arrived and were checked in, what they have left to sign and whether they came late or left early.
+     *
+     * `GET /api/v1/sessions/{sessionId}/checkIns`, permission events.roster.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<CheckInList>
+     */
+    public function listSessionCheckIns(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionCheckIns', strtr('/api/v1/sessions/{sessionId}/checkIns', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): CheckInList => CheckInList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Find a person registered for a session by their name as it is typed at check-in.
+     *
+     * `GET /api/v1/sessions/{sessionId}/registrationSearch`, permission events.registrationSearch.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string  $name  What was typed of the person's name, 3 to 100 characters: a registration is found where a word of its person's display name starts with it, ignoring case and accents. Spaces and hyphens are not counted toward the three.
+     * @return PendingCall<RegistrationMatchList>
+     */
+    public function searchSessionRegistrations(string $sessionId, string $name): PendingCall
+    {
+        $query = [];
+        $query['name'] = $name;
+
+        return $this->waiting[] = new PendingCall('searchSessionRegistrations', strtr('/api/v1/sessions/{sessionId}/registrationSearch', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): RegistrationMatchList => RegistrationMatchList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List who is registered for a session, the roster.
+     *
+     * `GET /api/v1/sessions/{sessionId}/registrations`, permission events.roster.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<RegistrantList>
+     */
+    public function listSessionRegistrations(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionRegistrations', strtr('/api/v1/sessions/{sessionId}/registrations', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): RegistrantList => RegistrantList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a session's signature requests, newest first, each with where it stands, whom it is for and who made it.
+     *
+     * `GET /api/v1/sessions/{sessionId}/signatureRequests`, permission events.roster.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SignatureRequestList>
+     */
+    public function listSessionSignatureRequests(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionSignatureRequests', strtr('/api/v1/sessions/{sessionId}/signatureRequests', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): SignatureRequestList => SignatureRequestList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a session's walk-in codes, newest first, each with where it stands, who made it and the registrations made with it once used.
+     *
+     * `GET /api/v1/sessions/{sessionId}/walkInCodes`, permission events.roster.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<WalkInCodeList>
+     */
+    public function listWalkInCodes(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listWalkInCodes', strtr('/api/v1/sessions/{sessionId}/walkInCodes', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): WalkInCodeList => WalkInCodeList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -4179,7 +4142,7 @@ final class ApiPool
      * `GET /api/v1/signatureRequests/{signatureRequestId}`, public.
      *
      * @param  string  $signatureRequestId  The signature request's id.
-     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the class's roster.
+     * @param  string|null  $secret  The secret the code was made with, which with its id is the credential: its id alone is none. Left out by a caller whose token the emailed link was exchanged for, and by one who reads the session's roster.
      * @return PendingCall<SignatureRequest>
      */
     public function readSignatureRequest(string $signatureRequestId, ?string $secret = null): PendingCall
@@ -4194,18 +4157,40 @@ final class ApiPool
     }
 
     /**
-     * List the purchases of seats at an event, for admins.
+     * Read a walk-in code.
      *
-     * `GET /api/v1/events/{eventId}/purchases`, permission events.eventPurchase.view.
+     * `GET /api/v1/walkInCodes/{walkInCodeId}`, public.
      *
-     * @param  string  $eventId  The event's id.
+     * @param  string  $walkInCodeId  The walk in code's id.
+     * @param  string  $secret  The secret the code was made with, which with its id is the credential: its id alone is none.
+     * @param  string|null  $pricingLevelId  The pricing level whose seat the price is for, by its id, where the session offers several (EVT-43). Left out, the price is for its first level offered. An id that is not one of the session's levels offered is the same as one left out.
+     * @return PendingCall<WalkInCode>
+     */
+    public function readWalkInCode(string $walkInCodeId, string $secret, ?string $pricingLevelId = null): PendingCall
+    {
+        $query = [];
+        $query['secret'] = $secret;
+        if ($pricingLevelId !== null) {
+            $query['pricingLevelId'] = $pricingLevelId;
+        }
+
+        return $this->waiting[] = new PendingCall('readWalkInCode', strtr('/api/v1/walkInCodes/{walkInCodeId}', ['{walkInCodeId}' => rawurlencode((string) $walkInCodeId)]), $query, [],
+            static fn (Response $response): WalkInCode => WalkInCode::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the purchases of seats at a session, for admins.
+     *
+     * `GET /api/v1/sessions/{sessionId}/purchases`, permission events.sessionPurchase.view.
+     *
+     * @param  string  $sessionId  The session's id.
      * @param  PurchaseState|null  $state  Only purchases in this state; the open ones, which hold seats now, where left out.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PurchaseList>
      */
-    public function listEventPurchases(string $eventId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSessionPurchases(string $sessionId, ?PurchaseState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -4221,60 +4206,14 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventPurchases', strtr('/api/v1/events/{eventId}/purchases', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
+        return $this->waiting[] = new PendingCall('listSessionPurchases', strtr('/api/v1/sessions/{sessionId}/purchases', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
             static fn (Response $response): PurchaseList => PurchaseList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read a place on an event's waitlist.
-     *
-     * `GET /api/v1/eventWaitlistEntries/{eventWaitlistEntryId}`, permission events.eventWaitlistEntry.view.
-     *
-     * @param  string  $eventWaitlistEntryId  The event waitlist entry's id.
-     * @return PendingCall<WaitlistEntry>
-     */
-    public function readEventWaitlistEntry(string $eventWaitlistEntryId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readEventWaitlistEntry', strtr('/api/v1/eventWaitlistEntries/{eventWaitlistEntryId}', ['{eventWaitlistEntryId}' => rawurlencode((string) $eventWaitlistEntryId)]), [], [],
-            static fn (Response $response): WaitlistEntry => WaitlistEntry::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List the places on an event's waitlist, for admins.
-     *
-     * `GET /api/v1/events/{eventId}/waitlistEntries`, permission events.eventWaitlistEntry.view.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  WaitlistEntryState|null  $state  Only places in this state.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<WaitlistEntryList>
-     */
-    public function listEventWaitlistEntries(string $eventId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($state !== null) {
-            $query['state'] = $state->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listEventWaitlistEntries', strtr('/api/v1/events/{eventId}/waitlistEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): WaitlistEntryList => WaitlistEntryList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
      * List a person's places on waitlists, newest first, in one state or all.
      *
-     * `GET /api/v1/people/{personId}/eventWaitlistEntries`, permission events.eventWaitlistEntry.view.
+     * `GET /api/v1/people/{personId}/sessionWaitlistEntries`, permission events.sessionWaitlistEntry.view.
      *
      * @param  string  $personId  The person's id.
      * @param  WaitlistEntryState|null  $state  Only places in this state.
@@ -4283,7 +4222,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<WaitlistEntryList>
      */
-    public function listPersonEventWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonSessionWaitlistEntries(string $personId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -4299,22 +4238,68 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listPersonEventWaitlistEntries', strtr('/api/v1/people/{personId}/eventWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+        return $this->waiting[] = new PendingCall('listPersonSessionWaitlistEntries', strtr('/api/v1/people/{personId}/sessionWaitlistEntries', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): WaitlistEntryList => WaitlistEntryList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a place on a session's waitlist.
+     *
+     * `GET /api/v1/sessionWaitlistEntries/{sessionWaitlistEntryId}`, permission events.sessionWaitlistEntry.view.
+     *
+     * @param  string  $sessionWaitlistEntryId  The session waitlist entry's id.
+     * @return PendingCall<WaitlistEntry>
+     */
+    public function readSessionWaitlistEntry(string $sessionWaitlistEntryId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readSessionWaitlistEntry', strtr('/api/v1/sessionWaitlistEntries/{sessionWaitlistEntryId}', ['{sessionWaitlistEntryId}' => rawurlencode((string) $sessionWaitlistEntryId)]), [], [],
+            static fn (Response $response): WaitlistEntry => WaitlistEntry::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the places on a session's waitlist, for admins.
+     *
+     * `GET /api/v1/sessions/{sessionId}/waitlistEntries`, permission events.sessionWaitlistEntry.view.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  WaitlistEntryState|null  $state  Only places in this state.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<WaitlistEntryList>
+     */
+    public function listSessionWaitlistEntries(string $sessionId, ?WaitlistEntryState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionWaitlistEntries', strtr('/api/v1/sessions/{sessionId}/waitlistEntries', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
             static fn (Response $response): WaitlistEntryList => WaitlistEntryList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
      * List the messages about a registration, the newest first.
      *
-     * `GET /api/v1/eventRegistrations/{eventRegistrationId}/messages`, permission events.eventRegistrationMessage.view.
+     * `GET /api/v1/registrations/{registrationId}/messages`, permission events.registrationMessage.view.
      *
-     * @param  string  $eventRegistrationId  The event registration's id.
+     * @param  string  $registrationId  The registration's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<RegistrationMessageList>
      */
-    public function listEventRegistrationMessages(string $eventRegistrationId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listRegistrationMessages(string $registrationId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4327,96 +4312,29 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventRegistrationMessages', strtr('/api/v1/eventRegistrations/{eventRegistrationId}/messages', ['{eventRegistrationId}' => rawurlencode((string) $eventRegistrationId)]), $query, [],
+        return $this->waiting[] = new PendingCall('listRegistrationMessages', strtr('/api/v1/registrations/{registrationId}/messages', ['{registrationId}' => rawurlencode((string) $registrationId)]), $query, [],
             static fn (Response $response): RegistrationMessageList => RegistrationMessageList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List every class request, newest first.
+     * List a person's session requests, newest first.
      *
-     * `GET /api/v1/classRequests`, permission events.classRequest.view.
-     *
-     * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
-     * @param  ClassRequestStatus|null  $status  Only the requests of this status.
-     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<ClassRequestList>
-     */
-    public function listClassRequests(?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
-        }
-        if ($status !== null) {
-            $query['status'] = $status->value;
-        }
-        if ($suggestion !== null) {
-            $query['suggestion'] = $suggestion ? 'true' : 'false';
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listClassRequests', '/api/v1/classRequests', $query, [],
-            static fn (Response $response): ClassRequestList => ClassRequestList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List the messages about a class suggestion, the newest first.
-     *
-     * `GET /api/v1/classRequests/{classRequestId}/messages`, permission events.classRequest.view.
-     *
-     * @param  string  $classRequestId  The class request's id.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<ClassRequestMessageList>
-     */
-    public function listClassRequestMessages(string $classRequestId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listClassRequestMessages', strtr('/api/v1/classRequests/{classRequestId}/messages', ['{classRequestId}' => rawurlencode((string) $classRequestId)]), $query, [],
-            static fn (Response $response): ClassRequestMessageList => ClassRequestMessageList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List a person's class requests, newest first.
-     *
-     * `GET /api/v1/people/{personId}/classRequests`, permission events.classRequest.view.
+     * `GET /api/v1/people/{personId}/sessionRequests`, permission events.sessionRequest.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $courseId  Only the requests for this course, by its id, a suggestion put under it among them.
-     * @param  ClassRequestStatus|null  $status  Only the requests of this status.
-     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a course. Left out for both.
+     * @param  string|null  $programId  Only the requests for this program, by its id, a suggestion put under it among them.
+     * @param  SessionRequestStatus|null  $status  Only the requests of this status.
+     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a program. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<ClassRequestList>
+     * @return PendingCall<SessionRequestList>
      */
-    public function listPersonClassRequests(string $personId, ?string $courseId = null, ?ClassRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonSessionRequests(string $personId, ?string $programId = null, ?SessionRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($status !== null) {
             $query['status'] = $status->value;
@@ -4434,8 +4352,75 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listPersonClassRequests', strtr('/api/v1/people/{personId}/classRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): ClassRequestList => ClassRequestList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listPersonSessionRequests', strtr('/api/v1/people/{personId}/sessionRequests', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): SessionRequestList => SessionRequestList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List every session request, newest first.
+     *
+     * `GET /api/v1/sessionRequests`, permission events.sessionRequest.view.
+     *
+     * @param  string|null  $programId  Only the requests for this program, by its id, a suggestion put under it among them.
+     * @param  SessionRequestStatus|null  $status  Only the requests of this status.
+     * @param  bool|null  $suggestion  `true` for only suggestions, `false` for only asks for a program. Left out for both.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SessionRequestList>
+     */
+    public function listSessionRequests(?string $programId = null, ?SessionRequestStatus $status = null, ?bool $suggestion = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($programId !== null) {
+            $query['programId'] = $programId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($suggestion !== null) {
+            $query['suggestion'] = $suggestion ? 'true' : 'false';
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionRequests', '/api/v1/sessionRequests', $query, [],
+            static fn (Response $response): SessionRequestList => SessionRequestList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the messages about a program suggestion, the newest first.
+     *
+     * `GET /api/v1/sessionRequests/{sessionRequestId}/messages`, permission events.sessionRequest.view.
+     *
+     * @param  string  $sessionRequestId  The session request's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SessionRequestMessageList>
+     */
+    public function listSessionRequestMessages(string $sessionRequestId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionRequestMessages', strtr('/api/v1/sessionRequests/{sessionRequestId}/messages', ['{sessionRequestId}' => rawurlencode((string) $sessionRequestId)]), $query, [],
+            static fn (Response $response): SessionRequestMessageList => SessionRequestMessageList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -4444,22 +4429,22 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/teachingOffers`, permission events.teachingOffer.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $courseId  Only the offers for this course or a class of it, by its id.
-     * @param  string|null  $eventId  Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.
+     * @param  string|null  $programId  Only the offers for this program or a session of it, by its id.
+     * @param  string|null  $sessionId  Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TeachingOfferList>
      */
-    public function listPersonTeachingOffers(string $personId, ?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonTeachingOffers(string $personId, ?string $programId = null, ?string $sessionId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($sessionId !== null) {
+            $query['sessionId'] = $sessionId;
         }
         if ($status !== null) {
             $query['status'] = $status->value;
@@ -4483,22 +4468,22 @@ final class ApiPool
      *
      * `GET /api/v1/teachingOffers`, permission events.teachingOffer.view.
      *
-     * @param  string|null  $courseId  Only the offers for this course or a class of it, by its id.
-     * @param  string|null  $eventId  Only the offers naming this class, by its id: those for it, and the one whose acceptance made it.
+     * @param  string|null  $programId  Only the offers for this program or a session of it, by its id.
+     * @param  string|null  $sessionId  Only the offers naming this session, by its id: those for it, and the one whose acceptance made it.
      * @param  TeachingOfferStatus|null  $status  Only the offers of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TeachingOfferList>
      */
-    public function listTeachingOffers(?string $courseId = null, ?string $eventId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listTeachingOffers(?string $programId = null, ?string $sessionId = null, ?TeachingOfferStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($sessionId !== null) {
+            $query['sessionId'] = $sessionId;
         }
         if ($status !== null) {
             $query['status'] = $status->value;
@@ -4522,18 +4507,18 @@ final class ApiPool
      *
      * `GET /api/v1/instructorApplications`, permission events.instructorApplication.view.
      *
-     * @param  string|null  $courseId  Only the applications for this course, by its id.
+     * @param  string|null  $programId  Only the applications for this program, by its id.
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorApplicationList>
      */
-    public function listInstructorApplications(?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listInstructorApplications(?string $programId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($status !== null) {
             $query['status'] = $status->value;
@@ -4558,18 +4543,18 @@ final class ApiPool
      * `GET /api/v1/people/{personId}/instructorApplications`, permission events.instructorApplication.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string|null  $courseId  Only the applications for this course, by its id.
+     * @param  string|null  $programId  Only the applications for this program, by its id.
      * @param  InstructorApplicationStatus|null  $status  Only the applications of this status.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<InstructorApplicationList>
      */
-    public function listPersonInstructorApplications(string $personId, ?string $courseId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonInstructorApplications(string $personId, ?string $programId = null, ?InstructorApplicationStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($status !== null) {
             $query['status'] = $status->value;
@@ -4589,17 +4574,17 @@ final class ApiPool
     }
 
     /**
-     * List every request to move or cancel a class, newest first, for the admins who run events.
+     * List every request to move or cancel a session, newest first, for the admins who run events.
      *
-     * `GET /api/v1/eventChangeRequests`, permission events.eventChangeRequestList.view.
+     * `GET /api/v1/sessionChangeRequests`, permission events.sessionChangeRequestList.view.
      *
-     * @param  EventChangeRequestState|null  $state  Only the requests in this state.
+     * @param  SessionChangeRequestState|null  $state  Only the requests in this state.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<EventChangeRequestList>
+     * @return PendingCall<SessionChangeRequestList>
      */
-    public function listChangeRequests(?EventChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listChangeRequests(?SessionChangeRequestState $state = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -4615,36 +4600,36 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listChangeRequests', '/api/v1/eventChangeRequests', $query, [],
-            static fn (Response $response): EventChangeRequestList => EventChangeRequestList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listChangeRequests', '/api/v1/sessionChangeRequests', $query, [],
+            static fn (Response $response): SessionChangeRequestList => SessionChangeRequestList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read one request to move or cancel a class, as the lists answer it.
+     * Read one request to move or cancel a session, as the lists answer it.
      *
-     * `GET /api/v1/eventChangeRequests/{eventChangeRequestId}`, permission events.eventChangeRequest.view.
+     * `GET /api/v1/sessionChangeRequests/{sessionChangeRequestId}`, permission events.sessionChangeRequest.view.
      *
-     * @param  string  $eventChangeRequestId  The event change request's id.
-     * @return PendingCall<EventChangeRequest>
+     * @param  string  $sessionChangeRequestId  The session change request's id.
+     * @return PendingCall<SessionChangeRequest>
      */
-    public function readEventChangeRequest(string $eventChangeRequestId): PendingCall
+    public function readSessionChangeRequest(string $sessionChangeRequestId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readEventChangeRequest', strtr('/api/v1/eventChangeRequests/{eventChangeRequestId}', ['{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], [],
-            static fn (Response $response): EventChangeRequest => EventChangeRequest::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readSessionChangeRequest', strtr('/api/v1/sessionChangeRequests/{sessionChangeRequestId}', ['{sessionChangeRequestId}' => rawurlencode((string) $sessionChangeRequestId)]), [], [],
+            static fn (Response $response): SessionChangeRequest => SessionChangeRequest::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * List the requests to move or cancel one class, newest first.
+     * List the requests to move or cancel one session, newest first.
      *
-     * `GET /api/v1/events/{eventId}/changeRequests`, permission events.eventChangeRequest.view.
+     * `GET /api/v1/sessions/{sessionId}/changeRequests`, permission events.sessionChangeRequest.view.
      *
-     * @param  string  $eventId  The event's id.
+     * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<EventChangeRequestList>
+     * @return PendingCall<SessionChangeRequestList>
      */
-    public function listEventChangeRequests(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSessionChangeRequests(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4657,22 +4642,22 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventChangeRequests', strtr('/api/v1/events/{eventId}/changeRequests', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
-            static fn (Response $response): EventChangeRequestList => EventChangeRequestList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listSessionChangeRequests', strtr('/api/v1/sessions/{sessionId}/changeRequests', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): SessionChangeRequestList => SessionChangeRequestList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read where a request to move or cancel a class stands in the list of its class's requests.
+     * Read where a request to move or cancel a session stands in the list of its session's requests.
      *
-     * `GET /api/v1/events/{eventId}/changeRequests/{eventChangeRequestId}/neighbors`, permission events.eventChangeRequest.view.
+     * `GET /api/v1/sessions/{sessionId}/changeRequests/{sessionChangeRequestId}/neighbors`, permission events.sessionChangeRequest.view.
      *
-     * @param  string  $eventId  The event's id.
-     * @param  string  $eventChangeRequestId  The event change request's id.
+     * @param  string  $sessionId  The session's id.
+     * @param  string  $sessionChangeRequestId  The session change request's id.
      * @return PendingCall<ListNeighbors>
      */
-    public function readEventChangeRequestNeighbors(string $eventId, string $eventChangeRequestId): PendingCall
+    public function readSessionChangeRequestNeighbors(string $sessionId, string $sessionChangeRequestId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readEventChangeRequestNeighbors', strtr('/api/v1/events/{eventId}/changeRequests/{eventChangeRequestId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId), '{eventChangeRequestId}' => rawurlencode((string) $eventChangeRequestId)]), [], [],
+        return $this->waiting[] = new PendingCall('readSessionChangeRequestNeighbors', strtr('/api/v1/sessions/{sessionId}/changeRequests/{sessionChangeRequestId}/neighbors', ['{sessionId}' => rawurlencode((string) $sessionId), '{sessionChangeRequestId}' => rawurlencode((string) $sessionChangeRequestId)]), [], [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -4719,7 +4704,7 @@ final class ApiPool
     }
 
     /**
-     * List the blocks from registering that missed classes called for, the newest made first.
+     * List the blocks from registering that missed sessions called for, the newest made first.
      *
      * `GET /api/v1/registrationBlocks`, permission events.registrationBlock.view.
      *
@@ -4792,46 +4777,75 @@ final class ApiPool
     }
 
     /**
-     * Read a picture of a class review, as the file.
+     * Read an approved picture of a review of a session of a program, as the file.
      *
-     * `GET /api/v1/classReviewPictures/{classReviewPictureId}`, permission events.classReviewPicture.view.
+     * `GET /api/v1/programs/{programId}/sessionReviewPictures/{sessionReviewPictureId}`, public.
      *
-     * @param  string  $classReviewPictureId  The class review picture's id.
+     * @param  string  $programId  The program's id.
+     * @param  string  $sessionReviewPictureId  The session review picture's id.
      * @return PendingCall<FileAnswer>
      */
-    public function readClassReviewPicture(string $classReviewPictureId): PendingCall
+    public function readProgramReviewPicture(string $programId, string $sessionReviewPictureId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readClassReviewPicture', strtr('/api/v1/classReviewPictures/{classReviewPictureId}', ['{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], [],
+        return $this->waiting[] = new PendingCall('readProgramReviewPicture', strtr('/api/v1/programs/{programId}/sessionReviewPictures/{sessionReviewPictureId}', ['{programId}' => rawurlencode((string) $programId), '{sessionReviewPictureId}' => rawurlencode((string) $sessionReviewPictureId)]), [], [],
             static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
     }
 
     /**
-     * List class reviews, newest asked first.
+     * Read what the reviews of a program's sessions say, naming nobody.
      *
-     * `GET /api/v1/classReviews`, permission events.classReview.view.
+     * `GET /api/v1/programs/{programId}/sessionReviewSummary`, permission events.sessionReviewSummary.view.
      *
-     * @param  string|null  $eventId  Only the reviews of this class, by its id.
-     * @param  string|null  $courseId  Only the reviews of this course's classes, by its id.
-     * @param  string|null  $instructorId  Only the reviews of the classes this person teaches, by their id.
-     * @param  ClassReviewState|null  $state  Only the reviews that stand so now.
+     * @param  string  $programId  The program's id.
+     * @return PendingCall<SessionReviewSummary>
+     */
+    public function readProgramReviewSummary(string $programId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readProgramReviewSummary', strtr('/api/v1/programs/{programId}/sessionReviewSummary', ['{programId}' => rawurlencode((string) $programId)]), [], [],
+            static fn (Response $response): SessionReviewSummary => SessionReviewSummary::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read a picture of a session review, as the file.
+     *
+     * `GET /api/v1/sessionReviewPictures/{sessionReviewPictureId}`, permission events.sessionReviewPicture.view.
+     *
+     * @param  string  $sessionReviewPictureId  The session review picture's id.
+     * @return PendingCall<FileAnswer>
+     */
+    public function readSessionReviewPicture(string $sessionReviewPictureId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readSessionReviewPicture', strtr('/api/v1/sessionReviewPictures/{sessionReviewPictureId}', ['{sessionReviewPictureId}' => rawurlencode((string) $sessionReviewPictureId)]), [], [],
+            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
+    }
+
+    /**
+     * List session reviews, newest asked first.
+     *
+     * `GET /api/v1/sessionReviews`, permission events.sessionReview.view.
+     *
+     * @param  string|null  $sessionId  Only the reviews of this session, by its id.
+     * @param  string|null  $programId  Only the reviews of this program's sessions, by its id.
+     * @param  string|null  $instructorId  Only the reviews of the sessions this person teaches, by their id.
+     * @param  SessionReviewState|null  $state  Only the reviews that stand so now.
      * @param  bool|null  $quotable  `true` for only the reviews whose words the person lets the organization quote, `false` for only the others. Left out for both.
-     * @param  ClassReviewPictureStatus|null  $pictures  `waiting` for only the reviews with a picture not yet approved for the course's page, `approved` for only those with a picture approved. Left out for any.
+     * @param  SessionReviewPictureStatus|null  $pictures  `waiting` for only the reviews with a picture not yet approved for the program's page, `approved` for only those with a picture approved. Left out for any.
      * @param  \DateTimeImmutable|null  $answeredFrom  Only the reviews answered at or after this moment.
      * @param  \DateTimeImmutable|null  $answeredBefore  Only the reviews answered before this moment.
      * @param  string|null  $answeredPreset  A range of whole days by name, in place of the range's own bounds: resolved in the organization's time zone when the list is read, so it always means the days around that day. It is never sent with a bound.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<ClassReviewList>
+     * @return PendingCall<SessionReviewList>
      */
-    public function listClassReviews(?string $eventId = null, ?string $courseId = null, ?string $instructorId = null, ?ClassReviewState $state = null, ?bool $quotable = null, ?ClassReviewPictureStatus $pictures = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSessionReviews(?string $sessionId = null, ?string $programId = null, ?string $instructorId = null, ?SessionReviewState $state = null, ?bool $quotable = null, ?SessionReviewPictureStatus $pictures = null, ?\DateTimeImmutable $answeredFrom = null, ?\DateTimeImmutable $answeredBefore = null, ?string $answeredPreset = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
+        if ($sessionId !== null) {
+            $query['sessionId'] = $sessionId;
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;
@@ -4864,51 +4878,22 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listClassReviews', '/api/v1/classReviews', $query, [],
-            static fn (Response $response): ClassReviewList => ClassReviewList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listSessionReviews', '/api/v1/sessionReviews', $query, [],
+            static fn (Response $response): SessionReviewList => SessionReviewList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
-     * Read one class review, with its questions and answers.
+     * Read one session review, with its questions and answers.
      *
-     * `GET /api/v1/classReviews/{classReviewId}`, permission events.classReview.view.
+     * `GET /api/v1/sessionReviews/{sessionReviewId}`, permission events.sessionReview.view.
      *
-     * @param  string  $classReviewId  The class review's id.
-     * @return PendingCall<ClassReview>
+     * @param  string  $sessionReviewId  The session review's id.
+     * @return PendingCall<SessionReview>
      */
-    public function readClassReview(string $classReviewId): PendingCall
+    public function readSessionReview(string $sessionReviewId): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readClassReview', strtr('/api/v1/classReviews/{classReviewId}', ['{classReviewId}' => rawurlencode((string) $classReviewId)]), [], [],
-            static fn (Response $response): ClassReview => ClassReview::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read an approved picture of a review of a class of a course, as the file.
-     *
-     * `GET /api/v1/courses/{courseId}/classReviewPictures/{classReviewPictureId}`, public.
-     *
-     * @param  string  $courseId  The course's id.
-     * @param  string  $classReviewPictureId  The class review picture's id.
-     * @return PendingCall<FileAnswer>
-     */
-    public function readCourseClassReviewPicture(string $courseId, string $classReviewPictureId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readCourseClassReviewPicture', strtr('/api/v1/courses/{courseId}/classReviewPictures/{classReviewPictureId}', ['{courseId}' => rawurlencode((string) $courseId), '{classReviewPictureId}' => rawurlencode((string) $classReviewPictureId)]), [], [],
-            static fn (Response $response): FileAnswer => FileAnswer::of($response), $this);
-    }
-
-    /**
-     * Read what the reviews of a course's classes say, naming nobody.
-     *
-     * `GET /api/v1/courses/{courseId}/classReviewSummary`, permission events.classReviewSummary.view.
-     *
-     * @param  string  $courseId  The course's id.
-     * @return PendingCall<ClassReviewSummary>
-     */
-    public function readCourseClassReviewSummary(string $courseId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readCourseClassReviewSummary', strtr('/api/v1/courses/{courseId}/classReviewSummary', ['{courseId}' => rawurlencode((string) $courseId)]), [], [],
-            static fn (Response $response): ClassReviewSummary => ClassReviewSummary::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('readSessionReview', strtr('/api/v1/sessionReviews/{sessionReviewId}', ['{sessionReviewId}' => rawurlencode((string) $sessionReviewId)]), [], [],
+            static fn (Response $response): SessionReview => SessionReview::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -4967,17 +4952,17 @@ final class ApiPool
     }
 
     /**
-     * List when each instructor of a class was to start and end it and when they really started and stopped it.
+     * List when each instructor of a session was to start and end it and when they really started and stopped it.
      *
-     * `GET /api/v1/events/{eventId}/timeEntries`, permission events.timeEntry.view.
+     * `GET /api/v1/sessions/{sessionId}/timeEntries`, permission events.timeEntry.view.
      *
-     * @param  string  $eventId  The event's id.
+     * @param  string  $sessionId  The session's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<TimeEntryList>
      */
-    public function listEventTimeEntries(string $eventId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listSessionTimeEntries(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -4990,7 +4975,7 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listEventTimeEntries', strtr('/api/v1/events/{eventId}/timeEntries', ['{eventId}' => rawurlencode((string) $eventId)]), $query, [],
+        return $this->waiting[] = new PendingCall('listSessionTimeEntries', strtr('/api/v1/sessions/{sessionId}/timeEntries', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
             static fn (Response $response): TimeEntryList => TimeEntryList::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -5201,7 +5186,7 @@ final class ApiPool
      * @param  string|null  $toolId  Only the checks made at this tool, by its id. It asks the permission to view that tool.
      * @param  string|null  $areaId  Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.
      * @param  string|null  $hardwareId  Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.
-     * @param  AccessAction|null  $action  Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for an event.
+     * @param  AccessAction|null  $action  Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for a session.
      * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. An unlock entry counts as allowed.
      * @param  ListAccessRecordsReason|null  $reason  Only the checks refused for this reason.
      * @param  bool|null  $agreementsNotAsked  Only the checks that let in a member who came from the import without asking the agreements the place requires, before the day they are asked for them, with true; only the others, with false.
@@ -6221,7 +6206,7 @@ final class ApiPool
      *
      * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
-     * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
+     * @param  string|null  $programId  The id of a program: only the documents it carries, in the order the program shows them. An id that names no program lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
@@ -6229,7 +6214,7 @@ final class ApiPool
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DocumentList>
      */
-    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listDocuments(?bool $inMenu = null, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null, ?bool $retired = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($inMenu !== null) {
@@ -6238,8 +6223,8 @@ final class ApiPool
         if ($signing !== null) {
             $query['signing'] = $signing ? 'true' : 'false';
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($certificationId !== null) {
             $query['certificationId'] = $certificationId;
@@ -6304,12 +6289,12 @@ final class ApiPool
      * @param  string  $documentId  The document's id.
      * @param  bool|null  $inMenu  `true` for only the documents listed on the portal's Documents list, `false` for only those that are not. Left out for both.
      * @param  bool|null  $signing  `true` for only the documents that must be signed, the agreements, `false` for only those that need not be. Left out for both.
-     * @param  string|null  $courseId  The id of a course: only the documents it carries, in the order the course shows them. An id that names no course lists none.
+     * @param  string|null  $programId  The id of a program: only the documents it carries, in the order the program shows them. An id that names no program lists none.
      * @param  string|null  $certificationId  The id of a certification: only the documents it carries, in the order the certification shows them. An id that names no certification lists none.
      * @param  bool|null  $retired  `true` for only the retired ones. Left out or `false`, only those not retired.
      * @return PendingCall<ListNeighbors>
      */
-    public function readDocumentNeighbors(string $documentId, ?bool $inMenu = null, ?bool $signing = null, ?string $courseId = null, ?string $certificationId = null, ?bool $retired = null): PendingCall
+    public function readDocumentNeighbors(string $documentId, ?bool $inMenu = null, ?bool $signing = null, ?string $programId = null, ?string $certificationId = null, ?bool $retired = null): PendingCall
     {
         $query = [];
         if ($inMenu !== null) {
@@ -6318,8 +6303,8 @@ final class ApiPool
         if ($signing !== null) {
             $query['signing'] = $signing ? 'true' : 'false';
         }
-        if ($courseId !== null) {
-            $query['courseId'] = $courseId;
+        if ($programId !== null) {
+            $query['programId'] = $programId;
         }
         if ($certificationId !== null) {
             $query['certificationId'] = $certificationId;
@@ -6607,7 +6592,7 @@ final class ApiPool
      * `GET /api/v1/directorySyncs`, permission messages.directorySync.view.
      *
      * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
-     * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
+     * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a program's page lists the channels of its set this way.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).

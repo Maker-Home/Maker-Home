@@ -14,7 +14,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Certifications\CertificationPermission;
-use App\Models\Courses\Course;
+use App\Models\Programs\Program;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  *
  * What a certification gives is worked out here once ({@see readGrantsByCertification()}), from the permissions it holds
  * ({@see GrantedPermissions::listGrantedBy()}) within its limit ({@see PermissionGrant::within()}):
- * everywhere; the area it belongs to, while that area is not retired; or each course not retired
+ * everywhere; the area it belongs to, while that area is not retired; or each program not retired
  * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
  * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
  * permission stored that the catalogue no longer holds gives nothing and is logged, as for a role, and a
@@ -509,7 +509,7 @@ final class CertificationSources implements CertificationGrantSources
 
     /**
      * The limits each certification's permissions reach, worked out from the area it belongs to and
-     * the courses whose instructor certification it is: null for everywhere, none where the record is
+     * the programs whose instructor certification it is: null for everywhere, none where the record is
      * gone, which is logged. Two statements at most, read only where a certification needs them.
      *
      * @param  list<Certification>  $certifications  The certifications.
@@ -519,10 +519,10 @@ final class CertificationSources implements CertificationGrantSources
     {
         $byArea = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->permissionsWithin() === PermissionsWithin::Area && $certification->area_id !== null));
         $areas = $byArea === [] ? [] : $this->read(static fn (): array => Area::query()->whereIn('id', array_map(static fn (Certification $certification): int => (int) $certification->area_id, $byArea))->whereNull('retired_at')->get(['id', 'public_id'])->keyBy('id')->all()) ?? [];
-        $byCourse = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->permissionsWithin() === PermissionsWithin::Course));
-        $courses = [];
-        foreach ($byCourse === [] ? [] : $this->read(static fn (): array => Course::query()->whereIn('instructor_certification_id', array_map(static fn (Certification $certification): int => $certification->id, $byCourse))->whereNull('retired_at')->orderBy('id')->get(['id', 'public_id', 'instructor_certification_id'])->all()) ?? [] as $course) {
-            $courses[(int) $course->instructor_certification_id][] = new GrantLimit(HoldingLimitType::Course, $course->public_id);
+        $byProgram = array_values(array_filter($certifications, static fn (Certification $certification): bool => $certification->permissionsWithin() === PermissionsWithin::Program));
+        $programs = [];
+        foreach ($byProgram === [] ? [] : $this->read(static fn (): array => Program::query()->whereIn('instructor_certification_id', array_map(static fn (Certification $certification): int => $certification->id, $byProgram))->whereNull('retired_at')->orderBy('id')->get(['id', 'public_id', 'instructor_certification_id'])->all()) ?? [] as $program) {
+            $programs[(int) $program->instructor_certification_id][] = new GrantLimit(HoldingLimitType::Program, $program->public_id);
         }
         $limits = [];
         foreach ($certifications as $certification) {
@@ -531,7 +531,7 @@ final class CertificationSources implements CertificationGrantSources
             $limits[$certification->id] = match (true) {
                 $within === null => null,
                 $within === PermissionsWithin::Area && $area !== null => [new GrantLimit(HoldingLimitType::Area, $area->public_id)],
-                $within === PermissionsWithin::Course && isset($courses[$certification->id]) => $courses[$certification->id],
+                $within === PermissionsWithin::Program && isset($programs[$certification->id]) => $programs[$certification->id],
                 default => $this->gone($certification),
             };
         }

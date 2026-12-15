@@ -31,10 +31,10 @@ final readonly class ConfirmRegistrationAddress
     /**
      * Press it.
      *
-     * @param  Registration  $eventRegistrationId  The registration the path names, which the link was issued for.
+     * @param  Registration  $registrationId  The registration the path names, which the link was issued for.
      */
-    public function __invoke(Registration $eventRegistrationId): RegistrationAddressConfirmation
+    public function __invoke(Registration $registrationId): RegistrationAddressConfirmation
     {
-        return RegistrationAddressConfirmation::of($this->confirmations->press($eventRegistrationId));
+        return RegistrationAddressConfirmation::of($this->confirmations->press($registrationId));
     }
 }

@@ -7,10 +7,10 @@ namespace App\Services\Reimbursements;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
+use App\Services\Sessions\SessionRules;
 use App\Support\PublicId;
 use App\Support\Tasks\ReimbursementRequestDetails;
 use App\Support\Tasks\TaskDetails;
@@ -27,11 +27,11 @@ final readonly class ReimbursementsTaskList implements TaskListReader
 {
     /**
      * @param  ReimbursementRequestReader  $reader  The requests that wait and those owed.
-     * @param  EventRules  $rules  What each class is called.
+     * @param  SessionRules  $rules  What each class is called.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
-        private EventRules $rules,
+        private SessionRules $rules,
     ) {}
 
     /**
@@ -83,13 +83,13 @@ final readonly class ReimbursementsTaskList implements TaskListReader
             return [];
         }
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (ReimbursementRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id');
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->event_id, $requests), static fn (?int $key): bool => $key !== null))))->get()->all());
-        $eventIds = [];
-        foreach ($events as $event) {
-            $eventIds[$event->id] = $event->publicId();
+        $sessions = array_values(Session::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->session_id, $requests), static fn (?int $key): bool => $key !== null))))->get()->all());
+        $sessionIds = [];
+        foreach ($sessions as $session) {
+            $sessionIds[$session->id] = $session->publicId();
         }
         $titles = [];
-        foreach ($this->rules->of($events) as $key => $set) {
+        foreach ($this->rules->of($sessions) as $key => $set) {
             $titles[$key] = $set->title;
         }
         $details = [];
@@ -105,8 +105,8 @@ final readonly class ReimbursementsTaskList implements TaskListReader
                 $person,
                 $approved === null ? $request->created_at : ($request->ended_at ?? $request->created_at),
                 reimbursementRequest: new ReimbursementRequestDetails(
-                    $request->event_id === null ? null : ($eventIds[$request->event_id] ?? null),
-                    $request->event_id === null ? null : ($titles[$request->event_id] ?? ''),
+                    $request->session_id === null ? null : ($sessionIds[$request->session_id] ?? null),
+                    $request->session_id === null ? null : ($titles[$request->session_id] ?? ''),
                     $approved ?? $request->money(),
                     $request->description,
                     $approved === null ? ReimbursementRequestState::Waiting : ReimbursementRequestState::Approved,

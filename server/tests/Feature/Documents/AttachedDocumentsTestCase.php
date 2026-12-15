@@ -13,10 +13,10 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Programs\Program;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
@@ -30,14 +30,14 @@ use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
-use Database\Fixtures\CourseFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Certifications\CarriedPermissions;
 
 /**
- * The base of the tests of the documents a course and a certification carry (docs/design.md CNT-7, PRM-5), on
+ * The base of the tests of the documents a program and a certification carry (docs/design.md CNT-7, PRM-5), on
  * the base of the tests of documents that must be signed, the clock stopped: areas and certifications managed from
- * them, a course that grants one, the stewards of each type, and documents tied to certifications and courses past
+ * them, a program that grants one, the stewards of each type, and documents tied to certifications and programs past
  * the operations, so each test sets up only what it asks.
  */
 abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
@@ -67,13 +67,13 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     }
 
     /**
-     * A certification managed from an area, or from none, granted by a course where one is given.
+     * A certification managed from an area, or from none, granted by a program where one is given.
      *
      * @param  ?Area  $area  The area it is managed from.
-     * @param  ?Course  $course  The course that grants it.
+     * @param  ?Program  $program  The program that grants it.
      * @param  string  $stem  The start of its name, which ends in an id of its own.
      */
-    protected function certificationIn(?Area $area, ?Course $course = null, string $stem = 'Certification'): Certification
+    protected function certificationIn(?Area $area, ?Program $program = null, string $stem = 'Certification'): Certification
     {
         return DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(new CertificationDetails(
             $stem.' '.$this->ids->next()->value,
@@ -83,19 +83,19 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
             self::RENEWAL_OPENS_DAYS,
             self::RENEWABLE_DAYS,
             [RenewalMethod::Grant],
-            $course,
+            $program,
             null,
         )));
     }
 
     /**
-     * A course made through the courses part's fixture.
+     * A program made through the programs part's fixture.
      *
      * @param  string  $stem  The start of its name, which ends in a tail of its own.
      */
-    protected function course(string $stem = 'Safety class one'): Course
+    protected function program(string $stem = 'Safety class one'): Program
     {
-        return $this->app->make(CourseFixture::class)->forMembers(stem: $stem);
+        return $this->app->make(ProgramFixture::class)->forMembers(stem: $stem);
     }
 
     /**
@@ -115,19 +115,19 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     }
 
     /**
-     * A person with a second factor who was to be a course's steward, signed in: the role that manages
-     * certifications is refused them limited to a course, since those permissions may be limited to an area
+     * A person with a second factor who was to be a program's steward, signed in: the role that manages
+     * certifications is refused them limited to a program, since those permissions may be limited to an area
      * alone (PRM-5), so the person holds nothing.
      *
-     * @param  string  $courseId  The course's public id.
+     * @param  string  $programId  The program's public id.
      * @return array{0: Person, 1: array<string, string>}
      */
-    protected function refusedStewardOfCourse(string $courseId): array
+    protected function refusedStewardOfProgram(string $programId): array
     {
         $person = $this->withFactor();
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Course steward '.bin2hex(random_bytes(6)), self::STEWARD));
-        $refused = $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Course, $courseId));
-        $this->assertInstanceOf(Refusal::class, $refused, 'Managing certifications is not limited to a course.');
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Program steward '.bin2hex(random_bytes(6)), self::STEWARD));
+        $refused = $this->app->make(RoleGrantService::class)->grantRole($person, $role, null, ActedBy::system(), new GrantLimit(HoldingLimitType::Program, $programId));
+        $this->assertInstanceOf(Refusal::class, $refused, 'Managing certifications is not limited to a program.');
         $this->assertSame(RefusalCode::LimitNotAllowed, $refused->code);
         $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $person->id)->count());
 
@@ -135,18 +135,18 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     }
 
     /**
-     * A person with a second factor who holds, for a course, the certification its instructors hold, which
-     * carries the permission to manage certifications within its course, signed in.
+     * A person with a second factor who holds, for a program, the certification its instructors hold, which
+     * carries the permission to manage certifications within its program, signed in.
      *
-     * @param  Course  $course  The course, which is given that certification for its instructors.
+     * @param  Program  $program  The program, which is given that certification for its instructors.
      * @return array{0: Person, 1: array<string, string>}
      */
-    protected function carriedWithin(Course $course): array
+    protected function carriedWithin(Program $program): array
     {
-        $instructors = $this->carry($this->certificationIn(null), [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate], PermissionsWithin::Course);
-        DB::transaction(static function () use ($course, $instructors): void {
-            $course->instructor_certification_id = $instructors->id;
-            $course->save();
+        $instructors = $this->carry($this->certificationIn(null), [Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate], PermissionsWithin::Program);
+        DB::transaction(static function () use ($program, $instructors): void {
+            $program->instructor_certification_id = $instructors->id;
+            $program->save();
         });
         $person = $this->withFactor();
         $this->grantNow($person, $instructors);
@@ -204,13 +204,13 @@ abstract class AttachedDocumentsTestCase extends SignedDocumentsTestCase
     }
 
     /**
-     * Set a course's documents whole, past the operations.
+     * Set a program's documents whole, past the operations.
      *
-     * @param  Course  $course  The course.
+     * @param  Program  $program  The program.
      * @param  list<Document>  $documents  Its documents, in order.
      */
-    protected function carriedByCourse(Course $course, array $documents): void
+    protected function carriedByProgram(Program $program, array $documents): void
     {
-        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, $documents)));
+        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnProgram($program, $documents)));
     }
 }

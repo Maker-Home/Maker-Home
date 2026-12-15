@@ -17,7 +17,7 @@ use App\Support\PublicId;
 /**
  * The one check of whether a caller may address a person (docs/design.md SEC-10, PRM-15): readPerson's rule,
  * `members.person.view` for every person, or the person's own record, or a relationship the mine twin names
- * (guardian, household adult, payer, student), with the caller's limits, a course limit among them, and the
+ * (guardian, household adult, payer, student), with the caller's limits, a program limit among them, and the
  * scopes of their token; a token issued for one record (a link's, a hand-over's) reaches its own subject. A call that names a person, by its path or by its body, asks it here and nowhere else,
  * and gets the same answer for a person it may not read as for an id that names nobody. The answer is kept for
  * the request's caller, so a person asked about twice is worked out once. Within a request that only reads

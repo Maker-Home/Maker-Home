@@ -7,17 +7,17 @@ namespace Tests\Unit\Api;
 use App\Http\Requests\RetiredFilter;
 use App\Models\Announcements\Announcement;
 use App\Models\Areas\Area;
+use App\Models\Categories\Category;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
-use App\Models\EventCategories\EventCategory;
-use App\Models\Events\PricingLevel;
 use App\Models\Hardware\Hardware;
 use App\Models\Items\ItemUnit;
 use App\Models\MailingLists\MailingList;
 use App\Models\People\AffiliationType;
 use App\Models\People\ProfileField;
 use App\Models\Permissions\Role;
+use App\Models\Programs\Program;
+use App\Models\Sessions\PricingLevel;
 use App\Models\Tools\Tool;
 use App\Models\Violations\ViolationType;
 use App\Services\Contract\ContractFiles;
@@ -45,7 +45,7 @@ final class RetiredFilterRuleTest extends TestCase
         Area::class => ['listAreas', 'readAreaNeighbors'],
         Tool::class => ['listTools', 'readToolNeighbors'],
         Hardware::class => ['listHardware', 'readHardwareNeighbors'],
-        Course::class => ['listCourses', 'readCourseNeighbors'],
+        Program::class => ['listPrograms', 'readProgramNeighbors'],
         Certification::class => ['listCertifications', 'readCertificationNeighbors'],
         AffiliationType::class => ['listAffiliationTypes'],
         ViolationType::class => ['listViolationTypes'],
@@ -53,8 +53,8 @@ final class RetiredFilterRuleTest extends TestCase
         Document::class => ['listDocuments', 'readDocumentNeighbors'],
         MailingList::class => ['listMailingLists', 'readMailingListNeighbors'],
         ItemUnit::class => ['listItemUnits', 'readItemUnitNeighbors'],
-        EventCategory::class => 'Its one list is the calendar\'s, open to anyone, which gives no retired category, and its row carries no retiredAt: a retired category is listed nowhere.',
-        PricingLevel::class => 'It has no list of its own: an event\'s and a course\'s pricing levels are a part of that record.',
+        Category::class => 'Its one list is the calendar\'s, open to anyone, which gives no retired category, and its row carries no retiredAt: a retired category is listed nowhere.',
+        PricingLevel::class => 'It has no list of its own: an event\'s and a program\'s pricing levels are a part of that record.',
         Role::class => 'A retired role is found by nothing: reading it answers notFound, so no list gives it.',
         ProfileField::class => 'A retired field is found by nothing but its key\'s being taken: reading it answers notFound, so no list gives it.',
     ];

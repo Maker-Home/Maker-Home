@@ -127,7 +127,7 @@ abstract class AdminTestCase extends TestCase
             'rolePowersLive' => true,
             'rolePowersUntil' => null,
             'teaching' => false,
-            'schedulesClasses' => false,
+            'schedulesSessions' => false,
             'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
@@ -276,7 +276,7 @@ abstract class AdminTestCase extends TestCase
             'term' => 'monthly',
             'peopleCovered' => 1,
             'gracePeriodSeconds' => 1209600,
-            'firstTermStartsAfterCourse' => null, 'needsApproval' => false,
+            'firstTermStartsAfterProgram' => null, 'needsApproval' => false,
             'publicCanBuy' => true,
             'description' => null,
             'createdAt' => self::at('-10 days'),
@@ -307,7 +307,7 @@ abstract class AdminTestCase extends TestCase
             'endsOn' => null,
             'canceledAt' => null,
             'status' => 'good',
-            'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
+            'firstTermStartsAfterProgram' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,

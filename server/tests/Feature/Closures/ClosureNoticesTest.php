@@ -5,29 +5,29 @@ declare(strict_types=1);
 namespace Tests\Feature\Closures;
 
 use App\Models\Closures\Closure;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\Closures\ClosureNotices;
 use Tests\Support\FakeActorContext;
 
 /**
- * Who a closure tells itself (docs/design.md EVT-27, D107): the instructors of each event the board asked,
+ * Who a closure tells itself (docs/design.md EVT-27, D107): the instructors of each session the board asked,
  * and no other instructor; run twice, the notice is handed over for the same cause, so nobody is told
- * twice. A closure whose period has passed is lifted, and no event is restored. Members are told by its
+ * twice. A closure whose period has passed is lifted, and no session is restored. Members are told by its
  * announcement, as {@see ClosureAnnouncementsTest} shows.
  */
 final class ClosureNoticesTest extends ClosuresTestCase
 {
     public function test_a_closure_whose_period_passed_is_lifted_and_no_event_is_restored(): void
     {
-        $event = $this->aClass(1);
+        $session = $this->aClass(1);
         $as = $this->boardAdmin();
-        $id = (string) $this->declareClosure($this->closureBody([[$event, 'cancel']], 0, 2), $as)->assertStatus(201)->json('id');
+        $id = (string) $this->declareClosure($this->closureBody([[$session, 'cancel']], 0, 2), $as)->assertStatus(201)->json('id');
         $this->travelTo($this->stored(Closure::class)->where('public_id', $id)->sole()->ends_at->addDay());
         $this->callOperation('GET', '/api/v1/closures/'.$id, headers: $this->boardAdmin())->assertStatus(200)->assertJsonPath('state', 'ended');
 
         $this->lift($id, $this->boardAdmin())->assertStatus(200)->assertJsonPath('state', 'lifted');
 
-        $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'Lifting restores no event.');
+        $this->assertNotNull($this->stored(Session::class)->whereKey($session->id)->sole()->canceled_at, 'Lifting restores no event.');
         $this->travelBack();
     }
 

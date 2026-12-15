@@ -34,15 +34,15 @@ final class SearchSourcesTest extends TestCase
         $this->assertSame([SearchGroup::People, SearchGroup::Plugins], array_map(static fn (SearchSource $source): SearchGroup => $source->group(), $sources->all()));
         $this->assertSame($sources->source(SearchGroup::Plugins), $sources->source(SearchGroup::Plugins));
         $this->assertSame(1, $made, 'A source is made once.');
-        $this->assertNull($sources->source(SearchGroup::Events));
-        $this->assertFalse($sources->has(SearchGroup::Events));
+        $this->assertNull($sources->source(SearchGroup::Sessions));
+        $this->assertFalse($sources->has(SearchGroup::Sessions));
         $this->assertSame([], $sources->watching('person'), 'A type no source watches is watched by none.');
     }
 
     public function test_the_groups_are_in_the_fixed_order_a_result_lists_them(): void
     {
         $this->assertSame(
-            ['people', 'events', 'courses', 'certifications', 'invoices', 'payments', 'documents', 'plans', 'roles', 'clients', 'plugins'],
+            ['people', 'sessions', 'programs', 'certifications', 'invoices', 'payments', 'documents', 'plans', 'roles', 'clients', 'plugins'],
             array_map(static fn (SearchGroup $group): string => $group->value, SearchGroup::cases()),
         );
     }

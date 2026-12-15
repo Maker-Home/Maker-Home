@@ -34,7 +34,7 @@ use Tests\Support\Hardware\BuildingNetwork;
  * an address inside passes; one outside is refused, and so is an inside address the front states on the
  * connector's listener, and an inside connection there with no address stated; a general key, a
  * frontend's key and a person's token that name no network pass with the list empty, and a device's key
- * made then is refused; each refusal is one counted event, and the piece refused still reads online; a
+ * made then is refused; each refusal is one counted session, and the piece refused still reads online; a
  * key tied to hardware reads what it has stored and nothing else, so one with none stored is used from
  * anywhere, and the keys' operations set and clear its networks as any key's; a working key that names
  * the building's network keeps the list from being emptied, and one with none stored or a revoked one

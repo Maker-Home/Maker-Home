@@ -10,12 +10,12 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Badges\BadgeEnrollment;
-use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
+use App\Models\Sessions\Session;
 use App\Services\Badges\BadgeEnrollments;
-use App\Services\Registrations\ClassPasses;
+use App\Services\Registrations\SessionPasses;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Notifications\NotificationTarget;
@@ -33,7 +33,7 @@ use Tests\Support\TableText;
 
 /**
  * A signature made at a check-in tablet (docs/design.md AGR-2, HW-11, EVT-9, SEC-17): it signs at the place
- * `checkInTablet`, keeps the type of credential the person's check-in was made by (a badge, a class pass, or
+ * `checkInTablet`, keeps the type of credential the person's check-in was made by (a badge, a session pass, or
  * none for a tapped name) and the person who had pointed the tablet at the class, each copied once at
  * signing, so a release or a pointing afterwards changes nothing; a link a tablet's key emailed signs at the
  * check-in with neither; a tablet pointed by a key keeps nobody;
@@ -69,7 +69,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $signature = $this->signatureThrough($made);
         $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::Badge, $at['teacherPerson']->id], [$signature->place, $signature->credential_type, $signature->pointed_by_person_id]);
         $this->release($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(204);
-        [$admin, $asAdmin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
+        [$admin, $asAdmin] = $this->signedIn([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView]);
         $this->point($at['event'], $tablet['hardware']->public_id, $asAdmin)->assertStatus(200);
         $again = $this->stored(AgreementSignature::class)->whereKey($signature->id)->sole();
         $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::Badge, $at['teacherPerson']->id], [$again->place, $again->credential_type, $again->pointed_by_person_id], 'Kept as it was signed, whoever points the tablet later.');
@@ -77,18 +77,18 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
         $logged = json_encode($this->log->entries(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $this->assertFalse(str_contains($logged, $badge), 'No log line holds the badge\'s code.');
-        foreach (['agreement_signatures', 'audit_entries', 'signature_requests', 'idempotency_keys', 'event_check_ins'] as $table) {
+        foreach (['agreement_signatures', 'audit_entries', 'signature_requests', 'idempotency_keys', 'check_ins'] as $table) {
             $this->assertFalse(TableText::anyHolds([$table], $badge), "Nothing in {$table} holds the badge's code.");
         }
     }
 
-    public function test_a_class_pass_keeps_the_class_pass_and_a_tapped_name_keeps_no_credential(): void
+    public function test_a_session_pass_keeps_the_session_pass_and_a_tapped_name_keeps_no_credential(): void
     {
         $at = $this->classAtItsStart();
         $tablet = $this->pointed($at['event'], $at['teacher']);
         [$tapped, $byPass] = $at['registrations'];
-        $pass = $this->app->make(ClassPasses::class)->issue($byPass)->text();
-        $passCheckIn = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201)->assertJsonPath('credentialType', 'classPass');
+        $pass = $this->app->make(SessionPasses::class)->issue($byPass)->text();
+        $passCheckIn = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201)->assertJsonPath('credentialType', 'sessionPass');
         $nameCheckIn = $this->checkIn($at['event'], $tapped, $this->asHardware($tablet))->assertStatus(201)->assertJsonPath('credentialType', null);
 
         $byPassMade = $this->press((string) $passCheckIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
@@ -98,7 +98,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
         $passSigned = $this->signatureThrough($byPassMade);
         $nameSigned = $this->signatureThrough($byNameMade);
-        $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::ClassPass, $at['teacherPerson']->id], [$passSigned->place, $passSigned->credential_type, $passSigned->pointed_by_person_id]);
+        $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::SessionPass, $at['teacherPerson']->id], [$passSigned->place, $passSigned->credential_type, $passSigned->pointed_by_person_id]);
         $this->assertSame([AgreementSigningPlace::CheckInTablet, null, $at['teacherPerson']->id], [$nameSigned->place, $nameSigned->credential_type, $nameSigned->pointed_by_person_id], 'A tapped name is taken as before, and says no credential was shown.');
     }
 
@@ -106,7 +106,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     {
         $at = $this->classAtItsStart();
         $tablet = $this->pointed($at['event'], $at['teacher']);
-        $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][1])->text();
+        $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][1])->text();
         $scanned = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201);
         $made = $this->press((string) $scanned->json('id'), $at['teacher'])->assertStatus(201);
 
@@ -122,7 +122,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $tablet = $this->pointed($at['event'], $at['teacher']);
         [$emailed, $coded] = $at['registrations'];
         $emailedIn = $this->checkIn($at['event'], $emailed, $this->asHardware($tablet))->assertStatus(201);
-        $pass = $this->app->make(ClassPasses::class)->issue($coded)->text();
+        $pass = $this->app->make(SessionPasses::class)->issue($coded)->text();
         $codedIn = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201);
         $byLink = $this->email((string) $emailedIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
         $byCode = $this->press((string) $codedIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
@@ -135,14 +135,14 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $linked = $this->signatureThrough($byLink);
         $this->assertSame([AgreementSigningPlace::CheckIn, null, null], [$linked->place, $linked->credential_type, $linked->pointed_by_person_id], 'A link is signed on the person\'s own phone, wherever they are.');
         $coded = $this->signatureThrough($byCode);
-        $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::ClassPass, $at['teacherPerson']->id], [$coded->place, $coded->credential_type, $coded->pointed_by_person_id]);
+        $this->assertSame([AgreementSigningPlace::CheckInTablet, AccessCredentialType::SessionPass, $at['teacherPerson']->id], [$coded->place, $coded->credential_type, $coded->pointed_by_person_id]);
     }
 
     public function test_a_tablet_pointed_by_a_key_keeps_nobody_as_who_pointed_it(): void
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
-        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView]);
+        $key = KeysAlone::make($this->app, $this->people, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsCheckInCreate, Permission::EventsRegistrationSearchView]);
         $this->point($at['event'], $tablet['hardware']->public_id, KeysAlone::headers($key))->assertStatus(200);
         $arrived = $this->checkIn($at['event'], $at['registrations'][0], $this->asHardware($tablet))->assertStatus(201);
         $made = $this->press((string) $arrived->json('id'), $this->asHardware($tablet))->assertStatus(201);
@@ -158,8 +158,8 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
         $at = $this->classAtItsStart([$minor]);
         $tablet = $this->pointed($at['event'], $at['teacher']);
-        $pass = $this->app->make(ClassPasses::class)->issue($at['registrations'][2])->text();
-        $scanned = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201)->assertJsonPath('eventRegistrationId', $at['registrations'][2]->public_id);
+        $pass = $this->app->make(SessionPasses::class)->issue($at['registrations'][2])->text();
+        $scanned = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201)->assertJsonPath('registrationId', $at['registrations'][2]->public_id);
         $made = $this->press((string) $scanned->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
         $this->sign($made, ['nameAsSigned' => $minor->display_name, 'signer' => 'person'])->assertStatus(200)->assertJsonPath('status', 'open');
@@ -167,7 +167,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
         $parts = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->requestOf($made)->id)->orderBy('id')->get();
         $this->assertSame(
-            [[AgreementSigningPlace::CheckInTablet, AccessCredentialType::ClassPass, $at['teacherPerson']->id, false], [AgreementSigningPlace::CheckInTablet, AccessCredentialType::ClassPass, $at['teacherPerson']->id, true]],
+            [[AgreementSigningPlace::CheckInTablet, AccessCredentialType::SessionPass, $at['teacherPerson']->id, false], [AgreementSigningPlace::CheckInTablet, AccessCredentialType::SessionPass, $at['teacherPerson']->id, true]],
             $parts->map(static fn (AgreementSignature $part): array => [$part->place, $part->credential_type, $part->pointed_by_person_id, $part->signed_by_guardian_not_on_record])->all(),
         );
     }
@@ -191,7 +191,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $tablet = $this->pointed($at['event'], $at['teacher']);
         [, $byPass] = $at['registrations'];
         $person = $at['people'][1];
-        $pass = $this->app->make(ClassPasses::class)->issue($byPass)->text();
+        $pass = $this->app->make(SessionPasses::class)->issue($byPass)->text();
         $scanned = $this->scanAtTablet($at, $pass, $tablet)->assertStatus(201);
         $made = $this->press((string) $scanned->json('id'), $this->asHardware($tablet))->assertStatus(201);
         $this->sign($made)->assertStatus(200);
@@ -200,10 +200,10 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         [, $asOwn] = $this->signedIn(person: $person);
 
         $seen = $this->signatureOf($person, $asAdmin, $signatureId);
-        $this->assertSame(['checkInTablet', 'classPass', ['id' => $at['teacherPerson']->public_id, 'name' => $at['teacherPerson']->display_name]], [$seen['place'], $seen['credentialType'], self::named(is_array($seen['pointedBy'] ?? null) ? $seen['pointedBy'] : null)]);
+        $this->assertSame(['checkInTablet', 'sessionPass', ['id' => $at['teacherPerson']->public_id, 'name' => $at['teacherPerson']->display_name]], [$seen['place'], $seen['credentialType'], self::named(is_array($seen['pointedBy'] ?? null) ? $seen['pointedBy'] : null)]);
         $this->assertArrayNotHasKey('pointedByPersonId', $seen);
         $own = $this->signatureOf($person, $asOwn, $signatureId);
-        $this->assertSame(['checkInTablet', 'classPass'], [$own['place'], $own['credentialType']]);
+        $this->assertSame(['checkInTablet', 'sessionPass'], [$own['place'], $own['credentialType']]);
         $this->assertArrayNotHasKey('pointedBy', $own, 'Who pointed the tablet is what admins record, not shown to the person who signed.');
     }
 
@@ -244,14 +244,14 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     /**
      * A tablet added, set up and pointed at a class by a caller.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  array<string, string>  $as  Who points it.
      * @return array{hardware: Hardware, key: string}
      */
-    private function pointed(Event $event, array $as): array
+    private function pointed(Session $session, array $as): array
     {
         $tablet = $this->hardwareOf();
-        $this->point($event, $tablet['hardware']->public_id, $as)->assertStatus(200)->assertJsonPath('pointedHere', true);
+        $this->point($session, $tablet['hardware']->public_id, $as)->assertStatus(200)->assertJsonPath('pointedHere', true);
 
         return $tablet;
     }
@@ -259,14 +259,14 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     /**
      * Scan a credential at a tablet to check a person in at a class.
      *
-     * @param  array{event: Event}  $at  The class.
+     * @param  array{event: Session}  $at  The class.
      * @param  string  $credential  The code scanned.
      * @param  array{hardware: Hardware, key: string}  $tablet  The tablet.
      * @return TestResponse<Response>
      */
     private function scanAtTablet(array $at, string $credential, array $tablet): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/events/'.$at['event']->public_id.'/checkIns', ['credential' => $credential], $this->asHardware($tablet));
+        return $this->callOperation('POST', '/api/v1/sessions/'.$at['event']->public_id.'/checkIns', ['credential' => $credential], $this->asHardware($tablet));
     }
 
     /**

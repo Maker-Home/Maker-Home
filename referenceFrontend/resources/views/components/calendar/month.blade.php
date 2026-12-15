@@ -1,35 +1,35 @@
 {{--
     A month of the calendar (App\Support\Calendar\CalendarMonth). Small, beside the list: it shows which
-    days have something on, each a link to that day in the list, and today ringed. `big`, the events
-    page's Month view: a box for each day, with its events' titles as links on a wide screen and a dot on
+    days have something on, each a link to that day in the list, and today ringed. `big`, the sessions
+    page's Month view: a box for each day, with its sessions' titles as links on a wide screen and a dot on
     a phone, where the list follows it. The arrows lead to the month before and after, as links.
 
     A day on which a line starts is marked; it is a link where a day of the list holds its line (`linked`: each
     such day as `Y-m-d`, to the day of the list that holds the line), and in the big month every line is
     drawn on the day it starts.
 
-    In the big month, each time an area is taken by a private event (`busyTimes`, EVT-26) is drawn on its
-    day after the day's events as the words "Private event", no link, with when and where in its title and
-    after the words for a screen reader. The marks of the small month are the events' alone.
+    In the big month, each time an area is taken by a private session (`busyTimes`, EVT-26) is drawn on its
+    day after the day's sessions as the words "Private event", no link, with when and where in its title and
+    after the words for a screen reader. The marks of the small month are the sessions' alone.
 
-    A day with events opens a popover (<x-popover>) that lists them, each its time and its title as a link
-    to the event's own page: while the pointer rests on the day, while the keyboard's focus is on the small
+    A day with sessions opens a popover (<x-popover>) that lists them, each its time and its title as a link
+    to the session's own page: while the pointer rests on the day, while the keyboard's focus is on the small
     month's link of the day, and from a small button under the day's number that shows how many there
     are, which a touch presses and which stands where the screen has no pointer that rests. The small
-    month is given `events` for it. With script off no
-    popover opens and no button is drawn: the list and the big month hold every event.
+    month is given `sessions` for it. With script off no
+    popover opens and no button is drawn: the list and the big month hold every session.
 
     `id` names the month's heading; `prefix` is the calendar's own, which the list's days are named by.
     It is a group and not a region of the page, since every calendar on a page names the same month.
-    Each line of the big month is a link to the event's own page, a page of its own, as a line of the list
+    Each line of the big month is a link to the session's own page, a page of its own, as a line of the list
     is. `stepTarget` names the parts the arrows redraw in place, the whole
     calendar, which are plain links where the page draws none of them.
 --}}
-@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'events' => [], 'busyTimes' => [], 'linked' => [], 'previousHref', 'nextHref', 'stepTarget' => null])
+@props(['month', 'id', 'prefix' => 'calendar', 'big' => false, 'sessions' => [], 'busyTimes' => [], 'linked' => [], 'previousHref', 'nextHref', 'stepTarget' => null])
 @php
     $byDay = [];
-    foreach ($events as $event) {
-        $byDay[$event->day()][] = $event;
+    foreach ($sessions as $session) {
+        $byDay[$session->day()][] = $session;
     }
     $busyByDay = [];
     foreach ($busyTimes as $busy) {
@@ -60,7 +60,7 @@
                             $dayEvents = $byDay[$day->date->format('Y-m-d')] ?? [];
                             $popover = $dayEvents !== [] && $day->inMonth ? $id.'Day'.$day->date->format('Ymd') : null;
                             $dayWords = $day->date->format('l j F');
-                            $popoverButton = \App\Support\Admin\SystemWords::count(count($dayEvents), 'event', 'events').' on '.$dayWords;
+                            $popoverButton = \App\Support\Admin\SystemWords::count(count($dayEvents), 'session', 'sessions').' on '.$dayWords;
                         @endphp
                         <td @if ($popover !== null) data-mh-popover-host="{{ $popover }}" @endif>
                             @if ($big)
@@ -69,8 +69,8 @@
                                     @if ($popover !== null)
                                         <x-popover.button class="mh-month__more" :for="$popover" :label="$popoverButton">{{ \App\Support\Admin\SystemWords::number(count($dayEvents)) }}</x-popover.button>
                                     @endif
-                                    @foreach ($dayEvents as $event)
-                                        <a class="mh-month__event" href="{{ $event->href }}" data-mh-page>{{ $event->title }}</a>
+                                    @foreach ($dayEvents as $session)
+                                        <a class="mh-month__event" href="{{ $session->href }}" data-mh-page>{{ $session->title }}</a>
                                     @endforeach
                                     @foreach ($busyByDay[$day->date->format('Y-m-d')] ?? [] as $busy)
                                         <span class="mh-month__event mh-month__event--busy" title="{{ $busy->whenAndWhere() }}" data-testid="calendarMonthBusy">Private event<span class="visually-hidden"> {{ $busy->whenAndWhere() }}</span></span>
@@ -88,8 +88,8 @@
                                 <x-popover class="mh-month__popover" :id="$popover" :label="$dayWords" data-testid="calendarDayPopover">
                                     <p class="mh-popover__title">{{ $dayWords }}</p>
                                     <ul class="mh-popover__list">
-                                        @foreach ($dayEvents as $event)
-                                            <li><a href="{{ $event->href }}" data-mh-page>{{ $event->title }}</a> <span class="mh-popover__note">{{ $event->when() }}</span></li>
+                                        @foreach ($dayEvents as $session)
+                                            <li><a href="{{ $session->href }}" data-mh-page>{{ $session->title }}</a> <span class="mh-popover__note">{{ $session->when() }}</span></li>
                                         @endforeach
                                     </ul>
                                 </x-popover>

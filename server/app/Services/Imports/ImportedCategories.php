@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Imports;
+
+use App\Http\Requests\Categories\CategoryName;
+use App\Models\Categories\Category;
+use App\Services\Categories\Categories;
+use App\Services\Sessions\SessionRepository;
+use Illuminate\Contracts\Validation\Factory as ValidationFactory;
+
+/**
+ * The categories a source event's tags bring (docs/design.md MIG-2, MIG-6), for an event of type Event and for a
+ * program the import makes from a session alike: each tag is matched, trimmed and without regard to case, to
+ * a category in use of that name, and one is made where none in use or retired has it; a tag whose only
+ * category of that name is retired brings none. The first {@see SessionRepository::MOST_CATEGORIES} are taken in
+ * the source's order. A category is made in the caller's open transaction, so a refusal of what it was made
+ * for undoes it.
+ */
+final readonly class ImportedCategories
+{
+    /**
+     * @param  Categories  $categories  Makes the category a tag names, where there is none.
+     * @param  ValidationFactory  $validation  Holds a tag to the limits of a category's name.
+     */
+    public function __construct(
+        private Categories $categories,
+        private ValidationFactory $validation,
+    ) {}
+
+    /**
+     * The categories some tags bring, in the source's order, with a note for each tag that brings none
+     * because a category's name could not be it, and one where more were brought than a session names.
+     *
+     * @param  list<string>  $tags  The tags, trimmed.
+     * @return array{0: list<Category>, 1: list<string>}
+     */
+    public function of(array $tags): array
+    {
+        $found = [];
+        $notes = [];
+        foreach ($tags as $tag) {
+            $name = $this->validation->make(['name' => $tag], ['name' => CategoryName::RULES]);
+            if ($name->fails()) {
+                $notes[] = 'A tag brings no category: '.$name->errors()->first();
+
+                continue;
+            }
+            $named = Category::query()->whereRaw('lower(trim(name)) = ?', [mb_strtolower($tag)])->orderByRaw('retired_at is not null')->orderBy('id')->get();
+            $inUse = $named->first(static fn (Category $category): bool => $category->retired_at === null);
+            if ($inUse === null && $named->isNotEmpty()) {
+                continue;
+            }
+            $category = $inUse ?? $this->categories->create($tag);
+            $found[$category->id] ??= $category;
+        }
+        $found = array_values($found);
+        if (count($found) > SessionRepository::MOST_CATEGORIES) {
+            $notes[] = 'It has more than '.SessionRepository::MOST_CATEGORIES.' tags, so only the first '.SessionRepository::MOST_CATEGORIES.' are its categories here.';
+            $found = array_slice($found, 0, SessionRepository::MOST_CATEGORIES);
+        }
+
+        return [$found, $notes];
+    }
+}

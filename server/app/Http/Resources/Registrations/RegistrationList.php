@@ -7,7 +7,7 @@ namespace App\Http\Resources\Registrations;
 use App\Support\Contract\MayBeLeftOut;
 
 /**
- * A page of one person's registrations for events, the oldest first (docs/design.md POR-8).
+ * A page of one person's registrations for sessions, the oldest first (docs/design.md POR-8).
  */
 final readonly class RegistrationList
 {

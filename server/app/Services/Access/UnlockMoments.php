@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
  *
  * The scheduler's job looks each minute at the minute after next, `[T+60s, T+120s)` from the start of the
  * minute it runs in, so windows do not overlap and each moment is queued once; a run more than a minute late
- * leaves a window, which the hardware's own read each minute covers. A change of an event inside that time is
+ * leaves a window, which the hardware's own read each minute covers. A change of a session inside that time is
  * announced at once ({@see UnlockAnnouncements}), and its moments up to `T+120s` queued by {@see queuePlaces()}.
  */
 final readonly class UnlockMoments
@@ -58,7 +58,7 @@ final readonly class UnlockMoments
 
     /**
      * Queue the moments at some places from now to the end of the clock's next window, after a change of an
-     * event there.
+     * session there.
      *
      * @param  list<int>  $areaKeys  The areas, by row key.
      * @param  list<int>  $toolKeys  The tools, by row key.

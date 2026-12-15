@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Http\Controllers\Admin\BillingSwitch\ListShadowCharges;
-use App\Http\Controllers\Admin\ClassReviews\ListClassReviews;
 use App\Http\Controllers\Admin\Clients\ShowClient;
 use App\Http\Controllers\Admin\InstructorPay\ShowPersonPayments;
 use App\Http\Controllers\Admin\Log\ListLogEntries;
@@ -13,6 +12,7 @@ use App\Http\Controllers\Admin\Messages\ListMessages;
 use App\Http\Controllers\Admin\Money\Billing\ListBillingRuns;
 use App\Http\Controllers\Admin\Money\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Admin\Money\Recovery\ListRecoveryCases;
+use App\Http\Controllers\Admin\Reviews\ListSessionReviews;
 use App\Http\Controllers\Admin\Violations\ListViolations;
 use App\Http\Controllers\Portal\Membership\ShowPlanChangeCharge;
 use App\Http\Controllers\Portal\Payments\ShowCharge;
@@ -60,7 +60,7 @@ final class ReadsSentTogetherWalkTest extends TestCase
         ListShadowCharges::class => self::AFTER_THE_BAR,
         ListRecoveryCases::class => self::AFTER_THE_BAR,
         ListMessages::class => self::AFTER_THE_BAR,
-        ListClassReviews::class => self::AFTER_THE_BAR,
+        ListSessionReviews::class => self::AFTER_THE_BAR,
         ShowPersonPayments::class => self::AFTER_THE_BAR,
         ListViolations::class => self::AFTER_THE_BAR,
         ShowSignInSecurity::class => 'Both of its reads are made only by a first-party frontend, which the request\'s pool does not send, so each goes alone through the client.',

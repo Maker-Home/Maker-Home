@@ -8,7 +8,7 @@ use App\Contracts\PathRecordResolver;
 use App\Models\Registrations\Registration;
 
 /**
- * The path parameter `eventRegistrationId` (docs/design.md SEC-10): the registration the id names, which
+ * The path parameter `registrationId` (docs/design.md SEC-10): the registration the id names, which
  * the layer then asks the permission function about as its person's record.
  */
 final readonly class RegistrationPathResolver implements PathRecordResolver

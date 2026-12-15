@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\NoShows\NoShows;
-use App\Enums\Events\Attendance;
+use App\Enums\Sessions\Attendance;
 use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;

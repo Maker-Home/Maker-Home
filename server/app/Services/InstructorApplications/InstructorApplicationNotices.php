@@ -34,7 +34,7 @@ final readonly class InstructorApplicationNotices
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
         ...NoticeValues::SAMPLES,
-        PersonOfInstructorApplication::COURSE => 'Sample course',
+        PersonOfInstructorApplication::PROGRAM => 'Sample program',
         PersonOfInstructorApplication::LINK => 'https://members.example.org/portal/teaching',
         PersonOfInstructorApplication::REASON => 'We need someone who has used the machine for a year.',
     ];
@@ -59,15 +59,15 @@ final readonly class InstructorApplicationNotices
                 everywhere: false,
                 timing: Timing::AtOnce,
                 defaults: [
-                    Wording::long('{person} applied to teach', 'Hello {name}. {person} applied to teach a course at {organization}. Find it among the instructor applications: {record}'),
+                    Wording::long('{person} applied to teach', 'Hello {name}. {person} applied to teach a program at {organization}. Find it among the instructor applications: {record}'),
                     Wording::short('{person} applied to teach. Find it among the instructor applications: {record}'),
                 ],
-                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample course (h4Tq9ZsLw2RxK7nVb5McJp)'],
+                samples: [...NoticeValues::SAMPLES, RoleHoldersOfEntry::PERSON => 'Another Person', RoleHoldersOfEntry::RECORD => 'Sample program (h4Tq9ZsLw2RxK7nVb5McJp)'],
                 startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
                 namesRecord: 'instructorApplicationId',
             ),
-            self::toPerson(self::ACCEPTED, HookName::InstructorApplicationAccepted, 'You can teach {course}', 'Hello {name}. Your application to teach {course} was accepted. You are one of its instructors now: {link}'),
-            self::toPerson(self::DECLINED, HookName::InstructorApplicationDeclined, 'Your application to teach {course} was declined', 'Hello {name}. Your application to teach {course} was declined. {reason}'),
+            self::toPerson(self::ACCEPTED, HookName::InstructorApplicationAccepted, 'You can teach {program}', 'Hello {name}. Your application to teach {program} was accepted. You are one of its instructors now: {link}'),
+            self::toPerson(self::DECLINED, HookName::InstructorApplicationDeclined, 'Your application to teach {program} was declined', 'Hello {name}. Your application to teach {program} was declined. {reason}'),
         ];
     }
 

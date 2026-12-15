@@ -125,7 +125,7 @@ final readonly class MembershipAnnouncements
 
     /**
      * Announce that a person joined, once, apart from the membership's start: at the payment of a first term
-     * that waits for a course, whose membership starts with the term (MEM-24). The start then announces only
+     * that waits for a program, whose membership starts with the term (MEM-24). The start then announces only
      * itself.
      *
      * @param  Membership  $membership  The membership.

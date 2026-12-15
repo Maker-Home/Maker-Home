@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * `GET /components/record/saves`: a sample record's page that is its form and is saved in several ways, as
- * an event of a run saves this event, this and the following ones, or all of them (here a class of a
+ * a session of a run saves this session, this and the following ones, or all of them (here a class of a
  * series), in the admin's layout
  * (<x-record-head> with `saves`, public/assets/recordHead.js and public/assets/formFits.js): the form asks
  * which ones first, and the head shows the one Save of the choice, each Save held back until a field changes.

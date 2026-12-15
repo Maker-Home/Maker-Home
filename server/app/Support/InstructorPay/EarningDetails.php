@@ -16,7 +16,7 @@ final readonly class EarningDetails
      * @param  int  $scheduledSeconds  The class's length: its end less its start.
      * @param  int  $taughtSeconds  What this instructor taught, from the times recorded or else the scheduled ones.
      * @param  int  $headCount  The people checked in, each once, with the guests who came with them.
-     * @param  int  $feesCollected  What the class's seats were paid, less what was given back, before tax, in minor units; the materials fees too where the terms count them.
+     * @param  int  $feesCollected  What the session's seats were paid, less what was given back, before tax, in minor units; the materials fees too where the terms count them.
      * @param  int  $percent  This instructor's whole percent of what the class earned as a whole.
      */
     public function __construct(

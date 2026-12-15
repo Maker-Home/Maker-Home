@@ -16,9 +16,9 @@ use Illuminate\Http\Response;
  * where there is one and as a visitor otherwise, so the server alone decides who is given it. Its path is the
  * API's path, one of the picture reads alone ({@see PictureUrl::PATTERN}), so nothing else is ever passed
  * on; its query (`v`) is the version the API gave a person's photo, which changes with the picture, and an
- * event's, a course's or an item's picture is a new path each time it changes. Its bytes are given with the
+ * program's or an item's picture is a new path each time it changes. Its bytes are given with the
  * type the server read from them, inline, with the header that stops a browser guessing another type. A
- * person's given photo, an instructor's, the photo of who is in the building and an event's, a course's or an
+ * person's given photo, an instructor's, the photo of who is in the building and a program's, a session review's or an
  * item's picture are at an address that changes with the picture, so the person's own browser keeps each for
  * a year and never asks again, the admin area's pages included, and no shared cache keeps it (docs/design.md
  * SEC-62, App\Http\Middleware\MarkCacheControl). A roster's photo, which may be the private photo, is kept
@@ -31,7 +31,7 @@ final readonly class ShowPhoto
     public const string KEPT = 'private, max-age=31536000, immutable';
 
     /** The path of a roster's photo, which may be the private photo, so is kept by no one. */
-    private const string ROSTER = 'eventRegistrations/';
+    private const string ROSTER = 'registrations/';
 
     /** How a picture not found is kept: never. */
     public const string NOT_KEPT = 'no-store';

@@ -69,7 +69,7 @@
         <x-choices name="reachStacked" id="sampleReachStacked" label="How to be reached" stacked :hide-label="false" value="email" :choices="['email' => 'By email', 'text' => 'By text message']" />
     </x-kit.part>
 
-    <x-kit.part tag="pills-field" :usage="['field, name' => 'the field sent', 'label' => 'its legend', 'chosen' => 'each id, name and type', 'search' => 'the set\'s search page', 'addLabel' => 'the add control\'s words', 'shapes' => 'the fields each type sends', 'disabled, noPermission, unseen' => 'who may change it', 'x-pills-field.pill' => 'one pill']" :pages="['Shared', 'Courses']">
+    <x-kit.part tag="pills-field" :usage="['field, name' => 'the field sent', 'label' => 'its legend', 'chosen' => 'each id, name and type', 'search' => 'the set\'s search page', 'addLabel' => 'the add control\'s words', 'shapes' => 'the fields each type sends', 'disabled, noPermission, unseen' => 'who may change it', 'x-pills-field.pill' => 'one pill']" :pages="['Shared', 'Programs']">
         <x-pills-field field="sampleCategoryIds" name="sampleCategoryIds" label="Categories" hint="Each added through a search by name." :chosen="[['id' => 'sampleWoodworking', 'name' => 'Woodworking'], ['id' => 'sampleSewing', 'name' => 'Sewing']]" :search="route('admin.picks.categories')" add-label="+ Add a category" testid="samplePills" />
         <x-pills-field field="samplePlaces" name="samplePlaces" label="Places" :chosen="[]" :search="route('admin.picks.places')" add-label="+ Add" testid="sampleEmptyPills" />
     </x-kit.part>
@@ -90,13 +90,13 @@
         </x-field-table>
     </x-kit.part>
 
-    <x-kit.part tag="combobox" testid="comboboxPartsLink" :usage="['source' => 'the page that draws the rows', 'label' => 'its label', 'value' => 'a field of its form', 'chosen' => 'what the record holds', 'picks' => 'one or many', 'live' => 'a part it redraws', 'fewest' => 'letters before it asks', 'before' => 'none or rows', 'float' => 'its list over the page', 'x-combobox.rows' => 'the rows a source answers', 'x-combobox.row' => 'one row']" :pages="['Events', 'Hardware', 'Task lists', 'Courses', 'People']" more>
+    <x-kit.part tag="combobox" testid="comboboxPartsLink" :usage="['source' => 'the page that draws the rows', 'label' => 'its label', 'value' => 'a field of its form', 'chosen' => 'what the record holds', 'picks' => 'one or many', 'live' => 'a part it redraws', 'fewest' => 'letters before it asks', 'before' => 'none or rows', 'float' => 'its list over the page', 'x-combobox.rows' => 'the rows a source answers', 'x-combobox.row' => 'one row']" :pages="['Events', 'Hardware', 'Task lists', 'Programs', 'People']" more>
         <x-button :href="route('kit.combobox')">Combobox parts</x-button>
     </x-kit.part>
 
     <x-kit.part tag="repeater" :usage="['name' => 'the rows\' field', 'thing' => 'what + Add adds', 'rows' => 'the rows by place; none draws + Add alone', 'blank' => 'an empty row\'s values', 'row' => 'the view of one row', 'with' => 'what that view takes', 'most, mostWords' => 'a limit', 'ordered' => 'Move up and Move down', 'columns' => 'drawn as a table', 'disabled' => 'why + Add is off', 'x-repeater.row' => 'one row with Remove']" :pages="['Events', 'Store', 'Teaching', 'Broadcasts', 'Money']" more>
         <form method="get" action="{{ $here }}" data-mh-page>
-            <x-repeater name="sampleChildren" thing="child" :rows="[0 => []]" :blank="[]" row="public.events.childRow" :with="['faults' => $noFaults]" testid="sampleRepeaterRow" />
+            <x-repeater name="sampleChildren" thing="child" :rows="[0 => []]" :blank="[]" row="public.sessions.childRow" :with="['faults' => $noFaults]" testid="sampleRepeaterRow" />
         </form>
     </x-kit.part>
 
@@ -141,7 +141,7 @@
         </div>
     </x-kit.part>
 
-    <x-kit.part tag="modal-header" :usage="['title' => 'the box\'s title', 'id' => 'the title\'s id', 'level' => 'its heading level', 'slot' => 'the line under it']" :pages="['Instructor pay', 'Events', 'Task lists', 'Courses', 'People']" more>
+    <x-kit.part tag="modal-header" :usage="['title' => 'the box\'s title', 'id' => 'the title\'s id', 'level' => 'its heading level', 'slot' => 'the line under it']" :pages="['Instructor pay', 'Events', 'Task lists', 'Programs', 'People']" more>
         <div class="mh-kit-sample"><x-modal-header title="Find a person" id="sampleModalHeader" level="3">Pick one from the roll.</x-modal-header></div>
     </x-kit.part>
 

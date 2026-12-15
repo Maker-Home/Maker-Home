@@ -13,7 +13,7 @@ use Illuminate\Container\Attributes\Singleton;
 /**
  * Every type of credential a reader may be shown, each with what finds whose it is (docs/design.md
  * ACC-4, SEC-10, LOG-3). The part that owns a type adds its resolver once, under its case of
- * {@see AccessCredentialType}, from its own service provider's `boot()`, as the badge, the class pass and
+ * {@see AccessCredentialType}, from its own service provider's `boot()`, as the badge, the session pass and
  * the access card are.
  *
  * A part adds a closure that makes its resolver, so nothing a resolver depends on is built at boot in

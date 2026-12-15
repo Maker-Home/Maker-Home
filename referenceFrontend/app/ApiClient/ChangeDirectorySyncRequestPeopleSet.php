@@ -15,7 +15,7 @@ final readonly class ChangeDirectorySyncRequestPeopleSet
      * The fields, as the contract names them.
      *
      * @param  ChangeDirectorySyncRequestPeopleSetSet  $set  The set of people.
-     * @param  string|Omitted  $recordId  The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set's recordType.
+     * @param  string|Omitted  $recordId  The id of the plan, role, certification or session in use the set names, sent exactly for a set that names one: its type is the set's recordType.
      */
     public function __construct(
         public ChangeDirectorySyncRequestPeopleSetSet $set,

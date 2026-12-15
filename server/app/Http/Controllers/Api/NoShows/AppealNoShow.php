@@ -35,17 +35,17 @@ final readonly class AppealNoShow
      * Appeal it.
      *
      * @param  AppealNoShowRequest  $request  Why, and the caller.
-     * @param  RegistrationRecord  $eventRegistrationId  The registration the path names.
+     * @param  RegistrationRecord  $registrationId  The registration the path names.
      * @return NoShowAppeal|Refusal A refusal with code `notANoShow` for a registration that is not a no-show,
      *                              `appealClosed` for one appealed already, one that no longer counts and one
      *                              whose appeals closed, and `unavailable` while appeals cannot be kept yet.
      */
-    public function __invoke(AppealNoShowRequest $request, RegistrationRecord $eventRegistrationId): NoShowAppeal|Refusal
+    public function __invoke(AppealNoShowRequest $request, RegistrationRecord $registrationId): NoShowAppeal|Refusal
     {
         if (Caller::of($request)->personId === null) {
             return StandardRefusals::noCredential();
         }
-        $appealed = $this->appeals->appeal($eventRegistrationId, $request->reason());
+        $appealed = $this->appeals->appeal($registrationId, $request->reason());
 
         return $appealed instanceof Refusal ? $appealed : $this->resources->of($appealed);
     }

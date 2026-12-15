@@ -17,8 +17,8 @@ use App\Http\Requests\PagedListRequest;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\GrantLimit;
-use Database\Fixtures\CourseFixture;
 use Database\Fixtures\PersonFixture;
+use Database\Fixtures\ProgramFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
@@ -26,7 +26,7 @@ use Tests\Feature\Areas\AreasTestCase;
 /**
  * The base of the certifications part's operation tests, on the tools and areas part's base, every step
  * real and the hooks recorded as that base records them: an admin who defines, grants and revokes certifications everywhere, an
- * area's steward and an instructor for one course whose roles are limited, and helpers that make
+ * area's steward and an instructor for one program whose roles are limited, and helpers that make
  * certifications and grant them through the operations.
  */
 abstract class CertificationsTestCase extends AreasTestCase
@@ -135,13 +135,13 @@ abstract class CertificationsTestCase extends AreasTestCase
     }
 
     /**
-     * A course made through the courses part's own fixture.
+     * A program made through the programs part's own fixture.
      *
      * @return string Its id.
      */
-    protected function course(): string
+    protected function program(): string
     {
-        return $this->app->make(CourseFixture::class)->forMembers()->public_id;
+        return $this->app->make(ProgramFixture::class)->forMembers()->public_id;
     }
 
     /**

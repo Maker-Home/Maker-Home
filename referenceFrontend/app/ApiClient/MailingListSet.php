@@ -15,7 +15,7 @@ final readonly class MailingListSet
      * The fields, as the contract names them.
      *
      * @param  PeopleSetKey|string  $set  The set.
-     * @param  PeopleSetRecord|null  $record  The plan, role, certification or event it names; null for a set that names none, or one no longer on record.
+     * @param  PeopleSetRecord|null  $record  The plan, role, certification or session it names; null for a set that names none, or one no longer on record.
      */
     public function __construct(
         public PeopleSetKey|string $set,

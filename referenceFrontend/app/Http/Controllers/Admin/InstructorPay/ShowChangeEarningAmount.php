@@ -15,7 +15,7 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/instructorPay/classes/{eventId}/earnings/{personEarningId}/amount`: Change amount, from
+ * `GET /admin/instructorPay/classes/{sessionId}/earnings/{personEarningId}/amount`: Change amount, from
  * a row of the Waiting tab (docs/design.md INS-5, correctPersonEarning): the figure the instructor is
  * to have for the class in all, never below nothing, with the treasurer's reason, offered to a person who
  * may manage instructor pay. It reads the class's lines once, finds the row's line among them, and shows
@@ -48,18 +48,18 @@ final readonly class ShowChangeEarningAmount
      * The page.
      *
      * @param  Request  $request  The request.
-     * @param  string  $eventId  The class, from the path.
+     * @param  string  $sessionId  The class, from the path.
      * @param  string  $personEarningId  The line, from the path.
      *
      * @throws NotFoundHttpException For a line the class does not have.
      */
-    public function __invoke(Request $request, string $eventId, string $personEarningId): Response
+    public function __invoke(Request $request, string $sessionId, string $personEarningId): Response
     {
         $unopened = $this->pages->unlessRoleGrants('correctPersonEarning', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
-        $ofClass = $this->pool->listAllPersonEarnings(eventId: $eventId, limit: self::CLASS_LINES)->answer();
+        $ofClass = $this->pool->listAllPersonEarnings(sessionId: $sessionId, limit: self::CLASS_LINES)->answer();
         if ($ofClass instanceof Refusal) {
             return $this->pages->refusedPage($ofClass, 'listAllPersonEarnings', InstructorPayTabs::TITLE);
         }

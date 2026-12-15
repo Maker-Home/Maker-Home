@@ -19,12 +19,12 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Retire an area (docs/design.md ACC-29, EVT-25): it is kept, since the access record and past events name
+ * Retire an area (docs/design.md ACC-29, EVT-25): it is kept, since the access record and past sessions name
  * it, and read and listed, and takes no change. An admin presses Delete on the area's page or the Areas
  * page. Where anything uses it, the call names the area that takes it, and in the same act the areas, tools
- * and hardware inside it move there, its coming events are held there, the access of coming events and of
- * courses opens it in its place, its certifications belong to that area, and it takes the retired area's
- * stricter age lines, each as a move made by hand. A coming event moved to a time that area is held is
+ * and hardware inside it move there, its coming sessions are held there, the access of coming sessions and of
+ * programs opens it in its place, its certifications belong to that area, and it takes the retired area's
+ * stricter age lines, each as a move made by hand. A coming session moved to a time that area is held is
  * answered `areaClash`, and saved when the call says to save it anyway. That area is asked for as well as
  * the one retired, so an area's steward moves things only within their own area. Nobody moves through
  * retiring what they could not move by itself: each type of thing that moves asks what moving one of it by
@@ -40,7 +40,7 @@ final readonly class RetireArea
      * @param  RetireMoves  $moves  Whether the caller may move what is inside.
      * @param  PlaceResources  $resources  The area's answer.
      * @param  ActedByCaller  $actors  Who retires it, as a change of a certification moved asks.
-     * @param  RetireUseMoves  $uses  Moves the events, the access, the certifications and the age lines that use it.
+     * @param  RetireUseMoves  $uses  Moves the sessions, the access, the certifications and the age lines that use it.
      */
     public function __construct(
         private Areas $areas,
@@ -60,7 +60,7 @@ final readonly class RetireArea
      *                            takes it, `unknownReference` for an area to take it not found, the area
      *                            itself or inside it, `parentNotAllowed` where an area inside would then
      *                            be too deep, `locationFull` where the hardware would be too much for the
-     *                            area that takes it, `areaClash` for a coming event moved to a time that
+     *                            area that takes it, `areaClash` for a coming session moved to a time that
      *                            area is held, `permissionMissing` for a type of thing the caller may not
      *                            move, or `reauthenticationNeeded` where moving it asks one not given.
      */

@@ -155,9 +155,9 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->api->respond('POST', self::END_SESSION, 204, null);
         $this->post(self::FORM, $this->answered($this->askedState()))->assertStatus(303);
         $this->assertIsArray(session(Reauthentications::AFTER_SIGN_IN_KEY));
-        $this->api->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/categories', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', '/api/v1/announcements', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        $this->api->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->api->always('GET', '/api/v1/sessions', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', '/api/v1/areaBusyTimes', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
@@ -274,7 +274,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
             'etag' => '"rf14f31df95ff391b68c026fc536107b1"',
             'person' => ['id' => 'SomeoneElseEntirely001', 'etag' => '"r98612a7870e2f38536495c44ab6d709a"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
-            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
+            'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesSessions' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
         // Each request to a real frontend is a process of its own; here the application, and the
         // controllers its routes keep, last from one request to the next, so what they hold of the person

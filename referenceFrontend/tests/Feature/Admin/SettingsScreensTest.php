@@ -171,12 +171,12 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
         $this->respond('GET', '/api/v1/settings', 200, ['items' => [
-            self::setting('classDemandCountsExpiring', false, type: 'boolean'),
-            self::setting('classDemandThreshold', 3, type: 'integer'),
+            self::setting('demandCountsExpiring', false, type: 'boolean'),
+            self::setting('demandThreshold', 3, type: 'integer'),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $this->get('/admin/settings')->assertOk()
-            ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'Class demand threshold']);
+            ->assertSeeTextInOrder(['Count expiring certifications as class demand', 'Turn this on when more certifications expire.', 'Demand threshold']);
     }
 
     public function test_the_reasons_to_join_are_listed_in_their_own_words_with_their_line(): void

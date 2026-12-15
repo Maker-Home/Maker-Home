@@ -5,7 +5,7 @@
     the line that reads the page again every $readAgain seconds, the tablet's heartbeat (#tabletStatus):
     empty while the server answers, the server's words where it refused ($refusal), that the tablet takes
     no signatures where its key may not make a request to sign ($takesSignatures), and that signing is
-    not working once nothing was answered for ShowTabletClass::STALE_SECONDS.
+    not working once nothing was answered for ShowTabletSession::STALE_SECONDS.
 
     The answer of the last scan ($answer, #tabletAnswer), in the scan panel's tones, cleared by
     public/assets/parts.js after its seconds (data-mh-good-for and its empty template).
@@ -26,8 +26,8 @@
 @use('App\Enums\ScanTone')
 @use('App\Http\Controllers\Hardware\Tablet\ShowTablet')
 @use('App\Http\Controllers\Hardware\Tablet\ShowTabletAgreements')
-@use('App\Http\Controllers\Hardware\Tablet\ShowTabletClass')
-@use('App\Services\Events\RosterActions')
+@use('App\Http\Controllers\Hardware\Tablet\ShowTabletSession')
+@use('App\Services\Sessions\RosterActions')
 @use('App\Support\Hardware\TabletWords')
 <x-layouts.page :title="TabletWords::SIGN_AN_AGREEMENT" :site-name="$siteName" :organization-logo="$organizationLogo" width="reading" kiosk>
     @if ($takesSignatures)
@@ -37,7 +37,7 @@
     @endif
     <div class="py-3" data-testid="tabletSign">
         <x-page-header :title="TabletWords::SIGN_AN_AGREEMENT" data-testid="tabletTitle" />
-        <div id="tabletStatus" class="mb-3" data-mh-part data-mh-read-again="{{ $readAgain }}" data-mh-good-for="{{ ShowTabletClass::STALE_SECONDS }}" data-testid="tabletStatus">
+        <div id="tabletStatus" class="mb-3" data-mh-part data-mh-read-again="{{ $readAgain }}" data-mh-good-for="{{ ShowTabletSession::STALE_SECONDS }}" data-testid="tabletStatus">
             @if ($refusal !== null)
                 <x-refusal :refusal="$refusal" />
             @elseif (! $takesSignatures)
@@ -59,9 +59,9 @@
             <h2 class="h3 mb-2" id="tabletScanTitle">{{ TabletWords::SCAN }}</h2>
             @if ($takesSignatures)
                 <div id="scanPanel" class="mb-3" data-mh-scan data-mh-scan-close-on-send data-mh-scan-idle="{{ ShowTablet::CAMERA_IDLE_SECONDS }}" data-mh-scan-decoder="/assets/vendor/jsqr/jsQR.js?v={{ (int) filemtime(public_path('assets/vendor/jsqr/jsQR.js')) }}" hidden>
-                    <x-feature::events.scan-panel id="scan" testid="scanPanel">
+                    <x-feature::sessions.scan-panel id="scan" testid="scanPanel">
                         <video playsinline muted data-mh-scan-video></video>
-                    </x-feature::events.scan-panel>
+                    </x-feature::sessions.scan-panel>
                     <template id="scanNoCamera"><x-icon :name="ScanTone::Warning->icon()" /> <span class="mh-scan__word visually-hidden">{{ ScanTone::Warning->word() }}:</span> {{ TabletWords::NO_CAMERA }}</template>
                 </div>
             @endif

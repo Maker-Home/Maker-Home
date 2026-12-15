@@ -31,7 +31,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
  * code was scanned is not registered says whether a seat is free, and one that a scanned code is not
  * taken says why (POR-12). One that what a call would charge is not the amount its caller was shown
  * carries that total (EVT-40, PAY-16). One that a person is blocked from registering
- * carries when the block ends (EVT-21). One that an event is begun too early carries when it is taken
+ * carries when the block ends (EVT-21). One that a session is begun too early carries when it is taken
  * (EVT-9).
  */
 final readonly class Refusal
@@ -46,14 +46,14 @@ final readonly class Refusal
      * @param  ?PeopleSetChoice  $audience  The set of people the record is for, for the code `audienceExcludes` alone.
      * @param  list<array{id: string, name: string}|array{id: string, name: string, unmetRequirements: list<array{type: string, document: ?array{id: string, title: string, mustBeSigned: bool}, accepts: ?string}>}>  $certifications  The certifications the person does not hold, each by its id and name, for the code `certificationRequired`; or those whose requirements the person does not meet, each with what is missing, for the code `requirementsNotMet`; for no other code.
      * @param  array<string, mixed>  $checkIn  The check-in as its answer writes it, for the code `alreadyCheckedIn` alone; empty for none.
-     * @param  list<array{id: string, eventId: string, eventTitle: string, startsOn: string, link: string}>  $linked  The registrations linked to the one asked of, which its cancel would cancel with it, for the code `cancelsLinked` alone.
+     * @param  list<array{id: string, sessionId: string, sessionTitle: string, startsOn: string, link: string}>  $linked  The registrations linked to the one asked of, which its cancel would cancel with it, for the code `cancelsLinked` alone.
      * @param  array{}|array{id: string, type: string}  $changeRequest  The request waiting, for the code `changeRequestPending` alone; empty for none.
      * @param  ?bool  $seatFree  Whether a seat is free to register for, for the code `notRegistered` alone, which always carries it.
      * @param  ?CredentialNotAcceptedReason  $reason  Why a scanned code is not taken, for the code `credentialNotAccepted` alone, which always carries it.
-     * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person does not meet a requirement of a certification the class's course grants, each by its id and with its person by id and name, that the caller is given, for the code `requirementsNotMet` alone.
+     * @param  list<array{id: string, person: array{id: string, name: string}}>  $registrations  The registrations marked completed whose person does not meet a requirement of a certification the class's program grants, each by its id and with its person by id and name, that the caller is given, for the code `requirementsNotMet` alone.
      * @param  ?Money  $total  What the call would charge, tax included, for the code `priceChanged` alone, which always carries it.
      * @param  ?\DateTimeImmutable  $blockedUntil  When what keeps the person from registering ends, for the code `registrationBlocked` alone; null where it holds until lifted.
-     * @param  ?\DateTimeImmutable  $opensAt  From when the event is begun without a word, for the code `tooEarly` alone, which always carries it.
+     * @param  ?\DateTimeImmutable  $opensAt  From when the session is begun without a word, for the code `tooEarly` alone, which always carries it.
      *
      * @throws \InvalidArgumentException When a permission, a set, a certification, a check-in, a linked registration, a request, a seat, a reason, a total, a block's end or an opening is named on a refusal of any other code, or a refusal of one of the four codes that always carry theirs lacks it.
      */

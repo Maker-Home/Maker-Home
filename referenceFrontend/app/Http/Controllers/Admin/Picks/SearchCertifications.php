@@ -14,10 +14,10 @@ use Illuminate\Http\Response;
 
 /**
  * `GET|POST /admin/picks/certifications`: the certifications whose name holds the words searched for, for a line
- * of pills that adds one (a course's Prerequisites, Grants certifications and Refreshes certifications,
+ * of pills that adds one (a program's Prerequisites, Grants certifications and Refreshes certifications,
  * docs/design.md EVT-1, CERT-1): the server's own search of listCertifications, without the retired ones
- * ({@see PickSearch}). Each names the course that grants it and the one that refreshes it, where one does, so
- * an admin sees what adding it to a course moves ({@see linked()}).
+ * ({@see PickSearch}). Each names the program that grants it and the one that refreshes it, where one does, so
+ * an admin sees what adding it to a program moves ({@see linked()}).
  */
 #[RespondsWith(PageReason::ScriptCall)]
 final readonly class SearchCertifications
@@ -50,19 +50,19 @@ final readonly class SearchCertifications
     }
 
     /**
-     * The courses a certification is linked to, in words: `Granted by Laser basics`, `Refreshed by Laser
-     * refresher`, or both joined; null where no course grants or refreshes it.
+     * The programs a certification is linked to, in words: `Granted by Laser basics`, `Refreshed by Laser
+     * refresher`, or both joined; null where no program grants or refreshes it.
      *
      * @param  Certification  $certification  The certification.
      */
     public static function linked(Certification $certification): ?string
     {
         $parts = [];
-        if ($certification->course !== null) {
-            $parts[] = 'Granted by '.$certification->course->name;
+        if ($certification->program !== null) {
+            $parts[] = 'Granted by '.$certification->program->name;
         }
-        if ($certification->refresherCourse !== null) {
-            $parts[] = ($parts === [] ? 'Refreshed by ' : 'refreshed by ').$certification->refresherCourse->name;
+        if ($certification->refresherProgram !== null) {
+            $parts[] = ($parts === [] ? 'Refreshed by ' : 'refreshed by ').$certification->refresherProgram->name;
         }
 
         return $parts === [] ? null : implode(', ', $parts);

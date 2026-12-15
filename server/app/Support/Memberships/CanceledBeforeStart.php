@@ -7,7 +7,7 @@ namespace App\Support\Memberships;
 use App\Models\Memberships\Membership;
 
 /**
- * A membership canceled while its first term waited for a course (docs/design.md MEM-24): the membership, ended
+ * A membership canceled while its first term waited for a program (docs/design.md MEM-24): the membership, ended
  * at once, and what of the first term's payment went back to the methods that paid and what became credit.
  */
 final readonly class CanceledBeforeStart

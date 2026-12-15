@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Violations;
 
 use App\ApiClient\Violation;
-use App\Http\Controllers\Admin\Events\AreaChoices;
+use App\Http\Controllers\Admin\Sessions\AreaChoices;
 
 /**
  * The Where of a violation's form (docs/design.md VIO-2, VIO-9, ACC-29): one choice of an area or a tool, each

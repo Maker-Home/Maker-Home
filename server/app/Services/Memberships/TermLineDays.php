@@ -12,7 +12,7 @@ use App\Models\Memberships\MembershipPeriod;
 
 /**
  * The days a line of a membership's term paid for (docs/design.md MEM-24, PAY-38): the one reader of them.
- * A line with both days paid for those. A first term that waited for a course has a first day and no last
+ * A line with both days paid for those. A first term that waited for a program has a first day and no last
  * day on its line, which is append-only, so its days are read from the span its payment recorded from that
  * first day: the span's latest correction gives the last day once the term has started, and none while it
  * waits. Worked out when asked, in a fixed number of statements however many lines.

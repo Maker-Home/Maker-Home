@@ -15,7 +15,7 @@ use App\Support\Contract\References;
 final readonly class HardwareUnlock
 {
     /**
-     * @param  \DateTimeInterface  $endsAt  When it ends, later than now. From then on the piece is locked, unless an event still holds its place unlocked.
+     * @param  \DateTimeInterface  $endsAt  When it ends, later than now. From then on the piece is locked, unless a session still holds its place unlocked.
      * @param  \DateTimeInterface  $startedAt  When it was made.
      * @param  ?Reference  $startedBy  Who made it; null where an integration key called alone, where they are gone, or the caller may not see that person's name or this hardware.
      * @param  ?Reference  $startedByIntegrationKey  The integration key that made it, where a key called alone and the caller may see this hardware; null otherwise.

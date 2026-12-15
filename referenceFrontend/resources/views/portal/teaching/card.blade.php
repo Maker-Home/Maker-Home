@@ -4,7 +4,7 @@
     in a column on the left with the roster on the right, so its buttons sit by the names (.mh-teach).
 
     The top: the title, one line of when and where ($whenWhere), under it the class's documents, the ones
-    its course carries that the server gives and then the class's own links, as one line "Documents:
+    its program carries that the server gives and then the class's own links, as one line "Documents:
     {title}, {title}", each a link (portal.documents.carried), and the summary ($summary, #cardFacts): "0 of 4 here" large,
     the guests, how many wait to sign in amber, how many completed, the person's own times muted;
     once attendance is submitted, "Attendance submitted" in green with the counts in their place. Above
@@ -27,8 +27,8 @@
     one is signed, what is still left ($signing['words']); its New code sends the hidden form #signingNewCode and Close sends #signingClose.
 
     The roster (#cardRoster): a refusal of it ($rosterRefused) in its place, and otherwise its groups
-    ($groups), each <x-feature::events.roster> with a heading and its count, each person a row of the kit
-    (<x-feature::events.roster.row>) with one button and More; a person waiting to sign has Show code to sign, one for each
+    ($groups), each <x-feature::sessions.roster> with a heading and its count, each person a row of the kit
+    (<x-feature::sessions.roster.row>) with one button and More; a person waiting to sign has Show code to sign, one for each
     document where more than one is left, "Show code to sign {title}", each asking its document, and the
     line of where their newest link went. The waiting group is "Waiting to sign", and each waiting row
     says what is left, from the server's `toSign`; a person who arrived with nothing left is under Not
@@ -38,7 +38,7 @@
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
     Withdraw, the two buttons ($ask), each opening its form in the modal, Message the class
     ($message, portal.teaching.messageAct) and Links ($linksAct, portal.teaching.linksAct), before Edit the
-    course. Under the foot, on a real class, the person's own reimbursement requests ($reimbursements, PAY-78,
+    program. Under the foot, on a real class, the person's own reimbursement requests ($reimbursements, PAY-78,
     #cardReimbursements): each one line, its amount (with what was approved where less), what it was for, its way and
     where it stands, the treasurer's reason under one that has one, and Withdraw behind the kit's "are you
     sure" beside one that waits; then Ask for a reimbursement, opening its form in the modal
@@ -115,11 +115,12 @@
     $refused ??= ShowTeachingCard::refusals(new \App\Support\Admin\FormFaults, false);
     $tourPage ??= null;
     $tablets ??= null;
-    $editCourse ??= null;
+    $editProgram ??= null;
     $message ??= null;
     $linksAct ??= null;
+    $noteAct ??= null;
 @endphp
-<x-layouts.portal :title="$event->title">
+<x-layouts.portal :title="$session->title">
     <x-slot:scripts>
         @if ($scan !== null && $permitted)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
@@ -133,7 +134,7 @@
         @if (($practice['done'] ?? false) === true)
             <script src="/assets/portal/practice.js?v={{ (int) filemtime(public_path('assets/portal/practice.js')) }}" defer></script>
         @endif
-        @if (($editCourse['allowed'] ?? false) === true)
+        @if (($editProgram['allowed'] ?? false) === true)
             @include('admin.documents.editorAssets')
         @endif
     </x-slot:scripts>
@@ -154,9 +155,12 @@
     @elseif ($tourPage !== null)
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="$tourPage" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
-    <x-page-header :title="$event->title" :back="$back" back-label="Classes" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
-        @if (($event->documents ?? []) !== [] || ($event->links ?? []) !== [])
-            <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents ?? [], 'links' => $event->links ?? [], 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
+    <x-page-header :title="$session->title" :back="$back" back-label="Classes" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
+        @if (($session->documents ?? []) !== [] || ($session->links ?? []) !== [])
+            <span class="d-block">@include('portal.documents.carried', ['documents' => $session->documents ?? [], 'links' => $session->links ?? [], 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
+        @endif
+        @if (($session->note ?? '') !== '')
+            <span class="d-block" data-testid="sessionNoteShown">Note: {{ $session->note }}</span>
         @endif
         @if ($practice === null && $tourPage !== null)
             <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="$tourPage" /></x-slot:actions>
@@ -167,7 +171,7 @@
     @endif
     <div id="cardEarly" data-mh-part>
         @if ($early !== null)
-            @include('admin.events.earlyCheckIn', ['early' => $early])
+            @include('admin.sessions.earlyCheckIn', ['early' => $early])
         @endif
     </div>
 
@@ -209,14 +213,14 @@
                 @if ($time !== null && ($time['start'] !== null || $time['end'] !== null))
                     <div class="mh-teach__time" data-testid="teachingTime">
                         @if ($time['start'] !== null)
-                            <form method="post" action="{{ $time['start'] }}" data-testid="startClass" data-mh-tour-target="startClass" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::TIME }}">
+                            <form method="post" action="{{ $time['start'] }}" data-testid="startTimeEntry" data-mh-tour-target="startTimeEntry" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::TIME }}">
                                 @csrf
                                 @method('PUT')
                                 <x-button variant="primary" class="w-100">Start class</x-button>
                             </form>
                         @endif
                         @if ($time['end'] !== null)
-                            <x-confirm-action id="endClassBox" testid="endClass" label="End class" title="End class?" confirm="End class" method="put" tone="primary"
+                            <x-confirm-action id="endClassBox" testid="endTimeEntry" label="End class" title="End class?" confirm="End class" method="put" tone="primary"
                                               :action="$time['end']" :target="\App\Http\Controllers\Portal\Teaching\ShowTeachingCard::TIME" />
                         @endif
                     </div>
@@ -290,22 +294,22 @@
                 @elseif ($groups === [] && $summary['submitted'] === null)
                     <x-empty icon="user" testid="nobodyRegistered">No one is registered.</x-empty>
                 @else
-                    @include('portal.teaching.levelCounts', ['event' => $event, 'lines' => array_map(static fn (array $row): \App\Support\Events\RosterLine => $row['line'], array_merge([], ...array_map(static fn (array $group): array => $group['rows'], $groups)))])
+                    @include('portal.teaching.levelCounts', ['session' => $session, 'lines' => array_map(static fn (array $row): \App\Support\Sessions\RosterLine => $row['line'], array_merge([], ...array_map(static fn (array $group): array => $group['rows'], $groups)))])
                     @foreach ($groups as $group)
-                        <x-feature::events.roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
+                        <x-feature::sessions.roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
                             @foreach ($group['rows'] as $row)
-                                <x-feature::events.roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
+                                <x-feature::sessions.roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
                                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :not-completed="$row['line']->notCompletedAt !== null" :not-completed-before="$row['line']->notCompletedBefore !== null" :messages="$row['line']->messageCount ?? 0" :no-show="$row['line']->noShow"
                                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
-                                              :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Events\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"
+                                              :completion-tag="\App\Support\Admin\RecordTags::forForm(request(), \App\Services\Sessions\RosterActions::form('completion', $row['line']->registrationId), $row['line']->registrationTag)"
                                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
                                               :signing="$row['signing'] ?? null" :sent="$row['sent'] ?? null" :permitted="$permitted"
                                               :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
-                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" :waiting-line="$row['line']->waitingLine()" :level="($event->severalPricingLevels ?? false) ? $row['line']->level : null" />
+                                              :onboard="$row['onboard'] ?? null" :onboarded="$row['onboarded'] ?? false" :waiting-line="$row['line']->waitingLine()" :level="($session->severalPricingLevels ?? false) ? $row['line']->level : null" />
                             @endforeach
-                        </x-feature::events.roster>
+                        </x-feature::sessions.roster>
                     @endforeach
                 @endif
             </div>
@@ -334,7 +338,7 @@
             @endif
 
             <div id="cardFoot" data-mh-part>
-                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $message !== null || $linksAct !== null || $editCourse !== null)
+                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $message !== null || $linksAct !== null || $noteAct !== null || $editProgram !== null)
                     <div class="mh-teach__foot" data-testid="classActs">
                         @if ($refused['foot'] !== null)
                             <div data-testid="footRefused"><x-refusal :refusal="$refused['foot']" /></div>
@@ -365,8 +369,9 @@
                             </div>
                         @endif
                         @include('portal.teaching.messageAct')
+                        @include('portal.teaching.noteAct')
                         @include('portal.teaching.linksAct')
-                        @include('portal.teaching.editCourseAct')
+                        @include('portal.teaching.editProgramAct')
                     </div>
                 @endif
             </div>

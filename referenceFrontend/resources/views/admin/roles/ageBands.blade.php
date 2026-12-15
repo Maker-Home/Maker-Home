@@ -7,7 +7,7 @@
 @use('App\Support\Admin\Roles\AgeBands')
 <x-layouts.admin title="Age groups">
     <x-page-header part="tabHead" title="Age groups">
-        A person's age group comes from their date of birth. Each device, area and course says what each age group may do there. Age also decides the permissions listed below.
+        A person's age group comes from their date of birth. Each device, area and program says what each age group may do there. Age also decides the permissions listed below.
         <x-slot:actions>
             <x-button :href="route('admin.settings.show', ['settingKey' => AgeBands::SETTING])" testid="editAgeGroups" operation="readSetting">Edit the age groups in Settings</x-button>
             <x-button :href="route('admin.settings.show', ['settingKey' => AgeBands::DEFAULT_LINES_SETTING])" testid="editDefaultLines" operation="readSetting">Edit the default lines in Settings</x-button>
@@ -32,7 +32,7 @@
                                 <div class="list-group-item" data-testid="ageBand">
                                     {{ $band['band'] }}
                                     @if ($band['line'] !== null)
-                                        <div class="text-secondary small">New devices, areas and courses start at: {{ $band['line'] }}</div>
+                                        <div class="text-secondary small">New devices, areas and programs start at: {{ $band['line'] }}</div>
                                     @endif
                                 </div>
                             @endforeach

@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   under the modal, and which keeps no refusal), a sign-in that ran out, becomes `204` with the address
  *   in {@see GO_HEADER}: the script closes the modal and the browser goes there, so the page drawn next
  *   is the server's own, with its sentence or its dialog, and there are never two dialogs at once. Where
- *   the modal holds a page that draws its own answers (an event's panel) and the address is that page,
+ *   the modal holds a page that draws its own answers (a session's panel) and the address is that page,
  *   the script reads it into the modal instead, so the answer is drawn where the press was made.
  *
  * A page the script that redraws parts reads for itself, a GET with {@see TARGET_HEADER}, that draws the

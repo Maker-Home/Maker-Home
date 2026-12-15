@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Plugins\GoogleCalendar\Tests;
 
-use App\Contracts\Capabilities\EventListingDate;
-use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\PublishedEventListing;
-use App\Enums\Events\EventRegistration;
+use App\Contracts\Capabilities\PublishedSessionListing;
+use App\Contracts\Capabilities\SessionListingDate;
+use App\Contracts\Capabilities\SessionListingRequest;
+use App\Enums\Sessions\SessionRegistration;
 use Illuminate\Contracts\Config\Repository;
 use PHPUnit\Framework\Attributes\Group;
 use Plugins\GoogleCalendar\GoogleCalendarApi;
@@ -64,7 +64,7 @@ final class GoogleCalendarSandboxTest extends TestCase
         $start = $this->now()->modify('+7 days');
 
         $posted = $plugin->publish($this->listing($key, 'A test of the member system', [$start]));
-        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertInstanceOf(PublishedSessionListing::class, $posted);
         $moved = $this->listing($key, 'A test of the member system, moved', [$start->modify('+1 day')]);
         $canceled = false;
         try {
@@ -93,7 +93,7 @@ final class GoogleCalendarSandboxTest extends TestCase
 
         $posted = $plugin->publish($listing);
 
-        $this->assertInstanceOf(PublishedEventListing::class, $posted);
+        $this->assertInstanceOf(PublishedSessionListing::class, $posted);
         $this->assertTrue($plugin->unpublish($posted->externalId, $listing));
     }
 
@@ -125,11 +125,11 @@ final class GoogleCalendarSandboxTest extends TestCase
      * @param  string  $title  Its title.
      * @param  list<\DateTimeImmutable>  $starts  When each date starts.
      */
-    private function listing(string $key, string $title, array $starts): EventListingRequest
+    private function listing(string $key, string $title, array $starts): SessionListingRequest
     {
-        $dates = array_map(static fn (\DateTimeImmutable $startsAt): EventListingDate => new EventListingDate($startsAt, $startsAt->modify('+2 hours')), $starts);
+        $dates = array_map(static fn (\DateTimeImmutable $startsAt): SessionListingDate => new SessionListingDate($startsAt, $startsAt->modify('+2 hours')), $starts);
 
-        return new EventListingRequest($key, $title, "This listing is a test of the member system.\nIt is <b>not</b> an event & is deleted at once.", 'https://members.example.org/events/'.$key, $dates, 'The workshop', EventRegistration::Here);
+        return new SessionListingRequest($key, $title, "This listing is a test of the member system.\nIt is <b>not</b> an event & is deleted at once.", 'https://members.example.org/events/'.$key, $dates, 'The workshop', SessionRegistration::Here);
     }
 
     /**

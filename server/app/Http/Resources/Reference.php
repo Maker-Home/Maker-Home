@@ -23,7 +23,7 @@ use App\Support\PublicId;
  * A mention of a person is given as a person's name is given (SEC-10): to a caller who sees the person's name,
  * and otherwise left out, null, or the record that holds it is not given, as the field allows. A page that read
  * what its caller sees of all its people at once gives each mention those classes, so the writer asks nothing
- * more for each. A person on a class's roster is named by the roster's rule instead ({@see RosterAuthorization}), so an
+ * more for each. A person on a session's roster is named by the roster's rule instead ({@see RosterAuthorization}), so an
  * answer kept for a repeat that holds one is served again only while the roster still gives the caller that person.
  *
  * A mention of a person is written as the contract's `personReference`: the answer writer adds the address of
@@ -38,7 +38,7 @@ final readonly class Reference
      * @param  ?Person  $person  The person it mentions; null for a record of any other type, or a person known by id alone.
      * @param  bool  $ofPerson  Whether it mentions a person.
      * @param  ?list<VisibilityClass>  $seen  For a person, the classes the caller sees of them, read for a page at once; null where the writer asks.
-     * @param  ?AuthorizedPerson  $reached  For a person on a class's roster, the roster's rule that names them; null for any other.
+     * @param  ?AuthorizedPerson  $reached  For a person on a session's roster, the roster's rule that names them; null for any other.
      */
     private function __construct(
         public PublicId $id,
@@ -62,7 +62,7 @@ final readonly class Reference
 
     /**
      * The reference to a record of any type but a person, by its id and name as a page read them for many records
-     * at once, with no record of its own: an area's, a course's or a certification's facts. A person is always
+     * at once, with no record of its own: an area's, a program's or a certification's facts. A person is always
      * mentioned by their record ({@see self::of()}), so their name is given as a person's name is.
      *
      * @param  PublicId  $id  The record's id.

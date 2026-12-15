@@ -176,17 +176,17 @@ h1 {
   text-overflow: ellipsis;
 }
 
-/* Upcoming events: each day as a heading, then each event with its time, title and whether it is
+/* Upcoming sessions: each day as a heading, then each session with its time, title and whether it is
    for members. */
 /* A landscape screen is short: the calendar runs on in a second column. */
 @media (orientation: landscape) {
-  .events {
+  .sessions {
     column-count: 2;
     column-gap: 6vmin;
   }
 }
 
-.events,
+.sessions,
 .days ol {
   margin: 0;
   padding: 0;
@@ -202,7 +202,7 @@ h1 {
   padding-bottom: 2.8vmin;
 }
 
-.events .day {
+.sessions .day {
   margin: 0 0 0.8vmin;
   color: var(--accent);
   font-size: 1.7vmin;
@@ -211,7 +211,7 @@ h1 {
   text-transform: uppercase;
 }
 
-.event {
+.session {
   display: flex;
   align-items: baseline;
   gap: 2.4vmin;
@@ -220,20 +220,20 @@ h1 {
   font-size: 2.4vmin;
 }
 
-.event .time {
+.session .time {
   flex: none;
   width: 13vmin;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.event .what {
+.session .what {
   flex: 1;
   min-width: 0;
   font-weight: 600;
 }
 
-.event .members {
+.session .members {
   flex: none;
   padding: 0.3vmin 1.2vmin;
   border-radius: 99vmin;
@@ -284,7 +284,7 @@ h1 {
   font-weight: 700;
 }
 
-/* Who's here and upcoming events on one screen: split in half, side by side on a landscape screen and
+/* Who's here and upcoming sessions on one screen: split in half, side by side on a landscape screen and
    one above the other on a portrait one. */
 .split {
   display: grid;
@@ -299,19 +299,19 @@ h1 {
     grid-template-rows: 1fr 1fr;
   }
 
-  .split .upcomingEvents {
+  .split .upcomingSessions {
     padding-top: 3.2vmin;
     border-top: 0.15vmin solid var(--line);
   }
 }
 
 @media (orientation: landscape) {
-  .split .upcomingEvents {
+  .split .upcomingSessions {
     padding-left: 4vmin;
     border-left: 0.15vmin solid var(--line);
   }
 
-  .split .events {
+  .split .sessions {
     column-count: auto;
   }
 }

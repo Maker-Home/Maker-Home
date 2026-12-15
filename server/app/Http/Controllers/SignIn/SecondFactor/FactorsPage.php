@@ -66,7 +66,7 @@ final readonly class FactorsPage extends SignInPageController
      * @param  IntegrationKeyService  $keys  Whether a first-party frontend's marked key works.
      * @param  PasskeySetUpFlows  $passkeys  Notes a passkey's set-up, as the first-party operations do.
      * @param  AuthenticatorSetUpFlows  $authenticators  Begins an authenticator app's set-up, as the first-party operations do.
-     * @param  RoleGrantReader  $grants  Whether a person led to set one up holds a role, or only teaches a class.
+     * @param  RoleGrantReader  $grants  Whether a person led to set one up holds a role, or only teaches a session.
      * @param  FrontendHome  $frontendHome  Where Done on a first set-up's recovery codes leads when nothing kept leads on.
      */
     public function __construct(

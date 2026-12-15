@@ -12,7 +12,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Every minute, queues an announcement for each moment of the minute after next at which a door or a tool
- * begins or stops being kept unlocked, for an event or by an admin's unlock (docs/design.md HW-7, EVT-39,
+ * begins or stops being kept unlocked, for a session or by an admin's unlock (docs/design.md HW-7, EVT-39,
  * HW-16), each to be made at its own second ({@see UnlockMoments}). It changes nothing, calls no
  * outside system and messages nobody: the hooks go to the hardware there, and to the subscriptions an admin
  * set up. A run by hand queues a window twice, which costs one more read of the hardware there. The access

@@ -294,7 +294,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertNull($run->failure);
         $made = $this->madeFor($source, 'g-saw');
         $this->assertStringStartsWith(CertificationSamples::CERTIFICATIONS['tableSaw'][0].' sign-off ', $made->name);
-        $this->assertSame(['Safe use of the table saw.', null, null, null, null, false, false, false], [$made->description, $made->validity_days, $made->course_id, $made->area_id, $made->retired_at, $made->renews_by_grant, $made->renews_by_course, $made->renews_by_refresher_course]);
+        $this->assertSame(['Safe use of the table saw.', null, null, null, null, false, false, false], [$made->description, $made->validity_days, $made->program_id, $made->area_id, $made->retired_at, $made->renews_by_grant, $made->renews_by_program, $made->renews_by_refresher_program]);
         $this->assertFalse($this->app->make(CertificationPermissions::class)->carries($made), 'It carries no permissions.');
         $this->assertSame(0, DB::table('requirements')->where('certification_id', $made->id)->count(), 'It requires nothing.');
         $this->assertSame(1, $run->madeCount);

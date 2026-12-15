@@ -8,11 +8,11 @@ use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Events\Event;
-use App\Models\Events\PricingLevel;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\People\WritesMoments;
+use App\Models\Sessions\PricingLevel;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\PricingLevelChanges;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -29,8 +29,8 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property int $event_registration_id
- * @property int $event_id
+ * @property int $registration_id
+ * @property int $session_id
  * @property int $from_pricing_level_id The level the registration held when the change was asked.
  * @property int $to_pricing_level_id The level it takes once the invoice is paid.
  * @property int $invoice_id The invoice of the difference.
@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('pricing_level_change_charges')]
-#[Fillable(['event_registration_id', 'event_id', 'from_pricing_level_id', 'to_pricing_level_id', 'invoice_id', 'charge_id', 'by_staff'])]
+#[Fillable(['registration_id', 'session_id', 'from_pricing_level_id', 'to_pricing_level_id', 'invoice_id', 'charge_id', 'by_staff'])]
 final class PricingLevelChangeCharge extends Model implements AuditedRecord
 {
     use Audited;
@@ -57,8 +57,8 @@ final class PricingLevelChangeCharge extends Model implements AuditedRecord
     {
         return [
             'public_id' => AuditClass::Ordinary,
-            'event_registration_id' => AuditClass::Ordinary,
-            'event_id' => AuditClass::Ordinary,
+            'registration_id' => AuditClass::Ordinary,
+            'session_id' => AuditClass::Ordinary,
             'from_pricing_level_id' => AuditClass::Ordinary,
             'to_pricing_level_id' => AuditClass::Ordinary,
             'invoice_id' => AuditClass::Ordinary,
@@ -78,8 +78,8 @@ final class PricingLevelChangeCharge extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'event_registration_id' => AuditReference::toRecord(Registration::class),
-            'event_id' => AuditReference::toRecord(Event::class),
+            'registration_id' => AuditReference::toRecord(Registration::class),
+            'session_id' => AuditReference::toRecord(Session::class),
             'from_pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
             'to_pricing_level_id' => AuditReference::toRecord(PricingLevel::class),
             'invoice_id' => AuditReference::toRecord(Invoice::class),
@@ -96,8 +96,8 @@ final class PricingLevelChangeCharge extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'event_registration_id' => 'integer',
-            'event_id' => 'integer',
+            'registration_id' => 'integer',
+            'session_id' => 'integer',
             'from_pricing_level_id' => 'integer',
             'to_pricing_level_id' => 'integer',
             'invoice_id' => 'integer',

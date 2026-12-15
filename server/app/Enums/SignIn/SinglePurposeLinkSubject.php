@@ -19,16 +19,16 @@ enum SinglePurposeLinkSubject: string
     /** An address messages go to, with no person needed (R56). */
     case MessageAddress = 'messageAddress';
 
-    /** A registration for an event. */
-    case EventRegistration = 'eventRegistration';
+    /** A registration for a session. */
+    case SessionRegistration = 'registration';
 
-    /** A place on an event's waitlist. */
-    case EventWaitlistEntry = 'eventWaitlistEntry';
+    /** A place on a session's waitlist. */
+    case SessionWaitlistEntry = 'sessionWaitlistEntry';
 
     /** An invitation to take a place on a plan. */
     case MembershipInvitation = 'membershipInvitation';
 
-    /** A signature request for a person waiting to sign at a class's check-in. */
+    /** A signature request for a person waiting to sign at a session's check-in. */
     case SignatureRequest = 'signatureRequest';
 
     /**
@@ -37,6 +37,6 @@ enum SinglePurposeLinkSubject: string
      */
     case NoShow = 'noShow';
 
-    /** A class review, whose link goes to the person registered (EVT-47). */
-    case ClassReview = 'classReview';
+    /** A session review, whose link goes to the person registered (EVT-47). */
+    case SessionReview = 'sessionReview';
 }

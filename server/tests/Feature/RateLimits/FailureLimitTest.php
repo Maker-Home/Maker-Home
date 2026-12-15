@@ -326,14 +326,14 @@ final class FailureLimitTest extends RateLimitsTestCase
 
     public function test_a_class_that_counts_what_is_made_counts_failures_and_the_webhook_doors_class_is_neither_asked_nor_counted(): void
     {
-        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::ClassScheduling), 2);
+        $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::SessionScheduling), 2);
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::IncomingNotification), 1);
         [, $person] = $this->person();
         $this->withServerVariables(['REMOTE_ADDR' => $address = $this->ownAddress()]);
 
-        $this->failOnce(RateLimitClass::ClassScheduling, $person);
-        $this->failOnce(RateLimitClass::ClassScheduling, $person);
-        $this->heldOnce(RateLimitClass::ClassScheduling, '60', $person);
+        $this->failOnce(RateLimitClass::SessionScheduling, $person);
+        $this->failOnce(RateLimitClass::SessionScheduling, $person);
+        $this->heldOnce(RateLimitClass::SessionScheduling, '60', $person);
 
         foreach ([1, 2, 3] as $refused) {
             $this->failOnce(RateLimitClass::IncomingNotification);

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
-use App\Contracts\Events\CourseInstructorList;
-use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\StatusPermissions;
+use App\Contracts\Sessions\ProgramInstructorList;
+use App\Contracts\Sessions\Teaching;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\SignIn\ReadCurrentTokenRequest;
@@ -28,8 +28,8 @@ use App\Support\SignIn\CurrentAccessToken;
  * Read what the server holds about the token in use (docs/design.md API-15, SSO-14, SEC-21, R580): who it
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
- * whether the person's roles count now, whether they teach a class that is coming up or whose attendance is
- * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStatuses}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::getGivenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
+ * whether the person's roles count now, whether they teach a session that is coming up or whose attendance is
+ * not submitted, whether they may schedule a session of a program they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStatuses}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::getGivenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
  * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
  * are the permission function's own answers ({@see RolePowers}, {@see StatusPermissions}), so the
@@ -38,7 +38,7 @@ use App\Support\SignIn\CurrentAccessToken;
  *
  * Its largest cost is a fixed number of statements, the same for a person with one role and with
  * twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach, whether they may schedule
- * a class, their place in a household and their picture are each read once.
+ * a session, their place in a household and their picture are each read once.
  *
  * A caller names in `include` what to give beside it (API-25, API-27, R577): what the app the token was issued
  * through keeps about the person (`appData`), as readAppData answers it. The answer then carries `included`,
@@ -52,7 +52,7 @@ final readonly class ReadCurrentToken
      * @param  StatusPermissions  $held  The permission keys the caller holds apart from any record.
      * @param  SignInAddressRepository  $signIns  The address the person signs in with.
      * @param  Teaching  $teaching  Whether the person teaches now.
-     * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class of a course.
+     * @param  ProgramInstructorList  $programInstructors  Whether the person may schedule a session of a program.
      * @param  HouseholdRepository  $households  Whether the person is on a family account.
      * @param  MembershipStatuses  $statuses  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
@@ -65,7 +65,7 @@ final readonly class ReadCurrentToken
         private StatusPermissions $held,
         private SignInAddressRepository $signIns,
         private Teaching $teaching,
-        private CourseInstructorList $courseInstructors,
+        private ProgramInstructorList $programInstructors,
         private HouseholdRepository $households,
         private MembershipStatuses $statuses,
         private PersonPhotoFiles $photos,
@@ -114,7 +114,7 @@ final readonly class ReadCurrentToken
             $browser ? $powersUntil !== null : $live,
             $powersUntil,
             $this->teaching->isInstructor($person),
-            $this->courseInstructors->hasSchedulableCourse($person->id),
+            $this->programInstructors->hasSchedulableProgram($person->id),
             $this->households->findMember($person) !== null,
             $this->statuses->getStatusNow($person)->status?->isMember() ?? false,
             $photo === null ? null : $this->addresses->ofPerson($person->publicId(), $photo->keptAt),

@@ -13,9 +13,9 @@ use App\Enums\InstructorPay\PersonEarningType;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
+use App\Models\Sessions\Session;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Audit\AuditReference;
@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A line of what one instructor earned for one class (docs/design.md INS-4, INS-5, P7): a `pay` line,
- * worked out when the class's attendance was submitted, or a `correction`, which names the line it
+ * worked out when the session's attendance was submitted, or a `correction`, which names the line it
  * corrects and says why, worked out again after a fact changed or made by the treasurer. Its amount has
  * its sign. A line the system worked out keeps the facts it was worked from; one made by hand keeps none.
  * Kept as written: a correction is a new line, and a merge of two people moves a column that names a person
@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The instructor.
- * @property ?int $event_id The class; null only for a reimbursement line whose request names none (INS-4).
+ * @property ?int $session_id The class; null only for a reimbursement line whose request names none (INS-4).
  * @property PersonEarningType $type
  * @property int $amount In minor units, with its sign: a `pay` line is never below nothing.
  * @property string $currency
@@ -64,7 +64,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('person_earnings')]
-#[Fillable(['person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'])]
+#[Fillable(['person_id', 'session_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent'])]
 final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -77,7 +77,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
      * A new line, not yet saved.
      *
      * @param  Person|int  $person  The instructor, or their row key.
-     * @param  ?Event  $event  The class; null only for a reimbursement line of a request that names none.
+     * @param  ?Session  $session  The class; null only for a reimbursement line of a request that names none.
      * @param  PersonEarningType  $type  Its type.
      * @param  Money  $amount  Its amount, with its sign.
      * @param  ?EarningDetails  $facts  What the system worked it out from; null for a line made by hand.
@@ -86,11 +86,11 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
      * @param  array<string, ?int>  $madeBy  Who made a correction by hand, as the pair of columns that keep it, from
      *                                       {@see KeyColumns::columns()}; none for the system.
      */
-    public static function line(Person|int $person, ?Event $event, PersonEarningType $type, Money $amount, ?EarningDetails $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
+    public static function line(Person|int $person, ?Session $session, PersonEarningType $type, Money $amount, ?EarningDetails $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
     {
         $line = new self([
             'person_id' => $person instanceof Person ? $person->id : $person,
-            'event_id' => $event?->id,
+            'session_id' => $session?->id,
             'type' => $type,
             'amount' => $amount->amount,
             'currency' => $amount->currency,
@@ -174,7 +174,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'session_id', 'type', 'amount', 'currency', 'corrects_earning_id', 'reason', 'made_by_person_id', 'made_by_integration_key_id', 'worked_out', 'terms_type', 'terms_amount', 'terms_hours', 'terms_percent', 'terms_materials_fee_counts', 'scheduled_seconds', 'taught_seconds', 'head_count', 'fees_collected', 'share_percent', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -191,7 +191,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => AuditReference::toRecord(Person::class),
-            'event_id' => AuditReference::toRecord(Event::class),
+            'session_id' => AuditReference::toRecord(Session::class),
             'corrects_earning_id' => AuditReference::toRecord(self::class),
             'made_by_person_id' => AuditReference::toRecord(Person::class),
             'made_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
@@ -228,7 +228,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'event_id' => 'integer',
+            'session_id' => 'integer',
             'type' => PersonEarningType::class,
             'amount' => 'integer',
             'corrects_earning_id' => 'integer',

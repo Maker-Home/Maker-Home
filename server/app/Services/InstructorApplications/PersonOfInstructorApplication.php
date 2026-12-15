@@ -8,8 +8,8 @@ use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
-use App\Models\Courses\Course;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
@@ -20,14 +20,14 @@ use App\Support\System\SystemSettings;
 /**
  * Who is told that their instructor application was accepted or declined (docs/design.md EVT-41, NTF-1):
  * the person of the application the hook `instructorApplication.accepted` or
- * `instructorApplication.declined` names, by the channels they chose, with the course's name and, for an
+ * `instructorApplication.declined` names, by the channels they chose, with the program's name and, for an
  * acceptance, the link to the page of classes, where they teach, or, for a refusal, the admin's reason. Nobody is told where
  * the application no longer ended as the hook says.
  */
 final readonly class PersonOfInstructorApplication implements NotificationReceivers
 {
-    /** The parameter that names the course. */
-    public const string COURSE = 'course';
+    /** The parameter that names the program. */
+    public const string PROGRAM = 'program';
 
     /** The parameter that gives the link to the page of classes, where the person teaches. */
     public const string LINK = 'link';
@@ -67,11 +67,11 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
             return [];
         }
         $person = Person::query()->whereKey($application->person_id)->first();
-        $course = Course::query()->whereKey($application->course_id)->first();
-        if ($person === null || $course === null) {
+        $program = Program::query()->whereKey($application->program_id)->first();
+        if ($person === null || $program === null) {
             return [];
         }
-        $values = [self::COURSE => $course->name];
+        $values = [self::PROGRAM => $program->name];
         if ($end === InstructorApplicationEnd::Accepted) {
             $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::TEACHING_PATH;
         } else {

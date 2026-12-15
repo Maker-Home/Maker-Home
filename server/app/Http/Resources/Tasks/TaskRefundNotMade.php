@@ -10,7 +10,7 @@ use App\Support\PublicId;
 use App\Support\Tasks\RefundNotMadeDetails;
 
 /**
- * A refund for a canceled event that was not made, as the API gives it on a payment's task of the
+ * A refund for a canceled session that was not made, as the API gives it on a payment's task of the
  * treasurer's task list of payments with no member (docs/design.md EVT-8, QUE-2): the registrations the payment
  * paid for, what is still owed back of them, why it was not given back, and each invoice line it is owed
  * on with what is owed on it, which a refund from the task names so that no live registration's money goes back. The task is given only to a

@@ -61,7 +61,7 @@ final class NoticeWords
     public static function groupLine(NotificationGroup $group): string
     {
         return match ($group) {
-            NotificationGroup::ClassesAndEvents => 'Your registrations, waitlists, class passes, signatures, reviews and no-shows, messages with instructors, teaching, and your certifications.',
+            NotificationGroup::ClassesAndEvents => 'Your registrations, waitlists, session passes, signatures, reviews and no-shows, messages with instructors, teaching, and your certifications.',
             NotificationGroup::BillingAndAccount => 'Payments, cards, invoices and refunds, your membership and household, agreements, items you rent, and messages from the staff.',
             NotificationGroup::Security => 'Sign-in links and codes you asked for, a new device, a changed password, sign-in address or second factor, your roles, and your access card.',
             NotificationGroup::Roles => 'Notices to a role you hold: classes scheduled, moved or canceled, offers to teach, and the board\'s and admins\' notices.',

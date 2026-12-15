@@ -11,22 +11,22 @@
 <x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part tag="record-head" testid="recordPartsLink" :usage="['title' => 'the record\'s name, the h1', 'line' => 'its status', 'tone' => 'the status\'s colour', 'steps' => 'the way back and stepping', 'sections' => 'each tab\'s id and words', 'flags' => 'a word beside a tab', 'disabled' => 'a tab the person may not open', 'form' => 'the form Save sends', 'save' => 'Save\'s words', 'saves' => 'several Saves', 'actions' => 'the lines of More', 'act' => 'the main act of a record with no form']" :pages="['Money', 'People', 'Events', 'Courses', 'Store']" more>
+    <x-kit.part tag="record-head" testid="recordPartsLink" :usage="['title' => 'the record\'s name, the h1', 'line' => 'its status', 'tone' => 'the status\'s colour', 'steps' => 'the way back and stepping', 'sections' => 'each tab\'s id and words', 'flags' => 'a word beside a tab', 'disabled' => 'a tab the person may not open', 'form' => 'the form Save sends', 'save' => 'Save\'s words', 'saves' => 'several Saves', 'actions' => 'the lines of More', 'act' => 'the main act of a record with no form']" :pages="['Money', 'People', 'Events', 'Programs', 'Store']" more>
         <div class="btn-list">
             <x-button :href="route('kit.record')">Record parts</x-button>
             <x-button :href="route('kit.record.saves')">Several Saves</x-button>
         </div>
     </x-kit.part>
 
-    <x-kit.part tag="record-section" testid="recordSavesLink" :usage="['id' => 'the section\'s id, its tab\'s', 'title' => 'its heading, the tab\'s words', 'side' => 'cards of a second column', 'card' => 'one card of its own name', 'flush' => 'no padding', 'reviewed' => 'saved through a review']" :pages="['Money', 'People', 'Events', 'Courses', 'Store']" more>
+    <x-kit.part tag="record-section" testid="recordSavesLink" :usage="['id' => 'the section\'s id, its tab\'s', 'title' => 'its heading, the tab\'s words', 'side' => 'cards of a second column', 'card' => 'one card of its own name', 'flush' => 'no padding', 'reviewed' => 'saved through a review']" :pages="['Money', 'People', 'Events', 'Programs', 'Store']" more>
         <p class="mh-kit-part__line mb-0">Drawn on the record parts' pages above.</p>
     </x-kit.part>
 
-    <x-kit.part tag="record-aside" :usage="['lead' => 'the first cards', 'slot' => 'the rest']" :pages="['People', 'Money', 'Hardware', 'Events', 'Courses']" more>
+    <x-kit.part tag="record-aside" :usage="['lead' => 'the first cards', 'slot' => 'the rest']" :pages="['People', 'Money', 'Hardware', 'Events', 'Programs']" more>
         <p class="mh-kit-part__line mb-0">Drawn on the record parts' page above.</p>
     </x-kit.part>
 
-    <x-kit.part tag="stepping" testid="steppingParts" :usage="['steps' => 'Back, Previous, Next and the place']" :pages="['People', 'Courses', 'Events', 'Payments']" more>
+    <x-kit.part tag="stepping" testid="steppingParts" :usage="['steps' => 'Back, Previous, Next and the place']" :pages="['People', 'Programs', 'Events', 'Payments']" more>
         <p class="mh-kit-part__line">Opened from a list, at its last record; and opened any other way, with Back alone.</p>
         <div class="mb-3" data-testid="sampleStepsFromList">
             <x-stepping :steps="new \App\Support\Admin\Lists\Steps($here, $here, 'Sample Person', null, null, '143 of 143', true)" />
@@ -64,7 +64,7 @@
         </x-tab-panel>
     </x-kit.part>
 
-    <x-kit.part tag="tab-panel" :usage="['slot' => 'what the tab shown draws']" :pages="['Class demand', 'Jobs', 'Roles', 'Money', 'Security']" more>
+    <x-kit.part tag="tab-panel" :usage="['slot' => 'what the tab shown draws']" :pages="['Demand', 'Jobs', 'Roles', 'Money', 'Security']" more>
         <p class="mh-kit-part__line mb-0">The tabs above stand over one.</p>
     </x-kit.part>
 </x-layouts.reference>

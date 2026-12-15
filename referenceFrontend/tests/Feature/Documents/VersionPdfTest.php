@@ -140,17 +140,17 @@ final class VersionPdfTest extends PortalTestCase
         $layer = $this->app->make(ContentSecurityHeaders::class);
         $carrying = static fn (?string $policy): \Closure => static fn (Request $request): SymfonyResponse => new PageResponse('page', 200, $policy === null ? [] : [ContentSecurityHeaders::HEADER => $policy]);
 
-        $none = $layer->handle(Request::create('/events'), $carrying(null));
-        $looser = $layer->handle(Request::create('/events'), $carrying("default-src *; script-src 'unsafe-inline'"));
-        $almost = $layer->handle(Request::create('/events'), $carrying("default-src 'none'"));
-        $file = $layer->handle(Request::create('/events'), $carrying(ContentSecurityHeaders::FILE_POLICY));
+        $none = $layer->handle(Request::create('/sessions'), $carrying(null));
+        $looser = $layer->handle(Request::create('/sessions'), $carrying("default-src *; script-src 'unsafe-inline'"));
+        $almost = $layer->handle(Request::create('/sessions'), $carrying("default-src 'none'"));
+        $file = $layer->handle(Request::create('/sessions'), $carrying(ContentSecurityHeaders::FILE_POLICY));
 
         $this->assertSame(ContentSecurityHeaders::POLICY, $none->headers->get(ContentSecurityHeaders::HEADER));
         $this->assertSame(ContentSecurityHeaders::POLICY, $looser->headers->get(ContentSecurityHeaders::HEADER), 'A policy an answer carries is replaced.');
         $this->assertSame(ContentSecurityHeaders::POLICY, $almost->headers->get(ContentSecurityHeaders::HEADER), 'Only the file\'s policy exactly is kept.');
         $this->assertSame(ContentSecurityHeaders::FILE_POLICY, $file->headers->get(ContentSecurityHeaders::HEADER));
         $this->assertSame("default-src 'none'; sandbox", ContentSecurityHeaders::FILE_POLICY);
-        $this->get('/events/not-a-page-at-all')->assertHeader(ContentSecurityHeaders::HEADER, ContentSecurityHeaders::POLICY);
+        $this->get('/sessions/not-a-page-at-all')->assertHeader(ContentSecurityHeaders::HEADER, ContentSecurityHeaders::POLICY);
     }
 
     /**

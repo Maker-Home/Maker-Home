@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Controllers\Public\Events\JoinSide;
 use App\Http\Controllers\Public\MembersOnly;
+use App\Http\Controllers\Public\Sessions\JoinSide;
 use App\Services\Api\BrowserHandle;
 use App\Services\SignIn\SessionSignInStore;
 use Illuminate\Support\Facades\Http;
@@ -71,7 +71,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([]));
 
         $this->get('/portal/documents')->assertOk()->assertSeeText('No document yet.')->assertDontSee('membersOnlyRegister');
     }
@@ -89,6 +89,6 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     private function scriptPlans(): void
     {
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([['id' => A::id('monthlyPlan'), 'etag' => '"r6eeb25c3f36ecd62a13a9627e5a3bc1a"', 'name' => 'Sample monthly plan', 'price' => C::money(5000), 'term' => 'monthly',
-            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterCourse' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []]]));
+            'peopleCovered' => 1, 'gracePeriodSeconds' => 864000, 'firstTermStartsAfterProgram' => null, 'needsApproval' => false, 'publicCanBuy' => true, 'description' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, 'areas' => [], 'hours' => []]]));
     }
 }

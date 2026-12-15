@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  * function, before any record is looked at, and a refusal is counted as a security event (SEC-28).
  *
  * A route declares its permission by rule, in one of the forms that name no key ({@see PermissionRoute}):
- * `CheckPermission::byPath()`, `byPath(resource: 'eventRoster')`, `byPath(action: 'edit')`, `partOf('event')`,
+ * `CheckPermission::byPath()`, `byPath(resource: 'roster')`, `byPath(action: 'edit')`, `partOf('event')`,
  * `preview('retireArea')` and `allPermissions()`, or `CheckPermission::public()`. Each is one call that returns the route's string,
  * with who it is built in for and its marks beside it as named arguments: `byPath(alsoFor: [Relationship::Own])`,
  * `partOf('event', onlyFor: [Relationship::Instructor])`, `byPath(onlyFor: [BuiltInHolder::GoodStanding])`,
@@ -76,7 +76,7 @@ final readonly class CheckPermission
      * of the record it acts on names that permission's action, as sending a test of a notification asks its edit:
      * `CheckPermission::byPath(action: 'edit')`. Who it is built in for, and today's marks beside it, are named:
      * `CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer])`,
-     * `CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own])`,
+     * `CheckPermission::byPath(resource: 'timeEntry', onlyForEach: ['sessionId' => Relationship::Instructor, 'personId' => Relationship::Own])`,
      * `CheckPermission::byPath(onlyFor: [BuiltInHolder::GoodStanding])`.
      *
      * @param  ?string  $resource  The resource's name, where it is not the path's word.

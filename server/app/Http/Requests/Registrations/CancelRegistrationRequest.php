@@ -10,7 +10,7 @@ use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
 
 /**
- * The input of canceling a registration for an event (docs/design.md EVT-7, CERT-5): why, which is kept
+ * The input of canceling a registration for a session (docs/design.md EVT-7, CERT-5): why, which is kept
  * with the cancel. Left out, the cancel is kept as asked for by whoever canceled. And whether the cancel
  * goes on to cancel the registrations linked to it.
  */

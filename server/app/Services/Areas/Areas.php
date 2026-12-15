@@ -210,8 +210,8 @@ final readonly class Areas
      * Retire an area now, moving what uses it to the area that takes it. One retired already is left as it
      * is, and nothing moves. Under the lock on the tree, every area directly inside it goes inside the area
      * that takes them, every tool of it becomes a tool of that area, and every piece of hardware located at
-     * it is located there, its key untouched; every coming event held in it is held there, its times
-     * kept, as a change of its areas by hand moves it; every coming event and every course whose access
+     * it is located there, its key untouched; every coming session held in it is held there, its times
+     * kept, as a change of its areas by hand moves it; every coming session and every program whose access
      * opens it opens that area in its place, once, the retired area's door kept unlocked turned off; every
      * certification that belongs to it belongs to that area; and that area is given, band by band, the
      * retired area's age line where it is stricter. Retired, canceled and past records stay where they are.
@@ -219,12 +219,12 @@ final readonly class Areas
      *
      * Locks are taken in this order: the area retired, which the version check of the call locks first; the
      * tree and the area that takes it, the caller's; then each record as {@see RetireContents} lists it,
-     * the areas, the tools, the hardware, the events lower key first, the courses lower key first, the lock
+     * the areas, the tools, the hardware, the sessions lower key first, the programs lower key first, the lock
      * of roles and certifications with the certifications lower key first; and last the rows of the age
-     * lines of the area that takes it. A move of an event takes its row, which is held, and then the area
-     * that takes it, which is held too, so a save that puts an event in the area retired, which takes the
-     * event and then the area, waits for the retiring and then finds the area retired. A save of an event
-     * already held in the area retired, whose call took the event's row by its version check before the
+     * lines of the area that takes it. A move of a session takes its row, which is held, and then the area
+     * that takes it, which is held too, so a save that puts a session in the area retired, which takes the
+     * session and then the area, waits for the retiring and then finds the area retired. A save of a session
+     * already held in the area retired, whose call took the session's row by its version check before the
      * area, meets the retiring the other way round: the database ends one of the two for a deadlock, and
      * the call's transaction step runs it again whole (API-28), when it waits for the other. Access saved
      * meanwhile takes each area it names for update before reading whether it is retired, so it waits too.
@@ -235,7 +235,7 @@ final readonly class Areas
      * @param  ?\Closure(AreaRetirement): ?Refusal  $mayMove  Asked, with what is about to move, whether the
      *                                                        caller may move it; a refusal moves nothing and
      *                                                        retires nothing. Null asks nothing.
-     * @param  ?\Closure(Area, Area, AreaRetirement): ?Refusal  $moveUses  Moves the events, the access, the
+     * @param  ?\Closure(Area, Area, AreaRetirement): ?Refusal  $moveUses  Moves the sessions, the access, the
      *                                                                     certifications and the age lines that use it,
      *                                                                     given the area retired, the area that takes it
      *                                                                     and what moves ({@see RetireUseMoves}); a
@@ -245,7 +245,7 @@ final readonly class Areas
      *                      uses it and no area takes it, `unknownReference` for an area to take it that is
      *                      the area itself or inside it, `parentNotAllowed` where an area inside would then
      *                      be deeper than the tree allows, `locationFull` where the area that takes the
-     *                      hardware would hold more than it may, `areaClash` for an event moved to a time
+     *                      hardware would hold more than it may, `areaClash` for a session moved to a time
      *                      the area that takes it is held, unless a double booking is allowed, what a move
      *                      by hand refuses of any record, or what $mayMove refused.
      */
@@ -394,9 +394,9 @@ final readonly class Areas
             'areas inside it' => $contents->areas,
             'tools' => $contents->tools,
             'hardware located at it' => $contents->hardware,
-            'coming events held in it' => $contents->comingEvents,
-            'coming events whose access opens it' => $contents->eventAccess,
-            'courses whose access opens it' => $contents->courseAccess,
+            'coming events held in it' => $contents->comingSessions,
+            'coming events whose access opens it' => $contents->sessionAccess,
+            'programs whose access opens it' => $contents->programAccess,
             'certifications that belong to it' => $contents->certifications,
         ], static fn (array $records): bool => $records !== []));
 

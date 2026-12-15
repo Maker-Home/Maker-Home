@@ -60,7 +60,7 @@
         </x-grid>
     </x-kit.part>
 
-    <x-kit.part tag="facts" :usage="['testid' => 'its test id', 'x-facts.fact' => 'label, value (one line or several), attention']" :pages="['Events', 'Classes', 'No shows', 'Household', 'Courses']" more>
+    <x-kit.part tag="facts" :usage="['testid' => 'its test id', 'x-facts.fact' => 'label, value (one line or several), attention']" :pages="['Events', 'Classes', 'No shows', 'Household', 'Programs']" more>
         <x-facts testid="sampleFacts">
             <x-facts.fact label="When" :value="['A sample day', '10:00 am to 1:00 pm']" />
             <x-facts.fact label="Location" value="Room one" />
@@ -69,7 +69,7 @@
         </x-facts>
     </x-kit.part>
 
-    <x-kit.part tag="gallery" :usage="['label' => 'its name for a screen reader', 'x-gallery.picture' => 'picture, alt, href (opens in the modal), public, src']" :pages="['Classes', 'Class reviews']">
+    <x-kit.part tag="gallery" :usage="['label' => 'its name for a screen reader', 'x-gallery.picture' => 'picture, alt, href (opens in the modal), public, src']" :pages="['Classes', 'Reviews']">
         <x-gallery label="Sample pictures" testid="sampleGallery">
             @foreach ([1, 2, 3, 4] as $place)
                 <x-gallery.picture :picture="$items[0]->pictures[0]" :href="route('kit.modal')" :alt="'Sample picture '.$place" :src="$itemPicture" />

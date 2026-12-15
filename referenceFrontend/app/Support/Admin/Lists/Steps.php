@@ -24,7 +24,7 @@ final readonly class Steps
      * @param  ?string  $place  Where the record stands, as "12 of 143"; null where the list answers no place.
      * @param  bool  $inList  Whether the record is still in the list.
      * @param  bool  $fromList  Whether the page was opened from the list, which draws Previous, the place and Next.
-     * @param  string  $backTo  Where Back leads, as words after "Back to": "the list", "Courses".
+     * @param  string  $backTo  Where Back leads, as words after "Back to": "the list", "Programs".
      */
     public function __construct(
         public string $back,
@@ -43,7 +43,7 @@ final readonly class Steps
      * a new record's page.
      *
      * @param  string  $back  Where Back leads: the list's address with nothing set, or the page it was opened from.
-     * @param  string  $to  Where that is, as words after "Back to": "the list", "Courses", "Their account".
+     * @param  string  $to  Where that is, as words after "Back to": "the list", "Programs", "Their account".
      */
     public static function backAlone(string $back, string $to): self
     {

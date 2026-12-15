@@ -9,7 +9,7 @@ namespace App\Enums\TeachingOffers;
  */
 enum TeachingOfferEnd: string
 {
-    /** An admin who manages events accepted it: the instructor was put on the class, or a class was made. */
+    /** An admin who manages events accepted it: the instructor was put on the session, or a session was made. */
     case Accepted = 'accepted';
 
     /** An admin declined it, with a reason the instructor was told. */

@@ -26,7 +26,7 @@ enum WorkingTable: string
     case FailedJobs = 'failed_jobs';
     case Cache = 'cache';
     case CacheLocks = 'cache_locks';
-    case Sessions = 'sessions';
+    case LaravelSessions = 'laravel_sessions';
     case OauthAccessTokens = 'oauth_access_tokens';
     case OauthRefreshTokens = 'oauth_refresh_tokens';
     case OauthAuthCodes = 'oauth_auth_codes';
@@ -161,7 +161,7 @@ enum WorkingTable: string
             self::FailedJobs => "Laravel's jobs that failed for good, kept to retry or read.",
             self::Cache => "Laravel's cache, where the rate limit counters are kept (SEC-7).",
             self::CacheLocks => "The locks of Laravel's cache.",
-            self::Sessions => "Laravel's store of the sign-in pages' browser sessions.",
+            self::LaravelSessions => "Laravel's store of the sign-in pages' browser sessions.",
             self::OauthAccessTokens => "Passport's issued tokens, which it revokes by query; the sign-in session is the record.",
             self::OauthRefreshTokens => "Passport's renewal values, rotated at each renewal (API-15).",
             self::OauthAuthCodes => "Passport's one-time sign-in codes (API-14).",
@@ -235,7 +235,7 @@ enum WorkingTable: string
             self::CertificationAnnouncements => 'Which moment of which period of a certification was announced to its holder, so each is announced once (CERT-8).',
             // The registrations part.
             self::AttendanceDueAnnouncements => 'Which events were announced as having their attendance due, so each is announced once (EVT-24).',
-            self::TeacherNeededAnnouncements => 'Which courses and classes were announced as needing a teacher, so each is announced once while it lasts (EVT-18).',
+            self::TeacherNeededAnnouncements => 'Which programs and classes were announced as needing a teacher, so each is announced once while it lasts (EVT-18).',
             // The no-shows part.
             self::NoShowAnnouncements => 'Which registrations were announced as no-shows that count, so each is announced once however often its person is settled (EVT-21).',
             // The agreements part.
@@ -263,7 +263,7 @@ enum WorkingTable: string
     public function writer(): WorkingTableWriter
     {
         return match ($this) {
-            self::Migrations, self::Jobs, self::FailedJobs, self::Cache, self::CacheLocks, self::Sessions,
+            self::Migrations, self::Jobs, self::FailedJobs, self::Cache, self::CacheLocks, self::LaravelSessions,
             self::OauthAccessTokens, self::OauthRefreshTokens, self::OauthAuthCodes => WorkingTableWriter::Framework,
             default => WorkingTableWriter::Store,
         };

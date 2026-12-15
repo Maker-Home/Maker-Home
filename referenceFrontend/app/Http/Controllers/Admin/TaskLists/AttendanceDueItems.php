@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
-use App\ApiClient\CalendarInstructor;
+use App\ApiClient\Session;
+use App\ApiClient\SessionInstructor;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskRecordType;
@@ -17,8 +17,8 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 /**
  * What a task of the list "Attendance due" says (docs/design.md QUE-3, EVT-24): the class by its title
  * and first day and who teaches it, "Router Table, Saturday, March 14. Taught by Sample Teacher."; and
- * where it opens: the class's attendance page on the admin's side, for an admin who may read every event.
- * The task names only the event, so each is read (`readEvent`). A class of another task list, one that needs
+ * where it opens: the class's attendance page on the admin's side, for an admin who may read every session.
+ * The task names only the session, so each is read (`readSession`). A class of another task list, one that needs
  * a teacher, is not this task list's. Where it cannot be read, the task says
  * nothing more, and still opens the attendance page.
  */
@@ -36,10 +36,10 @@ final readonly class AttendanceDueItems
     ) {}
 
     /**
-     * What each task about an event says, and where it leads.
+     * What each task about a session says, and where it leads.
      *
      * @param  list<Task>  $items  The page's tasks.
-     * @return array<string, array{line: ?string, link: ?array{label: string, address: string}}> By the task's id, for the tasks about an event alone.
+     * @return array<string, array{line: ?string, link: ?array{label: string, address: string}}> By the task's id, for the tasks about a session alone.
      */
     public function of(array $items): array
     {
@@ -48,11 +48,11 @@ final readonly class AttendanceDueItems
             if ($item->record->type !== TaskRecordType::Event || $item->taskListKey !== TaskListKey::AttendanceDue) {
                 continue;
             }
-            $event = $this->pool->readEvent($item->record->id)->answer();
+            $session = $this->pool->readSession($item->record->id)->answer();
             $shown[$item->id] = [
-                'line' => $event instanceof CalendarEvent ? self::line($event) : null,
-                'link' => $this->access->mayCall('readEventNeighbors')
-                    ? ['label' => 'The attendance', 'address' => $this->urls->route('admin.events.attendance', ['eventId' => $item->record->id])]
+                'line' => $session instanceof Session ? self::line($session) : null,
+                'link' => $this->access->mayCall('readSessionNeighbors')
+                    ? ['label' => 'The attendance', 'address' => $this->urls->route('admin.sessions.attendance', ['sessionId' => $item->record->id])]
                     : null,
             ];
         }
@@ -63,13 +63,13 @@ final readonly class AttendanceDueItems
     /**
      * The task's line: the class with its first day, and who teaches it.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      */
-    private static function line(CalendarEvent $event): string
+    private static function line(Session $session): string
     {
-        $names = array_map(static fn (CalendarInstructor $instructor): string => $instructor->name, $event->instructors ?? []);
+        $names = array_map(static fn (SessionInstructor $instructor): string => $instructor->name, $session->instructors ?? []);
 
-        return $event->title.', '.OnItsWayWords::day($event->startsOn).'. '
+        return $session->title.', '.OnItsWayWords::day($session->startsOn).'. '
             .($names === [] ? 'Nobody teaches it.' : 'Taught by '.implode(', ', $names).'.');
     }
 }

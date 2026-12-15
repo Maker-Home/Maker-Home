@@ -28,9 +28,9 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
 
     /** What the admin who makes each write holds. */
     private const array ADMIN = [
-        Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove,
+        Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove,
         Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView,
-        Permission::EventsEventRegistrationView, Permission::EventsEventPurchaseView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
+        Permission::EventsRegistrationView, Permission::EventsSessionPurchaseView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView,
     ];
 
     public function test_each_write_of_a_block_an_appeal_and_a_no_show_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
@@ -46,10 +46,10 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
         $this->freezeTime();
         [, , $missed] = $this->waitingBlock();
         [, $as] = $this->signedIn(self::ADMIN);
-        $read = '/api/v1/eventRegistrations/'.$missed[1]->public_id;
+        $read = '/api/v1/registrations/'.$missed[1]->public_id;
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
 
-        $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$missed[0]->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', '/api/v1/registrations/'.$missed[0]->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], $as)->assertStatus(200);
 
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
         $this->assertSame([2, 1], [$before->json('noShow.step'), $after->json('noShow.step')], 'The no-show before it was excused.');
@@ -88,17 +88,17 @@ final class NoShowTagsTest extends NoShowAppealsTestCase
             [$person, $registration] = $this->missedOne();
             [, $as] = $this->signedIn(self::ADMIN);
             if ($excused) {
-                $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], $as)->assertStatus(200);
+                $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'The class moved.'], $as)->assertStatus(200);
             }
 
             return [
                 'method' => $method,
-                'uri' => '/api/v1/eventRegistrations/'.$registration->public_id.$suffix,
+                'uri' => '/api/v1/registrations/'.$registration->public_id.$suffix,
                 'body' => $body,
                 'meanwhile' => function () use ($person): void {
                     $this->rename($person);
                 },
-                'stored' => static fn (): mixed => DB::table('event_registrations')->where('id', $registration->id)->first(),
+                'stored' => static fn (): mixed => DB::table('registrations')->where('id', $registration->id)->first(),
                 'as' => $byPerson ? $this->signedIn(person: $person)[1] : $as,
             ];
         };

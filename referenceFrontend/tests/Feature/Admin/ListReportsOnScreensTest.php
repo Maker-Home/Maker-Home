@@ -7,10 +7,10 @@ namespace Tests\Feature\Admin;
 use App\Http\Controllers\Admin\AccessRecords\AccessRecordList;
 use App\Http\Controllers\Admin\BillingSwitch\StorageAtTheStoreList;
 use App\Http\Controllers\Admin\Certifications\CertificationList;
-use App\Http\Controllers\Admin\Courses\CourseList;
-use App\Http\Controllers\Admin\Events\EventList;
 use App\Http\Controllers\Admin\Keys\IntegrationKeyList;
 use App\Http\Controllers\Admin\Places\ToolList;
+use App\Http\Controllers\Admin\Programs\ProgramList;
+use App\Http\Controllers\Admin\Sessions\ManagedSessionList;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Admin\Lists\ListUrl;
@@ -18,12 +18,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * Views on the lists whose report the server has (docs/design.md REP-3, ADM-1): the admin's events, the
+ * Views on the lists whose report the server has (docs/design.md REP-3, ADM-1): the admin's sessions, the
  * access record, the tools, the integration keys, the storage billed at the store, the certifications and
- * the courses, each through the whole frontend with the API faked. Each registers its declaration with
+ * the programs, each through the whole frontend with the API faked. Each registers its declaration with
  * its report, and the bar's Views holds the saved views of that report with Save as new view. No list is
  * exported from its page, so none draws Export and none reads the catalogue of reports. A view saved on
- * the list of people keeps its course, whether it was completed and a coming registration. The storage
+ * the list of people keeps its program, whether it was completed and a coming registration. The storage
  * the page fixes to the store keeps who bills it in a view saved there.
  */
 final class ListReportsOnScreensTest extends AdminScreenTestCase
@@ -40,13 +40,13 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
     public static function lists(): array
     {
         return [
-            'events' => [EventList::declaration(), '/admin/events?state=draft', ['events.event.view', 'events.eventPublisher.view'], '/api/v1/events', 'managedEventList'],
+            'sessions' => [ManagedSessionList::declaration(), '/admin/sessions?state=draft', ['events.session.view', 'events.sessionPublisher.view'], '/api/v1/sessions', 'managedEventList'],
             'access record' => [AccessRecordList::declaration(), '/admin/accessRecords?allowed=no', ['access.accessRecord.view', 'access.toolSession.view'], '/api/v1/accessRecords', 'accessRecordList'],
             'tools' => [ToolList::declaration(), '/admin/tools?inService=no', ['access.tool.view'], '/api/v1/tools', 'toolList'],
             'keys' => [IntegrationKeyList::declaration(), '/admin/keys?revoked=no&quiet=yes', ['system.integrationKey.view'], '/api/v1/integrationKeys', 'integrationKeyList'],
             'storage' => [StorageAtTheStoreList::declaration(), '/admin/billingSwitch/storage?state=active', ['money.billerSwitch.view', 'members.itemWaitlistEntry.view', 'members.recurringItem.view', 'members.membership.view', 'members.freeMonthGrant.view'], '/api/v1/recurringItems', 'recurringItemList'],
             'certifications' => [CertificationList::declaration(), '/admin/certifications?search=laser&requiredToEnter=yes', ['certifications.certification.view'], '/api/v1/certifications', 'certificationList'],
-            'courses' => [CourseList::declaration(), '/admin/courses?search=laser&needsMoreInstructors=yes', ['events.course.view'], '/api/v1/courses', 'courseList'],
+            'programs' => [ProgramList::declaration(), '/admin/programs?search=laser&needsMoreInstructors=yes', ['events.program.view'], '/api/v1/programs', 'programList'],
         ];
     }
 
@@ -89,12 +89,12 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="pill-billedBy"', $html, 'Who bills it has no pill.');
     }
 
-    public function test_a_view_saved_on_the_people_list_sends_each_filter_on_a_course_and_a_coming_registration(): void
+    public function test_a_view_saved_on_the_people_list_sends_each_filter_on_a_program_and_a_coming_registration(): void
     {
-        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'certifications.certificationHolding.view', 'events.eventPurchase.view', 'events.eventRegistration.view', 'events.eventWaitlistEntry.view', ...self::RUN]);
-        $course = A::id('courseOne');
-        $url = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
-        $parameters = ['registeredForCourseId' => $course, 'notCompletedCourseId' => $course, 'hasComingRegistration' => 'true'];
+        $this->signInHolding(['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'certifications.certificationHolding.view', 'events.sessionPurchase.view', 'events.registration.view', 'events.sessionWaitlistEntry.view', ...self::RUN]);
+        $program = A::id('programOne');
+        $url = '/admin/people?registeredForProgramId='.$program.'&notCompletedProgramId='.$program.'&hasComingRegistration=yes';
+        $parameters = ['registeredForProgramId' => $program, 'notCompletedProgramId' => $program, 'hasComingRegistration' => 'true'];
         $this->api->respond('POST', '/api/v1/savedViews', 201, [
             'id' => A::id('viewOne'), 'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => 'Waiting', 'groupBy' => null,
             'parameters' => $parameters, 'sort' => null, 'shared' => false, 'madeBy' => null, 'yours' => ['mayChange' => true, 'mayRemove' => true],

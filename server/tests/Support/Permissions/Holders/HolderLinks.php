@@ -27,13 +27,13 @@ final class HolderLinks
         'payOverdue' => 'recovery_cases',
         'confirmSubscription' => 'list_subscription_requests',
         'manageSubscriptions' => 'message_addresses',
-        'manageRegistration' => 'event_registrations',
-        'confirmRegistrationAddress' => 'event_registrations',
-        'waitlistEntry' => 'event_waitlist_entries',
+        'manageRegistration' => 'registrations',
+        'confirmRegistrationAddress' => 'registrations',
+        'waitlistEntry' => 'session_waitlist_entries',
         'membershipInvitation' => 'membership_invitations',
         'signatureRequest' => 'signature_requests',
-        'noShowAppeal' => 'event_registrations',
-        'classReview' => 'class_reviews',
+        'noShowAppeal' => 'registrations',
+        'sessionReview' => 'session_reviews',
     ];
 
     /** How many records of a type are kept, the first it stands for. */

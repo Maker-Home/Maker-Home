@@ -1,12 +1,12 @@
 {{--
     The line of the card Where it is shown that says what carries a document (CNT-7): "Carried by:" and
-    each course and certification of the read's `courses` and `certifications`, in the order it gives them,
+    each program and certification of the read's `programs` and `certifications`, in the order it gives them,
     each a link to its admin page; nothing where none carries it.
 --}}
 @php
     $carriers = [];
-    foreach ($document->courses ?? [] as $course) {
-        $carriers[] = ['name' => $course->name, 'href' => route('admin.courses.show', ['courseId' => $course->id])];
+    foreach ($document->programs ?? [] as $program) {
+        $carriers[] = ['name' => $program->name, 'href' => route('admin.programs.show', ['programId' => $program->id])];
     }
     foreach ($document->certifications ?? [] as $certification) {
         $carriers[] = ['name' => $certification->name, 'href' => route('admin.certifications.show', ['certificationId' => $certification->id])];

@@ -77,6 +77,6 @@ final readonly class OpenRegistrationLink
         $this->tokens->keep($exchanged);
         $page = $expected === SinglePurposeLinkType::ManageRegistration ? 'registrationLinks.show' : 'registrationLinks.address';
 
-        return new RedirectResponse($this->urls->route($page, ['eventRegistrationId' => $exchanged->recordId], false), 303);
+        return new RedirectResponse($this->urls->route($page, ['registrationId' => $exchanged->recordId], false), 303);
     }
 }

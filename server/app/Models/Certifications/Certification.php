@@ -14,10 +14,10 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Courses\Course;
 use App\Models\People\WritesMoments;
+use App\Models\Programs\Program;
 use App\Services\Certifications\Certifications;
-use App\Services\Certifications\CourseChannelRemovalColumn;
+use App\Services\Certifications\ProgramChannelRemovalColumn;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\AuditReference;
 use App\Support\Permissions\GrantLimit;
@@ -32,11 +32,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A certification as an admin defines it (docs/design.md CERT-1, CERT-6, CERT-7): the record that a person
  * has completed something, such as the table saw or the orientation, by the name an admin typed. It says
  * how long a period lasts, or that it never expires; how long before a period ends renewal opens, and how
- * long after it ends it can still be renewed; which ways renew it; the course that grants it and the one
+ * long after it ends it can still be renewed; which ways renew it; the program that grants it and the one
  * that refreshes it; and what a person must have to be granted it (CERT-15).
  *
  * It belongs to one area or to none: a holding limited to that area, or to an area above it,
- * reaches it, and one limited to a course reaches it where that course grants or refreshes it (PRM-5).
+ * reaches it, and one limited to a program reaches it where that program grants or refreshes it (PRM-5).
  * Which area manages it says nothing of what it opens (CERT-2). It is deleted by marking when, and kept,
  * since its holdings name it. Written only through {@see Certifications}.
  *
@@ -53,22 +53,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?string $validity_applies_from The day, `Y-m-d`, a change of the validity period took effect: no period counts its days from before it. Null where it was never changed.
  * @property int $renewal_opens_days How many days before a period ends renewal opens.
  * @property int $renewable_days_after_expiry How many days after a period ends it can still be renewed, before it lapses.
- * @property bool $renews_by_refresher_course Whether completing its refresher course renews it.
- * @property bool $renews_by_course Whether completing the course that grants it again renews it.
+ * @property bool $renews_by_refresher_program Whether completing its refresher program renews it.
+ * @property bool $renews_by_program Whether completing the program that grants it again renews it.
  * @property bool $renews_by_grant Whether a new grant by hand renews it.
- * @property ?int $course_id The course whose completion grants it; null for none.
- * @property ?int $refresher_course_id The course that refreshes it; null for none.
- * @property ?bool $removes_from_course_channel Whether a person whose holding of it expires or is revoked leaves the channel of the course that grants it; null while the migration that adds it is pending ({@see CourseChannelRemovalColumn}).
+ * @property ?int $program_id The program whose completion grants it; null for none.
+ * @property ?int $refresher_program_id The program that refreshes it; null for none.
+ * @property ?bool $removes_from_program_channel Whether a person whose holding of it expires or is revoked leaves the channel of the program that grants it; null while the migration that adds it is pending ({@see ProgramChannelRemovalColumn}).
  * @property ?CarbonImmutable $retired_at When it was deleted; null while it is offered.
- * @property ?string $permissions_within Where the permissions it carries reach: null for everywhere, `area` or `course` ({@see PermissionsWithin}).
+ * @property ?string $permissions_within Where the permissions it carries reach: null for everywhere, `area` or `program` ({@see PermissionsWithin}).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  * @property-read ?Area $area
- * @property-read ?Course $course
- * @property-read ?Course $refresherCourse
+ * @property-read ?Program $program
+ * @property-read ?Program $refresherProgram
  */
 #[Table('certifications')]
-#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_course', 'renews_by_course', 'renews_by_grant', 'course_id', 'refresher_course_id', 'removes_from_course_channel', 'retired_at', 'permissions_within'])]
+#[Fillable(['name', 'description', 'area_id', 'validity_days', 'validity_applies_from', 'renewal_opens_days', 'renewable_days_after_expiry', 'renews_by_refresher_program', 'renews_by_program', 'renews_by_grant', 'program_id', 'refresher_program_id', 'removes_from_program_channel', 'retired_at', 'permissions_within'])]
 final class Certification extends Model implements AuditedRecord, LimitedRecord, Referable
 {
     use Audited;
@@ -101,12 +101,12 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'validity_applies_from' => AuditClass::Ordinary,
             'renewal_opens_days' => AuditClass::Ordinary,
             'renewable_days_after_expiry' => AuditClass::Ordinary,
-            'renews_by_refresher_course' => AuditClass::Ordinary,
-            'renews_by_course' => AuditClass::Ordinary,
+            'renews_by_refresher_program' => AuditClass::Ordinary,
+            'renews_by_program' => AuditClass::Ordinary,
             'renews_by_grant' => AuditClass::Ordinary,
-            'course_id' => AuditClass::Ordinary,
-            'refresher_course_id' => AuditClass::Ordinary,
-            'removes_from_course_channel' => AuditClass::Ordinary,
+            'program_id' => AuditClass::Ordinary,
+            'refresher_program_id' => AuditClass::Ordinary,
+            'removes_from_program_channel' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'permissions_within' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -133,8 +133,8 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     {
         return [
             'area_id' => AuditReference::toRecord(Area::class),
-            'course_id' => AuditReference::toRecord(Course::class),
-            'refresher_course_id' => AuditReference::toRecord(Course::class),
+            'program_id' => AuditReference::toRecord(Program::class),
+            'refresher_program_id' => AuditReference::toRecord(Program::class),
         ];
     }
 
@@ -149,23 +149,23 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     }
 
     /**
-     * The course whose completion grants it.
+     * The program whose completion grants it.
      *
-     * @return BelongsTo<Course, $this>
+     * @return BelongsTo<Program, $this>
      */
-    public function course(): BelongsTo
+    public function program(): BelongsTo
     {
-        return $this->belongsTo(Course::class);
+        return $this->belongsTo(Program::class);
     }
 
     /**
-     * The course that refreshes it.
+     * The program that refreshes it.
      *
-     * @return BelongsTo<Course, $this>
+     * @return BelongsTo<Program, $this>
      */
-    public function refresherCourse(): BelongsTo
+    public function refresherProgram(): BelongsTo
     {
-        return $this->belongsTo(Course::class, 'refresher_course_id');
+        return $this->belongsTo(Program::class, 'refresher_program_id');
     }
 
     /**
@@ -176,8 +176,8 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
     public function renewalMethods(): array
     {
         $on = [
-            RenewalMethod::RefresherCourse->value => $this->renews_by_refresher_course,
-            RenewalMethod::Course->value => $this->renews_by_course,
+            RenewalMethod::RefresherProgram->value => $this->renews_by_refresher_program,
+            RenewalMethod::Program->value => $this->renews_by_program,
             RenewalMethod::Grant->value => $this->renews_by_grant,
         ];
 
@@ -197,8 +197,8 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
 
     /**
      * Whether it is under the limits taken together: a limit to the area it belongs to or to an area
-     * above that, or a limit to the course that grants it or the one that refreshes it. One of
-     * no area and tied to no course is under none, so only a caller who holds the permission for every
+     * above that, or a limit to the program that grants it or the one that refreshes it. One of
+     * no area and tied to no program is under none, so only a caller who holds the permission for every
      * record reaches it.
      *
      * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.
@@ -213,9 +213,9 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
                 $names[] = new GrantLimit(HoldingLimitType::Area, $areaId);
             }
         }
-        foreach ([$this->course_id === null ? null : $this->course, $this->refresher_course_id === null ? null : $this->refresherCourse] as $course) {
-            if ($course !== null) {
-                $names[] = new GrantLimit(HoldingLimitType::Course, $course->public_id);
+        foreach ([$this->program_id === null ? null : $this->program, $this->refresher_program_id === null ? null : $this->refresherProgram] as $program) {
+            if ($program !== null) {
+                $names[] = new GrantLimit(HoldingLimitType::Program, $program->public_id);
             }
         }
         foreach ($names as $name) {
@@ -242,12 +242,12 @@ final class Certification extends Model implements AuditedRecord, LimitedRecord,
             'validity_days' => 'integer',
             'renewal_opens_days' => 'integer',
             'renewable_days_after_expiry' => 'integer',
-            'renews_by_refresher_course' => 'boolean',
-            'renews_by_course' => 'boolean',
+            'renews_by_refresher_program' => 'boolean',
+            'renews_by_program' => 'boolean',
             'renews_by_grant' => 'boolean',
-            'course_id' => 'integer',
-            'refresher_course_id' => 'integer',
-            'removes_from_course_channel' => 'boolean',
+            'program_id' => 'integer',
+            'refresher_program_id' => 'integer',
+            'removes_from_program_channel' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

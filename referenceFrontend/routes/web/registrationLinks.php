@@ -21,15 +21,15 @@ use App\Http\Controllers\Public\Registrations\ShowManagedRegistration;
 use App\Http\Controllers\Public\Registrations\ShowRegistrationLinkNotWorking;
 use Illuminate\Support\Facades\Route;
 
-$id = ['eventRegistrationId' => '[A-Za-z0-9]{22,64}'];
+$id = ['registrationId' => '[A-Za-z0-9]{22,64}'];
 
 Route::prefix('registrations')->name('registrationLinks.')->group(function () use ($id): void {
     Route::get('/manage', OpenRegistrationLink::class)->defaults(OpenRegistrationLink::TYPE, SinglePurposeLinkType::ManageRegistration->value)->name('manage');
     Route::get('/confirmAddress', OpenRegistrationLink::class)->defaults(OpenRegistrationLink::TYPE, SinglePurposeLinkType::ConfirmRegistrationAddress->value)->name('confirm');
     Route::get('/notWorking', ShowRegistrationLinkNotWorking::class)->name('notWorking');
-    Route::get('/{eventRegistrationId}', ShowManagedRegistration::class)->where($id)->name('show');
-    Route::post('/{eventRegistrationId}/cancellation', CancelManagedRegistration::class)->where($id)->name('cancel');
-    Route::post('/{eventRegistrationId}/messages', SendManagedRegistrationMessage::class)->where($id)->name('messages');
-    Route::get('/{eventRegistrationId}/addressConfirmation', ShowConfirmAddress::class)->where($id)->name('address');
-    Route::post('/{eventRegistrationId}/addressConfirmation', ConfirmAddress::class)->where($id)->name('confirmAddress');
+    Route::get('/{registrationId}', ShowManagedRegistration::class)->where($id)->name('show');
+    Route::post('/{registrationId}/cancellation', CancelManagedRegistration::class)->where($id)->name('cancel');
+    Route::post('/{registrationId}/messages', SendManagedRegistrationMessage::class)->where($id)->name('messages');
+    Route::get('/{registrationId}/addressConfirmation', ShowConfirmAddress::class)->where($id)->name('address');
+    Route::post('/{registrationId}/addressConfirmation', ConfirmAddress::class)->where($id)->name('confirmAddress');
 });

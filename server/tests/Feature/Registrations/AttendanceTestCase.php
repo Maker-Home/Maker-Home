@@ -5,58 +5,48 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Certifications\RenewalMethod;
-use App\Enums\Events\EventAudience;
+use App\Enums\Sessions\ProgramAudience;
 use App\Models\Certifications\Certification;
-use App\Models\Courses\Course;
-use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Events\EventInstructors;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\Certifications\CertificationDetails;
-use Database\Fixtures\EventFixture;
+use Database\Fixtures\SessionFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The base of the tests of taking a class's attendance (docs/design.md EVT-9, EVT-10, CERT-3): a free class
- * for members of a course that grants certifications, its instructor, and people registered and confirmed.
+ * The base of the tests of taking a session's attendance (docs/design.md EVT-9, EVT-10, CERT-3): a free class
+ * for members of a program that grants certifications, its instructor, and people registered and confirmed.
  */
 abstract class AttendanceTestCase extends RegistrationsTestCase
 {
     /**
-     * A free class for members, of a new course, starting some days from now, that nobody teaches: its
+     * A free class for members, of a new program, starting some days from now, that nobody teaches: its
      * instructor is taken off once it is published.
      *
      * @param  int  $days  How many days from now it starts.
-     * @param  ?string  $courseId  The id of its course; a new one when null.
+     * @param  ?string  $programId  The id of its program; a new one when null.
      */
-    protected function aClass(int $days = 3, ?string $courseId = null): Event
+    protected function aClass(int $days = 3, ?string $programId = null): Session
     {
-        $courseId ??= $this->ground->membersCourse($this->money(0), 10)->id;
+        $programId ??= $this->ground->membersProgram($this->money(0), 10)->id;
 
-        return $this->events->withoutInstructors($this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at($days), ['courseId' => $courseId, 'audience' => EventAudience::Members]));
+        return $this->sessions->withoutInstructors($this->sessions->event('Safety class one', [$this->category], SessionFixture::area($this->ground->area()), $this->at($days), ['programId' => $programId, 'audience' => ProgramAudience::Members]));
     }
 
     /**
-     * The course an event is of.
+     * A certification a program grants, or refreshes.
      *
-     * @param  Event  $event  A class.
-     */
-    protected function courseOf(Event $event): Course
-    {
-        return $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail();
-    }
-
-    /**
-     * A certification a course grants, or refreshes.
-     *
-     * @param  Course  $course  The course.
-     * @param  bool  $refresher  Whether the course refreshes it, renewed by its refresher, rather than grants it.
+     * @param  Program  $program  The program.
+     * @param  bool  $refresher  Whether the program refreshes it, renewed by its refresher, rather than grants it.
      * @param  ?int  $validityDays  How many days a period lasts; null for none.
      */
-    protected function certificationOf(Course $course, bool $refresher = false, ?int $validityDays = null): Certification
+    protected function certificationOf(Program $program, bool $refresher = false, ?int $validityDays = null): Certification
     {
         return $this->app->make(Certifications::class)->create(new CertificationDetails(
             'Sample certification '.bin2hex(random_bytes(3)),
@@ -65,38 +55,38 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
             $validityDays,
             30,
             30,
-            $refresher ? [RenewalMethod::RefresherCourse] : [],
-            $refresher ? null : $course,
-            $refresher ? $course : null,
+            $refresher ? [RenewalMethod::RefresherProgram] : [],
+            $refresher ? null : $program,
+            $refresher ? $program : null,
         ));
     }
 
     /**
-     * Make people teach a class, each put on its course's list of instructors first.
+     * Make people teach a class, each put on its program's list of instructors first.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  list<Person>  $people  Who teaches it.
      */
-    protected function teach(Event $event, array $people): void
+    protected function teach(Session $session, array $people): void
     {
-        $course = $event->course_id === null ? null : $this->courseOf($event);
-        if ($course !== null) {
+        $program = $this->programOf($session);
+        if ($program->isClass()) {
             foreach ($people as $person) {
-                $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
+                $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $program, $person));
             }
         }
-        $this->assertTrue($this->app->make(EventInstructors::class)->set($event, $people));
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, $people));
     }
 
     /**
      * A member registered for a class, and confirmed.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  ?Person  $person  Who; a new member when null.
      */
-    protected function registered(Event $event, ?Person $person = null): Registration
+    protected function registered(Session $session, ?Person $person = null): Registration
     {
-        $made = $this->registrations->registered($event, $person ?? $this->member(null));
+        $made = $this->registrations->registered($session, $person ?? $this->member(null));
         $registration = $made->registrations[0];
         $this->assertNotNull($registration->confirmed_at);
 
@@ -106,15 +96,15 @@ abstract class AttendanceTestCase extends RegistrationsTestCase
     /**
      * Check a registration in, as a caller.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Registration  $registration  The registration.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  array<string, mixed>  $more  More of the body.
      * @return TestResponse<Response>
      */
-    protected function checkIn(Event $event, Registration $registration, array $as, array $more = []): TestResponse
+    protected function checkIn(Session $session, Registration $registration, array $as, array $more = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/checkIns', ['eventRegistrationId' => $registration->public_id, ...$more], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/checkIns', ['registrationId' => $registration->public_id, ...$more], $as);
     }
 
     /**

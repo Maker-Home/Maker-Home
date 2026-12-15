@@ -14,7 +14,7 @@ final readonly class HardwareUnlock
     /**
      * The fields, as the contract names them.
      *
-     * @param  \DateTimeImmutable  $endsAt  When it ends, later than now. From then on the piece is locked, unless an event still holds its place unlocked.
+     * @param  \DateTimeImmutable  $endsAt  When it ends, later than now. From then on the piece is locked, unless a session still holds its place unlocked.
      * @param  \DateTimeImmutable  $startedAt  When it was made.
      * @param  PersonReference|null  $startedBy  Who made it; null where an integration key called alone, where they are gone, or the caller may not see that person's name or this hardware.
      * @param  Reference|null  $startedByIntegrationKey  The integration key that made it, where a key called alone and the caller may see this hardware; null otherwise.

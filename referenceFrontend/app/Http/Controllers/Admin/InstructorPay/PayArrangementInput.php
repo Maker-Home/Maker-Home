@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\EventPayArrangement;
 use App\ApiClient\Omitted;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangement;
@@ -12,28 +11,29 @@ use App\ApiClient\PayArrangementType;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\SetCoursePayArrangementRequest;
-use App\ApiClient\SetCoursePayArrangementRequestAmount;
-use App\ApiClient\SetEventPayArrangementRequest;
-use App\ApiClient\SetEventPayArrangementRequestAmount;
-use App\ApiClient\SetEventPayArrangementRequestShares;
+use App\ApiClient\SessionPayArrangement;
+use App\ApiClient\SetProgramPayArrangementRequest;
+use App\ApiClient\SetProgramPayArrangementRequestAmount;
+use App\ApiClient\SetSessionPayArrangementRequest;
+use App\ApiClient\SetSessionPayArrangementRequestAmount;
+use App\ApiClient\SetSessionPayArrangementRequestShares;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyAmount;
 use Illuminate\Http\Request;
 
 /**
- * The group Instructor pay of a course's page and of a class's page (docs/design.md INS-3), as drawn
+ * The group Instructor pay of a program's page and of a class's page (docs/design.md INS-3), as drawn
  * (admin/instructorPay/fields.blade.php) and as sent. Its fields are sent under {@see GROUP} (`pay[type]`),
  * so that none meets a field of the record's own. Each type with an amount has a field of its own
  * (`flatAmount`, `hourlyAmount`, `perAttendeeAmount`), so that with script off every field is drawn, and
  * only the chosen type's fields are read and sent. An amount is typed in whole units of the organization's
  * currency, which the group carries as the page drew it ({@see MoneyForms::CURRENCY}). On a class the group
- * opens with From the course ({@see FROM_COURSE}), ticked while the class follows its course, and, for a
+ * opens with From the program ({@see FROM_PROGRAM}), ticked while the class follows its program, and, for a
  * class taught by more than one, it asks each instructor's percent (`shares[personId]`).
  *
  * The group carries the signature of what it drew ({@see DRAWN}), so a save sends the arrangement only
- * where it was changed ({@see changed()}): the chosen type's fields, the percents and From the course, and
+ * where it was changed ({@see changed()}): the chosen type's fields, the percents and From the program, and
  * nothing a type not chosen holds. A field that cannot be read is a fault on its field (`pay.amount`,
  * `pay.percent`), and nothing is sent; the API judges the bounds. A refusal of the API names its fields as
  * the operation does, and {@see onItsFields()} puts them on the group's.
@@ -46,8 +46,8 @@ final readonly class PayArrangementInput
     /** The group's field that carries the signature of what it drew. */
     public const string DRAWN = 'drawn';
 
-    /** The group's box From the course, on a class. */
-    public const string FROM_COURSE = 'fromCourse';
+    /** The group's box From the program, on a class. */
+    public const string FROM_PROGRAM = 'fromProgram';
 
     /** The group's field of each instructor's percent, by their id. */
     public const string SHARES = 'shares';
@@ -69,8 +69,8 @@ final readonly class PayArrangementInput
      * @param  ?int  $percent  The percent of the fees.
      * @param  ?bool  $materialsFeeCounts  Whether the materials fee is counted, for a percent of the fees.
      * @param  string  $currency  The currency the amount was typed in.
-     * @param  ?list<SetEventPayArrangementRequestShares>  $shares  Each instructor's percent, where more than one was drawn; empty where none or one was; null where one is not a whole number.
-     * @param  bool  $fromCourse  Whether From the course is ticked.
+     * @param  ?list<SetSessionPayArrangementRequestShares>  $shares  Each instructor's percent, where more than one was drawn; empty where none or one was; null where one is not a whole number.
+     * @param  bool  $fromProgram  Whether From the program is ticked.
      * @param  array<string, string>  $faults  Each field that cannot be sent, as the form names it, and what is wrong.
      */
     private function __construct(
@@ -82,7 +82,7 @@ final readonly class PayArrangementInput
         public ?bool $materialsFeeCounts,
         public string $currency,
         public ?array $shares,
-        public bool $fromCourse,
+        public bool $fromProgram,
         public array $faults,
     ) {}
 
@@ -98,16 +98,16 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * The group as sent. A course has no From the course, so on a course a box sent anyway is not read.
+     * The group as sent. A program has no From the program, so on a program a box sent anyway is not read.
      *
      * @param  Request  $request  The form.
-     * @param  bool  $ofAClass  Whether the group is a class's, which may follow its course.
+     * @param  bool  $ofAClass  Whether the group is a class's, which may follow its program.
      */
     public static function from(Request $request, bool $ofAClass): self
     {
         $group = FormInput::group($request, self::GROUP);
         if (! $ofAClass) {
-            unset($group[self::FROM_COURSE]);
+            unset($group[self::FROM_PROGRAM]);
         }
         $text = static fn (string $field): string => is_string($group[$field] ?? null) ? $group[$field] : '';
         $typedCurrency = strtoupper($text(MoneyForms::CURRENCY));
@@ -144,7 +144,7 @@ final readonly class PayArrangementInput
             $type === PayArrangementType::FeePercent ? $text('materialsFeeCounts') === '1' : null,
             $currency,
             $shares,
-            $text(self::FROM_COURSE) === '1',
+            $text(self::FROM_PROGRAM) === '1',
             $faults,
         );
     }
@@ -161,12 +161,12 @@ final readonly class PayArrangementInput
 
     /**
      * Where a field cannot be sent: the refusal that stops the save before anything is sent, `invalidArgument`
-     * on each field at fault. Null where the group can be sent, and where From the course is ticked, which
+     * on each field at fault. Null where the group can be sent, and where From the program is ticked, which
      * sends none of its fields.
      */
     public function unsendable(): ?Refusal
     {
-        if ($this->fromCourse || $this->faults === []) {
+        if ($this->fromProgram || $this->faults === []) {
             return null;
         }
 
@@ -174,14 +174,14 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * What setCoursePayArrangement sends: the chosen type and its fields alone. Called only where the
+     * What setProgramPayArrangement sends: the chosen type and its fields alone. Called only where the
      * group can be sent ({@see unsendable()}), where a type was read.
      */
-    public function toCourse(): SetCoursePayArrangementRequest
+    public function toProgram(): SetProgramPayArrangementRequest
     {
-        return new SetCoursePayArrangementRequest(
+        return new SetProgramPayArrangementRequest(
             $this->type ?? PayArrangementType::None,
-            $this->amount === null ? Omitted::Field : new SetCoursePayArrangementRequestAmount($this->amount, $this->currency),
+            $this->amount === null ? Omitted::Field : new SetProgramPayArrangementRequestAmount($this->amount, $this->currency),
             $this->hours ?? Omitted::Field,
             $this->percent ?? Omitted::Field,
             $this->materialsFeeCounts ?? Omitted::Field,
@@ -189,14 +189,14 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * What setEventPayArrangement sends: the chosen type and its fields alone, and each instructor's
+     * What setSessionPayArrangement sends: the chosen type and its fields alone, and each instructor's
      * percent where more than one was drawn. Called only where the group can be sent ({@see unsendable()}).
      */
-    public function toEvent(): SetEventPayArrangementRequest
+    public function toSession(): SetSessionPayArrangementRequest
     {
-        return new SetEventPayArrangementRequest(
+        return new SetSessionPayArrangementRequest(
             $this->type ?? PayArrangementType::None,
-            $this->amount === null ? Omitted::Field : new SetEventPayArrangementRequestAmount($this->amount, $this->currency),
+            $this->amount === null ? Omitted::Field : new SetSessionPayArrangementRequestAmount($this->amount, $this->currency),
             $this->hours ?? Omitted::Field,
             $this->percent ?? Omitted::Field,
             $this->materialsFeeCounts ?? Omitted::Field,
@@ -208,10 +208,10 @@ final readonly class PayArrangementInput
      * What the group's fields hold when it opens: the arrangement in force, and a flat fee for the class
      * where nothing is set.
      *
-     * @param  PayArrangement|EventPayArrangement|null  $arrangement  The arrangement, as the API answered it; null where it was not given.
+     * @param  PayArrangement|SessionPayArrangement|null  $arrangement  The arrangement, as the API answered it; null where it was not given.
      * @return array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}
      */
-    public static function drawn(PayArrangement|EventPayArrangement|null $arrangement): array
+    public static function drawn(PayArrangement|SessionPayArrangement|null $arrangement): array
     {
         $type = $arrangement?->type;
         $typeName = $type instanceof PayArrangementType ? $type->value : PayArrangementType::Flat->value;
@@ -237,11 +237,11 @@ final readonly class PayArrangementInput
      *
      * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields ({@see drawn()}).
      * @param  list<array{personId: string, name: string, percent: string}>  $shares  Each instructor's percent drawn; empty where none is.
-     * @param  bool  $fromCourse  Whether From the course is drawn ticked.
+     * @param  bool  $fromProgram  Whether From the program is drawn ticked.
      */
-    public static function drawnSignature(array $drawn, array $shares, bool $fromCourse): string
+    public static function drawnSignature(array $drawn, array $shares, bool $fromProgram): string
     {
-        $values = [...$drawn, 'materialsFeeCounts' => $drawn['materialsFeeCounts'] ? '1' : '', self::FROM_COURSE => $fromCourse ? '1' : ''];
+        $values = [...$drawn, 'materialsFeeCounts' => $drawn['materialsFeeCounts'] ? '1' : '', self::FROM_PROGRAM => $fromProgram ? '1' : ''];
         $percents = [];
         foreach ($shares as $share) {
             $percents[$share['personId']] = $share['percent'];
@@ -276,7 +276,7 @@ final readonly class PayArrangementInput
     private function values(): array
     {
         $values = [];
-        foreach ([self::FROM_COURSE, 'type', 'hours', 'percent', 'materialsFeeCounts', ...array_values(self::AMOUNTS)] as $field) {
+        foreach ([self::FROM_PROGRAM, 'type', 'hours', 'percent', 'materialsFeeCounts', ...array_values(self::AMOUNTS)] as $field) {
             $values[$field] = is_string($this->group[$field] ?? null) ? $this->group[$field] : '';
         }
         $percents = [];
@@ -290,7 +290,7 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * The signature of the group's values: From the course alone where it is ticked; otherwise the type,
+     * The signature of the group's values: From the program alone where it is ticked; otherwise the type,
      * the fields that type sends, and each instructor's percent, each trimmed. A field of a type not chosen
      * is no part of it, so typing in one changes nothing.
      *
@@ -299,8 +299,8 @@ final readonly class PayArrangementInput
     private static function signature(array $values): string
     {
         $text = static fn (string $field): string => is_string($values[$field] ?? null) ? trim($values[$field]) : '';
-        if ($text(self::FROM_COURSE) === '1') {
-            return self::FROM_COURSE;
+        if ($text(self::FROM_PROGRAM) === '1') {
+            return self::FROM_PROGRAM;
         }
         $type = $text('type');
         $parts = [$type];
@@ -323,7 +323,7 @@ final readonly class PayArrangementInput
      * Each instructor's percent, where the group draws one for each of more than one.
      *
      * @param  array<array-key, mixed>  $group  The group as sent.
-     * @return ?list<SetEventPayArrangementRequestShares> Empty where it sent no percents, or one alone; null where one is not a whole number.
+     * @return ?list<SetSessionPayArrangementRequestShares> Empty where it sent no percents, or one alone; null where one is not a whole number.
      */
     private static function sharesOf(array $group): ?array
     {
@@ -337,7 +337,7 @@ final readonly class PayArrangementInput
             if ($whole === null) {
                 return null;
             }
-            $shares[] = new SetEventPayArrangementRequestShares((string) $personId, $whole);
+            $shares[] = new SetSessionPayArrangementRequestShares((string) $personId, $whole);
         }
 
         return $shares;

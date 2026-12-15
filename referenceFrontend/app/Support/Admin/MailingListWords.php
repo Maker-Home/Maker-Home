@@ -131,7 +131,7 @@ final readonly class MailingListWords
             PeopleSetRecordType::Role => 'roles',
             PeopleSetRecordType::Certification => 'certifications',
             PeopleSetRecordType::Event => 'events',
-            PeopleSetRecordType::Course => 'courses',
+            PeopleSetRecordType::Program => 'programs',
         }.'.';
     }
 
@@ -147,7 +147,7 @@ final readonly class MailingListWords
             PeopleSetRecordType::Role => 'Role',
             PeopleSetRecordType::Certification => 'Certification',
             PeopleSetRecordType::Event => 'Event',
-            PeopleSetRecordType::Course => 'Course',
+            PeopleSetRecordType::Program => 'Program',
         };
     }
 }

@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * requirement of its joined list (CERT-15), unless it is sent past them by a caller who grants it through a
  * role, or a key through its own permissions, when the grant records what was unmet. An area's steward
  * grants the certifications of their area alone, and an instructor for their own classes those
- * their course grants or refreshes: any other is refused exactly as one that does not exist is refused them. It asks a recent
+ * their program grants or refreshes: any other is refused exactly as one that does not exist is refused them. It asks a recent
  * reauthentication. A repeat with the same idempotency key is answered with the first answer and grants
  * nothing.
  */

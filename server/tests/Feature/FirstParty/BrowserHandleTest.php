@@ -157,7 +157,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
         $this->settings->set(FirstPartySettings::BROWSERS_PER_KEY_PER_MINUTE, 2);
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.23']);
         $known = $this->handleOf($this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers()));
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $refused = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers());
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers('never'.str_repeat('x', 35)))->assertStatus(429);
@@ -165,7 +165,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
         $refused->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
         $this->assertNotNull($refused->headers->get('Retry-After'));
         $this->assertNull($refused->headers->get(FirstPartyCall::HANDLE_HEADER));
-        $this->assertSame($sessions, DB::table('sessions')->count(), 'No session is opened past the number.');
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count(), 'No session is opened past the number.');
         $this->assertSame(2, $this->browsersOverLimit());
         $this->assertSame([KeyBrowserLimit::REFUSED_LINE], array_values(array_filter($log->messages('error'), static fn (string $line): bool => str_contains($line, 'browsers'))), 'The first refusal of the minute alerts, once.');
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers($known))->assertStatus(200);
@@ -182,7 +182,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
         $this->travel(61)->seconds();
         $this->settings->set(FirstPartySettings::BROWSERS_PER_KEY_PER_MINUTE, 1);
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.24']);
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         foreach ([1, 2, 3] as $call) {
             $nothing = $this->callOperation('POST', FirstPartySampleOperations::LEAVE_NOTHING, headers: $this->frontend->headers());
@@ -190,7 +190,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
             $nothing->assertStatus(200);
             $this->assertNull($nothing->headers->get(FirstPartyCall::HANDLE_HEADER), "Call {$call} left nothing and is given no handle.");
         }
-        $this->assertSame($sessions, DB::table('sessions')->count(), 'No row is kept for a call that left nothing.');
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count(), 'No row is kept for a call that left nothing.');
 
         $kept = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers());
 
@@ -201,7 +201,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
 
     public function test_a_call_that_fails_on_a_new_session_keeps_no_row_and_answers_no_handle_whatever_it_left(): void
     {
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
         $signedIn = $this->callers->signedIn();
 
         $refused = $this->callOperation('POST', FirstPartySampleOperations::KEEP_AND_REFUSE, headers: $this->frontend->headers());
@@ -211,7 +211,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
         $nobody->assertStatus(401)->assertJsonPath('error.code', 'signInNeeded');
         $this->assertNull($refused->headers->get(FirstPartyCall::HANDLE_HEADER));
         $this->assertNull($nobody->headers->get(FirstPartyCall::HANDLE_HEADER));
-        $this->assertSame($sessions, DB::table('sessions')->count());
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count());
     }
 
     public function test_a_known_browsers_session_is_written_whatever_its_call_answered(): void
@@ -229,7 +229,7 @@ final class BrowserHandleTest extends FirstPartyTestCase
     {
         $lifetime = (int) $this->app->make('config')->get('session.lifetime');
         $old = str_repeat('Old', 13).'x';
-        DB::table('sessions')->insert(['id' => $old, 'payload' => base64_encode(serialize([])), 'last_activity' => $this->app->make(ClockInterface::class)->now()->getTimestamp() - $lifetime * 60 - 10]);
+        DB::table('laravel_sessions')->insert(['id' => $old, 'payload' => base64_encode(serialize([])), 'last_activity' => $this->app->make(ClockInterface::class)->now()->getTimestamp() - $lifetime * 60 - 10]);
 
         $this->app->make('config')->set('session.lottery', [0, 1]);
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers())->assertStatus(200);

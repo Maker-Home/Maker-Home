@@ -43,10 +43,10 @@ final class ResultsGroupTest extends TestCase
     public function test_people_draw_eight_events_and_invoices_five_and_every_other_group_three(): void
     {
         $this->assertSame(8, ResultsGroup::limitOf(SearchGroup::People));
-        $this->assertSame(5, ResultsGroup::limitOf(SearchGroup::Events));
+        $this->assertSame(5, ResultsGroup::limitOf(SearchGroup::Sessions));
         $this->assertSame(5, ResultsGroup::limitOf(SearchGroup::Invoices));
         foreach (SearchGroup::cases() as $group) {
-            if (! in_array($group, [SearchGroup::People, SearchGroup::Events, SearchGroup::Invoices], true)) {
+            if (! in_array($group, [SearchGroup::People, SearchGroup::Sessions, SearchGroup::Invoices], true)) {
                 $this->assertSame(3, ResultsGroup::limitOf($group), $group->value);
             }
         }

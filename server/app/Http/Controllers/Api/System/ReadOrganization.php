@@ -14,10 +14,10 @@ use App\Http\Resources\System\Organization;
 use App\Http\Resources\System\OrganizationLogo;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
-use App\Services\Events\WaitlistModes;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Notifications\MessageTransports;
 use App\Services\People\PersonGravatars;
+use App\Services\Sessions\WaitlistModes;
 use App\Services\Settings\SettingsStore;
 use App\Services\System\OrganizationLogos;
 use App\Support\Access\AccessSettings;
@@ -40,17 +40,17 @@ use Illuminate\Http\Request;
  * beside the sign-in (POR-18); what it says of teaching there, which a member who teaches nothing reads at
  * the top of the Teaching page (POR-12, EVT-41); its postal address, which an invoice shows under its name (PAY-13); and the security contact, which the frontend publishes on its
  * own host as the server does on the back end's; and the age groups, which a form that adds a person to a plan
- * offers (AGE-2, MEM-2); and the way an event's waiting list follows where it states none, which a form
- * that makes an event offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
+ * offers (AGE-2, MEM-2); and the way a session's waiting list follows where it states none, which a form
+ * that makes a session offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
  * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14); and whether any of its hardware reads access cards, which onboarding's card step
  * waits for (MEM-22, ACC-18); and whether public checkout asks this caller a challenge now, so a public page
  * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15); and whether referrals
  * are offered, so a page leaves the referral code and the page of referrals out while they are not (REF-1); and the
- * longest an event keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
+ * longest a session keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
  * Gravatars are looked up, so a page offers the switch of one only then (MEM-13); and whether the Feedback button is drawn, so a page
  * leaves it out while it is not (ADM-19); and the organization's general sender of an admin's
  * message to a person, with which sender the form starts on, which the form offers as its choices (ADM-2); and the limit
- * on the first term's start, which a join page says under a plan whose first term starts after a course (MEM-24); and the
+ * on the first term's start, which a join page says under a plan whose first term starts after a program (MEM-24); and the
  * name the chat service a direct message goes by gives itself, by which a page names that channel (NTF-2). All of it but
  * the feed's address, the card readers and the chat service's name is settings, and none of it is in the code.
  */
@@ -60,7 +60,7 @@ final readonly class ReadOrganization
      * @param  SettingsReader  $settings  The settings.
      * @param  SettingsStore  $store  Which details have a value stored.
      * @param  PersonAges  $ages  The age groups as set.
-     * @param  WaitlistModes  $waitlistModes  The way an event's waiting list follows where it states none.
+     * @param  WaitlistModes  $waitlistModes  The way a session's waiting list follows where it states none.
      * @param  CalendarFeedUrls  $feedUrls  The address of the public calendar feed.
      * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
      * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.

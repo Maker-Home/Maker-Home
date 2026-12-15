@@ -52,7 +52,7 @@ final class CertificationPermissionsNoticeTest extends NotificationsTestCase
         $certification = $this->certificationHeldBy($holder);
         $before = count($this->hooks->announced);
 
-        $set = new CertificationPermissionSet([Permission::EventsEventView], GrantedWithin::Everywhere);
+        $set = new CertificationPermissionSet([Permission::EventsSessionView], GrantedWithin::Everywhere);
         $this->assertInstanceOf(Certification::class, DB::transaction(fn (): Certification|Refusal => $this->app->make(CertificationPermissions::class)->set($certification, $set, ActedBy::person($changer))));
         $announced = array_slice($this->hooks->announced, $before);
         $this->assertCount(1, $announced);

@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
  * Asks, for every page, the reads the shell draws that depend on nothing (docs/codingStandards.md, Pages:
  * a page that needs several answers asks for them at once): the organization, whose name, logo and time
  * zone the shell, the menus and every moment draw ({@see OrganizationTime::askForTheShell()}); and, on a
- * page that draws the portal's banners (the portal's, an event's public page, the kit's samples), what they
+ * page that draws the portal's banners (the portal's, a session's public page, the kit's samples), what they
  * draw ({@see PortalSlots::bannerReaders()}), which needs the
  * person's id and so is asked the moment the read of who is calling is made ({@see CurrentPerson::whenRead()}).
  * On a page of the admin screens or the portal, whose shell reads who is calling, that read is made
@@ -35,8 +35,8 @@ final readonly class AskShellReads
     /** The beginnings of the names of the routes whose pages draw who is calling: the admin screens and the portal, in their layouts. */
     private const array DRAW_WHO_IS_CALLING = ['admin.', 'portal.'];
 
-    /** The beginnings of the names of the routes whose pages may draw the portal's banners: the portal, an event's public page for a person signed in, and the kit's samples of it. */
-    private const array DRAW_BANNERS = ['portal.', 'kit.', 'events.'];
+    /** The beginnings of the names of the routes whose pages may draw the portal's banners: the portal, a session's public page for a person signed in, and the kit's samples of it. */
+    private const array DRAW_BANNERS = ['portal.', 'kit.', 'sessions.'];
 
     /** The routes among those that draw nothing of the person, neither who is calling nor a banner: the badge page, which a phone keeps. */
     private const array DRAW_NOTHING_OF_THE_PERSON = ['portal.badge'];

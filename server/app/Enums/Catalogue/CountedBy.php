@@ -13,7 +13,7 @@ enum CountedBy: string
     /** The caller's address, an IPv6 one by its /64 prefix at least. */
     case Address = 'address';
 
-    /** What the call is aimed at: an account, an address a message would go to, an event. */
+    /** What the call is aimed at: an account, an address a message would go to, a session. */
     case Target = 'target';
 
     /** The signed-in person. */

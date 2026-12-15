@@ -302,27 +302,27 @@ final class TaskListsTest extends AdminTestCase
 
     public function test_an_item_of_certifications_not_earned_names_the_class_its_first_day_and_what_is_not_held_and_opens_the_registration(): void
     {
-        $this->holding(PermissionKey::EventsEventPurchaseView, PermissionKey::EventsEventRegistrationView, PermissionKey::EventsEventWaitlistEntryView, PermissionKey::EventsEventRosterView);
+        $this->holding(PermissionKey::EventsSessionPurchaseView, PermissionKey::EventsRegistrationView, PermissionKey::EventsSessionWaitlistEntryView, PermissionKey::EventsRosterView);
         $registrationId = 'RegistrationRegistrat01';
-        $eventId = 'EventEventEventEventEv01';
+        $sessionId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
         $this->api->respond('GET', '/api/v1/taskLists/certificationNotEarned/tasks', 200, self::page([
             self::item(['taskListKey' => 'certificationNotEarned', 'record' => ['type' => 'registration', 'id' => $registrationId, 'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"']]),
         ]));
-        $this->api->respond('GET', '/api/v1/eventRegistrations/'.$registrationId, 200, [
+        $this->api->respond('GET', '/api/v1/registrations/'.$registrationId, 200, [
             'id' => $registrationId,
-            'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKey' => null,
+            'etag' => '"r7975b57bcbc84d36eed2dac49a3c2077"', 'session' => ['id' => $sessionId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'registeredBy' => null, 'registeredByIntegrationKey' => null,
             'state' => 'confirmed', 'priceFor' => 'member', 'price' => C::money(2000), 'invoiceId' => null, 'withoutCharge' => false, 'reason' => null,
-            'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'eventStartsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null,
-            'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'classReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
+            'createdAt' => self::at('-3 days'), 'confirmedAt' => self::at('-3 days'), 'canceledAt' => null, 'pricingLevel' => PricingLevelAnswers::summary(), 'cancelReason' => null, 'fullRefundUntil' => null, 'mayCancel' => true, 'sessionStartsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayCancelUntil' => $starts->format('Y-m-d\TH:i:s\Z'), 'mayChangePricingLevel' => false, 'mayMessage' => false, 'mayMessageUntil' => null, 'messageCount' => 0, 'pricingLevelChangeUntil' => null, 'materialsFeeKeptFrom' => null,
+            'guestCount' => 0, 'restsOn' => [], 'linked' => [], 'noShow' => null, 'sessionReview' => null, 'passIssuedAt' => null, 'checkedInAt' => null, 'attendance' => null, 'completedAt' => null, 'notCompletedAt' => null,
         ]);
-        $this->api->respond('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
+        $this->api->respond('GET', '/api/v1/sessions/'.$sessionId, 200, [...C::session('router', 'Router Table', $starts), 'id' => $sessionId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
             'requiredCertifications' => [['id' => 'CertificationSafety0001', 'etag' => '"r65ca81ffbbfc5efa381df51914e0bc25"', 'name' => 'Wood Shop Safety'], ['id' => 'CertificationOrient0001', 'etag' => '"rdb64bd3e1ba26d985cfcd7637726ef59"', 'name' => 'Shop Orientation']]]);
         $this->api->respond('GET', '/api/v1/people/'.self::OTHER.'/certificationHoldings', 200, A::list([[
             'id' => 'HoldingHoldingHolding01',
             'etag' => '"r28705c4dbee13fa0e1b739d107992c29"', 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Young Person'], 'certification' => ['id' => 'CertificationOrient0001', 'etag' => '"rdb64bd3e1ba26d985cfcd7637726ef59"', 'name' => 'Shop Orientation'],
             'state' => 'current', 'validFrom' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'documents' => [], 'lastGrant' => ['id' => 'GrantGrantGrantGrant01', 'etag' => '"r9f0fefd2feda74b8ee20d05dac5b4528"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'sourceEvent' => null, 'unmetRequirements' => null],
+            'documents' => [], 'lastGrant' => ['id' => 'GrantGrantGrantGrant01', 'etag' => '"r9f0fefd2feda74b8ee20d05dac5b4528"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => CarbonImmutable::now('UTC')->subYear()->format('Y-m-d'), 'sourceSession' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 year'),
         ]]));
 
@@ -330,49 +330,49 @@ final class TaskListsTest extends AdminTestCase
 
         $page->assertSeeInOrder(['Certifications not earned', 'Young Person',
             'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Needs Wood Shop Safety.</span>',
-            'href="http://localhost/admin/events/'.$eventId.'#registrant-'.$registrationId.'" data-testid="itemLeadsTo">The registration</a>'], false);
+            'href="http://localhost/admin/sessions/'.$sessionId.'#registrant-'.$registrationId.'" data-testid="itemLeadsTo">The registration</a>'], false);
         $page->assertDontSee('Needs Wood Shop Safety, Shop Orientation');
     }
 
     public function test_an_item_of_requests_from_instructors_says_what_was_asked_of_which_class_and_opens_the_request(): void
     {
-        $this->holding(PermissionKey::EventsEventChangeRequestView, PermissionKey::EventsEventChangeRequestMineView);
+        $this->holding(PermissionKey::EventsSessionChangeRequestView, PermissionKey::EventsSessionChangeRequestMineView);
         $requestId = 'RequestRequestRequest01';
-        $eventId = 'EventEventEventEventEv01';
+        $sessionId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->addDays(9)->setTime(14, 0);
         $this->api->respond('GET', '/api/v1/taskLists/instructorRequests/tasks', 200, self::page([
-            self::item(['taskListKey' => 'instructorRequests', 'record' => ['type' => 'eventChangeRequest', 'id' => $requestId, 'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher']]),
+            self::item(['taskListKey' => 'instructorRequests', 'record' => ['type' => 'sessionChangeRequest', 'id' => $requestId, 'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"'], 'person' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher']]),
         ]));
-        $this->api->respond('GET', '/api/v1/eventChangeRequests/'.$requestId, 200, [
+        $this->api->respond('GET', '/api/v1/sessionChangeRequests/'.$requestId, 200, [
             'id' => $requestId,
-            'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"', 'event' => ['id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher'], 'type' => 'cancel',
+            'etag' => '"r89519367f49e4ac666ea769fd9ffbe38"', 'session' => ['id' => $sessionId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"', 'name' => 'Router Table'], 'requestedBy' => ['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher'], 'type' => 'cancel',
             'reason' => 'Too few registered.', 'state' => 'pending', 'automatic' => false, 'createdAt' => self::at('-1 day'),
         ]);
-        $this->api->respond('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"']);
+        $this->api->respond('GET', '/api/v1/sessions/'.$sessionId, 200, [...C::session('router', 'Router Table', $starts), 'id' => $sessionId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"']);
 
         $page = $this->get('/admin/taskLists/instructorRequests')->assertOk();
 
         $page->assertSeeInOrder(['Requests from instructors', 'Sample Teacher',
             'data-testid="itemRegistration">Asked to cancel Router Table, '.$starts->format('l, F j').'.</span>',
-            'href="http://localhost/admin/events/'.$eventId.'/changeRequests/'.$requestId.'?from='.rawurlencode('/admin/taskLists/instructorRequests').'" data-testid="itemLeadsTo">The request</a>'], false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/eventChangeRequests'), 'The request is read by itself, and no list is paged for it.');
+            'href="http://localhost/admin/sessions/'.$sessionId.'/changeRequests/'.$requestId.'?from='.rawurlencode('/admin/taskLists/instructorRequests').'" data-testid="itemLeadsTo">The request</a>'], false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessionChangeRequests'), 'The request is read by itself, and no list is paged for it.');
     }
 
     public function test_an_item_of_attendance_due_names_the_class_its_first_day_and_who_teaches_it_and_opens_its_attendance(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
-        $eventId = 'EventEventEventEventEv01';
+        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView);
+        $sessionId = 'EventEventEventEventEv01';
         $starts = CarbonImmutable::now('UTC')->startOfDay()->subDays(4)->setTime(14, 0);
         $this->api->respond('GET', '/api/v1/taskLists/attendanceDue/tasks', 200, self::page([
-            self::item(['taskListKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"'], 'person' => null]),
+            self::item(['taskListKey' => 'attendanceDue', 'record' => ['type' => 'event', 'id' => $sessionId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"'], 'person' => null]),
         ]));
-        $this->api->respond('GET', '/api/v1/events/'.$eventId, 200, [...C::event('router', 'Router Table', $starts), 'id' => $eventId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
+        $this->api->respond('GET', '/api/v1/sessions/'.$sessionId, 200, [...C::session('router', 'Router Table', $starts), 'id' => $sessionId, 'etag' => '"ra22c833f1990ce1c3c37b9c5afbc8711"',
             'instructors' => [['id' => self::OTHER, 'etag' => '"r064b4dde4d7f4c073306e739e0b8ee44"', 'name' => 'Sample Teacher', 'photoUrl' => null]]]);
 
         $page = $this->get('/admin/taskLists/attendanceDue')->assertOk();
 
         $page->assertSeeInOrder(['Attendance due',
-            'href="http://localhost/admin/events/'.$eventId.'/attendance" data-testid="itemLeadsTo">A class whose attendance is due</a>',
+            'href="http://localhost/admin/sessions/'.$sessionId.'/attendance" data-testid="itemLeadsTo">A class whose attendance is due</a>',
             'data-testid="itemRegistration">Router Table, '.$starts->format('l, F j').'. Taught by Sample Teacher.</span>'], false);
     }
 
@@ -715,7 +715,7 @@ final class TaskListsTest extends AdminTestCase
             'securityEvent' => null,
             'pluginId' => null,
             'staleBackup' => null,
-            'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
+            'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'sessionListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
             'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null,
             ...$fields,
         ];

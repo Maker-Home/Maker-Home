@@ -49,7 +49,7 @@ final readonly class SignatureRequestReferenceHolder implements PersonReferenceH
             }
             $named = SignatureRequest::query()->where($column, $merge->from->id);
             if ($column === 'person_id') {
-                $named->whereNotNull('event_check_in_id');
+                $named->whereNotNull('check_in_id');
             }
             foreach ($named->orderBy('id')->get() as $request) {
                 $request->movePerson($column, $merge->from->id, $merge->to->id);

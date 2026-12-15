@@ -1,4 +1,4 @@
-// The seats of a course's or a general event's pricing levels, kept one way or the other (docs/design.md
+// The seats of a program's or an event's pricing levels, kept one way or the other (docs/design.md
 // EVT-43, admin/shared/pricingLevels.blade.php). The levels' table gives each row a switch No limit with the
 // level's number beside it, and under the rows a row marked data-mh-seats-total holds the same switch and
 // number for the record's own seats. Seats are limited by the record's number or by the levels', never
@@ -8,7 +8,7 @@
 // the table holds two rows or more: as a second row is added, the one row's number, which was the record's,
 // moves to the total, and as the last but one is removed, the total moves to the row left. A switch it
 // turns is sent the event change, so public/assets/formFits.js shows or hides its number. The page that
-// draws the levels loads this file, a course's page and an event's. With script off every cell stands as drawn and is sent. It keeps
+// draws the levels loads this file, a program's page and an event's. With script off every cell stands as drawn and is sent. It keeps
 // nothing and talks to no address.
 'use strict';
 

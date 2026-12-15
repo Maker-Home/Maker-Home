@@ -28,7 +28,7 @@ final class MinorAgreementCheckInTest extends SignatureRequestsTestCase
         $this->deliverSignatureHooks($minor);
 
         $this->assertNotNull($this->checkInNow($at['checkInId'])->checked_in_at);
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'eventCheckInId' = ?", [$at['checkInId']])->count(), 'Checked in once.');
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::RegistrationCheckedIn->value)->whereRaw("ids->>'checkInId' = ?", [$at['checkInId']])->count(), 'Checked in once.');
     }
 
     public function test_the_childs_own_part_first_and_the_guardians_second_check_in_alike(): void

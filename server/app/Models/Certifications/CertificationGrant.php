@@ -9,10 +9,10 @@ use App\Enums\AuditClass;
 use App\Enums\Certifications\GrantMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
-use App\Models\Events\Event;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
+use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property GrantMethod $method How it was made.
  * @property ?int $granted_by_person_id Who granted it; null where nobody on record did, as for an import.
  * @property ?int $granted_by_integration_key_id The integration key that granted it, where a key called alone; null otherwise.
- * @property ?int $event_id The class it came from; null for one not granted by a class.
+ * @property ?int $session_id The class it came from; null for one not granted by a class.
  * @property ?string $note What whoever granted it wrote, 1 to 500 characters; null for none.
  * @property CarbonImmutable $granted_at When it was made.
  * @property string $period_starts_on The first day of the period it gives, `Y-m-d`.
@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('certification_grants')]
-#[Fillable(['certification_holding_id', 'method', 'granted_by_person_id', 'granted_by_integration_key_id', 'event_id', 'note', 'granted_at', 'period_starts_on', 'unmet_requirements'])]
+#[Fillable(['certification_holding_id', 'method', 'granted_by_person_id', 'granted_by_integration_key_id', 'session_id', 'note', 'granted_at', 'period_starts_on', 'unmet_requirements'])]
 final class CertificationGrant extends Model implements AuditedRecord
 {
     use Audited;
@@ -64,7 +64,7 @@ final class CertificationGrant extends Model implements AuditedRecord
             'method' => AuditClass::Ordinary,
             'granted_by_person_id' => AuditClass::Ordinary,
             'granted_by_integration_key_id' => AuditClass::Ordinary,
-            'event_id' => AuditClass::Ordinary,
+            'session_id' => AuditClass::Ordinary,
             'note' => AuditClass::Ordinary,
             'granted_at' => AuditClass::Ordinary,
             'period_starts_on' => AuditClass::Ordinary,
@@ -86,7 +86,7 @@ final class CertificationGrant extends Model implements AuditedRecord
             'certification_holding_id' => AuditReference::toRecord(CertificationHolding::class),
             'granted_by_person_id' => AuditReference::toRecord(Person::class),
             'granted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
-            'event_id' => AuditReference::toRecord(Event::class),
+            'session_id' => AuditReference::toRecord(Session::class),
         ];
     }
 
@@ -103,7 +103,7 @@ final class CertificationGrant extends Model implements AuditedRecord
             'method' => GrantMethod::class,
             'granted_by_person_id' => 'integer',
             'granted_by_integration_key_id' => 'integer',
-            'event_id' => 'integer',
+            'session_id' => 'integer',
             'granted_at' => 'immutable_datetime',
             'unmet_requirements' => 'array',
             'created_at' => 'immutable_datetime',

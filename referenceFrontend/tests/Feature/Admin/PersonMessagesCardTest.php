@@ -91,7 +91,7 @@ final class PersonMessagesCardTest extends AdminTestCase
             'state' => 'sent',
             'test' => false,
             'broadcast' => null,
-            'eventRegistrationId' => null,
+            'registrationId' => null,
             ...$fields,
         ];
     }

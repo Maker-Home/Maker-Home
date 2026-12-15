@@ -8,19 +8,19 @@ use App\Contracts\HookAnnouncer;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Closures\ClosureEventAction;
+use App\Enums\Closures\ClosureSessionAction;
 use App\Enums\Closures\ClosureState;
-use App\Enums\Events\EventState;
+use App\Enums\Sessions\SessionState;
 use App\Jobs\Closures\SendClosureInstructorNotice;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure;
-use App\Models\Events\Event;
+use App\Models\Sessions\Session;
 use App\Services\Announcements\AnnouncementRepository;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Announcements\CheckedAnnouncement;
@@ -29,7 +29,7 @@ use App\Support\Api\Neighbors;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
-use App\Support\Closures\ClosureEventChoice;
+use App\Support\Closures\ClosureSessionChoice;
 use App\Support\Closures\NewClosure;
 use App\Support\Closures\RefusedClosure;
 use App\Support\Refusal;
@@ -44,19 +44,19 @@ use Psr\Log\LoggerInterface;
  * Closures (docs/design.md EVT-27, EVT-8, MSG-12, D107): the one place a closure is declared and lifted, and
  * read.
  *
- * Declaring checks the closure's announcement first, before any event is locked, since the transports are
+ * Declaring checks the closure's announcement first, before any session is locked, since the transports are
  * asked over the network ({@see AnnouncementRepository::check()}). Called through the API, the layer's own
- * transaction is already open then; called directly, none is. Then, in one transaction, it locks the events
- * named, cancels each event the board marked to cancel by the same cancel an admin's own runs
- * ({@see EventRepository::cancel()}), so everyone registered is told and refunded as for any cancel, writes the
+ * transaction is already open then; called directly, none is. Then, in one transaction, it locks the sessions
+ * named, cancels each session the board marked to cancel by the same cancel an admin's own runs
+ * ({@see SessionRepository::cancel()}), so everyone registered is told and refunded as for any cancel, writes the
  * announcement ({@see AnnouncementRepository::write()}) from now until the closure's end, with its broadcast ordered
- * where it is sent anywhere, writes the closure with it, pushes the notice to the instructors of each event
- * the board asked, and announces `closure.declared`. The events named are locked first, a run's first event
- * first and then the events in the order of their row keys, so two declarations at once over one event
+ * where it is sent anywhere, writes the closure with it, pushes the notice to the instructors of each session
+ * the board asked, and announces `closure.declared`. The sessions named are locked first, a run's first session
+ * first and then the sessions in the order of their row keys, so two declarations at once over one session
  * cancel it once: the second finds it canceled and is refused; then what the announcement's write takes, in
- * the announcements' own order. An event that cannot be canceled, or an announcement that cannot be
+ * the announcements' own order. A session that cannot be canceled, or an announcement that cannot be
  * written, undoes the whole declaration. Nothing is sent before the commit: the announcement's broadcast and its
- * pinned destinations are acted on afterwards by their own jobs. An event of the period that is not named is
+ * pinned destinations are acted on afterwards by their own jobs. A session of the period that is not named is
  * not touched. A closure changes no access, and tells no member by a message of its own: its announcement
  * does.
  *
@@ -64,7 +64,7 @@ use Psr\Log\LoggerInterface;
  * through the API the layer's transaction is open then and holds the closure's row, locked by its version
  * tag. Then, in one transaction, it ends the closure's announcement where it has not ended, writes the
  * reopening announcement, records who lifted it and when, and announces `closure.lifted`. One lifted already is answered as it stands, with nothing
- * retired or posted. No event is restored.
+ * retired or posted. No session is restored.
  */
 final readonly class ClosureRepository
 {
@@ -73,9 +73,9 @@ final readonly class ClosureRepository
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each change runs in. Its default connection is asked at each call.
-     * @param  EventRepository  $events  Cancels each event.
-     * @param  EventInstructors  $instructors  Who teaches each event asked.
-     * @param  EventDays  $days  The moment now.
+     * @param  SessionRepository  $sessions  Cancels each session.
+     * @param  SessionInstructors  $instructors  Who teaches each session asked.
+     * @param  SessionDays  $days  The moment now.
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  Dispatcher  $jobs  Pushes the notices to instructors.
      * @param  CursorPager  $pager  Pages the list.
@@ -85,9 +85,9 @@ final readonly class ClosureRepository
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private EventRepository $events,
-        private EventInstructors $instructors,
-        private EventDays $days,
+        private SessionRepository $sessions,
+        private SessionInstructors $instructors,
+        private SessionDays $days,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private CursorPager $pager,
@@ -102,11 +102,11 @@ final readonly class ClosureRepository
      * @param  NewClosure  $new  The closure as sent, its period checked.
      * @param  ActedBy  $by  Who declares it: a person, or an integration key; never the system.
      * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the declarer may not send the announcement's broadcast, given locked; null where they may.
-     * @return Closure|Refusal A refusal: `unknownReference` naming `events.N.eventId` for an event that is
+     * @return Closure|Refusal A refusal: `unknownReference` naming `events.N.sessionId` for a session that is
      *                         not published, is canceled already or does not fall in the period;
-     *                         `invalidArgument` naming `events.N.action` where an event with no instructor on
-     *                         record is to be asked; the refusal of a cancel, `eventEnded`, naming
-     *                         `events.N.eventId`; and the announcement's refusals
+     *                         `invalidArgument` naming `events.N.action` where a session with no instructor on
+     *                         record is to be asked; the refusal of a cancel, `sessionEnded`, naming
+     *                         `events.N.sessionId`; and the announcement's refusals
      *                         ({@see AnnouncementRepository::check()}, {@see AnnouncementRepository::write()}), each
      *                         field of the announcement it names under `announcement.`; with nothing
      *                         changed.
@@ -119,37 +119,37 @@ final readonly class ClosureRepository
         }
         try {
             return $this->connections->connection()->transaction(function () use ($new, $by, $allowed, $checked): Closure|Refusal {
-                $named = array_map(static fn (ClosureEventChoice $choice): string => $choice->eventId, $new->events);
-                // The events named are locked in the order of a run, the order every write that takes two
-                // events of one run keeps, so that a closure never waits on such a write reversed: the first
-                // event of each run named, lower key first, in one statement, then the events named.
+                $named = array_map(static fn (ClosureSessionChoice $choice): string => $choice->sessionId, $new->sessions);
+                // The sessions named are locked in the order of a run, the order every write that takes two
+                // sessions of one run keeps, so that a closure never waits on such a write reversed: the first
+                // session of each run named, lower key first, in one statement, then the sessions named.
                 if ($named !== []) {
-                    Event::query()->whereIn('id', Event::query()->toBase()->whereIn('public_id', $named)->selectRaw('coalesce(first_of_run_event_id, id)'))
+                    Session::query()->whereIn('id', Session::query()->toBase()->whereIn('public_id', $named)->selectRaw('coalesce(first_of_run_session_id, id)'))
                         ->orderBy('id')->lockForUpdate()->pluck('id');
                 }
                 $locked = [];
-                foreach ($named === [] ? [] : Event::query()->whereIn('public_id', $named)->orderBy('id')->lockForUpdate()->get()->all() as $event) {
-                    $locked[$event->public_id] = $event;
+                foreach ($named === [] ? [] : Session::query()->whereIn('public_id', $named)->orderBy('id')->lockForUpdate()->get()->all() as $session) {
+                    $locked[$session->public_id] = $session;
                 }
-                $keys = array_map(static fn (Event $event): int => $event->id, array_values($locked));
-                $inPeriod = $keys === [] ? [] : array_flip(array_map(intval(...), Event::query()->whereKey($keys)
+                $keys = array_map(static fn (Session $session): int => $session->id, array_values($locked));
+                $inPeriod = $keys === [] ? [] : array_flip(array_map(intval(...), Session::query()->whereKey($keys)
                     ->where('starts_at', '<', CarbonImmutable::instance($new->endsAt))
                     ->where('ends_at', '>', CarbonImmutable::instance($new->startsAt))
                     ->pluck('id')->all()));
-                foreach ($new->events as $index => $choice) {
-                    $event = $locked[$choice->eventId] ?? null;
-                    if ($event === null || $event->state() !== EventState::Published) {
-                        return EventRepository::unknown("events.{$index}.eventId", 'No published event that is not canceled has that id.');
+                foreach ($new->sessions as $index => $choice) {
+                    $session = $locked[$choice->sessionId] ?? null;
+                    if ($session === null || $session->state() !== SessionState::Published) {
+                        return SessionRepository::unknown("sessions.{$index}.sessionId", 'No published event that is not canceled has that id.');
                     }
-                    if (! isset($inPeriod[$event->id])) {
-                        return EventRepository::unknown("events.{$index}.eventId", 'That event does not fall in the period.');
+                    if (! isset($inPeriod[$session->id])) {
+                        return SessionRepository::unknown("sessions.{$index}.sessionId", 'That event does not fall in the period.');
                     }
                 }
-                $asked = array_values(array_filter($new->events, static fn (ClosureEventChoice $choice): bool => $choice->action === ClosureEventAction::AskInstructor));
-                $teachers = $asked === [] ? [] : $this->instructors->of(array_map(static fn (ClosureEventChoice $choice): Event => $locked[$choice->eventId], $asked));
-                foreach ($new->events as $index => $choice) {
-                    if ($choice->action === ClosureEventAction::AskInstructor && ($teachers[$locked[$choice->eventId]->id] ?? []) === []) {
-                        return StandardRefusals::invalidArgument(["events.{$index}.action" => 'That event has no instructor on record to ask.'], 'An event with no instructor on record cannot have its instructor asked.');
+                $asked = array_values(array_filter($new->sessions, static fn (ClosureSessionChoice $choice): bool => $choice->action === ClosureSessionAction::AskInstructor));
+                $teachers = $asked === [] ? [] : $this->instructors->of(array_map(static fn (ClosureSessionChoice $choice): Session => $locked[$choice->sessionId], $asked));
+                foreach ($new->sessions as $index => $choice) {
+                    if ($choice->action === ClosureSessionAction::AskInstructor && ($teachers[$locked[$choice->sessionId]->id] ?? []) === []) {
+                        return StandardRefusals::invalidArgument(["sessions.{$index}.action" => 'That event has no instructor on record to ask.'], 'An event with no instructor on record cannot have its instructor asked.');
                     }
                 }
                 $announcement = $this->writeAnnouncement($checked, $by, $allowed);
@@ -164,19 +164,19 @@ final readonly class ClosureRepository
                     'reopening_announcement_id' => null,
                 ]);
                 $closure->save();
-                foreach ($new->events as $index => $choice) {
-                    $event = $locked[$choice->eventId];
-                    if ($choice->action === ClosureEventAction::Cancel) {
-                        $canceled = $this->events->cancel($event, $new->reason);
+                foreach ($new->sessions as $index => $choice) {
+                    $session = $locked[$choice->sessionId];
+                    if ($choice->action === ClosureSessionAction::Cancel) {
+                        $canceled = $this->sessions->cancel($session, $new->reason);
                         if ($canceled instanceof Refusal) {
-                            throw new RefusedClosure(new Refusal($canceled->code, $canceled->message, $canceled->devMessage, ["events.{$index}.eventId" => $canceled->message]));
+                            throw new RefusedClosure(new Refusal($canceled->code, $canceled->message, $canceled->devMessage, ["sessions.{$index}.sessionId" => $canceled->message]));
                         }
                     } else {
-                        $this->jobs->dispatch(new SendClosureInstructorNotice($closure->public_id, $event->public_id));
+                        $this->jobs->dispatch(new SendClosureInstructorNotice($closure->public_id, $session->public_id));
                     }
                 }
                 $this->hooks->announce(HookName::ClosureDeclared, $this->about($closure));
-                $this->log->info('A closure was declared', ['closureId' => $closure->public_id, 'canceled' => count($new->events) - count($asked), 'asked' => count($asked)]);
+                $this->log->info('A closure was declared', ['closureId' => $closure->public_id, 'canceled' => count($new->sessions) - count($asked), 'asked' => count($asked)]);
 
                 return $closure;
             });

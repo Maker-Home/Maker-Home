@@ -15,12 +15,12 @@
 @php
     $form = ShowChangeEarningAmount::FORM;
     $name = $line->person->name;
-    $title = $name.'\'s pay for '.$line->event->name;
+    $title = $name.'\'s pay for '.$line->session->name;
     $amountField = $faults->fieldFor($form, 'amount.currency') !== null ? 'amount.currency' : 'amount.amount';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-modal-page operation="correctPersonEarning" :title="$title" id="changeAmount" testid="changeAmountForm" save="Save" :back="InstructorPayTabs::atPage(route('admin.instructorPay.index'), $cursor)"
-                  :action="route('admin.instructorPay.corrections', ['eventId' => $line->event->id, 'personEarningId' => $line->id])" :refusal="$faults->refusalFor($form)"
+                  :action="route('admin.instructorPay.corrections', ['sessionId' => $line->session->id, 'personEarningId' => $line->id])" :refusal="$faults->refusalFor($form)"
                   :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $line->etag)">
         <x-slot:line>Saving approves every line of {{ $name }}'s for this class that waits.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

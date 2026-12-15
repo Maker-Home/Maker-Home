@@ -41,7 +41,7 @@ final class StoreWords
     public const string OFFERED_HINT = 'Off: no one new can buy it or be assigned it.';
 
     /** The item form's words under Shown in the Store (SVC-13). */
-    public const string SHOWN_IN_STORE_HINT = 'Off: it is sold only with a course or an event that lists it.';
+    public const string SHOWN_IN_STORE_HINT = 'Off: it is sold only with a program or a session that lists it.';
 
     /** The item form's words under a choice that is made with the item and never changed. */
     public const string SET_WHEN_MADE = 'Can\'t be changed once the item is made.';

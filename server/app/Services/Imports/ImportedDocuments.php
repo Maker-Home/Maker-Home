@@ -12,12 +12,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The one reader and writer of what an import keeps of each invoice, payment and event it read in full from
+ * The one reader and writer of what an import keeps of each invoice, payment and session it read in full from
  * a source that gives outlines (docs/design.md MIG-2, MIG-3, MIG-6): the moment the source said it last
- * changed, or for an event the last moment the source gives it, and whether it was brought. A run sets each
+ * changed, or for a session the last moment the source gives it, and whether it was brought. A run sets each
  * outline beside it to find the payers whose documents are new here or changed at the source, and the
- * events that need a read in full, and reads only those in full. Nothing else about a document is kept
- * between runs: what was brought is in the ledger, or is the event. A moment is compared with the source's
+ * sessions that need a read in full, and reads only those in full. Nothing else about a document is kept
+ * between runs: what was brought is in the ledger, or is the session. A moment is compared with the source's
  * own moment for the same document, never with this server's clock.
  *
  * While the migration that makes its table is pending, nothing is kept and {@see ready()} says so, so the
@@ -60,7 +60,7 @@ final class ImportedDocuments
     /**
      * The key of one document, as {@see keptOf()} answers by it.
      *
-     * @param  ImportType  $type  Invoices, payments or events.
+     * @param  ImportType  $type  Invoices, payments or sessions.
      * @param  string  $externalId  The source's id for it.
      */
     public static function key(ImportType $type, string $externalId): string
@@ -148,9 +148,9 @@ final class ImportedDocuments
      * or differs, left alone otherwise.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportType  $type  Invoices, payments or events.
+     * @param  ImportType  $type  Invoices, payments or sessions.
      * @param  string  $externalId  The source's id for it; never one that could hold a card's number.
-     * @param  ?\DateTimeImmutable  $changedAt  When the source said it last changed, as it gave it in full; for an event, the last moment its outline gives it.
+     * @param  ?\DateTimeImmutable  $changedAt  When the source said it last changed, as it gave it in full; for a session, the last moment its outline gives it.
      * @param  bool  $brought  Whether it is brought here.
      *
      * @throws \LogicException For a type that is not kept as read.
@@ -179,11 +179,11 @@ final class ImportedDocuments
     }
 
     /**
-     * Forget what was kept of one document read in full, inside the caller's transaction: for an event
+     * Forget what was kept of one document read in full, inside the caller's transaction: for a session
      * still to come that is now placed, which keeps nothing until it ends.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportType  $type  Invoices, payments or events.
+     * @param  ImportType  $type  Invoices, payments or sessions.
      * @param  string  $externalId  The source's id for it.
      */
     public function forget(int $pluginId, ImportType $type, string $externalId): void

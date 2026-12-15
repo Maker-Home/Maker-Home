@@ -18,6 +18,6 @@ final class SettingWordsTest extends TestCase
         $this->assertSame('Backup keep count', SettingWords::name('backupKeepCount'));
         $this->assertNull(SettingWords::hint('backupKeepCount'));
         $this->assertSame('First term starts within (days)', SettingWords::name('firstTermStartsWithinDays'));
-        $this->assertSame('0 to 365, 0 for no limit. On a plan that names a course, a new member\'s membership starts this many days after they join if they have not completed the course by then. With no limit, it starts only when they complete it.', SettingWords::hint('firstTermStartsWithinDays'));
+        $this->assertSame('0 to 365, 0 for no limit. On a plan that names a program, a new member\'s membership starts this many days after they join if they have not completed the program by then. With no limit, it starts only when they complete it.', SettingWords::hint('firstTermStartsWithinDays'));
     }
 }

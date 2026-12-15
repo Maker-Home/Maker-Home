@@ -4,31 +4,32 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\ApiClient\CalendarEvent;
-use App\Support\Events\PricingLevelChoices;
-use App\Support\Events\RosterLine;
-use Tests\Feature\Admin\Events\EventsScreenTestCase as Answers;
+use App\ApiClient\Session;
+use App\Support\Sessions\PricingLevelChoices;
+use App\Support\Sessions\RosterLine;
+use Tests\Feature\Admin\Sessions\SessionsScreenTestCase as Answers;
 use Tests\Support\PricingLevelAnswers as Levels;
 use Tests\TestCase;
 
 /**
- * The parts of the pages that draw an event's pricing levels (docs/design.md EVT-43): the choice of a level
+ * The parts of the pages that draw a session's pricing levels (docs/design.md EVT-43): the choice of a level
  * for each person registered, with a level sold out drawn disabled and never left out, and the count of
  * each level above a roster.
  */
 final class PricingLevelViewsTest extends TestCase
 {
     /**
-     * An event offering two levels, the second sold out where asked.
+     * A session offering two levels, the second sold out where asked.
      *
      * @param  bool  $soldOut  Whether the second level is sold out.
      * @param  bool  $several  Whether the server says it offers several.
      */
-    private static function event(bool $soldOut, bool $several = true): CalendarEvent
+    private static function sessionAnswer(bool $soldOut, bool $several = true): Session
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
 
-        return CalendarEvent::fromArray(Answers::calendarEvent([
+        return Session::fromArray(Answers::calendarEvent([
+            'etag' => '"re281c3e807330b30ec5415fb31cec958"',
             'priceFor' => 'member',
             'severalPricingLevels' => $several,
             'lowestPrice' => $money(2000),
@@ -41,7 +42,7 @@ final class PricingLevelViewsTest extends TestCase
 
     public function test_each_person_chooses_a_level_and_a_level_sold_out_is_drawn_disabled_and_marked(): void
     {
-        $html = (string) $this->view('public.events.levelChoice', ['event' => self::event(true), 'people' => [[PricingLevelChoices::SELF, 'me'], ['PersonPersonPersonPe02', 'Sample Child']]]);
+        $html = (string) $this->view('public.sessions.levelChoice', ['session' => self::sessionAnswer(true), 'people' => [[PricingLevelChoices::SELF, 'me'], ['PersonPersonPersonPe02', 'Sample Child']]]);
 
         $this->assertSame(2, substr_count($html, 'data-testid="eventLevelChoice"'));
         $this->assertStringContainsString('<legend class="form-label">Option for Sample Child</legend>', $html);
@@ -53,17 +54,17 @@ final class PricingLevelViewsTest extends TestCase
 
     public function test_an_event_with_one_level_draws_no_choice_and_sends_none(): void
     {
-        $event = self::event(false, false);
+        $session = self::sessionAnswer(false, false);
 
-        $this->assertStringNotContainsString('eventLevelChoice', (string) $this->view('public.events.levelChoice', ['event' => $event, 'people' => [[PricingLevelChoices::SELF, 'me']]]));
-        $this->assertSame([], PricingLevelChoices::chosenFor($event, null, [PricingLevelChoices::SELF]));
+        $this->assertStringNotContainsString('eventLevelChoice', (string) $this->view('public.sessions.levelChoice', ['session' => $session, 'people' => [[PricingLevelChoices::SELF, 'me']]]));
+        $this->assertSame([], PricingLevelChoices::chosenFor($session, null, [PricingLevelChoices::SELF]));
     }
 
     public function test_a_choice_starts_on_the_first_level_not_sold_out_and_sends_what_each_person_chose_in_seat_order(): void
     {
-        $event = self::event(false);
+        $session = self::sessionAnswer(false);
 
-        $this->assertSame([Levels::ID, 'LevelLevelLevelLevel02'], PricingLevelChoices::chosenFor($event, ['other' => 'LevelLevelLevelLevel02'], [PricingLevelChoices::SELF, 'other']));
+        $this->assertSame([Levels::ID, 'LevelLevelLevelLevel02'], PricingLevelChoices::chosenFor($session, ['other' => 'LevelLevelLevelLevel02'], [PricingLevelChoices::SELF, 'other']));
         $this->assertSame([], PricingLevelChoices::sentFor(['self' => Levels::ID], [PricingLevelChoices::SELF, 'other']), 'A choice missing for anyone sends none.');
     }
 
@@ -72,9 +73,9 @@ final class PricingLevelViewsTest extends TestCase
         $line = static fn (string $id, string $level, int $guests): RosterLine => new RosterLine($id, 'Sample Person', $guests, true, null, null, null, false, false, false, false, false, false, [], null, level: $level);
         $lines = [$line('one', 'Regular', 0), $line('two', 'VIP', 1), $line('three', 'Regular', 0)];
 
-        $html = (string) $this->view('portal.teaching.levelCounts', ['event' => self::event(false), 'lines' => $lines]);
+        $html = (string) $this->view('portal.teaching.levelCounts', ['session' => self::sessionAnswer(false), 'lines' => $lines]);
 
         $this->assertMatchesRegularExpression('#<span data-testid="rosterLevelCount">Regular 2</span> · \s*<span data-testid="rosterLevelCount">VIP 2</span>#', $html);
-        $this->assertStringNotContainsString('rosterLevelCounts', (string) $this->view('portal.teaching.levelCounts', ['event' => self::event(false, false), 'lines' => $lines]));
+        $this->assertStringNotContainsString('rosterLevelCounts', (string) $this->view('portal.teaching.levelCounts', ['session' => self::sessionAnswer(false, false), 'lines' => $lines]));
     }
 }

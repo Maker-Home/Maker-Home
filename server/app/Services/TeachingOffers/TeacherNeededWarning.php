@@ -9,13 +9,13 @@ use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Services\Events\EventDays;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
+use App\Services\Sessions\SessionDays;
+use App\Services\Sessions\SessionRules;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -37,10 +37,10 @@ use Psr\Log\LoggerInterface;
 final readonly class TeacherNeededWarning
 {
     /** The notice's key. */
-    public const string KEY = 'event.teacherNeededSoon';
+    public const string KEY = 'session.teacherNeededSoon';
 
-    /** The path of an event's admin page at the frontend, before the event's id. */
-    public const string EVENT_PAGE_PATH = '/admin/events/';
+    /** The path of a session's admin page at the frontend, before the session's id. */
+    public const string EVENT_PAGE_PATH = '/admin/sessions/';
 
     /**
      * @param  NotificationCatalogue  $catalogue  The notice.
@@ -48,8 +48,8 @@ final readonly class TeacherNeededWarning
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  Notifier  $notifier  Sends it.
      * @param  TeacherNeeds  $needs  Whether the class still needs a teacher, and its first start.
-     * @param  EventRules  $rules  The class's title.
-     * @param  EventDays  $days  The organization's time of a moment.
+     * @param  SessionRules  $rules  The session's title.
+     * @param  SessionDays  $days  The organization's time of a moment.
      * @param  SettingsReader  $settings  The frontend's address.
      * @param  LoggerInterface  $log  Where a notice that reaches nobody is reported.
      */
@@ -59,8 +59,8 @@ final readonly class TeacherNeededWarning
         private ChannelChoice $channels,
         private Notifier $notifier,
         private TeacherNeeds $needs,
-        private EventRules $rules,
-        private EventDays $days,
+        private SessionRules $rules,
+        private SessionDays $days,
         private SettingsReader $settings,
         private LoggerInterface $log,
     ) {}
@@ -84,7 +84,7 @@ final readonly class TeacherNeededWarning
             everywhere: false,
             timing: Timing::AtOnce,
             defaults: [Wording::long('{class} has no instructor yet', 'Hello {name}. '.$body), Wording::short($body)],
-            samples: ['name' => 'Sample Person', 'class' => 'Sample class', 'start' => 'Saturday 4 May at 6:00 pm', 'link' => 'https://members.example.org/admin/events/h4Tq9ZsLw2RxK7nVb5McJp'],
+            samples: ['name' => 'Sample Person', 'class' => 'Sample class', 'start' => 'Saturday 4 May at 6:00 pm', 'link' => 'https://members.example.org/admin/sessions/h4Tq9ZsLw2RxK7nVb5McJp'],
             startingRoleKeys: [StartingRoles::keyOf(StartingRoles::EVENTS) ?? throw new \LogicException('The events role is a starting role with a key.')],
         );
     }
@@ -92,28 +92,28 @@ final readonly class TeacherNeededWarning
     /**
      * Tell the events role that a class still has no instructor, where it still needs a teacher.
      *
-     * @param  string  $eventId  The class's public id.
+     * @param  string  $sessionId  The session's public id.
      * @return bool Whether it was handed to the notifier: false for a class gone, or that needs no teacher now.
      *
      * @throws MessageNotYetSent When a holder could not be handed it now: the others were, and a call again
      *                           hands it to that one.
      * @throws \LogicException When the notice is not declared.
      */
-    public function send(string $eventId): bool
+    public function send(string $sessionId): bool
     {
-        $event = Event::query()->where('public_id', $eventId)->first();
-        if ($event === null || ! $this->needs->classNeedsOne($event)) {
+        $session = Session::query()->where('public_id', $sessionId)->first();
+        if ($session === null || ! $this->needs->classNeedsOne($session)) {
             return false;
         }
         $entry = $this->catalogue->find(self::KEY) ?? throw new \LogicException('The notice of a class with no instructor close to its start is declared.');
-        $first = $this->needs->firstStart($event);
+        $first = $this->needs->firstStart($session);
         $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $values = [
-            'class' => $this->rules->one($event)->title,
+            'class' => $this->rules->one($session)->title,
             'start' => $this->days->local($first)->format('l j F \a\t g:i a'),
-            'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$event->public_id,
+            'link' => $url === '' ? '' : $url.self::EVENT_PAGE_PATH.$session->public_id,
         ];
-        $origin = self::KEY.'.'.$event->public_id;
+        $origin = self::KEY.'.'.$session->public_id;
         [$told, $reached] = RoleHoldersOfEntry::told($this->roles->holdersOf($entry), $this->roles->systemAdmins(...), null, fn (Person $holder): bool => $this->reaches($entry, $holder));
         if (! $reached) {
             $this->log->error('A notice to a role reaches nobody', [

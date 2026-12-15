@@ -16,7 +16,7 @@ enum ChangeDirectorySyncRequestPeopleSetSet: string
     case OnPlan = 'onPlan';
     case RoleHolders = 'roleHolders';
     case CertificationHolders = 'certificationHolders';
-    case EventRegistrants = 'eventRegistrants';
+    case SessionRegistrants = 'sessionRegistrants';
     case Instructors = 'instructors';
-    case CompletedCourse = 'completedCourse';
+    case CompletedProgram = 'completedProgram';
 }

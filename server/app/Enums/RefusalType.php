@@ -37,10 +37,10 @@ enum RefusalType: string
      */
     case PreconditionFailed = 'preconditionFailed';
 
-    /** A rule of the system refused it: a missing certification, a full class. */
+    /** A rule of the system refused it: a missing certification, a full session. */
     case Rule = 'rule';
 
-    /** The caller has made too many requests of this class for now (SEC-7). */
+    /** The caller has made too many requests of this session for now (SEC-7). */
     case RateLimited = 'rateLimited';
 
     /** The request is larger than one request may be (SEC-17). */

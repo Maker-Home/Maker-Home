@@ -17,10 +17,10 @@ enum ListedCapability: string
     /** Carries a message to a person or to a destination, and reports bounces and complaints back. */
     case MessageTransportInterface = 'messageTransportInterface';
 
-    /** Creates, updates and cancels an event listing somewhere else. */
-    case EventPublisherInterface = 'eventPublisherInterface';
+    /** Creates, updates and cancels a session listing somewhere else. */
+    case SessionPublisherInterface = 'sessionPublisherInterface';
 
-    /** Reads people, memberships, payments, events and lists from another system. */
+    /** Reads people, memberships, payments, sessions and lists from another system. */
     case ImportSourceInterface = 'importSourceInterface';
 
     /** Stores files: signed agreements, photos, exports. */
@@ -32,7 +32,7 @@ enum ListedCapability: string
     /** Receives an encrypted backup and keeps it off the server. */
     case BackupDestinationInterface = 'backupDestinationInterface';
 
-    /** Hears from an outside course site that a person passed, so a certification can be granted. */
+    /** Hears from an outside program site that a person passed, so a certification can be granted. */
     case LearningInterface = 'learningInterface';
 
     /** Pushes who may enter into an outside door system that makes its own decisions. */

@@ -18,7 +18,7 @@ use Illuminate\View\View as BladeView;
  * no entry of the member's menu, and its pages mark none: Orientation in the Utilities card of the home opens
  * it (POR-22, {@see PortalTeachingServiceProvider}), for a person who holds any of the permissions the steps
  * act with ({@see OnboardingPermissions}), however limited. Each of its
- * views is given what its last form left ({@see FormFaults}). A class of an Onboarding course draws its
+ * views is given what its last form left ({@see FormFaults}). A class of an Onboarding program draws its
  * people as the tool's rows, by the screen it adds for the roster type `onboarding` ({@see RosterScreens}).
  */
 final class PortalOnboardingServiceProvider extends ServiceProvider
@@ -27,7 +27,7 @@ final class PortalOnboardingServiceProvider extends ServiceProvider
     public const string ROSTER_TYPE = 'onboarding';
 
     /**
-     * Add the screen of a class of an Onboarding course.
+     * Add the screen of a class of an Onboarding program.
      */
     #[\Override]
     public function register(): void

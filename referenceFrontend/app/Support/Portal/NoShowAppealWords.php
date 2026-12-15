@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Portal;
 
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\NoShowAppealStatus;
 use App\ApiClient\RegistrationNoShow;
+use App\ApiClient\Session;
 
 /**
  * An appeal of a no-show as a person reads it (docs/design.md EVT-22): whether Appeal is offered, the
@@ -70,11 +70,11 @@ final class NoShowAppealWords
     /**
      * The day of a class, in words.
      *
-     * @param  CalendarEvent  $event  The class.
+     * @param  Session  $session  The class.
      */
-    public static function classDay(CalendarEvent $event): string
+    public static function classDay(Session $session): string
     {
-        return self::day($event->startsOn);
+        return self::day($session->startsOn);
     }
 
     /**

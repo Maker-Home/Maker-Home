@@ -15,7 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /portal/teaching/{eventId}/registrations/{eventRegistrationId}/messages`: Send, from the messages about
+ * `POST /portal/teaching/{sessionId}/registrations/{registrationId}/messages`: Send, from the messages about
  * a person's registration for a class the person teaches ({@see ShowTeachingMessages})
  * (`sendRegistrationMessage`, docs/design.md EVT-46). It sends the reply as typed, with the key the form
  * carries, so a second press sends once (API-4). Sent, it lands back on the thread, which shows it at the top;
@@ -44,13 +44,13 @@ final readonly class SendTeachingMessage
      * Send it.
      *
      * @param  Request  $request  The form's request.
-     * @param  string  $eventId  The class.
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $sessionId  The class.
+     * @param  string  $registrationId  The registration.
      */
-    public function __invoke(Request $request, string $eventId, string $eventRegistrationId): RedirectResponse
+    public function __invoke(Request $request, string $sessionId, string $registrationId): RedirectResponse
     {
-        $thread = $this->urls->route('portal.teaching.messages', ['eventId' => $eventId, 'eventRegistrationId' => $eventRegistrationId]);
-        $sent = $this->api->sendRegistrationMessage($eventRegistrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
+        $thread = $this->urls->route('portal.teaching.messages', ['sessionId' => $sessionId, 'registrationId' => $registrationId]);
+        $sent = $this->api->sendRegistrationMessage($registrationId, new SendRegistrationMessageRequest(FormInput::text($request, 'text')), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($sent instanceof Refusal) {
             return $this->outcome->refused($request, $sent, 'sendRegistrationMessage', self::FORM, $thread);
         }

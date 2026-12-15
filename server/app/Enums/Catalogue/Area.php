@@ -16,7 +16,7 @@ enum Area: string
     /** Payments, invoices, refunds and what is owed (PRM-1). */
     case Money = 'money';
 
-    /** The calendar, classes and registrations (PRM-1). */
+    /** The calendar, sessions and registrations (PRM-1). */
     case Events = 'events';
 
     /** Who is signed off on what (PRM-1). */

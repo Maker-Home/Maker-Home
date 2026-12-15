@@ -12,8 +12,8 @@ enum PurchaseMadeType: string
     /** The invoice raised for what it bought. */
     case Invoice = 'invoice';
 
-    /** A registration for an event. */
-    case EventRegistration = 'eventRegistration';
+    /** A registration for a session. */
+    case SessionRegistration = 'registration';
 
     /** A membership. */
     case Membership = 'membership';

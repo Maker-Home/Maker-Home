@@ -26,7 +26,7 @@ use App\Support\Search\SearchWeight;
  * description, and nothing else. The ask is made for exactly the callers the list's own operation lets in,
  * and the lines are the final check: each certification is read again through the query the list reads,
  * within the reach the list gives that caller (PRM-5), so an area's steward finds only those of
- * their own area and every area inside it, and an instructor only those their course grants or refreshes.
+ * their own area and every area inside it, and an instructor only those their program grants or refreshes.
  * One deleted is past, drawn greyed and last.
  */
 final readonly class CertificationsSearchSource implements SearchSource

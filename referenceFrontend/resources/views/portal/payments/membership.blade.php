@@ -1,6 +1,6 @@
 {{--
     The membership's card on the member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): the
-    membership told, with its standing in plain words, which for a first term that waits for the course its plan
+    membership told, with its standing in plain words, which for a first term that waits for the program its plan
     names says when the membership starts (MEM-24), its plan and its last paid day or the day it ends, and
     how many free months it has left, where it has any, as the server works them out, with what they do on
     its plan's term and, on a yearly plan, the day it renews as the server gives it ($freeMonths, PAY-73). One that

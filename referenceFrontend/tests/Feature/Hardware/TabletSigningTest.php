@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Hardware;
 
-use App\Http\Controllers\Hardware\Tablet\ShowTabletClass;
+use App\Http\Controllers\Hardware\Tablet\ShowTabletSession;
 use App\Http\Controllers\Hardware\Tablet\TabletSigningPlace;
 use App\Http\Controllers\Public\Signing\SigningCodes;
 use App\Http\Controllers\Public\Signing\SignSignatureRequest;
@@ -236,7 +236,7 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertIsArray($body);
         $this->assertSame(self::SECRET, $body['secret'] ?? null);
         $this->assertNull(session(TabletSigning::SESSION), 'The code is forgotten.');
-        $answer = InPlace::part((string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD))->assertOk()->getContent(), ShowTabletClass::ANSWER);
+        $answer = InPlace::part((string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD))->assertOk()->getContent(), ShowTabletSession::ANSWER);
         $this->assertStringContainsString(TabletWords::SIGNED, $answer);
         $this->assertStringNotContainsString(SignSignatureRequest::DONE, $answer);
     }
@@ -245,12 +245,12 @@ final class TabletSigningTest extends SigningTestCase
     {
         $left = [['documentId' => A::id('shopRules'), 'title' => 'Shop rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
         $signed = $this->request('signed');
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, ['etag' => '"rc95d4fd3ee504d3c25e0b5d194e00710"', ...$signed, 'event' => ['etag' => '"r039333bfe8f864b9b21b40a0842e938c"', ...$signed['event'], 'toSign' => $left]]);
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, ['etag' => '"rc95d4fd3ee504d3c25e0b5d194e00710"', ...$signed, 'session' => ['etag' => '"r039333bfe8f864b9b21b40a0842e938c"', ...$signed['session'], 'toSign' => $left]]);
 
         $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD));
 
         $page = (string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD))->assertOk()->getContent();
-        $answer = InPlace::part($page, ShowTabletClass::ANSWER);
+        $answer = InPlace::part($page, ShowTabletSession::ANSWER);
         $this->assertStringContainsString(TabletWords::toSign('Sample Person', 'Shop rules'), $answer);
         $this->assertStringNotContainsString(TabletWords::SIGNED, $answer);
         $this->assertStringContainsString(TabletWords::sign('Shop rules'), $page);
@@ -267,7 +267,7 @@ final class TabletSigningTest extends SigningTestCase
 
         $this->assertNull(session(TabletSigning::SESSION), 'The code is forgotten.');
         $html = (string) $this->get('/hardware/tablet')->assertOk()->getContent();
-        $answer = InPlace::part($html, ShowTabletClass::ANSWER);
+        $answer = InPlace::part($html, ShowTabletSession::ANSWER);
         $this->assertStringContainsString(TabletWords::SIGNED_THANKS, $answer);
         $this->assertStringContainsString('alert-success', $answer);
         $this->assertStringNotContainsString('Sample Person', $html, 'Nothing of the person.');
@@ -284,7 +284,7 @@ final class TabletSigningTest extends SigningTestCase
 
         $this->assertNull(session(TabletSigning::SESSION), 'Each agreement takes a scan of its own.');
         $html = (string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD).'/agreements')->assertOk()->getContent();
-        $answer = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(ShowTabletClass::ANSWER);
+        $answer = HTMLDocument::createFromString($html, LIBXML_NOERROR)->getElementById(ShowTabletSession::ANSWER);
         $this->assertSame(TabletWords::scanAgain('Shop rules'), trim(str_replace('Warning:', '', preg_replace('/\s+/', ' ', (string) $answer?->textContent) ?? '')));
         $this->assertStringContainsString('alert-warning', (string) $answer?->innerHTML);
         $this->assertSame('15', $answer?->getAttribute('data-mh-good-for'));
@@ -453,13 +453,13 @@ final class TabletSigningTest extends SigningTestCase
      * The code the tablet keeps for the request, as its press made it.
      *
      * @param  int  $runsOut  The seconds after now its request runs out.
-     * @param  ?string  $eventId  The word of the class it was made at; null for a tablet not pointed at one.
+     * @param  ?string  $sessionId  The word of the class it was made at; null for a tablet not pointed at one.
      * @param  ?string  $checkInId  The word of the check-in it was made for; null for a scan to sign.
      * @return array<string, mixed>
      */
-    private function code(int $runsOut = 600, ?string $eventId = self::CLASS_WORD, ?string $checkInId = 'checkIn'): array
+    private function code(int $runsOut = 600, ?string $sessionId = self::CLASS_WORD, ?string $checkInId = 'checkIn'): array
     {
         return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + $runsOut,
-            'eventId' => $eventId === null ? null : A::id($eventId), 'checkInId' => $checkInId === null ? null : A::id($checkInId), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
+            'sessionId' => $sessionId === null ? null : A::id($sessionId), 'checkInId' => $checkInId === null ? null : A::id($checkInId), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
     }
 }

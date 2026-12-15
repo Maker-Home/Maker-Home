@@ -54,7 +54,7 @@
                             @if ($alert->payer !== null)
                                 <x-person-link :person="$alert->payer" />
                             @elseif ($alert->subject !== null && $alert->source === CheckoutGuardSource::Event)
-                                <a href="{{ route('admin.events.show', ['eventId' => $alert->subject]) }}"><code>{{ $alert->subject }}</code></a>
+                                <a href="{{ route('admin.sessions.show', ['sessionId' => $alert->subject]) }}"><code>{{ $alert->subject }}</code></a>
                             @elseif ($alert->subject !== null)
                                 <code>{{ $alert->subject }}</code>
                             @elseif (CheckoutGuardWords::fingerprintOnly($alert))

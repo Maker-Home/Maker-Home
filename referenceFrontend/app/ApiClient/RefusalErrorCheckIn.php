@@ -16,21 +16,21 @@ final readonly class RefusalErrorCheckIn
      *
      * @param  string  $id  The check-in's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $eventRegistrationId  The registration.
+     * @param  string  $registrationId  The registration.
      * @param  PersonReference  $person  Who is registered.
      * @param  int  $guestCount  How many guests they bring.
      * @param  int  $guestsPresent  How many of those guests came, whom this check-in covers: 0 to guestCount, and 0 while it waits to sign.
      * @param  \DateTimeImmutable  $arrivedAt  When they were marked as arrived.
      * @param  \DateTimeImmutable|null  $checkedInAt  When they were checked in; null while it waits to sign.
-     * @param  list<RefusalErrorCheckInToSign>  $toSign  Each document the class asks to be signed that they are not current in now, with who still signs it, in order: where the class asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each its course asks; empty where nothing is left. A check-in waits until it is empty.
+     * @param  list<RefusalErrorCheckInToSign>  $toSign  Each document the session asks to be signed that they are not current in now, with who still signs it, in order: where the session asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each its program asks; empty where nothing is left. A check-in waits until it is empty.
      * @param  bool  $late  Whether they came late.
-     * @param  bool  $leftEarly  Whether they left before the event ended.
+     * @param  bool  $leftEarly  Whether they left before the session ended.
      * @param  AccessCredentialType|string|null  $credentialType  The type of code scanned to check them in; null where they were checked in by a tap on their name.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public string $eventRegistrationId,
+        public string $registrationId,
         public PersonReference $person,
         public int $guestCount,
         public int $guestsPresent,
@@ -54,7 +54,7 @@ final readonly class RefusalErrorCheckIn
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            eventRegistrationId: Decode::asString(Decode::field($data, 'eventRegistrationId')),
+            registrationId: Decode::asString(Decode::field($data, 'registrationId')),
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
             guestsPresent: Decode::asInt(Decode::field($data, 'guestsPresent')),
@@ -77,7 +77,7 @@ final readonly class RefusalErrorCheckIn
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['eventRegistrationId'] = $this->eventRegistrationId;
+        $fields['registrationId'] = $this->registrationId;
         $fields['person'] = $this->person->toArray();
         $fields['guestCount'] = $this->guestCount;
         $fields['guestsPresent'] = $this->guestsPresent;

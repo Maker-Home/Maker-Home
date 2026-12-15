@@ -10,12 +10,12 @@ use App\Http\Resources\InstructorPay\EarningPayment;
 use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
-use App\Models\Events\Event;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Sessions\SessionRules;
 
 /**
  * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6,
@@ -27,12 +27,12 @@ final readonly class PersonEarningResources
 {
     /**
      * @param  PersonEarningReader  $reader  The approvals, the payments and the lines corrected.
-     * @param  EventRules  $rules  What each class is called.
+     * @param  SessionRules  $rules  What each class is called.
      * @param  IntegrationKeyService  $keys  The public id of a key that made or approved a line.
      */
     public function __construct(
         private PersonEarningReader $reader,
-        private EventRules $rules,
+        private SessionRules $rules,
         private IntegrationKeyService $keys,
     ) {}
 
@@ -66,17 +66,17 @@ final readonly class PersonEarningResources
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
         $keyIds = $this->keys->referencesOf($keyKeys);
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->event_id, $earnings), static fn (?int $key): bool => $key !== null))))->get()->all());
+        $sessions = array_values(Session::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->session_id, $earnings), static fn (?int $key): bool => $key !== null))))->get()->all());
         $requests = [];
         foreach (ReimbursementRequest::query()->whereIn('earning_id', $keys)->get(['public_id', 'earning_id', 'description'])->all() as $request) {
             $requests[(int) $request->earning_id] = Reference::byId($request->publicId(), $request->description);
         }
         $byKey = [];
-        foreach ($events as $event) {
-            $byKey[$event->id] = $event;
+        foreach ($sessions as $session) {
+            $byKey[$session->id] = $session;
         }
         $titles = [];
-        foreach ($this->rules->of($events) as $key => $set) {
+        foreach ($this->rules->of($sessions) as $key => $set) {
             $titles[$key] = $set->title;
         }
         $approved = array_flip($this->reader->approvedOf($keys));
@@ -108,7 +108,7 @@ final readonly class PersonEarningResources
             return new PersonEarningResource(
                 $line->publicId(),
                 Reference::of($person),
-                $line->event_id === null ? null : Reference::byId($byKey[$line->event_id]->publicId(), $titles[$line->event_id] ?? ''),
+                $line->session_id === null ? null : Reference::byId($byKey[$line->session_id]->publicId(), $titles[$line->session_id] ?? ''),
                 $requests[$line->id] ?? null,
                 $line->type,
                 Money::of($line->money()),

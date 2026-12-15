@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 /**
  * The check a public paying page draws while public checkout asks one of its caller (docs/design.md
  * SEC-12, SEC-15, SEC-18): every page whose form sends an operation that takes the guard's answer, under
- * {@see PATHS}: the pay link's page, Donate and a donation's page, a joining's page, an event's page, the
+ * {@see PATHS}: the pay link's page, Donate and a donation's page, a joining's page, a session's page, the
  * page a waiting list's link opens, the page a dearer option's code opens and the checkout page, where a payment is tried again. The server gives a challenge only to a caller it will
  * ask; for a caller who is somebody, signed in, it answers that a challenge is asked with none for them,
  * and the page then draws nothing and says nothing of it. The challenge carries what the page draws its
@@ -44,7 +44,7 @@ final class ChallengePages
     public const string ATTRIBUTE = 'mh.challengeHost';
 
     /** The paths of the paying pages whose answers may allow a check's host. */
-    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'events/*', 'waitlist/*', 'optionPayment/*', 'checkout/*'];
+    public const array PATHS = ['pay/*', 'donate', 'donate/*', 'join/purchases/*', 'sessions/*', 'waitlist/*', 'optionPayment/*', 'checkout/*'];
 
     /** The parameter that names the widget's script. */
     public const string SCRIPT_PARAMETER = 'scriptUrl';

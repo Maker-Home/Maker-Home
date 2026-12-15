@@ -19,7 +19,7 @@ final readonly class PlaceCertifications
     public const int MOST_CHOICES = 25;
 
     /**
-     * @param  list<Certification>  $tool  What the tool lists, by name, each with its courses read; empty at an area.
+     * @param  list<Certification>  $tool  What the tool lists, by name, each with its programs read; empty at an area.
      * @param  list<AreaCertifications>  $areas  Each area on the way, the top first.
      */
     public function __construct(

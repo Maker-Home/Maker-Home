@@ -20,8 +20,8 @@ use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
 use App\Support\Calendar\CalendarBusyTime;
-use App\Support\Calendar\CalendarEvent;
-use App\Support\Portal\CourseCard;
+use App\Support\Calendar\CalendarSession;
+use App\Support\Portal\ProgramCard;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -79,37 +79,37 @@ final readonly class ComponentSamples
     }
 
     /**
-     * A day some days from today, as an event's panel names its day: `Fri 12 June`.
+     * A day some days from today, as a session's panel names its day: `Fri 12 June`.
      *
      * @param  int  $days  How many days from today.
      */
     public function dayAfter(int $days): string
     {
-        return $this->today()->modify('+'.$days.' days')->format(CourseCard::DAY);
+        return $this->today()->modify('+'.$days.' days')->format(ProgramCard::DAY);
     }
 
     /**
      * A few lines of the calendar over the coming days, one of each type of mark.
      *
-     * @param  string  $href  Where each line leads, as the component page has no event to open.
-     * @return list<CalendarEvent>
+     * @param  string  $href  Where each line leads, as the component page has no session to open.
+     * @return list<CalendarSession>
      */
-    public function events(string $href): array
+    public function sessions(string $href): array
     {
         $today = $this->today()->setTime(0, 0);
         $at = static fn (int $days, int $hour, int $minute): \DateTimeImmutable => $today->modify('+'.$days.' days')->setTime($hour, $minute);
 
         return [
-            new CalendarEvent($href, 'Drop-in', CalendarTone::Open, 'Open night', $at(1, 19, 0), $at(1, 22, 0), 'The whole space', 'No sign-up needed', CalendarSeats::NoSignUp, 'Free', null, 'Details', false),
-            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Introduction to welding', $at(2, 18, 30), $at(2, 21, 0), 'Room one', '5 seats left', CalendarSeats::Plenty, '$220.00', 'members $160.00', 'Register', true, asks: ['16 and over']),
-            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Safety class', $at(4, 10, 0), $at(4, 13, 0), 'Room two', '3 seats left', CalendarSeats::Few, '$40.00', 'members free', 'Register', true, mine: true, asks: ['Grants a sample certification']),
-            new CalendarEvent($href, 'Class', CalendarTone::Teaching, 'Laser engraver basics', $at(4, 14, 0), $at(4, 16, 30), 'Room three', 'Full', CalendarSeats::Full, '$60.00', 'members $35.00', 'Join the waitlist', false),
-            new CalendarEvent($href, 'Make and take', CalendarTone::Plain, 'Cutting boards', $at(11, 13, 0), $at(11, 16, 0), 'Room two', '8 seats left', CalendarSeats::Plenty, '$55.00', 'members $40.00', 'Register', true, lacks: ['Needs a sample certification']),
+            new CalendarSession($href, 'Drop-in', CalendarTone::Open, 'Open night', $at(1, 19, 0), $at(1, 22, 0), 'The whole space', 'No sign-up needed', CalendarSeats::NoSignUp, 'Free', null, 'Details', false),
+            new CalendarSession($href, 'Class', CalendarTone::Teaching, 'Introduction to welding', $at(2, 18, 30), $at(2, 21, 0), 'Room one', '5 seats left', CalendarSeats::Plenty, '$220.00', 'members $160.00', 'Register', true, asks: ['16 and over']),
+            new CalendarSession($href, 'Class', CalendarTone::Teaching, 'Safety class', $at(4, 10, 0), $at(4, 13, 0), 'Room two', '3 seats left', CalendarSeats::Few, '$40.00', 'members free', 'Register', true, mine: true, asks: ['Grants a sample certification']),
+            new CalendarSession($href, 'Class', CalendarTone::Teaching, 'Laser engraver basics', $at(4, 14, 0), $at(4, 16, 30), 'Room three', 'Full', CalendarSeats::Full, '$60.00', 'members $35.00', 'Join the waitlist', false),
+            new CalendarSession($href, 'Make and take', CalendarTone::Plain, 'Cutting boards', $at(11, 13, 0), $at(11, 16, 0), 'Room two', '8 seats left', CalendarSeats::Plenty, '$55.00', 'members $40.00', 'Register', true, lacks: ['Needs a sample certification']),
         ];
     }
 
     /**
-     * One time an area is taken by a private event, on a day beside the sample lines, which the sample
+     * One time an area is taken by a private session, on a day beside the sample lines, which the sample
      * calendar's month and week draw as a block that says "Private event".
      *
      * @return list<CalendarBusyTime>
@@ -160,7 +160,7 @@ final readonly class ComponentSamples
      * @param  string  $visitorPanel  The address of the panel as a visitor sees it.
      * @param  string  $memberPanel  The address of the panel as a member sees it.
      * @param  string  $currency  The currency of their prices, the organization's ({@see currency()}).
-     * @return list<CalendarEvent>
+     * @return list<CalendarSession>
      */
     public function sketchEvents(string $visitorPanel, string $memberPanel, string $currency): array
     {
@@ -168,12 +168,12 @@ final readonly class ComponentSamples
         $at = static fn (int $days, int $hour, int $minute): \DateTimeImmutable => $today->modify('+'.$days.' days')->setTime($hour, $minute);
 
         return [
-            new CalendarEvent($visitorPanel, 'Drop-in', CalendarTone::Open, 'Sample open evening', $at(3, 19, 0), $at(3, 22, 0), 'Room one', 'No sign-up needed', CalendarSeats::NoSignUp, 'Free', null, 'Details', false),
-            new CalendarEvent($memberPanel, 'Class', CalendarTone::Teaching, 'Another sample class', $at(4, 18, 30), $at(4, 21, 0), 'Room two', '5 seats left', CalendarSeats::Plenty, $this->amount(22000, $currency), 'members '.$this->amount(16000, $currency), 'Register', true, asks: ['16 and over']),
-            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'Sample class', $at(7, 10, 0), $at(7, 13, 0), 'Room one', '3 seats left', CalendarSeats::Few, $this->amount(4000, $currency), 'members free', 'Register', true, asks: ['Grants a sample certification']),
-            new CalendarEvent($visitorPanel, 'Class', CalendarTone::Teaching, 'A full sample class', $at(7, 14, 0), $at(7, 16, 30), 'Room three', 'Full', CalendarSeats::Full, $this->amount(6000, $currency), 'members '.$this->amount(3500, $currency), 'Join the waitlist', false),
-            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Plain, 'A sample evening', $at(8, 14, 0), $at(8, 16, 0), 'Room two', '12 seats left', CalendarSeats::Plenty, 'Free', null, 'Register', true),
-            new CalendarEvent($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500, $currency), 'members '.$this->amount(4000, $currency), 'Register', true, lacks: ['Needs a sample certification']),
+            new CalendarSession($visitorPanel, 'Drop-in', CalendarTone::Open, 'Sample open evening', $at(3, 19, 0), $at(3, 22, 0), 'Room one', 'No sign-up needed', CalendarSeats::NoSignUp, 'Free', null, 'Details', false),
+            new CalendarSession($memberPanel, 'Class', CalendarTone::Teaching, 'Another sample class', $at(4, 18, 30), $at(4, 21, 0), 'Room two', '5 seats left', CalendarSeats::Plenty, $this->amount(22000, $currency), 'members '.$this->amount(16000, $currency), 'Register', true, asks: ['16 and over']),
+            new CalendarSession($visitorPanel, 'Sample category', CalendarTone::Teaching, 'Sample class', $at(7, 10, 0), $at(7, 13, 0), 'Room one', '3 seats left', CalendarSeats::Few, $this->amount(4000, $currency), 'members free', 'Register', true, asks: ['Grants a sample certification']),
+            new CalendarSession($visitorPanel, 'Class', CalendarTone::Teaching, 'A full sample class', $at(7, 14, 0), $at(7, 16, 30), 'Room three', 'Full', CalendarSeats::Full, $this->amount(6000, $currency), 'members '.$this->amount(3500, $currency), 'Join the waitlist', false),
+            new CalendarSession($visitorPanel, 'Sample category', CalendarTone::Plain, 'A sample evening', $at(8, 14, 0), $at(8, 16, 0), 'Room two', '12 seats left', CalendarSeats::Plenty, 'Free', null, 'Register', true),
+            new CalendarSession($visitorPanel, 'Sample category', CalendarTone::Teaching, 'One more sample class', $at(14, 13, 0), $at(14, 16, 0), 'Room one', '8 seats left', CalendarSeats::Plenty, $this->amount(5500, $currency), 'members '.$this->amount(4000, $currency), 'Register', true, lacks: ['Needs a sample certification']),
         ];
     }
 

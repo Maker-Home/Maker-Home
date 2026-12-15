@@ -82,7 +82,7 @@ final readonly class AccessCheckFixture
     }
 
     /**
-     * A member whose paid first term waits for a course (docs/design.md MEM-24): their payment recorded the span
+     * A member whose paid first term waits for a program (docs/design.md MEM-24): their payment recorded the span
      * from five days ago with no last day, so they stand pending until the term starts.
      *
      * @param  ?string  $name  Their name; a made-up one when null.

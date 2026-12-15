@@ -9,10 +9,10 @@ use App\Enums\Catalogue\Permission;
 use App\Jobs\NoShows\SendNoShowNotice;
 use App\Jobs\NoShows\SendRegistrationBlockNotice;
 use App\Jobs\NoShows\SettleNoShows;
-use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Support\NoShows\NoShow;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -21,9 +21,9 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The base of the no-shows' tests (docs/design.md EVT-21): classes of ten seats for members, a person
- * registered and confirmed who does not come, the class's attendance submitted through the API by an admin
+ * registered and confirmed who does not come, the session's attendance submitted through the API by an admin
  * who takes attendance and manages events, at its start, and the jobs worked as the
- * worker works them. Check-in opens 60 minutes before a class, so the clock is set to each class's start.
+ * worker works them. Check-in opens 60 minutes before a class, so the clock is set to each session's start.
  */
 abstract class NoShowsTestCase extends AttendanceTestCase
 {
@@ -62,26 +62,26 @@ abstract class NoShowsTestCase extends AttendanceTestCase
     }
 
     /**
-     * Submit a class's attendance through the API, at its start, as an admin who
+     * Submit a session's attendance through the API, at its start, as an admin who
      * takes attendance and manages events, and work the jobs it pushed.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      */
-    protected function submit(Event $class): void
+    protected function submit(Session $session): void
     {
-        $this->travelTo($class->starts_at);
-        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
+        $this->travelTo($session->starts_at);
+        $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $this->admin())->assertStatus(200);
         $this->workNoShows();
     }
 
     /**
-     * The headers of an admin who takes attendance and manages events, signed in now.
+     * The headers of an admin who takes attendance and manages sessions, signed in now.
      *
      * @return array<string, string>
      */
     protected function admin(): array
     {
-        return $this->signedIn([Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::EventsEventPurchaseView, Permission::EventsEventRegistrationView, Permission::EventsEventWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsEventCheckInCreate], person: $this->member(null))[1];
+        return $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionCancel, Permission::EventsSessionCreate, Permission::EventsSessionEdit, Permission::EventsSessionPublish, Permission::EventsSessionRepeat, Permission::EventsSessionAreaView, Permission::EventsSessionChangeRequestListView, Permission::EventsSessionPublisherEdit, Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate], person: $this->member(null))[1];
     }
 
     /**
@@ -114,7 +114,7 @@ abstract class NoShowsTestCase extends AttendanceTestCase
      */
     protected function blocksOf(Person $person): array
     {
-        return array_values(array_map(static fn (RegistrationBlock $block): array => [$block->event_registration_id, $block->state->value], $this->stored(RegistrationBlock::class)->where('person_id', $person->id)->orderBy('id')->get()->all()));
+        return array_values(array_map(static fn (RegistrationBlock $block): array => [$block->registration_id, $block->state->value], $this->stored(RegistrationBlock::class)->where('person_id', $person->id)->orderBy('id')->get()->all()));
     }
 
     /**

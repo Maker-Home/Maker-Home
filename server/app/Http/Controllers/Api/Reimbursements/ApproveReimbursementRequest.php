@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * Approve a reimbursement request (docs/design.md PAY-75, PAY-76): for the amount asked, or for any other amount
  * not below nothing with a reason the person who asked reads, the way it is paid back stated, the person's way
  * where none is sent. Paid out, the approval writes one line owed to the person, of the type `reimbursement`,
- * naming the class where the request does, approved as it is written, owed and paid as any approved line is and
+ * naming the session where the request does, approved as it is written, owed and paid as any approved line is and
  * never corrected by the working out of what an instructor earned. As credit, it writes one credit to the person
  * on the ledger, which names the request, and comes off their next purchase or dues by itself. Either is written
  * in the same transaction as the approval, so the two cannot part. The person is told. The treasurer approves a

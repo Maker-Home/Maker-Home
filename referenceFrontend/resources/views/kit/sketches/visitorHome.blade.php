@@ -4,7 +4,7 @@
     beside them the month and two plain cards. Each card leads to the panel's page. The cards' buttons
     lead back here and the field sends nothing.
 --}}
-<x-calendar :events="$events" :today="$today" id="sketchCalendar" testid="sketchCalendar" views>
+<x-calendar :sessions="$sessions" :today="$today" id="sketchCalendar" testid="sketchCalendar" views>
     <x-card plain title="Members pay less" id="sketchMembersCard" level="3" testid="sketchMembersCard">
         <p>Members take classes at the member price.</p>
         <x-slot:actions>

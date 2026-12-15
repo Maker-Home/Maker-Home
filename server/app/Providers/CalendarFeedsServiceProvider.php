@@ -14,7 +14,7 @@ use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The calendar feeds part (docs/design.md EVT-14, API-23): the public feed of the events, and each person's
+ * The calendar feeds part (docs/design.md EVT-14, API-23): the public feed of the sessions, and each person's
  * private feed at a secret address.
  *
  * It gives the addresses the server's own address, and registers its holder of references to people, so a

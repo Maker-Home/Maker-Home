@@ -58,9 +58,9 @@ use Database\Fixtures\RecurringItemFixture;
  * a full service with people waiting. Totes include two units with each of the two Supporting plans, and
  * one member on a Supporting plan takes an included tote at the real now. A Shop steward role includes two
  * totes and an instructor certification one locker ({@see IncludedSourceSamples}). The table saw's certification
- * carries a procedure its steward wrote, its course a handout, and the laser cutter's orientation the laser safety
+ * carries a procedure its steward wrote, its program a handout, and the laser cutter's orientation the laser safety
  * rules, signed by one of its registrants and not by another ({@see AttachedDocumentSamples}). The woodshop's safety
- * course lists three items, two of them sold only with the class ({@see ListedItemSamples}). Two donations and two storage items have a picture, a flat colour
+ * program lists three items, two of them sold only with the class ({@see ListedItemSamples}). Two donations and two storage items have a picture, a flat colour
  * made here. The liability waiver, whose second
  * version is published three months before the real now, when everyone who signed the first signs it
  * again, and the member agreement. The organization's profile fields. Six pages, one of them
@@ -109,11 +109,11 @@ final readonly class RestSamples implements SampleChapter
      * @param  IncludedUnits  $included  Which member has room for an included tote.
      * @param  RecurringItemReader  $reader  Whether anyone holds an included tote already.
      * @param  IncludedSourceSamples  $sources  The units included with a role and with a certification.
-     * @param  AttachedDocumentSamples  $attachedDocuments  The documents a certification and a course carry.
+     * @param  AttachedDocumentSamples  $attachedDocuments  The documents a certification and a program carry.
      * @param  AgreementDocuments  $agreements  The version each agreement stands at.
      * @param  SampleAgreements  $sampleAgreements  Finds or makes the two agreements.
      * @param  AgreementFixture  $agreementFixture  Publishes the waiver's second version.
-     * @param  ListedItemSamples  $listedItems  The items a course lists.
+     * @param  ListedItemSamples  $listedItems  The items a program lists.
      * @param  AffiliationSamples  $affiliations  The affiliation types, the people with the student affiliation and their discount.
      * @param  ViolationSamples  $violations  The violation types and a few violations.
      */
@@ -231,7 +231,7 @@ final readonly class RestSamples implements SampleChapter
                 $this->agreementFixture->publish($placeAgreement, (string) SampleSetWords::AGREEMENTS['liabilityWaiver'][2]);
                 foreach (SampleRoster::of($context->size) as $sample) {
                     $person = $context->people[$sample->number] ?? null;
-                    if ($person === null || ! isset($context->newPeople[$sample->number]) || (! $sample->isCovered() && ! $sample->takesClass) || ($sample->age < 18 && $sample->guardian === null)) {
+                    if ($person === null || ! isset($context->newPeople[$sample->number]) || (! $sample->isCovered() && ! $sample->takesSession) || ($sample->age < 18 && $sample->guardian === null)) {
                         continue;
                     }
                     $this->people->signNow($placeAgreement, $person, $sample->guardian === null ? null : ($context->people[$sample->guardian] ?? null));

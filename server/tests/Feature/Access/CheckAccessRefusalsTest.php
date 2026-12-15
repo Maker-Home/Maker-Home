@@ -23,7 +23,7 @@ use Tests\Support\FakeActorContext;
  * permission is refused naming it, and one whose maker no longer holds it keeps asking; a personal token is refused by its
  * scope; a blocked address is refused; malformed input is refused naming each field. None of them asks
  * whose the credential is or writes a record. An unknown code is a decision, never a refused credential,
- * and a key calling from a new address is answered and the event counted.
+ * and a key calling from a new address is answered and the session counted.
  */
 final class CheckAccessRefusalsTest extends AccessTestCase
 {

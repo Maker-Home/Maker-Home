@@ -110,14 +110,14 @@ final class DisabledControlsTest extends TestCase
     {
         $blade = $this->app->make(BladeCompiler::class);
         $hiding = self::hidingConditions($blade->compileString(<<<'BLADE'
-            @if ($mayManage) <a href="/new">New course</a> @endif
-            @if ($event->canceled) <p>Canceled.</p> @elseif ($instructors['mayAdd']) <a href="/add">Add</a> @endif
+            @if ($mayManage) <a href="/new">New program</a> @endif
+            @if ($session->canceled) <p>Canceled.</p> @elseif ($instructors['mayAdd']) <a href="/add">Add</a> @endif
             @unless ($access->mayCall('retryJob')) <p>No.</p> @endunless
             BLADE));
         $passing = self::hidingConditions($blade->compileString(<<<'BLADE'
             {{-- @if ($mayManage) --}}
-            @if ($course->retired) <p>Retired.</p> @endif
-            <x-permitted-action :when="$mayManage" label="New course" testid="newCourse"><a href="/new">New course</a></x-permitted-action>
+            @if ($program->retired) <p>Retired.</p> @endif
+            <x-permitted-action :when="$mayManage" label="New program" testid="newProgram"><a href="/new">New program</a></x-permitted-action>
             BLADE));
 
         $this->assertCount(3, $hiding);

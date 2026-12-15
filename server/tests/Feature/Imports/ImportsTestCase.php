@@ -18,11 +18,14 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Sessions\ProgramType;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
+use App\Models\Programs\Program;
+use App\Models\Sessions\Session;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginAdministration;
@@ -233,16 +236,16 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
-     * Set the tags that mark a source's general events.
+     * Set the tags that mark a source's events of type Event.
      *
      * @param  InstalledPlugin  $source  The source.
      * @param  list<string>  $tags  The tags.
      */
-    protected function markGeneralEventTags(InstalledPlugin $source, array $tags): void
+    protected function markEventTags(InstalledPlugin $source, array $tags): void
     {
-        $listed = $this->settings->structured(ImportSettings::GENERAL_EVENT_TAGS);
+        $listed = $this->settings->structured(ImportSettings::EVENT_TAGS);
         $listed[$source->name()] = $tags;
-        $this->settings->set(ImportSettings::GENERAL_EVENT_TAGS, $listed);
+        $this->settings->set(ImportSettings::EVENT_TAGS, $listed);
     }
 
     /**
@@ -343,6 +346,18 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
+     * A run's differences of its sessions alone, as {@see differencesOf()} gives them, without the lines of the
+     * programs it made.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<array{0: string, 1: string, 2: string, 3: ?int}>
+     */
+    protected function eventDifferencesOf(ImportRunRecord $run): array
+    {
+        return array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'events'));
+    }
+
+    /**
      * A run's comparison, as lines of measure, source and here.
      *
      * @param  ImportRunRecord  $run  The run.
@@ -401,6 +416,17 @@ abstract class ImportsTestCase extends ApiTestCase
     protected function rows(string $table): int
     {
         return DB::table($table)->count();
+    }
+
+    /**
+     * Hold a session to be a session of a program of type event: one the import placed as no class.
+     *
+     * @param  Session  $session  The session.
+     * @param  string  $message  What a failure says.
+     */
+    protected function assertEventProgram(Session $session, string $message = ''): void
+    {
+        $this->assertSame(ProgramType::EventProgram, $this->stored(Program::class)->whereKey($session->program_id)->sole()->type, $message);
     }
 
     /**

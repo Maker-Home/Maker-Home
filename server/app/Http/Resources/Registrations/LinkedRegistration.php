@@ -19,13 +19,13 @@ final readonly class LinkedRegistration
 {
     /**
      * @param  PublicId  $id  The linked registration's id.
-     * @param  Reference  $event  Its event.
-     * @param  string  $startsOn  The day its event starts, where the organization is.
-     * @param  RegistrationLink  $link  Whether it rests on the registration (a later class), or the registration rests on it (an earlier class).
+     * @param  Reference  $session  Its session.
+     * @param  string  $startsOn  The day its session starts, where the organization is.
+     * @param  RegistrationLink  $link  Whether it rests on the registration (a later session), or the registration rests on it (an earlier session).
      */
     public function __construct(
         public PublicId $id,
-        #[References('event')] public Reference $event,
+        #[References('session')] public Reference $session,
         #[Format(StringFormat::Date)] public string $startsOn,
         public RegistrationLink $link,
     ) {}

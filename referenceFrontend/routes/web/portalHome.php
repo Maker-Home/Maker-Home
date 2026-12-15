@@ -15,5 +15,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.home.')->group(function (): void {
     Route::post('/emailConfirmationLinks', SendEmailConfirmationLink::class)->name('emailLink');
-    Route::put('/noShows/{eventRegistrationId}/acknowledgment', AcknowledgeNoShow::class)->name('noShowAcknowledgment');
+    Route::put('/noShows/{registrationId}/acknowledgment', AcknowledgeNoShow::class)->name('noShowAcknowledgment');
 });

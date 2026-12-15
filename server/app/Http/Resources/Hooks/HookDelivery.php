@@ -14,7 +14,7 @@ use Carbon\Exceptions\InvalidFormatException;
 /**
  * A hook as it is delivered to an outside address (docs/design.md INT-7, INT-8): the one declaration of
  * the body every outgoing webhook receives. The contract's `webhooks.hookDelivery` and its schema are
- * written from this class, and every delivery's body is written from it by the answer writer.
+ * written from this session, and every delivery's body is written from it by the answer writer.
  *
  * It carries the hook's ids and the names of the fields that changed, and never a fact of the hook: a
  * receiver reads the details through the API with its own key, under that key's permissions. The facts a

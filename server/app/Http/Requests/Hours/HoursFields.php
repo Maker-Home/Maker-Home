@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Hours;
 
-use App\Enums\ClassRequests\Weekday;
+use App\Enums\SessionRequests\Weekday;
 use App\Http\Requests\ApiRequest;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Refusal;

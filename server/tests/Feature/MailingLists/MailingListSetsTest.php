@@ -33,9 +33,9 @@ final class MailingListSetsTest extends MailingListsTestCase
 
         $this->assertSame([
             'goodStanding' => null, 'goodStandingOrGrace' => null, 'onPlan' => 'plan', 'roleHolders' => 'role',
-            'certificationHolders' => 'certification', 'eventRegistrants' => 'event', 'instructors' => null, 'completedCourse' => 'course',
+            'certificationHolders' => 'certification', 'sessionRegistrants' => 'event', 'instructors' => null, 'completedProgram' => 'program',
         ], ApiTestCase::withoutTags(array_column($sets, 'recordType', 'set')));
-        $this->assertSame(['the holders of one certification', 'the people registered for one event', 'instructors', 'the people who completed one course'], array_slice(array_column($sets, 'words'), 4));
+        $this->assertSame(['the holders of one certification', 'the people registered for one event', 'instructors', 'the people who completed one program'], array_slice(array_column($sets, 'words'), 4));
     }
 
     public function test_a_list_names_the_record_of_its_set_and_null_for_one_no_longer_on_record(): void

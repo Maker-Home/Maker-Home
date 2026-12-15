@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\TaskLists;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\CalendarEvent;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationState;
 use App\ApiClient\Reference;
 use App\ApiClient\Registration;
+use App\ApiClient\Session;
 use App\ApiClient\Task;
 use App\ApiClient\TaskRecordType;
 use App\Services\Admin\CurrentPerson;
@@ -18,12 +18,12 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 
 /**
  * What a task of the list "Certification not earned" says (docs/design.md QUE-3, CERT-5): the person,
- * the class and its first day, and the certification its course requires that the person does not hold,
+ * the class and its first day, and the certification its program requires that the person does not hold,
  * "Router Table, Saturday, March 14. Needs Wood Shop Safety."; and where it opens: the registration's row
- * on the admins' page of its event, for an admin who may see every registration. The task names only the
- * registration, so each is read (`readEventRegistration`), with its event (`readEvent`) and the person's
+ * on the admins' page of its session, for an admin who may see every registration. The task names only the
+ * registration, so each is read (`readRegistration`), with its session (`readSession`) and the person's
  * certifications (`listPersonCertificationHoldings`). Where the person's certifications cannot be read,
- * every certification the course requires is named; where the registration or its event cannot be, the
+ * every certification the program requires is named; where the registration or its session cannot be, the
  * task says nothing more than the person.
  */
 final readonly class NotEarnedItems
@@ -36,8 +36,8 @@ final readonly class NotEarnedItems
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
-     * @param  CurrentPerson  $access  Whether the admin may open the event's registrations.
-     * @param  UrlGenerator  $urls  The event's page.
+     * @param  CurrentPerson  $access  Whether the admin may open the session's registrations.
+     * @param  UrlGenerator  $urls  The session's page.
      */
     public function __construct(
         private ApiPool $pool,
@@ -58,17 +58,17 @@ final readonly class NotEarnedItems
             if ($item->record->type !== TaskRecordType::Registration) {
                 continue;
             }
-            $registration = $this->pool->readEventRegistration($item->record->id)->answer();
-            $event = $registration instanceof Registration ? $this->pool->readEvent($registration->event->id)->answer() : null;
-            if (! $registration instanceof Registration || ! $event instanceof CalendarEvent) {
+            $registration = $this->pool->readRegistration($item->record->id)->answer();
+            $session = $registration instanceof Registration ? $this->pool->readSession($registration->session->id)->answer() : null;
+            if (! $registration instanceof Registration || ! $session instanceof Session) {
                 $shown[$item->id] = ['line' => null, 'link' => null];
 
                 continue;
             }
             $shown[$item->id] = [
-                'line' => $this->line($registration, $event, $item->person->id ?? null),
-                'link' => $this->access->mayCall('listEventRegistrations')
-                    ? ['label' => 'The registration', 'address' => $this->urls->route('admin.events.show', ['eventId' => $registration->event->id]).'#registrant-'.$registration->id]
+                'line' => $this->line($registration, $session, $item->person->id ?? null),
+                'link' => $this->access->mayCall('listSessionRegistrations')
+                    ? ['label' => 'The registration', 'address' => $this->urls->route('admin.sessions.show', ['sessionId' => $registration->session->id]).'#registrant-'.$registration->id]
                     : null,
             ];
         }
@@ -80,13 +80,13 @@ final readonly class NotEarnedItems
      * The task's line: the class and its first day, and what it needs that is not held.
      *
      * @param  Registration  $registration  The registration.
-     * @param  CalendarEvent  $event  Its event.
+     * @param  Session  $session  Its session.
      * @param  ?string  $personId  The person, whose certifications are read; null where the task names nobody.
      */
-    private function line(Registration $registration, CalendarEvent $event, ?string $personId): string
+    private function line(Registration $registration, Session $session, ?string $personId): string
     {
-        $line = $registration->event->name.', '.OnItsWayWords::day($event->startsOn).'.';
-        $needs = $this->notHeld($event->requiredCertifications ?? [], $personId);
+        $line = $registration->session->name.', '.OnItsWayWords::day($session->startsOn).'.';
+        $needs = $this->notHeld($session->requiredCertifications ?? [], $personId);
 
         return $needs === [] ? $line : $line.' Needs '.implode(', ', array_map(static fn (Reference $certification): string => $certification->name, $needs)).'.';
     }
@@ -94,7 +94,7 @@ final readonly class NotEarnedItems
     /**
      * The certifications of a list that the person does not hold: all of them, where what they hold cannot be read.
      *
-     * @param  list<Reference>  $required  What the course requires.
+     * @param  list<Reference>  $required  What the program requires.
      * @param  ?string  $personId  The person.
      * @return list<Reference>
      */

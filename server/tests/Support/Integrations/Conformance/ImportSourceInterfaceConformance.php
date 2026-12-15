@@ -24,8 +24,8 @@ use Tests\ApiTestCase;
  * none twice; a cursor it did not give is refused; and its own test answers without throwing. A source
  * that declares `readsOutlines` gives every invoice and payment it reads as an outline too, the same
  * records to the end, each with the moment it last changed and none with a line or what it pays, and
- * every event it reads as an outline with no description; a source that does not declare
- * it is never asked for one, since the guard refuses that first. A source that reads events gives, asked
+ * every session it reads as an outline with no description; a source that does not declare
+ * it is never asked for one, since the guard refuses that first. A source that reads sessions gives, asked
  * for some of them by its ids, those and no other.
  *
  * A source that declares `writesMemberships` writes its roll as the contract says (MIG-42): a record put

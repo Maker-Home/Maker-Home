@@ -49,7 +49,7 @@
                         @isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset
                     </x-slot:fields>
                     <p>{{ ProfileFieldWords::valuesDeleted($field->valueCount) }}</p>
-                    <p class="mb-0">The key <code>{{ $field->key }}</code> can't be used again. Courses that let instructors edit this field no longer list it.</p>
+                    <p class="mb-0">The key <code>{{ $field->key }}</code> can't be used again. Programs that let instructors edit this field no longer list it.</p>
                 </x-confirm-action>
             </x-permitted-action>
         </x-slot:actions>

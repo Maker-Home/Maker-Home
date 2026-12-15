@@ -152,8 +152,41 @@ enum Permission: string
     /** View certification holdings. */
     case CertificationsCertificationHoldingView = 'certifications.certificationHolding.view';
 
+    /** Take attendance. */
+    case EventsAttendanceEdit = 'events.attendance.edit';
+
+    /** Take attendance. */
+    case EventsAttendanceMineEdit = 'events.attendance.mine.edit';
+
     /** Reset their calendar feed's address. */
     case EventsCalendarFeedMineResetUrl = 'events.calendarFeed.mine.resetUrl';
+
+    /** Create categories. */
+    case EventsCategoryCreate = 'events.category.create';
+
+    /** Delete categories. */
+    case EventsCategoryDelete = 'events.category.delete';
+
+    /** Edit categories. */
+    case EventsCategoryEdit = 'events.category.edit';
+
+    /** Check a person in. */
+    case EventsCheckInCreate = 'events.checkIn.create';
+
+    /** Delete check-ins. */
+    case EventsCheckInDelete = 'events.checkIn.delete';
+
+    /** Edit check-ins. */
+    case EventsCheckInEdit = 'events.checkIn.edit';
+
+    /** Check a person in. */
+    case EventsCheckInMineCreate = 'events.checkIn.mine.create';
+
+    /** Delete check-ins. */
+    case EventsCheckInMineDelete = 'events.checkIn.mine.delete';
+
+    /** Edit check-ins. */
+    case EventsCheckInMineEdit = 'events.checkIn.mine.edit';
 
     /** Make a signature request at check-in. */
     case EventsCheckInSignatureRequestCreate = 'events.checkInSignatureRequest.create';
@@ -161,16 +194,16 @@ enum Permission: string
     /** Make a signature request at check-in. */
     case EventsCheckInSignatureRequestMineCreate = 'events.checkInSignatureRequest.mine.create';
 
-    /** Point a tablet at a class. */
+    /** Point a tablet at a session. */
     case EventsCheckInTabletCreate = 'events.checkInTablet.create';
 
-    /** Release a tablet from a class. */
+    /** Release a tablet from a session. */
     case EventsCheckInTabletDelete = 'events.checkInTablet.delete';
 
-    /** Point a tablet at a class. */
+    /** Point a tablet at a session. */
     case EventsCheckInTabletMineCreate = 'events.checkInTablet.mine.create';
 
-    /** Release a tablet from a class. */
+    /** Release a tablet from a session. */
     case EventsCheckInTabletMineDelete = 'events.checkInTablet.mine.delete';
 
     /** View check-in tablets. */
@@ -178,66 +211,6 @@ enum Permission: string
 
     /** View check-in tablets. */
     case EventsCheckInTabletView = 'events.checkInTablet.view';
-
-    /** Withdraw a class request. */
-    case EventsClassRequestDelete = 'events.classRequest.delete';
-
-    /** Edit class requests. */
-    case EventsClassRequestEdit = 'events.classRequest.edit';
-
-    /** Ask for a class. */
-    case EventsClassRequestMineCreate = 'events.classRequest.mine.create';
-
-    /** Withdraw a class request. */
-    case EventsClassRequestMineDelete = 'events.classRequest.mine.delete';
-
-    /** Edit class requests. */
-    case EventsClassRequestMineEdit = 'events.classRequest.mine.edit';
-
-    /** View class requests. */
-    case EventsClassRequestMineView = 'events.classRequest.mine.view';
-
-    /** View class requests. */
-    case EventsClassRequestView = 'events.classRequest.view';
-
-    /** Withdraw permission to quote a review. */
-    case EventsClassReviewMineEdit = 'events.classReview.mine.edit';
-
-    /** Answer a class review. */
-    case EventsClassReviewMineSubmit = 'events.classReview.mine.submit';
-
-    /** Read one's own class review. */
-    case EventsClassReviewMineView = 'events.classReview.mine.view';
-
-    /** View class reviews. */
-    case EventsClassReviewView = 'events.classReview.view';
-
-    /** Approve pictures of class reviews. */
-    case EventsClassReviewPictureApprove = 'events.classReviewPicture.approve';
-
-    /** Delete pictures of class reviews. */
-    case EventsClassReviewPictureDelete = 'events.classReviewPicture.delete';
-
-    /** Add pictures to one's own class review. */
-    case EventsClassReviewPictureMineCreate = 'events.classReviewPicture.mine.create';
-
-    /** Remove pictures from one's own class review. */
-    case EventsClassReviewPictureMineDelete = 'events.classReviewPicture.mine.delete';
-
-    /** See the pictures of one's own class review, or of a course one teaches. */
-    case EventsClassReviewPictureMineView = 'events.classReviewPicture.mine.view';
-
-    /** View pictures of class reviews. */
-    case EventsClassReviewPictureView = 'events.classReviewPicture.view';
-
-    /** Read the reviews of a course one teaches. */
-    case EventsClassReviewSummaryMineView = 'events.classReviewSummary.mine.view';
-
-    /** View review summaries. */
-    case EventsClassReviewSummaryView = 'events.classReviewSummary.view';
-
-    /** View what they may schedule. */
-    case EventsClassSchedulingMineView = 'events.classScheduling.mine.view';
 
     /** Declare a closure. */
     case EventsClosureCreate = 'events.closure.create';
@@ -248,242 +221,11 @@ enum Permission: string
     /** View closures. */
     case EventsClosureView = 'events.closure.view';
 
-    /** Create courses. */
-    case EventsCourseCreate = 'events.course.create';
-
-    /** Delete courses. */
-    case EventsCourseDelete = 'events.course.delete';
-
-    /** Edit courses. */
-    case EventsCourseEdit = 'events.course.edit';
-
-    /** View courses. */
-    case EventsCourseMineView = 'events.course.mine.view';
-
-    /** View courses. */
-    case EventsCourseView = 'events.course.view';
-
-    /** Add an instructor to a course. */
-    case EventsCourseInstructorCreate = 'events.courseInstructor.create';
-
-    /** Take an instructor off a course. */
-    case EventsCourseInstructorDelete = 'events.courseInstructor.delete';
-
-    /** Mark a course instructor active or not. */
-    case EventsCourseInstructorEdit = 'events.courseInstructor.edit';
-
-    /** Mark a course instructor active or not. */
-    case EventsCourseInstructorMineEdit = 'events.courseInstructor.mine.edit';
-
-    /** View course instructors. */
-    case EventsCourseInstructorView = 'events.courseInstructor.view';
-
-    /** Edit a course's text and picture. */
-    case EventsCourseTextEdit = 'events.courseText.edit';
-
-    /** Edit a course's text and picture. */
-    case EventsCourseTextMineEdit = 'events.courseText.mine.edit';
-
-    /** View the demand for classes. */
+    /** View the demand for programs. */
     case EventsDemandMineView = 'events.demand.mine.view';
 
-    /** View the demand for classes. */
+    /** View the demand for programs. */
     case EventsDemandView = 'events.demand.view';
-
-    /** Cancel an event. */
-    case EventsEventCancel = 'events.event.cancel';
-
-    /** Create events. */
-    case EventsEventCreate = 'events.event.create';
-
-    /** Edit events. */
-    case EventsEventEdit = 'events.event.edit';
-
-    /** Message the people registered. */
-    case EventsEventMessage = 'events.event.message';
-
-    /** Schedule a class of a course they teach. */
-    case EventsEventMineCreate = 'events.event.mine.create';
-
-    /** Message the people registered. */
-    case EventsEventMineMessage = 'events.event.mine.message';
-
-    /** Reset events. */
-    case EventsEventMineReset = 'events.event.mine.reset';
-
-    /** Submit a class's attendance. */
-    case EventsEventMineSubmitAttendance = 'events.event.mine.submitAttendance';
-
-    /** View the events they may come to. */
-    case EventsEventMineView = 'events.event.mine.view';
-
-    /** Publish an event. */
-    case EventsEventPublish = 'events.event.publish';
-
-    /** Repeat an event. */
-    case EventsEventRepeat = 'events.event.repeat';
-
-    /** Submit a class's attendance. */
-    case EventsEventSubmitAttendance = 'events.event.submitAttendance';
-
-    /** View every event. */
-    case EventsEventView = 'events.event.view';
-
-    /** View the areas an event can use. */
-    case EventsEventAreaView = 'events.eventArea.view';
-
-    /** Take attendance. */
-    case EventsEventAttendanceEdit = 'events.eventAttendance.edit';
-
-    /** Take attendance. */
-    case EventsEventAttendanceMineEdit = 'events.eventAttendance.mine.edit';
-
-    /** Create event categories. */
-    case EventsEventCategoryCreate = 'events.eventCategory.create';
-
-    /** Delete event categories. */
-    case EventsEventCategoryDelete = 'events.eventCategory.delete';
-
-    /** Edit event categories. */
-    case EventsEventCategoryEdit = 'events.eventCategory.edit';
-
-    /** Approve an event change request. */
-    case EventsEventChangeRequestApprove = 'events.eventChangeRequest.approve';
-
-    /** Decline an event change request. */
-    case EventsEventChangeRequestDecline = 'events.eventChangeRequest.decline';
-
-    /** Ask for a class to be moved or canceled. */
-    case EventsEventChangeRequestMineCreate = 'events.eventChangeRequest.mine.create';
-
-    /** Withdraw an event change request. */
-    case EventsEventChangeRequestMineDelete = 'events.eventChangeRequest.mine.delete';
-
-    /** View event change requests. */
-    case EventsEventChangeRequestMineView = 'events.eventChangeRequest.mine.view';
-
-    /** View event change requests. */
-    case EventsEventChangeRequestView = 'events.eventChangeRequest.view';
-
-    /** View the list of every change request. */
-    case EventsEventChangeRequestListView = 'events.eventChangeRequestList.view';
-
-    /** Check a person in. */
-    case EventsEventCheckInCreate = 'events.eventCheckIn.create';
-
-    /** Delete check-ins. */
-    case EventsEventCheckInDelete = 'events.eventCheckIn.delete';
-
-    /** Edit check-ins. */
-    case EventsEventCheckInEdit = 'events.eventCheckIn.edit';
-
-    /** Check a person in. */
-    case EventsEventCheckInMineCreate = 'events.eventCheckIn.mine.create';
-
-    /** Delete check-ins. */
-    case EventsEventCheckInMineDelete = 'events.eventCheckIn.mine.delete';
-
-    /** Edit check-ins. */
-    case EventsEventCheckInMineEdit = 'events.eventCheckIn.mine.edit';
-
-    /** Edit event listing places. */
-    case EventsEventPublisherEdit = 'events.eventPublisher.edit';
-
-    /** View event listing places. */
-    case EventsEventPublisherView = 'events.eventPublisher.view';
-
-    /** Cancel an unfinished purchase of seats. */
-    case EventsEventPurchaseDelete = 'events.eventPurchase.delete';
-
-    /** View event purchases. */
-    case EventsEventPurchaseView = 'events.eventPurchase.view';
-
-    /** Cancel a registration. */
-    case EventsEventRegistrationCancel = 'events.eventRegistration.cancel';
-
-    /** Change a registration's option. */
-    case EventsEventRegistrationChangePricingLevel = 'events.eventRegistration.changePricingLevel';
-
-    /** Clear a no-show's excuse. */
-    case EventsEventRegistrationClearNoShowExcuse = 'events.eventRegistration.clearNoShowExcuse';
-
-    /** Register a person. */
-    case EventsEventRegistrationCreate = 'events.eventRegistration.create';
-
-    /** Excuse a no-show. */
-    case EventsEventRegistrationExcuseNoShow = 'events.eventRegistration.excuseNoShow';
-
-    /** Acknowledge a no-show warning. */
-    case EventsEventRegistrationMineAcknowledgeNoShow = 'events.eventRegistration.mine.acknowledgeNoShow';
-
-    /** Cancel a registration. */
-    case EventsEventRegistrationMineCancel = 'events.eventRegistration.mine.cancel';
-
-    /** Change a registration's option. */
-    case EventsEventRegistrationMineChangePricingLevel = 'events.eventRegistration.mine.changePricingLevel';
-
-    /** Confirm a registration's address. */
-    case EventsEventRegistrationMineConfirmAddress = 'events.eventRegistration.mine.confirmAddress';
-
-    /** Register for an event. */
-    case EventsEventRegistrationMineCreate = 'events.eventRegistration.mine.create';
-
-    /** Send a new class pass. */
-    case EventsEventRegistrationMineReissuePass = 'events.eventRegistration.mine.reissuePass';
-
-    /** View registrations. */
-    case EventsEventRegistrationMineView = 'events.eventRegistration.mine.view';
-
-    /** Send a new class pass. */
-    case EventsEventRegistrationReissuePass = 'events.eventRegistration.reissuePass';
-
-    /** View registrations. */
-    case EventsEventRegistrationView = 'events.eventRegistration.view';
-
-    /** Create messages about registrations. */
-    case EventsEventRegistrationMessageCreate = 'events.eventRegistrationMessage.create';
-
-    /** Create messages about registrations. */
-    case EventsEventRegistrationMessageMineCreate = 'events.eventRegistrationMessage.mine.create';
-
-    /** View messages about registrations. */
-    case EventsEventRegistrationMessageMineView = 'events.eventRegistrationMessage.mine.view';
-
-    /** View messages about registrations. */
-    case EventsEventRegistrationMessageView = 'events.eventRegistrationMessage.view';
-
-    /** Find a registration by a typed name. */
-    case EventsEventRegistrationSearchMineView = 'events.eventRegistrationSearch.mine.view';
-
-    /** Find a registration by a typed name. */
-    case EventsEventRegistrationSearchView = 'events.eventRegistrationSearch.view';
-
-    /** View rosters, with photos. */
-    case EventsEventRosterMineView = 'events.eventRoster.mine.view';
-
-    /** View rosters, with photos. */
-    case EventsEventRosterView = 'events.eventRoster.view';
-
-    /** Edit an event's text, links and picture. */
-    case EventsEventTextEdit = 'events.eventText.edit';
-
-    /** Edit an event's text, links and picture. */
-    case EventsEventTextMineEdit = 'events.eventText.mine.edit';
-
-    /** Take a person off the waitlist. */
-    case EventsEventWaitlistEntryDelete = 'events.eventWaitlistEntry.delete';
-
-    /** Take a person off the waitlist. */
-    case EventsEventWaitlistEntryMineDelete = 'events.eventWaitlistEntry.mine.delete';
-
-    /** View waitlist entries. */
-    case EventsEventWaitlistEntryMineView = 'events.eventWaitlistEntry.mine.view';
-
-    /** View waitlist entries. */
-    case EventsEventWaitlistEntryView = 'events.eventWaitlistEntry.view';
-
-    /** Add a walk-in. */
-    case EventsEventWalkInCodeMineCreate = 'events.eventWalkInCode.mine.create';
 
     /** Accept an instructor application. */
     case EventsInstructorApplicationAccept = 'events.instructorApplication.accept';
@@ -512,6 +254,84 @@ enum Permission: string
     /** View no-show appeals. */
     case EventsNoShowAppealView = 'events.noShowAppeal.view';
 
+    /** Create programs. */
+    case EventsProgramCreate = 'events.program.create';
+
+    /** Delete programs. */
+    case EventsProgramDelete = 'events.program.delete';
+
+    /** Edit programs. */
+    case EventsProgramEdit = 'events.program.edit';
+
+    /** View programs. */
+    case EventsProgramMineView = 'events.program.mine.view';
+
+    /** View programs. */
+    case EventsProgramView = 'events.program.view';
+
+    /** Add an instructor to a program. */
+    case EventsProgramInstructorCreate = 'events.programInstructor.create';
+
+    /** Take an instructor off a program. */
+    case EventsProgramInstructorDelete = 'events.programInstructor.delete';
+
+    /** Mark a program instructor active or not. */
+    case EventsProgramInstructorEdit = 'events.programInstructor.edit';
+
+    /** Mark a program instructor active or not. */
+    case EventsProgramInstructorMineEdit = 'events.programInstructor.mine.edit';
+
+    /** View program instructors. */
+    case EventsProgramInstructorView = 'events.programInstructor.view';
+
+    /** Edit a program's text and picture. */
+    case EventsProgramTextEdit = 'events.programText.edit';
+
+    /** Edit a program's text and picture. */
+    case EventsProgramTextMineEdit = 'events.programText.mine.edit';
+
+    /** Cancel a registration. */
+    case EventsRegistrationCancel = 'events.registration.cancel';
+
+    /** Change a registration's option. */
+    case EventsRegistrationChangePricingLevel = 'events.registration.changePricingLevel';
+
+    /** Clear a no-show's excuse. */
+    case EventsRegistrationClearNoShowExcuse = 'events.registration.clearNoShowExcuse';
+
+    /** Register a person. */
+    case EventsRegistrationCreate = 'events.registration.create';
+
+    /** Excuse a no-show. */
+    case EventsRegistrationExcuseNoShow = 'events.registration.excuseNoShow';
+
+    /** Acknowledge a no-show warning. */
+    case EventsRegistrationMineAcknowledgeNoShow = 'events.registration.mine.acknowledgeNoShow';
+
+    /** Cancel a registration. */
+    case EventsRegistrationMineCancel = 'events.registration.mine.cancel';
+
+    /** Change a registration's option. */
+    case EventsRegistrationMineChangePricingLevel = 'events.registration.mine.changePricingLevel';
+
+    /** Confirm a registration's address. */
+    case EventsRegistrationMineConfirmAddress = 'events.registration.mine.confirmAddress';
+
+    /** Register for a session. */
+    case EventsRegistrationMineCreate = 'events.registration.mine.create';
+
+    /** Send a new session pass. */
+    case EventsRegistrationMineReissuePass = 'events.registration.mine.reissuePass';
+
+    /** View registrations. */
+    case EventsRegistrationMineView = 'events.registration.mine.view';
+
+    /** Send a new session pass. */
+    case EventsRegistrationReissuePass = 'events.registration.reissuePass';
+
+    /** View registrations. */
+    case EventsRegistrationView = 'events.registration.view';
+
     /** Approve a registration block. */
     case EventsRegistrationBlockApprove = 'events.registrationBlock.approve';
 
@@ -523,6 +343,186 @@ enum Permission: string
 
     /** View no-shows and registration blocks. */
     case EventsRegistrationBlockView = 'events.registrationBlock.view';
+
+    /** Create messages about registrations. */
+    case EventsRegistrationMessageCreate = 'events.registrationMessage.create';
+
+    /** Create messages about registrations. */
+    case EventsRegistrationMessageMineCreate = 'events.registrationMessage.mine.create';
+
+    /** View messages about registrations. */
+    case EventsRegistrationMessageMineView = 'events.registrationMessage.mine.view';
+
+    /** View messages about registrations. */
+    case EventsRegistrationMessageView = 'events.registrationMessage.view';
+
+    /** Find a registration by a typed name. */
+    case EventsRegistrationSearchMineView = 'events.registrationSearch.mine.view';
+
+    /** Find a registration by a typed name. */
+    case EventsRegistrationSearchView = 'events.registrationSearch.view';
+
+    /** View rosters, with photos. */
+    case EventsRosterMineView = 'events.roster.mine.view';
+
+    /** View rosters, with photos. */
+    case EventsRosterView = 'events.roster.view';
+
+    /** Cancel a session. */
+    case EventsSessionCancel = 'events.session.cancel';
+
+    /** Create sessions. */
+    case EventsSessionCreate = 'events.session.create';
+
+    /** Edit sessions. */
+    case EventsSessionEdit = 'events.session.edit';
+
+    /** Message the people registered. */
+    case EventsSessionMessage = 'events.session.message';
+
+    /** Schedule a session of a program they teach. */
+    case EventsSessionMineCreate = 'events.session.mine.create';
+
+    /** Write the note of a session they teach. */
+    case EventsSessionMineEdit = 'events.session.mine.edit';
+
+    /** Message the people registered. */
+    case EventsSessionMineMessage = 'events.session.mine.message';
+
+    /** Reset sessions. */
+    case EventsSessionMineReset = 'events.session.mine.reset';
+
+    /** Submit a session's attendance. */
+    case EventsSessionMineSubmitAttendance = 'events.session.mine.submitAttendance';
+
+    /** View the sessions they may come to. */
+    case EventsSessionMineView = 'events.session.mine.view';
+
+    /** Publish a session. */
+    case EventsSessionPublish = 'events.session.publish';
+
+    /** Repeat a session. */
+    case EventsSessionRepeat = 'events.session.repeat';
+
+    /** Submit a session's attendance. */
+    case EventsSessionSubmitAttendance = 'events.session.submitAttendance';
+
+    /** View every session. */
+    case EventsSessionView = 'events.session.view';
+
+    /** View the areas a session can use. */
+    case EventsSessionAreaView = 'events.sessionArea.view';
+
+    /** Approve a session change request. */
+    case EventsSessionChangeRequestApprove = 'events.sessionChangeRequest.approve';
+
+    /** Decline a session change request. */
+    case EventsSessionChangeRequestDecline = 'events.sessionChangeRequest.decline';
+
+    /** Ask for a session to be moved or canceled. */
+    case EventsSessionChangeRequestMineCreate = 'events.sessionChangeRequest.mine.create';
+
+    /** Withdraw a session change request. */
+    case EventsSessionChangeRequestMineDelete = 'events.sessionChangeRequest.mine.delete';
+
+    /** View session change requests. */
+    case EventsSessionChangeRequestMineView = 'events.sessionChangeRequest.mine.view';
+
+    /** View session change requests. */
+    case EventsSessionChangeRequestView = 'events.sessionChangeRequest.view';
+
+    /** View the list of every change request. */
+    case EventsSessionChangeRequestListView = 'events.sessionChangeRequestList.view';
+
+    /** Edit a session's own links. */
+    case EventsSessionLinkEdit = 'events.sessionLink.edit';
+
+    /** Edit a session's own links. */
+    case EventsSessionLinkMineEdit = 'events.sessionLink.mine.edit';
+
+    /** Edit session listing places. */
+    case EventsSessionPublisherEdit = 'events.sessionPublisher.edit';
+
+    /** View session listing places. */
+    case EventsSessionPublisherView = 'events.sessionPublisher.view';
+
+    /** Cancel an unfinished purchase of seats. */
+    case EventsSessionPurchaseDelete = 'events.sessionPurchase.delete';
+
+    /** View session purchases. */
+    case EventsSessionPurchaseView = 'events.sessionPurchase.view';
+
+    /** Withdraw a session request. */
+    case EventsSessionRequestDelete = 'events.sessionRequest.delete';
+
+    /** Edit session requests. */
+    case EventsSessionRequestEdit = 'events.sessionRequest.edit';
+
+    /** Ask for a session. */
+    case EventsSessionRequestMineCreate = 'events.sessionRequest.mine.create';
+
+    /** Withdraw a session request. */
+    case EventsSessionRequestMineDelete = 'events.sessionRequest.mine.delete';
+
+    /** Edit session requests. */
+    case EventsSessionRequestMineEdit = 'events.sessionRequest.mine.edit';
+
+    /** View session requests. */
+    case EventsSessionRequestMineView = 'events.sessionRequest.mine.view';
+
+    /** View session requests. */
+    case EventsSessionRequestView = 'events.sessionRequest.view';
+
+    /** Withdraw permission to quote a review. */
+    case EventsSessionReviewMineEdit = 'events.sessionReview.mine.edit';
+
+    /** Answer a session review. */
+    case EventsSessionReviewMineSubmit = 'events.sessionReview.mine.submit';
+
+    /** Read one's own session review. */
+    case EventsSessionReviewMineView = 'events.sessionReview.mine.view';
+
+    /** View session reviews. */
+    case EventsSessionReviewView = 'events.sessionReview.view';
+
+    /** Approve pictures of session reviews. */
+    case EventsSessionReviewPictureApprove = 'events.sessionReviewPicture.approve';
+
+    /** Delete pictures of session reviews. */
+    case EventsSessionReviewPictureDelete = 'events.sessionReviewPicture.delete';
+
+    /** Add pictures to one's own session review. */
+    case EventsSessionReviewPictureMineCreate = 'events.sessionReviewPicture.mine.create';
+
+    /** Remove pictures from one's own session review. */
+    case EventsSessionReviewPictureMineDelete = 'events.sessionReviewPicture.mine.delete';
+
+    /** See the pictures of one's own session review, or of a program one teaches. */
+    case EventsSessionReviewPictureMineView = 'events.sessionReviewPicture.mine.view';
+
+    /** View pictures of session reviews. */
+    case EventsSessionReviewPictureView = 'events.sessionReviewPicture.view';
+
+    /** Read the reviews of a program one teaches. */
+    case EventsSessionReviewSummaryMineView = 'events.sessionReviewSummary.mine.view';
+
+    /** View review summaries. */
+    case EventsSessionReviewSummaryView = 'events.sessionReviewSummary.view';
+
+    /** View what they may schedule. */
+    case EventsSessionSchedulingMineView = 'events.sessionScheduling.mine.view';
+
+    /** Take a person off the waitlist. */
+    case EventsSessionWaitlistEntryDelete = 'events.sessionWaitlistEntry.delete';
+
+    /** Take a person off the waitlist. */
+    case EventsSessionWaitlistEntryMineDelete = 'events.sessionWaitlistEntry.mine.delete';
+
+    /** View waitlist entries. */
+    case EventsSessionWaitlistEntryMineView = 'events.sessionWaitlistEntry.mine.view';
+
+    /** View waitlist entries. */
+    case EventsSessionWaitlistEntryView = 'events.sessionWaitlistEntry.view';
 
     /** Make a tablet's signature request. */
     case EventsSignatureRequestCreate = 'events.signatureRequest.create';
@@ -545,10 +545,10 @@ enum Permission: string
     /** View teaching offers. */
     case EventsTeachingOfferView = 'events.teachingOffer.view';
 
-    /** End class. */
+    /** End session. */
     case EventsTimeEntryMineEnd = 'events.timeEntry.mine.end';
 
-    /** Start class. */
+    /** Start session. */
     case EventsTimeEntryMineStart = 'events.timeEntry.mine.start';
 
     /** View time entries. */
@@ -562,6 +562,9 @@ enum Permission: string
 
     /** Take a seat offered from the waitlist. */
     case EventsWaitlistPurchaseMineCreate = 'events.waitlistPurchase.mine.create';
+
+    /** Add a walk-in. */
+    case EventsWalkInCodeMineCreate = 'events.walkInCode.mine.create';
 
     /** View people's activity. */
     case MembersActivityView = 'members.activity.view';
@@ -610,9 +613,6 @@ enum Permission: string
 
     /** View app data. */
     case MembersAppDataMineView = 'members.appData.mine.view';
-
-    /** Edit a course's fields for its students. */
-    case MembersCourseFieldEdit = 'members.courseField.edit';
 
     /** Correct a date of birth. */
     case MembersDateOfBirthEdit = 'members.dateOfBirth.edit';
@@ -856,6 +856,9 @@ enum Permission: string
 
     /** Edit profile fields. */
     case MembersProfileFieldEdit = 'members.profileField.edit';
+
+    /** Edit a program's fields for its students. */
+    case MembersProgramFieldEdit = 'members.programField.edit';
 
     /** Assign an item to a person. */
     case MembersRecurringItemCreate = 'members.recurringItem.create';
@@ -1247,7 +1250,7 @@ enum Permission: string
     /** Set a membership to renew by invoice. */
     case MoneyMembershipRenewalEdit = 'money.membershipRenewal.edit';
 
-    /** Clear a class's own pay arrangement. */
+    /** Clear a session's own pay arrangement. */
     case MoneyPayArrangementDelete = 'money.payArrangement.delete';
 
     /** Set what instructors are paid. */
@@ -1608,10 +1611,10 @@ enum Permission: string
     public const array NOT_RESOURCE_AND_ACTION = ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'];
 
     /** The keys good standing gives: an every-record key beside a role, a mine key for one's own record alone (DIR-2, CERT-10, REF-1). */
-    public const array GRANTED_IN_GOOD_STANDING = ['access.tool.view', 'events.eventArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
+    public const array GRANTED_IN_GOOD_STANDING = ['access.tool.view', 'events.sessionArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
-    public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
+    public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.programField.edit';
 
     /**
      * The words a screen shows for the permission: its case's doc comment.
@@ -1768,65 +1771,66 @@ enum Permission: string
             self::AccessBadgeEnrollmentMineDelete => ['own'],
             self::AccessBadgeEnrollmentMineView => ['own'],
             self::CertificationsCertificationHoldingMineView => ['householdAdult', 'own'],
+            self::EventsAttendanceMineEdit => ['instructor'],
             self::EventsCalendarFeedMineResetUrl => ['own'],
+            self::EventsCheckInMineCreate => ['instructor'],
+            self::EventsCheckInMineDelete => ['instructor'],
+            self::EventsCheckInMineEdit => ['instructor'],
             self::EventsCheckInSignatureRequestMineCreate => ['instructor'],
             self::EventsCheckInTabletMineCreate => ['instructor'],
             self::EventsCheckInTabletMineDelete => ['instructor'],
             self::EventsCheckInTabletMineView => ['instructor'],
-            self::EventsClassRequestMineCreate => ['own'],
-            self::EventsClassRequestMineDelete => ['own'],
-            self::EventsClassRequestMineEdit => ['own'],
-            self::EventsClassRequestMineView => ['own'],
-            self::EventsClassReviewMineEdit => ['own'],
-            self::EventsClassReviewMineSubmit => ['own', 'scopeSubject'],
-            self::EventsClassReviewMineView => ['own', 'scopeSubject'],
-            self::EventsClassReviewPictureMineCreate => ['own', 'scopeSubject'],
-            self::EventsClassReviewPictureMineDelete => ['own', 'scopeSubject'],
-            self::EventsClassReviewPictureMineView => ['courseInstructor', 'own', 'scopeSubject'],
-            self::EventsClassReviewSummaryMineView => ['courseInstructor'],
-            self::EventsClassSchedulingMineView => ['own'],
-            self::EventsCourseMineView => ['audience'],
-            self::EventsCourseInstructorMineEdit => [['forEach' => ['courseId' => 'courseInstructor', 'personId' => 'own']]],
-            self::EventsCourseTextMineEdit => ['courseInstructor'],
-            self::EventsDemandMineView => ['courseInstructor'],
-            self::EventsEventMineCreate => ['courseInstructor'],
-            self::EventsEventMineMessage => ['instructor'],
-            self::EventsEventMineReset => ['instructor'],
-            self::EventsEventMineSubmitAttendance => ['instructor'],
-            self::EventsEventMineView => ['audience'],
-            self::EventsEventAttendanceMineEdit => ['instructor'],
-            self::EventsEventChangeRequestMineCreate => ['instructor'],
-            self::EventsEventChangeRequestMineDelete => ['instructor'],
-            self::EventsEventChangeRequestMineView => ['instructor'],
-            self::EventsEventCheckInMineCreate => ['instructor'],
-            self::EventsEventCheckInMineDelete => ['instructor'],
-            self::EventsEventCheckInMineEdit => ['instructor'],
-            self::EventsEventRegistrationMineAcknowledgeNoShow => ['guardian', 'own'],
-            self::EventsEventRegistrationMineCancel => ['guardian', 'own', 'registrar', 'scopeSubject'],
-            self::EventsEventRegistrationMineChangePricingLevel => ['guardian', 'instructor', 'own', 'registrar'],
-            self::EventsEventRegistrationMineConfirmAddress => ['scopeSubject'],
-            self::EventsEventRegistrationMineCreate => ['guardian', 'householdAdult', 'own', 'payer'],
-            self::EventsEventRegistrationMineReissuePass => ['guardian', 'own'],
-            self::EventsEventRegistrationMineView => ['guardian', 'householdAdult', 'own', 'payer', 'registrar', 'scopeSubject'],
-            self::EventsEventRegistrationMessageMineCreate => ['guardian', 'instructor', 'own', 'registrar', 'scopeSubject'],
-            self::EventsEventRegistrationMessageMineView => ['guardian', 'instructor', 'own', 'registrar', 'scopeSubject'],
-            self::EventsEventRegistrationSearchMineView => ['instructor'],
-            self::EventsEventRosterMineView => ['instructor'],
-            self::EventsEventTextMineEdit => ['instructor'],
-            self::EventsEventWaitlistEntryMineDelete => ['own', 'scopeSubject'],
-            self::EventsEventWaitlistEntryMineView => ['own', 'scopeSubject'],
-            self::EventsEventWalkInCodeMineCreate => ['instructor'],
+            self::EventsDemandMineView => ['programInstructor'],
             self::EventsInstructorApplicationMineCreate => ['own'],
             self::EventsInstructorApplicationMineDelete => ['own'],
             self::EventsInstructorApplicationMineView => ['own'],
             self::EventsNoShowAppealMineCreate => ['guardian', 'own', 'scopeSubject'],
+            self::EventsProgramMineView => ['audience'],
+            self::EventsProgramInstructorMineEdit => [['forEach' => ['programId' => 'programInstructor', 'personId' => 'own']]],
+            self::EventsProgramTextMineEdit => ['programInstructor'],
+            self::EventsRegistrationMineAcknowledgeNoShow => ['guardian', 'own'],
+            self::EventsRegistrationMineCancel => ['guardian', 'own', 'registrar', 'scopeSubject'],
+            self::EventsRegistrationMineChangePricingLevel => ['guardian', 'instructor', 'own', 'registrar'],
+            self::EventsRegistrationMineConfirmAddress => ['scopeSubject'],
+            self::EventsRegistrationMineCreate => ['guardian', 'householdAdult', 'own', 'payer'],
+            self::EventsRegistrationMineReissuePass => ['guardian', 'own'],
+            self::EventsRegistrationMineView => ['guardian', 'householdAdult', 'own', 'payer', 'registrar', 'scopeSubject'],
+            self::EventsRegistrationMessageMineCreate => ['guardian', 'instructor', 'own', 'registrar', 'scopeSubject'],
+            self::EventsRegistrationMessageMineView => ['guardian', 'instructor', 'own', 'registrar', 'scopeSubject'],
+            self::EventsRegistrationSearchMineView => ['instructor'],
+            self::EventsRosterMineView => ['instructor'],
+            self::EventsSessionMineCreate => ['programInstructor'],
+            self::EventsSessionMineEdit => ['instructor'],
+            self::EventsSessionMineMessage => ['instructor'],
+            self::EventsSessionMineReset => ['instructor'],
+            self::EventsSessionMineSubmitAttendance => ['instructor'],
+            self::EventsSessionMineView => ['audience'],
+            self::EventsSessionChangeRequestMineCreate => ['instructor'],
+            self::EventsSessionChangeRequestMineDelete => ['instructor'],
+            self::EventsSessionChangeRequestMineView => ['instructor'],
+            self::EventsSessionLinkMineEdit => ['instructor'],
+            self::EventsSessionRequestMineCreate => ['own'],
+            self::EventsSessionRequestMineDelete => ['own'],
+            self::EventsSessionRequestMineEdit => ['own'],
+            self::EventsSessionRequestMineView => ['own'],
+            self::EventsSessionReviewMineEdit => ['own'],
+            self::EventsSessionReviewMineSubmit => ['own', 'scopeSubject'],
+            self::EventsSessionReviewMineView => ['own', 'scopeSubject'],
+            self::EventsSessionReviewPictureMineCreate => ['own', 'scopeSubject'],
+            self::EventsSessionReviewPictureMineDelete => ['own', 'scopeSubject'],
+            self::EventsSessionReviewPictureMineView => ['own', 'programInstructor', 'scopeSubject'],
+            self::EventsSessionReviewSummaryMineView => ['programInstructor'],
+            self::EventsSessionSchedulingMineView => ['own'],
+            self::EventsSessionWaitlistEntryMineDelete => ['own', 'scopeSubject'],
+            self::EventsSessionWaitlistEntryMineView => ['own', 'scopeSubject'],
             self::EventsTeachingOfferMineCreate => ['own'],
             self::EventsTeachingOfferMineDelete => ['own'],
             self::EventsTeachingOfferMineView => ['own'],
-            self::EventsTimeEntryMineEnd => [['forEach' => ['eventId' => 'instructor', 'personId' => 'own']]],
-            self::EventsTimeEntryMineStart => [['forEach' => ['eventId' => 'instructor', 'personId' => 'own']]],
+            self::EventsTimeEntryMineEnd => [['forEach' => ['sessionId' => 'instructor', 'personId' => 'own']]],
+            self::EventsTimeEntryMineStart => [['forEach' => ['sessionId' => 'instructor', 'personId' => 'own']]],
             self::EventsTimeEntryMineView => ['instructor'],
             self::EventsWaitlistPurchaseMineCreate => ['own', 'scopeSubject'],
+            self::EventsWalkInCodeMineCreate => ['instructor'],
             self::MembersAffiliationMineView => ['own'],
             self::MembersAgreementSignatureMineCreate => ['guardian', 'own', 'scopeSubject'],
             self::MembersAgreementSignatureMineView => ['guardian', 'own'],

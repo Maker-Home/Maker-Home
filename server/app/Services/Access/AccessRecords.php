@@ -43,12 +43,12 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * made at no tool and no area is under no limit, so only a caller who holds the permission for every
  * entry is given it.
  *
- * An entry of a class pass names the registration the pass is for, by its id, only to a caller who may
+ * An entry of a session pass names the registration the pass is for, by its id, only to a caller who may
  * see that registration: one who is given the entry's person and either is that person or may see every
- * registration for events (`events.eventRegistration.view`), and is otherwise null (EVT-37, R129). Each other record an
+ * registration for sessions (`events.registration.view`), and is otherwise null (EVT-37, R129). Each other record an
  * entry names, the person, the tool, the area, the hardware and who unlocked it by hand (HW-16), is a
- * reference, given as every reference is (SEC-10); the event a door was kept unlocked for is given to a
- * caller who may read that event, as its read decides (EVT-39).
+ * reference, given as every reference is (SEC-10); the session a door was kept unlocked for is given to a
+ * caller who may read that session, as its read decides (EVT-39).
  */
 final readonly class AccessRecords
 {
@@ -56,9 +56,9 @@ final readonly class AccessRecords
      * @param  CursorPager  $pager  Pages the list.
      * @param  LimitedAuthorization  $limits  Which areas a limited caller's holdings name.
      * @param  Areas  $areas  The areas inside those.
-     * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
-     * @param  Authorizer  $permissions  Whether the caller may see every registration for events, and integration keys.
-     * @param  AccessUnlocks  $unlocks  The event each unlock entry names, to a caller who may read it.
+     * @param  AccessRegistrations  $registrations  The registration each session pass shown is for.
+     * @param  Authorizer  $permissions  Whether the caller may see every registration for sessions, and integration keys.
+     * @param  AccessUnlocks  $unlocks  The session each unlock entry names, to a caller who may read it.
      * @param  ListAuthorization  $rows  The rows a list gives a caller by its permission.
      */
     public function __construct(
@@ -184,15 +184,15 @@ final readonly class AccessRecords
         foreach ([$filters->within, $filters->inAreas] as $keys) {
             self::keepToAreas($query, $keys);
         }
-        if ($filters->unlocksOfEvent === null) {
+        if ($filters->unlocksOfSession === null) {
             self::keepChecks($query, $filters);
         } else {
-            $eventKey = $filters->unlocksOfEvent;
-            $query->where(static function (Builder $kept) use ($filters, $eventKey): void {
+            $sessionKey = $filters->unlocksOfSession;
+            $query->where(static function (Builder $kept) use ($filters, $sessionKey): void {
                 $kept->where(static function (Builder $checks) use ($filters): void {
                     self::keepChecks($checks, $filters);
-                })->orWhere(static function (Builder $unlocks) use ($eventKey): void {
-                    $unlocks->where('action', AccessAction::Unlock->value)->where('event_id', $eventKey);
+                })->orWhere(static function (Builder $unlocks) use ($sessionKey): void {
+                    $unlocks->where('action', AccessAction::Unlock->value)->where('session_id', $sessionKey);
                 });
             });
         }
@@ -226,15 +226,15 @@ final readonly class AccessRecords
     }
 
     /**
-     * Keep a query of the entries to the class passes and the action the filters name.
+     * Keep a query of the entries to the session passes and the action the filters name.
      *
      * @param  Builder<AccessRecord>  $query  The query; changed in place.
      * @param  AccessRecordFilters  $filters  Which entries are kept.
      */
     private static function keepChecks(Builder $query, AccessRecordFilters $filters): void
     {
-        if ($filters->classPasses !== null) {
-            $filters->classPasses === [] ? $query->whereRaw('false') : $query->whereIn('class_pass_id', $filters->classPasses);
+        if ($filters->sessionPasses !== null) {
+            $filters->sessionPasses === [] ? $query->whereRaw('false') : $query->whereIn('session_pass_id', $filters->sessionPasses);
         }
         if ($filters->action !== null) {
             $query->where('action', $filters->action->value);
@@ -256,9 +256,9 @@ final readonly class AccessRecords
         $areas = self::byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
         $keys = self::byKey(IntegrationKey::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_integration_key_id, $records)]);
         $hardware = self::byKey(Hardware::query(), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
-        $seesRegistrations = $this->permissions->checkOperation($caller, Permission::EventsEventRegistrationView) === true;
-        $registrationIds = $this->registrations->getRegistrationIdsByClassPass(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
-        $events = $this->unlocks->listSummaries(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
+        $seesRegistrations = $this->permissions->checkOperation($caller, Permission::EventsRegistrationView) === true;
+        $registrationIds = $this->registrations->getRegistrationIdsBySessionPass(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->session_pass_id, $records), static fn (?int $key): bool => $key !== null)));
+        $sessions = $this->unlocks->listSummaries(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->session_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $resources = [];
         foreach ($records as $record) {
             $person = self::named($record->person_id, $people);
@@ -280,9 +280,9 @@ final readonly class AccessRecords
                 $tool === null ? null : Reference::of($tool),
                 $area === null ? null : Reference::ofAny($area),
                 $piece === null ? null : Reference::of($piece),
-                $record->class_pass_id === null || $person === null || ! ($seesRegistrations || $caller->personId?->value === $person->public_id) ? null : $registrationIds[$record->class_pass_id] ?? null,
+                $record->session_pass_id === null || $person === null || ! ($seesRegistrations || $caller->personId?->value === $person->public_id) ? null : $registrationIds[$record->session_pass_id] ?? null,
                 AccessRuleRefusal::of($record),
-                $record->event_id === null ? null : $events[$record->event_id] ?? null,
+                $record->session_id === null ? null : $sessions[$record->session_id] ?? null,
                 $record->unlocked_until,
                 $unlocker === null ? null : Reference::of($unlocker),
                 $unlockingKey === null ? null : Reference::of($unlockingKey),

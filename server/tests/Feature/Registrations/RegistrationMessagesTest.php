@@ -11,11 +11,11 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SinglePurposeLinkType;
-use App\Models\Events\Event;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
+use App\Models\Sessions\Session;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\CatalogueNotifier;
@@ -38,7 +38,7 @@ use Tests\Support\TableText;
  * every instructor named, and an instructor's answer the person and their guardian, through the transports on
  * the channels each chose, with neither side given the other's address; a reply to a notice through a
  * transport that receives replies is placed in the thread as its recipient's own, and nothing else is. The
- * person's side writes until a set time after the class ends, and an instructor too, whatever the
+ * person's side writes until a set time after the session ends, and an instructor too, whatever the
  * roster's reach; a writer and a class each have a number an hour. Who each message went to is given to an
  * admin alone.
  */
@@ -56,11 +56,11 @@ final class RegistrationMessagesTest extends AttendanceTestCase
     public function test_a_member_s_message_reaches_both_instructors_and_an_instructor_s_answer_reaches_the_person_and_a_guardian(): void
     {
         $outbox = $this->recordingTransport();
-        $event = $this->twoPriceClass(0, 0, 0);
+        $session = $this->twoPriceClass(0, 0, 0);
         [$first, $second] = [$this->people->withSignIn(), $this->people->withSignIn()];
-        $this->teach($event, [$first, $second]);
+        $this->teach($session, [$first, $second]);
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(14);
-        $registration = $this->registrations->registered($event, $child, [], $guardian)->registrations[0];
+        $registration = $this->registrations->registered($session, $child, [], $guardian)->registrations[0];
         [, $asGuardian] = $this->signedIn(person: $guardian);
 
         $written = $this->send($registration, $asGuardian, 'Does my child need safety glasses?')->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
@@ -131,8 +131,8 @@ final class RegistrationMessagesTest extends AttendanceTestCase
     {
         $this->settings->set('rateLimitRegistrationMessagePerHour', 2);
         $this->settings->set(RegistrationSettings::MESSAGES_PER_EVENT_PER_HOUR, 3);
-        [$registration, $event, $teacher, $asPerson] = $this->taughtClass();
-        $other = $this->registered($event);
+        [$registration, $session, $teacher, $asPerson] = $this->taughtClass();
+        $other = $this->registered($session);
         [, $asOther] = $this->signedIn(person: $this->stored(Person::class)->whereKey($other->person_id)->sole());
 
         $this->send($registration, $asPerson, 'One.')->assertStatus(201);
@@ -169,21 +169,21 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         }
     }
 
-    public function test_an_instructor_past_the_roster_s_reach_writes_until_the_window_closes_and_a_general_event_has_none(): void
+    public function test_an_instructor_past_the_roster_s_reach_writes_until_the_window_closes_and_a_session_of_an_event_has_none(): void
     {
-        [$registration, $event, $teacher, $asPerson] = $this->taughtClass();
-        $last = $event->ends_at;
+        [$registration, $session, $teacher, $asPerson] = $this->taughtClass();
+        $last = $session->ends_at;
         $this->travelTo($last->addDays(10));
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $asTeacher)->assertStatus(403);
+        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $asTeacher)->assertStatus(403);
         $this->send($registration, $asTeacher, 'Here are the slides.')->assertStatus(201);
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $asPerson)->assertStatus(200)->assertJsonPath('mayMessage', true);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $asPerson)->assertStatus(200)->assertJsonPath('mayMessage', true);
         $this->travelTo($last->addDays(31));
         $this->send($registration, $asPerson, 'Too late.')->assertStatus(422)->assertJsonPath('error.code', 'messagingClosed');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $asPerson)->assertStatus(200)->assertJsonPath('mayMessage', false);
+        $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $asPerson)->assertStatus(200)->assertJsonPath('mayMessage', false);
         $this->thread($registration, $this->signedIn(person: $teacher)[1])->assertStatus(403);
-        $general = $this->eventWithAgeLines([], $this->at(3));
+        $general = $this->sessionWithAgeLines([], $this->at(3));
         $person = $this->member(null);
         $atGeneral = $this->registered($general, $person);
         $this->send($atGeneral, $this->signedIn(person: $person)[1], 'Hello?')->assertStatus(422)->assertJsonPath('error.code', 'messagingClosed');
@@ -196,7 +196,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         $written = $this->send($registration, $asPerson, 'Is parking free?')->assertStatus(201)->json('id');
         $this->noticesOf($written);
         [, $asTeacher] = $this->signedIn(person: $teacher);
-        [, $asAdmin] = $this->signedIn([Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMessageView]);
+        [, $asAdmin] = $this->signedIn([Permission::EventsRegistrationView, Permission::EventsRegistrationMessageView]);
 
         $this->assertArrayNotHasKey('deliveries', (array) $this->thread($registration, $asTeacher)->assertStatus(200)->json('items.0'));
         $deliveries = (array) $this->thread($registration, $asAdmin)->assertStatus(200)->json('items.0.deliveries');
@@ -214,22 +214,22 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         }
         [, $stranger] = $this->signedIn();
         $theirs = $this->send($registration, $stranger, 'Not mine.');
-        $none = $this->callOperation('POST', '/api/v1/eventRegistrations/'.$this->unknownId()->value.'/messages', ['text' => 'Nobody.'], [...$stranger, 'Idempotency-Key' => 'message-'.$this->unknownId()->value]);
+        $none = $this->callOperation('POST', '/api/v1/registrations/'.$this->unknownId()->value.'/messages', ['text' => 'Nobody.'], [...$stranger, 'Idempotency-Key' => 'message-'.$this->unknownId()->value]);
         $this->assertSame([$none->status(), $none->json('error.code')], [$theirs->status(), $theirs->json('error.code')], 'Another person\'s registration is answered as one that does not exist.');
         $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count());
     }
 
     public function test_the_roster_row_counts_the_messages_for_an_instructor(): void
     {
-        [$registration, $event, $teacher, $asPerson] = $this->taughtClass();
+        [$registration, $session, $teacher, $asPerson] = $this->taughtClass();
         $this->send($registration, $asPerson, 'One question.')->assertStatus(201);
         [, $asTeacher] = $this->signedIn(person: $teacher);
 
-        $rows = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $asTeacher)->assertStatus(200)->json('items');
+        $rows = (array) $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $asTeacher)->assertStatus(200)->json('items');
 
         $this->assertSame(1, $rows[0]['messageCount'] ?? null);
         $this->assertIsString($rows[0]['lastMessageAt'] ?? null);
-        $read = (array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'?include=messages', headers: $asPerson)->assertStatus(200)->json();
+        $read = (array) $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'?include=messages', headers: $asPerson)->assertStatus(200)->json();
         $this->assertCount(1, $read['included']['messages']['items'] ?? []);
         $this->assertSame(1, $read['messageCount'], 'The registration counts its messages for whoever reads it.');
     }
@@ -237,18 +237,18 @@ final class RegistrationMessagesTest extends AttendanceTestCase
     /**
      * A class two people teach, with a member registered and confirmed, signed in.
      *
-     * @return array{0: Registration, 1: Event, 2: Person, 3: array<string, string>, 4: Person} The registration, the class, one instructor, the member's headers and the member.
+     * @return array{0: Registration, 1: Session, 2: Person, 3: array<string, string>, 4: Person} The registration, the class, one instructor, the member's headers and the member.
      */
     private function taughtClass(): array
     {
-        $event = $this->aClass();
+        $session = $this->aClass();
         $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher, $this->people->withSignIn()]);
+        $this->teach($session, [$teacher, $this->people->withSignIn()]);
         $person = $this->member(null);
-        $registration = $this->registered($event, $person);
+        $registration = $this->registered($session, $person);
         [, $as] = $this->signedIn(person: $person);
 
-        return [$registration, $event, $teacher, $as, $person];
+        return [$registration, $session, $teacher, $as, $person];
     }
 
     /**
@@ -301,7 +301,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
      */
     private function send(Registration $registration, array $as, string $text, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
+        return $this->callOperation('POST', '/api/v1/registrations/'.$registration->public_id.'/messages', ['text' => $text], [...$as, 'Idempotency-Key' => $key ?? 'message-'.$this->unknownId()->value]);
     }
 
     /**
@@ -313,6 +313,6 @@ final class RegistrationMessagesTest extends AttendanceTestCase
      */
     private function thread(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id.'/messages', headers: $as);
+        return $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id.'/messages', headers: $as);
     }
 }

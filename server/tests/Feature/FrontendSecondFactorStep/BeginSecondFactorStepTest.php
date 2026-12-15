@@ -131,12 +131,12 @@ final class BeginSecondFactorStepTest extends FrontendSecondFactorStepTestCase
     {
         $made = $this->withAuthenticator();
         $handle = $this->passwordGiven($made['person']);
-        $events = DB::table('security_events')->count();
+        $sessions = DB::table('security_events')->count();
 
         $this->begin($handle)->assertStatus(200);
         $this->begin($handle)->assertStatus(200);
 
-        $this->assertSame($events, DB::table('security_events')->count());
+        $this->assertSame($sessions, DB::table('security_events')->count());
     }
 
     public function test_a_field_it_does_not_declare_and_a_step_it_does_not_know_are_refused(): void

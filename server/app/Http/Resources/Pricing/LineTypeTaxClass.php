@@ -6,8 +6,8 @@ namespace App\Http\Resources\Pricing;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Support\Contract\MayBeLeftOut;
-use App\Support\Events\PricingLevelDetails;
 use App\Support\PublicId;
+use App\Support\Sessions\PricingLevelDetails;
 
 /**
  * The tax class a type of invoice line is in, or the class one thing's own line of that type is set apart
@@ -18,7 +18,7 @@ final readonly class LineTypeTaxClass
     /**
      * @param  InvoiceLineType  $lineType  The type.
      * @param  ?string  $taxClassKey  The key of its class; null for none, so its lines are not taxed.
-     * @param  ?PublicId  $pricingLevelId  The pricing level whose line it is, for a line of an event or of every class of a course set apart (EVT-43); left out for a type of line.
+     * @param  ?PublicId  $pricingLevelId  The pricing level whose line it is, for a line of a session or of every class of a program set apart (EVT-43); left out for a type of line.
      */
     public function __construct(
         public InvoiceLineType $lineType,
@@ -27,7 +27,7 @@ final readonly class LineTypeTaxClass
     ) {}
 
     /**
-     * The lines of an event, or of every class of a course, that are set apart, level by level in the
+     * The lines of an event, or of every class of a program, that are set apart, level by level in the
      * levels' order, the seat before the materials fee; none where none is.
      *
      * @param  list<PricingLevelDetails>  $levels  The levels.

@@ -9,8 +9,8 @@ use App\Contracts\Permissions\PathPersonIds;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReadByOperationInPath;
 use App\Models\People\Person;
-use App\Services\Events\Practice\PracticeAuthorization;
 use App\Services\Permissions\RecordPermissions;
+use App\Services\Sessions\Practice\PracticeAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
@@ -51,10 +51,10 @@ use Symfony\Component\HttpFoundation\Response;
  * time, and the count is what shows it, whether the ids name records or not. A record for a set of people the
  * caller is not in names the set and hides nothing (R168), so it is not counted.
  *
- * An id of the practice class (docs/design.md EVT-48) is no record and is not looked for. A caller it is given
+ * An id of the practice session (docs/design.md EVT-48) is no record and is not looked for. A caller it is given
  * ({@see PracticeAuthorization}) is marked ({@see PracticeCall}), with the caller's own person beside it and no other
- * record, and refused only as a real class refuses its instructor whose second factor is not live; the step that
- * answers the practice class answers the call. Any other caller, and a practice id beside another record, is
+ * record, and refused only as a real session refuses its instructor whose second factor is not live; the step that
+ * answers the practice session answers the call. Any other caller, and a practice id beside another record, is
  * answered exactly as an id that names nothing.
  */
 final readonly class ResolvePathRecords
@@ -64,7 +64,7 @@ final readonly class ResolvePathRecords
      * @param  OperationDeclarations  $operations  Reads what the operation declares.
      * @param  RefusedPermissions  $refusals  Counts an id that names nothing as a security event.
      * @param  RecordPermissions  $records  Judges each record, and says what an id that names nothing is answered.
-     * @param  PracticeAuthorization  $practice  Whether the caller is given the practice class.
+     * @param  PracticeAuthorization  $practice  Whether the caller is given the practice session.
      */
     public function __construct(
         private PathRecords $resolvers,
@@ -95,7 +95,7 @@ final readonly class ResolvePathRecords
             $caller = Caller::of($request);
             foreach ($route->parameterNames() as $name) {
                 $value = $route->parameter($name);
-                // An id of the practice class is no record: a caller it is given is marked for the step that answers
+                // An id of the practice session is no record: a caller it is given is marked for the step that answers
                 // it, the caller's own person beside it, and any other caller, or any other record beside it, is
                 // answered as an id that names nothing (EVT-48).
                 $own = is_string($value) && $caller->signedInPersonId()?->value === $value;

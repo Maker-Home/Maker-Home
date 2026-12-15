@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
  * If-Match (API-26).
  */
 #[Describes('The terms on which the document must be signed, whole: both are sent.')]
-#[Describes('What it is required for, each at most once; empty for nothing. `membership` holds a membership whose cover begins from tomorrow, in the organization\'s days, at pending until this is signed, and joining asks it: already given, it keeps the day it holds them from, and left out it gives that day up, so given again it holds only covers that begin after that. `events` is asked by every class and general event, at registration, at purchase and at check-in, except one held online or a general event that asks no agreements. `access` is asked by every door and tool.', field: 'requiredFor')]
+#[Describes('What it is required for, each at most once; empty for nothing. `membership` holds a membership whose cover begins from tomorrow, in the organization\'s days, at pending until this is signed, and joining asks it: already given, it keeps the day it holds them from, and left out it gives that day up, so given again it holds only covers that begin after that. `events` is asked by every session, of a class or an event, at registration, at purchase and at check-in, except one held online or one whose program asks no agreements. `access` is asked by every door and tool.', field: 'requiredFor')]
 #[Describes('Whole days a signature counts, from 1 to 36,525; null for signatures that never expire.', field: 'signatureLifetimeDays')]
 #[Example(['requiredFor' => ['membership', 'events', 'access'], 'signatureLifetimeDays' => 365])]
 final class SetDocumentSigningRequest extends ApiRequest

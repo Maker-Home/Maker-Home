@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Enums\Events\WaitlistMode;
+use App\Enums\Sessions\WaitlistMode;
 use App\Jobs\Registrations\SendWaitlistNotice;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\Registrations\EventWaitlistEntry;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SessionWaitlistEntry;
+use App\Models\Sessions\Session;
 use App\Services\Registrations\Waitlists;
-use App\Support\Events\WaitlistSettings;
+use App\Support\Sessions\WaitlistSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,9 +22,9 @@ use Tests\Support\MailingLists\QueuedJobWithId;
  * What the tests of events' waitlists share (docs/design.md EVT-31): a full class, joining its list as a
  * visitor or a member, the job's run, and the notices it pushed, sent as a worker would. The organization's
  * default way is set to the offer in turn, which most of the tests are about; a test of everyone told sets
- * it back, or names the way on its event.
+ * it back, or names the way on its session.
  */
-abstract class WaitlistTestCase extends EventPurchasesTestCase
+abstract class WaitlistTestCase extends SessionPurchasesTestCase
 {
     #[\Override]
     protected function setUp(): void
@@ -38,31 +38,31 @@ abstract class WaitlistTestCase extends EventPurchasesTestCase
      *
      * @param  int  $seats  Its seats.
      * @param  int  $price  The nonmember's price, in minor units.
-     * @return array{0: Event, 1: list<Registration>} The class, and the registrations that fill it.
+     * @return array{0: Session, 1: list<Registration>} The class, and the registrations that fill it.
      */
     protected function fullClass(int $seats = 1, int $price = 4000): array
     {
-        $event = $this->openClass(seats: $seats, nonmember: $price, member: $price);
+        $session = $this->openClass(seats: $seats, nonmember: $price, member: $price);
         $made = [];
         for ($seat = 0; $seat < $seats; $seat++) {
-            $made[] = $this->registrations->registered($event, $this->member())->registrations[0];
+            $made[] = $this->registrations->registered($session, $this->member())->registrations[0];
         }
         $this->work();
 
-        return [$event, $made];
+        return [$session, $made];
     }
 
     /**
-     * Join an event's waitlist through the operation.
+     * Join a session's waitlist through the operation.
      *
-     * @param  Event  $event  The event.
+     * @param  Session  $session  The session.
      * @param  array<string, mixed>  $body  The body.
      * @param  array<string, string>  $headers  Who calls; nobody signed in where none.
      * @return TestResponse<Response>
      */
-    protected function join(Event $event, array $body, array $headers = []): TestResponse
+    protected function join(Session $session, array $body, array $headers = []): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/waitlistEntries', $body, [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/waitlistEntries', $body, [...$headers, 'Idempotency-Key' => 'join-'.$this->unknownId()->value]);
     }
 
     /**
@@ -81,10 +81,10 @@ abstract class WaitlistTestCase extends EventPurchasesTestCase
      *
      * @param  string  $id  Its public id.
      */
-    protected function entry(string $id): EventWaitlistEntry
+    protected function entry(string $id): SessionWaitlistEntry
     {
-        $entry = $this->stored(EventWaitlistEntry::class)->where('public_id', $id)->sole();
-        $this->assertInstanceOf(EventWaitlistEntry::class, $entry);
+        $entry = $this->stored(SessionWaitlistEntry::class)->where('public_id', $id)->sole();
+        $this->assertInstanceOf(SessionWaitlistEntry::class, $entry);
 
         return $entry;
     }

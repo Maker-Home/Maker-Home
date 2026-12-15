@@ -88,11 +88,11 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertCount(1, $nodes($filled.'//*[@data-testid="renewalMethodsField"]'), 'The ways of renewal stand only while it expires.');
         $this->assertCount(1, $nodes($filled.'//*[@data-testid="certificationRenewalDays"]'));
         $this->assertCount(1, $nodes($filled.'//*[@data-testid="certificationRefreshedBy"]'));
-        $this->assertCount(0, $nodes($filled.'//*[@data-testid="certificationGrantedBy"] | '.$filled.'//*[@name="validityDays"] | '.$filled.'//*[@name="removesFromCourseChannel"]'), 'Granted by, Valid for and the channel stand always.');
-        $this->assertSame('renewalMethods[]:refresherCourse course grant', $mark('//*[@data-testid="certificationRenewalDays"]', 'data-mh-shown-when'), 'The days of renewal stand while any way is ticked.');
+        $this->assertCount(0, $nodes($filled.'//*[@data-testid="certificationGrantedBy"] | '.$filled.'//*[@name="validityDays"] | '.$filled.'//*[@name="removesFromProgramChannel"]'), 'Granted by, Valid for and the channel stand always.');
+        $this->assertSame('renewalMethods[]:refresherProgram program grant', $mark('//*[@data-testid="certificationRenewalDays"]', 'data-mh-shown-when'), 'The days of renewal stand while any way is ticked.');
         $this->assertCount(1, $nodes('//*[@data-testid="certificationRenewalDays"]//*[@name="renewalOpensDays"]'));
         $this->assertCount(1, $nodes('//*[@data-testid="certificationRenewalDays"]//*[@name="renewableDaysAfterExpiry"]'));
-        $this->assertSame('renewalMethods[]:refresherCourse', $mark('//*[@data-testid="certificationRefreshedBy"]', 'data-mh-shown-when'));
+        $this->assertSame('renewalMethods[]:refresherProgram', $mark('//*[@data-testid="certificationRefreshedBy"]', 'data-mh-shown-when'));
         $this->assertNull($mark('//*[@data-testid="certificationGrantedBy"]', 'data-mh-shown-when'));
         $hints = [];
         foreach ($nodes('//*[@data-testid="renewalMethodHint"]') as $hint) {
@@ -101,7 +101,7 @@ final class CertificationPageTest extends AdminScreenTestCase
             $this->assertInstanceOf(\DOMElement::class, $box);
             $hints[$box->getAttribute('value')] = $hint->getAttribute('data-mh-shown-when');
         }
-        $this->assertSame(['refresherCourse' => 'renewalMethods[]:refresherCourse', 'course' => 'renewalMethods[]:course'], $hints, 'Each way\'s hint stands while that way is ticked.');
+        $this->assertSame(['refresherProgram' => 'renewalMethods[]:refresherProgram', 'program' => 'renewalMethods[]:program'], $hints, 'Each way\'s hint stands while that way is ticked.');
     }
 
     public function test_the_server_draws_the_renewal_hidden_for_one_that_never_expires_and_shown_for_one_that_expires_by_a_way_ticked(): void
@@ -122,7 +122,7 @@ final class CertificationPageTest extends AdminScreenTestCase
 
         $this->script(self::certification());
         $never = $hidden((string) $this->get('/admin/certifications/'.self::id())->assertOk()->getContent());
-        $this->script(self::certification(['validityDays' => 365, 'renewalMethods' => ['refresherCourse']]));
+        $this->script(self::certification(['validityDays' => 365, 'renewalMethods' => ['refresherProgram']]));
         $expires = $hidden((string) $this->get('/admin/certifications/'.self::id())->assertOk()->getContent());
 
         $this->assertTrue($never['certificationRenewal'], 'A certification with no validity is drawn without its renewal.');
@@ -181,13 +181,13 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/certifications/'.self::id().'/permissions/preview', 200, ['holdersNow' => 3, 'gained' => ['members.identityCheck.view'], 'lost' => ['members.personList.view']]);
         $page = 'http://localhost/admin/certifications/'.self::id().'?from=%2Fadmin%2Fcertifications';
 
-        $review = $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view', 'system.role.view'], 'within' => 'course'], ['members.personList.view']))->assertOk();
+        $review = $this->from($page)->patch($page, self::form(['name' => 'Laser engraver two', 'permissions' => ['members.identityCheck.view', 'system.role.view'], 'within' => 'program'], ['members.personList.view']))->assertOk();
 
-        $review->assertSeeInOrder(['Save Laser engraver?', 'Nothing is saved yet.', 'Name', 'Laser engraver', 'Laser engraver two', 'Changed', 'Within', 'data-testid="permissionsGained"', A::permission('members.identityCheck.view')['words'], 'data-testid="permissionsLost"', '3 people hold this now.', 'Not kept, since they can&#039;t be limited to a course:', A::permission('system.role.view')['words']], false);
+        $review->assertSeeInOrder(['Save Laser engraver?', 'Nothing is saved yet.', 'Name', 'Laser engraver', 'Laser engraver two', 'Changed', 'Within', 'data-testid="permissionsGained"', A::permission('members.identityCheck.view')['words'], 'data-testid="permissionsLost"', '3 people hold this now.', 'Not kept, since they can&#039;t be limited to a program:', A::permission('system.role.view')['words']], false);
         $review->assertSee('action="'.$page.'"', false)->assertSee('name="_method" value="PATCH"', false)->assertSee('name="reviewed" value="1"', false);
         $review->assertSee('<input type="hidden" name="name" value="Laser engraver two">', false)->assertSee('<input type="hidden" name="permissions[1]" value="system.role.view">', false);
         $review->assertSee('<input type="hidden" name="'.CertificationInput::DRAWN.'" value="', false)->assertSee('name="back" value="1"', false)->assertSee('Go back without saving');
-        $this->assertSame(['permissions' => ['members.identityCheck.view'], 'within' => 'course'], $this->api->callsTo('POST', '/api/v1/certifications/'.self::id().'/permissions/preview')[0]['body'], 'What the reach can\'t carry is not sent.');
+        $this->assertSame(['permissions' => ['members.identityCheck.view'], 'within' => 'program'], $this->api->callsTo('POST', '/api/v1/certifications/'.self::id().'/permissions/preview')[0]['body'], 'What the reach can\'t carry is not sent.');
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/certifications/'.self::id().'/permissions'));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/certifications/'.self::id()));
     }
@@ -323,7 +323,7 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->signInHolding(self::KEEPER);
         $this->script(self::certification([
             'etag' => '"r3d21a5662f4fc77d9be05145ce650ca9"',
-            'description' => "Safe use.\nAir assist on.", 'validityDays' => 365, 'renewalMethods' => ['grant', 'refresherCourse'],
+            'description' => "Safe use.\nAir assist on.", 'validityDays' => 365, 'renewalMethods' => ['grant', 'refresherProgram'],
             'area' => ['id' => A::id('main'), 'etag' => self::TAG, 'name' => 'Main building'], 'permissions' => ['members.person.view'], 'permissionsWithin' => 'area',
             'requirements' => [['type' => 'identityCheck', 'document' => null, 'accepts' => null], ['type' => 'credential', 'document' => null, 'accepts' => 'badge']],
             'documents' => [['id' => A::id('procedure'), 'etag' => self::TAG, 'title' => 'Procedure', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null]],
@@ -623,7 +623,7 @@ final class CertificationPageTest extends AdminScreenTestCase
 
         return $typed + [
             'etag' => self::TAG, 'name' => 'Laser engraver', 'description' => '', 'validityDays' => '', 'drawnValidityDays' => '', 'renewalOpensDays' => '60', 'renewableDaysAfterExpiry' => '90',
-            'removesFromCourseChannel' => '0', 'requirementsDrawn' => '1',
+            'removesFromProgramChannel' => '0', 'requirementsDrawn' => '1',
             CertificationInput::DRAWN => CertificationInput::drawnDigest($drawn, false, true),
             'within' => 'everywhere', 'withinDrawn' => 'everywhere', 'permissions' => $carried, 'permissionsDrawn' => $carried,
         ];
@@ -648,8 +648,8 @@ final class CertificationPageTest extends AdminScreenTestCase
         return $fields + [
             'id' => self::id(),
             'etag' => self::TAG, 'name' => 'Laser engraver', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false, 'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null,
             'createdAt' => PlaceScreensTest::moment(), 'updatedAt' => PlaceScreensTest::moment(),
         ];
     }

@@ -180,7 +180,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
             'id' => A::id($word), 'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c60"', 'checkedAt' => self::at('-2 hours'), 'action' => 'start', 'allowed' => $allowed, 'reason' => $reason, 'agreementsNotAsked' => false, 'credentialType' => 'badge',
             'person' => ['id' => A::id('member'), 'etag' => '"r059a5252f6c78a5eaf10c09f9f11ab7f"', 'name' => 'Sample Member'], 'tool' => null, 'area' => null,
             'hardware' => ['id' => A::id('front'), 'etag' => '"r370221b508d4146b22ae1f75d8ec773b"', 'name' => 'Front door'],
-            'eventRegistrationId' => null, 'ruleRefusal' => null, 'event' => null, 'unlockedUntil' => null, 'unlockedBy' => null, 'unlockedByIntegrationKey' => null,
+            'registrationId' => null, 'ruleRefusal' => null, 'session' => null, 'unlockedUntil' => null, 'unlockedBy' => null, 'unlockedByIntegrationKey' => null,
         ];
     }
 

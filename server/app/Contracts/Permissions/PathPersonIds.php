@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * record exactly as it answers an id that names nobody, whether their powers are live or not, and only a
  * caller whose roles would show it is told that the second factor is needed. A record of a class is given
  * with its person to an instructor of the class, by a permission the relationship `instructor` gives, as
- * the class's roster names each person on it to its instructors (EVT-11). The permissions part binds the
+ * the session's roster names each person on it to its instructors (EVT-11). The permissions part binds the
  * one real answer; until it does, a person is their own record and nothing more is seen.
  */
 interface PathPersonIds
@@ -56,8 +56,8 @@ interface PathPersonIds
     /**
      * Whether the caller teaches the class a record a path names is of, by a permission the relationship
      * `instructor` gives, their second factor live or not: the step for records then gives them the
-     * record's person, as the class's roster does (EVT-11), and a second factor that is not live is still
-     * asked for. A key that calls alone takes the class's check-in so where it is the key of hardware
+     * record's person, as the session's roster does (EVT-11), and a second factor that is not live is still
+     * asked for. A key that calls alone takes the session's check-in so where it is the key of hardware
      * pointed at that class (HW-11).
      *
      * @param  Caller  $caller  Who is calling.

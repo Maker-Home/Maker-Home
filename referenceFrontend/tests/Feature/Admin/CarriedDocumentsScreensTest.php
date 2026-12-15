@@ -6,26 +6,27 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
 use App\Http\Controllers\Admin\Documents\DocumentWords;
+use App\Http\Controllers\Admin\Programs\ProgramInput;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
-use Tests\Feature\Admin\Events\EventsScreenTestCase;
+use Tests\Feature\Admin\Sessions\SessionsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers;
+use Tests\Support\ProgramAnswers;
 
 /**
- * The documents a course and a certification carry, on the admin's screens (docs/design.md CNT-7, CNT-1,
- * PRM-5), with the client faked: the card Documents of a course's and of a certification's page, in their
+ * The documents a program and a certification carry, on the admin's screens (docs/design.md CNT-7, CNT-1,
+ * PRM-5), with the client faked: the card Documents of a program's and of a certification's page, in their
  * order with "Must be signed", and with none, with no press of its own; the group Documents of each one's
- * Edit, a course's leaving out what is required for anything unless it carries it, its ticks in order, sent in the one change only where they changed, ordered by the positions sent,
+ * Edit, a program's leaving out what is required for anything unless it carries it, its ticks in order, sent in the one change only where they changed, ordered by the positions sent,
  * and a refusal drawn on the form again with the ticks and positions put back; a
  * certification's New document, starting at its holders, sent with its key; a steward's document page,
  * opened where the document says they may change it and refused where it does not, its Edit sending the
  * tag, its Delete and its Edit's menu tick disabled; "Carried by" on Where it is shown; and the audience of the
- * people registered for a class of its course.
+ * people registered for a class of its program.
  */
 final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 {
@@ -35,8 +36,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     /** The version tag of the document as the API answers it. */
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
 
-    /** What a person who manages courses holds. */
-    private const array COURSES = ['events.course.view', 'events.course.create', 'events.course.delete', 'events.course.edit', 'events.courseInstructor.create', 'events.courseInstructor.delete'];
+    /** What a person who manages programs holds. */
+    private const array PROGRAMS = ['events.program.view', 'events.program.create', 'events.program.delete', 'events.program.edit', 'events.programInstructor.create', 'events.programInstructor.delete'];
 
     #[\Override]
     protected function setUp(): void
@@ -49,8 +50,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         // A document's page lists its versions under its overview, read with it: none here unless a test says.
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('saw').'/versions', 200, A::list([]));
-        // The course's page is its form, and under it lists its instructors: none here.
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([]));
+        // The program's page is its form, and under it lists its instructors: none here.
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program').'/instructors', 200, A::list([]));
     }
 
     /** The part of a certification's page that lists its documents. */
@@ -59,33 +60,33 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     /** What an area's steward holds: no permission over documents at all. */
     private const array STEWARD = ['certifications.certification.view', 'certifications.certification.create', 'certifications.certification.delete', 'certifications.certification.edit', 'certifications.certificationDocument.create'];
 
-    public function test_a_courses_documents_are_ticked_on_its_page_which_is_its_form_and_the_old_form_is_gone(): void
+    public function test_a_programs_documents_are_ticked_on_its_page_which_is_its_form_and_the_old_form_is_gone(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->scriptCourse([self::summary('handout', 'Sample handout', false), self::summary('rules', 'Sample rules', true)]);
+        $this->signInHolding(self::PROGRAMS);
+        $this->scriptProgram([self::summary('handout', 'Sample handout', false), self::summary('rules', 'Sample rules', true)]);
 
-        $card = InPlace::part((string) $this->get($this->coursePage())->assertOk()->getContent(), 'courseBody');
+        $card = InPlace::part((string) $this->get($this->programPage())->assertOk()->getContent(), 'programBody');
 
-        $card = substr($card, (int) strpos($card, 'data-testid="courseDocuments"'));
+        $card = substr($card, (int) strpos($card, 'data-testid="programDocuments"'));
         $this->assertStringContainsString('Documents and store items', $card);
-        $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card, 'The documents are a group of the course\'s form.');
+        $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card, 'The documents are a group of the program\'s form.');
         $this->assertStringNotContainsString('Choose documents', $card);
-        $this->get($this->coursePage().'/documents')->assertNotFound();
-        $this->put($this->coursePage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
+        $this->get($this->programPage().'/documents')->assertNotFound();
+        $this->put($this->programPage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
     }
 
-    public function test_the_courses_edit_draws_every_document_it_carries_in_one_group_in_order_marking_what_must_be_signed_and_the_rest_by_title_leaving_out_deleted_ones(): void
+    public function test_the_programs_edit_draws_every_document_it_carries_in_one_group_in_order_marking_what_must_be_signed_and_the_rest_by_title_leaving_out_deleted_ones(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
         $signing = ['signing' => ['requiredFor' => [], 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]];
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout'), self::heading('gone', 'Gone sheet', ['retiredAt' => A::MOMENT]),
             self::heading('beta', 'Beta notes', $signing), self::heading('rules', 'Zebra rules', $signing),
         ]));
 
-        $form = $this->get($this->coursePage());
+        $form = $this->get($this->programPage());
 
         self::assertAdminPage($form);
         $html = (string) $form->getContent();
@@ -99,47 +100,47 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame(2, substr_count($group, 'data-testid="mustBeSigned"'));
         $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
         $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').' '.A::id('handout').'"', $group, 'What it carries, in its order.');
-        $this->assertStringNotContainsString('data-testid="courseAgreements"', $html, 'No line of its own for its agreements.');
-        $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="courseDocumentsTitle"'), 'Documents stand in the card Documents and store items.');
+        $this->assertStringNotContainsString('data-testid="programAgreements"', $html, 'No line of its own for its agreements.');
+        $this->assertLessThan(strpos($html, 'data-testid="carriedDocumentsField"'), (int) strpos($html, 'id="programDocumentsTitle"'), 'Documents stand in the card Documents and store items.');
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
-        $this->assertStringContainsString('action="'.url($this->coursePage()).'"', $html);
+        $this->assertStringContainsString('action="'.url($this->programPage()).'"', $html);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);
     }
 
-    public function test_the_courses_documents_leave_out_one_required_for_anything_unless_the_course_carries_it(): void
+    public function test_the_programs_documents_leave_out_one_required_for_anything_unless_the_program_carries_it(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('safety', 'Safety agreement', true)]]));
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['documents' => [self::summary('safety', 'Safety agreement', true)]]));
         $signing = static fn (array $requiredFor): array => ['signing' => ['requiredFor' => $requiredFor, 'holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false]];
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([
             self::heading('safety', 'Safety agreement', $signing(['events', 'access'])), self::heading('joining', 'Membership agreement', $signing(['membership'])),
             self::heading('consent', 'Laser consent', $signing([])),
         ]));
 
-        $html = (string) $this->get($this->coursePage())->assertOk()->getContent();
+        $html = (string) $this->get($this->programPage())->assertOk()->getContent();
         $group = substr($html, (int) strpos($html, 'data-testid="carriedDocumentsField"'));
         $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
 
         $this->assertMatchesRegularExpression('#value="'.A::id('safety').'" checked>#', $group, 'One it carries is drawn whatever it is required for.');
-        $this->assertStringNotContainsString('Membership agreement', $group, 'One required for anything is asked by that, not by the course.');
+        $this->assertStringNotContainsString('Membership agreement', $group, 'One required for anything is asked by that, not by the program.');
         $this->assertStringContainsString('Laser consent', $group);
     }
 
-    public function test_the_courses_store_items_are_pills_in_order_added_from_a_search_of_the_store_and_sent_in_order(): void
+    public function test_the_programs_store_items_are_pills_in_order_added_from_a_search_of_the_store_and_sent_in_order(): void
     {
-        $this->signInHolding([...self::COURSES, 'members.item.create', 'members.item.edit']);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->signInHolding([...self::PROGRAMS, 'members.item.create', 'members.item.edit']);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['itemIds' => [A::id('kit'), A::id('blades')]]));
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['itemIds' => [A::id('kit'), A::id('blades')]]));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('blades', 'Spare blades', ['shownInStore' => false]), ItemAnswers::item('kit', 'Starter kit'), ItemAnswers::item('gloves', 'Gloves')]));
 
-        $html = (string) $this->get($this->coursePage())->assertOk()->getContent();
+        $html = (string) $this->get($this->programPage())->assertOk()->getContent();
         $at = (int) strpos($html, 'data-testid="listedItems"');
         $line = substr($html, $at, (int) strpos($html, '</fieldset>', $at) - $at);
 
         $this->assertStringContainsString('<legend class="form-label">Store items</legend>', $line);
-        $this->assertMatchesRegularExpression('#name="itemIds\[\]" value="'.A::id('kit').'".*data-mh-pill-name>Starter kit</span>.*name="itemIds\[\]" value="'.A::id('blades').'".*data-mh-pill-name>Spare blades \(not shown in the Store\)</span>#s', $line, 'The course\'s order.');
+        $this->assertMatchesRegularExpression('#name="itemIds\[\]" value="'.A::id('kit').'".*data-mh-pill-name>Starter kit</span>.*name="itemIds\[\]" value="'.A::id('blades').'".*data-mh-pill-name>Spare blades \(not shown in the Store\)</span>#s', $line, 'The program\'s order.');
         $this->assertStringContainsString('data-mh-combobox-source="http://localhost/admin/picks/storeItems"', $line);
         $this->assertStringContainsString('>+ Add a store item</button>', $line);
         $this->assertStringContainsString('name="itemIdsListed" value="'.A::id('kit').' '.A::id('blades').'"', $line);
@@ -147,43 +148,43 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $found = (string) $this->get('/admin/picks/storeItems?search=s')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-name="Gloves".*data-name="Spare blades \(not shown in the Store\)".*data-name="Starter kit"#s', $found, 'Every item, by name.');
 
-        $this->api->respond('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
-        $this->patch($this->coursePage(), [...self::courseForm(), 'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit').' '.A::id('blades'),
-            'itemIds' => [A::id('blades'), A::id('gloves')]])->assertRedirect($this->coursePage());
-        $this->assertSame([['itemIds' => [A::id('blades'), A::id('gloves')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+        $this->api->respond('PATCH', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));
+        $this->patch($this->programPage(), [...self::programForm(), 'itemIdsDrawn' => '1', 'itemIdsListed' => A::id('kit').' '.A::id('blades'),
+            'itemIds' => [A::id('blades'), A::id('gloves')]])->assertRedirect($this->programPage());
+        $this->assertSame([['itemIds' => [A::id('blades'), A::id('gloves')]]], array_column($this->api->callsTo('PATCH', '/api/v1/programs/'.A::id('program')), 'body'));
     }
 
-    public function test_a_new_course_follows_the_setting_of_reviews_and_its_documents_and_store_items_and_create_sends_them(): void
+    public function test_a_new_program_follows_the_setting_of_reviews_and_its_documents_and_store_items_and_create_sends_them(): void
     {
-        $this->signInHolding([...self::COURSES, 'members.item.create', 'members.item.edit']);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->signInHolding([...self::PROGRAMS, 'members.item.create', 'members.item.edit']);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout')]));
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([ItemAnswers::item('kit', 'Starter kit')]));
 
-        $html = (string) $this->get('/admin/courses/new')->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('#name="reviewsFollowOrganizationSettings" value="1"\s+checked#', $html, 'A new course follows the setting of reviews to start with.');
-        $card = substr($html, (int) strpos($html, 'data-testid="courseDocuments"'));
+        $html = (string) $this->get('/admin/programs/new')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#name="reviewsFollowOrganizationSettings" value="1"\s+checked#', $html, 'A new program follows the setting of reviews to start with.');
+        $card = substr($html, (int) strpos($html, 'data-testid="programDocuments"'));
         $this->assertStringContainsString('data-testid="carriedDocumentsField"', $card);
         $this->assertStringContainsString('name="documentIdsCarried" value=""', $card, 'It carries none yet.');
         $this->assertStringContainsString('name="itemIdsListed" value=""', $card, 'It lists none yet.');
         $this->assertStringContainsString('>Handout<', $card);
 
-        $this->api->respond('POST', '/api/v1/courses', 201, CourseAnswers::course('made'));
-        $this->post('/admin/courses', ['name' => 'Safety class one', 'currency' => 'USD', 'reviewsFollowOrganizationSettings' => '0', 'classReviewsAsked' => '0', 'idempotencyKey' => str_repeat('k', 20),
+        $this->api->respond('POST', '/api/v1/programs', 201, ProgramAnswers::program('made'));
+        $this->post('/admin/programs', ['name' => 'Safety class one', 'type' => 'class', 'currency' => 'USD', 'reviewsFollowOrganizationSettings' => '0', ProgramInput::SESSION_REVIEWS => '0', 'idempotencyKey' => str_repeat('k', 20),
             'documentIdsDrawn' => '1', 'documentIdsCarried' => '', 'documentIds' => [A::id('alpha'), A::id('handout')], 'documentPositions' => [A::id('handout') => '1', A::id('alpha') => '2'],
-            'itemIdsDrawn' => '1', 'itemIdsListed' => '', 'itemIds' => [A::id('kit')]])->assertRedirect('http://localhost/admin/courses/'.A::id('made'));
+            'itemIdsDrawn' => '1', 'itemIdsListed' => '', 'itemIds' => [A::id('kit')]])->assertRedirect('http://localhost/admin/programs/'.A::id('made'));
 
-        $this->assertSame([['name' => 'Safety class one', 'documentIds' => [A::id('handout'), A::id('alpha')], 'classReviewsAsked' => false, 'itemIds' => [A::id('kit')]]],
-            array_column($this->api->callsTo('POST', '/api/v1/courses'), 'body'), 'The review tick, the documents in their order and the items, in the one create.');
+        $this->assertSame([['name' => 'Safety class one', 'type' => 'class', 'documentIds' => [A::id('handout'), A::id('alpha')], 'reviewsAsked' => false, 'itemIds' => [A::id('kit')]]],
+            array_column($this->api->callsTo('POST', '/api/v1/programs'), 'body'), 'The review tick, the documents in their order and the items, in the one create.');
     }
 
-    public function test_the_courses_store_items_are_drawn_disabled_for_one_who_may_not_read_every_item(): void
+    public function test_the_programs_store_items_are_drawn_disabled_for_one_who_may_not_read_every_item(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['itemIds' => [A::id('kit')]]));
-        $html = (string) $this->get($this->coursePage())->assertOk()->getContent();
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['itemIds' => [A::id('kit')]]));
+        $html = (string) $this->get($this->programPage())->assertOk()->getContent();
         $at = (int) strpos($html, 'data-testid="listedItems"');
         $line = substr($html, $at, (int) strpos($html, '</fieldset>', $at) - $at);
         $this->assertMatchesRegularExpression('#disabled[^>]*data-testid="listedItemsAdd"|data-testid="listedItemsAdd"[^>]*disabled#', $line);
@@ -192,72 +193,72 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'));
     }
 
-    public function test_the_courses_save_sends_its_documents_in_the_one_change_only_where_their_ticks_or_order_changed(): void
+    public function test_the_programs_save_sends_its_documents_in_the_one_change_only_where_their_ticks_or_order_changed(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->respond('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
-        $this->api->respond('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->respond('PATCH', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));
+        $this->api->respond('PATCH', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));
         $carried = ['documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('rules').' '.A::id('handout')];
 
-        $this->patch($this->coursePage(), [...self::courseForm(['name' => 'Typed again']), ...$carried,
-            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '1', A::id('handout') => '2']])->assertRedirect($this->coursePage());
-        $this->patch($this->coursePage(), [...self::courseForm(), ...$carried,
-            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '2', A::id('handout') => '1']])->assertRedirect($this->coursePage());
-        $this->patch($this->coursePage(), [...self::courseForm(), ...$carried,
-            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '1', A::id('handout') => '2']])->assertRedirect($this->coursePage());
+        $this->patch($this->programPage(), [...self::programForm(['name' => 'Typed again']), ...$carried,
+            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '1', A::id('handout') => '2']])->assertRedirect($this->programPage());
+        $this->patch($this->programPage(), [...self::programForm(), ...$carried,
+            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '2', A::id('handout') => '1']])->assertRedirect($this->programPage());
+        $this->patch($this->programPage(), [...self::programForm(), ...$carried,
+            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '1', A::id('handout') => '2']])->assertRedirect($this->programPage());
 
-        $sent = $this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course'));
+        $sent = $this->api->callsTo('PATCH', '/api/v1/programs/'.A::id('program'));
         $this->assertSame([['name' => 'Typed again'], ['documentIds' => [A::id('handout'), A::id('rules')]]], array_column($sent, 'body'), 'Documents left as drawn are not sent, and a form with nothing changed calls nothing.');
-        $this->assertSame(CourseAnswers::ETAG, $sent[1]['headers']['If-Match'] ?? null);
+        $this->assertSame(ProgramAnswers::ETAG, $sent[1]['headers']['If-Match'] ?? null);
     }
 
-    public function test_the_courses_save_sends_the_documents_in_the_order_of_their_positions_a_missing_or_bad_one_last_and_equal_ones_as_drawn(): void
+    public function test_the_programs_save_sends_the_documents_in_the_order_of_their_positions_a_missing_or_bad_one_last_and_equal_ones_as_drawn(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->respond('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->respond('PATCH', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));
 
-        $this->patch($this->coursePage(), [...self::courseForm(), 'documentIdsDrawn' => '1', 'documentIdsCarried' => '',
+        $this->patch($this->programPage(), [...self::programForm(), 'documentIdsDrawn' => '1', 'documentIdsCarried' => '',
             'documentIds' => [A::id('alpha'), A::id('beta'), A::id('gamma'), A::id('delta'), A::id('omega')],
             'documentPositions' => [A::id('alpha') => '', A::id('beta') => '3', A::id('gamma') => 'two', A::id('delta') => '1', A::id('omega') => '3', A::id('unticked') => '1'],
-        ])->assertRedirect($this->coursePage());
+        ])->assertRedirect($this->programPage());
 
-        $this->assertSame([['documentIds' => [A::id('delta'), A::id('beta'), A::id('omega'), A::id('alpha'), A::id('gamma')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+        $this->assertSame([['documentIds' => [A::id('delta'), A::id('beta'), A::id('omega'), A::id('alpha'), A::id('gamma')]]], array_column($this->api->callsTo('PATCH', '/api/v1/programs/'.A::id('program')), 'body'));
     }
 
     public function test_a_refused_choice_draws_the_edit_again_with_the_ticks_and_positions_sent_and_the_servers_words_beside_the_document(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
-        $this->api->respond('PATCH', '/api/v1/courses/'.A::id('course'), 422, A::refusal('unknownReference', 'One of those documents is not there.', ['documentIds.0' => 'There is no such document.']));
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
+        $this->api->respond('PATCH', '/api/v1/programs/'.A::id('program'), 422, A::refusal('unknownReference', 'One of those documents is not there.', ['documentIds.0' => 'There is no such document.']));
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program'));
         $this->api->respond('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('beta', 'Beta notes'), self::heading('gamma', 'Gamma notes')]));
 
-        $this->from(url($this->coursePage()))->patch($this->coursePage(), [...self::courseForm(), 'documentIdsDrawn' => '1', 'documentIdsCarried' => '',
+        $this->from(url($this->programPage()))->patch($this->programPage(), [...self::programForm(), 'documentIdsDrawn' => '1', 'documentIdsCarried' => '',
             'documentIds' => [A::id('alpha'), A::id('beta')], 'documentPositions' => [A::id('alpha') => '7', A::id('beta') => '2', A::id('gamma') => ''],
-        ])->assertRedirect($this->coursePage());
-        $html = (string) $this->get($this->coursePage())->assertOk()->getContent();
+        ])->assertRedirect($this->programPage());
+        $html = (string) $this->get($this->programPage())->assertOk()->getContent();
 
-        $this->assertSame([['documentIds' => [A::id('beta'), A::id('alpha')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+        $this->assertSame([['documentIds' => [A::id('beta'), A::id('alpha')]]], array_column($this->api->callsTo('PATCH', '/api/v1/programs/'.A::id('program')), 'body'));
         $this->assertStringContainsString('One of those documents is not there.', $html);
         $this->assertMatchesRegularExpression('#value="'.A::id('beta').'" checked>\s*<span class="form-check-label">Beta notes</span>\s*<span class="invalid-feedback d-block">There is no such document\.</span>'
             .'.*name="documentPositions\['.A::id('beta').'\]" value="2".*value="'.A::id('alpha').'" checked>.*name="documentPositions\['.A::id('alpha').'\]" value="7"'
             .'.*value="'.A::id('gamma').'"\s*>.*name="documentPositions\['.A::id('gamma').'\]" value=""#s', $html);
     }
 
-    public function test_after_a_refusal_the_frontend_made_the_courses_edit_goes_back_with_the_tag_and_the_documents_it_was_first_drawn_with(): void
+    public function test_after_a_refusal_the_frontend_made_the_programs_edit_goes_back_with_the_tag_and_the_documents_it_was_first_drawn_with(): void
     {
-        $this->signInHolding(self::COURSES);
-        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
-        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['etag' => '"r9999999999999999999999999999dddd"',
+        $this->signInHolding(self::PROGRAMS);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['etag' => '"r9999999999999999999999999999dddd"',
             'documents' => [self::summary('rules', 'Shop rules', true), self::summary('handout', 'Handout', false)]]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Shop rules'), self::heading('handout', 'Handout')]));
         $first = ['documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('rules'), 'documentIds' => [A::id('rules')], 'documentPositions' => [A::id('rules') => '1']];
 
-        $this->from(url($this->coursePage()))->patch($this->coursePage(), [...self::courseForm(['pricingLevels' => [['memberPrice' => 'abc']]]), ...$first])->assertRedirect($this->coursePage());
-        $html = (string) $this->get($this->coursePage())->assertOk()->getContent();
+        $this->from(url($this->programPage()))->patch($this->programPage(), [...self::programForm(['pricingLevels' => [['memberPrice' => 'abc']]]), ...$first])->assertRedirect($this->programPage());
+        $html = (string) $this->get($this->programPage())->assertOk()->getContent();
 
-        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'The frontend refuses the price before sending anything.');
-        $this->assertStringContainsString('name="etag" value="'.e(CourseAnswers::ETAG).'"', $html, 'The form drawn again carries the tag it was sent with.');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/programs/'.A::id('program')), 'The frontend refuses the price before sending anything.');
+        $this->assertStringContainsString('name="etag" value="'.e(ProgramAnswers::ETAG).'"', $html, 'The form drawn again carries the tag it was sent with.');
         $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').'"', $html, 'And the documents as they were first drawn.');
     }
 
@@ -464,7 +465,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     public function test_a_steward_whose_roles_powers_have_lapsed_is_asked_for_the_second_factor(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->sessionId, self::STEWARD));
+        $this->api->fallback('GET', '/api/v1/tokens/current', 200, ['rolePowersLive' => false] + A::currentToken($this->personId, $this->signInSessionId, self::STEWARD));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]]));
         $this->api->respond('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
 
@@ -512,7 +513,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document([
-            'courses' => [['id' => A::id('course'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']],
+            'programs' => [['id' => A::id('program'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']],
             'certifications' => [['id' => A::id('saw'), 'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw']],
         ]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
@@ -520,45 +521,45 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $carried = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
         $alone = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'documentDetails');
 
-        $this->assertMatchesRegularExpression('#Carried by:\s*<a href="'.preg_quote(url('/admin/courses/'.A::id('course')), '#').'">Safety class one</a>,\s*<a href="'.preg_quote(url('/admin/certifications/'.A::id('saw')), '#').'">Track saw</a>#', $carried);
+        $this->assertMatchesRegularExpression('#Carried by:\s*<a href="'.preg_quote(url('/admin/programs/'.A::id('program')), '#').'">Safety class one</a>,\s*<a href="'.preg_quote(url('/admin/certifications/'.A::id('saw')), '#').'">Track saw</a>#', $carried);
         $this->assertMatchesRegularExpression('#id="documentInMenu" name="inMenu" value="1" checked#', $carried);
         $this->assertStringNotContainsString('Carried by', $alone);
     }
 
-    public function test_the_people_registered_for_a_class_of_its_course_are_offered_sent_and_drawn(): void
+    public function test_the_people_registered_for_a_class_of_its_program_are_offered_sent_and_drawn(): void
     {
         $this->signInHolding(['messages.document.view', 'messages.document.create', 'messages.document.delete', 'messages.document.edit', 'messages.documentVersion.create']);
         $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification()]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['courses' => [['id' => A::id('course'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['programs' => [['id' => A::id('program'), 'etag' => '"r69a781824cc8105f0dce0d8d8e1d2e2d"', 'name' => 'Safety class one']]]));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'record' => null]]));
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'courseRegistrants', 'record' => null]]));
+        $this->api->respond('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'programRegistrants', 'record' => null]]));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'programRegistrants', 'record' => null]]));
 
         $alone = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
         $carried = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
         $this->from(url('/admin/documents/'.A::id('page')))->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "Read it.\n",
-            'audience' => 'courseRegistrants', 'inMenu' => '1', 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY])->assertRedirect('/admin/documents/'.A::id('page'));
+            'audience' => 'programRegistrants', 'inMenu' => '1', 'etag' => self::TAG, IdempotencyKeys::FIELD => self::KEY])->assertRedirect('/admin/documents/'.A::id('page'));
         $shown = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#name="audience" value="courseRegistrants"[^>]*>\s*<span>People registered for a class of its course</span>\s*<small class="form-hint d-block" id="[^"]+">'.preg_quote(DocumentWords::NO_COURSE_YET, '#').'</small>#', $alone);
-        $this->assertStringContainsString('People registered for a class of its course', $carried);
-        $this->assertStringNotContainsString(DocumentWords::NO_COURSE_YET, $carried);
+        $this->assertMatchesRegularExpression('#name="audience" value="programRegistrants"[^>]*>\s*<span>People registered for a class of its program</span>\s*<small class="form-hint d-block" id="[^"]+">'.preg_quote(DocumentWords::NO_PROGRAM_YET, '#').'</small>#', $alone);
+        $this->assertStringContainsString('People registered for a class of its program', $carried);
+        $this->assertStringNotContainsString(DocumentWords::NO_PROGRAM_YET, $carried);
         $sent = $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'));
-        $this->assertSame([['audience' => ['set' => 'courseRegistrants']]], array_column($sent, 'body'));
+        $this->assertSame([['audience' => ['set' => 'programRegistrants']]], array_column($sent, 'body'));
         $this->assertSame(self::TAG, $sent[0]['headers']['If-Match']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'A text left as it was is not sent.');
-        $this->assertStringContainsString('People registered for a class of its course', InPlace::part($shown, 'documentDetails'));
+        $this->assertStringContainsString('People registered for a class of its program', InPlace::part($shown, 'documentDetails'));
     }
 
     /**
-     * The course's page.
+     * The program's page.
      */
-    private function coursePage(): string
+    private function programPage(): string
     {
-        return '/admin/courses/'.A::id('course');
+        return '/admin/programs/'.A::id('program');
     }
 
     /**
@@ -570,32 +571,32 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A course's Edit sent with each field as it was drawn, but those typed otherwise.
+     * A program's Edit sent with each field as it was drawn, but those typed otherwise.
      *
      * @param  array<string, mixed>  $typed  The fields typed otherwise than drawn.
      * @return array<string, mixed>
      */
-    private static function courseForm(array $typed = []): array
+    private static function programForm(array $typed = []): array
     {
         $drawn = ['name' => 'Safety class one', 'description' => 'Sample text.', 'lengthMinutes' => '90', 'seats' => '12'];
 
-        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => CourseAnswers::ETAG, ...$typed];
+        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => ProgramAnswers::ETAG, ...$typed];
     }
 
     /**
-     * Script the reads of one drawing of the course's page.
+     * Script the reads of one drawing of the program's page.
      *
-     * @param  list<array<string, mixed>>  $documents  The documents the course carries, as its read gives them.
+     * @param  list<array<string, mixed>>  $documents  The documents the program carries, as its read gives them.
      */
-    private function scriptCourse(array $documents): void
+    private function scriptProgram(array $documents): void
     {
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => $documents]));
-        $this->api->respond('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program'), 200, ProgramAnswers::program('program', ['documents' => $documents]));
+        $this->api->respond('GET', '/api/v1/programs/'.A::id('program').'/instructors', 200, A::list([]));
+        $this->api->respond('GET', '/api/v1/rosterTypes', 200, SessionsScreenTestCase::rosterTypes());
     }
 
     /**
-     * A document as a course's or a certification's read names it.
+     * A document as a program's or a certification's read names it.
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
@@ -631,7 +632,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'courses' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'programs' => [], 'certifications' => [], ...$fields];
     }
 
     /**
@@ -645,8 +646,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         return [
             'id' => A::id('saw'),
             'etag' => '"r5f753309a82514f533539bfaa73dbe5f"', 'name' => 'Track saw', 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
-            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'removesFromCourseChannel' => false,
+            'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'program' => null, 'refresherProgram' => null,
+            'removesFromProgramChannel' => false,
             'permissions' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }

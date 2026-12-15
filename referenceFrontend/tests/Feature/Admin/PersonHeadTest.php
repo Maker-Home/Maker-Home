@@ -142,7 +142,7 @@ final class PersonHeadTest extends AdminTestCase
 
         $head = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personHead');
 
-        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/sessions/temporaryPasswords/'.self::OTHER.'" data-mh-page(="")? data-mh-shown-once(="")?>#', $head, 'Its answer is a whole page, sent by the browser itself.');
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/signInSessions/temporaryPasswords/'.self::OTHER.'" data-mh-page(="")? data-mh-shown-once(="")?>#', $head, 'Its answer is a whole page, sent by the browser itself.');
         $this->assertStringContainsString('Set a temporary password for Sample Person?', $head);
         $this->assertStringContainsString('Their password stops working and they are signed out everywhere.', $head);
 
@@ -163,7 +163,7 @@ final class PersonHeadTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         self::assertControlDisabled($page, 'temporaryPassword');
-        $page->assertDontSee('/admin/sessions/temporaryPasswords/', false);
+        $page->assertDontSee('/admin/signInSessions/temporaryPasswords/', false);
     }
 
     public function test_every_section_is_on_the_one_page_at_open_and_no_tab_has_an_address(): void
@@ -304,8 +304,8 @@ final class PersonHeadTest extends AdminTestCase
         $html = (string) $this->get(self::PAGE.$kept)->assertOk()->getContent();
 
         $this->assertStringContainsString('href="'.e($from).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'personHead'));
-        $this->assertStringContainsString('action="'.e('http://localhost/admin/sessions/people/'.self::OTHER.$kept).'"', $html, 'Sign out everywhere carries where the page was opened from.');
-        $this->delete('/admin/sessions/people/'.self::OTHER.$kept)->assertRedirect('http://localhost'.self::PAGE.$kept);
+        $this->assertStringContainsString('action="'.e('http://localhost/admin/signInSessions/people/'.self::OTHER.$kept).'"', $html, 'Sign out everywhere carries where the page was opened from.');
+        $this->delete('/admin/signInSessions/people/'.self::OTHER.$kept)->assertRedirect('http://localhost'.self::PAGE.$kept);
     }
 
     public function test_a_suspension_over_a_change_made_since_is_drawn_under_the_head_in_the_servers_words_with_the_person_as_they_stand_and_the_tag_it_was_sent_with(): void
@@ -350,7 +350,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->api->respond('POST', self::PERSON.'/secondFactors/reset', 204);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['signInAddress' => 'signs@example.org', 'secondFactorSetUp' => false]));
 
-        $this->call('POST', '/admin/sessions/secondFactorResets/'.self::OTHER, [], [], [], InPlace::pressed(ShowPerson::SECOND_FACTOR, 'http://localhost'.self::PAGE))
+        $this->call('POST', '/admin/signInSessions/secondFactorResets/'.self::OTHER, [], [], [], InPlace::pressed(ShowPerson::SECOND_FACTOR, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowPerson::SECOND_FACTOR))->assertOk()->getContent();
         $parts = InPlace::parts($html, ShowPerson::SECOND_FACTOR);

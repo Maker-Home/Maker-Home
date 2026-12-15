@@ -10,8 +10,8 @@ use App\Models\Documents\DocumentVersion;
 use App\Support\PublicId;
 
 /**
- * A document named in another record's answer (docs/design.md CNT-7): one a course or a certification carries,
- * as the course, the certification, a class of the course, a registration for one or a holding of the
+ * A document named in another record's answer (docs/design.md CNT-7): one a program or a certification carries,
+ * as the program, the certification, a session of the program, a registration for one or a holding of the
  * certification presents it. Its id, its title and the number of the version it stands at, how that version's body
  * is drawn, so a client links one given as a PDF straight to its file, whether it must be signed, and the web
  * address of a link where the caller may read it; its body and its files are read by its own operation, which

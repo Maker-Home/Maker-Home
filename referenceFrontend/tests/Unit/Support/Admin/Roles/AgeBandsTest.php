@@ -54,7 +54,7 @@ final class AgeBandsTest extends TestCase
     public function test_which_relationships_end_at_18_is_read_from_the_catalogue_and_said_in_its_words(): void
     {
         $guardianForLife = self::permission('members.contact.mine.view', []);
-        $newer = self::permission('events.eventRegistration.mine.view', ['aNewerRelationship']);
+        $newer = self::permission('events.registration.mine.view', ['aNewerRelationship']);
         $byAge = AgeBands::of([0, 18], null, [$guardianForLife, $newer])->byAge;
         $this->assertCount(1, $byAge, 'A relationship the catalogue does not end at 18 is not listed.');
         $this->assertSame($newer, $byAge[0]['permission']);

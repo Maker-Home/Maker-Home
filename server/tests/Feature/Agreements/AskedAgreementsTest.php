@@ -9,26 +9,26 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
-use App\Models\Courses\Course;
 use App\Models\Documents\Document;
-use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Models\Programs\Program;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
-use App\Services\Events\EventInstructors;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\ActedBy;
 use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationDetails;
@@ -74,19 +74,19 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $documents = $this->app->make(DocumentFixture::class);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.$this->ids->next()->value, []));
         $certification = $this->certification();
-        $courseDetails = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800));
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseDetails, $this->at(10));
+        $programDetails = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(800));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $programDetails, $this->at(10));
         $agreements = [
             'everyone' => $documents->document(),
             'role' => $documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)),
             'certification' => $documents->document(new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id)),
             'members' => $documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding)),
-            'course' => $documents->document(new PeopleSetChoice(PeopleSetKey::CourseRegistrants)),
-            'completers' => $documents->document(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $courseDetails->id)),
+            'program' => $documents->document(new PeopleSetChoice(PeopleSetKey::ProgramRegistrants)),
+            'completers' => $documents->document(new PeopleSetChoice(PeopleSetKey::CompletedProgram, $programDetails->id)),
         ];
-        $course = $this->app->make(Courses::class)->record($courseDetails->id);
-        $this->assertInstanceOf(Course::class, $course);
-        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnCourse($course, [$agreements['course']])));
+        $program = $this->app->make(Programs::class)->record($programDetails->id);
+        $this->assertInstanceOf(Program::class, $program);
+        $this->assertNull(DB::transaction(fn (): mixed => $this->app->make(AttachedDocuments::class)->setOnProgram($program, [$agreements['program']])));
 
         $admin = $this->people->withSignIn();
         $member = $this->member(null);
@@ -97,12 +97,12 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $renewable = $this->holderSince($certification, self::VALIDITY_DAYS + 3);
         $lapsed = $this->holderSince($certification, self::VALIDITY_DAYS + self::RENEWABLE_DAYS);
         $registered = $this->member(null);
-        $this->registrations->byAdmin($class, $registered, $admin);
+        $this->registrations->byAdmin($session, $registered, $admin);
         $canceled = $this->member(null);
-        $this->registrations->canceled($this->registrations->byAdmin($class, $canceled, $admin), $canceled);
-        $instructor = $this->app->make(EventInstructors::class)->of([$class])[$class->id][0];
+        $this->registrations->canceled($this->registrations->byAdmin($session, $canceled, $admin), $canceled);
+        $instructor = $this->app->make(SessionInstructors::class)->of([$session])[$session->id][0];
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(17);
-        $this->registrations->byAdmin($class, $minor, $admin);
+        $this->registrations->byAdmin($session, $minor, $admin);
         // Each person, and the agreements asked of them beside the one for everyone.
         $cases = [
             'a member' => [$member, ['members']],
@@ -111,10 +111,10 @@ final class AskedAgreementsTest extends RegistrationsTestCase
             'a holder of the certification' => [$current, ['certification']],
             'a holder who can still renew' => [$renewable, ['certification']],
             'a holder whose certification lapsed' => [$lapsed, []],
-            'a registrant of the course' => [$registered, ['members', 'course']],
+            'a registrant of the program' => [$registered, ['members', 'program']],
             'a registrant who canceled' => [$canceled, ['members']],
-            'an instructor of the course' => [$instructor, ['course']],
-            'the guardian of a registrant under 18' => [$guardian, ['course']],
+            'an instructor of the program' => [$instructor, ['program']],
+            'the guardian of a registrant under 18' => [$guardian, ['program']],
         ];
         $now = CarbonImmutable::now()->toDateTimeImmutable();
         $all = array_values($agreements);
@@ -128,26 +128,26 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $this->assertSame(['everyone'], $this->names($agreements, $this->asked->of(null, $all, $now)), 'A person not on record is asked only what is for everyone.');
     }
 
-    public function test_a_completer_who_left_the_set_by_a_removing_certification_is_not_asked_unless_they_teach_the_course(): void
+    public function test_a_completer_who_left_the_set_by_a_removing_certification_is_not_asked_unless_they_teach_the_program(): void
     {
         // Its place asks nothing to be signed, so each check-in is made at once.
         $this->ground->relist();
-        $courseDetails = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
-        $course = $this->app->make(Courses::class)->record($courseDetails->id);
-        $this->assertInstanceOf(Course::class, $course);
-        $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $courseDetails, $this->at(2));
+        $programDetails = $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0));
+        $program = $this->app->make(Programs::class)->record($programDetails->id);
+        $this->assertInstanceOf(Program::class, $program);
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $programDetails, $this->at(2));
         $admin = $this->people->withSignIn();
         $people = ['lapsed' => $this->people->person(), 'teaches' => $this->people->person(), 'holds' => $this->people->person()];
-        $registrations = array_map(fn (Person $person): Registration => $this->registrations->byAdmin($class, $person, $admin), $people);
-        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addMinutes(30));
+        $registrations = array_map(fn (Person $person): Registration => $this->registrations->byAdmin($session, $person, $admin), $people);
+        $this->travelTo(CarbonImmutable::instance($session->starts_at)->addMinutes(30));
         foreach ($registrations as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, false, true, ActedBy::system()));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($session, $registration, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
-        $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
-        $this->travelTo(CarbonImmutable::instance($class->starts_at)->addDays(5)->setTime(12, 0));
+        $this->assertInstanceOf(Session::class, $this->app->make(AttendanceSubmissions::class)->submit($session, ActedBy::person($admin)));
+        $this->travelTo(CarbonImmutable::instance($session->starts_at)->addDays(5)->setTime(12, 0));
         $removing = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification => DB::transaction(fn (): Certification => $this->app->make(Certifications::class)->create(
-            new CertificationDetails('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $course, null, true),
+            new CertificationDetails('Certification '.$this->ids->next()->value, '', null, self::VALIDITY_DAYS, self::RENEWAL_OPENS_DAYS, self::RENEWABLE_DAYS, [RenewalMethod::Grant], $program, null, true),
         )));
         $grants = $this->app->make(CertificationRepository::class);
         foreach ($people as $person) {
@@ -158,8 +158,8 @@ final class AskedAgreementsTest extends RegistrationsTestCase
             $this->assertInstanceOf(CertificationHolding::class, $holding);
             $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(CertificationHoldings::class)->revoke($holding, ActedBy::system(), 'Left the guard off.')));
         }
-        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(CourseInstructors::class)->add(null, $course, $people['teaches'])));
-        $agreement = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::CompletedCourse, $courseDetails->id));
+        $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ProgramInstructors::class)->add(null, $program, $people['teaches'])));
+        $agreement = $this->app->make(DocumentFixture::class)->document(new PeopleSetChoice(PeopleSetKey::CompletedProgram, $programDetails->id));
         $now = CarbonImmutable::now()->toDateTimeImmutable();
         $batch = $this->asked->ofEach(array_values($people), [$agreement]);
 
@@ -178,7 +178,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
             $documents->document(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)),
             $documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding)),
             $documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding)),
-            $documents->document(new PeopleSetChoice(PeopleSetKey::CourseRegistrants)),
+            $documents->document(new PeopleSetChoice(PeopleSetKey::ProgramRegistrants)),
         ];
         $people = [];
         for ($made = 0; $made < 50; $made++) {
@@ -233,18 +233,18 @@ final class AskedAgreementsTest extends RegistrationsTestCase
     private function agreementsForEverySet(): void
     {
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.$this->ids->next()->value, []));
-        $course = $this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(800));
-        $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at(10));
+        $program = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(800));
+        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at(10));
         $audiences = [
             new PeopleSetChoice(PeopleSetKey::GoodStanding),
             new PeopleSetChoice(PeopleSetKey::GoodStandingOrGrace),
             new PeopleSetChoice(PeopleSetKey::OnPlan, $this->fixture->plan()->public_id),
             new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id),
             new PeopleSetChoice(PeopleSetKey::CertificationHolders, $this->certification()->public_id),
-            new PeopleSetChoice(PeopleSetKey::EventRegistrants, $event->public_id),
+            new PeopleSetChoice(PeopleSetKey::SessionRegistrants, $session->public_id),
             new PeopleSetChoice(PeopleSetKey::Instructors),
-            new PeopleSetChoice(PeopleSetKey::CourseRegistrants),
-            new PeopleSetChoice(PeopleSetKey::CompletedCourse, $course->id),
+            new PeopleSetChoice(PeopleSetKey::ProgramRegistrants),
+            new PeopleSetChoice(PeopleSetKey::CompletedProgram, $program->id),
         ];
         $book = $this->app->make(DocumentRepository::class);
         foreach ($audiences as $audience) {

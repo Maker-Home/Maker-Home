@@ -68,7 +68,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * @param  RefundedMembershipTerms  $givenBack  The terms whose dues were given back, so that they are not paid.
      * @param  MembershipPlans  $plans  The plan each membership is on, on each day.
      * @param  GraceExtensions  $extensions  The admins' extensions of each membership's grace.
-     * @param  FirstTerms  $firstTerms  The day a first term that waited for a course started, worked back from its span.
+     * @param  FirstTerms  $firstTerms  The day a first term that waited for a program started, worked back from its span.
      * @param  RequestMemo  $memo  Keeps each membership's facts, and the memberships that cover a person on a day, for a request that only reads, so the permission function and the answer read them once.
      */
     public function __construct(
@@ -476,7 +476,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
         $givenBack = [];
         foreach ($this->givenBack->getByMembership($memberships) as $membershipKey => $terms) {
             foreach ($terms as $term) {
-                // A first term that waited for a course is given back with no last day, as its span was recorded (MEM-24).
+                // A first term that waited for a program is given back with no last day, as its span was recorded (MEM-24).
                 $key = $term['startsOn'].'/'.($term['paidThrough'] ?? '');
                 $givenBack[$membershipKey][$key] = ($givenBack[$membershipKey][$key] ?? 0) + 1;
             }
@@ -495,7 +495,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
 
                 continue;
             }
-            // A span its payment recorded with no last day and that no correction ended is a first term that waits for a course (MEM-24).
+            // A span its payment recorded with no last day and that no correction ended is a first term that waits for a program (MEM-24).
             $waits = $paidThrough === null && $period->recorded_by === PeriodSource::Payment->value && ! array_key_exists($periodKey, $corrected);
             // A first term that waited covers from the day it started, so the days it waited read pending afterwards too.
             $spans[$membershipKey][] = new PaidSpan($startedOn[$periodKey] ?? $startsOn, array_key_exists($periodKey, $corrected) ? $corrected[$periodKey] : $paidThrough, $waits);
@@ -515,8 +515,8 @@ final readonly class MembershipStatusService implements MembershipStatuses
     }
 
     /**
-     * The day each first term that waited for a course started, by its span's row key (MEM-24): a span its payment
-     * recorded with no last day whose latest correction was written by the course's completion or the limit. The
+     * The day each first term that waited for a program started, by its span's row key (MEM-24): a span its payment
+     * recorded with no last day whose latest correction was written by the program's completion or the limit. The
      * day is worked back from the corrected last day ({@see FirstTerms::startedOn()}); nothing more is stored.
      *
      * @param  list<\stdClass>  $periods  The spans read, with `id`, `membership_id`, `starts_on`, `paid_through` and `recorded_by`.
@@ -538,7 +538,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
         $sources = $this->corrections->latestRecordedBy(array_keys($started));
         $planKeys = [];
         foreach ($started as $periodKey => $period) {
-            if (! in_array($sources[$periodKey] ?? null, [PeriodSource::CourseCompleted, PeriodSource::LimitReached], true)) {
+            if (! in_array($sources[$periodKey] ?? null, [PeriodSource::ProgramCompleted, PeriodSource::LimitReached], true)) {
                 unset($started[$periodKey]);
 
                 continue;
@@ -609,7 +609,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
     }
 
     /**
-     * The memberships that cover each of some people whose paid first term waits for a course on a day, for
+     * The memberships that cover each of some people whose paid first term waits for a program on a day, for
      * that person (MEM-24): each stands pending for them only because of it, no standing condition holding them.
      * Everything it decides by is read by the caller.
      *

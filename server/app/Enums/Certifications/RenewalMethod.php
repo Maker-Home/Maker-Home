@@ -10,11 +10,11 @@ namespace App\Enums\Certifications;
  */
 enum RenewalMethod: string
 {
-    /** By completing its refresher course, usually shorter than the course that grants it. */
-    case RefresherCourse = 'refresherCourse';
+    /** By completing its refresher program, usually shorter than the program that grants it. */
+    case RefresherProgram = 'refresherProgram';
 
-    /** By completing the course that grants it again. */
-    case Course = 'course';
+    /** By completing the program that grants it again. */
+    case Program = 'program';
 
     /** By a new grant from a person allowed to grant it by hand. */
     case Grant = 'grant';

@@ -29,7 +29,7 @@ use App\Services\Hardware\HardwareResources;
 use App\Services\Hardware\HardwareSecretSettings;
 use App\Services\Hardware\HardwareService;
 use App\Services\Hardware\LegacyHardware;
-use App\Services\Hardware\PointedEvents;
+use App\Services\Hardware\PointedSessions;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
 use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\HardwareReleases\HardwareReleasePathResolver;
@@ -105,7 +105,7 @@ final class HardwareServiceProvider extends ServiceProvider
         $this->app->singleton(HardwareSecretSettings::class);
         $this->app->singleton(LegacyHardware::class);
         $this->app->singleton(LegacyReader::class);
-        $this->app->singleton(PointedEvents::class);
+        $this->app->singleton(PointedSessions::class);
         $this->app->singleton(Reader::class);
         $this->app->singleton(WallDisplay::class);
         $this->app->singleton(HardwareReleaseResources::class);

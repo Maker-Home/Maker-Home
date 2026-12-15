@@ -19,7 +19,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * piece's name beside it where a place has more than one, and one that cannot be unlocked drawn disabled
  * with the server's few words; the form sends the hours and minutes as seconds with the piece's tag, through
  * the confirm-it-is-you dialog; a piece's page offers Unlock in More and Lock while an admin's unlock holds,
- * and says until when and by whom or for which event, and its hooks; both keep where the piece's page was
+ * and says until when and by whom or for which session, and its hooks; both keep where the piece's page was
  * opened from; each control is drawn disabled for a person without the permission.
  */
 final class HardwareUnlockScreensTest extends AdminScreenTestCase
@@ -192,7 +192,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => $location, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online',
+            'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'sessionPass'], 'location' => $location, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online',
             'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null, 'key' => null, 'addedBy' => null,
         ];

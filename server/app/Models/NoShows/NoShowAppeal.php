@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property string $public_id
- * @property int $event_registration_id The no-show appealed.
+ * @property int $registration_id The no-show appealed.
  * @property string $reason Why, in the person's words.
  * @property ?CarbonImmutable $declined_at When an admin declined it; null for one not declined.
  * @property ?int $declined_by_person_id Who declined it; null for one not declined.
@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Registration $registration
  */
 #[Table('no_show_appeals')]
-#[Fillable(['event_registration_id', 'reason', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'decline_reason'])]
+#[Fillable(['registration_id', 'reason', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'decline_reason'])]
 final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -61,7 +61,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_registration_id', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id', 'declined_at', 'declined_by_person_id', 'declined_by_integration_key_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
         $classes['reason'] = AuditClass::Sensitive;
@@ -79,7 +79,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
     public static function auditReferences(): array
     {
         return [
-            'event_registration_id' => AuditReference::toRecord(Registration::class),
+            'registration_id' => AuditReference::toRecord(Registration::class),
             'declined_by_person_id' => AuditReference::toRecord(Person::class),
             'declined_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
@@ -101,7 +101,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
      */
     public function registration(): BelongsTo
     {
-        return $this->belongsTo(Registration::class, 'event_registration_id');
+        return $this->belongsTo(Registration::class, 'registration_id');
     }
 
     /**
@@ -132,7 +132,7 @@ final class NoShowAppeal extends Model implements AuditedRecord, RecordOfPerson
     protected function casts(): array
     {
         return [
-            'event_registration_id' => 'integer',
+            'registration_id' => 'integer',
             'declined_at' => 'immutable_datetime',
             'declined_by_person_id' => 'integer',
             'declined_by_integration_key_id' => 'integer',

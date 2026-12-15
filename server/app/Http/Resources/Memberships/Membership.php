@@ -41,8 +41,8 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
      * @param  ?PublicId  $householdId  The household it covers, where it covers one.
      * @param  ?string  $startedOn  The day the membership started. Null while it is pending.
      * @param  ?string  $paidThrough  The last day that is paid for. Null for a membership without charge that has no end, and for one whose first term has not started (MEM-24).
-     * @param  ?Reference  $firstTermStartsAfterCourse  The course its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
-     * @param  ?string  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the course by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
+     * @param  ?Reference  $firstTermStartsAfterProgram  The program its holder completes before its first term starts, and the day it is paid through counts from (MEM-24). Null once the first term has started, and for a membership whose plan names none.
+     * @param  ?string  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the program by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
      * @param  ?string  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
      * @param  MembershipStatus  $status  Where it stands now.
@@ -71,7 +71,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?PublicId $householdId,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $startedOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $paidThrough,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] #[References('course')] public ?Reference $firstTermStartsAfterCourse,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] #[References('program')] public ?Reference $firstTermStartsAfterProgram,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $firstTermStartsBy,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $endsOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
@@ -131,7 +131,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
             $view->householdId,
             $view->details->startedOn(),
             $view->details->paidThrough(),
-            $view->waitingFirstTerm === null ? null : $view->firstTermCourse,
+            $view->waitingFirstTerm === null ? null : $view->firstTermProgram,
             $view->waitingFirstTerm?->startsBy,
             $view->details->lastDay(),
             $membership->canceled_at,

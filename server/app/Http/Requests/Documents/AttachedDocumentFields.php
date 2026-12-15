@@ -8,7 +8,7 @@ use App\Http\Requests\ApiRequest;
 use App\Services\Documents\AttachedDocuments;
 
 /**
- * The list of the documents a course or a certification carries, as a change of either sends it (docs/design.md
+ * The list of the documents a program or a certification carries, as a change of either sends it (docs/design.md
  * CNT-7): sent whole, in the order shown, at most {@see AttachedDocuments::MOST}, each a public id and none
  * twice. What each id names is checked by {@see AttachedDocuments::checked()}.
  */

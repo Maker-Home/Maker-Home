@@ -215,7 +215,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $holding = $this->agreement([AgreementRequiredFor::Membership]);
-        $forEvents = $this->agreement([AgreementRequiredFor::Events]);
+        $forSessions = $this->agreement([AgreementRequiredFor::Events]);
         $forAccess = $this->agreement([AgreementRequiredFor::Access]);
         [$listed, $area] = $this->listedOnAnArea();
         $plain = $this->agreement([]);
@@ -225,17 +225,17 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $refused = $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
         $this->assertSame('You can\'t delete it while it\'s required for anything. Untick the boxes under Required for first.', $refused->json('error.message'));
         try {
-            foreach ([$forEvents, $forAccess] as $required) {
+            foreach ([$forSessions, $forAccess] as $required) {
                 $this->callOperation('DELETE', "/api/v1/documents/{$required->public_id}", headers: $this->withTagOf("/api/v1/documents/{$required->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
             }
         } finally {
             // Every class and door of the run would ask them otherwise.
-            $this->repository->change($forEvents, [], null);
+            $this->repository->change($forSessions, [], null);
             $this->repository->change($forAccess, [], null);
         }
         $refused = $this->callOperation('DELETE', "/api/v1/documents/{$listed->public_id}", headers: $this->withTagOf("/api/v1/documents/{$listed->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
         $this->assertSame("You can't delete it while {$area} requires it. Take it off that area's requirements first.", $refused->json('error.message'));
-        $this->assertSame(0, $this->stored(Document::class)->whereKey([$holding->id, $forEvents->id, $forAccess->id, $listed->id])->whereNotNull('retired_at')->count());
+        $this->assertSame(0, $this->stored(Document::class)->whereKey([$holding->id, $forSessions->id, $forAccess->id, $listed->id])->whereNotNull('retired_at')->count());
 
         $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200);
 

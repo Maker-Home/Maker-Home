@@ -20,7 +20,7 @@ use Illuminate\Database\Query\Builder;
  *
  * A relationship is a set of callers and, for each, a filter: the rows the caller stands in it to, by the
  * column that names them (`people.id` for a person's own row, `person_id` for a record of a person,
- * `event_id` for a record of a class, `event_registrations.id` for a registration made for another). A parameter whose table has a column the filter names is chosen among
+ * `session_id` for a record of a class, `registrations.id` for a registration made for another). A parameter whose table has a column the filter names is chosen among
  * those rows; any other is chosen as for everyone.
  */
 final class HolderWorld
@@ -131,10 +131,10 @@ final class HolderWorld
             'householdUnder18' => $q('select x.person_id as k from household_members x join households h on h.id = x.household_id join people p on p.id = x.person_id where x.person_id <> h.payer_person_id and '.self::noRole().' and (p.date_of_birth is null or p.date_of_birth > '.self::now().' - interval \'18 years\') order by p.display_name limit 8'),
             'guardian' => $q('select distinct g.guardian_person_id as k, p.display_name from guardianships g join people p on p.id = g.guardian_person_id where '.self::noRole().' order by p.display_name limit 8'),
             'child' => $q('select g.person_id as k from guardianships g join people p on p.id = g.person_id where '.self::noRole().' order by p.display_name limit 8'),
-            'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from event_instructors i join people p on p.id = i.person_id join events e on e.id = i.event_id where '.self::noRole().' and (e.published_at is not null or e.private)'
+            'instructor', 'student' => $q('select distinct i.person_id as k, p.display_name from session_instructors i join people p on p.id = i.person_id join sessions e on e.id = i.session_id where '.self::noRole().' and (e.published_at is not null or e.private)'
                 ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by p.display_name limit 8'),
-            'courseInstructor' => $q('select distinct i.person_id as k, p.display_name from course_active_instructors i join people p on p.id = i.person_id where '.self::noRole().' order by p.display_name limit 8'),
-            'registrar' => $q('select distinct r.registered_by_person_id as k, p.display_name from event_registrations r join people p on p.id = r.registered_by_person_id where r.reason is null and r.registered_by_person_id <> r.person_id and '.self::noRole().' order by p.display_name limit 8'),
+            'programInstructor' => $q('select distinct i.person_id as k, p.display_name from program_active_instructors i join people p on p.id = i.person_id where '.self::noRole().' order by p.display_name limit 8'),
+            'registrar' => $q('select distinct r.registered_by_person_id as k, p.display_name from registrations r join people p on p.id = r.registered_by_person_id where r.reason is null and r.registered_by_person_id <> r.person_id and '.self::noRole().' order by p.display_name limit 8'),
             default => $this->made[$relationship] ?? [],
         }, 0, 8);
     }
@@ -155,7 +155,7 @@ final class HolderWorld
             'householdAdult', 'householdUnder18' => $q('select x.person_id as k from household_members x join household_members me on me.household_id = x.household_id where me.person_id = ? and x.person_id <> me.person_id order by (x.person_id = (select payer_person_id from households where id = x.household_id)) desc, x.person_id'),
             'guardian' => $q('select person_id as k from guardianships where guardian_person_id = ? order by person_id'),
             'child' => $q('select guardian_person_id as k from guardianships where person_id = ? order by guardian_person_id'),
-            'student' => $q('select distinct r.person_id as k from event_registrations r join event_instructors i on i.event_id = r.event_id where i.person_id = ? and r.person_id <> i.person_id and r.canceled_at is null order by r.person_id'),
+            'student' => $q('select distinct r.person_id as k from registrations r join session_instructors i on i.session_id = r.session_id where i.person_id = ? and r.person_id <> i.person_id and r.canceled_at is null order by r.person_id'),
             default => null,
         };
         if ($people !== null) {
@@ -165,25 +165,25 @@ final class HolderWorld
         }
         // An instructor reaches only a class that counts: shown, not canceled, registered for here, not
         // over; one long over reaches nothing.
-        $events = fn (): array => $q('select i.event_id as k from event_instructors i join events e on e.id = i.event_id where i.person_id = ? and (e.published_at is not null or e.private)'
-            ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by i.event_id');
+        $sessions = fn (): array => $q('select i.session_id as k from session_instructors i join sessions e on e.id = i.session_id where i.person_id = ? and (e.published_at is not null or e.private)'
+            ." and e.canceled_at is null and e.registration = 'here' and e.ends_at > ".self::now().' order by i.session_id');
 
         return match ($relationship) {
             // Whoever registered another person reaches that registration and the person registered, and nothing
             // else of theirs.
             'registrar' => [
-                'event_registrations.id' => $q('select id as k from event_registrations where registered_by_person_id = ? and reason is null and person_id <> registered_by_person_id order by id'),
-                'people.id' => $q('select distinct person_id as k from event_registrations where registered_by_person_id = ? and reason is null and person_id <> registered_by_person_id order by person_id'),
+                'registrations.id' => $q('select id as k from registrations where registered_by_person_id = ? and reason is null and person_id <> registered_by_person_id order by id'),
+                'people.id' => $q('select distinct person_id as k from registrations where registered_by_person_id = ? and reason is null and person_id <> registered_by_person_id order by person_id'),
             ],
-            'instructor' => ['events.id' => $events(), 'event_id' => $events()],
-            'courseInstructor' => ['courses.id' => $q('select course_id as k from course_active_instructors where person_id = ? order by course_id'), 'course_id' => $q('select course_id as k from course_active_instructors where person_id = ? order by course_id')],
+            'instructor' => ['sessions.id' => $sessions(), 'session_id' => $sessions()],
+            'programInstructor' => ['programs.id' => $q('select program_id as k from program_active_instructors where person_id = ? order by program_id'), 'program_id' => $q('select program_id as k from program_active_instructors where person_id = ? order by program_id')],
             'taskListRole' => ['task_lists.id' => $q('select q.task_list_id as k from task_list_roles q join role_grants g on g.role_id = q.role_id where g.person_id = ? order by q.task_list_id')],
             // A manager of agreements reaches a document that must be signed; a steward one that need not be, goes
-            // with a certification and with no course, and is not retired. Each holds their permission for every
+            // with a certification and with no program, and is not retired. Each holds their permission for every
             // record, so the caller does not narrow it.
             'agreementManager' => $this->documents('d.signing'),
             'certificationSteward' => $this->documents('not d.signing and not d.in_menu and d.retired_at is null and exists (select 1 from certification_documents c where c.document_id = d.id)'
-                .' and not exists (select 1 from course_documents c where c.document_id = d.id)'),
+                .' and not exists (select 1 from program_documents c where c.document_id = d.id)'),
             default => [],
         };
     }
@@ -235,7 +235,7 @@ final class HolderWorld
     /**
      * Choose the record of each path parameter, in path order, each under the filter given for it and
      * under the records chosen before it. Where a later parameter has no record under an earlier choice,
-     * the earlier parameter's next candidate is tried, so a task list with tasks or an event with purchases
+     * the earlier parameter's next candidate is tried, so a task list with tasks or a session with purchases
      * is found.
      *
      * @param  list<string>  $parameters  The path's parameters.

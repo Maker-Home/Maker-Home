@@ -22,7 +22,7 @@ enum CheckoutGuardSource: string
     /** The single-purpose link the payment came through (PAY-24). */
     case Link = 'link';
 
-    /** The event whose checkout it was. */
+    /** The session whose checkout it was. */
     case Event = 'event';
 
     /** The signed-in person paying their own invoice, by their public id. */

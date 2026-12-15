@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class PaymentSearchSource implements SearchSource
 {
-    /** How a line writes a day, as the line of an event does. */
+    /** How a line writes a day, as the line of a session does. */
     private const string DAY = 'D j M Y';
 
     /**

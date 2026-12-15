@@ -45,11 +45,11 @@ enum TokenScope: string
      */
     case MoneyChange = 'moneyChange';
 
-    /** Read the calendar, classes and registrations, as far as the person may. */
+    /** Read the calendar, sessions and registrations, as far as the person may. */
     case EventsRead = 'eventsRead';
 
     /**
-     * Read and change the calendar, classes and registrations, as far as the person may. Where an operation of it takes a payment from a
+     * Read and change the calendar, sessions and registrations, as far as the person may. Where an operation of it takes a payment from a
      * saved method, money's changing is needed too; a refund or a credit the operation's own rules give back
      * follows the operation.
      */
@@ -105,13 +105,13 @@ enum TokenScope: string
     /** A link that manages the mailing list subscriptions of one address. */
     case SubscriptionsLink = 'subscriptionsLink';
 
-    /** A link that reads and cancels one registration for an event, from its confirmation (EVT-4). */
+    /** A link that reads and cancels one registration for a session, from its confirmation (EVT-4). */
     case ManageRegistrationLink = 'manageRegistrationLink';
 
     /** A link that proves the address a registration's confirmation was sent to, and reads nothing (EVT-4). */
     case ConfirmRegistrationAddressLink = 'confirmRegistrationAddressLink';
 
-    /** A link that reads one place on an event's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
+    /** A link that reads one place on a session's waitlist, leaves it, and takes a seat offered to it (EVT-31). */
     case WaitlistEntryLink = 'waitlistEntryLink';
 
     /**
@@ -121,7 +121,7 @@ enum TokenScope: string
     case MembershipInvitationLink = 'membershipInvitationLink';
 
     /**
-     * A link that reads one signature request for a person waiting to sign at a class's check-in,
+     * A link that reads one signature request for a person waiting to sign at a session's check-in,
      * and signs its agreement through it, sent by email from the instructor's card (AGR-6).
      */
     case SignatureRequestLink = 'signatureRequestLink';
@@ -133,10 +133,10 @@ enum TokenScope: string
     case NoShowAppealLink = 'noShowAppealLink';
 
     /**
-     * A link that reads one class review and answers it once, sent in the notice that asks the person
+     * A link that reads one session review and answers it once, sent in the notice that asks the person
      * registered for it (EVT-47).
      */
-    case ClassReviewLink = 'classReviewLink';
+    case SessionReviewLink = 'sessionReviewLink';
 
     /**
      * A hand-over: the person fills in their own forms on an admin's screen, and reaches nothing
@@ -177,7 +177,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => false,
         };
     }
@@ -216,7 +216,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => false,
         };
     }
@@ -258,7 +258,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => true,
         };
     }
@@ -305,7 +305,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => false,
         };
     }
@@ -344,7 +344,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => null,
         };
     }
@@ -383,7 +383,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => false,
         };
     }
@@ -422,7 +422,7 @@ enum TokenScope: string
             self::MembershipInvitationLink,
             self::SignatureRequestLink,
             self::NoShowAppealLink,
-            self::ClassReviewLink,
+            self::SessionReviewLink,
             self::HandOver => false,
         };
     }

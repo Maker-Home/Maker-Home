@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Http\Requests\Registrations\CreateSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestResource;
-use App\Models\Registrations\EventCheckIn;
+use App\Models\Registrations\CheckIn;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RecordPermissions;
@@ -26,15 +26,15 @@ use App\Support\RateLimits\RateLimitTarget;
 use App\Support\Refusal;
 
 /**
- * Show code to sign, or Email the link: make a signature request for a person who waits at a class's check-in
+ * Show code to sign, or Email the link: make a signature request for a person who waits at a session's check-in
  * on what it asks to be signed (docs/design.md AGR-6, AGR-8, CNT-7), asking one document: the one named, one
  * of the check-in's `toSign`, or where none is named the first of them. A code is shown on the card for the person to scan with
  * their own phone, and its answer carries the code's secret, this once; a new code for the same person ends
  * the one before it. The link is sent by email to the person's address, or to one the instructor typed for
  * this one message, and for a person under 18 to each parent or guardian on record as well; the answer is
  * the last request made. A typed address is counted under the one count every message to a typed address
- * shares (SEC-14). An integration key given the permission makes one, for any class, and a check-in
- * tablet's key for the class it is pointed at (HW-11), and the request records the key as who made it
+ * shares (SEC-14). An integration key given the permission makes one, for any session, and a check-in
+ * tablet's key for the session it is pointed at (HW-11), and the request records the key as who made it
  * (API-22); it stays open while the key holds the permission at that class. Until the
  * migration that keeps the key has run, a key is refused as unavailable.
  */
@@ -63,7 +63,7 @@ final readonly class CreateSignatureRequest
      * Make it.
      *
      * @param  CreateSignatureRequestRequest  $request  How it reaches the person, and an address typed for the link.
-     * @param  EventCheckIn  $eventCheckInId  The check-in the path names, which waits to sign.
+     * @param  CheckIn  $checkInId  The check-in the path names, which waits to sign.
      * @return SignatureRequestResource|Refusal|RefusalResponse A refusal: `noCredential` for a caller who is neither a person signed in nor a key on record;
      *                                                          `permissionMissing` for a maker who
      *                                                          no longer may make one at the class, as the
@@ -73,7 +73,7 @@ final readonly class CreateSignatureRequest
      *                                                          or one current in everything the class asks;
      *                                                          `unknownReference` naming `documentId` for a
      *                                                          document the check-in does not wait on;
-     *                                                          `eventCanceled`; `attendanceSubmitted`;
+     *                                                          `sessionCanceled`; `attendanceSubmitted`;
      *                                                          `registrationNotValid` for a registration
      *                                                          not confirmed;
      *                                                          `emailNeeded` where the link has no address
@@ -84,7 +84,7 @@ final readonly class CreateSignatureRequest
      *                                                          and for a key while the update that keeps
      *                                                          it has not run.
      */
-    public function __invoke(CreateSignatureRequestRequest $request, EventCheckIn $eventCheckInId): SignatureRequestResource|Refusal|RefusalResponse
+    public function __invoke(CreateSignatureRequestRequest $request, CheckIn $checkInId): SignatureRequestResource|Refusal|RefusalResponse
     {
         $by = $this->actors->signedIn(Caller::of($request));
         if ($by === null) {
@@ -99,7 +99,7 @@ final readonly class CreateSignatureRequest
             if ($email !== null) {
                 return StandardRefusals::invalidArgument(['email' => 'An address is sent only with the email way.'], 'A code takes no address.');
             }
-            $made = $this->requests->makeCode($eventCheckInId, $by, $request->documentId());
+            $made = $this->requests->makeCode($checkInId, $by, $request->documentId());
             if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsCheckInSignatureRequestCreate) {
                 // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
                 return RecordPermissions::notPermitted($request, Permission::EventsCheckInSignatureRequestCreate);
@@ -118,7 +118,7 @@ final readonly class CreateSignatureRequest
                 return $over;
             }
         }
-        $sent = $this->emails->send($eventCheckInId, $by, $email, $request->documentId());
+        $sent = $this->emails->send($checkInId, $by, $email, $request->documentId());
         if ($sent instanceof Refusal && $sent->code === RefusalCode::PermissionMissing && $sent->permission === Permission::EventsCheckInSignatureRequestCreate) {
             // A maker who no longer may since the permission step: refused at the records, and counted as that step counts it.
             return RecordPermissions::notPermitted($request, Permission::EventsCheckInSignatureRequestCreate);

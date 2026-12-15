@@ -64,7 +64,7 @@ final class DocumentsServiceProvider extends ServiceProvider
 {
     /**
      * Bind the questions of whether a document keeps its own audience yet, whether it keeps whether it must be
-     * signed and whether courses and certifications carry documents yet, so each is asked once, and the lock
+     * signed and whether programs and certifications carry documents yet, so each is asked once, and the lock
      * every change to a document takes.
      */
     #[\Override]

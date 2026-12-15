@@ -48,7 +48,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         [$giver, $giverAs] = $this->signedIn([Permission::SystemGlobalAdmin]);
         ['guardian' => $guardian, 'minor' => $holder] = $this->people->guardianAndMinor(15);
         // A role that shows its holder nobody's name.
-        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
+        $role = $this->roleNeeding([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit], []);
         $grant = $this->grantAs($holder, $role, ActedBy::person($giver));
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
 
@@ -157,7 +157,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
     public function test_a_key_that_may_not_see_people_and_a_narrowed_token_are_given_the_giver(): void
     {
         [$giver] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
+        $role = $this->roleNeeding([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit], []);
         $this->grantAs($this->people->person(), $role, ActedBy::person($giver));
         [$admin] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $named = ['id' => $giver->public_id, 'name' => $giver->display_name];
@@ -179,7 +179,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $counts = [];
         foreach ([1, 3] as $givers) {
-            $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], []);
+            $role = $this->roleNeeding([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit], []);
             $who = [];
             for ($i = 0; $i < $givers; $i++) {
                 $who[] = $this->signedIn([Permission::SystemGlobalAdmin])[0];
@@ -204,7 +204,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         $holder = $this->people->person();
         $raced = $this->expiring();
         $neverHeld = $this->expiring();
-        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], [$raced, $neverHeld]);
+        $role = $this->roleNeeding([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit], [$raced, $neverHeld]);
         $grant = $this->grantRoleTo($holder, $role);
         $this->grantTo($holder, $raced);
         DB::transaction(static function () use ($neverHeld): void {
@@ -223,7 +223,7 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
         $holder = $this->people->person();
         $imported = $this->expiring();
-        $role = $this->roleNeeding([Permission::EventsEventCategoryCreate, Permission::EventsEventCategoryDelete, Permission::EventsEventCategoryEdit], [$imported]);
+        $role = $this->roleNeeding([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit], [$imported]);
         $this->grantRoleTo($holder, $role);
         $startsOn = now()->toImmutable()->subDays(self::VALIDITY_DAYS + 5)->format('Y-m-d');
         $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($holder, $imported, $startsOn));

@@ -8,8 +8,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * Asks the database whether a course and a certification can carry documents yet (docs/design.md CNT-7;
- * docs/codingStandards.md, Code survives a pending migration), by asking for `course_documents` and
+ * Asks the database whether a program and a certification can carry documents yet (docs/design.md CNT-7;
+ * docs/codingStandards.md, Code survives a pending migration), by asking for `program_documents` and
  * `certification_documents`, which one migration adds, and keeps the answer once it is yes: a migration is never
  * taken back, so the tables stay. Until the migration has run, nothing carries a document: each list is empty, no
  * document is written by a steward, a list sent is refused, and every document may be retired as before.
@@ -37,7 +37,7 @@ final class AttachedDocumentsTables
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
             $schema = $connection->getSchemaBuilder();
-            $this->found = $schema->hasTable('course_documents') && $schema->hasTable('certification_documents');
+            $this->found = $schema->hasTable('program_documents') && $schema->hasTable('certification_documents');
         }
 
         return $this->found;

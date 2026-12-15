@@ -9,13 +9,13 @@ use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Http\Resources\Reference;
-use App\Http\Resources\TimeEntries\TimeEntry;
+use App\Http\Resources\TimeEntries\TimeEntry as TimeEntryResource;
 use App\Http\Resources\TimeEntries\TimeEntryCorrection;
-use App\Models\Events\Event;
 use App\Models\People\Person;
-use App\Models\TimeEntries\EventTimeEntry;
-use App\Services\Events\EventInstructors;
+use App\Models\Sessions\Session;
+use App\Models\TimeEntries\TimeEntry;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Sessions\SessionInstructors;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -32,14 +32,14 @@ use App\Support\Refusal;
 final readonly class TimeEntryResources
 {
     /**
-     * @param  EventInstructors  $instructors  Who teaches the class.
+     * @param  SessionInstructors  $instructors  Who teaches the class.
      * @param  CursorPager  $pager  Pages the list.
      * @param  IntegrationKeyService  $keys  The id of a key that corrected an entry.
      * @param  RecordAuthorization  $authorization  Whether a reader reaches the class through teaching it.
-     * @param  Authorizer  $permissions  Whether a reader reads every class's times by a role.
+     * @param  Authorizer  $permissions  Whether a reader reads every session's times by a role.
      */
     public function __construct(
-        private EventInstructors $instructors,
+        private SessionInstructors $instructors,
         private CursorPager $pager,
         private IntegrationKeyService $keys,
         private RecordAuthorization $authorization,
@@ -52,12 +52,12 @@ final readonly class TimeEntryResources
      * are their pay; null for a reader given every instructor's.
      *
      * @param  Caller  $caller  Who reads the entries.
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @return ?string The person's public id; null for every instructor's.
      */
-    public function onlyPersonOf(Caller $caller, Event $event): ?string
+    public function onlyPersonOf(Caller $caller, Session $session): ?string
     {
-        if (! in_array(Relationship::Instructor, $this->authorization->listGrantingRelationships($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $event), true)) {
+        if (! in_array(Relationship::Instructor, $this->authorization->listGrantingRelationships($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $session), true)) {
             return null;
         }
         if ($this->permissions->checkAllRecords($caller, Permission::EventsTimeEntryView) === true) {
@@ -72,60 +72,60 @@ final readonly class TimeEntryResources
      * One person's entry at a class as the class's list gives it, its row there; null where the list holds
      * none: the person neither teaches the class nor has a time stored at it.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The person.
      */
-    public function listed(Event $event, Person $person): ?TimeEntry
+    public function listed(Session $session, Person $person): ?TimeEntryResource
     {
-        $entry = EventTimeEntry::query()->where('event_id', $event->id)->where('person_id', $person->id)->first();
-        $teaches = in_array($person->id, array_map(static fn (Person $one): int => $one->id, $this->instructors->of([$event])[$event->id] ?? []), true);
+        $entry = TimeEntry::query()->where('session_id', $session->id)->where('person_id', $person->id)->first();
+        $teaches = in_array($person->id, array_map(static fn (Person $one): int => $one->id, $this->instructors->of([$session])[$session->id] ?? []), true);
 
-        return $entry === null && ! $teaches ? null : $this->one($event, $person, $entry);
+        return $entry === null && ! $teaches ? null : $this->one($session, $person, $entry);
     }
 
     /**
      * The answer of one person's entry at a class.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The instructor.
-     * @param  ?EventTimeEntry  $entry  Their row; null where none is stored.
+     * @param  ?TimeEntry  $entry  Their row; null where none is stored.
      */
-    public function one(Event $event, Person $person, ?EventTimeEntry $entry): TimeEntry
+    public function one(Session $session, Person $person, ?TimeEntry $entry): TimeEntryResource
     {
         $corrector = $entry?->corrected_by_person_id === null ? null : Person::query()->whereKey($entry->corrected_by_person_id)->first();
 
-        return self::getResource($event, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
+        return self::getResource($session, $person, $entry, $corrector, $this->keys->referenceOf($entry?->corrected_by_integration_key_id));
     }
 
     /**
      * One page of a class's entries.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  PageRequest  $page  The page.
      * @param  ?string  $onlyPersonId  The public id of the one person whose entries are listed, for an
      *                                 instructor who reads their own; null for every instructor's.
-     * @return Page<TimeEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @return Page<TimeEntryResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(Event $event, PageRequest $page, ?string $onlyPersonId = null): Page|Refusal
+    public function page(Session $session, PageRequest $page, ?string $onlyPersonId = null): Page|Refusal
     {
-        $all = $this->of($event);
+        $all = $this->of($session);
         if ($onlyPersonId !== null) {
-            $all = array_values(array_filter($all, static fn (TimeEntry $entry): bool => $entry->instructor->id->value === $onlyPersonId));
+            $all = array_values(array_filter($all, static fn (TimeEntryResource $entry): bool => $entry->instructor->id->value === $onlyPersonId));
         }
 
-        return $this->pager->slice($all, $page, static fn (TimeEntry $entry): string => $entry->instructor->id->value, boundTo: 'timeEntries');
+        return $this->pager->slice($all, $page, static fn (TimeEntryResource $entry): string => $entry->instructor->id->value, boundTo: 'timeEntries');
     }
 
     /**
      * Every entry of a class, by name.
      *
-     * @param  Event  $event  The class.
-     * @return list<TimeEntry>
+     * @param  Session  $session  The class.
+     * @return list<TimeEntryResource>
      */
-    private function of(Event $event): array
+    private function of(Session $session): array
     {
-        $teaching = $this->instructors->of([$event])[$event->id] ?? [];
-        $rows = EventTimeEntry::query()->where('event_id', $event->id)->get()->all();
+        $teaching = $this->instructors->of([$session])[$session->id] ?? [];
+        $rows = TimeEntry::query()->where('session_id', $session->id)->get()->all();
         $people = [];
         foreach ($teaching as $person) {
             $people[$person->id] = $person;
@@ -143,7 +143,7 @@ final readonly class TimeEntryResources
                 $people[$person->id] = $person;
             }
         }
-        $keys = $this->keys->referencesOf(array_values(array_map(static fn (EventTimeEntry $row): ?int => $row->corrected_by_integration_key_id, $rows)));
+        $keys = $this->keys->referencesOf(array_values(array_map(static fn (TimeEntry $row): ?int => $row->corrected_by_integration_key_id, $rows)));
         $stored = [];
         foreach ($rows as $row) {
             $stored[$row->person_id] = $row;
@@ -160,7 +160,7 @@ final readonly class TimeEntryResources
         foreach ($here as $person) {
             $row = $stored[$person->id] ?? null;
             $corrector = $row?->corrected_by_person_id === null ? null : ($people[$row->corrected_by_person_id] ?? null);
-            $resources[] = self::getResource($event, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
+            $resources[] = self::getResource($session, $person, $row, $corrector, $row?->corrected_by_integration_key_id === null ? null : ($keys[$row->corrected_by_integration_key_id] ?? null));
         }
 
         return $resources;
@@ -169,22 +169,22 @@ final readonly class TimeEntryResources
     /**
      * The answer of an entry.
      *
-     * @param  Event  $event  The class.
+     * @param  Session  $session  The class.
      * @param  Person  $person  The instructor.
-     * @param  ?EventTimeEntry  $entry  Their row; null where none is stored.
+     * @param  ?TimeEntry  $entry  Their row; null where none is stored.
      * @param  ?Person  $corrector  Who made the last correction; null where none was made, or a key made it.
      * @param  ?Reference  $correctorKey  The integration key that made the last correction; null where none did.
      */
-    private static function getResource(Event $event, Person $person, ?EventTimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntry
+    private static function getResource(Session $session, Person $person, ?TimeEntry $entry, ?Person $corrector, ?Reference $correctorKey): TimeEntryResource
     {
         $correction = $entry === null || $entry->correction_reason === null || $entry->corrected_at === null ? null
             : new TimeEntryCorrection($entry->correction_reason, $entry->corrected_at, $corrector === null ? null : Reference::of($corrector), $correctorKey);
 
-        return new TimeEntry(
-            $event->publicId(),
+        return new TimeEntryResource(
+            $session->publicId(),
             Reference::of($person),
-            $event->starts_at,
-            $event->ends_at,
+            $session->starts_at,
+            $session->ends_at,
             $entry?->started_at,
             $entry?->stopped_at,
             $correction,

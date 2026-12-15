@@ -30,7 +30,7 @@ use Tests\Support\Purchases\TestPurchaseType;
 /**
  * The base of the purchases part's tests, on the checkouts part's: real checkouts, charges, the ledger and
  * the charge's worker, the fake payment plugin over the fake company, and a test type of purchase added
- * for seats at an event, whose answers each test sets.
+ * for seats at a session, whose answers each test sets.
  */
 abstract class PurchasesTestCase extends CheckoutsTestCase
 {
@@ -49,7 +49,7 @@ abstract class PurchasesTestCase extends CheckoutsTestCase
         parent::setUp();
         $this->type = new TestPurchaseType($this->app->make(PersonRepository::class), $this->app->make(NamedLock::class));
         $types = new PurchaseTypes;
-        $types->add(PurchaseType::EventRegistration, fn (): TestPurchaseType => $this->type);
+        $types->add(PurchaseType::SessionRegistration, fn (): TestPurchaseType => $this->type);
         $this->swap(PurchaseTypes::class, $types);
         $this->purchases = $this->app->make(PurchaseFixture::class);
         $this->plugin = $this->fakePlugin();

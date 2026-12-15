@@ -29,7 +29,7 @@ use Psr\Clock\ClockInterface;
  * them as, who has no guardian on record. A member is a person a membership covers now,
  * as holder or through a household, that has not ended, whatever its standing, as the memberships part
  * answers it: a young person on record who is no member, or whose membership has ended, is not listed
- * (a child who comes to an event is caught by the agreements it asks). A person leaves the task list when a
+ * (a child who comes to a session is caught by the agreements it asks). A person leaves the task list when a
  * guardian is added, when they are no longer under 18, when their membership ends, and when they are
  * merged into another record. A person with no age on record is not assumed to be young.
  *

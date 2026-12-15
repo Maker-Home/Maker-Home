@@ -6,21 +6,21 @@ namespace App\Http\Requests\InstructorPay;
 
 use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\PagedRequest;
+use App\Http\Requests\Sessions\SessionFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 use Illuminate\Validation\Rule;
 
 /**
  * The input of listing what instructors earned (docs/design.md INS-4, INS-5): one instructor's, one
- * class's or one status's, where asked, and the page.
+ * session's or one status's, where asked, and the page.
  */
 #[Describes('Only the lines of this person. An id that names nobody lists nothing.', field: 'personId')]
-#[Describes('Only the lines of this class. An id that names no class lists nothing.', field: 'eventId')]
+#[Describes('Only the lines of this session. An id that names no session lists nothing.', field: 'sessionId')]
 #[Describes('Only the lines waiting for approval, only those approved and not paid yet, or only those paid.', field: 'status')]
 #[Filter('personId', reads: 'person')]
-#[Filter('eventId', reads: 'event')]
+#[Filter('sessionId', reads: 'session')]
 #[Filter('status')]
 final class ListAllPersonEarningsRequest extends ApiRequest
 {
@@ -35,8 +35,8 @@ final class ListAllPersonEarningsRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'personId' => ['sometimes', 'string', EventFields::ID_PATTERN],
-            'eventId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'personId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
+            'sessionId' => ['sometimes', 'string', SessionFields::ID_PATTERN],
             'status' => ['sometimes', Rule::enum(PersonEarningStatus::class)],
             ...$this->pageRules(),
         ];
@@ -55,9 +55,9 @@ final class ListAllPersonEarningsRequest extends ApiRequest
     /**
      * The class asked for; null where none was sent.
      */
-    public function eventId(): ?string
+    public function sessionId(): ?string
     {
-        $value = $this->validated('eventId');
+        $value = $this->validated('sessionId');
 
         return is_string($value) ? $value : null;
     }

@@ -155,7 +155,7 @@ final class InvoiceDocumentTest extends TestCase
         $this->assertNull($paidByPayments->creditApplied());
     }
 
-    public function test_a_lines_period_is_its_two_days_and_a_first_term_that_waits_for_a_course_reads_from_its_first_day(): void
+    public function test_a_lines_period_is_its_two_days_and_a_first_term_that_waits_for_a_program_reads_from_its_first_day(): void
     {
         $document = self::document(['lines' => [
             M::invoiceLine('term', 2500, ['type' => 'membershipTerm', 'termStartsOn' => '2027-01-05', 'termEndsOn' => '2027-02-04']),

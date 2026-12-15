@@ -15,9 +15,9 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\RegistrationMessage;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventMessageNotices;
 use App\Services\Notifications\MessageRecords;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionMessageNotices;
 use App\Support\ActedBy;
 use App\Support\Api\RefusalResponse;
 use Psr\Log\LoggerInterface;
@@ -47,7 +47,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
     /**
      * @param  MessageRecords  $records  The notice a reply answers.
      * @param  RegistrationMessages  $messages  The thread, and writes the reply into it.
-     * @param  EventInstructors  $instructors  Whether an instructor may still write about the class.
+     * @param  SessionInstructors  $instructors  Whether an instructor may still write about the class.
      * @param  GuardianshipRepository  $guardianships  Whether the recipient is a guardian of today of the person registered.
      * @param  LoggerInterface  $log  The log.
      * @param  ?int  $pluginRecordId  The row key of the plugin that hands replies in to this handler; null for
@@ -56,7 +56,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
     public function __construct(
         private MessageRecords $records,
         private RegistrationMessages $messages,
-        private EventInstructors $instructors,
+        private SessionInstructors $instructors,
         private GuardianshipRepository $guardianships,
         private LoggerInterface $log,
         private ?int $pluginRecordId = null,
@@ -87,7 +87,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
 
             return new ReplyReceived(false, self::NOT_IN_THREAD);
         }
-        $notice = $this->pluginRecordId === null ? null : $this->records->answeredBy($reply->reference, [RegistrationMessageNotices::FROM_STUDENT, RegistrationMessageNotices::FROM_INSTRUCTOR, EventMessageNotices::KEY], $this->pluginRecordId);
+        $notice = $this->pluginRecordId === null ? null : $this->records->answeredBy($reply->reference, [RegistrationMessageNotices::FROM_STUDENT, RegistrationMessageNotices::FROM_INSTRUCTOR, SessionMessageNotices::KEY], $this->pluginRecordId);
         $thread = $notice?->origin === null ? null : $this->messages->find($notice->origin);
         if ($notice === null || $thread === null || $notice->person_id === null) {
             $this->log->warning('A reply named a message that is not a notice of a thread, and was not placed');
@@ -137,7 +137,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
     private function writesAs(Message $notice, Registration $registration, Person $recipient): ?RegistrationMessageWrittenAs
     {
         if ($notice->notification_key === RegistrationMessageNotices::FROM_STUDENT) {
-            return $this->instructors->canMessage($recipient->id, $registration->event_id) ? RegistrationMessageWrittenAs::Instructor : null;
+            return $this->instructors->canMessage($recipient->id, $registration->session_id) ? RegistrationMessageWrittenAs::Instructor : null;
         }
         if ($recipient->id === $registration->person_id) {
             return RegistrationMessageWrittenAs::Student;

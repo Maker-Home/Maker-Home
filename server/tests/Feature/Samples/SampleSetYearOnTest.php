@@ -22,11 +22,11 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 /**
  * The sample set loaded again on a database first loaded some days before: three days, ten, forty,
  * seventy and four hundred. Each load ends well and adds what the set has that the database lacks, the
- * events of the coming weeks above all, though memberships have lapsed, items expired and events passed
+ * sessions of the coming weeks above all, though memberships have lapsed, items expired and sessions passed
  * since the load before. The first load is made where the development payment plugin is not listed, and
  * the later ones where it is, as a developer's machine lists it, so that a later load disputes the next
  * term of members whose memberships may have lapsed since. The clock only moves forward, so this class
- * stands alone, runs after the other classes of the sample set, and asserts only what its own loads made.
+ * stands alone, runs after the other sessiones of the sample set, and asserts only what its own loads made.
  *
  * Its loads a year and more ahead stay in the class's own database, which is dropped after it. It takes half
  * a minute, so it is in the group `sampleSet`, which the default run leaves out:
@@ -72,7 +72,7 @@ final class SampleSetYearOnTest extends ApiTestCase
             $this->assertSame(0, $exit, "A load {$age} days after the first: {$output}");
             $this->assertStringContainsString('The sample set loaded in', $output);
             $weeksAhead = SampleSize::small()->weeksAhead;
-            $this->assertTrue(DB::table('events')->where('starts_at', '>', CarbonImmutable::now()->addWeeks($weeksAhead - 1))->exists(), "A load {$age} days after the first adds the events of the coming weeks.");
+            $this->assertTrue(DB::table('sessions')->where('starts_at', '>', CarbonImmutable::now()->addWeeks($weeksAhead - 1))->exists(), "A load {$age} days after the first adds the events of the coming weeks.");
         }
     }
 

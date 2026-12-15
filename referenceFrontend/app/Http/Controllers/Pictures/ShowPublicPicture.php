@@ -11,22 +11,23 @@ use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
 /**
- * `GET /events|courses|items/{id}/pictures/{pictureId}`: an event's, a course's or an item's picture as anyone
- * may see it, at the API's own path under the frontend's address (docs/design.md SEC-62, EVT-38, EVT-1, SVC-1,
- * `readEventPicture`, `readCoursePicture`, `readItemPicture`). It is the address the server hands to each place
- * an event is posted, and the one a visitor's pages and the Open Graph tags draw, so it is fetched by outside
+ * `GET /programs|items/{id}/pictures/{pictureId}`: a program's or an item's picture as anyone may see it, and
+ * an approved picture of a review of a program's sessions, at the API's own path under the frontend's address
+ * (docs/design.md SEC-62, EVT-38, EVT-1, SVC-1, `readProgramPicture`, `readItemPicture`,
+ * `readProgramReviewPicture`). It is the address the server hands to each place
+ * a session is posted, and the one a visitor's pages and the Open Graph tags draw, so it is fetched by outside
  * places and by people who are not signed in. It serves nobody in particular: its route stands outside the web
  * group's steps (routes/web/publicPictures.php), so it starts and reads no session and no sign-in, sets no
  * cookie, and its one call carries the frontend's key and no person's token, whoever's browser asks
  * ({@see LinkApi::client()} given no token). So it gives only what the public may see, and answers a signed-in
- * admin exactly as a visitor: a draft's, a private event's, an event's for members, a retired course's, an old
+ * admin exactly as a visitor: a draft's, a private session's, a session's for members, a retired program's, an old
  * id and an id that names nothing are all not found alike; a signed-in person's pages draw through the proxy
  * of pictures by their own credentials (App\Http\Controllers\Photos\ShowPhoto).
  *
  * Its bytes are given as the API gave them, with the type the server read from them, as an attachment, with
  * the header that stops a browser guessing another type; only a picture of a type a page draws is passed on.
  * A picture's bytes never change under its id. Every picture of an item is public, offered or not, so a
- * browser and the front alike keep it a year. An event's or a course's picture can stop being public, so it is
+ * browser and the front alike keep it a year. A program's picture can stop being public, so it is
  * kept a year by the browser alone, and once it is replaced, removed or made private the next request of
  * anyone whose browser does not hold it reaches the server, which answers it not found. A refusal and any
  * other type are not found, with nothing in the answer and nothing kept.
@@ -36,7 +37,7 @@ final readonly class ShowPublicPicture
     /** How a picture of an item is kept: a year, by the browser and the front alike, never asked again. */
     public const string KEPT_PUBLIC = 'public, max-age=31536000, immutable';
 
-    /** How an event's or a course's picture is kept: a year, by the browser alone, never asked again. */
+    /** How a program's picture, or a session review's, is kept: a year, by the browser alone, never asked again. */
     public const string KEPT_PRIVATE = 'private, max-age=31536000, immutable';
 
     /** How a picture not found is kept: never. */

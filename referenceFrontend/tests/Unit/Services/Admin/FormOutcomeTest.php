@@ -63,12 +63,12 @@ final class FormOutcomeTest extends TestCase
 
     public function test_a_result_in_view_goes_back_to_its_page_with_no_notice_and_puts_back_only_what_it_is_given(): void
     {
-        $press = Request::create('https://frontend.mh.test/events/E', 'POST', ['who' => ['P'], 'code' => 'SPRING', '_token' => 'secret']);
+        $press = Request::create('https://frontend.mh.test/sessions/E', 'POST', ['who' => ['P'], 'code' => 'SPRING', '_token' => 'secret']);
         $press->setLaravelSession($this->session);
 
-        $response = $this->outcome(new FakeApiTransport)->shown($press, '/events/E', 'eventYours', ['who' => ['P']]);
+        $response = $this->outcome(new FakeApiTransport)->shown($press, '/sessions/E', 'eventYours', ['who' => ['P']]);
 
-        $this->assertSame(['/events/E', 303], [$response->getTargetUrl(), $response->getStatusCode()]);
+        $this->assertSame(['/sessions/E', 303], [$response->getTargetUrl(), $response->getStatusCode()]);
         $this->assertNull($this->session->get(AdminFeedback::DONE), 'The part drawn again is the whole answer: no notice.');
         $this->assertNull($this->session->get(AdminFeedback::REFUSAL));
         $this->assertSame(['who' => ['P']], $this->session->get('_old_input'), 'Only what the press puts back is kept for the page.');

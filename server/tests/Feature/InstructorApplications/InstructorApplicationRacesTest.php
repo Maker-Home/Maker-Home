@@ -11,7 +11,7 @@ use Tests\Support\InstructorApplications\ConcurrentApplication;
 
 /**
  * Instructor applications sent together (docs/design.md EVT-41): each in a process of its own, released
- * together from a gate. Of two applications of one member for one course, one is made and the other is
+ * together from a gate. Of two applications of one member for one program, one is made and the other is
  * refused as applied already.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
@@ -19,15 +19,15 @@ use Tests\Support\InstructorApplications\ConcurrentApplication;
 #[Group('races')]
 final class InstructorApplicationRacesTest extends InstructorApplicationsTestCase
 {
-    public function test_of_two_applications_for_one_course_at_once_one_is_made(): void
+    public function test_of_two_applications_for_one_program_at_once_one_is_made(): void
     {
-        $course = $this->neededCourse();
+        $program = $this->neededProgram();
         [$person] = $this->member();
         $gate = 'test.gate:instructorApplication-'.bin2hex(random_bytes(4));
 
         $responses = $this->runTogether($gate, [
-            ConcurrentApplication::command($person->public_id, $course->public_id, $gate),
-            ConcurrentApplication::command($person->public_id, $course->public_id, $gate),
+            ConcurrentApplication::command($person->public_id, $program->public_id, $gate),
+            ConcurrentApplication::command($person->public_id, $program->public_id, $gate),
         ]);
 
         sort($responses);

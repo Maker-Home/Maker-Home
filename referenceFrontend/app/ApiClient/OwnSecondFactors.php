@@ -18,7 +18,7 @@ final readonly class OwnSecondFactors
      * @param  list<AuthenticatorApp>  $authenticators  The authenticator apps, the oldest first.
      * @param  list<ListedPasskey>  $passkeys  The passkeys and security keys, the oldest first, whatever address each belongs to.
      * @param  int  $unusedRecoveryCodes  How many of the person's recovery codes are still unused; 0 for a person with no second factor.
-     * @param  bool  $setUpDue  Whether the person holds a role or teaches a class and has no second factor, so their role's powers, or what they may do for their class, start only once one is set up.
+     * @param  bool  $setUpDue  Whether the person holds a role or teaches a session and has no second factor, so their role's powers, or what they may do for their sessions, start only once one is set up.
      */
     public function __construct(
         public string $etag,

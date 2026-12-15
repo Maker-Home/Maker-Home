@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Registrations;
 
-use App\Enums\Events\CompletionStatus;
+use App\Enums\Sessions\CompletionStatus;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Certifications\CertificationFields;
 use App\Support\Contract\Describes;
@@ -13,14 +13,14 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of marking a person who came to a class (docs/design.md EVT-10, CERT-3), the mark set whole:
- * completed, with the certifications they earned where the class's course grants several, all that it
+ * The input of marking a person who came to a session (docs/design.md EVT-10, CERT-3), the mark set whole:
+ * completed, with the certifications they earned where the session's program grants several, all that it
  * grants where none is named; or Did not complete, with a note for whoever teaches them next, and nothing
  * earned.
  */
-#[Describes('completed: they finished the class, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.', field: 'status')]
-#[Describes('The certifications the person earned, each one the class\'s course grants; left out for all that it grants. Sent only with completed.', field: 'certificationIds', checkedBeyondRules: true)]
-#[Describes('A certification the class\'s course grants.', field: 'certificationIds.*')]
+#[Describes('completed: they finished the session, and are granted what they earned. incomplete: they came and did not finish, and are granted nothing.', field: 'status')]
+#[Describes('The certifications the person earned, each one the session\'s program grants; left out for all that it grants. Sent only with completed.', field: 'certificationIds', checkedBeyondRules: true)]
+#[Describes('A certification the session\'s program grants.', field: 'certificationIds.*')]
 #[Describes('Why they did not complete it, and what is left to do, for whoever teaches them next. Required with incomplete, and sent with nothing else.', field: 'note', checkedBeyondRules: true)]
 #[Example(['status' => 'completed', 'certificationIds' => ['Kq7mZx2NvR9tLb4WpY8sHd']])]
 final class SetRegistrationCompletionRequest extends ApiRequest

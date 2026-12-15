@@ -173,9 +173,9 @@ final readonly class DirectorySyncs
             PeopleSetKey::OnPlan => $name === null ? $set->key->words() : 'members on the plan '.$name,
             PeopleSetKey::RoleHolders => $name === null ? $set->key->words() : 'the holders of the role '.$name,
             PeopleSetKey::CertificationHolders => $name === null ? $set->key->words() : 'the holders of the certification '.$name,
-            PeopleSetKey::EventRegistrants => $name === null ? $set->key->words() : 'the people registered for '.$name,
-            PeopleSetKey::CompletedCourse => $name === null ? $set->key->words() : 'the people who completed '.$name,
-            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::EventMembers, PeopleSetKey::Instructors, PeopleSetKey::CourseRegistrants => $set->key->words(),
+            PeopleSetKey::SessionRegistrants => $name === null ? $set->key->words() : 'the people registered for '.$name,
+            PeopleSetKey::CompletedProgram => $name === null ? $set->key->words() : 'the people who completed '.$name,
+            PeopleSetKey::GoodStanding, PeopleSetKey::GoodStandingOrGrace, PeopleSetKey::SessionMembers, PeopleSetKey::Instructors, PeopleSetKey::ProgramRegistrants => $set->key->words(),
         };
     }
 

@@ -15,7 +15,7 @@ use App\Services\Access\AccessDecision;
  * required, not held (`certificationMissing`) or expired and still renewable (`certificationExpired`);
  * or, at an area on the way that marks none as required, none held of the certifications attached to it
  * or to anything inside it (`certificationMissing`, naming the area and the certifications any one of
- * which would do). Its certification carries the course that grants it and the one that refreshes it,
+ * which would do). Its certification carries the program that grants it and the one that refreshes it,
  * read already, for the words.
  */
 final readonly class CertificationShortfall

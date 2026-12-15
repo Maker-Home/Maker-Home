@@ -1,7 +1,7 @@
 {{--
     Changing one holding of a role (App\Http\Controllers\Admin\Roles\ShowChangeRoleGrant, PRM-5, PRM-6, PRM-7):
     $holding as the person's record answers it, $name the person's name, $personId, $limits the areas,
-    courses and mailing lists it may be limited to (admin.roles.limitField), the holding's limit chosen, and
+    programs and mailing lists it may be limited to (admin.roles.limitField), the holding's limit chosen, and
     $etag, the holding's version tag the form was drawn with (App\Support\Admin\RecordTags). It sends the end
     and the limit it showed beside the fields, so what is left as it was is kept. It is a form's own page
     (<x-modal-page>): the person's roles open it in a modal, and it is a page of its own with script off. A

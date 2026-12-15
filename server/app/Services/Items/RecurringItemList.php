@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * may not see: a page's size would otherwise tell how many holdings the filter keeps that the caller is not
  * given. A holding's place is given only to a caller who sees the account of everyone and holds the permission to view people, filtered
  * or not, since its place, its total and its neighbors' names would otherwise tell what the rows leave out.
- * Any other caller is refused, naming the permission that would show the first class they do not see for
+ * Any other caller is refused, naming the permission that would show the first session they do not see for
  * everyone, and the refusal is counted as a security event once the operation's transaction has ended. An
  * item a filter names that is not on file keeps no holding, as any filter by id only narrows the list (API-5).
  */

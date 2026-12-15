@@ -4,39 +4,40 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\Events\EventType;
-use App\Models\Events\Event;
+use App\Enums\Sessions\ProgramType;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
-use App\Services\Courses\CourseInstructors;
-use App\Services\Courses\Courses;
-use App\Services\EventChangeRequests\ClassSignUps;
-use App\Services\Events\EventInstructors;
-use App\Services\Events\EventLinks;
-use App\Services\Events\EventLists;
-use App\Services\Events\EventRepository;
-use App\Services\Events\EventRules;
+use App\Models\Sessions\Session;
 use App\Services\People\PersonPhotos;
+use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\Programs;
+use App\Services\SessionChangeRequests\SessionSignUps;
+use App\Services\Sessions\SessionInstructors;
+use App\Services\Sessions\SessionLinks;
+use App\Services\Sessions\SessionLists;
+use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionRules;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Events\CalendarFilter;
-use App\Support\Events\EventCategoryDetails;
-use App\Support\Events\EventLinkInput;
 use App\Support\Refusal;
+use App\Support\Sessions\CalendarFilter;
+use App\Support\Sessions\CategoryDetails;
+use App\Support\Sessions\ProgramDetails;
+use App\Support\Sessions\SessionLinkInput;
 
 /**
  * Who teaches some of the sample classes (docs/design.md EVT-11, POR-12), set through the events part as an
- * admin sets it, at the real now: the next class to come is taught by the first sample member who signs
+ * admin sets it, at the real now: the next session to come is taught by the first sample member who signs
  * in, with the second beside them; a later one by the third, the first of them that somebody is signed up
  * for and that has not started where one is, so a request of theirs to move it waits for an admin and has
- * a class to move ({@see EventChangeRequestSamples}); and the last class that ended in the
+ * a class to move ({@see SessionChangeRequestSamples}); and the last session that ended in the
  * past days by the first again, so their menu offers Teaching with a class coming and one whose attendance
  * is still to be submitted. A class that names an instructor already, besides the set's class instructor
- * who teaches each as it is published ({@see EventSamples}), is left as it is, and a person who
+ * who teaches each as it is published ({@see SessionSamples}), is left as it is, and a person who
  * teaches a class to come already is given none more, so a second load on the same day adds nothing. Each
- * person is first put on the list of instructors of the class's course, as a class's instructors come from
+ * person is first put on the list of instructors of the class's program, as a session's instructors come from
  * it (CERT-11). Each person named on a load who has not given a photo is given one where a
- * store of files is in use, so a class's page shows it beside their name. Only the set's own classes, those
+ * store of files is in use, so a session's page shows it beside their name. Only the set's own classes, those
  * that name one of its categories, are looked at, so a class something else made is left as it is. The
  * next class the first of them teaches lists three links of its own, their slides, a video and plans, where
  * it lists none yet (EVT-11).
@@ -46,40 +47,40 @@ final readonly class InstructorSamples implements SampleChapter
     /** The roster numbers of the sample members who teach, each a member who signs in. */
     private const array TEACHERS = [0, 1, 2];
 
-    /** The links the instructor of the next class sets for it: each title and web address. */
+    /** The links the instructor of the next session sets for it: each title and web address. */
     private const array LINKS = [
         ['Slides for this class', 'https://slides.example.com/class/intro-slides'],
         ['Technique video', 'https://video.example.com/watch/class-technique'],
         ['Practice project plans', 'https://files.example.com/class/practice-project.pdf'],
     ];
 
-    /** How many days back the last class that ended is looked for. */
+    /** How many days back the last session that ended is looked for. */
     private const int DAYS_BACK = 10;
 
     /** How many days ahead the classes to come are looked for. */
     private const int DAYS_AHEAD = 60;
 
     /**
-     * @param  EventLists  $lists  The calendar, for the classes.
-     * @param  EventRepository  $repository  Whether each class is over.
-     * @param  EventInstructors  $instructors  Who teaches each.
-     * @param  Courses  $courses  Each class's course.
-     * @param  CourseInstructors  $courseInstructors  Each course's list of instructors.
+     * @param  SessionLists  $lists  The calendar, for the classes.
+     * @param  SessionRepository  $repository  Whether each session is over.
+     * @param  SessionInstructors  $instructors  Who teaches each.
+     * @param  Programs  $programs  Each class's program.
+     * @param  ProgramInstructors  $programInstructors  Each program's list of instructors.
      * @param  PersonPhotos  $photos  The photo each gives.
-     * @param  ClassSignUps  $signUps  Which classes somebody is signed up for.
-     * @param  EventRules  $rules  The categories each class names.
-     * @param  EventLinks  $links  The links of the next class the first sample member teaches.
+     * @param  SessionSignUps  $signUps  Which classes somebody is signed up for.
+     * @param  SessionRules  $rules  The categories each class names.
+     * @param  SessionLinks  $links  The links of the next session the first sample member teaches.
      */
     public function __construct(
-        private EventLists $lists,
-        private EventRepository $repository,
-        private EventInstructors $instructors,
-        private Courses $courses,
-        private CourseInstructors $courseInstructors,
+        private SessionLists $lists,
+        private SessionRepository $repository,
+        private SessionInstructors $instructors,
+        private Programs $programs,
+        private ProgramInstructors $programInstructors,
         private PersonPhotos $photos,
-        private ClassSignUps $signUps,
-        private EventRules $rules,
-        private EventLinks $links,
+        private SessionSignUps $signUps,
+        private SessionRules $rules,
+        private SessionLinks $links,
     ) {}
 
     /**
@@ -140,18 +141,18 @@ final readonly class InstructorSamples implements SampleChapter
             $teachers[] = $context->people[$number];
         }
         $today = $context->today();
-        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Event $event): bool => ! $this->repository->isOver($event)));
-        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Event $event): bool => $this->repository->isOver($event)));
+        $coming = array_values(array_filter($this->classes($context, $today, self::DAYS_AHEAD, true), fn (Session $session): bool => ! $this->repository->isOver($session)));
+        $ended = array_values(array_filter($this->classes($context, $context->dayOf($context->now->modify('-'.self::DAYS_BACK.' days')), self::DAYS_BACK, false), fn (Session $session): bool => $this->repository->isOver($session)));
         $made = 0;
         $named = [];
-        // The later classes: those somebody is signed up for that have not started first, then the others
+        // The later sessiones: those somebody is signed up for that have not started first, then the others
         // somebody is signed up for, then the rest, each group in the order it starts.
         $later = array_slice($coming, 1);
-        $signedUp = $this->signUps->signedUpAt(array_map(static fn (Event $event): int => $event->id, $later));
-        $rank = static fn (Event $event): int => ! in_array($event->id, $signedUp, true) ? 2 : ($event->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
-        $later = [...array_filter($later, static fn (Event $event): bool => $rank($event) === 0), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 1), ...array_filter($later, static fn (Event $event): bool => $rank($event) === 2)];
-        foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [$later, [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$classes, $people, $unlessTeaching]) {
-            $rows = $this->name($classes, $people, $unlessTeaching, $context->people[EventSamples::CLASS_INSTRUCTOR] ?? null);
+        $signedUp = $this->signUps->signedUpAt(array_map(static fn (Session $session): int => $session->id, $later));
+        $rank = static fn (Session $session): int => ! in_array($session->id, $signedUp, true) ? 2 : ($session->starts_at->toDateTimeImmutable() > $context->now ? 0 : 1);
+        $later = [...array_filter($later, static fn (Session $session): bool => $rank($session) === 0), ...array_filter($later, static fn (Session $session): bool => $rank($session) === 1), ...array_filter($later, static fn (Session $session): bool => $rank($session) === 2)];
+        foreach ([[$coming, [$teachers[0], $teachers[1]], $teachers[0]], [$later, [$teachers[2]], $teachers[2]], [array_reverse($ended), [$teachers[0]], $teachers[0]]] as [$sessions, $people, $unlessTeaching]) {
+            $rows = $this->name($sessions, $people, $unlessTeaching, $context->people[SessionSamples::CLASS_INSTRUCTOR] ?? null);
             $made += $rows;
             foreach ($rows > 0 ? $people : [] as $person) {
                 $named[$person->id] = $person;
@@ -176,22 +177,22 @@ final readonly class InstructorSamples implements SampleChapter
      * Give the first of some classes that names a person to teach it the links an instructor sets for their
      * class, their slides and a video, where it lists none yet (EVT-11).
      *
-     * @param  list<Event>  $classes  The classes to come, the first first.
+     * @param  list<Session>  $sessions  The classes to come, the first first.
      * @param  Person  $teacher  The person whose class is given them.
      * @return int How many rows were made.
      */
-    private function linked(array $classes, Person $teacher): int
+    private function linked(array $sessions, Person $teacher): int
     {
-        $taught = $this->instructors->of($classes);
-        foreach ($classes as $class) {
-            if (! in_array($teacher->id, array_map(static fn (Person $person): int => $person->id, $taught[$class->id] ?? []), true)) {
+        $taught = $this->instructors->of($sessions);
+        foreach ($sessions as $session) {
+            if (! in_array($teacher->id, array_map(static fn (Person $person): int => $person->id, $taught[$session->id] ?? []), true)) {
                 continue;
             }
-            if (($this->links->of([$class->id])[$class->id] ?? []) !== []) {
+            if (($this->links->of([$session->id])[$session->id] ?? []) !== []) {
                 return 0;
             }
-            $links = array_map(static fn (array $link): EventLinkInput => new EventLinkInput(...$link), self::LINKS);
-            $set = $this->links->set($class, $links);
+            $links = array_map(static fn (array $link): SessionLinkInput => new SessionLinkInput(...$link), self::LINKS);
+            $set = $this->links->set($session, $links);
             if ($set instanceof Refusal) {
                 throw new \LogicException('A sample class refused its links: '.$set->devMessage);
             }
@@ -206,15 +207,15 @@ final readonly class InstructorSamples implements SampleChapter
      * Name some people in place of who teaches the first of some classes that names nobody yet but the
      * set's class instructor, unless a person given is named on one of them already.
      *
-     * @param  list<Event>  $classes  The classes, the one to name first.
+     * @param  list<Session>  $sessions  The classes, the one to name first.
      * @param  list<Person>  $people  Who teaches it.
      * @param  Person  $unlessTeaching  A person who, teaching one of the classes already, is given none more.
-     * @param  ?Person  $classInstructor  The set's class instructor, who is taken off; null where the load has none.
+     * @param  ?Person  $sessionInstructor  The set's class instructor, who is taken off; null where the load has none.
      * @return int How many rows were made.
      */
-    private function name(array $classes, array $people, Person $unlessTeaching, ?Person $classInstructor): int
+    private function name(array $sessions, array $people, Person $unlessTeaching, ?Person $sessionInstructor): int
     {
-        $taught = $this->instructors->of($classes);
+        $taught = $this->instructors->of($sessions);
         // Named on one already, read from who is named and not from whether they reach it now: a class
         // ended some days ago and never submitted is closed to its instructors, and they are named on it all the same.
         foreach ($taught as $named) {
@@ -222,12 +223,12 @@ final readonly class InstructorSamples implements SampleChapter
                 return 0;
             }
         }
-        foreach ($classes as $class) {
-            if (array_filter($taught[$class->id] ?? [], static fn (Person $person): bool => $person->id !== $classInstructor?->id) !== []) {
+        foreach ($sessions as $session) {
+            if (array_filter($taught[$session->id] ?? [], static fn (Person $person): bool => $person->id !== $sessionInstructor?->id) !== []) {
                 continue;
             }
-            $this->onCourseList($class, $people);
-            $set = $this->instructors->set($class, $people);
+            $this->onProgramList($session, $people);
+            $set = $this->instructors->set($session, $people);
             if ($set instanceof Refusal) {
                 throw new \LogicException('A sample class refused its instructors: '.$set->devMessage);
             }
@@ -239,58 +240,70 @@ final readonly class InstructorSamples implements SampleChapter
     }
 
     /**
-     * Put some people on the list of instructors of a class's course, as an admin adds them on the
-     * course's page, so they may be named on the class (CERT-11). One on it already is left as they are.
+     * Put some people on the list of instructors of a class's program, as an admin adds them on the
+     * program's page, so they may be named on the class (CERT-11). One on it already is left as they are.
      *
-     * @param  Event  $class  The class.
+     * @param  Session  $session  The class.
      * @param  list<Person>  $people  Who teaches it.
      */
-    private function onCourseList(Event $class, array $people): void
+    private function onProgramList(Session $session, array $people): void
     {
-        $details = $class->course_id === null ? null : ($this->courses->getByKeys([$class->course_id])[$class->course_id] ?? null);
-        $course = $details === null ? null : $this->courses->record($details->id);
-        if ($course === null) {
+        $details = $this->classProgramOf($session);
+        $program = $details === null ? null : $this->programs->record($details->id);
+        if ($program === null) {
             return;
         }
         foreach ($people as $person) {
-            $added = $this->courseInstructors->add(null, $course, $person);
+            $added = $this->programInstructors->add(null, $program, $person);
             if ($added instanceof Refusal) {
-                throw new \LogicException('A sample course refused an instructor: '.$added->devMessage);
+                throw new \LogicException('A sample program refused an instructor: '.$added->devMessage);
             }
         }
     }
 
     /**
-     * The published classes not canceled that start on some days, in the order they start.
+     * The published sessiones not canceled that start on some days, in the order they start.
      *
      * @param  SampleContext  $context  The load.
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  int  $days  How many days after it the last is.
      * @param  bool  $comingOnly  Whether only classes still to end are kept.
-     * @return list<Event>
+     * @return list<Session>
      */
     private function classes(SampleContext $context, string $from, int $days, bool $comingOnly): array
     {
         $until = $context->dayOf($context->morningOf($from)->modify('+'.$days.' days'));
-        $filter = new CalendarFilter($from, $until, type: EventType::ClassOfCourse, comingOnly: $comingOnly);
-        $found = array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Event $event): bool => $event->canceled_at === null));
+        $filter = new CalendarFilter($from, $until, type: ProgramType::ClassProgram, comingOnly: $comingOnly);
+        $found = array_values(array_filter(AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->lists->calendar($filter, true, $page)), static fn (Session $session): bool => $session->canceled_at === null));
 
         return self::ownOf($context, $found, $this->rules);
     }
 
     /**
-     * Of some events, the set's own: those that name one of its categories, in the order given.
+     * Of some sessions, the set's own: those that name one of its categories, in the order given.
      *
      * @param  SampleContext  $context  The load, with the set's categories.
-     * @param  list<Event>  $events  The events.
-     * @param  EventRules  $rules  The categories each names.
-     * @return list<Event>
+     * @param  list<Session>  $sessions  The sessions.
+     * @param  SessionRules  $rules  The categories each names.
+     * @return list<Session>
      */
-    public static function ownOf(SampleContext $context, array $events, EventRules $rules): array
+    public static function ownOf(SampleContext $context, array $sessions, SessionRules $rules): array
     {
-        $categories = array_map(static fn (EventCategoryDetails $category): int => $category->key, array_values($context->categories));
-        $sets = $rules->of($events);
+        $categories = array_map(static fn (CategoryDetails $category): int => $category->key, array_values($context->categories));
+        $sets = $rules->of($sessions);
 
-        return array_values(array_filter($events, static fn (Event $event): bool => array_intersect($sets[$event->id]->categoryKeys ?? [], $categories) !== []));
+        return array_values(array_filter($sessions, static fn (Session $session): bool => array_intersect($sets[$session->id]->categoryKeys ?? [], $categories) !== []));
+    }
+
+    /**
+     * A session's program where it is a class; null for a session of an event.
+     *
+     * @param  Session  $session  The session.
+     */
+    private function classProgramOf(Session $session): ?ProgramDetails
+    {
+        $details = $this->programs->getByKeys([$session->program_id])[$session->program_id] ?? null;
+
+        return $details?->isClass() === true ? $details : null;
     }
 }

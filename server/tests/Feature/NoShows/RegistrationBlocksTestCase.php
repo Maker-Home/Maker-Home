@@ -7,12 +7,12 @@ namespace Tests\Feature\NoShows;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
-use App\Models\Events\Event;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Registrations\Registration;
+use App\Models\Sessions\Session;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\ActedBy;
@@ -41,9 +41,9 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
         $person ??= $this->member();
         $missed = [];
         for ($class = 0; $class < $classes; $class++) {
-            $event = $this->aClass(3 + 7 * $class);
-            $missed[] = $this->registered($event, $person);
-            $this->submit($event);
+            $session = $this->aClass(3 + 7 * $class);
+            $missed[] = $this->registered($session, $person);
+            $this->submit($session);
         }
         $block = $this->stored(RegistrationBlock::class)->where('person_id', $person->id)->where('state', 'pending')->sole();
 
@@ -58,7 +58,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function decider(?Person $person = null): array
     {
-        return $this->signedIn([Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person)[1];
+        return $this->signedIn([Permission::EventsRegistrationClearNoShowExcuse, Permission::EventsRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person)[1];
     }
 
     /**
@@ -157,7 +157,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function excuseThrough(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'Was in hospital that week.'], $as);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/excuseNoShow', ['reason' => 'Was in hospital that week.'], $as);
     }
 
     /**
@@ -169,7 +169,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      */
     protected function clearThrough(Registration $registration, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/eventRegistrations/'.$registration->public_id.'/clearNoShowExcuse', headers: $as);
+        return $this->callOperationFromRead('POST', '/api/v1/registrations/'.$registration->public_id.'/clearNoShowExcuse', headers: $as);
     }
 
     /**
@@ -240,8 +240,8 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
      *
      * @param  Registration  $registration  The registration.
      */
-    protected function classOf(Registration $registration): Event
+    protected function classOf(Registration $registration): Session
     {
-        return $this->stored(Event::class)->whereKey($registration->event_id)->sole();
+        return $this->stored(Session::class)->whereKey($registration->session_id)->sole();
     }
 }

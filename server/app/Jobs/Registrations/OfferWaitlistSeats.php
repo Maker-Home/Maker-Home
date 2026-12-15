@@ -15,9 +15,9 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Every minute, offers the seats free at each event to its waitlist (docs/design.md EVT-31): for each
- * event that has places not ended and still takes registrations, in a transaction of its own under the
- * event's lock, it clears the offers that ran out and passes them on, clears the shared offers that no
+ * Every minute, offers the seats free at each session to its waitlist (docs/design.md EVT-31): for each
+ * session that has places not ended and still takes registrations, in a transaction of its own under the
+ * session's lock, it clears the offers that ran out and passes them on, clears the shared offers that no
  * longer fit, offers from the top, and sends each reminder due ({@see Waitlists::run()}). It calls no
  * outside system, and nothing it does decides what is live or free, so a seat is offered within a minute of
  * coming free. The registrations part schedules it from its service provider.
@@ -65,7 +65,7 @@ final readonly class OfferWaitlistSeats implements SchedulableJob
     }
 
     /**
-     * Offer each event's seats.
+     * Offer each session's seats.
      *
      * @param  Waitlists  $waitlists  Offers them.
      * @param  ActorContext  $actors  Who acts: a person's row sets them; the built-in schedule sets nobody, and the job

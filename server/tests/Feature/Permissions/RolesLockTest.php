@@ -36,7 +36,7 @@ final class RolesLockTest extends PermissionsTestCase
     {
         $admin = $this->admin();
         $person = $this->person();
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $grant = $this->grantRoleTo($person, $this->role());
         $merged = $this->person();
         $this->crossing();
@@ -129,7 +129,7 @@ final class RolesLockTest extends PermissionsTestCase
     {
         $actor = $this->limitedAdmin();
         $person = $this->person();
-        $grant = $this->grantRoleTo($person, $this->role([Permission::EventsEventView]), CarbonImmutable::now()->addDays(3));
+        $grant = $this->grantRoleTo($person, $this->role([Permission::EventsSessionView]), CarbonImmutable::now()->addDays(3));
         $this->crossing(function () use ($grant, $actor): void {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($actor)));
         });
@@ -163,15 +163,15 @@ final class RolesLockTest extends PermissionsTestCase
     public function test_a_role_changed_while_a_change_waited_is_changed_as_stored(): void
     {
         $actor = $this->limitedAdmin();
-        $role = $this->role([Permission::EventsEventView]);
+        $role = $this->role([Permission::EventsSessionView]);
         $this->crossing(function () use ($role, $actor): void {
-            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, [Permission::EventsEventView, Permission::EventsEventEdit], ActedBy::person($actor)));
+            $this->assertInstanceOf(Role::class, $this->app->make(RoleService::class)->change($role, null, [Permission::EventsSessionView, Permission::EventsSessionEdit], ActedBy::person($actor)));
         });
 
-        $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, [Permission::EventsEventView, Permission::EventsEventEdit, Permission::EventsEventCancel], ActedBy::person($actor)));
+        $changed = $this->asSomeone(fn (): Role|Refusal => $this->app->make(RoleService::class)->change($role, null, [Permission::EventsSessionView, Permission::EventsSessionEdit, Permission::EventsSessionCancel], ActedBy::person($actor)));
 
         $this->assertInstanceOf(Role::class, $changed);
-        $this->assertSame(['events.event.view', 'events.event.edit', 'events.event.cancel'], DB::table('role_permissions')->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all(), 'The waiting change adds only what the stored list lacks.');
+        $this->assertSame(['events.session.view', 'events.session.edit', 'events.session.cancel'], DB::table('role_permissions')->where('role_id', $role->id)->orderBy('id')->pluck('permission')->all(), 'The waiting change adds only what the stored list lacks.');
         $made = DB::table('role_permissions')->where('role_id', $role->id)->pluck('public_id')->all();
         $this->assertSame(3, DB::table('audit_entries')->where('record_type', 'rolePermission')->whereIn('record_public_id', $made)->where('action', 'created')->count(), 'Each permission is written once.');
     }
@@ -198,8 +198,8 @@ final class RolesLockTest extends PermissionsTestCase
         $removed = $this->limitedAdmin();
         $remover = $this->limitedAdmin();
         $person = $this->person();
-        $role = $this->role([Permission::EventsEventView]);
-        $grant = $this->grantRoleTo($person, $this->role([Permission::EventsEventView, Permission::EventsEventEdit]));
+        $role = $this->role([Permission::EventsSessionView]);
+        $grant = $this->grantRoleTo($person, $this->role([Permission::EventsSessionView, Permission::EventsSessionEdit]));
         $removedGrant = $this->stored(RoleGrant::class)->where('person_id', $removed->id)->firstOrFail();
         $this->crossing(function () use ($removedGrant, $remover): void {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($removedGrant, ActedBy::person($remover)));

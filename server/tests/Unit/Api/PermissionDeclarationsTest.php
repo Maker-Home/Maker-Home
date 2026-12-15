@@ -47,8 +47,8 @@ final class PermissionDeclarationsTest extends TestCase
             CheckPermission::byPath(alsoFor: [Relationship::Own, Relationship::Payer], inGoodStanding: true),
             AlsoAsks::using('members.legalName.edit'),
         ]);
-        $alone = FormSamples::add($router, 'POST', '/events/{eventId}/people/{personId}/start', 'Events\\StartClass', [
-            CheckPermission::byPath(resource: 'shiftEntry', onlyForEach: ['eventId' => Relationship::Instructor, 'personId' => Relationship::Own]),
+        $alone = FormSamples::add($router, 'POST', '/sessions/{sessionId}/people/{personId}/start', 'Events\\StartTimeEntry', [
+            CheckPermission::byPath(resource: 'shiftEntry', onlyForEach: ['sessionId' => Relationship::Instructor, 'personId' => Relationship::Own]),
         ]);
         $marks = FormSamples::add($router, 'GET', '/people/{personId}/roles', 'People\\ListPersonRoles', [CheckPermission::byPath(resource: 'person', ownRecords: true, addressesPerson: [VisibilityClass::Private])]);
 
@@ -56,7 +56,7 @@ final class PermissionDeclarationsTest extends TestCase
         $this->assertSame(['members.person.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.legalName.edit'], 'members.person.mine.view'],
             [$read->permissionKey, $read->permission, $read->permissionForm, $read->builtInFor, $read->builtInForEach, $read->builtInAlone, $read->grantedInGoodStanding, $read->alsoAsks, $read->builtInKey()]);
         $start = $declarations->read($alone);
-        $this->assertSame(['events.shiftEntry.mine.start', null, [], ['eventId' => 'instructor', 'personId' => 'own'], true, false, 'events.shiftEntry.mine.start'],
+        $this->assertSame(['events.shiftEntry.mine.start', null, [], ['sessionId' => 'instructor', 'personId' => 'own'], true, false, 'events.shiftEntry.mine.start'],
             [$start->permissionKey, $start->permission, $start->builtInFor, $start->builtInForEach, $start->builtInAlone, $start->isPublic(), $start->builtInKey()], 'A key that is no case is still asked: the operation is not public.');
         $named = $declarations->read($marks);
         $this->assertSame([true, true, [VisibilityClass::Private]], [$named->ownRecordsOnly, $named->namesPathPerson, $named->pathPersonClasses], 'Today\'s marks beside a form read back as today.');
@@ -72,7 +72,7 @@ final class PermissionDeclarationsTest extends TestCase
         $this->assertContains('declares its permission in a form it cannot read: the form partOf names no record', $problems([CheckPermission::class.':partOf']));
         $this->assertContains("builds its permission in for 'friend', which is no relationship of the catalogue and no other holder", $problems([CheckPermission::class.':byPath,alsoFor=friend']));
         $this->assertSame([], $problems([CheckPermission::byPath(alsoFor: [BuiltInHolder::GoodStanding, BuiltInHolder::SignedIn])], '/people/current'), 'Good standing and any signed-in person are holders as a relationship is.');
-        $this->assertContains('builds its permission in for each record of the parameter courseId, which its path does not have', $problems([CheckPermission::byPath(onlyForEach: ['courseId' => Relationship::CourseInstructor, 'personId' => Relationship::Own])]));
+        $this->assertContains('builds its permission in for each record of the parameter programId, which its path does not have', $problems([CheckPermission::byPath(onlyForEach: ['programId' => Relationship::ProgramInstructor, 'personId' => Relationship::Own])]));
         $this->assertContains('builds its permission in as well and alone at once: it declares alsoFor beside onlyFor', $problems([CheckPermission::byPath(alsoFor: [Relationship::Payer], onlyFor: [Relationship::Own])]));
         $this->assertContains('declares a permission whose key cannot be worked out: The path api/v1/quotePrice names no resource.', $problems([CheckPermission::byPath()], '/quotePrice', 'POST'));
         $this->assertContains("declares that it also asks 'everything', which is not a permission's key", $problems([CheckPermission::byPath(), AlsoAsks::using('everything')]));
@@ -80,9 +80,9 @@ final class PermissionDeclarationsTest extends TestCase
         $this->assertContains('declares that it also asks permissions, and names none', $problems([CheckPermission::byPath(), AlsoAsks::using()]));
         $this->assertContains('declares its permission in a form it cannot read: the part resource is named twice', $problems([CheckPermission::class.':byPath,resource=person,resource=member']));
         $this->assertContains("builds its permission in for the relationship 'friend', which is not in the catalogue", $problems([CheckPermission::class.':byPath,onlyForEach=personId:friend']));
-        $this->assertContains("declares its permission in a form it cannot read: the resource 'event.mine' is not one word in lowerCamelCase", $problems([CheckPermission::byPath(resource: 'event.mine')]));
+        $this->assertContains("declares its permission in a form it cannot read: the resource 'session.mine' is not one word in lowerCamelCase", $problems([CheckPermission::byPath(resource: 'session.mine')]));
         $this->assertContains("declares its permission in a form it cannot read: the resource 'mine' is not one word in lowerCamelCase", $problems([CheckPermission::byPath(resource: 'mine')]));
-        $this->assertContains("declares its permission in a form it cannot read: the record 'Event' is not one word in lowerCamelCase", $problems([CheckPermission::partOf('Event')], '/events/{eventId}/text', 'PATCH'));
+        $this->assertContains("declares its permission in a form it cannot read: the record 'Event' is not one word in lowerCamelCase", $problems([CheckPermission::partOf('Event')], '/sessions/{sessionId}/text', 'PATCH'));
         $this->assertContains("declares its permission in a form it cannot read: the part 'onlyFor=own' is not one the form preview takes", $problems([CheckPermission::class.':preview,operation=retireArea,onlyFor=own']));
         $this->assertContains('declares inGoodStanding beside onlyFor, which asks nothing a role is given: built in alone, good standing is named among onlyFor', $problems([CheckPermission::byPath(onlyFor: [Relationship::Own], inGoodStanding: true)]));
         $this->assertContains('declares that its own code asks each record of members.person.view, which no holding may be limited for', $problems([CheckPermission::byPath(eachRecord: true)], '/people'));
@@ -112,15 +112,15 @@ final class PermissionDeclarationsTest extends TestCase
         $router = FormSamples::router();
         $declarations = new OperationDeclarations(new RoutePermission(FormSamples::frame(), $router));
         // The sample controller is named by its class alone, and nothing calls it.
-        $problems = static fn (string $record, string $method, string $path): array => array_values(array_filter($declarations->problems(FormSamples::add($router, $method, $path, 'Events\\SetEventPart', [CheckPermission::partOf($record)])),
+        $problems = static fn (string $record, string $method, string $path): array => array_values(array_filter($declarations->problems(FormSamples::add($router, $method, $path, 'Events\\SetSessionPart', [CheckPermission::partOf($record)])),
             static fn (string $problem): bool => ! str_contains($problem, 'single-action controller')));
 
-        $this->assertSame([], $problems('event', 'PATCH', '/events/{eventId}/text'));
-        $this->assertSame([], $problems('eventRegistration', 'PUT', '/eventRegistrations/{eventRegistrationId}/completion'));
+        $this->assertSame([], $problems('session', 'PATCH', '/sessions/{sessionId}/text'));
+        $this->assertSame([], $problems('registration', 'PUT', '/registrations/{registrationId}/completion'));
         $this->assertSame([], $problems('hardware', 'PUT', '/hardware/current/screen'), 'A record named by current is above its part too.');
-        $this->assertContains('declares itself a part of the record event, which is no record its path names above its own part', $problems('event', 'PUT', '/eventRegistrations/{eventRegistrationId}/completion'), 'The record is the path\'s own, not another.');
-        $this->assertContains('declares itself a part of the record event, which is no record its path names above its own part', $problems('event', 'DELETE', '/events/{eventId}'), 'A path that ends on the record itself names no part.');
-        $this->assertContains('declares itself a part of the record hours, which is no record its path names above its own part', $problems('hours', 'PUT', '/events/{eventId}/hours'), 'The part does not name itself.');
+        $this->assertContains('declares itself a part of the record session, which is no record its path names above its own part', $problems('session', 'PUT', '/registrations/{registrationId}/completion'), 'The record is the path\'s own, not another.');
+        $this->assertContains('declares itself a part of the record session, which is no record its path names above its own part', $problems('session', 'DELETE', '/sessions/{sessionId}'), 'A path that ends on the record itself names no part.');
+        $this->assertContains('declares itself a part of the record hours, which is no record its path names above its own part', $problems('hours', 'PUT', '/sessions/{sessionId}/hours'), 'The part does not name itself.');
     }
 
     public function test_the_application_gives_the_reader_of_a_route_s_key_its_own_router(): void

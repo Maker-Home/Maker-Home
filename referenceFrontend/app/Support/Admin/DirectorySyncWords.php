@@ -12,7 +12,7 @@ use App\ApiClient\RefusalCode;
 use App\Support\Api\ShownRefusal;
 
 /**
- * What the Directory sync page, its form and a course's Synced course directory card say (docs/design.md
+ * What the Directory sync page, its form and a program's Synced program directory card say (docs/design.md
  * SLK-4, SLK-12): the part of the directory a directory sync follows, its channel by the chat service's
  * own name, whether it removes people, its status, and the sentences of the page, the form and the card.
  * Every word about a sync is worked out from what the API answered, and decides nothing.
@@ -46,8 +46,8 @@ final readonly class DirectorySyncWords
     /** The line under the form's fields. */
     public const string WITHIN = 'People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.';
 
-    /** The line under the form's fields where it is fixed to a course. */
-    public const string WITHIN_COURSE = "People who complete a class of this course are added within ten minutes. They stay, unless the course's certification removes them when it expires or is revoked.";
+    /** The line under the form's fields where it is fixed to a program. */
+    public const string WITHIN_PROGRAM = "People who complete a class of this program are added within ten minutes. They stay, unless the program's certification removes them when it expires or is revoked.";
 
     /** What a person who may not see directory syncs reads in their place. */
     public const string CANNOT_SEE = "You can't see directory syncs.";
@@ -55,20 +55,20 @@ final readonly class DirectorySyncWords
     /** What a part's record that is gone reads. */
     public const string RECORD_GONE = 'No longer on record';
 
-    /** The title of a course's card. */
-    public const string COURSE_TITLE = 'Synced course directory';
+    /** The title of a program's card. */
+    public const string PROGRAM_TITLE = 'Synced program directory';
 
-    /** The line under the title of a course's card where nobody is removed, or with no sync. */
-    public const string COURSE_LINE = 'Everyone who completes a class of this course is added to the channel. Nobody is removed.';
+    /** The line under the title of a program's card where nobody is removed, or with no sync. */
+    public const string PROGRAM_LINE = 'Everyone who completes a class of this program is added to the channel. Nobody is removed.';
 
-    /** The line under the title of a course's card where its sync removes people. */
-    public const string COURSE_LINE_REMOVES = 'Everyone who completes a class of this course is added to the channel. A person whose certification expires or is revoked is removed and told.';
+    /** The line under the title of a program's card where its sync removes people. */
+    public const string PROGRAM_LINE_REMOVES = 'Everyone who completes a class of this program is added to the channel. A person whose certification expires or is revoked is removed and told.';
 
-    /** A course's card with no sync. */
-    public const string COURSE_EMPTY = 'Not synced.';
+    /** A program's card with no sync. */
+    public const string PROGRAM_EMPTY = 'Not synced.';
 
-    /** A course's button where several chat services sync channels, or none does. */
-    public const string COURSE_ADD = 'Sync to a channel';
+    /** A program's button where several chat services sync channels, or none does. */
+    public const string PROGRAM_ADD = 'Sync to a channel';
 
     /** Last synced, before the first sync. */
     public const string NOT_YET = 'Not yet';
@@ -80,13 +80,13 @@ final readonly class DirectorySyncWords
         'onPlan' => 'Plan directory',
         'roleHolders' => 'Role directory',
         'certificationHolders' => 'Certification directory',
-        'eventRegistrants' => 'Event directory',
+        'sessionRegistrants' => 'Event directory',
         'instructors' => 'Instructor directory',
-        'completedCourse' => 'Course directory',
+        'completedProgram' => 'Program directory',
     ];
 
     /** The parts of the directory that name a record, by the set's key. */
-    private const array NAMES_RECORD = ['onPlan', 'roleHolders', 'certificationHolders', 'eventRegistrants', 'completedCourse'];
+    private const array NAMES_RECORD = ['onPlan', 'roleHolders', 'certificationHolders', 'sessionRegistrants', 'completedProgram'];
 
     /**
      * The refusal of the read of the parts of the directory, as the form's Directory draws it: for a person
@@ -117,7 +117,7 @@ final readonly class DirectorySyncWords
     }
 
     /**
-     * The part of the directory a form opened fixed to one follows, as one line: "Course directory:
+     * The part of the directory a form opened fixed to one follows, as one line: "Program directory:
      * Laser cutting", or the part's words alone where it names no record.
      *
      * @param  MailingListPeopleSet  $set  The set, as listPeopleSets gave it.
@@ -221,29 +221,29 @@ final readonly class DirectorySyncWords
     }
 
     /**
-     * The line under a course's card: whether its sync removes people, as the API answers it.
+     * The line under a program's card: whether its sync removes people, as the API answers it.
      *
-     * @param  list<DirectorySync>  $syncs  The course's directory syncs; empty for none.
+     * @param  list<DirectorySync>  $syncs  The program's directory syncs; empty for none.
      */
-    public static function courseLine(array $syncs): string
+    public static function programLine(array $syncs): string
     {
         foreach ($syncs as $sync) {
             if ($sync->removesPeople) {
-                return self::COURSE_LINE_REMOVES;
+                return self::PROGRAM_LINE_REMOVES;
             }
         }
 
-        return self::COURSE_LINE;
+        return self::PROGRAM_LINE;
     }
 
     /**
-     * The button of a course's card: "Sync to {chat service}" where one chat service syncs channels, "Sync
+     * The button of a program's card: "Sync to {chat service}" where one chat service syncs channels, "Sync
      * to a channel" where several do, or none.
      *
      * @param  list<DirectorySyncTransport>  $services  The chat services that sync channels.
      */
-    public static function courseAdd(array $services): string
+    public static function programAdd(array $services): string
     {
-        return count($services) === 1 ? 'Sync to '.$services[0]->name : self::COURSE_ADD;
+        return count($services) === 1 ? 'Sync to '.$services[0]->name : self::PROGRAM_ADD;
     }
 }

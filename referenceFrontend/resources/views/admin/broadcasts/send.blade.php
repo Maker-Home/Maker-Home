@@ -4,7 +4,7 @@
     channels, so the admin sees which broadcast this is and whom it goes to. Then it says how many each channel reaches now ($reach, from
     the server's counts alone, BroadcastWords::reach()), or that they could not be counted; no total is drawn,
     since one person may be counted on two channels and a chat channel's count is of channels. Then When:
-    Now or At a set time, with the date and time in the organization's time, as the event form takes a
+    Now or At a set time, with the date and time in the organization's time, as the session form takes a
     start. The press is Send now (the window's Save) or Schedule, as When is chosen; only the one that fits
     stands (<x-fits>), and the server takes only the one When asks for. A
     refusal is drawn at the top in the server's words, the field it names marked. It sends the saved text, and

@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * (docs/design.md CERT-15, PRM-5, PRM-7): a person whose roles alone give the permission to grant it, held
  * everywhere or under a limit the certification is under, and a key that holds the permission itself, given
  * to it or through the global admin permission. Holding the permission through a certification never counts,
- * so an instructor who grants through their course's certification grants only to a person who meets every
+ * so an instructor who grants through their program's certification grants only to a person who meets every
  * requirement. A personal token is its person. A key's maker is not read, as a key keeps what it was given
  * whatever becomes of them (PRM-12). {@see CertificationHoldings::grant()} asks it whenever a grant is sent
  * past the requirements, before anything else, whether or not anything is unmet.

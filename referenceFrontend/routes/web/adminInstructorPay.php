@@ -32,8 +32,8 @@ $id = '[A-Za-z0-9]{22,64}';
 Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function () use ($id): void {
     Route::get('/instructorPay', ShowWaitingEarnings::class)->name('instructorPay.index');
     Route::put('/instructorPay/earnings/{personEarningId}/approval', ApproveEarning::class)->where('personEarningId', $id)->name('instructorPay.approve');
-    Route::get('/instructorPay/classes/{eventId}/earnings/{personEarningId}/amount', ShowChangeEarningAmount::class)->where(['eventId' => $id, 'personEarningId' => $id])->name('instructorPay.amount');
-    Route::post('/instructorPay/classes/{eventId}/earnings/{personEarningId}/corrections', ChangeEarningAmount::class)->where(['eventId' => $id, 'personEarningId' => $id])->name('instructorPay.corrections');
+    Route::get('/instructorPay/sessions/{sessionId}/earnings/{personEarningId}/amount', ShowChangeEarningAmount::class)->where(['sessionId' => $id, 'personEarningId' => $id])->name('instructorPay.amount');
+    Route::post('/instructorPay/sessions/{sessionId}/earnings/{personEarningId}/corrections', ChangeEarningAmount::class)->where(['sessionId' => $id, 'personEarningId' => $id])->name('instructorPay.corrections');
     Route::get('/instructorPay/approved', ShowApprovedEarnings::class)->name('instructorPay.approved');
     Route::get('/instructorPay/instructors/{personId}/payment', ShowRecordPersonPayment::class)->where('personId', $id)->name('instructorPay.payment');
     Route::post('/instructorPay/instructors/{personId}/payments', RecordPersonPayment::class)->where('personId', $id)->name('instructorPay.record');

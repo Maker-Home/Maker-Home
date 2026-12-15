@@ -11,7 +11,7 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Tests\Support\Events\ClassTaught;
+use Tests\Support\Sessions\SessionTaught;
 
 /**
  * Signing a browser in with a password through a first-party frontend (docs/design.md API-13, API-14,
@@ -70,7 +70,7 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
     public function test_a_person_who_teaches_a_class_with_no_second_factor_is_told_a_set_up_is_due(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(ClassTaught::class)->by($person);
+        $this->app->make(SessionTaught::class)->by($person);
         $signedIn = $this->signedIn($person);
 
         $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', true);
@@ -79,7 +79,7 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
     public function test_the_host_of_an_event_nobody_registers_for_here_with_no_second_factor_is_told_no_set_up_is_due(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(ClassTaught::class)->hostedWithoutRegistration($person);
+        $this->app->make(SessionTaught::class)->hostedWithoutRegistration($person);
         $signedIn = $this->signedIn($person);
 
         $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', false);
@@ -106,13 +106,13 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
         $unmarked = $this->app->make(IntegrationKeyService::class)
             ->make('Unmarked '.Str::random(6), [Permission::SystemCallerAddressState], null, null, $this->people->person()->publicId());
         $this->hasher->checks = 0;
-        $sessions = DB::table('sessions')->count();
+        $sessions = DB::table('laravel_sessions')->count();
 
         $response = $this->signIn($this->addressOf($person), more: [KeyOnlyCallerIdentifier::KEY_HEADER => $unmarked->text->text()]);
 
         $response->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'system.signIn.pass');
         $this->assertSame(0, $this->hasher->checks);
-        $this->assertSame($sessions, DB::table('sessions')->count(), 'No browser\'s session is opened.');
+        $this->assertSame($sessions, DB::table('laravel_sessions')->count(), 'No browser\'s session is opened.');
         $this->assertSame([], $this->openSessionsOf($person));
     }
 

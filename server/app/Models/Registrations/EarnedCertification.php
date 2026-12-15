@@ -19,18 +19,18 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A certification a registration's person earned by completing its class (docs/design.md EVT-10, CERT-3):
- * one of those its course grants, kept with the mark of completion and granted when attendance is
+ * one of those its program grants, kept with the mark of completion and granted when attendance is
  * submitted. Written only through {@see Completions}.
  *
  * @property int $id
  * @property string $public_id
- * @property int $event_registration_id
+ * @property int $registration_id
  * @property int $certification_id
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
-#[Table('event_registration_certifications')]
-#[Fillable(['event_registration_id', 'certification_id'])]
+#[Table('registration_certifications')]
+#[Fillable(['registration_id', 'certification_id'])]
 final class EarnedCertification extends Model implements AuditedRecord
 {
     use Audited;
@@ -46,7 +46,7 @@ final class EarnedCertification extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_registration_id', 'certification_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'registration_id', 'certification_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -62,7 +62,7 @@ final class EarnedCertification extends Model implements AuditedRecord
     public static function auditReferences(): array
     {
         return [
-            'event_registration_id' => AuditReference::toRecord(Registration::class),
+            'registration_id' => AuditReference::toRecord(Registration::class),
             'certification_id' => AuditReference::toRecord(Certification::class),
         ];
     }
@@ -76,7 +76,7 @@ final class EarnedCertification extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'event_registration_id' => 'integer',
+            'registration_id' => 'integer',
             'certification_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

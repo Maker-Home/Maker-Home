@@ -24,7 +24,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The notice of a first term that started after a course (docs/design.md MEM-24, NTF-3): sent to the payer of
+ * The notice of a first term that started after a program (docs/design.md MEM-24, NTF-3): sent to the payer of
  * the membership when `membership.firstTermStarted` is announced, with the day the term started, the day it is
  * paid through and the day it is next charged, free months counted, or next invoiced where it renews by invoice. It may not be switched off, since it is
  * about the payer's own money and says the day they are charged from now on. The hook is announced once for a
