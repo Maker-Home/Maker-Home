@@ -51,17 +51,17 @@ enum AdminMenuGroup: string
 
     /**
      * Where the group stands in the menu: lower first. The entries that stand alone come first; then the
-     * groups by their heading, in alphabetical order as a person reads it ({@see strcasecmp()}); then
-     * Developer; then More.
+     * groups by their heading, in alphabetical order as a person reads it ({@see strcasecmp()}); then the
+     * secondary groups below the rule, the two settings groups in that order and Developer last; then More.
      */
     public function order(): int
     {
         $headed = array_values(array_filter(
             self::cases(),
-            static fn (self $group): bool => ! in_array($group, [self::Alone, self::Developer, self::More], true),
+            static fn (self $group): bool => ! in_array($group, [self::Alone, self::More], true) && ! $group->isSecondary(),
         ));
         usort($headed, static fn (self $first, self $second): int => strcasecmp((string) $first->label(), (string) $second->label()));
-        $order = array_search($this, [self::Alone, ...$headed, self::Developer, self::More], true);
+        $order = array_search($this, [self::Alone, ...$headed, self::SetUp, self::System, self::Developer, self::More], true);
         if (! is_int($order)) {
             throw new \LogicException('A group of the admin menu is not among its cases.');
         }
@@ -71,11 +71,12 @@ enum AdminMenuGroup: string
 
     /**
      * Whether the group is drawn as a secondary part of the menu: grey, at its foot, set apart by a rule
-     * (docs/design.md ADM-20). Developer is, as what a person writing against the API reads.
+     * (docs/design.md ADM-20, ADM-22): the two settings groups, which are set once and seldom opened, and
+     * Developer, what a person writing against the API reads.
      */
     public function isSecondary(): bool
     {
-        return $this === self::Developer;
+        return in_array($this, [self::SetUp, self::System, self::Developer], true);
     }
 
     /**

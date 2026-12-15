@@ -647,6 +647,24 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     font-weight: 500;
 }
 
+/* Under the last marked entry of a group, a short, centred, very light line in the theme's colour sets the
+   marked entries apart from the rest: the entry that has an unmarked one after it carries it. */
+.mh-menu .nav-link.mh-menu__entry--marked:has(+ :not(.mh-menu__entry--marked)) {
+    position: relative;
+    margin-bottom: 0.4rem;
+}
+
+.mh-menu .nav-link.mh-menu__entry--marked:has(+ :not(.mh-menu__entry--marked))::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 45%;
+    transform: translateX(-50%);
+    bottom: -0.25rem;
+    height: 1px;
+    background: color-mix(in oklab, var(--tblr-primary) 22%, transparent);
+}
+
 .mh-menu .nav-link[aria-current="page"] {
     background: var(--mh-tint);
     color: var(--tblr-primary);
@@ -698,12 +716,19 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     transform: rotate(180deg);
 }
 
-/* A secondary group, the admin menu's Developer: set apart at the menu's foot by a rule, its entries grey,
-   the page shown keeping the usual mark, and an entry the person lacks the permission for paler still. */
+/* The secondary groups, the admin menu's settings groups and Developer: set apart at the menu's foot by
+   one rule above the first of them, their entries grey, the page shown keeping the usual mark, and an
+   entry the person lacks the permission for paler still. */
 .mh-menu__group--secondary {
     margin-top: 0.75rem;
     padding-top: 0.35rem;
     border-top: 1px solid var(--mh-line);
+}
+
+.mh-menu__group--secondary + .mh-menu__group--secondary {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
 }
 
 .mh-menu .mh-menu__group--secondary .nav-link:not([aria-current="page"]) {

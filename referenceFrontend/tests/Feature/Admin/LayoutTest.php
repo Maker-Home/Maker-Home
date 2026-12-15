@@ -137,9 +137,9 @@ final class LayoutTest extends AdminScreenTestCase
             '# Access', 'Access record', 'Areas', 'Certifications', 'Tools', "Who's here",
             '# Communications', 'Announcements', 'Broadcasts', 'Directory sync', 'Mailing lists', 'Messages', 'Notifications',
             '# Financials', 'Accounting postings', 'Billing', 'Billing switch', 'Disputes', 'Invoices', 'Payment settings', 'Payments', 'Referrals', 'Reimbursements', 'Shadow billing',
-            '# Ops Settings', 'Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types',
             '# Programs', 'Programs *', 'Sessions *', 'Categories', 'Closures', 'Demand', 'Instructor pay', 'No-shows', 'Reviews', 'Session settings',
             '# Reports', 'Audit trail', 'Reports', 'Violations',
+            '# Ops Settings', 'Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types',
             '# Sys Settings', 'Backups', 'Feedback', 'Jobs', 'Limits and blocks', 'Plugins', 'Search', 'System log', 'System status',
             '# Developer', 'API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks',
         ], $drawn, 'The home alone first; the groups by heading, Developer last; in a group the marked first, then by label (docs/design.md ADM-22).');
