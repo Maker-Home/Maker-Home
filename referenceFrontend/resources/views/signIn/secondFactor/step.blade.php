@@ -24,7 +24,7 @@
             @if ($step === 'link')
                 <p>Before this link continues, verify with your second factor, in one of the ways you set up.</p>
             @else
-                <p>Your password was right. Now verify with your second factor, in one of the ways you set up.</p>
+                <p>Verify with your second factor to finish signing in, in one of the ways you set up.</p>
             @endif
             @if ($refused !== null)
                 <x-alert tone="danger" :title="$refused->message" data-testid="secondFactorError" data-code="{{ $refused->code }}">
