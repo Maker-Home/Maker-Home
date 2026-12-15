@@ -33,7 +33,7 @@ final class MenuGroupsTest extends TestCase
         $this->assertSame(['Affiliations', 'Discount codes', 'Documents', 'Hardware', 'Plans', 'Profile fields', 'Roles', 'Settings', 'Store', 'Task lists', 'Tax rates', 'Units', 'Violation types'], $in(AdminMenuGroup::SetUp));
         $this->assertSame(['Backups', 'Feedback', 'Jobs', 'Limits and blocks', 'Plugins', 'Search', 'System log', 'System status'], $in(AdminMenuGroup::System));
         $this->assertSame(['API documentation', 'API keys', 'Apps', 'Frontend components', 'Personal access tokens', 'Plugin interfaces', 'Webhooks'], $in(AdminMenuGroup::Developer));
-        $this->assertSame(['Accounting postings', 'Billing', 'Billing switch', 'Disputes', 'Invoices', 'Payments', 'Payment settings', 'Referrals', 'Reimbursements', 'Shadow billing'], $in(AdminMenuGroup::Money));
+        $this->assertSame(['Accounting postings', 'Billing', 'Billing switch', 'Disputes', 'Invoices', 'Payment settings', 'Payments', 'Referrals', 'Reimbursements', 'Shadow billing'], $in(AdminMenuGroup::Money));
         $this->assertSame(['Access record', 'Areas', 'Certifications', 'Tools', "Who's here"], $in(AdminMenuGroup::Access));
         $this->assertSame(['Announcements', 'Broadcasts', 'Directory sync', 'Mailing lists', 'Messages', 'Notifications'], $in(AdminMenuGroup::Communications));
         $this->assertSame(['Audit trail', 'Reports', 'Violations'], $in(AdminMenuGroup::ReportsAndRecords));

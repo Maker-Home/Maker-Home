@@ -51,7 +51,7 @@ enum AdminMenuGroup: string
 
     /**
      * Where the group stands in the menu: lower first. The entries that stand alone come first; then the
-     * groups by their heading, in alphabetical order as a person reads it ({@see strnatcasecmp()}); then
+     * groups by their heading, in alphabetical order as a person reads it ({@see strcasecmp()}); then
      * Developer; then More.
      */
     public function order(): int
@@ -60,7 +60,7 @@ enum AdminMenuGroup: string
             self::cases(),
             static fn (self $group): bool => ! in_array($group, [self::Alone, self::Developer, self::More], true),
         ));
-        usort($headed, static fn (self $first, self $second): int => strnatcasecmp((string) $first->label(), (string) $second->label()));
+        usort($headed, static fn (self $first, self $second): int => strcasecmp((string) $first->label(), (string) $second->label()));
         $order = array_search($this, [self::Alone, ...$headed, self::Developer, self::More], true);
         if (! is_int($order)) {
             throw new \LogicException('A group of the admin menu is not among its cases.');

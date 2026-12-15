@@ -130,7 +130,7 @@ final class AdminMenu
 
     /**
      * The order of two entries in the menu: by group, then the marked one first, then by label, as a
-     * person reads it ({@see strnatcasecmp()}), so "API keys" stands before "Apps".
+     * person reads it, letter by letter with a space before every letter ({@see strcasecmp()}), so "API keys" stands before "Apps" and "Payment settings" before "Payments".
      *
      * @param  AdminMenuEntry  $first  The one entry.
      * @param  AdminMenuEntry  $second  The other.
@@ -138,6 +138,6 @@ final class AdminMenu
     private static function compare(AdminMenuEntry $first, AdminMenuEntry $second): int
     {
         return [$first->shownIn()->order(), ! $first->marked] <=> [$second->shownIn()->order(), ! $second->marked]
-            ?: strnatcasecmp($first->label, $second->label);
+            ?: strcasecmp($first->label, $second->label);
     }
 }
