@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\SignIn\SignOut;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\PersonSections;
@@ -20,11 +21,10 @@ use Tests\Support\ItemAnswers as I;
 /**
  * The Billing section of a payer's page shows their billing whole, as the member's own Billing page does (docs/design.md
  * PAY-32, ADM-2), with the client faked: the summary with what is overdue, the credit and the next charge's
- * lines, the saved card, the recurring items, the invoices, the payments and the failed payments still open,
- * each row a link to its admin page; a list the caller may not see says so in its card's place, a list
+ * lines, the saved card, the recurring items, the invoices, the payments and the recovery cases, each row a link to its admin page; a list the caller may not see says so in its card's place, a list
  * not given otherwise says so in its card, and the rest of the section stands. The saved card, the
  * invoices and the payments come with the account and the recurring items with the person, as includes;
- * the open cases are read beside the account. The account not given is drawn in the section in the
+ * the cases are read once, beside the account. The account not given is drawn in the section in the
  * server's words, and nothing that waits on it is read.
  */
 final class PayerBillingWholeTest extends AdminScreenTestCase
@@ -42,10 +42,10 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         'recurringItems' => "You can't see their recurring items.",
         'invoices' => "You can't see their invoices.",
         'payments' => "You can't see their payments.",
-        'recoveryCases' => "You can't see their failed payments.",
+        'recoveryCases' => "You can't see their recovery cases.",
     ];
 
-    public function test_the_summary_shows_what_is_overdue_the_credit_and_each_line_of_the_next_charge(): void
+    public function test_the_balance_card_shows_what_is_overdue_the_credit_and_each_line_of_the_next_charge(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(['overdue' => M::money(700), 'inCredit' => M::money(0), 'nextCharge' => ['dueOn' => '2030-02-15', 'lines' => [
@@ -55,7 +55,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $page = $this->tab();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['data-testid="recordAside"', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None', 'Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Cubby', '$12.50'], false);
+        $page->assertSeeInOrder(['data-testid="balance"', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None', 'Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Cubby', '$12.50'], false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="nextChargeLine"'));
     }
 
@@ -80,7 +80,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer();
 
-        $this->tab()->assertSee('<dd data-testid="inCredit"><a href="#billing">$20.00</a></dd>', false);
+        $this->tab()->assertSee('<dd data-testid="inCredit">$20.00</dd>', false);
     }
 
     public function test_the_saved_card_shows_its_hints_and_that_it_expires_before_the_next_renewal(): void
@@ -142,20 +142,6 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         }
     }
 
-    public function test_the_failed_payments_are_drawn_where_one_is_open_and_absent_without(): void
-    {
-        $this->signInHolding(self::TREASURER);
-        $this->scriptPayer(lists: ['recoveryCases' => [B::recoveryCase('case', ['status' => 'waitingOnMember', 'owed' => M::money(5000)])]]);
-
-        $page = $this->tab();
-
-        $page->assertSeeInOrder(['Failed payments', 'Sample Plan dues', '$50.00', 'Waiting on member']);
-        $page->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'"', false);
-
-        $this->scriptPayer();
-        $this->tab()->assertDontSee('Failed payments')->assertDontSee('data-testid="payerFailedPayments"', false);
-    }
-
     public function test_each_list_the_caller_may_not_see_says_so_in_its_place_and_the_rest_of_the_section_stands(): void
     {
         $this->signInHolding(self::TREASURER);
@@ -213,7 +199,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
             'recurring items' => ['recurringItems', 'payerRecurring'],
             'invoices' => ['invoices', 'payerInvoices'],
             'payments' => ['payments', 'payerPayments'],
-            'failed payments' => ['recoveryCases', 'payerFailedPayments'],
+            'recovery cases' => ['recoveryCases', 'recoveryCases'],
         ];
     }
 
@@ -222,7 +208,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(['overdue' => M::money(0), 'inCredit' => M::money(0)]);
 
-        $this->tab()->assertSee('<dd data-testid="overdue"><a href="#billing">None</a></dd>', false)->assertSee('<dd data-testid="inCredit"><a href="#billing">None</a></dd>', false);
+        $this->tab()->assertSee('<dd data-testid="overdue">None</dd>', false)->assertSee('<dd data-testid="inCredit">None</dd>', false);
     }
 
     public function test_invoices_and_payments_cut_at_the_page_say_so_and_link_to_their_whole_list(): void
@@ -251,7 +237,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $this->tab()->assertDontSee('More recurring items are not shown here.');
     }
 
-    public function test_the_lists_come_with_the_account_and_the_person_and_the_cases_are_read_once_with_the_open_standings(): void
+    public function test_the_lists_come_with_the_account_and_the_person_and_the_cases_are_read_once_whole(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(lists: self::everyList());
@@ -260,9 +246,9 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $payer = '/api/v1/people/'.A::id('payer');
         foreach (B::payerLists() as $path) {
-            $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person, but for the open cases.');
+            $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person, but for the cases.');
         }
-        $this->assertSame(['limit' => '50', 'status' => 'retrying,waitingOnMember,withAdmins'], $this->api->callsTo('GET', $payer.'/recoveryCases')[0]['query']);
+        $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $payer.'/recoveryCases'), 'query'), 'The first page of every case, whatever its status, read once.');
         $this->assertSame([['include' => 'paymentMethods,invoices,payments']], array_column($this->api->callsTo('GET', $payer.'/account'), 'query'));
         $this->assertStringContainsString('recurringItems', $this->api->callsTo('GET', $payer)[0]['query']['include']);
     }
@@ -318,11 +304,11 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('The account could not be read.', $html);
         $this->assertStringContainsString('data-testid="accountRefused"', $html);
-        $this->assertStringContainsString('<dd data-testid="owed">Not shown</dd>', $html, 'The Summary says the money is not shown.');
+        $this->assertStringNotContainsString('data-testid="balance"', $html, 'No Balance card is drawn.');
         foreach (B::payerLists() as $path) {
             $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person; the open cases are read beside the account and not drawn.');
         }
-        $this->assertStringNotContainsString('data-testid="payerFailedPayments"', $html);
+        $this->assertStringNotContainsString('data-testid="recoveryCases"', $html);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Nothing that waits on the account is read.');
     }
 
@@ -334,7 +320,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         $html = (string) $this->tab()->getContent();
 
         $this->assertSame(1, substr_count($html, 'data-testid="billByInvoice"'));
-        $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice" data-mh-target="billedList personSummary"', $html);
+        $this->assertStringContainsString('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice" data-mh-target="'.PayerBillingReader::BILLED.'"', $html);
         $this->assertSame(0, preg_match_all('#<form(?![^>]*id="'.SignOut::FORM_ID.'")[^>]*>#', self::after(PersonPageAnswers::section($html, PersonSections::BILLING), 'data-testid="payerRecurring"')), 'The new cards have no press.');
     }
 

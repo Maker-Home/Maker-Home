@@ -213,7 +213,7 @@ final readonly class ListFilter
     }
 
     /**
-     * The same filter, which another page sets, as a person's account page sets the payer: the bar draws no
+     * The same filter, which another page sets, as the Billing tab of a person's page sets the payer: the bar draws no
      * pill for it and offers it under no Add filter. The list's reader keeps it, the bar's form carries it
      * in a hidden field, Clear all keeps it, and the report, a saved view and the read of neighbors are
      * given it. The list's page says it in a line of its own, with a link that clears it. A filter that a

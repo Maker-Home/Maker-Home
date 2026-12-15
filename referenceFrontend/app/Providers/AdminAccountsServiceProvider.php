@@ -13,10 +13,10 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * A person's account on the admin's money screens (docs/design.md PAY-5, PAY-41), in
- * routes/web/adminAccounts.php: what they owe and have in credit, and their credit paid out in two
- * steps. It has no menu entry of its own: a person's page leads to it. The list of the person's orders to pay
- * credit out, on the account, registers its declaration ({@see PayoutOrderList}). Each page is given what its
+ * A person's credit paid out on the admin's money screens (docs/design.md PAY-5, PAY-41), in
+ * routes/web/adminAccounts.php, in two steps, the order and its confirmation. It has no menu entry of its
+ * own: the Billing tab of a person's page leads to it. The list of the person's orders to pay credit out, on
+ * that tab, registers its declaration ({@see PayoutOrderList}). Each page is given what its
  * last form left ({@see FormFaults}).
  */
 final class AdminAccountsServiceProvider extends ServiceProvider

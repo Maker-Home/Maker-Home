@@ -10,6 +10,7 @@ use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LedgerInvoiceList;
 use App\ApiClient\LedgerPaymentList;
+use App\ApiClient\LedgerPayoutOrderList;
 use App\ApiClient\Membership;
 use App\ApiClient\PaymentsSavedMethodList;
 use App\ApiClient\PendingCall;
@@ -23,44 +24,66 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RenewalHoldReason;
 use App\Contracts\PooledReader;
 use App\Http\Controllers\Admin\People\PersonPageRecord;
-use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Services\Portal\PaymentProblems;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IncludeStatus;
+use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\PersonSections;
 use App\Support\Admin\Relationships;
 use App\Support\Api\ShownRefusal;
 use App\Support\Portal\MembershipChoices;
+use Illuminate\Http\Request;
 
 /**
  * The reads of the Billing section of a person's page (App\Http\Controllers\Admin\People\ShowPerson), once
  * the person is read ({@see PersonPageRecord}). First, together, the account (`readAccount`) with the first
- * page of its saved methods, invoices and payments included, and the open cases where the caller may list
- * them. Then, once the account is given and only then, each membership billed to the person, which the
- * account names, where the caller may read memberships: taken from the person's read where it carries it,
- * since it holds the memberships that cover the person, and read alone otherwise, as one the person pays for
- * and is not covered by (a child's); with the plan of a membership taken from the read that has free months
- * left ({@see self::askAfterAccount()}). Then the plan of each membership read alone that has free months
- * left ({@see self::askPlans()}). A caller the account is refused, or whose read of it fails, has nothing
- * more read. The recurring items are the page's one read of them, included with the person, which the
- * Overview draws too.
+ * page of its saved methods, invoices and payments included; every case of a failed payment, a page at a
+ * time (listPersonRecoveryCases), where the caller may list them; and every order to pay their credit out, a
+ * page at a time (listPersonCreditPayoutOrders), where the caller may list them. Then, once the account is
+ * given and only then, each membership billed to the person, which the account names, where the caller may
+ * read memberships: taken from the person's read where it carries it, since it holds the memberships that
+ * cover the person, and read alone otherwise, as one the person pays for and is not covered by (a child's);
+ * with the plan of a membership taken from the read that has free months left
+ * ({@see self::askAfterAccount()}). Then the plan of each membership read alone that has free months left
+ * ({@see self::askPlans()}). A caller the account is refused, or whose read of it fails, has nothing more
+ * read. The recurring items are the page's one read of them, included with the person, which the Overview
+ * draws too.
  *
  * It is bound for the request, and opening it forgets what an earlier opening asked.
  */
 final class PayerBillingReader implements PooledReader
 {
-    /** The parts each press of a row redraws (public/assets/parts.js): what is billed, with the row's refusal, then the summary in the person page's At a glance column. */
-    public const string BILLED = 'billedList personSummary';
+    /** The parts each press of a row redraws (public/assets/parts.js): what is billed, with the row's refusal, then the Balance card. */
+    public const string BILLED = 'billedList personBalance';
+
+    /** The parts Pay out credit and Create an invoice, in the Balance card's head, name: the Balance card, then what is billed. Each save leads on to the page of what it made. */
+    public const string ACTS = 'personBalance billedList';
+
+    /** The query's name of the recovery cases' cursor. */
+    public const string CASES_CURSOR = 'casesCursor';
+
+    /** The query's name of the cursor of the orders to pay credit out. */
+    public const string PAYOUTS_CURSOR = 'payoutsCursor';
+
+    /** The cursor of the page of recovery cases; null for the first. */
+    private ?string $casesCursor = null;
+
+    /** The cursor of the page of orders to pay credit out; null for the first. */
+    private ?string $payoutsCursor = null;
+
+    /** @var ?PendingCall<RecoveryCaseDetailList> A page of every case; null where it was not asked. */
+    private ?PendingCall $allCases = null;
+
+    /** @var ?PendingCall<LedgerPayoutOrderList> A page of the orders to pay credit out; null where they were not asked. */
+    private ?PendingCall $payouts = null;
 
     /** Whether the first round was asked since the page opened. */
     private bool $asked = false;
 
     /** @var ?PendingCall<BillingAccountSummary> The account; null where it was not asked. */
     private ?PendingCall $account = null;
-
-    /** @var ?PendingCall<RecoveryCaseDetailList> The open cases; null where they were not asked. */
-    private ?PendingCall $cases = null;
 
     /** The extra items, as the person's read included them; null where the caller may not be given them. */
     private RecurringItemList|ShownRefusal|null $recurring = null;
@@ -98,19 +121,41 @@ final class PayerBillingReader implements PooledReader
     }
 
     /**
-     * Forget what was asked before.
+     * Where a press made on a page opened from the Billing section of a person's page goes back to: that
+     * section's tab, where the way back is the person's page, which an address of a list carries with no
+     * fragment; the way back as given otherwise.
+     *
+     * @param  Steps  $steps  The page's way back, as its list or the page it was opened from gives it.
      */
-    public function open(): void
+    public static function toBilling(Steps $steps): Steps
     {
+        $path = parse_url($steps->back, PHP_URL_PATH);
+        if (! is_string($path) || preg_match('#^/admin/people/[A-Za-z0-9]{22,64}$#', $path) !== 1 || str_contains($steps->back, '#')) {
+            return $steps;
+        }
+
+        return new Steps($steps->back.'#'.PersonSections::BILLING, $steps->previous, $steps->previousName, $steps->next, $steps->nextName, $steps->place, $steps->inList, $steps->fromList, $steps->backTo);
+    }
+
+    /**
+     * Take the cursors the page's address carries, and forget what was asked before.
+     *
+     * @param  Request  $request  The page's request, with the cursor of the recovery cases and of the orders to pay credit out.
+     */
+    public function open(Request $request): void
+    {
+        $this->casesCursor = FormInput::query($request, self::CASES_CURSOR);
+        $this->payoutsCursor = FormInput::query($request, self::PAYOUTS_CURSOR);
         $this->asked = $this->afterAccount = false;
-        $this->account = $this->cases = $this->recurring = null;
+        $this->account = $this->allCases = $this->payouts = $this->recurring = null;
         $this->memberships = [];
         $this->plans = [];
     }
 
     /**
-     * Ask, once, for the account with the first pages of its lists, and for the open cases where the
-     * caller may list them, where the person was read.
+     * Ask, once, for the account with the first pages of its lists; for a page of every case of a failed
+     * payment where the caller may list them; and for a page of the orders to pay credit out where the caller
+     * may list them; where the person was read.
      */
     #[\Override]
     public function ask(): void
@@ -121,8 +166,12 @@ final class PayerBillingReader implements PooledReader
         }
         $this->asked = true;
         $this->account = $this->pool->readAccount($person->id, implode(',', array_map(static fn (AccountInclude $include): string => $include->value, AccountInclude::cases())));
-        if ($this->access->mayCallAs('listPersonRecoveryCases', Relationships::toPerson($person, $this->access))) {
-            $this->cases = $this->pool->listPersonRecoveryCases($person->id, limit: ShowPayments::LIST_LIMIT, status: PaymentProblems::standings());
+        $relationships = Relationships::toPerson($person, $this->access);
+        if ($this->access->mayCallAs('listPersonRecoveryCases', $relationships)) {
+            $this->allCases = $this->pool->listPersonRecoveryCases($person->id, $this->casesCursor, returnTotalSize: true);
+        }
+        if ($this->access->mayCallAs('listPersonCreditPayoutOrders', $relationships)) {
+            $this->payouts = $this->pool->listPersonCreditPayoutOrders($person->id, $this->payoutsCursor, returnTotalSize: true);
         }
     }
 
@@ -187,7 +236,7 @@ final class PayerBillingReader implements PooledReader
     /**
      * What the section draws from these reads, by the names its view takes, once the account was given.
      *
-     * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, firstTerms: array<string, string>, terms: array<string, PlanTerm|string|null>, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, cases: list<mixed>, casesRefused: ShownRefusal|string|null}
+     * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, firstTerms: array<string, string>, terms: array<string, PlanTerm|string|null>, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, recoveryCases: RecoveryCaseDetailList|ShownRefusal|string|null, casesCursor: ?string, payoutOrders: LedgerPayoutOrderList|ShownRefusal|string|null, payoutsCursor: ?string, inCredit: bool}
      */
     public function shown(): array
     {
@@ -220,7 +269,6 @@ final class PayerBillingReader implements PooledReader
         $invoices = $this->included($account, AccountInclude::Invoices, $account->included?->invoices, 'invoices');
         $payments = $this->included($account, AccountInclude::Payments, $account->included?->payments, 'payments');
         $recurring = $this->recurring ?? 'You can\'t see their recurring items.';
-        $cases = $this->cases?->answer();
 
         return [
             'holds' => $holds,
@@ -239,9 +287,28 @@ final class PayerBillingReader implements PooledReader
             'payments' => $payments instanceof LedgerPaymentList ? $payments->items : [],
             'morePayments' => $payments instanceof LedgerPaymentList && $payments->nextCursor !== null,
             'paymentsRefused' => $payments instanceof LedgerPaymentList ? null : $payments,
-            'cases' => $cases instanceof RecoveryCaseDetailList ? $cases->items : [],
-            'casesRefused' => $cases === null ? 'You can\'t see their failed payments.' : $this->listed($cases, 'listPersonRecoveryCases', 'failed payments'),
+            'recoveryCases' => $this->paged($this->allCases?->answer(), 'listPersonRecoveryCases', 'recovery cases'),
+            'casesCursor' => $this->casesCursor,
+            'payoutOrders' => $this->paged($this->payouts?->answer(), 'listPersonCreditPayoutOrders', 'credit paid out'),
+            'payoutsCursor' => $this->payoutsCursor,
+            'inCredit' => $account->inCredit->amount > 0,
         ];
+    }
+
+    /**
+     * A page of a list a card of the section pages through: as answered; null where the caller may not list
+     * it, which the card says in the kit's sentence; otherwise what {@see self::listed()} draws for its refusal.
+     *
+     * @template T of object
+     *
+     * @param  T|Refusal|null  $answer  The page as the API answered it; null where it was not asked.
+     * @param  string  $operation  The operation that was called, for the log.
+     * @param  string  $what  What the list holds, as the sentence names it: "recovery cases".
+     * @return T|ShownRefusal|string|null
+     */
+    private function paged(?object $answer, string $operation, string $what): object|string|null
+    {
+        return $answer instanceof Refusal ? $this->listed($answer, $operation, $what) : $answer;
     }
 
     /**

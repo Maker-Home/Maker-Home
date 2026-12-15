@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * first, drawn from what the list declares ({@see PaymentList}): its address is read by the list's
  * reader, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
  * ({@see ListBars}): Views, with the saved views of the report `paymentList`, and Clear all. The page's header leads to the stuck charges and refunds ({@see ListStuckCharges},
- * {@see ListStuckRefunds}). The one filter is the payer, which a person's account page sets and the page
+ * {@see ListStuckRefunds}). The one filter is the payer, which the Billing tab of a person's page sets and the page
  * says in a line, with a link that clears it. An address the reader had to mend is answered with a
  * redirect to the address as mended before anything is read for the bar. A payment leads to its own page
  * with the list's address, so that page steps through the list. A refusal of the list is the refused page.

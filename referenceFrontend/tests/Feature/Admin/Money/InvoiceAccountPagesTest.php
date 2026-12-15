@@ -21,12 +21,11 @@ use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\InPlace;
 
 /**
- * An invoice's, a person's account's and an order to pay credit out's pages under the record head
- * (docs/design.md ADM-1, PAY-5, PAY-16, PAY-19, PAY-41): none draws Save; an invoice's and an account's one
- * main act stands where Save would and More holds the rest, each with the key, the tag and the parts it sent
- * before; an account draws Back alone to the person, by name; an order steps through the person's orders,
- * opened from their account, its neighbors read with the person's id and the order's, and Back alone leads
- * to the account otherwise. Each press comes back to the page as it was opened, a press that leads to one of
+ * An invoice's and an order to pay credit out's pages under the record head (docs/design.md ADM-1, PAY-5,
+ * PAY-16, PAY-19, PAY-41): neither draws Save; an invoice's one main act stands where Save would and More
+ * holds the rest, each with the key, the tag and the parts it sent before; an order steps through the
+ * person's orders, opened from the Billing tab of their page, its neighbors read with the person's id and
+ * the order's, Back by the person's name leading to that tab, and Back alone leads to that tab otherwise. Each press comes back to the page as it was opened, a press that leads to one of
  * these pages names its way back, and a press the person may not make is refused before anything is sent.
  */
 final class InvoiceAccountPagesTest extends AdminScreenTestCase
@@ -169,52 +168,23 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'Their own invoice is charged, as the page offers it.');
     }
 
-    public function test_an_account_stands_under_the_head_with_back_to_the_person_pay_out_where_save_would_and_create_in_more(): void
-    {
-        $this->signInHolding(self::TREASURER);
-        $this->scriptAccount([M::payoutOrder('order')]);
-
-        $html = (string) $this->get('/admin/people/'.A::id('payer').'/account?cursor=here')->assertOk()->getContent();
-
-        $head = InPlace::part($html, 'accountHead');
-        $this->assertStringContainsString('<h1 class="page-title">Sample Payer\'s account</h1>', $head);
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'" title="Back to Sample Payer" data-testid="back"', $head);
-        $this->assertStringNotContainsString('data-testid="previous"', $head, 'No list holds accounts.');
-        $this->assertStringNotContainsString('data-testid="save"', $head);
-        $this->assertMatchesRegularExpression('#data-testid="more".*data-testid="raiseInvoice">Create an invoice</a>.*data-testid="payOut"#s', $head);
-        $this->assertStringContainsString('href="#accountOverview"', $head);
-        $this->assertStringContainsString('href="#accountPayouts"', $head);
-        $this->assertStringContainsString('href="'.url('/admin/creditPayouts/'.A::id('order')).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/people/'.A::id('payer').'/account?cursor=here').'"', InPlace::part($html, 'payoutsList'), 'Each order carries the account\'s address, its page of orders kept.');
-    }
-
-    public function test_an_accounts_acts_are_drawn_disabled_without_the_permission(): void
-    {
-        $this->signInHolding(self::READER);
-        $this->scriptAccount([]);
-
-        $page = $this->get('/admin/people/'.A::id('payer').'/account');
-
-        self::assertControlDisabled($page, 'raiseInvoice');
-        self::assertControlDisabled($page, 'payOut');
-    }
-
-    public function test_an_order_opened_from_the_account_steps_through_the_persons_orders(): void
+    public function test_an_order_opened_from_the_persons_page_steps_through_their_orders_and_back_leads_to_billing(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
-        $account = '/admin/people/'.A::id('payer').'/account';
+        $account = '/admin/people/'.A::id('payer');
         $kept = ListUrl::FIELD.'='.rawurlencode($account);
 
         $listed = InPlace::part((string) $this->get('/admin/creditPayouts/'.A::id('order').'?'.$kept)->assertOk()->getContent(), 'payoutHead');
         $direct = InPlace::part((string) $this->get('/admin/creditPayouts/'.A::id('order'))->assertOk()->getContent(), 'payoutHead');
 
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors'), 'Read once, and not for the page opened directly.');
-        $this->assertStringContainsString('href="'.e($account).'" title="Back to their account" data-testid="back"', $listed, 'Back says where it leads: the account.');
+        $this->assertStringContainsString('href="'.e($account).'#billing" title="Back to Sample Payer" data-testid="back"', $listed, 'Back says where it leads: the Billing tab of the person\'s page, by their name.');
         $this->assertStringContainsString('href="'.url('/admin/creditPayouts/'.A::id('before')).'?'.$kept.'" rel="prev"', $listed);
         $this->assertStringContainsString('Next result: $30.00', $listed);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $listed);
-        $this->assertStringContainsString('href="http://localhost'.$account.'" title="Back to their account" data-testid="back"', $direct);
+        $this->assertStringContainsString('href="http://localhost'.$account.'#billing" title="Back to Sample Payer" data-testid="back"', $direct);
         $this->assertStringNotContainsString('data-testid="save"', $direct);
     }
 
@@ -255,7 +225,7 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
         $page = '/admin/creditPayouts/'.A::id('order');
-        $kept = '?'.ListUrl::FIELD.'='.rawurlencode('/admin/people/'.A::id('payer').'/account');
+        $kept = '?'.ListUrl::FIELD.'='.rawurlencode('/admin/people/'.A::id('payer'));
 
         $this->assertStringContainsString('action="http://localhost'.$page.'/confirmation'.e($kept).'"', (string) $this->get($page.$kept)->getContent(), 'The press carries where the page was opened from.');
         $this->post($page.'/confirmation'.$kept, ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect('http://localhost'.$page.$kept);
@@ -263,10 +233,10 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'));
     }
 
-    public function test_ordering_a_payout_leads_to_the_order_with_the_account_as_its_way_back_and_its_sentence(): void
+    public function test_ordering_a_payout_leads_to_the_order_with_the_persons_page_as_its_way_back_and_its_sentence(): void
     {
         $this->signInHolding(self::TREASURER);
-        $account = '/admin/people/'.A::id('payer').'/account?cursor=here';
+        $account = '/admin/people/'.A::id('payer').'?payoutsCursor=here';
         $this->api->respond('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
         $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders/'.A::id('order').'/neighbors', 200, self::neighbors('$10.00', '$30.00'));
@@ -279,10 +249,10 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', InPlace::part($html, 'payoutHead'), 'It steps through the person\'s orders.');
     }
 
-    public function test_an_order_opened_by_a_link_from_the_account_is_answered_with_its_way_back(): void
+    public function test_an_order_opened_by_a_link_from_the_persons_page_is_answered_with_its_way_back(): void
     {
         $this->signInHolding(self::TREASURER);
-        $account = '/admin/people/'.A::id('payer').'/account';
+        $account = '/admin/people/'.A::id('payer');
 
         $this->withHeader('Referer', 'http://localhost'.$account)->get('/admin/creditPayouts/'.A::id('order'))
             ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?'.ListUrl::FIELD.'='.urlencode($account));
@@ -319,20 +289,8 @@ final class InvoiceAccountPagesTest extends AdminScreenTestCase
         $order = InPlace::part((string) $this->get('/admin/creditPayouts/'.A::id('order').$query)->assertOk()->getContent(), 'payoutHead');
 
         $this->assertStringContainsString('href="http://localhost/admin/invoices" title="Back to Invoices" data-testid="back"', $invoice);
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'/account" title="Back to their account" data-testid="back"', $order);
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'#billing" title="Back to Sample Payer" data-testid="back"', $order);
         $this->assertStringNotContainsString(OpenedFrom::ELSEWHERE, $invoice.$order);
-    }
-
-    /**
-     * Script the reads of the payer's account: the person, the account, and their orders to pay credit out.
-     *
-     * @param  list<array<string, mixed>>  $orders  The orders listed.
-     */
-    private function scriptAccount(array $orders): void
-    {
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
-        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 200, A::list($orders));
     }
 
     /**

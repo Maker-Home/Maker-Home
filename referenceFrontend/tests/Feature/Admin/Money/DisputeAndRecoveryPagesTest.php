@@ -22,7 +22,7 @@ use Tests\Support\InPlace;
  * A dispute's and a case of a failed payment's pages under the record head (docs/design.md ADM-1, PAY-11,
  * PAY-26, PAY-35): each opened from its list steps through it, its neighbors read with the list's own
  * filters; opened from another page of the admin screens it goes back there, and opened directly Back alone
- * leads to the list of disputes or to the payer's account. Neither draws Save: a dispute's Record a chargeback
+ * leads to the list of disputes or to the Billing tab of the payer's page. Neither draws Save: a dispute's Record a chargeback
  * and a case's Log a contact stand where Save would, a case's other acts in More, each with the key and the
  * tag it sent before, and a note is added from Add note on the Notes card. Each press comes back to the page
  * as it was opened, and a press the person is known not to be allowed sends nothing and is drawn for them.
@@ -136,7 +136,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
         $this->assertStringContainsString('href="http://localhost/admin/recoveryCases/'.A::id('case').'?'.e($kept).'&amp;messagesCursor=olderMessages"', $html, 'A pager keeps the place the page was opened from.');
         $alone = InPlace::part($direct, 'caseHead');
-        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'/account" title="Back to Sample Payer\'s account" data-testid="back"', $alone);
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'#billing" title="Back to Sample Payer" data-testid="back"', $alone);
     }
 
     public function test_every_filter_of_the_board_is_carried_to_the_cases_neighbors_as_to_the_board(): void

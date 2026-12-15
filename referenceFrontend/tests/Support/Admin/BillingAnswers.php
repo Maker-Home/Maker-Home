@@ -77,8 +77,8 @@ final class BillingAnswers
     }
 
     /**
-     * The paths of the five lists a payer's Billing tab reads beside their account, in the order it reads
-     * them: the saved methods, the recurring items, the invoices, the payments and the open cases.
+     * The paths of the lists a payer's Billing tab reads beside their account, in the order it reads them:
+     * the saved methods, the recurring items, the invoices, the payments, the cases and the credit paid out.
      *
      * @param  string  $word  The payer's id's word.
      * @return list<string>
@@ -87,7 +87,7 @@ final class BillingAnswers
     {
         $person = '/api/v1/people/'.A::id($word);
 
-        return [$person.'/paymentMethods', $person.'/recurringItems', $person.'/invoices', $person.'/payments', $person.'/recoveryCases'];
+        return [$person.'/paymentMethods', $person.'/recurringItems', $person.'/invoices', $person.'/payments', $person.'/recoveryCases', $person.'/creditPayoutOrders'];
     }
 
     /**

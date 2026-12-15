@@ -11,8 +11,7 @@
     the head; each opens its form in a modal, and is drawn disabled, with the kit's sentence, where the
     admin lacks its permission. $zone is the organization's time zone, which the day of a grant is told in.
     The card is a part of the person's page (personCertifications), which the save of either form redraws
-    in place with the Summary of the At a glance column (personSummary), which counts the current
-    certifications; it is drawn empty where nothing is drawn, so that a press can redraw it.
+    in place with the Getting started card (personGettingStarted); it is drawn empty where nothing is drawn, so that a press can redraw it.
 --}}
 @use('App\Enums\CertificationState')
 @use('App\Support\Admin\CertificationWords')
@@ -23,7 +22,7 @@
         <div class="card-header">
             <h2 class="card-title" id="personCertificationsTitle">Certifications</h2>
             <div class="card-actions">
-                <x-button :href="route('admin.people.certifications.create', ['personId' => $personId, ...($fromList ?? [])])" modal target="personCertifications personSummary personGettingStarted" testid="grantCertification" operation="grantCertification">Grant</x-button>
+                <x-button :href="route('admin.people.certifications.create', ['personId' => $personId, ...($fromList ?? [])])" modal target="personCertifications personGettingStarted" testid="grantCertification" operation="grantCertification">Grant</x-button>
             </div>
         </div>
         @if ($holdings instanceof ShownRefusal)
@@ -56,7 +55,7 @@
                         <td>
                             @if (CertificationWords::revocable($holding))
                                 <x-permitted-action operation="revokeCertificationHolding" label="Revoke" testid="revokeCertification" small>
-                                    <x-button variant="danger" small :href="route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id, ...($fromList ?? [])])" :of="$holding->certification->name" modal target="personCertifications personSummary personGettingStarted" testid="revokeCertification">Revoke</x-button>
+                                    <x-button variant="danger" small :href="route('admin.certificationHoldings.revoke', ['certificationHoldingId' => $holding->id, ...($fromList ?? [])])" :of="$holding->certification->name" modal target="personCertifications personGettingStarted" testid="revokeCertification">Revoke</x-button>
                                 </x-permitted-action>
                             @endif
                         </td>

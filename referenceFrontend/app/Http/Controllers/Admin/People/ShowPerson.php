@@ -142,14 +142,17 @@ final readonly class ShowPerson
         ...PersonMessagesReader::FIELDS,
         PersonActivityReader::TYPES,
         PersonActivityReader::CURSOR,
+        PayerBillingReader::CASES_CURSOR,
+        PayerBillingReader::PAYOUTS_CURSOR,
     ];
 
     /**
      * The paged parts of the page, which each of its pagers and each link that narrows a list redraws
      * together, so the address describes the screen: the Getting started card with the memberships, the sign-ins and tokens, the access
-     * cards, the badge's phones, the registrations, the no-shows, the violations, the messages and the activity.
+     * cards, the badge's phones, the registrations, the no-shows, the violations, the messages, the activity, the recovery cases and
+     * the credit paid out.
      */
-    public const string PAGED = 'personGettingStarted membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory personViolations messagesList personActivity';
+    public const string PAGED = 'personGettingStarted membershipsList personSignIns personAccessCards personBadge personRegistrations noShowHistory personViolations messagesList personActivity casesList payoutsList';
 
     /**
      * The parts of the page a press redraws in place (public/assets/parts.js), each drawn always, empty
@@ -161,10 +164,9 @@ final readonly class ShowPerson
      * that redraws the head redraws the refusals under it too, so a refusal never outlives the next press;
      * and each such press goes back to the page with the list it was opened from (ChangeProgram::listOf()),
      * so the head keeps its stepping. Suspend and Reinstate change the standing, in the head and on the
-     * memberships, the Getting started card and the Summary of the At a glance column, with their refusal under the head, and the
-     * activity, which records the change.
+     * memberships and the Getting started card, with their refusal under the head, and the activity, which records the change.
      */
-    public const string STANDING = 'personHead personActs personSummary personGettingStarted membershipsList personDetails personActivity';
+    public const string STANDING = 'personHead personActs personGettingStarted membershipsList personDetails personActivity';
 
     /**
      * Reset second factor: the head, the Sign-in card's line, and the Sign-ins and tokens card, since a
@@ -178,33 +180,33 @@ final readonly class ShowPerson
     /** The part that holds the page's form: the Details section. */
     public const string FORM_PART = 'personDetails';
 
-    /** Save and Discard: the head, with the names, the refusals under it, the contact card of the At a glance column, and the form. */
-    public const string DETAILS = 'personHead personActs personGlance personDetails';
+    /** Save and Discard: the head, with the names, the photo, the email and the phone, the refusals under it, and the form. */
+    public const string DETAILS = 'personHead personActs personDetails';
 
     /** Resend confirmation email, in More: the head, which draws it again with a new key, and its refusal under it. */
     public const string EMAIL = 'personHead personActs';
 
-    /** Check ID: the ID check card, the legal name in the head, the Summary's ID check line, and the form, whose legal name a check locks. */
-    public const string IDENTITY = 'identityChecks personHead personActs personSummary personDetails';
+    /** Check ID: the ID check card, the legal name in the head, and the form, whose legal name a check locks. */
+    public const string IDENTITY = 'identityChecks personHead personActs personDetails';
 
-    /** What recording or ending an affiliation for a lower price redraws: the Affiliations card and the Summary's Affiliations line (MEM-23). */
-    public const string AFFILIATIONS = 'affiliations personSummary';
+    /** What recording or ending an affiliation for a lower price redraws: the Affiliations card (MEM-23). */
+    public const string AFFILIATIONS = 'affiliations';
 
-    /** Attach the scan: the Agreements card, and the Summary and the Getting started card, which count the agreements not signed. Record a paper signature is a page of its own, which leads back to the person's page. */
-    public const string AGREEMENTS = 'personAgreements personSummary personGettingStarted';
+    /** Attach the scan: the Agreements card, and the Getting started card, which counts the agreements not signed. Record a paper signature is a page of its own, which leads back to the person's page. */
+    public const string AGREEMENTS = 'personAgreements personGettingStarted';
 
     /**
      * Add sign-in email and Change email: the Sign-in card, and the Sign-ins and tokens card, since
-     * a change ends the person's other sign-ins; the contact card of the At a glance column; the Getting started card's sign-in line; and the form, whose tag it moves, its email being the
+     * a change ends the person's other sign-ins; the head, whose facts show the email, with the refusals under it; the Getting started card's sign-in line; and the form, whose tag it moves, its email being the
      * address for messages beside the one they sign in with.
      */
-    public const string SIGN_IN = 'personSignIn personSignIns personGlance personGettingStarted personDetails';
+    public const string SIGN_IN = 'personSignIn personSignIns personHead personActs personGettingStarted personDetails';
 
     /** End, Revoke and Sign out everywhere: the Sign-ins and tokens card. */
     public const string SIGN_INS = 'personSignIns';
 
-    /** Add or remove a guardian: the Guardians card, the Summary's Guardians line, and the form, whose tag it moves. */
-    public const string GUARDIANS = 'personGuardians personSummary personDetails';
+    /** Add or remove a guardian: the Guardians card, and the form, whose tag it moves. */
+    public const string GUARDIANS = 'personGuardians personDetails';
 
     /** Import now: the Import card, which shows the run it started. */
     public const string IMPORT = 'personImport';
@@ -272,7 +274,7 @@ final readonly class ShowPerson
         $this->record->include(PersonInclude::Agreements, PersonInclude::IdentityChecks, PersonInclude::Affiliations, PersonInclude::Messages);
         $this->details->open();
         $this->overview->open($request, $personId);
-        $this->billing->open();
+        $this->billing->open($request);
         $this->accessCards->open($request);
         $this->registrations->open($request);
         $this->violations->open($request);

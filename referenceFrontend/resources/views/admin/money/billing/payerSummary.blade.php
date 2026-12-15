@@ -1,7 +1,6 @@
 {{--
-    The side column of the Billing section of one person's page (admin.money.billing.payer, which says what
-    each card holds): the saved card. The summary of their money stands in the page's At a glance column
-    (admin.people.summaryCard).
+    The saved card of the Billing section of one person's page (admin.money.billing.payer, which says what
+    each card holds).
 --}}
 @use('App\Http\Controllers\Portal\Payments\PaymentWords')
 <x-card title="Saved card" id="savedCardTitle" testid="savedCard">

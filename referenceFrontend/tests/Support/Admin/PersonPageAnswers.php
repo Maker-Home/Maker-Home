@@ -11,7 +11,7 @@ use Tests\Support\RequirementAnswers;
  * nothing to show, for a test of one section or card of the page: the page reads every section the caller
  * may open (App\Support\Admin\PersonSections), and a test scripts what its own section shows and gives the
  * rest these, each where nothing else is scripted for it. Billing's account is answered with nothing
- * billed and its five lists empty; Access, Registrations and Activity with empty lists; and what entering
+ * billed and its five lists empty, with the credit paid out empty; Access, Registrations and Activity with empty lists; and what entering
  * requires, nothing, which the Getting started card's orientation line reads; the Details section's note, none;
  * and the Violations section's list, empty, with the two thresholds. The Overview's
  * items are among them, since Billing reads the same list, and its sign-ins and tokens. A test that holds which reads are made scripts
@@ -37,6 +37,7 @@ final class PersonPageAnswers
             [$person.'/invoices', 200, $empty],
             [$person.'/payments', 200, $empty],
             [$person.'/recoveryCases', 200, $empty],
+            [$person.'/creditPayoutOrders', 200, $empty],
             [$person.'/signInSessions', 200, $empty],
             [$person.'/personalTokens', 200, $empty],
             [$person.'/certificationHoldings', 200, $empty],
@@ -58,9 +59,8 @@ final class PersonPageAnswers
     }
 
     /**
-     * One section of a drawn page of a person, from its own opening to the next section's, the At a glance
-     * column's or the page's
-     * end, so a test reads what that section draws and nothing of another's.
+     * One section of a drawn page of a person, from its own opening to the next section's or the page's end,
+     * so a test reads what that section draws and nothing of another's.
      *
      * @param  string  $html  The page.
      * @param  string  $id  The section's id (App\Support\Admin\PersonSections).
@@ -71,8 +71,7 @@ final class PersonPageAnswers
         if ($start === false) {
             return '';
         }
-        $ends = array_filter([strpos($html, '<section class="mh-record-section"', $start + 1), strpos($html, '<aside class="mh-record-aside"', $start + 1)], is_int(...));
-        $next = $ends === [] ? false : min($ends);
+        $next = strpos($html, '<section class="mh-record-section"', $start + 1);
 
         return $next === false ? substr($html, $start) : substr($html, $start, $next - $start);
     }

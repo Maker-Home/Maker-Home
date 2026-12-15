@@ -185,7 +185,7 @@ final class PersonHeadTest extends AdminTestCase
         foreach (array_column($tabs, 1) as $section) {
             $this->assertNotSame('', PersonPageAnswers::section($html, $section), $section.' stands on the page.');
         }
-        foreach (['data-testid="summary"', 'data-testid="accessCards"', 'data-testid="registrations"', 'data-testid="channels"', 'data-testid="activity"'] as $card) {
+        foreach (['data-testid="balance"', 'data-testid="accessCards"', 'data-testid="registrations"', 'data-testid="channels"', 'data-testid="activity"'] as $card) {
             $this->assertStringContainsString($card, $html, 'Each section\'s cards are on the page when it opens.');
         }
         foreach (['/access', '/registrations', '/messages', '/activity', '/billing'] as $tab) {

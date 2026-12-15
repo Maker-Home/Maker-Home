@@ -11,7 +11,6 @@ use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
-use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
@@ -50,75 +49,6 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->assertStringNotContainsString('id="tabStrip"', $html, 'No tab control stands on the page but the head\'s own row.');
     }
 
-    public function test_the_summary_of_the_at_a_glance_column_sums_up_the_tabs_each_line_a_link_to_its_tab(): void
-    {
-        $this->holding(...PermissionKey::cases());
-        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['status' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan'], 'balance' => self::balance(2500), 'emailConfirmed' => false]));
-        $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard('CardCardCardCardCard02', 'Old fob', ['unassignedAt' => self::at('-9 days')])]));
-        $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
-        $this->answerOtherSections(self::OTHER);
-
-        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $summary = InPlace::part($html, 'personSummary');
-
-        $this->assertMatchesRegularExpression('#<aside class="mh-record-aside" aria-label="At a glance" data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="glanceContact".*data-testid="summary"#s', $html, 'The contact card and the Summary lead the column.');
-        $this->assertStringContainsString('data-testid="glanceEmailNotConfirmed">Email not confirmed', $html);
-        $this->assertStringContainsString('data-testid="glancePhone"', $html);
-        $this->assertStringContainsString('/adminMessages/new" data-mh-modal data-mh-target="messagesList" data-testid="glanceMessage"', $html, 'The contact card\'s head holds Message, opening the same form as the Messages card.');
-        $this->assertStringContainsString('data-testid="glancePhotoNone"', $html, 'A person with no photo shows the kit\'s mark.');
-        $this->assertSame(['Status', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Access cards', 'Certifications', 'Badge'], array_values(array_intersect(['Status', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Agreements', 'Access cards', 'Certifications', 'Badge'], self::terms($summary))), 'Each line the reads gave, in order; the agreements, which the read did not give, are left out.');
-        $this->assertStringContainsString('data-testid="summaryCertifications"><a href="#access">None</a></dd>', $summary);
-        $this->assertStringContainsString('data-testid="summaryPlan">Sample plan</dd>', $summary);
-        $this->assertStringContainsString('data-testid="summaryAccessCards"><a href="#access">1 current</a></dd>', $summary);
-        $this->assertStringContainsString('data-testid="summaryBadge"><a href="#access">1 phone</a></dd>', $summary);
-        $this->assertMatchesRegularExpression('#data-testid="owed"><a href="\#billing">\$[0-9.]+</a></dd>#', $summary);
-        $this->assertStringContainsString('data-testid="toAccount"', $summary, 'The button to their account stands at its foot.');
-    }
-
-    public function test_the_summary_sums_up_the_id_check_the_affiliations_the_roles_and_the_guardians_each_a_link_to_its_tab(): void
-    {
-        $this->holding(...PermissionKey::cases());
-        $affiliation = static fn (bool $holds): array => [
-            'id' => $holds ? 'AffilHoldsHoldsHolds01' : 'AffilEndedEndedEnded01', 'etag' => self::PERSON_TAG, 'personId' => self::OTHER,
-            'affiliationType' => ['id' => 'TypeStudentStudentSt01', 'etag' => self::PERSON_TAG, 'name' => 'Student'],
-            'expiresOn' => '2099-06-14', 'holds' => $holds, 'recordedAt' => self::at('-3 days'), 'endedAt' => $holds ? null : self::at('-1 day'),
-            'recordedBy' => null, 'recordedByIntegrationKey' => null, 'endedBy' => null, 'endedByIntegrationKey' => null, 'endReason' => $holds ? null : 'Left the school',
-        ];
-        $check = ['id' => 'CheckCheckCheckCheck01', 'etag' => self::PERSON_TAG, 'personId' => self::OTHER, 'documentType' => 'passport', 'checkedBy' => null, 'checkedAt' => '2026-03-14T15:00:00Z'];
-        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'roles' => [A::roleGrant('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')],
-            'guardians' => [['id' => self::THIRD, 'etag' => self::PERSON_TAG, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null], ['id' => self::ME, 'etag' => self::PERSON_TAG, 'name' => 'Other Guardian', 'email' => null, 'phone' => null]],
-            'included' => ['identityChecks' => self::page([$check]), 'affiliations' => self::page([$affiliation(true), $affiliation(false)])],
-            'includable' => ['identityChecks', 'affiliations'], 'includeWaiting' => [],
-        ]));
-        $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
-        $this->api->respond('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
-        $this->answerOtherSections(self::OTHER);
-
-        $summary = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSummary');
-
-        $this->assertSame(['Badge', 'ID check', 'Affiliations', 'Roles', 'Guardians'], array_slice(self::terms($summary), -5), 'The four lines follow Badge, in this order.');
-        $this->assertMatchesRegularExpression('#data-testid="summaryIdentityCheck">\s*<a href="\#overview"><time[^>]*>14 Mar 2026</time>\s*</a>\s*</dd>#', $summary);
-        $this->assertStringContainsString('data-testid="summaryAffiliations"><a href="#overview">1 current</a></dd>', $summary, 'An affiliation ended is not counted.');
-        $this->assertStringContainsString('data-testid="summaryRoles"><a href="#account">1 role</a></dd>', $summary);
-        $this->assertStringContainsString('data-testid="summaryGuardians"><a href="#overview">2 guardians</a></dd>', $summary);
-        $this->assertStringContainsString('personSummary', ShowPerson::GUARDIANS, 'A guardian added or removed redraws the Summary.');
-        $this->assertStringContainsString('personSummary', ShowPerson::IDENTITY, 'A save of Check ID redraws the Summary.');
-        $this->assertStringContainsString('personSummary', ShowPerson::AFFILIATIONS, 'An affiliation recorded or ended redraws the Summary.');
-    }
-
-    /**
-     * The terms of a description list, in order.
-     *
-     * @return list<string>
-     */
-    private static function terms(string $html): array
-    {
-        preg_match_all('#<dt>([^<]+)</dt>#', $html, $found);
-
-        return $found[1];
-    }
-
     public function test_each_section_the_caller_may_not_open_stands_with_its_heading_and_the_kits_words(): void
     {
         $this->holding(PermissionKey::MembersPersonView);
@@ -137,10 +67,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         }
         $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::OVERVIEW));
         $this->assertStringNotContainsString('data-testid="noPermission"', PersonPageAnswers::section($html, PersonSections::ACCOUNT), 'Account is open to every caller who reads the person.');
-        $summary = InPlace::part($html, 'personSummary');
-        foreach (['data-testid="owed"', 'data-testid="overdue"', 'data-testid="nextCharge"', 'data-testid="toAccount"'] as $money) {
-            $this->assertStringNotContainsString($money, $summary, 'A closed Billing leaves the money lines out of the Summary.');
-        }
+        $this->assertStringNotContainsString('data-testid="balance"', $html, 'A closed Billing draws no Balance card.');
         $this->assertSame(['/api/v1/tokens/current', '/api/v1/organization', self::PERSON], array_column($this->api->calls, 'path'), 'No section the caller may not open is read.');
     }
 
@@ -240,7 +167,7 @@ final class PersonAccessSectionTest extends AdminTestCase
             $this->answerOtherSections(self::OTHER);
             $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
             $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
-        }, ['giveItem', 'recordPaper', 'toAccount', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
+        }, ['giveItem', 'recordPaper', 'payOut', 'raiseInvoice', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER));
         $this->scriptCards([self::certificationHolding('HoldingHoldingHolding1', 'Laser engraver', 'current')], [self::accessCard(self::CARD, 'Blue fob')], [self::phone(self::PHONE, 'Pixel')]);
@@ -371,7 +298,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         foreach (['1', '2', '3'] as $n) {
             $page->assertSee('href="http://localhost/admin/certifications/CertingHoldingHolding'.$n.'" data-testid="personCertificationName"', false);
         }
-        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications personSummary personGettingStarted" data-testid="grantCertification"', false);
+        $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/certifications/new" data-mh-modal data-mh-target="personCertifications personGettingStarted" data-testid="grantCertification"', false);
         $page->assertSee('href="http://localhost/admin/certificationHoldings/HoldingHoldingHolding1/revoke" data-mh-modal', false);
         $this->assertSame(2, substr_count($html, 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
     }

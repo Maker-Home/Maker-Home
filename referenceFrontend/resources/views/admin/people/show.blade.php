@@ -1,8 +1,7 @@
 {{--
     One person's page (App\Http\Controllers\Admin\People\ShowPerson, ADM-2, PAY-32), laid out as a record's page
-    is (D317): eight tabs under its head (<x-record-head>, the part #personHead), which stays in view, and
-    beside them the At a glance column (<x-record-aside>), the same whatever tab is open. Everything the page
-    shows is on it when it opens: no tab is read later, one section is shown at a time, and the open tab is
+    is (D317): eight tabs under its head (<x-record-head>, the part #personHead), which stays in view, the
+    sections taking the page's whole width. Everything the page shows is on it when it opens: no tab is read later, one section is shown at a time, and the open tab is
     kept in the address's fragment (public/assets/recordHead.js); with script off every section stands on the
     page and each tab jumps to it. The page is the person's form: the Details section
     (admin.people.detailsSection) is the form the head's Save sends (ShowPerson::FORM_ID), and Discard reads
@@ -12,12 +11,18 @@
 
     The head: the stepping ($steps, <x-stepping>, the page's one way back: opened from the list of people it
     draws Back with the way to step through it; opened from another page of the admin screens, Back alone to
-    that page; otherwise Back alone to People with nothing set); the display
-    name; and beside it, which a narrow screen keeps behind the mark in the tone of the person's standing, red
+    that page; otherwise Back alone to People with nothing set); the person's photo at the left of the name
+    ($personPhoto, a data: address, where the page read it, and otherwise the kit's mark for a person); the
+    display name, and under it in small type their email address, a link to write to it, marked "Email not
+    confirmed" where the read says it is not, and their phone, a link to call it, each left out where the read
+    gave none; and beside the name, which a narrow screen keeps behind the mark in the tone of the person's standing, red
     while they are suspended: "Legal name:" and the legal name where the read gave it and the two differ
     (MEM-13), whose ID check stands on the ID check card of the Overview tab and not in the head; the standing; "Suspended" while they are; the
     plan with the day it is paid through; and while they are suspended, when and why, and who suspended them,
-    a link to their page, where the read names them (MEM-10). More holds Merge, which opens Merge records, the
+    a link to their page, where the read names them (MEM-10). Message stands before More: it opens the form
+    that writes to the person (App\Http\Controllers\Admin\People\ShowSendAdminMessage) in a modal, as the
+    Messages card's does, and redraws that card, drawn disabled for a caller who may not send it
+    (sendAdminMessage); below the kit's small breakpoint it is the first line of More. More holds Merge, which opens Merge records, the
     search for the record to merge into this one, in a modal, whose Review leads on to the page that compares
     the two; Reset second factor, where the read answered that one is set up, whose box says that the
     person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable),
@@ -43,12 +48,15 @@
     press redraws in place.
     - Overview, open by default: the Getting started card while a membership, the agreements, a sign-in or the
       orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements, the ID
-      check card, the Affiliations card, the Guardians card and the recurring items, one under another.
-    - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
-      (admin.money.billing.payer), with the saved card under it (admin.money.billing.payerSummary), and, for a
-      person who may read the postings to the books, the card Books (admin.money.accounting.payeesCard).
+      check card, the Affiliations card, the Guardians card and the recurring items, one under another, with
+      the Household card in the side column (admin.people.householdCard).
+    - Billing: the account refused is drawn in the section in the server's words; otherwise the Balance card
+      (admin.money.billing.balanceCard), its cards (admin.money.billing.payer), the Recovery cases and Credit
+      paid out cards (admin.money.billing.casesCard, admin.money.billing.payoutsCard), with the saved card
+      under them (admin.money.billing.payerSummary), and, for a person who may read the postings to the books,
+      the card Books (admin.money.accounting.payeesCard).
     - Access: the Certifications and Access cards cards, with the Badge card and the Scans card, the way to
-      the person's scans at doors and machines, under them, since the At a glance column already stands beside the tabs.
+      the person's scans at doors and machines, under them.
     - Events (the id registrations): the Registrations card, with the No-shows card in the side column.
     - Violations: the Violations card, then the Tally and the Last review side by side
       (admin.violations.personSection); for a caller who may not read violations its tab is drawn disabled with
@@ -58,11 +66,6 @@
     - Account: the Sign-in, Sign-ins and tokens, Roles and Import cards.
     - Activity: the Activity card, with Confirm it's you where the server holds lines back until the caller
       confirms it is them, and the History card in the side column.
-
-    The At a glance column: first, standing above the tabs on a phone, the contact card
-    (admin.people.glanceContact), the person's photo, email and phone, and the Summary
-    (admin.people.summaryCard), each line that sums up a tab a link to it, with the button to their account;
-    then the Household card. It holds no list.
 
     Each card is a partial of its own, which reads only what the page's reads gave, and each is a part of the
     page, drawn always, empty where it shows nothing. Every list pages as it did on its own: each pager keeps
@@ -83,6 +86,8 @@
     $pagedParts = ShowPerson::PAGED;
     // The list the page was opened from, which every act that redraws the head carries back, so its stepping stays.
     $fromList = \App\Http\Controllers\Admin\Programs\ChangeProgram::listOf(request());
+    // Where the page was opened from, which a form opened in a modal carries back.
+    $kept = \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request());
     // Resend confirmation email applies where an address on record is not confirmed; it says why where not.
     $emailLinkWhyOff = match (true) {
         ! $currentPerson->mayCallAs('sendEmailConfirmationLink', $relationships) => \App\Support\Kit\NoPermission::WORDS,
@@ -122,7 +127,29 @@
                 <span data-testid="suspensionLine">Suspended <x-moment :at="$person->suspension->suspendedAt" />. Reason: {{ $person->suspension->reason }}@if ($person->suspension->suspendedBy !== null){{ preg_match('/[.!?]$/u', $person->suspension->reason) === 1 ? '' : '.' }} Suspended by <x-person-link :person="$person->suspension->suspendedBy" plain data-testid="suspendedBy" />.@endif</span>
             @endif
         </x-slot:line>
+        <x-slot:picture>
+            @if (is_string($personPhoto ?? null))
+                <img class="mh-form-photo" src="{{ $personPhoto }}" alt="{{ $person->displayName }}'s photo" data-testid="headPhoto">
+            @else
+                <span class="mh-form-photo mh-form-photo--none" aria-hidden="true" data-testid="headPhotoNone"><x-icon name="user" /></span>
+            @endif
+        </x-slot:picture>
+        <x-slot:facts>
+            @if ($person->email !== null)
+                <span data-testid="headEmail"><span class="visually-hidden">Email: </span><a href="mailto:{{ $person->email }}">{{ $person->email }}</a>@if ($person->emailConfirmed === false) <x-status tone="warning" data-testid="headEmailNotConfirmed">Email not confirmed</x-status>@endif</span>
+            @endif
+            @if ($person->phone !== null && $person->phone !== '')
+                <span data-testid="headPhone"><span class="visually-hidden">Phone: </span><a href="tel:{{ $person->phone }}">{{ $person->phone }}</a></span>
+            @endif
+        </x-slot:facts>
+        <x-slot:buttons>
+            <x-button small :href="route('admin.people.adminMessages.create', ['personId' => $person->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::MESSAGES" operation="sendAdminMessage" testid="headMessage">Message</x-button>
+        </x-slot:buttons>
         <x-slot:actions>
+            <x-permitted-action item operation="sendAdminMessage" label="Message" testid="headMessageItem" class="mh-record-head__narrow">
+                <x-dropdown.item :href="route('admin.people.adminMessages.create', ['personId' => $person->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\People\PersonMessagesReader::MESSAGES" class="mh-record-head__narrow" testid="headMessageItem">Message</x-dropdown.item>
+            </x-permitted-action>
+            <x-dropdown.divider class="mh-record-head__narrow" />
             <x-dropdown.item :href="route('admin.people.merges.find', ['personId' => $person->id, ...$fromList])" modal operation="mergePeople|mergePeopleWithSignIn" also="listPeople" testid="merge" data-mh-page>Merge</x-dropdown.item>
             @if ($person->secondFactorSetUp === true)
                 <x-permitted-action item operation="resetSecondFactor" label="Reset second factor" testid="resetSecondFactor">
@@ -210,17 +237,23 @@
             @include('admin.affiliations.card', ['affiliations' => $affiliations, 'own' => $ownRecord, 'zone' => $zone])
             @include('admin.people.guardiansCard')
             @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id])
+            <x-slot:side>
+                @include('admin.people.householdCard')
+            </x-slot:side>
         </x-record-section>
 
         <x-record-section :id="PersonSections::BILLING" title="Billing" testid="sectionBilling">
             @if (! $sections->opens(PersonSections::BILLING))
                 <x-empty testid="noPermission">{{ $sections->closedWords(PersonSections::BILLING) }}</x-empty>
-                <div id="billedList" data-mh-part hidden></div>
+                @include('admin.money.billing.closedParts')
             @elseif ($accountRefused !== null)
                 <x-card title="Account" id="personAccountTitle" testid="accountRefused"><x-refusal :refusal="$accountRefused" /></x-card>
-                <div id="billedList" data-mh-part hidden></div>
+                @include('admin.money.billing.closedParts')
             @else
+                @include('admin.money.billing.balanceCard')
                 @include('admin.money.billing.payer')
+                @include('admin.money.billing.casesCard')
+                @include('admin.money.billing.payoutsCard')
                 @include('admin.money.billing.payerSummary')
                 @if ($payees !== null || $payeesRefusal !== null)
                     @include('admin.money.accounting.payeesCard')
@@ -297,12 +330,5 @@
             @endif
         </x-record-section>
 
-        <x-record-aside>
-            <x-slot:lead>
-                @include('admin.people.glanceContact')
-                @include('admin.people.summaryCard')
-            </x-slot:lead>
-            @include('admin.people.householdCard')
-        </x-record-aside>
     </div>
 </x-layouts.admin>

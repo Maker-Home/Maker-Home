@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
-use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
+use App\Support\Admin\Lists\ListUrl;
+use App\Support\Admin\PersonSections;
+use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\Admin\PersonPageAnswers;
 
 /**
- * A person's account and their credit paid out (docs/design.md PAY-5, PAY-41, SEC-59), with the client
- * faked: the account with what is owed and in credit, as money, and the orders made; a payout in two
+ * A person's balance and their credit paid out on the Billing tab of their page (docs/design.md ADM-2, PAY-5,
+ * PAY-41, SEC-59), with the client faked: the Balance card with what is owed and in credit, as money, its two
+ * acts, and the orders made; a payout in two
  * steps, the order spending nothing and the confirmation asking a reauthentication; each refusal in the
  * API's words; and the way from the person's page.
  */
@@ -20,51 +25,56 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
     /** Everything the treasurer does on a person's account. */
     private const array TREASURER = ['money.account.view', 'money.creditPayoutOrder.create', 'money.creditPayoutOrder.confirm', 'money.creditPayoutOrder.view', 'money.payment.releaseCredit', 'money.invoice.create', 'money.invoice.view', 'money.charge.view', 'money.payment.view', 'money.refundOrder.view'];
 
-    public function test_the_account_shows_what_is_owed_and_in_credit_as_money_with_the_orders_and_its_ways_on(): void
+    public function test_the_billing_tab_leads_with_the_balance_with_pay_out_and_create_an_invoice_and_lists_the_credit_paid_out(): void
     {
-        $this->signInHolding(self::TREASURER);
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 200, A::list([M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT])]));
+        $this->signInHolding([...self::TREASURER, 'members.person.view']);
+        $person = '/api/v1/people/'.A::id('payer');
+        $page = '/admin/people/'.A::id('payer');
+        $this->api->respond('GET', $person, 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', $person.'/account', 200, M::account(2000));
+        $this->api->respond('GET', $person.'/creditPayoutOrders', 200, A::list([M::payoutOrder('order', ['state' => 'confirmed', 'confirmedAt' => A::MOMENT])], 'nextOrders'));
+        $this->answerOtherSections(A::id('payer'));
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/account');
+        $html = (string) $this->get($page.'?'.PayerBillingReader::PAYOUTS_CURSOR.'=here')->assertOk()->getContent();
+        $billing = PersonPageAnswers::section($html, PersonSections::BILLING);
+        $acts = ' data-mh-modal data-mh-target="'.PayerBillingReader::ACTS.'"';
 
-        self::assertAdminPage($page);
-        $page->assertSee('Sample Payer&#039;s account', false);
-        $page->assertSee('data-testid="owed">$15.00</dd>', false)->assertSee('data-testid="inCredit">$20.00</dd>', false);
-        $page->assertSeeInOrder(['Credit paid out', '$20.00', 'Check', 'Paid out']);
-        $page->assertSee('href="http://localhost/admin/invoices?personId='.A::id('payer').'"', false)->assertSee('href="http://localhost/admin/payments?personId='.A::id('payer').'"', false);
-        $page->assertSee('data-testid="payOut"', false)->assertSee('data-testid="raiseInvoice"', false);
-        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/account'));
+        $this->assertMatchesRegularExpression('#data-testid="balance".*data-testid="billedThings".*data-testid="payerPayments".*data-testid="recoveryCases".*data-testid="payoutOrders"#s', $billing, 'The Balance card leads the tab; Recovery cases and Credit paid out stand under the invoices and payments.');
+        $this->assertStringContainsString('data-testid="owed">$15.00</dd>', $billing);
+        $this->assertStringContainsString('data-testid="inCredit">$20.00</dd>', $billing);
+        $this->assertStringContainsString('href="http://localhost'.$page.'/creditPayouts/new"'.$acts.' data-testid="payOut">Pay out credit</a>', $billing);
+        $this->assertStringContainsString('href="http://localhost'.$page.'/invoices/new"'.$acts.' data-testid="raiseInvoice">Create an invoice</a>', $billing);
+        $this->assertStringContainsString('href="'.url('/admin/creditPayouts/'.A::id('order')).'?'.ListUrl::FIELD.'='.rawurlencode($page.'?'.PayerBillingReader::PAYOUTS_CURSOR.'=here').'"', $billing, 'Each order carries the person\'s page as its list\'s address, its page of orders kept.');
+        $this->assertMatchesRegularExpression('#Credit paid out.*\$20\.00.*Check.*Paid out#s', $billing);
+        $this->assertStringContainsString(PayerBillingReader::PAYOUTS_CURSOR.'=nextOrders', $billing, 'The card pages.');
+        $this->assertSame('here', $this->api->callsTo('GET', $person.'/creditPayoutOrders')[0]['query']['cursor']);
     }
 
-    public function test_an_account_with_no_credit_offers_no_payout_and_a_role_that_may_not_pay_out_is_not_shown_the_orders(): void
+    public function test_a_role_that_may_not_pay_out_or_list_the_orders_finds_pay_out_disabled_and_the_kits_sentence_in_their_card(): void
     {
-        $this->signInHolding(['money.account.view']);
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(0));
+        $person = '/api/v1/people/'.A::id('payer');
+        $this->signInHolding(['members.person.view', 'money.account.view']);
+        $this->api->respond('GET', $person, 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', $person.'/account', 200, M::account(2000));
+        $this->answerOtherSections(A::id('payer'));
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/account');
+        $withheld = $this->get('/admin/people/'.A::id('payer'))->assertOk();
 
-        $page->assertOk()->assertDontSee('data-testid="payOut"', false)->assertDontSee('data-testid="payoutOrders"', false);
-        self::assertControlDisabled($page, 'raiseInvoice');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'));
+        self::assertControlDisabled($withheld, 'payOut');
+        self::assertControlDisabled($withheld, 'raiseInvoice');
+        $withheld->assertSeeInOrder(['data-testid="payoutsHidden"', NoPermission::WORDS], false);
+        $this->assertSame([], $this->api->callsTo('GET', $person.'/creditPayoutOrders'));
     }
 
-    public function test_the_account_and_a_waiting_payout_draw_what_the_person_may_not_do_disabled(): void
+    public function test_pay_out_is_drawn_disabled_with_why_while_they_have_no_credit(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer').'/account', [PermissionKey::MoneyAccountView], function (): void {
-            $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-            $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
-            $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 200, A::list([]));
-            $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([]));
-        });
+        $person = '/api/v1/people/'.A::id('payer');
+        $this->signInHolding(['members.person.view', 'money.account.view', 'money.creditPayoutOrder.create']);
+        $this->api->respond('GET', $person, 200, A::person('payer', 'Sample Payer'));
+        $this->api->respond('GET', $person.'/account', 200, M::account(0));
+        $this->answerOtherSections(A::id('payer'));
 
-        $this->signInHolding(['money.account.view']);
-        $this->api->respond('GET', '/api/v1/creditPayoutOrders/'.A::id('order'), 200, M::payoutOrder('order'));
-        $order = $this->get('/admin/creditPayouts/'.A::id('order'))->assertSee('Nothing has been spent yet')
-            ->assertDontSee('action="http://localhost/admin/creditPayouts/'.A::id('order').'/confirmation"', false);
-        self::assertControlDisabled($order, 'confirmPayout');
+        $this->get('/admin/people/'.A::id('payer'))->assertOk()->assertSee('disabled title="They have no credit to pay out." data-testid="payOut"', false);
     }
 
     public function test_ordering_a_payout_spends_nothing_and_goes_on_to_the_confirmation_naming_the_amount_and_the_person(): void
@@ -78,7 +88,7 @@ final class CreditPayoutScreensTest extends AdminScreenTestCase
 
         $this->api->respond('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
         $this->post('/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'note' => 'Mail it.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('a', 32)])
-            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
+            ->assertRedirect('http://localhost/admin/creditPayouts/'.A::id('order').'?from='.urlencode('/admin/people/'.A::id('payer')));
 
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders')[0];
         $this->assertSame(['amount' => ['amount' => 2000, 'currency' => 'USD'], 'method' => 'check', 'note' => 'Mail it.'], $sent['body']);

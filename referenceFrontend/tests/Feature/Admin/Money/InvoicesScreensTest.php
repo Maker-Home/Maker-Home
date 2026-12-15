@@ -474,7 +474,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('id="raiseInvoice-lines-4-words"', $redrawn);
 
         $this->api->respond('POST', '/api/v1/invoices', 201, M::invoice('raised'));
-        $this->post('/admin/people/'.A::id('payer').'/invoices', $form)->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
+        $this->post('/admin/people/'.A::id('payer').'/invoices', $form)->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer')));
 
         $this->assertSame([['type' => 'fee', 'words' => 'Blade', 'amount' => ['amount' => 300, 'currency' => 'USD']], ['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => ['amount' => 1250, 'currency' => 'USD']]],
             $this->api->callsTo('POST', '/api/v1/invoices')[0]['body']['lines'] ?? null);
@@ -486,7 +486,7 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/invoices', 201, M::invoice('raised'));
 
         $this->post('/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'dueOn' => '', 'currency' => 'USD'])
-            ->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer').'/account'));
+            ->assertRedirect('http://localhost/admin/invoices/'.A::id('raised').'?from='.urlencode('/admin/people/'.A::id('payer')));
 
         $this->assertSame(['personId' => A::id('payer'), 'lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => ['amount' => 1000, 'currency' => 'USD']]], 'reason' => 'A blade broken in use.'],
             $this->api->callsTo('POST', '/api/v1/invoices')[0]['body']);

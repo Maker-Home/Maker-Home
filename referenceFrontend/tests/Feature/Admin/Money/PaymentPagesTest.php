@@ -124,7 +124,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $page = '/admin/payments/'.A::id('payment');
-        $account = '/admin/people/'.A::id('payer').'/account?cursor=next';
+        $account = '/admin/people/'.A::id('payer').'?casesCursor=next';
 
         $this->withHeader('referer', 'http://localhost'.$account)->get($page)
             ->assertStatus(303)->assertRedirect('http://localhost'.$page.'?'.ListUrl::FIELD.'='.rawurlencode($account));
@@ -133,7 +133,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $html = (string) $this->withHeader('referer', 'http://localhost'.$page)->get($page.'?'.ListUrl::FIELD.'='.rawurlencode($account))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'paymentHead');
-        $this->assertStringContainsString('href="'.e($account).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', $head);
+        $this->assertStringContainsString('href="'.e($account).'#billing" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', $head, 'Opened from the payer\'s page, Back leads to its Billing tab.');
         $this->assertStringNotContainsString('rel="next"', $head);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/payments/'.A::id('payment').'/neighbors'), 'An address that is no list of payments asks no neighbors.');
     }

@@ -55,6 +55,7 @@ final class PersonPageTest extends AdminTestCase
             'GET /api/v1/people/'.self::OTHER.'/requirements',
             'GET /api/v1/people/'.self::OTHER.'/account',
             'GET /api/v1/people/'.self::OTHER.'/recoveryCases',
+            'GET /api/v1/people/'.self::OTHER.'/creditPayoutOrders',
             'GET /api/v1/people/'.self::OTHER.'/accountingPayees',
             'GET /api/v1/accountingPostings',
             'GET /api/v1/plugins',
@@ -85,7 +86,7 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $html = PersonPageAnswers::section((string) $page->getContent(), PersonSections::OVERVIEW);
 
-        $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="agreements"', 'data-testid="guardians"', 'data-testid="recurringItems"', 'data-testid="sectionBilling"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionAccount"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="importRefresh"', 'data-testid="sectionActivity"', 'data-testid="recordAside"', 'data-testid="household"'], false);
+        $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="agreements"', 'data-testid="guardians"', 'data-testid="recurringItems"', 'data-testid="household"', 'data-testid="sectionBilling"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionAccount"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="importRefresh"', 'data-testid="sectionActivity"'], false);
         $this->assertStringNotContainsString('data-testid="history"', $html);
         $page->assertDontSee('data-testid="editDetails"', false);
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);
@@ -105,6 +106,30 @@ final class PersonPageTest extends AdminTestCase
         }
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
+    }
+
+    public function test_the_head_carries_the_photo_the_email_and_the_phone_and_message_and_the_household_stands_in_the_overview(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'emailConfirmed' => false, 'roles' => [], 'memberships' => [],
+            'household' => ['id' => 'HouseHouseHouseHouse01', 'etag' => '"rfc44ea86b6fcf74434f526af21655604"', 'payer' => ['id' => self::THIRD, 'etag' => '"r15985c63e1c6cbf672432b38b80ef4cb"', 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'etag' => '"r31bf57d709879d129fd52a9d829b0685"', 'name' => 'Sample Person']], 'plan' => null],
+            ...self::included([]),
+        ]));
+        $this->answerOtherSections(self::OTHER);
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $head = InPlace::part($html, ShowPerson::HEAD);
+        $message = self::PAGE.'/adminMessages/new" data-mh-modal data-mh-target="'.PersonMessagesReader::MESSAGES.'"';
+
+        $this->assertMatchesRegularExpression('#data-testid="recordPicture"><span class="mh-form-photo mh-form-photo--none" aria-hidden="true" data-testid="headPhotoNone">.*<h1 class="page-title">Sample Person</h1>.*data-testid="recordFacts">#s', $head, 'The kit\'s mark for a person stands at the left of the name, the facts under it.');
+        $this->assertMatchesRegularExpression('#data-testid="headEmail">.*<a href="mailto:sample@example.org">sample@example.org</a> <span[^>]*data-testid="headEmailNotConfirmed">Email not confirmed</span>#s', $head);
+        $this->assertStringContainsString('<a href="tel:+15555550100">+15555550100</a>', $head);
+        $this->assertMatchesRegularExpression('#data-testid="recordButtons">\s*<a class="btn btn-outline-primary btn-sm" href="http://localhost'.preg_quote($message, '#').' data-testid="headMessage">Message</a>\s*</div>\s*<details[^>]*data-testid="more"#', $html, 'Message stands before More, opening the same form as the Messages card.');
+        $this->assertStringContainsString('class="dropdown-item mh-record-head__narrow" href="http://localhost'.$message.' data-testid="headMessageItem">Message</a>', $html, 'On a narrow screen it is a line of More.');
+        $this->assertStringContainsString('data-testid="household"', PersonPageAnswers::section($html, PersonSections::OVERVIEW), 'The Household card stands in the Overview tab.');
+        $this->assertStringNotContainsString('mh-record-aside', $html, 'The page has no column beside the tabs.');
+        $this->assertStringContainsString(ShowPerson::HEAD, ShowPerson::SIGN_IN, 'A change of the sign-in email redraws the head, whose facts show the email.');
     }
 
     public function test_a_caller_who_may_only_view_the_person_is_drawn_each_act_disabled_and_the_page_reads_nothing_else(): void
@@ -142,12 +167,12 @@ final class PersonPageTest extends AdminTestCase
                 $this->api->respond('GET', '/api/v1/registrationBlocks', 200, self::page([]));
                 $this->api->respond('GET', self::PERSON.'/signInSessions', 200, self::page([]));
                 $this->api->respond('GET', self::PERSON.'/personalTokens', 200, self::page([]));
-            }, ['giveItem', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
+            }, ['giveItem', 'payOut', 'raiseInvoice', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
         }
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->answerOtherSections(self::OTHER);
             $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [self::chatPoint()], ...self::included(['messages' => self::page([])])]));
-        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
+        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'payOut', 'raiseInvoice', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
     }
 
     public function test_the_acts_behind_an_are_you_sure_box_are_drawn_disabled_for_a_caller_without_their_permission(): void

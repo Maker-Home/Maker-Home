@@ -45,10 +45,9 @@ final class PersonViolationsReader implements PooledReader
 
     /**
      * The parts Withdraw and Review, opened from the tab, redraw: the Violations card, the Tally and the Last
-     * review, the Summary of the At a glance column, which sums up the tally, and the activity, which records a
-     * withdrawal.
+     * review, and the activity, which records a withdrawal.
      */
-    public const string PARTS = self::CARD.' '.self::TALLY.' '.self::REVIEW.' personSummary personActivity';
+    public const string PARTS = self::CARD.' '.self::TALLY.' '.self::REVIEW.' personActivity';
 
     /** How many violations a page shows. */
     public const int PAGE = 25;

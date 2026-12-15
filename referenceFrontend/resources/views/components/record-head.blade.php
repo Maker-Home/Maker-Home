@@ -17,6 +17,15 @@
     section (role tab, its id the section's id and "Tab", aria-controls naming the section), the first drawn
     selected.
 
+    A record a person knows by a picture and a few facts needed on every view gives them: `picture`, drawn at
+    the left of the title block, 48 pixels round (a person's photo, or the kit's mark for a person), with the
+    name, its line and the facts in a column beside it; and `facts`, one line of small facts in the secondary
+    tone under the title's line, a row that wraps (an email address, a phone number). `buttons` holds the
+    small buttons of the page's common acts on the record (Message on a person), drawn before More from the
+    kit's small breakpoint; below it they are not drawn, and the page gives each as a line of More marked
+    `mh-record-head__narrow`, as Discard changes is. A slot left empty draws nothing, and the head stays as
+    it is without them.
+
     On a wide screen, from the kit's small breakpoint, the row is the stepping, then "Unsaved changes",
     Discard, More and Save, the title and its status under it. Below it the head is two rows above the
     tabs: the stepping (Back as its arrow alone, its word for a screen reader), with More and Save at the
@@ -85,12 +94,15 @@
     left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
     only where the head draws Discard.
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'disabled' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null, 'saveCurrent' => null])
+@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'disabled' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null, 'saveCurrent' => null, 'picture' => null, 'facts' => null, 'buttons' => null])
 @php
     $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
     $hasAct = $act !== null && trim((string) $act) !== '';
     $acts = $actions !== null && trim((string) $actions) !== '';
     $discards = $form !== null && $saveWhyOff === null && $discard !== null;
+    $pictured = $picture !== null && trim((string) $picture) !== '';
+    $hasFacts = $facts !== null && trim((string) $facts) !== '';
+    $hasButtons = $buttons !== null && trim((string) $buttons) !== '';
 @endphp
 <div {{ $attributes->class(['mh-record-head']) }} id="{{ $part }}" data-mh-part data-mh-record-head @if ($form !== null) data-mh-record-form="{{ $form }}" @endif @if ($changed) data-mh-record-changed @endif @if ($renews && $form !== null) data-mh-record-renews @endif data-testid="recordHead">
     <div class="mh-record-head__row">
@@ -98,6 +110,10 @@
             <x-stepping :steps="$steps" class="mh-record-head__steps" />
         @endif
         <div class="mh-record-head__title">
+            @if ($pictured)
+                <div class="mh-record-head__picture" data-testid="recordPicture">{{ $picture }}</div>
+                <div class="mh-record-head__who">
+            @endif
             @if ($line !== null && trim((string) $line) !== '')
                 <div class="mh-record-head__name">
                     <h1 class="page-title">{{ $title }}</h1>
@@ -106,6 +122,12 @@
                 <span class="mh-record-head__line" id="{{ $part }}Line">{{ $line }}</span>
             @else
                 <h1 class="page-title">{{ $title }}</h1>
+            @endif
+            @if ($hasFacts)
+                <div class="mh-record-head__facts small text-secondary" data-testid="recordFacts">{{ $facts }}</div>
+            @endif
+            @if ($pictured)
+                </div>
             @endif
         </div>
         <div class="mh-record-head__actions">
@@ -117,6 +139,9 @@
             @endif
             @if ($form !== null)
                 <x-button :form="$form" class="visually-hidden" tabindex="-1" aria-hidden="true" :data-mh-record-save="$saveWhyOff === null" :disabled="$saveWhyOff !== null" data-mh-record-enter testid="saveOnEnter">{{ $save }}</x-button>
+            @endif
+            @if ($hasButtons)
+                <div class="mh-record-head__buttons" data-testid="recordButtons">{{ $buttons }}</div>
             @endif
             @if ($acts || $discards)
                 <x-dropdown label="More" small align="end" testid="more" :class="$acts ? '' : 'mh-record-head__more--narrow'">

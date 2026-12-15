@@ -21,8 +21,7 @@ use Tests\TestCase;
  *   five fields fails. The failure prints every form's count.
  * - B. A record's page stands under the record head. A record's page is a `GET` route under `admin/` whose
  *   path ends in a parameter, with each view its controller's source passes to `view()` or `make()` that
- *   opens `<x-layouts.admin>` and writes neither `<x-modal-page>` nor `data-mh-modal-body`; and a person's
- *   account, by name, whose address ends in a word. A route that is no record's page is left out by its
+ *   opens `<x-layouts.admin>` and writes neither `<x-modal-page>` nor `data-mh-modal-body`. A route that is no record's page is left out by its
  *   path, with its reason (NOT_RECORD_PAGES). A route whose controller names no view that is found fails,
  *   and never passes unread. The page fails where it writes `<x-page-header>` and no `<x-record-head>`, or
  *   no `<x-record-section>`, includes followed.
@@ -148,22 +147,12 @@ final class RecordPagesTest extends TestCase
     ];
 
     /**
-     * The records' pages whose address ends in a word, by path, each with why it is one.
-     *
-     * @var array<string, string>
-     */
-    private const array PAGES_BY_NAME = [
-        'admin/people/{personId}/account' => 'A person\'s account: one record, with acts of its own.',
-    ];
-
-    /**
      * Rule D: the records' pages that no list holds, by view, each with why; each draws Back alone.
      *
      * @var array<string, string>
      */
     private const array BACK_ALONE = [
         'admin/memberships/show.blade.php' => 'The admin screens have no list of memberships.',
-        'admin/money/accounts/show.blade.php' => 'A person has one account, and no list holds accounts.',
         'admin/noShows/appeal.blade.php' => 'The API has no list of no-show appeals.',
         'admin/taskLists/securityEvent.blade.php' => 'The API has no list of security events.',
         'admin/violations/typeShow.blade.php' => 'The API gives no neighbors of a violation type.',
@@ -473,7 +462,7 @@ final class RecordPagesTest extends TestCase
             $known[] = $uri;
             $endsInParameter = preg_match('#/\{\w+\??\}$#', $uri) === 1;
             if (! str_starts_with($uri, 'admin/') || ! in_array('GET', $route->methods(), true)
-                || isset(self::NOT_RECORD_PAGES[$uri]) || (! $endsInParameter && ! isset(self::PAGES_BY_NAME[$uri]))) {
+                || isset(self::NOT_RECORD_PAGES[$uri]) || ! $endsInParameter) {
                 continue;
             }
             preg_match_all(self::DRAWS, $this->actionSource($route) ?? '', $named);
@@ -487,7 +476,7 @@ final class RecordPagesTest extends TestCase
                 }
             }
         }
-        foreach ([...array_keys(self::NOT_RECORD_PAGES), ...array_keys(self::PAGES_BY_NAME)] as $uri) {
+        foreach (array_keys(self::NOT_RECORD_PAGES) as $uri) {
             if (! in_array($uri, $known, true)) {
                 $unread[] = "{$uri}: no such route; take it out of its list.";
             }

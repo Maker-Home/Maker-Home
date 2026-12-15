@@ -23,7 +23,7 @@
     }
 @endphp
 <x-layouts.admin :title="$title" width="full">
-    <x-modal-page operation="raiseInvoice" :title="$title" id="raiseInvoice" testid="raiseForm" save="Create the invoice" width="full" :back="route('admin.accounts.show', ['personId' => $person->id])"
+    <x-modal-page operation="raiseInvoice" :title="$title" id="raiseInvoice" testid="raiseForm" save="Create the invoice" width="full" :back="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::BILLING"
                   :action="route('admin.invoices.raise', ['personId' => $person->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>{{ $person->displayName }} is told of it. Charging it to their saved card is a separate step, on the invoice's page. Tax is added as the tax table says.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

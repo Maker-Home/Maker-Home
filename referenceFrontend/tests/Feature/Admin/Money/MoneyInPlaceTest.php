@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Money;
 
-use App\Http\Controllers\Admin\Money\Accounts\ShowAccount;
 use App\Http\Controllers\Admin\Money\Accounts\ShowPayoutOrder;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode;
@@ -232,22 +231,24 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertNotice($html, 'Payout confirmed');
     }
 
-    public function test_each_modal_of_the_account_leads_on_to_what_it_made(): void
+    public function test_each_modal_of_the_balance_card_leads_on_to_what_it_made_which_leads_back_to_billing(): void
     {
         $this->signInHolding(self::TREASURER);
-        $page = self::HERE.'/admin/people/'.A::id('payer').'/account';
+        $page = self::HERE.'/admin/people/'.A::id('payer');
         $this->api->respond('POST', '/api/v1/invoices', 201, M::invoice('raised'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account(2000));
         $this->api->respond('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders', 201, M::payoutOrder('order'));
 
         $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/invoices', ['lines' => [['type' => 'fee', 'words' => 'A replaced saw blade', 'amount' => '10']], 'reason' => 'A blade broken in use.', 'currency' => 'USD'], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/invoices/'.A::id('raised').'?from='.rawurlencode('/admin/people/'.A::id('payer').'/account'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/invoices/'.A::id('raised').'?from='.rawurlencode('/admin/people/'.A::id('payer')));
         $this->call('POST', self::HERE.'/admin/people/'.A::id('payer').'/creditPayouts', ['amount' => '20', 'method' => 'check', 'currency' => 'USD', 'idempotencyKey' => str_repeat('m', 32)], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/creditPayouts/'.A::id('order').'?from='.rawurlencode('/admin/people/'.A::id('payer').'/account'));
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::HERE.'/admin/creditPayouts/'.A::id('order').'?from='.rawurlencode('/admin/people/'.A::id('payer')));
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/people/'.A::id('payer').'/creditPayoutOrders'), 'Ordering is sent once.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/creditPayoutOrders/'.A::id('order').'/confirm'), 'Ordering spends nothing.');
-        $this->assertSame('accountHead accountSummary', ShowAccount::HEAD);
+        $this->api->respond('GET', '/api/v1/invoices/'.A::id('raised'), 200, M::invoice('raised'));
+        $invoice = (string) $this->get('/admin/invoices/'.A::id('raised').'?from='.rawurlencode('/admin/people/'.A::id('payer')))->assertOk()->getContent();
+        $this->assertStringContainsString('href="/admin/people/'.A::id('payer').'#billing"', $invoice, 'The invoice made leads back to the Billing tab.');
     }
 
     public function test_billing_by_invoice_redraws_the_row_and_a_refusal_stands_in_the_row_it_is_about(): void

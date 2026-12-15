@@ -10,6 +10,7 @@ use App\ApiClient\LedgerPayment;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\Money;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Services\Admin\AccountingPlugin;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
@@ -47,9 +48,9 @@ use Illuminate\Http\Response;
  *
  * The payment has no field of its own, so its page stands under the record head with no Save: its acts
  * stand in More. Opened from the list of payments, whose address its link carries ({@see PaymentList}), it
- * steps through the list (readPaymentNeighbors). Opened from another page of the site, as a person's
- * account or an invoice, Back alone leads there, its address kept ({@see OpenedFrom}); opened any other way,
- * Back alone leads to the list.
+ * steps through the list (readPaymentNeighbors). Opened from another page of the site, as a person's page
+ * or an invoice, Back alone leads there, its address kept ({@see OpenedFrom}), to the Billing tab where that
+ * is the person's page; opened any other way, Back alone leads to the list.
  */
 final readonly class ShowPayment
 {
@@ -131,7 +132,7 @@ final readonly class ShowPayment
             'posting' => RecordPostings::getResult($askedPosting),
             'refundPostings' => array_map(RecordPostings::getResult(...), $askedRefunds),
             'booksName' => $askedPosting === null ? AccountingPlugin::BOOKS : $this->books->name(),
-            'steps' => $steps ?? OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), self::BACK_TO),
+            'steps' => $steps ?? PayerBillingReader::toBilling(OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), self::BACK_TO)),
             'kept' => OpenedFrom::kept($request),
         ])->render());
     }

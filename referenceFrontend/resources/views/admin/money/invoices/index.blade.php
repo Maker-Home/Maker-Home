@@ -5,7 +5,7 @@
     built-in views and the saved views of the list's report; then one form with Status, Type, Overdue and
     Created, sent by its one Apply; then Clear all. A refusal of a saved view's Save view, Share,
     Unshare or Delete is shown above the bar. The payer,
-    which a person's account page sets, has no pill: it is said in a line, with Show everyone's, which
+    which the Billing tab of a person's page sets, has no pill: it is said in a line, with Show everyone's, which
     clears it. Each row names the invoice by its reference, which leads to its page carrying the list's
     address ($bar->from), so that page steps through this list; then the payer, the type, the day it is
     due, what it comes to, what is owed and where it stands. On a phone the table is a stack of blocks.

@@ -16,7 +16,7 @@ use Tests\TestCase;
 /**
  * The head of a record's page in sections (resources/views/components/record-head.blade.php) where the
  * page is no form: marked for its script with no form named, its one main act in Save's place, a word
- * beside a section's link, and the mark of its status in the status's colour; the card's line under its
+ * beside a section's link, and the mark of its status in the status's colour; a picture, facts and buttons; the card's line under its
  * title; the head's row as a tab list and the record's aside in its two groups; and the kit's sample of
  * such a page (/components/record).
  */
@@ -40,6 +40,26 @@ final class KitRecordHeadTest extends TestCase
         $this->assertStringContainsString('>Claims <span class="badge bg-danger-lt ms-1" data-testid="sectionFlag">Overdue</span><span class="mh-record-head__dot"', $html, 'A section\'s word is drawn beside its link as a tab\'s is.');
         $this->assertStringContainsString('>Summary<span class="mh-record-head__dot"', $html, 'A section with no word, or an empty one, draws none.');
         $this->assertStringContainsString('class="btn btn-link mh-record-head__mark mh-record-head__mark--danger"', $html, 'The mark of the status is drawn in the status\'s tone.');
+    }
+
+    public function test_a_picture_beside_the_title_facts_under_it_and_buttons_before_more_draw_and_none_given_draws_nothing(): void
+    {
+        $html = (string) $this->blade(<<<'BLADE'
+            <x-record-head title="Sample Person">
+                <x-slot:picture><span class="mh-form-photo mh-form-photo--none" aria-hidden="true"></span></x-slot:picture>
+                <x-slot:facts><span>sample@example.org</span></x-slot:facts>
+                <x-slot:buttons><x-button small href="/message" testid="message">Message</x-button></x-slot:buttons>
+                <x-slot:actions><x-dropdown.item href="/merge" testid="merge">Merge</x-dropdown.item></x-slot:actions>
+            </x-record-head>
+            BLADE);
+        $plain = (string) $this->blade('<x-record-head title="Spring"><x-slot:picture> </x-slot:picture><x-slot:facts></x-slot:facts><x-slot:buttons> </x-slot:buttons></x-record-head>');
+
+        $this->assertMatchesRegularExpression('#<div class="mh-record-head__title">\s*<div class="mh-record-head__picture" data-testid="recordPicture"><span class="mh-form-photo mh-form-photo--none" aria-hidden="true"></span></div>\s*<div class="mh-record-head__who">\s*<h1 class="page-title">Sample Person</h1>\s*<div class="mh-record-head__facts small text-secondary" data-testid="recordFacts"><span>sample@example.org</span></div>\s*</div>\s*</div>#', $html, 'The picture stands at the left of the title, the facts under the name in small secondary type.');
+        $this->assertMatchesRegularExpression('#<div class="mh-record-head__buttons" data-testid="recordButtons"><a [^>]*data-testid="message">Message</a></div>\s*<details[^>]*data-testid="more"#', $html, 'The buttons stand before More.');
+        foreach (['recordPicture', 'mh-record-head__who', 'recordFacts', 'recordButtons'] as $none) {
+            $this->assertStringNotContainsString($none, $plain, 'An empty slot draws nothing: '.$none);
+        }
+        $this->assertStringContainsString(".mh-record-head__actions .mh-record-head__discard,\n    .mh-record-head__buttons {\n        display: none;", (string) file_get_contents(public_path('assets/app.css')), 'Below the small breakpoint the buttons are not drawn, their lines in More standing for them.');
     }
 
     public function test_the_mark_of_the_status_follows_each_tone_and_is_neutral_where_none_is_given(): void

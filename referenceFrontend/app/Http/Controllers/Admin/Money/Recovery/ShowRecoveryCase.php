@@ -9,6 +9,7 @@ use App\ApiClient\InvoiceLineType;
 use App\ApiClient\RecoveryCaseDetail;
 use App\ApiClient\RecoveryCaseInclude;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Money\OrganizationDays;
@@ -46,8 +47,9 @@ use Illuminate\Http\Response;
  * The case has no field of its own, so its page stands under the record head with no Save: Log a contact
  * stands where Save would, and More holds the other acts. Opened from the payments board, whose address its
  * link carries ({@see RecoveryCaseList}), it steps through the board as filtered (readRecoveryCaseNeighbors).
- * Opened from another page of the admin screens, as the payer's account, Back alone leads there, its address
- * kept ({@see OpenedFrom}); opened any other way, Back alone leads to the payer's account.
+ * Opened from another page of the admin screens, as the payer's page, Back alone leads there, its address
+ * kept ({@see OpenedFrom}), to the Billing tab where that is the payer's page; opened any other way, Back
+ * alone leads to the Billing tab of the payer's page.
  */
 final readonly class ShowRecoveryCase
 {
@@ -80,7 +82,7 @@ final readonly class ShowRecoveryCase
      * @param  AdminResponses  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the board the page was opened from.
-     * @param  UrlGenerator  $urls  The payer's account, for Back alone.
+     * @param  UrlGenerator  $urls  The payer's page, for Back alone.
      */
     public function __construct(
         private ApiPool $pool,
@@ -136,7 +138,7 @@ final readonly class ShowRecoveryCase
             'case' => $case,
             // The neighbors are read once the case is given, and only where the payments board opened it.
             'steps' => $this->stepping->steps($request, RecoveryCaseList::ROUTE, RecoveryCaseList::OPERATION, $recoveryCaseId, 'admin.recoveryCases.show', 'recoveryCaseId')
-                ?? OpenedFrom::backAlone($request, $this->urls->route('admin.accounts.show', ['personId' => $case->payer->id]), $case->payer->name.'\'s account'),
+                ?? PayerBillingReader::toBilling(OpenedFrom::backAlone($request, $this->urls->route('admin.people.show', ['personId' => $case->payer->id]), $case->payer->name)),
             'kept' => OpenedFrom::kept($request),
             // Where a press's box is drawn, its refusal is drawn in it, opened again; elsewhere as a notice under the head.
             'boxDrawn' => [

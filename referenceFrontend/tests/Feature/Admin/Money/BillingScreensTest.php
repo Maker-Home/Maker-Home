@@ -140,7 +140,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/people/'.A::id('payer'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['data-testid="sectionLinks"', 'href="#billing"', 'data-testid="sectionBilling"', 'data-testid="toAccount"'], false);
+        $page->assertSeeInOrder(['data-testid="sectionLinks"', 'href="#billing"', 'data-testid="sectionBilling"', 'data-testid="balance"'], false);
         $page->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Cubby', 'Invoice, paid by hand']);
         $page->assertSee('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Only the membership is read for its hold.');

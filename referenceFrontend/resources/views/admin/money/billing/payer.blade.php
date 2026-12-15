@@ -4,9 +4,9 @@
     their billing whole, as the member's own Billing page shows it, in the admin's words. $person and
     $account as read, and $holds why each membership's renewal is on hold, by the membership's
     id, null where it could not be read, $freeMonths the free months each membership read has left, by its id, $terms the plan's term of each with any left, and $tags each membership's version tag as read, by its id, which its
-    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The saved card stands in the section's side column
-    (admin.money.billing.payerSummary), and the summary of their money, which leads to their account, in the page's At a glance column
-    (admin.people.summaryCard). The saved card ($method): the hints the payment company gave, the payment company that keeps it,
+    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The Balance card stands above these cards
+    (admin.money.billing.balanceCard), the Recovery cases and Credit paid out cards under them (admin.money.billing.casesCard,
+    admin.money.billing.payoutsCard), and the saved card after those (admin.money.billing.payerSummary). The saved card ($method): the hints the payment company gave, the payment company that keeps it,
     when it expires and whether that is before the next renewal, or that none is saved. Each thing billed
     to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
@@ -21,10 +21,10 @@
     their invoices ($invoices), with Billed to and the legal name the invoice keeps where the answer gives it,
     their payments ($payments), each saying where more are not shown ($moreRecurring, $moreInvoices,
     $morePayments), the invoices and the payments with a link to the admin's list of them, drawn disabled
-    for a person who may not list them, and, only where one is open, their failed payments ($cases); each row is a link
-    to its record's admin page, and none of these cards has a press. A list the API refused is drawn in its
-    card's place: the sentence that the caller can't see it where it was withheld, or the server's refusal
-    ($methodsRefused, $recurringRefused, $invoicesRefused, $paymentsRefused, $casesRefused).
+    for a person who may not list them; each row is a link to its record's admin page, and none of these cards
+    has a press. A list the API refused is drawn in its card's place: the sentence that the caller can't see it
+    where it was withheld, or the server's refusal ($methodsRefused, $recurringRefused, $invoicesRefused,
+    $paymentsRefused).
 --}}
 @use('App\ApiClient\InvoiceLineType')
 @use('App\ApiClient\RenewalHoldReason')
@@ -198,22 +198,3 @@
         @endif
     @endif
 </x-card>
-@if ($casesRefused !== null || $cases !== [])
-    <x-card title="Failed payments" id="failedPaymentsTitle" flush testid="payerFailedPayments">
-        @if (is_string($casesRefused))
-            <x-empty testid="failedPaymentsHidden">{{ $casesRefused }}</x-empty>
-        @elseif ($casesRefused !== null)
-            <div class="card-body"><x-refusal :refusal="$casesRefused" /></div>
-        @else
-            <x-table label="Failed payments" :headings="['For', 'Owed', 'Status']">
-                @foreach ($cases as $case)
-                    <tr data-testid="payerFailedPayment">
-                        <td><a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}">{{ $case->words }}</a></td>
-                        <td>{{ MoneyWords::money($case->owed) }}</td>
-                        <td><x-status :tone="BillingWords::caseTone($case->status)">{{ BillingWords::caseStanding($case->status) }}</x-status></td>
-                    </tr>
-                @endforeach
-            </x-table>
-        @endif
-    </x-card>
-@endif

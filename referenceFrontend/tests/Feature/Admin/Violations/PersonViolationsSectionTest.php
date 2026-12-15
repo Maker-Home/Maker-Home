@@ -58,7 +58,6 @@ final class PersonViolationsSectionTest extends AdminTestCase
         $this->assertStringContainsString('3 points', $tally);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::OTHER.'/violations/review"', $tally);
         $this->assertStringContainsString('Spoke with the person.', InPlace::part($html, PersonViolationsReader::REVIEW));
-        $this->assertStringContainsString('2 points, at the suspension threshold', InPlace::part($html, 'personSummary'));
     }
 
     public function test_an_admin_who_may_only_read_violations_finds_record_withdraw_and_review_disabled(): void

@@ -6833,13 +6833,14 @@ dialog.mh-badge-dialog::backdrop {
 /*
  * A record's page in sections (<x-record-head>, <x-record-section>; a program's page, its form). The head stays
  * in view under the site's top bar as the page scrolls: one row of the way back and stepping, and on the
- * right "Unsaved changes", Discard, More and Save, or a page's one main act; under it the title with its
- * status, and under that the row of tabs, one for each section, a word beside a tab where its section
+ * right "Unsaved changes", Discard, the page's small buttons, More and Save, or a page's one main act; under it
+ * the title with its status, where the record has them its picture at the left and its facts in small type
+ * under the title, and under that the row of tabs, one for each section, a word beside a tab where its section
  * needs attention, which scrolls sideways and never wraps, the open one underlined and a section with a
  * change marked by a dot; one section stands at a time, the open tab's (public/assets/recordHead.js). More drops its acts under it at its right edge, each a whole line of the menu,
  * one the person may not use muted. Below the kit's small breakpoint the head is two rows: the stepping
  * with More and Save at its right, the Saves of a form saved in several ways in a row of their own under it,
- * then the title, cut short, with its status; Discard is then an entry
+ * then the title, cut short, with its status; Discard and the small buttons are then entries
  * of More, and "Unsaved changes" is heard alone. A section's top stands below the head when a tab jumps
  * to it (--mh-record-head, which public/assets/recordHead.js keeps). Its cards stand in two columns from the
  * kit's large breakpoint, the main two parts of the width and the side one, each stacking on its own, and
@@ -6906,6 +6907,52 @@ dialog.mh-badge-dialog::backdrop {
 .mh-record-head__title .page-title {
     max-width: 100%;
     margin: 0;
+}
+
+/* A record shown by a picture: the picture at the left, 48 pixels round, and beside it a column of the name with its line and its facts. */
+.mh-record-head__title:has(> .mh-record-head__picture) {
+    flex-wrap: nowrap;
+}
+
+.mh-record-head__picture {
+    flex: none;
+}
+
+.mh-record-head__picture > .mh-form-photo {
+    width: 3rem;
+    height: 3rem;
+}
+
+.mh-record-head__picture > .mh-form-photo--none .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.mh-record-head__who {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-width: 0;
+}
+
+/* The facts needed on every view, under the title's line in small type: a row that wraps. */
+.mh-record-head__facts {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* The small buttons of the page's common acts, before More; below the small breakpoint they are lines of More. */
+.mh-record-head__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
 }
 
 .mh-record-head__actions {
@@ -7009,7 +7056,8 @@ dialog.mh-badge-dialog::backdrop {
         white-space: nowrap;
     }
 
-    .mh-record-head__actions .mh-record-head__discard {
+    .mh-record-head__actions .mh-record-head__discard,
+    .mh-record-head__buttons {
         display: none;
     }
 

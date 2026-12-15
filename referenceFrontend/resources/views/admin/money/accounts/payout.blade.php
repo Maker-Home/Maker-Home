@@ -17,7 +17,7 @@
     $chosen = $faults->form === $form ? (string) old('method', '') : '';
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <x-modal-page operation="orderCreditPayout" :title="$title" id="payout" testid="payoutForm" save="Order the payout" :back="route('admin.accounts.show', ['personId' => $person->id])"
+    <x-modal-page operation="orderCreditPayout" :title="$title" id="payout" testid="payoutForm" save="Order the payout" :back="route('admin.people.show', ['personId' => $person->id]).'#'.\App\Support\Admin\PersonSections::BILLING"
                   :action="route('admin.accounts.orderPayout', ['personId' => $person->id])" :refusal="$faults->refusalFor($form)">
         <x-slot:line>They have {{ MoneyWords::money($credit) }} in credit. Nothing is spent yet: the next page names the amount and the person, and you confirm it there once the money is handed over.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">

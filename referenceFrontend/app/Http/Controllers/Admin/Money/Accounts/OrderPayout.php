@@ -27,7 +27,7 @@ use Illuminate\Http\Request;
  * back to the form in the API's words.
  * A person who may not pay credit out, whose Pay out credit is drawn disabled, is refused here before
  * anything is sent, where the form is posted anyway. Ordered, it goes on to the order's page, which steps
- * through the person's orders on the account it was made on ({@see OpenedFrom::on()}).
+ * through the person's orders on the Billing tab of their page, where it was made ({@see OpenedFrom::on()}).
  */
 final readonly class OrderPayout
 {
@@ -80,8 +80,8 @@ final readonly class OrderPayout
             return $this->outcome->refused($request, $ordered, 'orderCreditPayout', ShowOrderPayout::FORM, $backTo);
         }
 
-        // The order's page steps through the person's orders on the account it was made on, as that page was opened.
-        $order = OpenedFrom::on($request, $this->urls->route('admin.creditPayouts.show', ['creditPayoutOrderId' => $ordered->id]), $this->urls->route('admin.accounts.show', ['personId' => $personId], false));
+        // The order's page steps through the person's orders on their page, where it was made, as that page was opened.
+        $order = OpenedFrom::on($request, $this->urls->route('admin.creditPayouts.show', ['creditPayoutOrderId' => $ordered->id]), $this->urls->route(PayoutOrderList::ROUTE, [PayoutOrderList::PARAMETER => $personId], false));
 
         return $this->outcome->done($request, $order, self::ORDERED);
     }

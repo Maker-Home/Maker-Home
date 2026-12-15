@@ -10,7 +10,7 @@
     Under the head, in the part #payoutActs: a refusal of the confirmation as a notice wherever its box is
     not drawn, the order no longer waiting or the person not allowed to confirm it ($confirmRefusedAsNotice); while it waits, that nothing is spent yet, and what to hand over
     before confirming it in More; once lapsed, that it can no longer be confirmed, with the way to order it
-    again from the person's account. Then the page's one section, the summary (#payoutFacts).
+    again from the Billing tab of the person's page. Then the page's one section, the summary (#payoutFacts).
 
     Confirm the payout acts in place (public/assets/parts.js), behind its "are you sure": it redraws the
     page's parts, each drawn always, where it is made first (ShowPayoutOrder::ACTS): what waits
@@ -61,7 +61,7 @@
                     <p class="mb-0">Hand {{ $amount }} to {{ $order->payer->name }} by {{ lcfirst(MoneyWords::externalMethod($order->method)) }}, then confirm it in More. Their credit is spent by that amount. You may be asked to confirm it is you.</p>
                 </x-alert>
             @elseif ($order->state === LedgerPayoutOrderState::Lapsed)
-                <x-alert tone="warning" data-testid="lapsed">This payout was never confirmed and is now too old to confirm. Nothing was spent. Order it again from <a href="{{ route('admin.accounts.show', ['personId' => $order->payer->id]) }}">their account</a>.</x-alert>
+                <x-alert tone="warning" data-testid="lapsed">This payout was never confirmed and is now too old to confirm. Nothing was spent. Order it again from <a href="{{ route('admin.people.show', ['personId' => $order->payer->id]).'#'.\App\Support\Admin\PersonSections::BILLING }}">their billing</a>.</x-alert>
             @endif
         </div>
         <x-record-section id="payoutSummary" title="Payout" testid="sectionPayout">

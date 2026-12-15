@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Invoices;
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
@@ -33,8 +34,8 @@ use Illuminate\Http\Response;
  * payment, its one main act, stands where Save would, and Charge the saved card in More. Opened from the
  * list of invoices, with the list's address in `from`, it steps to the invoice before and after in that list,
  * with its place and the total (readInvoiceNeighbors, R526, {@see Stepping}). Opened from another page of the
- * site, as a person's account, a payment or a recovery case, Back alone leads there, its address kept
- * ({@see OpenedFrom}); opened any other way, Back alone leads to the list with nothing set. It makes one
+ * site, as a person's page, a payment or a recovery case, Back alone leads there, its address kept
+ * ({@see OpenedFrom}), to the Billing tab where that is the person's page; opened any other way, Back alone leads to the list with nothing set. It makes one
  * call, and two when opened from the list.
  */
 final readonly class ShowInvoice
@@ -90,7 +91,7 @@ final readonly class ShowInvoice
         if ($invoice instanceof Refusal) {
             return $this->pages->refusedPage($invoice, 'readInvoice', 'Invoice');
         }
-        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, InvoiceList::OPERATION, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? OpenedFrom::backAlone($request, $this->urls->route(InvoiceList::ROUTE), self::BACK_TO);
+        $steps = $this->stepping->steps($request, InvoiceList::ROUTE, InvoiceList::OPERATION, $invoiceId, 'admin.invoices.show', 'invoiceId') ?? PayerBillingReader::toBilling(OpenedFrom::backAlone($request, $this->urls->route(InvoiceList::ROUTE), self::BACK_TO));
 
         $owes = $invoice->owed->amount > 0 && ! $invoice->broughtByImport;
         $relationships = Relationships::named($this->access->id(), [Relationship::Own->value => [$invoice->payer->id]]);

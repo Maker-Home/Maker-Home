@@ -4,7 +4,7 @@
 //  1. a payment opened from the list of payments steps through it: the place in the list, Next leads to
 //     the payment after with its place, and Back leads to the list; the head draws no Save, links to the
 //     sections Payment and Refunds, and More holds Refund and Record a refund made outside;
-//  2. a payment opened from its payer's account goes back to the account alone, with no place;
+//  2. a payment opened from the Billing tab of its payer's page goes back to that tab alone, with no place;
 //  3. the stuck refunds and the stuck charges each lead to a page that steps through them, where one is
 //     listed, with Settle manually in More, its modal opened and closed with Cancel.
 // The frontend's own tests hold what each press sends (tests/Feature/Admin/Money/PaymentPagesTest.php).
@@ -44,24 +44,24 @@ for (const width of [null, NARROWEST]) {
     });
 }
 
-test('a payment opened from its payer\'s account goes back to the account alone', async ({ page, request }) => {
+test('a payment opened from its payer\'s billing goes back to that tab alone', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const first = page.getByTestId('paymentLink').first();
     test.skip(await first.count() === 0, 'Needs a payment in the list.');
     await first.click();
     await page.getByTestId('payer').click();
-    const account = `${new URL(page.url()).pathname}/account`;
-    await openPage(page, account);
-    const payment = page.locator('a[href*="/admin/payments/"]').first();
-    test.skip(await payment.count() === 0, 'The account lists no payment.');
+    const person = new URL(page.url()).pathname;
+    await openPage(page, `${person}#billing`);
+    const payment = page.getByTestId('payerPayment').locator('a[href*="/admin/payments/"]').first();
+    test.skip(await payment.count() === 0, 'Their billing lists no payment.');
 
     await payment.click();
-    await expect(page.getByTestId('back')).toHaveAttribute('href', account);
+    await expect(page.getByTestId('back')).toHaveAttribute('href', `${person}#billing`);
     await expect(page.getByTestId('back')).toHaveAttribute('title', 'Back to the page you came from');
     await expect(page.getByTestId('place')).toHaveCount(0);
     await expect(page.getByTestId('previous')).toHaveCount(0);
     await page.getByTestId('back').click();
-    await expect(page).toHaveURL(new RegExp(`${account}$`));
+    await expect(page).toHaveURL(new RegExp(`${person}#billing$`));
 });
 
 for (const [list, testid, settle] of [['/admin/refundOrders/stuck', 'refundOrderLink', 'settleRefund'], ['/admin/charges/stuck', 'chargeLink', 'settleCharge']]) {

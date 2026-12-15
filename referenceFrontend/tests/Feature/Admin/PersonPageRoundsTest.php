@@ -46,8 +46,8 @@ final class PersonPageRoundsTest extends AdminTestCase
     /** The rounds of the Overview's reads of a person whose record says there is something on every card. */
     private const array OVERVIEW = ['listPersonMemberships', 'readPersonPhoto', 'readPersonPrivatePhoto', 'readCertification', 'listRoles', 'readPersonImportRefresh', 'listPersonRequirements'];
 
-    /** Billing's reads that need only the person: the account with its includes, and the open cases. */
-    private const array BILLING = ['readAccount', 'listPersonRecoveryCases', 'listAccountingPayees', 'listAccountingPostings', 'listPlugins'];
+    /** Billing's reads that need only the person: the account with its includes, the cases, and the credit paid out. */
+    private const array BILLING = ['readAccount', 'listPersonRecoveryCases', 'listPersonCreditPayoutOrders', 'listAccountingPayees', 'listAccountingPostings', 'listPlugins'];
 
     /** What waits on the account: the membership billed that the person's read does not carry. */
     private const array BILLING_LISTS = ['readMembership'];
@@ -58,7 +58,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     /** The reads a person makes of their own page by relationship alone, after the person and the organization. */
     private const array RELATIONSHIP_READS = [
         'GET /api/v1/people/'.self::ME.'/account include',
-        'GET /api/v1/people/'.self::ME.'/recoveryCases limit,status',
+        'GET /api/v1/people/'.self::ME.'/recoveryCases returnTotalSize',
     ];
 
     /** The reads of the Registrations section when it opens: the blocks, beside the no-shows that come with the person. */
@@ -93,7 +93,8 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET '.self::PERSON.'/importRefreshes/'.self::RUN,
             'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
-            'GET '.self::PERSON.'/recoveryCases limit,status',
+            'GET '.self::PERSON.'/recoveryCases returnTotalSize',
+            'GET '.self::PERSON.'/creditPayoutOrders returnTotalSize',
             'GET '.self::PERSON.'/accountingPayees',
             'GET /api/v1/accountingPostings limit,personId,state',
             'GET /api/v1/plugins capability,state',
@@ -118,7 +119,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->assertSame('paymentMethods,invoices,payments', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
     }
 
-    public function test_opened_alone_the_page_makes_sixteen_calls(): void
+    public function test_opened_alone_the_page_makes_seventeen_calls(): void
     {
         $this->holding(...PermissionKey::cases());
         $this->answerOtherSections(self::OTHER);
@@ -135,7 +136,8 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET '.self::PERSON.'/note',
             'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
-            'GET '.self::PERSON.'/recoveryCases limit,status',
+            'GET '.self::PERSON.'/recoveryCases returnTotalSize',
+            'GET '.self::PERSON.'/creditPayoutOrders returnTotalSize',
             'GET '.self::PERSON.'/accountingPayees',
             'GET /api/v1/accountingPostings limit,personId,state',
             'GET /api/v1/plugins capability,state',
@@ -144,7 +146,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET /api/v1/settings/violationSuspendAtPoints',
             'GET /api/v1/settings/violationEndAtPoints',
             'GET '.self::PERSON.'/activity limit,returnTotalSize',
-        ], $this->made(), 'Who is calling, the organization, the person, the fields, the note, what entering requires, the account, the open cases, the person\'s customer and vendor in the books, whether a posting of theirs waits, the accounting plugin, the blocks, the violations with the two thresholds and the activity.');
+        ], $this->made(), 'Who is calling, the organization, the person, the fields, the note, what entering requires, the account, the cases, the credit paid out, the person\'s customer and vendor in the books, whether a posting of theirs waits, the accounting plugin, the blocks, the violations with the two thresholds and the activity.');
     }
 
     /**
@@ -157,7 +159,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     public static function closedSections(): array
     {
         return [
-            'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], self::BILLING, true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recoveryCases']],
+            'Billing' => [[PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView], self::BILLING, true, ['/account', '/paymentMethods', '/invoices', '/payments', '/recoveryCases', '/creditPayoutOrders']],
             'Access' => [[PermissionKey::CertificationsCertificationHoldingView, PermissionKey::CertificationsCertificationHoldingMineView, PermissionKey::AccessAccessCardView, PermissionKey::AccessAccessCardMineView, PermissionKey::AccessBadgeEnrollmentView, PermissionKey::AccessBadgeEnrollmentMineView, PermissionKey::AccessAccessRecordView, PermissionKey::AccessToolSessionView], self::ACCESS_LATER, false, ['/certificationHoldings', '/accessCards', '/badgeEnrollments']],
             'Registrations' => [[PermissionKey::EventsRegistrationView, PermissionKey::EventsRegistrationMineView, PermissionKey::EventsRegistrationBlockView, PermissionKey::EventsNoShowAppealView], self::REGISTRATIONS_LATER, false, ['/registrations', '/noShows']],
             'Violations' => [[PermissionKey::MembersViolationView], self::VIOLATIONS, false, ['/violations']],
@@ -253,7 +255,7 @@ final class PersonPageRoundsTest extends AdminTestCase
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Nothing that waits on the account is read.');
         $this->assertSame([['readOrganization', 'readPerson'], [...self::DETAILS, ...self::OVERVIEW, ...self::BILLING, ...self::ACCESS, ...self::REGISTRATIONS, ...self::VIOLATIONS, 'listPersonMessages', 'listPersonActivity']], $this->api->sentTogether);
-        $this->assertStringNotContainsString('data-testid="payerFailedPayments"', $html, 'The open cases, read beside the account, are not drawn.');
+        $this->assertStringNotContainsString('data-testid="recoveryCases"', $html, 'The cases, read beside the account, are not drawn.');
         $this->assertStringContainsString('There is no such account.', $html);
         $this->assertStringContainsString('data-testid="accessCards"', $html, 'The other sections stand.');
     }

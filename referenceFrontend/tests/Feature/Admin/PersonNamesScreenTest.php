@@ -38,7 +38,7 @@ final class PersonNamesScreenTest extends AdminScreenTestCase
         $this->assertControlsDisabledNotLeftOut(self::FORM, [PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->answerOtherSections(self::PERSON);
             $this->scriptPerson();
-        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'toAccount', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
+        }, ['giveItem', 'recordPaper', 'changeSignIn', 'endAllSignIns', 'payOut', 'raiseInvoice', 'grantCertification', 'assignAccessCard', 'scansLink', 'changesToPerson', 'changesByPerson', 'recordViolation', 'discard', 'discardItem']);
     }
 
     public function test_the_legal_name_is_drawn_disabled_with_the_sentence_without_the_permission_to_correct_a_person(): void

@@ -22,7 +22,7 @@ use App\Support\Admin\MoneyWords;
 /**
  * The list of invoices as it declares itself (docs/design.md ADM-1, PAY-5, listInvoices,
  * readInvoiceNeighbors): where an invoice stands, its type, whether it is overdue and the days it was
- * created in, shown from the start; and the payer, which a person's account page sets. It has no search
+ * created in, shown from the start; and the payer, which the Billing tab of a person's page sets. It has no search
  * and no orders, since the operation takes neither. Each filter is shown to a person who may call
  * `readAccount`, which asks the permission the contract shows it with. The days are each the moment it begins in the organization's time zone, to the API
  * and to the report `invoiceList`. Its built-in views: Unpaid, Partially paid and Overdue. It asks the API
@@ -39,7 +39,7 @@ final readonly class InvoiceList implements NeighborsRead
     /** The report of this list, which takes its filters by the same names. */
     public const string REPORT = 'invoiceList';
 
-    /** The address's field of the payer, which a person's account page sets. */
+    /** The address's field of the payer, which the Billing tab of a person's page sets. */
     public const string PAYER = 'personId';
 
     /**

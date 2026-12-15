@@ -101,7 +101,7 @@ final readonly class GrantCertification
 
         $without = RequirementWords::grantedWithout($granted->lastGrant->unmetRequirements);
 
-        return $this->outcome->shown($request, $to, $fromCertification ? ShowCertification::HOLDERS : 'personCertifications personSummary personGettingStarted');
+        return $this->outcome->shown($request, $to, $fromCertification ? ShowCertification::HOLDERS : 'personCertifications personGettingStarted');
     }
 
     /**

@@ -5,15 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\InPlace;
 
 /**
  * The admin's cases of a failed payment (docs/design.md PAY-21 to PAY-26, R647), with the client faked:
- * a person's cases on their account page, one case's page with its lines, its charges and its next
+ * a person's cases on the Billing tab of their page, one case's page with its lines, its charges and its next
  * retry, closing it with a reason, and the task list of payments to recover leading to a case's page.
  */
 final class RecoveryScreensTest extends AdminScreenTestCase
@@ -24,34 +26,33 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     /** Everything an admin who follows failed payments does. */
     private const array FOLLOWS = ['money.recoveryCase.view', 'money.graceExtension.delete', 'money.graceExtension.edit', 'money.recoveryCase.close', 'money.recoveryCase.edit', 'money.recoveryCase.hold', 'money.recoveryCase.release', 'money.recoveryCase.edit', 'money.account.view', 'members.person.view', 'members.personPhoto.view', 'money.billingRun.view'];
 
-    public function test_the_account_page_lists_the_persons_cases_and_leads_to_their_billing(): void
+    public function test_the_billing_tab_lists_every_case_of_the_person_a_page_at_a_time_each_leading_to_its_page_with_its_status_in_its_tone(): void
     {
         $this->signInHolding(self::FOLLOWS);
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
+        $this->answerOtherSections(A::id('payer'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([B::recoveryCase('case', ['status' => 'withAdmins'])], 'nextCases'));
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/account');
+        $page = $this->get('/admin/people/'.A::id('payer'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Recovery cases', 'Opened', 'For', 'Owed', 'Reason', 'Status', 'Membership dues', '$50.00', 'Declined for now; it may work later', 'With admins']);
-        $page->assertSee('href="http://localhost/admin/recoveryCases/'.A::id('case').'"', false)
-            ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'/account?casesCursor=nextCases"', false)
-            ->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false);
+        $page->assertSeeInOrder(['data-testid="recoveryCases"', 'Opened', 'For', 'Owed', 'Reason', 'Status', 'Sample Plan dues', '$50.00', 'Declined for now; it may work later', 'With admins'], false);
+        $card = InPlace::part((string) $page->getContent(), 'casesList');
+        $this->assertStringContainsString('href="http://localhost/admin/recoveryCases/'.A::id('case').'"', $card);
+        $this->assertMatchesRegularExpression('#<span class="badge bg-danger-lt"[^>]*>With admins</span>#', $card, 'An open case carries its status in its tone.');
+        $this->assertStringContainsString(PayerBillingReader::CASES_CURSOR.'=nextCases', $card, 'The card pages.');
     }
 
-    public function test_the_account_page_draws_the_tabs_of_cases_and_payouts_disabled_for_a_person_who_may_not_view_them(): void
+    public function test_a_person_who_may_not_view_cases_reads_the_kits_sentence_in_their_card_and_none_is_read(): void
     {
         $this->signInHolding(['money.account.view', 'members.person.view', 'members.personPhoto.view']);
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
+        $this->answerOtherSections(A::id('payer'));
 
-        $page = $this->get('/admin/people/'.A::id('payer').'/account');
+        $this->get('/admin/people/'.A::id('payer'))->assertOk()->assertSeeInOrder(['data-testid="casesHidden"', NoPermission::WORDS], false);
 
-        $page->assertSee('id="accountCasesTab" role="tab" aria-disabled="true" aria-selected="false" title="'.NoPermission::WORDS.'" data-testid="sectionOff">Recovery cases<span class="visually-hidden">, '.NoPermission::WORDS.'</span>', false);
-        $page->assertSee('id="accountPayoutsTab" role="tab" aria-disabled="true" aria-selected="false" title="'.NoPermission::WORDS.'" data-testid="sectionOff">Credit paid out<span class="visually-hidden">, '.NoPermission::WORDS.'</span>', false);
-        $page->assertDontSee('data-testid="sectionCases"', false)->assertDontSee('data-testid="sectionPayouts"', false);
-        $page->assertSee('href="http://localhost/admin/people/'.A::id('payer').'#billing"', false);
         $this->assertCount(0, $this->api->callsTo('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases'));
     }
 

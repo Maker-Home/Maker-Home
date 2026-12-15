@@ -3,7 +3,7 @@
     a page of the API's list, the newest first, and $cursor the page's cursor. Over it stand the chips of
     All payments and To recover, which lead to two pages, and the list's bar (<x-list-bar>, $bar), drawn
     from what the list declares (App\Http\Controllers\Admin\Money\Payments\PaymentList): Views, with the
-    saved views of the list's report, and Clear all. The one filter is the payer, which a person's account
+    saved views of the list's report, and Clear all. The one filter is the payer, which the Billing tab of a person's
     page sets: it has no pill and is said in a line, with Show every payment, which clears it. The header
     leads to the charges and the refunds stuck at the payment company. A refusal of a saved view's Save
     view, Share, Unshare or Delete is shown above the bar. Each row names the payment
