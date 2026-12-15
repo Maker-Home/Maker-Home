@@ -52,6 +52,7 @@ final readonly class Program
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of every session of it set apart in a tax class of their own (PAY-67), level by level, each naming its level, the seat (`classSeat`) before the materials fee (`materialsFee`); empty where none is. Given only to a caller who holds the permission to read the tax table or to manage it.
      * @param  int|null  $pricingLevelChangeHoursBefore  Until how many hours before a session starts a person changes the pricing level of their own registration, their child's, or one they registered and paid for, as the program states it (EVT-44); left out where it states none, for the setting sessionPricingLevelChangeHoursBefore where pricingLevelChangeAllowed is true.
      * @param  bool|null  $pricingLevelChangeAllowed  Whether a person changes the pricing level of their own registration to a session of it at all; false allows no change, whatever the setting says (EVT-44).
+     * @param  list<ProgramLink>|null  $links  The links it lists of its own, such as a video every session of it uses or a page to read before coming, in order; every session of it shows them after its documents and before its own links. Given to whoever manages programs, who sets them, and empty where it lists none; left out for every other caller (EVT-11).
      * @param  bool|null  $keepsMaterialsFee  Whether a person's cancel after the full-refund deadline gives back nothing of the materials fee, as the program states it (EVT-7); left out where it states none, for the setting sessionKeepsMaterialsFee.
      * @param  bool|null  $reviewsAsked  Whether its sessions ask the people checked in for a review once attendance is handed in (EVT-47), as the program states it; left out where it states none, for the setting reviewsAsked. Given to a caller signed in, and to no visitor.
      * @param  int|null  $cancelHoursBefore  The hours before it starts until which a cancel gives back everything, which a new session of it starts with as its own (EVT-1, EVT-7); left out where it states none, so a new session takes the setting sessionCancelHoursBefore.
@@ -99,6 +100,7 @@ final readonly class Program
         public ?array $taxClasses,
         public ?int $pricingLevelChangeHoursBefore,
         public ?bool $pricingLevelChangeAllowed,
+        public ?array $links,
         public ?bool $keepsMaterialsFee,
         public ?bool $reviewsAsked,
         public ?int $cancelHoursBefore,
@@ -157,6 +159,7 @@ final readonly class Program
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
             pricingLevelChangeHoursBefore: ($data['pricingLevelChangeHoursBefore'] ?? null) === null ? null : Decode::asInt($data['pricingLevelChangeHoursBefore'] ?? null),
             pricingLevelChangeAllowed: ($data['pricingLevelChangeAllowed'] ?? null) === null ? null : Decode::asBool($data['pricingLevelChangeAllowed'] ?? null),
+            links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramLink => ProgramLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
             keepsMaterialsFee: ($data['keepsMaterialsFee'] ?? null) === null ? null : Decode::asBool($data['keepsMaterialsFee'] ?? null),
             reviewsAsked: ($data['reviewsAsked'] ?? null) === null ? null : Decode::asBool($data['reviewsAsked'] ?? null),
             cancelHoursBefore: ($data['cancelHoursBefore'] ?? null) === null ? null : Decode::asInt($data['cancelHoursBefore'] ?? null),
@@ -214,6 +217,7 @@ final readonly class Program
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
         $fields['pricingLevelChangeHoursBefore'] = $this->pricingLevelChangeHoursBefore;
         $fields['pricingLevelChangeAllowed'] = $this->pricingLevelChangeAllowed;
+        $fields['links'] = $this->links === null ? null : array_map(static fn (ProgramLink $item): array => $item->toArray(), $this->links);
         $fields['keepsMaterialsFee'] = $this->keepsMaterialsFee;
         $fields['reviewsAsked'] = $this->reviewsAsked;
         $fields['cancelHoursBefore'] = $this->cancelHoursBefore;

@@ -59,7 +59,8 @@ use App\Support\Sessions\SessionAccess;
  * instructors the caller's person is, with whether they are active for each, in two (CERT-11). Their open
  * instructor application for each, and whether they may apply, is read in two statements at most (EVT-41).
  * Their pictures are read in two statements more (EVT-38), and the documents each carries that the caller may
- * read in two more and one for each audience among them, every one to whoever manages programs (CNT-7, CNT-2).
+ * read in two more and one for each audience among them, every one to whoever manages programs (CNT-7, CNT-2). The
+ * links each lists of its own are read in one statement more, for whoever manages programs alone (EVT-11).
  * Which of their lines are set apart in a tax class is read with their rows (PAY-67). To a caller nobody signed in, a
  * visitor, the fields that concern a program's instructors are left out (POR-8).
  */
@@ -91,6 +92,7 @@ final readonly class ProgramResources
      * @param  ListedItems  $items  The Store items each lists.
      * @param  PictureUrls  $addresses  The URL of each one's picture.
      * @param  SessionReviewResources  $reviews  The approved pictures of each one's classes' reviews.
+     * @param  ProgramLinks  $links  The links each lists of its own.
      */
     public function __construct(
         private Programs $programs,
@@ -118,6 +120,7 @@ final readonly class ProgramResources
         private ListedItems $items,
         private PictureUrls $addresses,
         private SessionReviewResources $reviews,
+        private ProgramLinks $links,
     ) {}
 
     /**
@@ -165,6 +168,8 @@ final readonly class ProgramResources
         $items = $this->items->ofPrograms($keys);
         // A retired level is shown to whoever manages programs alone (EVT-43).
         $managed = $this->permissions->checkAllRecords($caller, Permission::EventsProgramEdit) === true;
+        // The links each lists of its own are given to whoever manages programs, who sets them, and to nobody else (EVT-11).
+        $links = $managed ? $this->links->of($keys) : [];
         $resources = [];
         foreach ($programs as $index => $program) {
             $everyBand = [];
@@ -217,6 +222,7 @@ final readonly class ProgramResources
                 updatedAt: $program->updated_at,
                 picture: $picture,
                 documents: $documents[$program->id] ?? [],
+                links: $managed ? $links[$program->id] ?? [] : null,
                 record: $everyProgram || $taught === null || $paysShown || $taxShown || $instructorsShown || in_array($program->id, $taught, true) ? $program : null,
                 taxClasses: LineTypeTaxClass::setApart($levels[$program->id]),
                 pricingLevelChangeHoursBefore: $program->pricing_level_change_hours_before,

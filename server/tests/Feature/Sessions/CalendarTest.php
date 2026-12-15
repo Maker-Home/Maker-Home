@@ -386,10 +386,10 @@ final class CalendarTest extends SessionsTestCase
         $this->assertContains('priceFor', $names);
         $this->assertContains('instructors', $names);
         // A program's document that is a link names its address, `linkUrl`: a document's fact, given to whoever may read it.
-        // A session's own `links`, and whether the caller may set them, are given only to its people, never to the public (EVT-11): SessionLinksReadersTest holds that.
+        // A session's own `links`, its program's `programLinks`, and whether the caller may set them, are given only to its people, never to the public (EVT-11): SessionLinksReadersTest and ProgramLinksTest hold that.
         // What a session is to the caller signed in names the other people they may register, `yours.others` and each one's `person` (EVT-3): never given to the public.
         // The caller's own registration names the registrations of theirs linked to it, `linked` and each one's `link` (CERT-5): never given to the public.
-        foreach (array_diff($names, ['instructors', 'linkUrl', 'links', 'maySetLinks', 'person', 'linked', 'link']) as $name) {
+        foreach (array_diff($names, ['instructors', 'linkUrl', 'links', 'programLinks', 'maySetLinks', 'person', 'linked', 'link']) as $name) {
             $this->assertDoesNotMatchRegularExpression('/person|people|online|link|email|instructor/i', (string) $name);
         }
     }

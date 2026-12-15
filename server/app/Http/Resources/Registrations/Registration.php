@@ -15,6 +15,7 @@ use App\Enums\Sessions\SessionPriceFor;
 use App\Http\Resources\Calendar\SessionToSign;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Programs\ProgramLink;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Sessions\SessionLink;
 use App\Models\Registrations\Registration as RegistrationRecord;
@@ -79,6 +80,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
      * @param  ?Reference  $program  The program of its session, by its id and name: given by the list of a person's registrations, as the portal reads it, beside the program's documents and under the same rule; null in every other answer (CNT-7).
      * @param  ?list<DocumentSummary>  $documents  The documents its session's program carries, such as a handout, that the caller may read, in the program's order: given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer (CNT-7).
      * @param  ?list<SessionToSign>  $toSign  What its session asks its person to sign that they are not current in now, worked out at the moment of the answer: the agreements its place requires where it asks them, then each agreement its program asks, each by its document, its current version and that version's title, as the session's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose session has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
+     * @param  ?list<ProgramLink>  $programLinks  The links its session's program lists of its own, such as a video every session of it uses, in order, after the program's documents and before the session's own links: given exactly where and to whom `links` is given, by the same rule, and empty where there are none; null where `links` is (EVT-11).
      * @param  ?list<SessionLink>  $links  The links its session lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the session's links, as the session's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
      * @param  ?Reference  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the session offers several.
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its session sets, where the session offers several levels and sets one; an admin who manages events, and an instructor of the session, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
@@ -122,6 +124,7 @@ final readonly class Registration implements BilledRecordResource, ShownForRecor
         public ?array $documents = null,
         #[Derived] public ?array $toSign = null,
         public ?array $links = null,
+        public ?array $programLinks = null,
         #[References('pricingLevel')] public ?Reference $pricingLevel = null,
         #[AlwaysPresent] #[Derived] public bool $mayChangePricingLevel = false,
         #[AlwaysPresent] #[Derived] public ?\DateTimeInterface $pricingLevelChangeUntil = null,

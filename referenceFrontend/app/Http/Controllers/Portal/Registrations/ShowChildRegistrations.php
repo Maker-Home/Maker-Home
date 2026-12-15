@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Registrations;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\LinkedRegistration;
 use App\ApiClient\PersonReference;
+use App\ApiClient\ProgramLink;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\Registration;
@@ -180,7 +181,7 @@ final readonly class ShowChildRegistrations
      * @param  Registration  $registration  The registration.
      * @param  string  $personId  The child's id.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<SessionLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, programLinks: list<ProgramLink>, links: list<SessionLink>, toSign: list<array{title: string, href: string}>, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}
      */
     private function comingLine(Registration $registration, string $personId, \DateTimeZone $zone): array
     {
@@ -194,6 +195,7 @@ final readonly class ShowChildRegistrations
             'restsOn' => $registration->restsOn,
             'linked' => $registration->linked,
             'documents' => $registration->documents ?? [],
+            'programLinks' => $registration->programLinks ?? [],
             'links' => $registration->links ?? [],
             'toSign' => $this->toSign->ofRegistration($registration, $personId),
             'messageOpen' => $registration->mayMessage,

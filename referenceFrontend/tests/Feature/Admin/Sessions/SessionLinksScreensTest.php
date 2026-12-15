@@ -56,6 +56,17 @@ final class SessionLinksScreensTest extends SessionsScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="eventDocuments".*data-testid="eventLinksGroup".*value="Slides".*value="Safety video"#s', $html, 'Then the session\'s own links, as rows, in their order.');
     }
 
+    public function test_the_section_links_draws_the_programs_links_read_only_between_its_documents_and_the_rows_saying_where_they_are_set(): void
+    {
+        $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionEdit);
+        $this->scriptPage(self::withLinks(['documents' => [self::handout()], 'programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before']]]));
+
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#data-testid="eventDocuments".*Wood handout.*data-testid="eventDocumentListProgramLink">Read before coming</a>.*data-testid="eventProgramLinksSetOn">Its links are set on <a href="[^"]*/admin/programs/[^"]+"[^>]*>the program</a>.*data-testid="eventLinksGroup".*value="Slides"#s', $html);
+        $this->assertStringNotContainsString('value="Read before coming"', $html, 'Read only.');
+    }
+
     public function test_a_session_of_an_event_program_draws_its_rows_under_its_programs_documents(): void
     {
         $this->holding(PermissionKey::EventsSessionView, PermissionKey::EventsSessionPublisherView, PermissionKey::EventsSessionCancel, PermissionKey::EventsSessionCreate, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionEdit, PermissionKey::EventsSessionPublish, PermissionKey::EventsSessionRepeat, PermissionKey::EventsSessionAreaView, PermissionKey::EventsSessionChangeRequestListView, PermissionKey::EventsSessionPublisherEdit);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Sessions;
 
+use App\ApiClient\ProgramLink;
 use App\ApiClient\SessionLink;
 use App\ApiClient\SetSessionLinksRequestLinks;
 use App\Support\Admin\FormInput;
@@ -13,7 +14,8 @@ use App\Support\Admin\FormInput;
  * Links on the teaching card and the section Links of the admin's session page draw the same rows
  * (events.linkRow, inside the kit's repeater), each a title, a web address and a position, under one field
  * ({@see FIELD}), twenty at most ({@see MOST}). The list is sent whole (`setSessionLinks`); nothing here is
- * kept.
+ * kept. The card Links of the admin's program page draws a program's links with the same rows, with no limit
+ * on their count (`setProgramLinks`).
  */
 final class SessionLinkRows
 {
@@ -50,9 +52,9 @@ final class SessionLinkRows
     }
 
     /**
-     * The rows a form draws from the links a session lists, each numbered by its place in the list.
+     * The rows a form draws from the links a session or a program lists, each numbered by its place in the list.
      *
-     * @param  ?list<SessionLink>  $links  The session's links as the server answered them; null where it gave none.
+     * @param  ?list<SessionLink|ProgramLink>  $links  The links as the server answered them; null where it gave none.
      * @return array<int, array{title: string, url: string, position: string}>
      */
     public static function ofLinks(?array $links): array

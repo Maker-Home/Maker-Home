@@ -42,6 +42,7 @@ use App\Services\Documents\AttachedDocumentResources;
 use App\Services\Items\ListedItems;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
+use App\Services\Programs\ProgramLinks;
 use App\Services\SessionReviews\RegistrationSessionReviews;
 use App\Services\Sessions\PricingLevels;
 use App\Services\Sessions\SessionLinks;
@@ -91,6 +92,7 @@ final readonly class RegistrationResources
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentResources  $documents  The documents each class's program carries.
      * @param  SessionLinks  $links  The links each session lists of its own, and who is given them.
+     * @param  ProgramLinks  $programLinks  The links each session's program lists of its own.
      * @param  RecordAuthorization  $authorization  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      * @param  ListedItems  $items  The Store items each session lists.
@@ -122,6 +124,7 @@ final readonly class RegistrationResources
         private RegistrationReader $reader,
         private AttachedDocumentResources $documents,
         private SessionLinks $links,
+        private ProgramLinks $programLinks,
         private RecordAuthorization $authorization,
         private PricingLevelChangeRules $changes,
         private ListedItems $items,
@@ -263,6 +266,8 @@ final readonly class RegistrationResources
         // The links each session lists of its own, by the one rule of who is given them (EVT-11), read for the page at once.
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($sessions->all()));
         $links = $this->links->of($linked);
+        // Its program's links are given by the same rule, read through the program for the page at once.
+        $programLinks = $linked === [] ? [] : $this->programLinks->of(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, array_filter(array_values($sessions->all()), static fn (Session $session): bool => in_array($session->id, $linked, true))))));
         // The Store items each event lists, a class's its program's, given where the documents are (EVT-45).
         $items = $presentedTo === null ? [] : $this->items->idsOfEach(array_values($sessions->all()));
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $sessions->all(), $people, $presentedTo);
@@ -280,7 +285,7 @@ final readonly class RegistrationResources
         $messageCounts = $this->messages->countsOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $reviews = $this->reviews->of(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
 
-        return array_map(static function (Registration $registration) use ($sessions, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $programs, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationResource {
+        return array_map(static function (Registration $registration) use ($sessions, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $programLinks, $programs, $linkedGiven, $levels, $changing, $items, $sets, $windows, $messageCounts, $reviews): RegistrationResource {
             $session = $sessions->get($registration->session_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $session instanceof Session || $person === null) {
@@ -329,9 +334,10 @@ final readonly class RegistrationResources
                 $presentedTo === null ? null : $documents[$session->program_id] ?? [],
                 isset($toSign[$registration->id]) ? array_map(SessionToSign::of(...), $toSign[$registration->id]) : null,
                 in_array($session->id, $linked, true) ? $links[$session->id] ?? [] : null,
-                Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
-                $changing[$registration->id]->may(),
-                $changing[$registration->id]->until,
+                programLinks: in_array($session->id, $linked, true) ? $programLinks[$session->program_id] ?? [] : null,
+                pricingLevel: Reference::of($levels[$registration->pricing_level_id] ?? throw new \LogicException('A registration names a pricing level on record.')),
+                mayChangePricingLevel: $changing[$registration->id]->may(),
+                pricingLevelChangeUntil: $changing[$registration->id]->until,
                 itemIds: $presentedTo === null ? null : $items[$session->id] ?? [],
                 materialsFeeKeptFrom: $registration->without_charge || ($levels[$registration->pricing_level_id]->materialsFee->amount ?? 0) <= 0 ? null : MaterialsFeeKept::from($sets[$session->id] ?? throw new \LogicException('An event has its rules.'), $terms[$registration->id]),
                 mayMessage: $windows[$registration->id]->open,

@@ -16,6 +16,7 @@ use App\Enums\Sessions\WaitlistMode;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\InstructorPay\SessionPayArrangement;
 use App\Http\Resources\Memberships\Money;
+use App\Http\Resources\Programs\ProgramLink;
 use App\Http\Resources\Programs\ProgramPicture;
 use App\Http\Resources\Programs\WhoCanCome;
 use App\Http\Resources\Reference;
@@ -120,6 +121,7 @@ final readonly class Session
      * @param  ?ProgramPicture  $picture  Its program's picture, which its page and the calendar show: the URL of the program's picture, with its id, width and height. Left out where it has none, of the short answer and of the answer a walk-in code gives.
      * @param  ?list<DocumentSummary>  $documents  The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none; left out of the short answer (CNT-7).
      * @param  ?list<SessionLink>  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its program's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every session, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
+     * @param  ?list<ProgramLink>  $programLinks  The links its program lists of its own, such as a video every session of it uses, in order, after its program's documents and before its own links, read through the program: given exactly where and to whom `links` is given, by the same rule, and empty where there are none; left out where `links` is (EVT-11).
      * @param  ?bool  $inRun  Whether it is one of a repeating run, so that a change of its links may reach this and following sessions or all sessions (EVT-15): true where its run holds another session, or it keeps a recurrence that has made no other session yet. Given to a caller who reads every session, and to one who may set its links now (`yours.maySetLinks`), the short answer to its instructor included; left out for every other caller, who is told nothing of a run (EVT-11).
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the session and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<Reference>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a session: its program's, by name; empty for a session of an event, and left out of the short answer.
@@ -198,6 +200,7 @@ final readonly class Session
         #[MayBeLeftOut] public ?ProgramPicture $picture = null,
         #[MayBeLeftOut] public ?array $documents = null,
         #[MayBeLeftOut] public ?array $links = null,
+        #[MayBeLeftOut] public ?array $programLinks = null,
         #[MayBeLeftOut] public ?bool $inRun = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] #[Derived] public ?SessionState $state = null,
         #[ShownWith(Permission::EventsSessionView, countsAsUse: false)] public ?bool $private = null,

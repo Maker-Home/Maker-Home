@@ -59,6 +59,7 @@ final class PathCensus
         '/areas/*/ageLines' => ['PUT'],
         '/areas/*/hours' => ['PUT'],
         '/areas/*/requirements' => ['PUT'],
+        '/programs/*/links' => ['PUT'],
         '/programs/*/picture' => ['PUT', 'DELETE'],
         '/programs/*/text' => ['PATCH'],
         '/sessions/*/links' => ['PUT'],

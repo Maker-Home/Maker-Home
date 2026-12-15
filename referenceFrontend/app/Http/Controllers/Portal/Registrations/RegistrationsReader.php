@@ -10,6 +10,7 @@ use App\ApiClient\CurrentToken;
 use App\ApiClient\DocumentSummary;
 use App\ApiClient\LinkedRegistration;
 use App\ApiClient\PendingCall;
+use App\ApiClient\ProgramLink;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
@@ -112,7 +113,7 @@ final class RegistrationsReader implements PooledReader
      * Each carries its registration's version tag as `yours` gives it, which Cancel sends back, with no
      * read of its own.
      *
-     * @return list<array{registrationId: string, registrationTag: string, sessionId: string, programId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<SessionLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, sessionId: string, programId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, programLinks: list<ProgramLink>, links: list<SessionLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -127,7 +128,7 @@ final class RegistrationsReader implements PooledReader
      * gives them first: for the card "Yours" on their home.
      *
      * @param  int  $count  How many.
-     * @return list<array{registrationId: string, registrationTag: string, sessionId: string, programId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<SessionLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, sessionId: string, programId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, programLinks: list<ProgramLink>, links: list<SessionLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>|ShownRefusal
      */
     public function next(int $count): array|ShownRefusal
     {
@@ -167,7 +168,7 @@ final class RegistrationsReader implements PooledReader
      *
      * @param  list<Session>  $sessions  The sessions, in the server's order.
      * @param  \DateTimeImmutable  $now  Now.
-     * @return list<array{registrationId: string, registrationTag: string, sessionId: string, programId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, links: list<SessionLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>
+     * @return list<array{registrationId: string, registrationTag: string, sessionId: string, programId: string, title: string, level: ?string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, levelChangeOpen: bool, levelChangeWords: ?string, givenBack: string, restsOn: list<RegistrationRestsOn>, linked: list<LinkedRegistration>, documents: list<DocumentSummary>, programLinks: list<ProgramLink>, links: list<SessionLink>, itemIds: list<string>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool, passIssued: bool, messageOpen: bool, messagesUntil: ?\DateTimeImmutable, messageCount: int}>
      */
     private function rows(array $sessions, \DateTimeImmutable $now): array
     {
@@ -196,6 +197,7 @@ final class RegistrationsReader implements PooledReader
                 'restsOn' => $registration->restsOn,
                 'linked' => $registration->linked,
                 'documents' => $session->documents ?? [],
+                'programLinks' => $session->programLinks ?? [],
                 'links' => $session->links ?? [],
                 'itemIds' => $session->itemIds ?? [],
                 'toSign' => $this->toSign->yours($session),

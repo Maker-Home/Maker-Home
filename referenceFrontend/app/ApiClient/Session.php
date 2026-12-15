@@ -67,6 +67,7 @@ final readonly class Session
      * @param  ProgramPicture|null  $picture  Its program's picture, which its page and the calendar show: the URL of the program's picture, with its id, width and height. Left out where it has none, of the short answer and of the answer a walk-in code gives.
      * @param  list<DocumentSummary>|null  $documents  The documents a session's program carries, such as a handout, that the caller may read, in the program's order, beside its program's picture: empty where there are none or the caller may read none; left out of the short answer (CNT-7).
      * @param  list<SessionLink>|null  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its program's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every session, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
+     * @param  list<ProgramLink>|null  $programLinks  The links its program lists of its own, such as a video every session of it uses, in order, after its program's documents and before its own links, read through the program: given exactly where and to whom `links` is given, by the same rule, and empty where there are none; left out where `links` is (EVT-11).
      * @param  bool|null  $inRun  Whether it is one of a repeating run, so that a change of its links may reach this and following sessions or all sessions (EVT-15): true where its run holds another session, or it keeps a recurrence that has made no other session yet. Given to a caller who reads every session, and to one who may set its links now (`yours.maySetLinks`), the short answer to its instructor included; left out for every other caller, who is told nothing of a run (EVT-11).
      * @param  SessionState|string|null  $state  Where it stands, worked out from its moments; given only to a caller who reads every session.
      * @param  bool|null  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every session.
@@ -149,6 +150,7 @@ final readonly class Session
         public ?ProgramPicture $picture,
         public ?array $documents,
         public ?array $links,
+        public ?array $programLinks,
         public ?bool $inRun,
         public SessionState|string|null $state,
         public ?bool $private,
@@ -242,6 +244,7 @@ final readonly class Session
             picture: ($data['picture'] ?? null) === null ? null : ProgramPicture::fromArray(Decode::asObject($data['picture'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionLink => SessionLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
+            programLinks: ($data['programLinks'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramLink => ProgramLink::fromArray(Decode::asObject($item)), Decode::asList($data['programLinks'] ?? null)),
             inRun: ($data['inRun'] ?? null) === null ? null : Decode::asBool($data['inRun'] ?? null),
             state: ($data['state'] ?? null) === null ? null : Decode::caseOrValue(SessionState::class, Decode::asString($data['state'] ?? null)),
             private: ($data['private'] ?? null) === null ? null : Decode::asBool($data['private'] ?? null),
@@ -334,6 +337,7 @@ final readonly class Session
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['links'] = $this->links === null ? null : array_map(static fn (SessionLink $item): array => $item->toArray(), $this->links);
+        $fields['programLinks'] = $this->programLinks === null ? null : array_map(static fn (ProgramLink $item): array => $item->toArray(), $this->programLinks);
         $fields['inRun'] = $this->inRun;
         $fields['state'] = $this->state === null ? null : ($this->state instanceof SessionState ? $this->state->value : $this->state);
         $fields['private'] = $this->private;

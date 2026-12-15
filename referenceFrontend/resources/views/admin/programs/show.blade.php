@@ -19,8 +19,8 @@
     changes too.
     $saveWhyOff is the kit's sentence where the person may change nothing of the program: the head then
     draws it in place of Save. Under the head a line says what the program's fields apply to, and
-    $pictureNotSaved and $taxClassesNotSaved are the notices that stay where the program was just created
-    and its picture or a tax class of its lines refused.
+    $pictureNotSaved, $taxClassesNotSaved and $linksNotSaved are the notices that stay where the program was just created
+    and its picture, a tax class of its lines or its links refused.
 
     The form (#programForm, PATCH to admin.programs.change, sent as multipart for its picture, its address
     carrying the list the page was opened from) holds five sections, each laid out by <x-record-section>,
@@ -40,7 +40,11 @@
        classes' registrations also unlock, as one line of pills, with the minutes around each class once one
        is added ($accessChoices).
     4. Documents and store items: the card Documents (admin.documents.carriedFields from $documentRows and
-       $documentsCarried) and the card Store items (admin.store.listedFields from $itemRows, $itemsListed and
+       $documentsCarried), beside it the card Links, the links the program lists of its own (EVT-11), which
+       every session of it shows after the documents: the rows a session's links are drawn with
+       (sessions.linkRow, <x-repeater>, ordered by orderRows.js), with no limit on their count, beside what the
+       list was drawn with ($links), so Save sends the list whole only where it changed, drawn disabled with the
+       kit's sentence ($linksWhyOff) for a person who may not set them; and the card Store items (admin.store.listedFields from $itemRows, $itemsListed and
        $itemsWhyOff). Its id is programDocumentsAndItems, since the section's heading takes its id and "Title"
        and the card Documents is programDocumentsTitle.
     5. Instructor pay (admin.instructorPay.fields), where $pay is given; otherwise the kit's sentence.
@@ -75,8 +79,8 @@
     and Remove redraw the instructors and the head (ShowProgram::INSTRUCTORS), their refusal drawn in the
     card. Add an instructor opens the page that finds a person in a modal, whose Add redraws the same parts.
     The card's button's save and a row's Stop syncing redraw the card (ProgramDirectorySyncCard::PART). The
-    page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents and the
-    items ticked, pillsField.js, which adds to and removes from its lines of pills, seatLimits.js, which keeps
+    page loads public/assets/recordHead.js for its head, orderRows.js, which orders the documents, the links
+    and the items ticked, pillsField.js, which adds to and removes from its lines of pills, seatLimits.js, which keeps
     the pricing levels' seats one way or the other, and formFits.js.
 --}}
 @use('App\ApiClient\PeopleSetKey')
@@ -159,6 +163,9 @@
     @if ($taxClassesNotSaved !== null)
         <x-alert tone="danger" data-mh-notice data-testid="taxClassesNotSaved">{{ $taxClassesNotSaved }}</x-alert>
     @endif
+    @if ($linksNotSaved !== null)
+        <x-alert tone="danger" data-mh-notice data-testid="programLinksNotSaved">{{ $linksNotSaved }}</x-alert>
+    @endif
     <div id="programBody" data-mh-part class="mh-record">
         @include('admin.shared.formRefusal', ['form' => 'retire'])
         <p class="text-secondary mh-record__line" data-testid="programLine">
@@ -229,6 +236,22 @@
                 <x-record-section id="programDocumentsAndItems" :title="$sections['programDocumentsAndItems']" testid="sectionDocuments">
                     <x-card title="Documents" id="programDocumentsTitle" testid="programDocuments" :level="3">
                         @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'program', 'signedInOrder' => true])
+                    </x-card>
+                    <x-card title="Links" id="programLinksTitle" testid="programLinks" :level="3">
+                        <fieldset @disabled($linksWhyOff !== null) data-testid="programLinksGroup">
+                            <legend class="visually-hidden">Links</legend>
+                            <p class="form-hint mt-0">A video or a page to read, in this order. Every session of it shows them after its documents, to the people registered.</p>
+                            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Programs\ProgramLinksInput::DRAWN }}" value="{{ $links['drawn'] }}">
+                            <x-repeater :name="\App\Support\Sessions\SessionLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'url' => '', 'position' => '']" row="sessions.linkRow"
+                                        :with="['form' => 'program', 'faults' => $faults]" testid="programLinkRow" ordered
+                                        :disabled="$linksWhyOff === null ? null : 'programLinksNoPermission'" />
+                            @if ($faults->fieldFor('program', \App\Support\Sessions\SessionLinkRows::FIELD) !== null)
+                                <div class="invalid-feedback d-block" data-testid="programLinksFault">{{ $faults->fieldFor('program', \App\Support\Sessions\SessionLinkRows::FIELD) }}</div>
+                            @endif
+                            @if ($linksWhyOff !== null)
+                                <div class="form-hint mb-0" id="programLinksNoPermission" data-testid="programLinksNoPermission">{{ $linksWhyOff }}</div>
+                            @endif
+                        </fieldset>
                     </x-card>
                     <x-card title="Store items" id="programStoreItemsTitle" testid="programStoreItems" :level="3">
                         @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => 'program', 'whyOff' => $itemsWhyOff])

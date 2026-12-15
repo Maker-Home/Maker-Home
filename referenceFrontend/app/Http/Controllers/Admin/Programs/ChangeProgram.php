@@ -38,12 +38,15 @@ use Illuminate\Http\Request;
  *    sent as null, which takes it away, with the documents it carries, whole, where their ticks or their
  *    order changed (CNT-7). No class already made from the program changes: each kept what it took when it was
  *    made, as the API says.
- * 3. Its picture ({@see ProgramPictureInput}): a file chosen is set, the tick removes it.
- * 4. How the instructors of every class of it are paid (setProgramPayArrangement,
+ * 3. Its links (setProgramLinks, EVT-11, {@see ProgramLinksInput}), the list whole, where the card Links was
+ *    drawn and its rows differ from what it was drawn with.
+ * 4. Its picture ({@see ProgramPictureInput}): a file chosen is set, the tick removes it.
+ * 5. How the instructors of every class of it are paid (setProgramPayArrangement,
  *    {@see PayArrangementInput}), the chosen type's fields alone, where the group Instructor pay was drawn and
  *    changed. Its answer carries no tag of the program, so it is the last call.
  *
- * Its own fields, its tax classes and its picture are sent only for a person who may call `changeProgram`, a tax
+ * Its own fields, its tax classes and its picture are sent only for a person who may call `changeProgram`, its
+ * links only for one who may call `setProgramLinks`, a tax
  * class only for one who may also set it, and the pay only for one who may set it: the form draws each disabled
  * for anyone else, so nothing of it arrives. A change of one posted anyway by a person known not to be allowed
  * it is answered as its disabled control would be, and nothing is sent ({@see FormOutcome::notPermitted()}). A program has no From the program, so a box posted anyway is not read
@@ -112,7 +115,8 @@ final readonly class ChangeProgram
             return $this->unsendable($request, $pay, 'setProgramPayArrangement', $page, $picture);
         }
         $lines = $manages ? $this->taxClasses->toSetOnChange($request) : [];
-        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($pay === null ? 0 : 1), $manages && $picture->toSend() ? 1 : 0);
+        $links = $this->access->mayCall('setProgramLinks') ? ProgramLinksInput::toSet($request) : null;
+        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($links === null ? 0 : 1) + ($pay === null ? 0 : 1), $manages && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setProgramTaxClass($programId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
@@ -127,6 +131,12 @@ final readonly class ChangeProgram
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeProgram($programId, $change, $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $refused, 'changeProgram', $page, $picture);
+            }
+        }
+        if ($links !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setProgramLinks($programId, ProgramLinksInput::toRequest($links), $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'setProgramLinks', $page, $picture);
             }
         }
         $savedBefore = $save->saved();
@@ -150,7 +160,8 @@ final readonly class ChangeProgram
 
     /**
      * Whether the form sends a change of a part the person is known not to be allowed to make
-     * ({@see CurrentPerson::knownNotPermitted()}): its own fields or its picture without `changeProgram`, a tax
+     * ({@see CurrentPerson::knownNotPermitted()}): its own fields or its picture without `changeProgram`, its links
+     * without `setProgramLinks`, a tax
      * class without `setProgramTaxClass`, or the pay without `setProgramPayArrangement`. Each part is drawn
      * disabled for such a person, so a browser sends none of it; one that arrives anyway, sent by hand or from
      * a page drawn before the person's role changed, is answered as its disabled control would be, before
@@ -165,6 +176,9 @@ final readonly class ChangeProgram
         $ownSent = is_array($request->request->all()[ProgramInput::DRAWN] ?? null) || $request->request->has('name');
         if ($this->access->knownNotPermitted('changeProgram')
             && ($picture->toSend() || ($ownSent && (new ProgramInput($request))->toChange() !== null) || $this->taxClasses->toSetOnChange($request) !== [])) {
+            return true;
+        }
+        if ($this->access->knownNotPermitted('setProgramLinks') && ProgramLinksInput::toSet($request) !== null) {
             return true;
         }
         if (PayArrangementInput::sent($request) && $this->access->knownNotPermitted('setProgramPayArrangement') && PayArrangementInput::from($request, false)->changed()) {

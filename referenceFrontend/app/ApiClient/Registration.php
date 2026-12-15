@@ -50,6 +50,7 @@ final readonly class Registration
      * @param  list<DocumentSummary>|null  $documents  The documents its session's program carries, such as a handout, that the caller may read, in the program's order: given by the list of a person's registrations, as the portal reads it, and empty where there are none; null in every other answer (CNT-7).
      * @param  list<SessionToSign>|null  $toSign  What its session asks its person to sign that they are not current in now, worked out at the moment of the answer: the agreements its place requires where it asks them, then each agreement its program asks, each by its document, its current version and that version's title, as the session's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose session has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
      * @param  list<SessionLink>|null  $links  The links its session lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the session's links, as the session's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
+     * @param  list<ProgramLink>|null  $programLinks  The links its session's program lists of its own, such as a video every session of it uses, in order, after the program's documents and before the session's own links: given exactly where and to whom `links` is given, by the same rule, and empty where there are none; null where `links` is (EVT-11).
      * @param  Reference|null  $pricingLevel  The pricing level it holds: the one it was registered as, which it keeps whatever later becomes of the level, until it is changed (EVT-43, EVT-44): given in every answer; a page names it where the session offers several.
      * @param  bool  $mayChangePricingLevel  Whether the caller may change its pricing level now, by the one rule the change asks (EVT-44): its person, their guardian or whoever registered and paid for it until the time its session sets, where the session offers several levels and sets one; an admin who manages events, and an instructor of the session, until attendance is submitted. A list of a person's registrations answers it as the person would be answered.
      * @param  \DateTimeImmutable|null  $pricingLevelChangeUntil  The moment after which its person changes its pricing level no more: the session's number of hours before its start; null where no person may.
@@ -101,6 +102,7 @@ final readonly class Registration
         public ?array $documents,
         public ?array $toSign,
         public ?array $links,
+        public ?array $programLinks,
         public ?Reference $pricingLevel,
         public bool $mayChangePricingLevel,
         public ?\DateTimeImmutable $pricingLevelChangeUntil,
@@ -162,6 +164,7 @@ final readonly class Registration
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             toSign: ($data['toSign'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionToSign => SessionToSign::fromArray(Decode::asObject($item)), Decode::asList($data['toSign'] ?? null)),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionLink => SessionLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
+            programLinks: ($data['programLinks'] ?? null) === null ? null : array_map(static fn (mixed $item): ProgramLink => ProgramLink::fromArray(Decode::asObject($item)), Decode::asList($data['programLinks'] ?? null)),
             pricingLevel: ($data['pricingLevel'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['pricingLevel'] ?? null)),
             mayChangePricingLevel: Decode::asBool(Decode::field($data, 'mayChangePricingLevel')),
             pricingLevelChangeUntil: (Decode::field($data, 'pricingLevelChangeUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'pricingLevelChangeUntil')),
@@ -222,6 +225,7 @@ final readonly class Registration
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['toSign'] = $this->toSign === null ? null : array_map(static fn (SessionToSign $item): array => $item->toArray(), $this->toSign);
         $fields['links'] = $this->links === null ? null : array_map(static fn (SessionLink $item): array => $item->toArray(), $this->links);
+        $fields['programLinks'] = $this->programLinks === null ? null : array_map(static fn (ProgramLink $item): array => $item->toArray(), $this->programLinks);
         $fields['pricingLevel'] = $this->pricingLevel === null ? null : $this->pricingLevel->toArray();
         $fields['mayChangePricingLevel'] = $this->mayChangePricingLevel;
         $fields['pricingLevelChangeUntil'] = $this->pricingLevelChangeUntil === null ? null : Decode::moment($this->pricingLevelChangeUntil);

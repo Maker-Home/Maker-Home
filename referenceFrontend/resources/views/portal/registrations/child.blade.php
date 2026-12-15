@@ -46,7 +46,7 @@
                                     @if ($row['bringing'] !== null)
                                         <p class="mb-2">{{ $row['bringing'] }}</p>
                                     @endif
-                                    @include('portal.documents.carried', ['documents' => $row['documents'], 'links' => $row['links'], 'testid' => 'registrationDocuments'])
+                                    @include('portal.documents.carried', ['documents' => $row['documents'], 'programLinks' => $row['programLinks'], 'links' => $row['links'], 'testid' => 'registrationDocuments'])
                                     @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'childStillToSign'])
                                     @include('portal.registrations.onItsWay', ['restsOn' => $row['restsOn'], 'linked' => $row['linked']])
                                     @if ($row['paying'])

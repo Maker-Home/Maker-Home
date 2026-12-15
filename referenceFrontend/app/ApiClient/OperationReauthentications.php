@@ -340,6 +340,7 @@ final class OperationReauthentications
         'addProgramInstructor' => Reauthentication::Recent,
         'changeProgramInstructor' => Reauthentication::None,
         'removeProgramInstructor' => Reauthentication::None,
+        'setProgramLinks' => Reauthentication::None,
         'readProgramNeighbors' => Reauthentication::None,
         'setProgramPicture' => Reauthentication::None,
         'removeProgramPicture' => Reauthentication::None,

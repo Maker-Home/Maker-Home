@@ -22,6 +22,11 @@
     list and the same way, by its title opening its address in a new tab with the host beside it
     (<x-external-link>), each named `{$testid}ClassLink`. Null or empty where the server gave none, as to a
     reader not registered, and then nothing of them is drawn: a class with neither draws nothing at all.
+
+    $programLinks, where the place is a class's, are the links its program lists of its own
+    (App\ApiClient\ProgramLink, EVT-11), given to whoever is given the class's links: each drawn after the
+    program's documents and before the class's own links, the same way, each named `{$testid}ProgramLink`.
+    Null or empty where the server gave none.
 --}}
 @use('App\Support\Portal\VersionPdf')
 @php
@@ -36,14 +41,18 @@
     }
     $documents ??= [];
     $links ??= [];
+    $programLinks ??= [];
 @endphp
-@if ($documents !== [] || $links !== [])
+@if ($documents !== [] || $programLinks !== [] || $links !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\SessionLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
+        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$programLinks, ...$links] as $item)@php($programLink = $item instanceof \App\ApiClient\ProgramLink)@php($classLink = $programLink || $item instanceof \App\ApiClient\SessionLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($programLink ? 'ProgramLink' : ($classLink ? 'ClassLink' : 'Link'))">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
                 <div class="small"><x-document-link :title="$document->title" :address="$document->linkUrl" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link></div>
+            @endforeach
+            @foreach ($programLinks as $link)
+                <div class="small"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ProgramLink'" /></div>
             @endforeach
             @foreach ($links as $link)
                 <div class="small"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /></div>
@@ -67,6 +76,9 @@
                             @endif
                         @endif
                     </li>
+                @endforeach
+                @foreach ($programLinks as $link)
+                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ProgramLink'" /></li>
                 @endforeach
                 @foreach ($links as $link)
                     <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /></li>

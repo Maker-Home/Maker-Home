@@ -3,7 +3,8 @@
 /*
  * The operations of the programs tag (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, CERT-11, EVT-17): the
  * programs, the reusable definitions of classes, which the admins who schedule events read, make, change and
- * retire, with their defaults and their lines for the age bands, and each program's list of instructors. A
+ * retire, with their defaults and their lines for the age bands, each program's list of instructors and the links
+ * it lists of its own. A
  * person signed in also reads the programs they can come to, a person on a program's list of instructors
  * changes its description and picture (EVT-11), and the roster types a program chooses among are listed.
  * Three are public: the list of programs, the read of a program and a program's picture, which a visitor reads
@@ -33,6 +34,7 @@ use App\Http\Controllers\Api\Programs\ReadProgramPicture;
 use App\Http\Controllers\Api\Programs\RemoveProgramInstructor;
 use App\Http\Controllers\Api\Programs\RemoveProgramPicture;
 use App\Http\Controllers\Api\Programs\RetireProgram;
+use App\Http\Controllers\Api\Programs\SetProgramLinks;
 use App\Http\Controllers\Api\Programs\SetProgramPicture;
 use App\Http\Middleware\AlsoAsks;
 use App\Http\Middleware\CheckPermission;
@@ -95,6 +97,16 @@ Route::patch('/programs/{programId}', [ChangeProgram::class, '__invoke'])->middl
 ]);
 Route::delete('/programs/{programId}', [RetireProgram::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('programId'),
+]);
+// The links a program lists of its own, set whole by whoever manages programs, and by no permission an instructor
+// holds (EVT-11). Every session of it shows them, read through the program. Nothing is announced. A PUT, so no
+// idempotency key: the same list sent twice leaves one.
+Route::put('/programs/{programId}/links', [SetProgramLinks::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'program'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

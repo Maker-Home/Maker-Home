@@ -16,6 +16,7 @@ use App\Contracts\Sessions\ProgramInstructorList;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\Programs\Program;
+use App\Models\Programs\ProgramLink;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Files\StoredFiles;
 use App\Services\Programs\InstructorNeeds;
@@ -28,6 +29,7 @@ use App\Services\Programs\ProgramEditableFields;
 use App\Services\Programs\ProgramInstructorCheck;
 use App\Services\Programs\ProgramInstructorRecordResource;
 use App\Services\Programs\ProgramInstructors;
+use App\Services\Programs\ProgramLinks;
 use App\Services\Programs\ProgramListVisibility;
 use App\Services\Programs\ProgramPathResolver;
 use App\Services\Programs\ProgramPicturePathResolver;
@@ -95,6 +97,7 @@ final class ProgramsServiceProvider extends ServiceProvider
         $this->app->singleton(RetiredProfileFieldUses::class, ProgramEditableFields::class);
         $this->app->singleton(ProgramActiveInstructorReferenceHolder::class);
         $this->app->singleton(ProgramActiveInstructors::class);
+        $this->app->singleton(ProgramLinks::class);
         $this->app->singleton(ProgramResources::class);
         $this->app->singleton(ProgramCertifications::class);
         $this->app->singleton(ProgramSessionChanges::class);
@@ -119,7 +122,7 @@ final class ProgramsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(AuditRecordNames::class)->add(Program::class);
+        $this->app->make(AuditRecordNames::class)->add(Program::class, ProgramLink::class);
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ProgramSettings::declarations() as $declaration) {
             $settings->declare($declaration);

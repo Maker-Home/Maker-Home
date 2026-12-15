@@ -156,8 +156,8 @@
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="$tourPage" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
     <x-page-header :title="$session->title" :back="$back" back-label="Classes" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
-        @if (($session->documents ?? []) !== [] || ($session->links ?? []) !== [])
-            <span class="d-block">@include('portal.documents.carried', ['documents' => $session->documents ?? [], 'links' => $session->links ?? [], 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
+        @if (($session->documents ?? []) !== [] || ($session->programLinks ?? []) !== [] || ($session->links ?? []) !== [])
+            <span class="d-block">@include('portal.documents.carried', ['documents' => $session->documents ?? [], 'programLinks' => $session->programLinks ?? [], 'links' => $session->links ?? [], 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
         @endif
         @if (($session->note ?? '') !== '')
             <span class="d-block" data-testid="sessionNoteShown">Note: {{ $session->note }}</span>

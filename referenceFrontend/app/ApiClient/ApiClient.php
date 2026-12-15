@@ -8443,6 +8443,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Set the links a program lists of its own.
+     *
+     * `PUT /api/v1/programs/{programId}/links`, permission events.program.edit.
+     *
+     * @param  string  $programId  The program's id.
+     * @param  SetProgramLinksRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setProgramLinks(string $programId, SetProgramLinksRequest $body, string $ifMatch): Program|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/programs/{programId}/links', ['{programId}' => rawurlencode((string) $programId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Program::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where a program stands in the list of programs.
      *
      * `GET /api/v1/programs/{programId}/neighbors`, permission events.program.view.

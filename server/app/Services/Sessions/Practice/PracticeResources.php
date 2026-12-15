@@ -193,6 +193,7 @@ final readonly class PracticeResources
             pendingChangeRequest: $change === null ? null : new PendingChangeRequest(PracticeIds::id($change['id']), $change['type']),
             documents: [],
             links: array_values(array_map(static fn (array $link): SessionLink => new SessionLink((string) $link['title'], (string) $link['url']), is_array($state['links'] ?? null) ? $state['links'] : [])),
+            programLinks: [],
             inRun: false,
             itemIds: [],
             keepsMaterialsFee: false,

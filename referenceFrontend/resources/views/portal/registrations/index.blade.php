@@ -71,7 +71,7 @@
                     <li class="list-group-item" data-testid="comingRegistration">
                         <p class="mb-1"><a class="fw-bold" href="{{ $row['href'] }}">{{ $row['title'] }}</a>@if (($row['level'] ?? null) !== null) <span class="text-secondary" data-testid="registrationLevel">· {{ $row['level'] }}</span>@endif</p>
                         <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
-                        @include('portal.documents.carried', ['documents' => $row['documents'], 'links' => $row['links'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
+                        @include('portal.documents.carried', ['documents' => $row['documents'], 'programLinks' => $row['programLinks'], 'links' => $row['links'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
                         @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'registrationStillToSign'])
                         @include('portal.registrations.storeItems', ['programId' => $row['programId'], 'itemIds' => $row['itemIds']])
                         @if (($bringing[$row['registrationId']] ?? null) !== null)

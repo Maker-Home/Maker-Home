@@ -238,12 +238,12 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_class_page_lists_the_classs_links_after_its_programs_documents_each_opening_in_a_new_tab(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['documents' => [self::document('handout', 'Laser handout', false)], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']],
+        $this->scriptEvent(['etag' => '"r947e014aa1fc2b1c99fb02a738fb8817"', 'documents' => [self::document('handout', 'Laser handout', false)], 'programLinks' => [['title' => 'Laser primer', 'url' => 'https://wiki.example.org/laser']], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']],
             'yours' => self::yours(false, registered: 'confirmed')]);
 
         $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
 
-        $this->assertMatchesRegularExpression('#Documents.*>Laser handout</a>.*<li data-testid="eventDocumentsItem"><a href="https://slides\.example\.org/laser" target="_blank" rel="noopener noreferrer" data-testid="eventDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides\.example\.org, opens in a new tab</span></li>#s', $listed);
+        $this->assertMatchesRegularExpression('#Documents.*>Laser handout</a>.*data-testid="eventDocumentsProgramLink">Laser primer</a>.*<li data-testid="eventDocumentsItem"><a href="https://slides\.example\.org/laser" target="_blank" rel="noopener noreferrer" data-testid="eventDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides\.example\.org, opens in a new tab</span></li>#s', $listed);
     }
 
     public function test_a_class_page_whose_links_the_server_does_not_give_draws_none_and_with_no_document_no_heading(): void

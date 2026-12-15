@@ -4,7 +4,8 @@
     choices, This session, This and following sessions and All sessions ($chosen), with a refusal of the choice
     under them ($rangeFault); then the program's documents, read only, under "Program documents" with the line
     that only an admin can change them (portal.documents.carried), where the program carries any; then the
-    class's links (<x-repeater>, events.linkRow), each with Edit and Remove, Move up and Move down
+    program's links, read only, under "Program links" with the line that only an admin can change them, where
+    the server gives any; then the class's links (<x-repeater>, events.linkRow), each with Edit and Remove, Move up and Move down
     where there are two or more (public/assets/orderRows.js), and "+ Add link" under them, drawn disabled
     with its words at twenty; and Save, which sends the list whole (SetSessionLinks). A refusal is drawn in the
     server's words at the field it names, under the rows where it names the list, and above the form
@@ -37,6 +38,13 @@
                     <p class="form-label mb-1">Program documents</p>
                     <p class="form-hint mt-0 mb-1">{{ ShowSessionLinks::PROGRAM_DOCUMENTS }}</p>
                     @include('portal.documents.carried', ['documents' => $session->documents, 'links' => [], 'layout' => 'lines', 'testid' => 'programDocuments'])
+                </div>
+            @endif
+            @if (($session->programLinks ?? []) !== [])
+                <div class="mb-3" data-testid="classLinksProgramLinks">
+                    <p class="form-label mb-1">Program links</p>
+                    <p class="form-hint mt-0 mb-1">{{ ShowSessionLinks::PROGRAM_LINKS }}</p>
+                    @include('portal.documents.carried', ['programLinks' => $session->programLinks, 'links' => [], 'layout' => 'lines', 'testid' => 'programLinks'])
                 </div>
             @endif
             <fieldset class="mb-3" data-testid="classLinksRows">

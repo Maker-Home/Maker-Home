@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Programs;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
@@ -30,7 +31,11 @@ use Illuminate\Http\Request;
  * it again beside the field. Where the picture is refused once the program is made, the program's page
  * says in a notice that stays that its picture was not saved, in the server's words.
  *
- * Before the picture, the tax class of the seat and of the materials fee of every class of it chosen on the
+ * Before the picture, the links typed on the form are set (setProgramLinks, {@see ProgramLinksInput}), after the
+ * tax classes, with the version tag the last of them answered. Where they are refused, the program stands, and its
+ * page says in a notice that stays that its links were not saved, in the server's words.
+ *
+ * Before the links, the tax class of the seat and of the materials fee of every class of it chosen on the
  * form apart from the class of its type is set ({@see ProgramTaxClasses::toSetOnNew()}), the seat first,
  * the first with the version tag the creation answered and each after with the tag the line before answered, where the form drew the fields and sent them.
  * A class chosen by a person known not to be allowed to set it, which the form draws disabled, is answered before
@@ -54,6 +59,7 @@ final readonly class CreateProgram
      * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  ProgramTaxClasses  $taxClasses  The tax class of the lines of every class of the new program.
+     * @param  CurrentPerson  $access  Whether the person may set the program's links.
      */
     public function __construct(
         private ApiClient $api,
@@ -62,6 +68,7 @@ final readonly class CreateProgram
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private ProgramTaxClasses $taxClasses,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -104,6 +111,15 @@ final readonly class CreateProgram
                 break;
             }
             $etag = $classed->etag;
+        }
+        $links = $this->access->mayCall('setProgramLinks') ? ProgramLinksInput::toSet($request) : null;
+        if ($links !== null && $links !== []) {
+            $set = $this->api->setProgramLinks($made->id, ProgramLinksInput::toRequest($links), $etag);
+            if ($set instanceof Refusal) {
+                $this->outcome->keep(ProgramLinksInput::NOT_SAVED, ['words' => ProgramLinksInput::notSavedWords($this->refusals->forPerson($set, 'setProgramLinks')->message)]);
+            } else {
+                $etag = $set->etag;
+            }
         }
         $sent = $picture->sendPicture($made->id, $etag, $this->api, $this->refusals);
         if ($sent instanceof ShownRefusal) {

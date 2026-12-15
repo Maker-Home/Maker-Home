@@ -154,6 +154,21 @@ final class SessionLinksTest extends PortalTestCase
             .'<a href="https://video.example.org/saw" target="_blank" rel="noopener noreferrer" data-testid="classDocumentsClassLink">Safety video</a> <span class="text-secondary small" data-testid="externalLinkHost">video.example.org, opens in a new tab</span></span>', $head);
     }
 
+    public function test_the_cards_head_and_the_form_draw_the_programs_links_read_only_between_its_documents_and_the_classs_links(): void
+    {
+        $this->signInTeaching();
+        $programLinks = ['programLinks' => [['title' => 'Read before coming', 'url' => 'https://wiki.example.org/before']]];
+        $this->scriptCard($this->taught(true, $programLinks));
+
+        $head = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardHead');
+
+        $this->assertMatchesRegularExpression('#data-testid="classDocumentsLink">Wood handout</a>, <a href="https://wiki.example.org/before"[^>]*data-testid="classDocumentsProgramLink">Read before coming</a>.*data-testid="classDocumentsClassLink">Slides</a>#s', $head);
+        $this->api->respond('GET', '/api/v1/sessions/'.A::id(self::CLASS_WORD), 200, $this->taught(true, ['inRun' => false, ...$programLinks]));
+        $page = $this->get(self::card('/links'))->assertOk();
+        $page->assertSeeTextInOrder(['Program documents', 'Wood handout', 'Program links', ShowSessionLinks::PROGRAM_LINKS, 'Read before coming', 'Class links', 'Slides']);
+        $this->assertStringNotContainsString('value="Read before coming"', (string) $page->getContent(), 'The program\'s links are not fields of the form.');
+    }
+
     public function test_a_class_whose_links_the_server_does_not_give_draws_none(): void
     {
         $this->signInTeaching();

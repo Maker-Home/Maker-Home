@@ -47,7 +47,8 @@ use Illuminate\Http\Response;
  * duration and seats; the areas and tools a class's registrations also unlock ({@see SessionAccessChoices});
  * its roster type, scope and the fields its instructors can edit; the documents it carries, agreements
  * included, each that must be signed marked so, a document required for anything left out unless it
- * carries it ({@see CarriedDocuments}, CNT-7), and the Store items it lists, a line of pills
+ * carries it ({@see CarriedDocuments}, CNT-7), beside them the links it lists of its own ({@see ProgramLinksInput},
+ * EVT-11), and the Store items it lists, a line of pills
  * ({@see ListedItemsChoice}, EVT-45); and how its instructors are paid
  * ({@see InstructorPayGroup}, INS-3) where readProgram gives the arrangement. Its prices are typed in the
  * organization's currency, and the form carries the program's version tag as this view read it
@@ -164,6 +165,7 @@ final readonly class ShowProgram
             'steps' => $this->stepping->steps($request, ProgramList::ROUTE, ProgramList::OPERATION, $programId, 'admin.programs.show', 'programId') ?? Steps::backAlone($this->urls->route(ProgramList::ROUTE), 'the list'),
             'saveWhyOff' => $this->access->mayCall('changeProgram') || ($pay !== null && $pay['whyOff'] === null) ? null : NoPermission::WORDS,
             'pictureNotSaved' => ProgramPictureInput::notSaved($this->feedback),
+            'linksNotSaved' => ProgramLinksInput::notSaved($this->feedback),
             'taxClassesNotSaved' => ProgramTaxClasses::notSaved($this->feedback),
             'classes' => $classes,
             'pastSessions' => $this->past->of($programId),
@@ -182,6 +184,8 @@ final readonly class ShowProgram
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choicesAnswered($askedTaxTable?->answer()),
             'documentRows' => $this->documents->rows($program->documents, $request, $askedDocuments, requiredLeftOut: true),
+            'links' => ProgramLinksInput::drawn($request, $program),
+            'linksWhyOff' => $this->access->mayCall('setProgramLinks') ? null : NoPermission::WORDS,
             'documentsCarried' => CarriedDocuments::carried($program->documents),
             'itemRows' => $this->items->chosenAnswered($program->itemIds, $askedItems?->answer()),
             'itemsListed' => ListedItemsChoice::listed($program->itemIds),

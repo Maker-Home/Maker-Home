@@ -131,7 +131,7 @@
         @endif
         @inject('sessionToSign', 'App\Services\Sessions\SessionDocumentsToSign')
         <div id="{{ \App\Http\Controllers\Public\Sessions\ShowSession::DOCUMENTS }}" data-mh-part>
-            @include('portal.documents.carried', ['documents' => $session->documents ?? [], 'links' => $session->links ?? [], 'heading' => 'Documents', 'toSign' => $sessionToSign->yours($session), 'started' => $session->started === true, 'inPanel' => true, 'testid' => 'eventDocuments'])
+            @include('portal.documents.carried', ['documents' => $session->documents ?? [], 'programLinks' => $session->programLinks ?? [], 'links' => $session->links ?? [], 'heading' => 'Documents', 'toSign' => $sessionToSign->yours($session), 'started' => $session->started === true, 'inPanel' => true, 'testid' => 'eventDocuments'])
         </div>
     </x-split>
 </div>

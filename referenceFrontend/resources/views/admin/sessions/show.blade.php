@@ -34,7 +34,8 @@
     - Access (admin.sessions.access), where the read gives it.
     - Instructor pay, for a session of a class: the group's fields (admin.sessions.instructorPay), or where the
       group is not drawn the arrangement as words (admin.instructorPay.card).
-    - Links and posting: its program's documents, read only, over the session's own links; beside it Post to
+    - Links and posting: its program's documents, then its program's links, read only, with a line that they are
+      set on the program, over the session's own links; beside it Post to
       (admin.sessions.listings.choices) and where it is posted (admin.sessions.listings.card, #eventListings).
     Each group is drawn disabled with the kit's sentence where $open says it is not open to the person, and is
     then not sent. A canceled session draws every group disabled.
@@ -458,12 +459,17 @@
                         <x-card title="Links" id="eventLinksTitle" testid="linksCard" :level="3">
                             @if (! $new || $knownProgram !== null)
                                 @php($programDocuments = $new ? $knownProgram->documents : $session->documents ?? [])
+                                @php($programLinks = $new ? $knownProgram->links ?? [] : $session->programLinks ?? [])
+                                @php($programOfIt = $new ? $knownProgram->id : $session->program?->id)
                                 <div class="mb-3" data-testid="eventDocuments">
                                     <span class="form-label d-block">From its program</span>
-                                    @if ($programDocuments === [])
+                                    @if ($programDocuments === [] && $programLinks === [])
                                         <p class="text-secondary mb-0">None.</p>
                                     @else
-                                        @include('portal.documents.carried', ['documents' => $programDocuments, 'links' => [], 'layout' => 'lines', 'testid' => 'eventDocumentList'])
+                                        @include('portal.documents.carried', ['documents' => $programDocuments, 'programLinks' => $programLinks, 'links' => [], 'layout' => 'lines', 'testid' => 'eventDocumentList'])
+                                    @endif
+                                    @if ($programLinks !== [] && $programOfIt !== null)
+                                        <p class="form-hint mt-1 mb-0" data-testid="eventProgramLinksSetOn">Its links are set on <a href="{{ route('admin.programs.show', ['programId' => $programOfIt]) }}" data-testid="eventProgramLinksProgram">the program</a>.</p>
                                     @endif
                                 </div>
                             @endif

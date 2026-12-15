@@ -47,6 +47,7 @@ use App\Services\Documents\AttachedDocumentResources;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Items\ListedItems;
 use App\Services\Programs\ProgramCertifications;
+use App\Services\Programs\ProgramLinks;
 use App\Services\Programs\ProgramPictures;
 use App\Services\Registrations\SessionPurchases;
 use App\Services\SessionChangeRequests\SessionChangeRequestReader;
@@ -109,6 +110,7 @@ final readonly class SessionResources
      * @param  AttachedDocumentResources  $documents  The documents each class's program carries, those the caller may read.
      * @param  SessionRanges  $ranges  What a cancel or a move of each session would change, for an admin's read.
      * @param  SessionLinks  $links  The links each session lists of its own, and who is given them.
+     * @param  ProgramLinks  $programLinks  The links each session's program lists of its own.
      * @param  SessionAgreements  $agreements  What each session asks to be signed.
      * @param  BatchVisibility  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
      * @param  ListedItems  $items  The Store items each lists.
@@ -142,6 +144,7 @@ final readonly class SessionResources
         private AttachedDocumentResources $documents,
         private SessionRanges $ranges,
         private SessionLinks $links,
+        private ProgramLinks $programLinks,
         private SessionAgreements $agreements,
         private BatchVisibility $visible,
         private ListedItems $items,
@@ -362,10 +365,12 @@ final readonly class SessionResources
         // The links each session lists of its own, read for the page at once, and given only to those its rule gives them (EVT-11).
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, $sessions, $everySession, $caller);
         $links = $this->links->of($linked);
+        // Their programs' links are given by the same rule, read through each program for the page at once.
+        $programLinks = $linked === [] ? [] : $this->programLinks->of(array_values(array_unique(array_map(static fn (Session $session): int => $session->program_id, array_filter($sessions, static fn (Session $session): bool => in_array($session->id, $linked, true))))));
         // What each session asks to be signed, read for the page at once by the one function that decides it.
         $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): SessionToSign => SessionToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($sessions, $rules));
 
-        return array_map(function (Session $session) use ($agreements, $booked, $rules, $seats, $soldOut, $areas, $programs, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $submitters, $others, $items, $withItems): SessionResource {
+        return array_map(function (Session $session) use ($agreements, $booked, $rules, $seats, $soldOut, $areas, $programs, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links, $programLinks, $submitters, $others, $items, $withItems): SessionResource {
             $details = $managed[$session->id] ?? null;
             $set = $rules[$session->id];
             $program = $programs[$session->program_id] ?? throw new \LogicException('A session names a program that is on record.');
@@ -442,6 +447,7 @@ final readonly class SessionResources
                 picture: isset($pictures[$session->program_id]) ? ProgramPicture::of($pictures[$session->program_id][0], $this->addresses->ofProgramPicture($program->id, $pictures[$session->program_id][0]->publicId())) : null,
                 documents: $presentedTo === null ? null : $documents[$session->program_id] ?? [],
                 links: in_array($session->id, $linked, true) ? $links[$session->id] ?? [] : null,
+                programLinks: in_array($session->id, $linked, true) ? $programLinks[$session->program_id] ?? [] : null,
                 // Told to whoever may set its links, who chooses how far a change reaches, and to the admins (EVT-11, EVT-15).
                 inRun: ($details !== null || (isset($yours[$session->id]) && self::mayMessage($session, $setters))) ? self::inRun($session) : null,
                 state: $details?->state,

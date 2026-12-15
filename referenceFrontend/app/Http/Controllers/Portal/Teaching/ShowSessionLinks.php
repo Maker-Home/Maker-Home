@@ -49,6 +49,9 @@ final readonly class ShowSessionLinks
     /** The line over the program's documents. */
     public const string PROGRAM_DOCUMENTS = 'Only an admin can change the program\'s documents.';
 
+    /** The line over the program's links. */
+    public const string PROGRAM_LINKS = 'Only an admin can change the program\'s links.';
+
     /**
      * @param  CurrentPerson  $access  Who is calling, read first.
      * @param  ApiPool  $pool  The request's reads sent together.

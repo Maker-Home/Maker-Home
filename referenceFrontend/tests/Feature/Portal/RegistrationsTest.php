@@ -130,10 +130,10 @@ final class RegistrationsTest extends PortalTestCase
         $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => false, 'linkUrl' => null];
         $yours = ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false];
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$handout], 'priceFor' => 'member', 'started' => false,
-            'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']], 'yours' => $yours])]));
+            'programLinks' => [['title' => 'Laser primer', 'url' => 'https://wiki.example.org/laser']], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']], 'yours' => $yours])]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
-            ['documents' => [$handout], 'links' => [['title' => 'Laser video', 'url' => 'https://video.example.org/laser']]] + self::registration('old', 'An old class', 'confirmed'),
+            ['documents' => [$handout], 'programLinks' => [['title' => 'Laser primer', 'url' => 'https://wiki.example.org/laser']], 'links' => [['title' => 'Laser video', 'url' => 'https://video.example.org/laser']]] + self::registration('old', 'An old class', 'confirmed'),
             ['documents' => [$handout]] + self::registration('untold', 'An untold class', 'confirmed'),
         ]));
 
@@ -141,8 +141,8 @@ final class RegistrationsTest extends PortalTestCase
         $coming = InPlace::part($html, 'comingList');
         $earlier = InPlace::part($html, 'earlierList');
 
-        $this->assertMatchesRegularExpression('#Coming class.*>Laser handout</a>.*<a href="https://slides\.example\.org/laser" target="_blank" rel="noopener noreferrer" data-testid="registrationDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides\.example\.org, opens in a new tab</span>#s', $coming);
-        $this->assertMatchesRegularExpression('#An old class.*>Laser handout</a>.*data-testid="registrationDocumentsClassLink">Laser video</a>.*An untold class#s', $earlier);
+        $this->assertMatchesRegularExpression('#Coming class.*>Laser handout</a>.*data-testid="registrationDocumentsProgramLink">Laser primer</a>.*<a href="https://slides\.example\.org/laser" target="_blank" rel="noopener noreferrer" data-testid="registrationDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides\.example\.org, opens in a new tab</span>#s', $coming);
+        $this->assertMatchesRegularExpression('#An old class.*>Laser handout</a>.*data-testid="registrationDocumentsProgramLink">Laser primer</a>.*data-testid="registrationDocumentsClassLink">Laser video</a>.*An untold class#s', $earlier);
         $this->assertSame(1, substr_count($earlier, 'data-testid="registrationDocumentsClassLink"'), 'A registration the server gives no links draws none.');
     }
 
