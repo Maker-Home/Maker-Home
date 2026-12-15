@@ -16,7 +16,7 @@
     $reviews = $cardSettings[$key];
     $cardId = SessionSettingCards::id($card);
 @endphp
-<x-card title="Reviews" :id="$cardId.'Title'" :level="3" :testid="$cardId">
+<x-card title="Reviews" :id="$cardId.'Title'" :level="2" :testid="$cardId">
     <input type="hidden" name="{{ SessionSettingCards::DRAWN }}[{{ $key }}]" value="{{ SessionSettingCards::drawn($reviews->value === true) }}">
     <input type="hidden" name="{{ SessionSettingCards::TYPE }}[{{ $key }}]" value="{{ SettingType::Boolean->value }}">
     <input type="hidden" name="{{ $key }}" value="0">

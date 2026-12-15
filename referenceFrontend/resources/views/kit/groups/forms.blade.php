@@ -74,9 +74,10 @@
         <x-pills-field field="samplePlaces" name="samplePlaces" label="Places" :chosen="[]" :search="route('admin.picks.places')" add-label="+ Add" testid="sampleEmptyPills" />
     </x-kit.part>
 
-    <x-kit.part tag="time-before" :usage="['field' => 'the operation\'s field', 'label' => 'its label', 'hours' => 'what the record holds', 'form, faults' => 'its refusal', 'hint, noPermission, disabled' => 'as a field\'s']" :pages="['Shared']">
+    <x-kit.part tag="time-before" :usage="['field' => 'the operation\'s field', 'label' => 'its label', 'hours' => 'what the record holds', 'seconds, inSeconds' => 'a time kept in seconds, in minutes, hours or days', 'form, faults' => 'its refusal', 'hint, noPermission, disabled' => 'as a field\'s']" :pages="['Shared']">
         <x-time-before form="sampleTimeBefore" :faults="$noFaults" field="sampleClosesBefore" label="Two days" :hours="48" hint="An amount and a unit, sent as whole hours." testid="sampleTimeBefore" />
         <x-time-before form="sampleTimeBefore" :faults="$noFaults" field="sampleCancelBefore" label="Five hours" :hours="5" testid="sampleTimeBeforeHours" />
+        <x-time-before form="sampleTimeBefore" :faults="$noFaults" field="sampleHoldSeconds" label="Ten minutes" :seconds="600" in-seconds hint="Kept in seconds, sent as seconds." testid="sampleTimeBeforeSeconds" />
     </x-kit.part>
 
     <x-kit.part tag="field-table" :usage="['label' => 'its legend', 'line' => 'the words under it', 'headings' => 'the two columns\' headings', 'noPermission, disabled' => 'the whole group\'s state', 'shownWhen, current' => 'as <x-fits>', 'top' => 'a switch above the table', 'x-field-table.row' => 'one row: its label, one field drawn with hideLabel, and a tick of its own beside it']" :pages="['Shared']">

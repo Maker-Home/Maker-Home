@@ -1465,8 +1465,8 @@ details[open] > .btn.mh-account__toggle {
 }
 
 /* A page's cards and grids stand one under another with the grid's gap between them, in a form that holds
-   several cards too, and in a part of the page a press redraws (public/assets/parts.js), and where such a
-   part stands after a card or before one. */
+   several cards too, and in a part of the page a press redraws (public/assets/parts.js), a form in it
+   included, and where such a part stands after a card or before one. */
 .mh-page > .mh-card + .mh-card,
 .mh-page > .mh-card + .mh-grid,
 .mh-page > .mh-grid + .mh-card,
@@ -1476,6 +1476,7 @@ details[open] > .btn.mh-account__toggle {
 .mh-page > form > .mh-grid + .mh-card,
 .mh-page > form > .mh-grid + .mh-grid,
 .mh-page > [data-mh-part] > .mh-card + .mh-card,
+.mh-page > [data-mh-part] > form > .mh-card + .mh-card,
 .mh-page > .mh-card + [data-mh-part] > :first-child,
 .mh-page > [data-mh-part] + .mh-card {
     margin-top: var(--mh-gutter);

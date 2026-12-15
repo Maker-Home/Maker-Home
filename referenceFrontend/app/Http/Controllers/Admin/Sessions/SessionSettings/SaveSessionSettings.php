@@ -26,8 +26,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/sessionSettings` and `POST /admin/sessionSettings/everyEvent`: the one Save of a tab of the Event
- * settings page (docs/design.md ADM-21, EVT-7, EVT-44, setSetting). Every setting of the tab's cards
+ * `POST /admin/sessionSettings` and `POST /admin/sessionSettings/everySession`: the one Save of a tab of the
+ * Session settings page (docs/design.md ADM-21, EVT-7, EVT-44, setSetting). Every setting of the tab's cards
  * ({@see SessionSettingCards}) is read, and each whose value differs from what the tab was drawn with is sent,
  * in the page's order, as a setting of its own with the tag it was drawn with, each asking a reauthentication
  * as every setting does. The card Registration and cancellation is read as the forms' table: when
@@ -36,7 +36,8 @@ use Illuminate\Http\Request;
  * after that deadline, a whole percent. Each is required but the switch of pricing level, which left empty
  * allows no switching, sent as -1 ({@see SessionTermsDefaults::NO_CHANGE}), since a setting holds no null.
  * The tick Refund materials fee is read as the forms send it, `1` kept and `0` refunded, and sent as the
- * setting {@see SessionTermsDefaults::KEEPS_FEE}, true where the fee is kept. Every
+ * setting {@see SessionTermsDefaults::KEEPS_FEE}, true where the fee is kept. A setting kept in seconds is
+ * read from its amount and its unit, minutes, hours or days, as seconds ({@see TimeBefore::seconds()}). Every
  * other setting is read by the type its read declared, which the tab carries: a whole number, a yes-or-no
  * from its switch after a hidden `0`, or one of a text setting's choices. A field left empty, or one that is
  * not what its type takes, is refused beside it with nothing sent; the range is the server's to say. A
@@ -77,7 +78,7 @@ final readonly class SaveSessionSettings
      * Send what changed of the tab.
      *
      * @param  Request  $request  The tab's form, with each field, the values and types it was drawn with and each setting's tag.
-     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_EVENT}, as its route says.
+     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_SESSION}, as its route says.
      */
     public function __invoke(Request $request, string $tab): RedirectResponse
     {
@@ -94,7 +95,7 @@ final readonly class SaveSessionSettings
         foreach (SessionSettingCards::of($tab) as $card) {
             $read = $card === SessionSettingCards::TERMS
                 ? self::terms($request)
-                : self::listed($request, array_keys(SessionSettingCards::CARDS[$card]['settings']), $types);
+                : self::listed($request, SessionSettingCards::CARDS[$card]['settings'], $types);
             foreach ($read as $field => [$key, $value]) {
                 if ($value instanceof ShownRefusal) {
                     $faults[$field] = $value->message;
@@ -218,15 +219,15 @@ final readonly class SaveSessionSettings
      * by the type its read declared, or a refusal whose message is the field's fault.
      *
      * @param  Request  $request  The tab's form.
-     * @param  list<string>  $keys  The card's settings.
+     * @param  array<string, ?string>  $settings  The card's settings, each with its unit.
      * @param  array<string, string>  $types  Each setting's declared type as the tab carried it, by key.
      * @return array<string, array{0: string, 1: int|bool|string|ShownRefusal}>
      */
-    private static function listed(Request $request, array $keys, array $types): array
+    private static function listed(Request $request, array $settings, array $types): array
     {
         $read = [];
-        foreach ($keys as $key) {
-            $read[$key] = [$key, self::valueOf($request, $key, SettingType::tryFrom($types[$key] ?? '') ?? SettingType::Integer)];
+        foreach ($settings as $key => $unit) {
+            $read[$key] = [$key, $unit === SessionSettingCards::SECONDS ? self::seconds($request, $key) : self::valueOf($request, $key, SettingType::tryFrom($types[$key] ?? '') ?? SettingType::Integer)];
         }
 
         return $read;
@@ -256,6 +257,20 @@ final readonly class SaveSessionSettings
         }
 
         return FormInput::wholeNumberOf($text) ?? new ShownRefusal(RefusalCode::InvalidArgument->value, self::NOT_WHOLE);
+    }
+
+    /**
+     * A setting kept in seconds as typed, its amount in its unit: the seconds, or a refusal whose message is
+     * the field's fault, where it was left empty or is not a whole number of its unit.
+     *
+     * @param  Request  $request  The tab's form.
+     * @param  string  $key  The setting's key, which is its field's name.
+     */
+    private static function seconds(Request $request, string $key): int|ShownRefusal
+    {
+        $seconds = TimeBefore::seconds($request, $key);
+
+        return is_int($seconds) ? $seconds : new ShownRefusal(RefusalCode::InvalidArgument->value, $seconds === null ? self::NEEDED : self::NOT_WHOLE);
     }
 
     /**

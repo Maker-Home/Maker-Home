@@ -5,7 +5,8 @@
     $faults the page's faults.
 
     Each setting is drawn by the type its read declares, named and hinted by App\Support\Admin\SettingWords: a
-    whole number as a number field with its unit in words after it, a yes-or-no as a switch after a hidden
+    setting kept in seconds (SessionSettingCards::SECONDS) as a time with a unit, minutes, hours or days
+    (<x-time-before>), a whole number as a number field with its unit in words after it, a yes-or-no as a switch after a hidden
     `0`, and a text setting with choices as those choices (<x-choices>). The card carries each setting's value
     as drawn and its type (the tab's form carries its tag), so the tab's Save
     (App\Http\Controllers\Admin\Sessions\SessionSettings\SaveSessionSettings) sends only the settings typed
@@ -22,7 +23,7 @@
     $tabForm = SessionSettingCards::form($tab);
     $cardRedrawn = $faults->form === $tabForm;
 @endphp
-<x-card :title="$listed['title']" :id="$cardId.'Title'" :level="3" :testid="$cardId">
+<x-card :title="$listed['title']" :id="$cardId.'Title'" :level="2" :testid="$cardId">
     @foreach ($listed['settings'] as $key => $unit)
         @php
             $setting = $cardSettings[$key];
@@ -38,6 +39,9 @@
                 <x-field :form="$tabForm" :faults="$faults" :field="$key" :id="$cardId.'-'.$key" :label="SettingWords::name($key)" type="switch" value="1" :checked="$setting->value === true"
                          :hint="SettingWords::hint($key)" :no-permission="! $maySet" :testid="$cardId.'-'.$key" />
             </div>
+        @elseif ($unit === SessionSettingCards::SECONDS)
+            <x-time-before :form="$tabForm" :faults="$faults" :field="$key" :label="SettingWords::name($key)" :seconds="is_int($setting->value) ? $setting->value : null" in-seconds
+                           :hint="SettingWords::hint($key)" :no-permission="! $maySet" :testid="$cardId.'-'.$key" />
         @elseif ($choices !== null)
             @php($chosen = $cardRedrawn && is_string(old($key)) ? old($key) : $drawnValue)
             <x-choices :name="$key" :id="$cardId.'-'.$key" :label="SettingWords::name($key)" :value="$chosen" :choices="$choices" :form="$tabForm" :field="$key" :faults="$faults"

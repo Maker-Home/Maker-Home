@@ -13,11 +13,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/sessionSettings` and `GET /admin/sessionSettings/everyEvent`: the two tabs of the Session settings
+ * `GET /admin/sessionSettings` and `GET /admin/sessionSettings/everySession`: the two tabs of the Session settings
  * page (docs/design.md ADM-21, EVT-7, readSetting), each a page of its own address, switched in place. The
  * tab Defaults holds what every program and session follows unless its own form sets otherwise; the tab Every
- * class and event the settings no program or session changes. Each tab draws its cards under their subjects
- * ({@see SessionSettingCards}) in one form with one Save (SaveSessionSettings), every field and Save drawn
+ * program and session the settings none changes on its own page. Each tab draws its cards in order under its
+ * line ({@see SessionSettingCards}) in one form with one Save (SaveSessionSettings), every field and Save drawn
  * disabled for a person who may not change settings. It reads every setting of the tab together.
  */
 final readonly class ShowSessionSettings
@@ -26,12 +26,12 @@ final readonly class ShowSessionSettings
     public const string TITLE = 'Session settings';
 
     /** @var array<string, string> What each tab says, by tab. */
-    public const array TABS = [SessionSettingCards::DEFAULTS => 'Defaults', SessionSettingCards::EVERY_EVENT => 'Every class and event'];
+    public const array TABS = [SessionSettingCards::DEFAULTS => 'Defaults', SessionSettingCards::EVERY_SESSION => 'Every program and session'];
 
     /** @var array<string, string> The line that stands first in each tab's panel, by tab. */
     public const array LINES = [
         SessionSettingCards::DEFAULTS => 'What every program and session follows unless its own page sets otherwise.',
-        SessionSettingCards::EVERY_EVENT => 'These apply to every class and event. No program or session changes them.',
+        SessionSettingCards::EVERY_SESSION => 'These apply to every program and session. None changes them on its own page.',
     ];
 
     /** The words of a control drawn disabled for a person who may not change settings. */
@@ -53,7 +53,7 @@ final readonly class ShowSessionSettings
     /**
      * One tab of the page.
      *
-     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_EVENT}, as its route says.
+     * @param  string  $tab  {@see SessionSettingCards::DEFAULTS} or {@see SessionSettingCards::EVERY_SESSION}, as its route says.
      */
     public function __invoke(string $tab): Response
     {

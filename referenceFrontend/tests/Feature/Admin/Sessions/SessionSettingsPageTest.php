@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Sessions\SessionSettings\ShowSessionSettings;
 use App\Http\Middleware\RespondToModal;
 use App\Support\Admin\Sessions\SessionSettingCards;
 use App\Support\Kit\NoPermission;
+use App\Support\Kit\TimeBefore;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -18,13 +19,13 @@ use Tests\Support\InPlace;
 
 /**
  * The Session settings page (docs/design.md ADM-21, EVT-7, EVT-44, EVT-47), with the client faked: two tabs,
- * Defaults and Every class and event, each a page of its own address whose cards stand under their subjects
- * in the order declared, last in the menu's sessions group; each tab one form with one Save at its foot, which
+ * Defaults and Every program and session, each a page of its own address whose cards stand under the tab's
+ * line in the order declared, with no subject headings, last in the menu's sessions group; each tab one form with one Save at its foot, which
  * sends every setting typed otherwise than drawn, by setSetting with that setting's tag, in place, after a
  * reauthentication where the server asks one, and lands back on its tab; the card Registration and
  * cancellation drawn with the four settings, Switch pricing level empty where none is allowed and saved so
  * where it is emptied; the card Reviews drawn with its switch; every other card each setting by its declared
- * type; a field left empty refused with nothing sent; a refusal of a value drawn beside its field and a stale
+ * type, a setting kept in seconds as a whole number of minutes, hours or days, sent as seconds; a field left empty refused with nothing sent; a refusal of a value drawn beside its field and a stale
  * tag above the cards; and every control drawn disabled without the permission to change settings.
  */
 final class SessionSettingsPageTest extends AdminScreenTestCase
@@ -35,14 +36,20 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     /** The tab Defaults. */
     private const string PAGE = 'http://localhost/admin/sessionSettings';
 
-    /** The tab Every class and event. */
-    private const string EVERY_EVENT = 'http://localhost/admin/sessionSettings/everyEvent';
+    /** The tab Every program and session. */
+    private const string EVERY_SESSION = 'http://localhost/admin/sessionSettings/everySession';
 
     /** The parts a tab's Save redraws. */
     private const string PANEL = 'tabPanel';
 
     /** The settings of the cards drawn from a list that are not whole numbers, with their values. */
     private const array NOT_NUMBERS = ['sessionWaitlistMode' => 'everyone', 'sessionEarlyCheckInRefused' => false, 'sessionSignRemindersEnabled' => true];
+
+    /** @var array<string, int> The settings kept in seconds, with the seconds each read answers. */
+    private const array SECONDS = [
+        'sessionSeatHoldSeconds' => 600, 'walkInCodeSeconds' => 90, 'sessionSignReminderSeconds' => 86_400,
+        'sessionWaitlistOfferSeconds' => 172_800, 'sessionWaitlistReminderSeconds' => 7_200, 'sessionWaitlistTogetherSeconds' => 86_400,
+    ];
 
     /** The settings of the terms as the card reads them. */
     private const array VALUES = ['sessionRegistrationClosesHoursBefore' => 2, 'sessionPricingLevelChangeHoursBefore' => -1, 'sessionCancelHoursBefore' => 48, 'sessionCancellationFeePercent' => 75];
@@ -201,23 +208,25 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->scriptSettings();
 
         $defaults = $this->get(self::PAGE)->assertOk();
-        $defaults->assertSeeInOrder(['Session settings', 'Defaults', 'Every class and event', 'What every program and session follows unless its own page sets otherwise.',
-            'Registration', 'Registration and cancellation', 'Waiting list', 'When a seat frees', 'After a class', 'Reviews', 'Save']);
-        $defaults->assertDontSee('No program or session changes them.');
+        $defaults->assertSeeInOrder(['Session settings', 'Defaults', 'Every program and session', 'What every program and session follows unless its own page sets otherwise.',
+            'Registration and cancellation', 'When a seat frees', 'Reviews', 'Save']);
+        $defaults->assertDontSee('None changes them on its own page.');
+        $defaults->assertDontSee('data-testid="sessionSettingsSubject"', false);
         $this->assertSame(['eventSettingTerms', 'eventSettingWaitlistDefault', 'eventSettingReviews'], self::cardsOf((string) $defaults->getContent()));
         $this->assertStringContainsString('name="sessionWaitlistMode" value="everyone" checked', self::card((string) $defaults->getContent(), 'eventSettingWaitlistDefault'), 'The waiting list default is its choices.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/settings/sessionEarlyCheckInMinutes'), 'A tab reads its own settings alone.');
 
-        $page = $this->get('/admin/sessionSettings/everyEvent')->assertOk();
+        $page = $this->get('/admin/sessionSettings/everySession')->assertOk();
         $html = (string) $page->getContent();
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
-        $page->assertSeeInOrder(['These apply to every class and event. No program or session changes them.', 'Registration', 'Registering', 'Waiting list', 'Timings', 'Check-in', 'Check-in',
-            'After a class', 'Attendance and messages', 'Review windows', 'Repeats', 'Repeats', 'Save']);
+        $page->assertSeeInOrder(['These apply to every program and session. None changes them on its own page.', 'Registering', 'Timings', 'Check-in',
+            'Attendance and messages', 'Review windows', 'Repeats', 'Save']);
         $page->assertDontSee('Registration and cancellation');
-        $this->assertSame('page', $document->querySelector('#tab-admin-sessionSettings-everyEvent')?->getAttribute('aria-current'), 'The second tab\'s address draws the second tab.');
+        $page->assertDontSee('data-testid="sessionSettingsSubject"', false);
+        $this->assertSame('page', $document->querySelector('#tab-admin-sessionSettings-everySession')?->getAttribute('aria-current'), 'The second tab\'s address draws the second tab.');
         $this->assertNotSame('', InPlace::part($html, self::PANEL), 'The tab is the panel its Save redraws.');
         $this->assertSame(['eventSettingRegistering', 'eventSettingWaitlist', 'eventSettingCheckIn', 'eventSettingAfterClass', 'eventSettingReviewWindows', 'eventSettingRepeats'], self::cardsOf($html));
-        foreach (SessionSettingCards::keys(SessionSettingCards::EVERY_EVENT) as $key) {
+        foreach (SessionSettingCards::keys(SessionSettingCards::EVERY_SESSION) as $key) {
             $this->assertSame(self::etag($key), $document->querySelector('#tabPanel form [name="etag['.$key.']"]')?->getAttribute('value'), 'Each setting carries its own tag in the tab\'s form.');
         }
         $this->assertSame('12', $document->querySelector('#eventSettingCheckIn-sessionEarlyCheckInMinutes')?->getAttribute('value'), 'A whole number is drawn as it is held.');
@@ -238,8 +247,8 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->api->respond('PUT', '/api/v1/settings/sessionEarlyCheckInRefused', 200, self::answer('sessionEarlyCheckInRefused', 'boolean', true));
         $this->scriptSettings();
 
-        $this->call('POST', '/admin/sessionSettings/everyEvent', [...self::everyEvent(), 'sessionEarlyCheckInMinutes' => '30', 'sessionEarlyCheckInRefused' => '1'], [], [], InPlace::pressed(self::PANEL, self::EVERY_EVENT))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::EVERY_EVENT);
+        $this->call('POST', '/admin/sessionSettings/everySession', [...self::everySession(), 'sessionEarlyCheckInMinutes' => '30', 'sessionEarlyCheckInRefused' => '1'], [], [], InPlace::pressed(self::PANEL, self::EVERY_SESSION))
+            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::EVERY_SESSION);
 
         $minutes = $this->api->callsTo('PUT', '/api/v1/settings/sessionEarlyCheckInMinutes');
         $refused = $this->api->callsTo('PUT', '/api/v1/settings/sessionEarlyCheckInRefused');
@@ -249,6 +258,50 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertSame(self::etag('sessionEarlyCheckInRefused'), $refused[0]['headers']['If-Match']);
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionSeatHoldSeconds'), 'A setting typed as drawn is not sent.');
         $this->assertSame('Session settings saved', session('admin.done'));
+    }
+
+    public function test_a_setting_kept_in_seconds_is_drawn_in_its_largest_whole_unit_and_sent_as_seconds(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->respond('PUT', '/api/v1/settings/sessionSeatHoldSeconds', 200, ViolationAnswers::setting('sessionSeatHoldSeconds', 900));
+        $this->api->respond('PUT', '/api/v1/settings/sessionWaitlistReminderSeconds', 200, ViolationAnswers::setting('sessionWaitlistReminderSeconds', 86_400));
+        $this->scriptSettings();
+
+        $html = (string) $this->get(self::EVERY_SESSION)->assertOk()->getContent();
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $drawn = static fn (string $key): array => [
+            $document->querySelector('[name="'.$key.'[amount]"]')?->getAttribute('value'),
+            $document->querySelector('[name="'.$key.'[unit]"] option[selected]')?->getAttribute('value'),
+        ];
+        $this->assertSame(['10', 'minutes'], $drawn('sessionSeatHoldSeconds'));
+        $this->assertSame(['1', 'days'], $drawn('sessionSignReminderSeconds'));
+        $this->assertSame(['2', 'days'], $drawn('sessionWaitlistOfferSeconds'));
+        $this->assertSame(['2', 'hours'], $drawn('sessionWaitlistReminderSeconds'));
+        $this->assertSame(['90', 'seconds'], $drawn('walkInCodeSeconds'), 'Seconds that are no whole number of minutes are drawn as they are.');
+        $this->assertCount(0, $document->querySelectorAll('[name="sessionSeatHoldSeconds[unit]"] option[value="seconds"]'), 'Seconds are offered only where the value needs them.');
+        $this->assertStringContainsString('How long a seat is held while the person pays', self::card($html, 'eventSettingRegistering'));
+
+        $this->call('POST', '/admin/sessionSettings/everySession', [...self::everySession(), 'sessionSeatHoldSeconds' => ['amount' => '15', 'unit' => 'minutes'], 'sessionWaitlistReminderSeconds' => ['amount' => '1', 'unit' => 'days']], [], [], InPlace::pressed(self::PANEL, self::EVERY_SESSION))
+            ->assertNoContent();
+
+        $this->assertSame([['value' => 900]], self::sent($this->api->callsTo('PUT', '/api/v1/settings/sessionSeatHoldSeconds')));
+        $this->assertSame([['value' => 86_400]], self::sent($this->api->callsTo('PUT', '/api/v1/settings/sessionWaitlistReminderSeconds')));
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/walkInCodeSeconds'), 'A time typed as drawn is not sent.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionSignReminderSeconds'));
+    }
+
+    public function test_a_time_that_is_not_a_whole_number_of_its_unit_is_refused_beside_it_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptSettings();
+
+        $this->from(self::EVERY_SESSION)->post('/admin/sessionSettings/everySession', [...self::everySession(), 'sessionSeatHoldSeconds' => ['amount' => '1.5', 'unit' => 'hours'], 'sessionEarlyCheckInMinutes' => '30'])
+            ->assertRedirect(self::EVERY_SESSION);
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/sessionEarlyCheckInMinutes'));
+        $card = self::card((string) $this->get(self::EVERY_SESSION)->assertOk()->getContent(), 'eventSettingRegistering');
+        $this->assertStringContainsString('Enter a whole number.', $card, 'The refusal stands beside its field, in its card.');
+        $this->assertMatchesRegularExpression('#name="sessionSeatHoldSeconds\[amount\]"[^>]*value="1\.5"#', $card, 'What was typed is kept.');
     }
 
     public function test_without_the_permission_to_change_settings_every_control_is_drawn_disabled(): void
@@ -264,11 +317,12 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="eventTermsFields-noPermission">'.NoPermission::WORDS.'</p>', $card);
         $this->assertStringNotContainsString('type="submit"', InPlace::part($html, self::PANEL));
         $this->assertTrue(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('#eventSettingReviews-reviewsAsked')?->hasAttribute('disabled'), 'The switch is drawn disabled, never left out.');
-        $everyEvent = (string) $this->get('/admin/sessionSettings/everyEvent')->assertOk()->getContent();
-        InPlace::assertDisabledIn(InPlace::part($everyEvent, self::PANEL), 'saveSessionSettings', ShowSessionSettings::NO_PERMISSION);
-        $checkInFields = HTMLDocument::createFromString($everyEvent, LIBXML_NOERROR);
+        $everySession = (string) $this->get('/admin/sessionSettings/everySession')->assertOk()->getContent();
+        InPlace::assertDisabledIn(InPlace::part($everySession, self::PANEL), 'saveSessionSettings', ShowSessionSettings::NO_PERMISSION);
+        $checkInFields = HTMLDocument::createFromString($everySession, LIBXML_NOERROR);
         $this->assertTrue($checkInFields->querySelector('#eventSettingCheckIn-sessionEarlyCheckInMinutes')?->hasAttribute('disabled'), 'A number is drawn disabled, never left out.');
         $this->assertTrue($checkInFields->querySelector('#eventSettingCheckIn-sessionEarlyCheckInRefused')?->hasAttribute('disabled'), 'A switch is drawn disabled, never left out.');
+        $this->assertTrue($checkInFields->querySelector('[name="sessionSeatHoldSeconds[unit]"]')?->hasAttribute('disabled'), 'A time with a unit is drawn disabled, never left out.');
         $this->assertControlsDisabledNotLeftOut('/admin/sessionSettings', [PermissionKey::SystemSettingView], function (): void {
             $this->scriptSettings();
         });
@@ -276,7 +330,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
 
     /**
      * Answer each read of the four settings of the terms, the setting of reviews, on, and each other setting of
-     * the cards: 12 where it is a whole number, else as {@see NOT_NUMBERS} holds it.
+     * the cards: as {@see SECONDS} or {@see NOT_NUMBERS} holds it, else 12.
      *
      * @param  array<string, int>  $values  The values of the terms that differ from {@see VALUES}.
      */
@@ -287,8 +341,8 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         }
         $this->api->fallback('GET', '/api/v1/settings/'.SessionTermsAnswers::REVIEWS, 200, SessionTermsAnswers::reviews(true));
         $this->api->fallback('GET', '/api/v1/settings/'.SessionTermsAnswers::KEEPS_FEE, 200, SessionTermsAnswers::keepsFee(false));
-        foreach ([...self::listedKeys(SessionSettingCards::DEFAULTS), ...self::listedKeys(SessionSettingCards::EVERY_EVENT)] as $key) {
-            $value = self::NOT_NUMBERS[$key] ?? 12;
+        foreach ([...self::listedKeys(SessionSettingCards::DEFAULTS), ...self::listedKeys(SessionSettingCards::EVERY_SESSION)] as $key) {
+            $value = self::SECONDS[$key] ?? self::NOT_NUMBERS[$key] ?? 12;
             $this->api->fallback('GET', '/api/v1/settings/'.$key, 200, is_int($value) ? ViolationAnswers::setting($key, $value) : self::answer($key, is_bool($value) ? 'boolean' : 'text', $value));
         }
     }
@@ -403,21 +457,22 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
     }
 
     /**
-     * The tab Every class and event's form as drawn, each setting's tag, value and type as the reads gave them.
+     * The tab Every program and session's form as drawn, each setting's tag, value and type as the reads gave
+     * them; a setting kept in seconds as its amount and its unit.
      *
      * @return array<string, mixed>
      */
-    private static function everyEvent(): array
+    private static function everySession(): array
     {
         $fields = [];
         $etags = [];
         $drawn = [];
         $types = [];
-        foreach (self::listedKeys(SessionSettingCards::EVERY_EVENT) as $key) {
-            $value = self::NOT_NUMBERS[$key] ?? 12;
-            $fields[$key] = SessionSettingCards::drawn($value);
+        foreach (self::listedKeys(SessionSettingCards::EVERY_SESSION) as $key) {
+            $value = self::SECONDS[$key] ?? self::NOT_NUMBERS[$key] ?? 12;
+            $fields[$key] = isset(self::SECONDS[$key]) ? TimeBefore::drawnSeconds(self::SECONDS[$key]) : SessionSettingCards::drawn($value);
             $etags[$key] = self::etag($key);
-            $drawn[$key] = $fields[$key];
+            $drawn[$key] = SessionSettingCards::drawn($value);
             $types[$key] = is_int($value) ? 'integer' : (is_bool($value) ? 'boolean' : 'text');
         }
 

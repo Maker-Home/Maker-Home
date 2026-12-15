@@ -73,10 +73,13 @@ final readonly class RegistrationSettings
 
     /**
      * Whether a person registered who has something still to sign is sent their own link when someone else
-     * registered them, and reminded before the class (AGR-5, NTF-4). It starts off, and while it is off
-     * neither is sent. The confirmation's own lines of what is still to sign are drawn whatever it says.
+     * registered them, and reminded before the session (AGR-5, NTF-4). While it is off neither is sent. The
+     * confirmation's own lines of what is still to sign are drawn whatever it says.
      */
     public const string SIGN_REMINDERS_ENABLED = 'sessionSignRemindersEnabled';
+
+    /** The default: on, so a person registered learns what they still have to sign before they come. */
+    public const bool DEFAULT_SIGN_REMINDERS_ENABLED = true;
 
     /** How many seconds before a session starts a person registered who has something still to sign is reminded (AGR-5). */
     public const string SIGN_REMINDER_SECONDS = 'sessionSignReminderSeconds';
@@ -143,7 +146,7 @@ final readonly class RegistrationSettings
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_PERSON, SettingType::Integer, 3),
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_EVENT_PER_HOUR, SettingType::Integer, 30),
             new SettingDeclaration(self::SIGNATURE_REQUEST_EMAILS_PER_MAKER_PER_HOUR, SettingType::Integer, 30),
-            new SettingDeclaration(self::SIGN_REMINDERS_ENABLED, SettingType::Boolean, false),
+            new SettingDeclaration(self::SIGN_REMINDERS_ENABLED, SettingType::Boolean, self::DEFAULT_SIGN_REMINDERS_ENABLED),
             new SettingDeclaration(self::SIGN_REMINDER_SECONDS, SettingType::Integer, self::DEFAULT_SIGN_REMINDER_SECONDS),
             new SettingDeclaration(self::MESSAGE_DAYS_AFTER_END, SettingType::Integer, self::DEFAULT_MESSAGE_DAYS_AFTER_END),
             new SettingDeclaration(self::MESSAGES_PER_EVENT_PER_HOUR, SettingType::Integer, 20),
