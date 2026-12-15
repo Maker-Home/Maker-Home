@@ -55,7 +55,7 @@ final class SessionSettingsPageTest extends AdminScreenTestCase
         $page = $this->get('/admin/sessionSettings');
 
         self::assertAdminPage($page);
-        self::assertMenuEntryIn($page, 'Session settings', 'Programs and sessions');
+        self::assertMenuEntryIn($page, 'Session settings', 'Programs');
         $page->assertSeeInOrder(['Registration and cancellation', 'Before the session starts', 'Until', 'Registration closes', 'Switch pricing level', 'Not allowed', 'Cancel for a full refund', 'Cancellation fee after deadline']);
         $document = HTMLDocument::createFromString('<!doctype html><body>'.self::card((string) $page->getContent(), 'eventSettingTerms'), LIBXML_NOERROR);
         $value = static fn (string $name): string => (string) $document->querySelector('[name="'.$name.'"]')?->getAttribute('value');

@@ -35,7 +35,7 @@ final class ProgramsAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Programs', 'admin.programs.index', self::POSITION, 'readProgramNeighbors'))->in(AdminMenuGroup::ProgramsAndSessions));
+            $menu->add((new AdminMenuEntry('Programs', 'admin.programs.index', self::POSITION, 'readProgramNeighbors'))->in(AdminMenuGroup::Programs));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ProgramList::declaration());

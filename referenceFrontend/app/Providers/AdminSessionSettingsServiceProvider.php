@@ -31,7 +31,7 @@ final class AdminSessionSettingsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry(ShowSessionSettings::TITLE, 'admin.sessionSettings.index', self::POSITION, 'readSetting'))->in(AdminMenuGroup::ProgramsAndSessions));
+            $menu->add((new AdminMenuEntry(ShowSessionSettings::TITLE, 'admin.sessionSettings.index', self::POSITION, 'readSetting'))->in(AdminMenuGroup::Programs));
         });
     }
 

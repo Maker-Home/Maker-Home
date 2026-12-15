@@ -48,7 +48,7 @@ final class SessionsAdminServiceProvider extends ServiceProvider
     {
         $this->app->scoped(SessionFormReader::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', self::POSITION, 'readSessionNeighbors'))->in(AdminMenuGroup::ProgramsAndSessions));
+            $menu->add((new AdminMenuEntry('Sessions', 'admin.sessions.index', self::POSITION, 'readSessionNeighbors'))->in(AdminMenuGroup::Programs));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(ManagedSessionList::declaration());

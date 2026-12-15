@@ -511,7 +511,7 @@ final class ProgramsScreensTest extends AdminScreenTestCase
         $entries = array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => str_starts_with($entry->routeName, 'admin.programs.')));
         $this->assertSame(['admin.programs.index'], array_map(static fn (AdminMenuEntry $entry): string => $entry->routeName, $entries));
         foreach ($entries as $entry) {
-            $this->assertSame(AdminMenuGroup::ProgramsAndSessions, $entry->shownIn(), 'Programs stand with the sessions.');
+            $this->assertSame(AdminMenuGroup::Programs, $entry->shownIn(), 'Programs stand with the sessions.');
         }
         $this->assertTrue($entries[0]->holdsRoute('admin.programs.show'), 'A program\'s page stands under it.');
         $page->assertSee('Safety class one')->assertSee('Make and take class');

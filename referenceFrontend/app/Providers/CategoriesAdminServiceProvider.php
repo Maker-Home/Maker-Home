@@ -32,7 +32,7 @@ final class CategoriesAdminServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Categories', 'admin.categories.index', self::CATEGORIES_POSITION, 'listCategories'))->in(AdminMenuGroup::ProgramsAndSessions));
+            $menu->add((new AdminMenuEntry('Categories', 'admin.categories.index', self::CATEGORIES_POSITION, 'listCategories'))->in(AdminMenuGroup::Programs));
         });
     }
 

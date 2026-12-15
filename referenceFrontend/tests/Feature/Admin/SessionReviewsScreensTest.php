@@ -28,7 +28,7 @@ final class SessionReviewsScreensTest extends SessionsScreenTestCase
         $page = $this->get('/admin/reviews');
 
         self::assertAdminPage($page);
-        self::assertMenuEntryIn($page, 'Reviews', 'Programs and sessions');
+        self::assertMenuEntryIn($page, 'Reviews', 'Programs');
         $page->assertSeeInOrder(['Answered', 'Class', 'Program', 'Written by', 'Status', 'May be quoted'])
             ->assertSeeInOrder(['Laser basics', 'Sample Reviewer', 'Answered', 'Yes', 'Not answered', 'Other Reviewer', 'Open'], false);
         $page->assertSee('href="http://localhost/admin/reviews/'.R::REVIEW.'" data-mh-modal="" data-mh-page="" data-testid="sessionReviewLink"', false);

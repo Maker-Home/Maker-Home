@@ -94,7 +94,7 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Instructor pay');
-        self::assertMenuEntryIn($page, 'Instructor pay', 'Programs and sessions');
+        self::assertMenuEntryIn($page, 'Instructor pay', 'Programs');
         $page->assertSeeInOrder(['>Reviews<', '>Instructor pay<', '>No-shows<'], false);
         $this->assertSame(['status' => 'waiting', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::LIST)[0]['query']);
     }
