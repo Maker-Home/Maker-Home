@@ -274,7 +274,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $keyId = A::id('door');
         $kept = ListUrl::FIELD.'='.rawurlencode('/admin/keys');
-        $this->api->respond('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"']);
+        $this->api->respond('POST', '/api/v1/integrationKeys/'.$keyId.'/replace', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'serverCertificateFingerprint' => null, 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"']);
 
         $made = $this->from('/admin/keys/'.$keyId.'?'.$kept)->post('/admin/keys/'.$keyId.'/replacements?'.$kept);
 
@@ -298,7 +298,7 @@ final class KeyPageTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/integrationKeys', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
-        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
+        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'serverCertificateFingerprint' => null, 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
 
         $new = (string) $this->get('/admin/keys/new')->assertOk()->getContent();
         $head = InPlace::part($new, 'keyNewHead');

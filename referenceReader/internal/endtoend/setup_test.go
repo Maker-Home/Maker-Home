@@ -54,15 +54,35 @@ const benchKeyForm = "mhk_BenchKey0000_0000000000aaaaaaaaaaBBBBBBBBBB00"
 
 // settingUp is a reader that takes a key the server shows, starting with the key given or none, and
 // saves a key it takes where it reads it again. Its server is fixed as the stand-in's own, unless
-// noServer is set, where it belongs to none until a key names one, and then keeps that one as learned.
+// noServer is set, where it belongs to none until a key names one, and then keeps that one as learned,
+// with the fingerprint the key carried. Where pinning is set it calls as the reader's program does,
+// through accesscheck.Transport with no trust in the stand-in's certificate, so only a pin reaches it.
 // Its log is kept.
 type settingUp struct {
 	mu       sync.Mutex
 	key      string
 	saved    []string
 	noServer bool
+	pinning  bool
 	learned  string
+	pin      string
 	log      lockedBuffer
+}
+
+// client is the HTTP client the reader calls with: the stand-in's own, which trusts its certificate,
+// or, where pinning is set, the reader's program's, which trusts it only by a pin.
+func (s *settingUp) client(r *rig) *http.Client {
+	if s.pinning {
+		return &http.Client{Timeout: 2 * time.Second, Transport: &accesscheck.Transport{}}
+	}
+	return r.web.Client()
+}
+
+// pinned is the fingerprint the reader pins for its server, empty for none.
+func (s *settingUp) pinned() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pin
 }
 
 func (s *settingUp) current() string {
@@ -84,6 +104,8 @@ func (s *settingUp) server(r *rig) string {
 func (s *settingUp) rig(r *rig, o *core.Options) {
 	o.Log = slog.New(slog.NewTextHandler(&s.log, nil))
 	o.Server = func() string { return s.server(r) }
+	o.ServerPin = s.pinned
+	client := s.client(r)
 	o.Connect = func() (core.Checker, error) {
 		server, key := s.server(r), s.current()
 		switch {
@@ -92,19 +114,23 @@ func (s *settingUp) rig(r *rig, o *core.Options) {
 		case key == "":
 			return nil, core.ErrNoKey
 		}
-		return accesscheck.New(server, key, "", "endToEnd", r.web.Client())
+		checker, err := accesscheck.New(server, key, "", "endToEnd", client)
+		if err != nil {
+			return nil, err
+		}
+		return checker.Pinned(s.pinned()), nil
 	}
 	o.KeyRefused = func() { s.mu.Lock(); s.key = ""; s.mu.Unlock() }
-	o.SaveKey = func(key, server string, _ bool) error {
+	o.SaveKey = func(key, server, pin string, _ bool) error {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if server != "" {
-			s.learned = server
+			s.learned, s.pin = server, pin
 		}
 		s.key, s.saved = key, append(s.saved, key)
 		return nil
 	}
-	o.TakeKey = accesscheck.Keys{Version: "endToEnd", HTTP: r.web.Client()}
+	o.TakeKey = accesscheck.Keys{Version: "endToEnd", HTTP: client}
 }
 
 // neverShown fails if any status shown, the log or any access check holds a key scanned or taken. It

@@ -35,6 +35,7 @@ use App\Services\IntegrationKeys\KeyUnusualUses;
 use App\Services\IntegrationKeys\KeyVolumes;
 use App\Services\IntegrationKeys\QuietKeyAnnouncements;
 use App\Services\IntegrationKeys\ResponsiblePerson;
+use App\Services\IntegrationKeys\ServerCertificate;
 use App\Services\IntegrationKeys\StoredKeyPermissions;
 use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Services\Tasks\Details\GoneQuiet;
@@ -97,6 +98,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
         $this->app->singleton(KeySummaries::class);
         $this->app->singleton(KeyUnusualUses::class);
         $this->app->singleton(ResponsiblePerson::class);
+        $this->app->singleton(ServerCertificate::class);
         $this->app->singleton(StoredKeyPermissions::class);
         $this->app->singleton(StoredKeyVerifier::class);
     }

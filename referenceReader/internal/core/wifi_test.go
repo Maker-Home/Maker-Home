@@ -30,14 +30,14 @@ func wifiBench(t *testing.T) (*bench, *fakeKeys, *[]wifi.Network) {
 }
 
 func TestAKeyCarriesItsServerAndAWiFiCodeAfterOneSpaceEach(t *testing.T) {
-	what, key, server, network := readScan(goodKey + " https://members.example.org " + shopWifi)
+	what, key, server, _, network := readScan(goodKey + " https://members.example.org " + shopWifi)
 	if what != aKey || key != goodKey || server != "https://members.example.org" || network != shopWifi {
 		t.Fatalf("read %v, server %q, network %q", what, server, network)
 	}
-	if what, _, server, network := readScan(goodKey + " " + shopWifi); what != aKey || server != "" || network != shopWifi {
+	if what, _, server, _, network := readScan(goodKey + " " + shopWifi); what != aKey || server != "" || network != shopWifi {
 		t.Fatalf("read %v, server %q, network %q", what, server, network)
 	}
-	if what, _, _, _ := readScan(goodKey + " https://members.example.org " + "NOTWIFI:x"); what != aBadKey {
+	if what, _, _, _, _ := readScan(goodKey + " https://members.example.org " + "NOTWIFI:x"); what != aBadKey {
 		t.Fatalf("read %v", what)
 	}
 }

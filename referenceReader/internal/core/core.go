@@ -117,8 +117,10 @@ var hookAddressFault = Fault{Code: FaultHookAddress, Part: "hooks", Text: "The s
 
 // KeyChecker checks a key scanned at a reader that is not set up: it reads who is calling at the
 // server given with that key, over the same checked HTTPS as every call, and answers nil only on a
-// 200, where the key works. A key the server refuses as no credential answers ErrKeyRefused. The key
-// travels in MH-Integration-Key alone, and is never put in an error.
+// 200, where the key works. pin is the fingerprint of the server's certificate the call pins, and empty
+// where the certificate is checked against the trust store. A key the server refuses as no credential
+// answers ErrKeyRefused, and a certificate whose fingerprint is not pin ErrNotTrusted. The key travels
+// in MH-Integration-Key alone, and is never put in an error.
 type KeyChecker interface {
-	CheckKey(ctx context.Context, server, key string) error
+	CheckKey(ctx context.Context, server, pin, key string) error
 }

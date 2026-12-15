@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 
 	"makerhome/referenceReader/plugins"
@@ -22,6 +23,11 @@ type Settings struct {
 	// a scanned key carries never changes it. It is empty where the settings give none, and the reader
 	// then takes the server named by the first key it is set up with.
 	Server string
+	// ServerCertificateFingerprint is the SHA-256 fingerprint of the certificate of the server the
+	// settings fix, 64 hexadecimal characters in lower case, which every call to that server pins; empty
+	// where the trust store checks it. It is given only beside Server. A server taken from a scan stands
+	// over both, with the fingerprint the scan carried.
+	ServerCertificateFingerprint string
 	// KeyFile is the file that holds the reader's key and nothing else.
 	KeyFile string
 	// Device is the id of the device the reader guards. It is empty for a reader at a door.
@@ -46,6 +52,7 @@ type Part[M any] struct {
 // is read as it is, so a reader's file doesn't need changing.
 type file struct {
 	Server    string            `json:"server"`
+	Pin       string            `json:"serverCertificateFingerprint"`
 	KeyFile   string            `json:"keyFile"`
 	Device    string            `json:"device"`
 	SetUpLink string            `json:"setUpLink"`
@@ -55,6 +62,9 @@ type file struct {
 	Timing    Timing            `json:"timing"`
 	HookPort  *int              `json:"hookPort"`
 }
+
+// fingerprintForm is the SHA-256 fingerprint of a certificate: 64 hexadecimal characters.
+var fingerprintForm = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
 
 // DefaultHookPort is the port the reader takes the server's hook on where the settings give none.
 const DefaultHookPort = 8437
@@ -97,13 +107,19 @@ func Read(path string) (Settings, error) {
 }
 
 func (f file) read() (Settings, plugins.Problems) {
-	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults(), HookPort: DefaultHookPort}
+	s := Settings{Server: f.Server, ServerCertificateFingerprint: strings.ToLower(f.Pin), KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults(), HookPort: DefaultHookPort}
 	if f.HookPort != nil {
 		s.HookPort = *f.HookPort
 	}
 	problems := plugins.Problems(plugins.Faults())
 	if f.Server != "" && !strings.HasPrefix(f.Server, "https://") {
 		problems.Add("server must begin https://")
+	}
+	if f.Pin != "" && !fingerprintForm.MatchString(f.Pin) {
+		problems.Add("serverCertificateFingerprint is 64 hexadecimal characters, the SHA-256 of the server's certificate")
+	}
+	if f.Pin != "" && f.Server == "" {
+		problems.Add("serverCertificateFingerprint is given only beside server")
 	}
 	if f.KeyFile == "" {
 		problems.Add("keyFile is missing")

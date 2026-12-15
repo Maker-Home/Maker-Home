@@ -142,15 +142,21 @@ final readonly class HardwareWords
      * How a piece of a type takes the key the key page shows it, in its type's own words (HW-4, HW-2's
      * Given its key); the general words for a type this page has none for.
      *
+     * Where the server's certificate is pinned, the words name its fingerprint too, which a scan carries
+     * and a typed line ends with.
+     *
      * @param  HardwareType|string|null  $type  The type, as a case of the client's enum or as the text the API sent; null for a key of no hardware.
+     * @param  bool  $pinned  Whether the key's answer gives the server's certificate fingerprint.
      */
-    public static function keyWay(HardwareType|string|null $type): string
+    public static function keyWay(HardwareType|string|null $type, bool $pinned = false): string
     {
+        $typed = $pinned ? 'the key, one space, the server\'s address, one space and the server certificate fingerprint' : 'the key, one space and the server\'s address';
+
         return match (is_string($type) ? HardwareType::tryFrom($type) : $type) {
-            HardwareType::Reader => 'Hold this up to the reader\'s scanner. One scan gives it the key and the server\'s address.',
+            HardwareType::Reader => 'Hold this up to the reader\'s scanner. One scan gives it the key'.($pinned ? ', the server\'s address and the server certificate fingerprint.' : ' and the server\'s address.'),
             HardwareType::CheckInTablet => 'On the tablet, open this site\'s page "'.PresenceWords::SET_UP_TITLE.'" and hold this up to its camera, or paste the key and the address there.',
-            HardwareType::WallDisplay => 'On the display, over SSH, run the command below, and at "Key:" type the key, one space and the server\'s address. Showing Sign an agreement, its browser then opens "'.PresenceWords::SET_UP_TITLE.'": hold this up to it, or paste the key there.',
-            HardwareType::CameraBarcodeReader => 'On the server host, run the command below, and at "Key:" type the key, one space and the server\'s address. The key alone does not name the server. It isn\'t shown as you type.',
+            HardwareType::WallDisplay => 'On the display, over SSH, run the command below, and at "Key:" type '.$typed.'. Showing Sign an agreement, its browser then opens "'.PresenceWords::SET_UP_TITLE.'": hold this up to it, or paste the key there.',
+            HardwareType::CameraBarcodeReader => 'On the server host, run the command below, and at "Key:" type '.$typed.'. The key alone does not name the server. It isn\'t shown as you type.',
             default => self::KEY_WAY,
         };
     }

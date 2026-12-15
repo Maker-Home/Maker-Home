@@ -249,3 +249,19 @@ func TestTheHookPortIs8437UnlessGivenAndZeroIsNone(t *testing.T) {
 		t.Fatalf("a port below 1024 was taken: %v", problems.Err())
 	}
 }
+
+func TestTheServersFingerprintMayBeFixedBesideItAsSixtyFourHexadecimalCharacters(t *testing.T) {
+	pin := "0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef"
+	s, err := Read(write(t, `{"server":"https://192.0.2.1","serverCertificateFingerprint":"`+pin+`","keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`))
+	if err != nil || s.ServerCertificateFingerprint != strings.ToLower(pin) {
+		t.Fatalf("a fingerprint beside the server: %q, %v", s.ServerCertificateFingerprint, err)
+	}
+	for text, problem := range map[string]string{
+		`"server":"https://192.0.2.1","serverCertificateFingerprint":"` + pin[2:] + `"`: "serverCertificateFingerprint is 64 hexadecimal characters",
+		`"serverCertificateFingerprint":"` + pin + `"`:                                 "serverCertificateFingerprint is given only beside server",
+	} {
+		if _, err := Read(write(t, `{`+text+`,"keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"}}`)); err == nil || !strings.Contains(err.Error(), problem) {
+			t.Fatalf("%s was answered %v", problem, err)
+		}
+	}
+}

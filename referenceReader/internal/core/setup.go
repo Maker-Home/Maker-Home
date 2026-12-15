@@ -30,6 +30,13 @@ import (
 // the computer and a scan, or by a reset at the reader. A server taken in a first hour stands over the
 // one fixed in the settings from then on.
 //
+// A key that names its server may carry, after one more space, the SHA-256 fingerprint of that server's
+// certificate, where the certificate is self-signed. The check of the key then trusts the certificate
+// whose fingerprint that is, and nothing else about it, and the fingerprint is kept with the server, so
+// every later call to it is checked the same way: the reader pins it. A server and its fingerprint are
+// one: the same address with another fingerprint is another server. A key with no fingerprint is checked
+// against the reader's trust store, as every call to its server then is.
+//
 // A key may also carry a Wi-Fi network, for a device with no keyboard: the standard Wi-Fi code, after
 // one more space. Where the key would be checked, the network is handed to root to join first, so a
 // reader with no network yet gets one from the same scan. A key with no Wi-Fi code leaves the network as
@@ -53,32 +60,55 @@ const (
 )
 
 // readScan tells a key from a credential, by its form, and splits a key into the key, the server's
-// address and the Wi-Fi code, each empty where the scan carries none. A key as scanned is the key, then,
-// each after one space and each where it is given, the server's address, as ServerAddress has it, and a
-// Wi-Fi code, which begins WIFI: and runs to the end, spaces and all. The Wi-Fi code is read only where
-// the key is used (takeKey). Anything else that begins as a key is not one.
-func readScan(scan string) (what scanType, key, server, network string) {
+// address, the fingerprint of the server's certificate and the Wi-Fi code, each empty where the scan
+// carries none. A key as scanned is the key, then, each after one space and each where it is given, the
+// server's address, as ServerAddress has it, the fingerprint, as Fingerprint has it, which follows only
+// an address, and a Wi-Fi code, which begins WIFI: and runs to the end, spaces and all. The Wi-Fi code is
+// read only where the key is used (takeKey). Anything else that begins as a key is not one.
+func readScan(scan string) (what scanType, key, server, pin, network string) {
 	if !strings.HasPrefix(scan, KeyPrefix) {
-		return aCredential, "", "", ""
+		return aCredential, "", "", "", ""
 	}
 	key, rest, carries := strings.Cut(scan, " ")
 	if !keyForm.MatchString(key) {
-		return aBadKey, "", "", ""
+		return aBadKey, "", "", "", ""
 	}
 	if !carries {
-		return aKey, key, "", ""
+		return aKey, key, "", "", ""
 	}
 	if strings.HasPrefix(rest, wifi.Prefix) {
-		return aKey, key, "", rest
+		return aKey, key, "", "", rest
 	}
-	server, network, _ = strings.Cut(rest, " ")
+	server, rest, _ = strings.Cut(rest, " ")
 	if _, err := ServerAddress(server); err != nil {
-		return aBadKey, "", "", ""
+		return aBadKey, "", "", "", ""
 	}
-	if network != "" && !strings.HasPrefix(network, wifi.Prefix) {
-		return aBadKey, "", "", ""
+	if rest != "" && !strings.HasPrefix(rest, wifi.Prefix) {
+		text, after, _ := strings.Cut(rest, " ")
+		read, err := Fingerprint(text)
+		if err != nil {
+			return aBadKey, "", "", "", ""
+		}
+		pin, rest = read, after
 	}
-	return aKey, key, server, network
+	if rest != "" && !strings.HasPrefix(rest, wifi.Prefix) {
+		return aBadKey, "", "", "", ""
+	}
+	return aKey, key, server, pin, rest
+}
+
+// fingerprintForm is the SHA-256 fingerprint of a certificate as a key carries it and the reader keeps
+// it: 64 hexadecimal characters.
+var fingerprintForm = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
+
+// Fingerprint checks the SHA-256 fingerprint of a server's certificate, as a scanned key carries it or
+// the settings fix it: 64 hexadecimal characters. It answers the fingerprint in lower case, or an error
+// that says what is wrong with it.
+func Fingerprint(text string) (string, error) {
+	if !fingerprintForm.MatchString(text) {
+		return "", errors.New("a certificate's fingerprint is 64 hexadecimal characters")
+	}
+	return strings.ToLower(text), nil
 }
 
 // ServerAddress checks the address of a server as a scanned key carries it: https, a host name or an
@@ -220,24 +250,24 @@ const (
 )
 
 // joiningKey is a key that could not reach its server only because the network its scan carried was not
-// up yet: the key, the server it is checked at, the server to keep with it, whether it came in the first
-// hour, and until when and how often it is checked again.
+// up yet: the key, the server it is checked at and the fingerprint pinned there, the server to keep with
+// it, whether it came in the first hour, and until when and how often it is checked again.
 type joiningKey struct {
-	key, at, keep string
-	open          bool
-	until, next   time.Time
+	key, at, pin, keep string
+	open               bool
+	until, next        time.Time
 }
 
 // setUpScan acts on a scan that is a key, or begins as one. It answers false for a credential, which
 // the loop then handles as any other.
 func (m *Machine) setUpScan(now time.Time, scan string) bool {
-	what, key, server, network := readScan(scan)
+	what, key, server, pin, network := readScan(scan)
 	switch what {
 	case aBadKey:
 		m.notTaken(now, keyNotRead, "a scan began as a key and is not one, so it was sent nowhere")
 		return true
 	case aKey:
-		m.takeKey(now, key, server, network)
+		m.takeKey(now, key, server, pin, network)
 		return true
 	}
 	return false
@@ -259,8 +289,18 @@ func (m *Machine) server() string {
 	return m.o.Server()
 }
 
+// serverPin is the fingerprint the reader pins for its server, and empty for none.
+func (m *Machine) serverPin() string {
+	if m.o.ServerPin == nil {
+		return ""
+	}
+	return m.o.ServerPin()
+}
+
 // takeKey acts on a scanned key. named is the server's address the key carried, and empty for none.
-// network is the Wi-Fi code it carried, and empty for none.
+// pin is the fingerprint of that server's certificate it carried, and empty for none. network is the
+// Wi-Fi code it carried, and empty for none. A server named with another fingerprint than the reader's
+// own is another server, so a certificate replaced is taken as a server is: in the first hour.
 //
 // In the first hour after the computer started, the key is taken whatever the reader holds: it is
 // checked at the server it names, or at the reader's own where it names none, and once that server
@@ -276,25 +316,26 @@ func (m *Machine) server() string {
 // by itself once the network is up (waitForNetwork).
 //
 // A key that fails is not tried again: a person scans again. Every key not taken says why.
-func (m *Machine) takeKey(now time.Time, key, named, network string) {
-	server := m.server()
+func (m *Machine) takeKey(now time.Time, key, named, pin, network string) {
+	server, ownPin := m.server(), m.serverPin()
 	open := m.setUpLeft(now) > 0
-	at, keep := server, ""
+	same := named != "" && SameServer(named, server) && pin == ownPin
+	at, atPin, keep := server, ownPin, ""
 	switch {
-	case open && named != "" && !SameServer(named, server):
-		at, keep = named, named
+	case open && named != "" && !same:
+		at, atPin, keep = named, pin, named
 	case open && (server == "" || server == ServerUnreadable):
 		m.notTaken(now, noServerNamed, "a key that names no server was scanned at a reader that has none it can use, and changed nothing")
 		return
 	case open:
-	case server == ServerUnreadable, named != "" && server != "" && !SameServer(named, server):
+	case server == ServerUnreadable, named != "" && server != "" && !same:
 		m.notTaken(now, anotherServer, "a key for another server was scanned after the first hour, and changed nothing")
 		return
 	case named == "" && server == "":
 		m.notTaken(now, noServerNamed, "a key that names no server was scanned at a reader that belongs to none, and changed nothing")
 		return
 	case server == "":
-		at, keep = named, named
+		at, atPin, keep = named, pin, named
 	}
 	if !open {
 		if m.checker == nil {
@@ -325,19 +366,19 @@ func (m *Machine) takeKey(now time.Time, key, named, network string) {
 		m.o.Log.Info("a key was scanned, and the reader checks it at its server", "firstHour", open)
 	}
 	ctx, cancel := m.callContext()
-	err := m.o.TakeKey.CheckKey(ctx, at, key)
+	err := m.o.TakeKey.CheckKey(ctx, at, atPin, key)
 	cancel()
 	if err != nil {
 		status := m.keyRefused(err)
 		if joining && (status == notReached || status == noNetworkYet) {
-			m.waitForNetwork(now, joiningKey{key: key, at: at, keep: keep, open: open, until: now.Add(JoinWait)})
+			m.waitForNetwork(now, joiningKey{key: key, at: at, pin: atPin, keep: keep, open: open, until: now.Add(JoinWait)})
 			return
 		}
 		m.o.Log.Error("the server did not take the key", "error", err)
 		m.notTaken(now, status, "a scanned key was not taken, and changed nothing")
 		return
 	}
-	m.keepKey(now, key, keep, open)
+	m.keepKey(now, key, keep, atPin, open)
 }
 
 // waitForNetwork holds a key whose scan carried a Wi-Fi network that is not up yet, shows that the
@@ -366,7 +407,7 @@ func (m *Machine) checkJoiningKey(now time.Time) {
 		return
 	}
 	ctx, cancel := m.callContext()
-	err := m.o.TakeKey.CheckKey(ctx, waiting.at, waiting.key)
+	err := m.o.TakeKey.CheckKey(ctx, waiting.at, waiting.pin, waiting.key)
 	cancel()
 	if err != nil {
 		if status := m.keyRefused(err); status != notReached && status != noNetworkYet {
@@ -378,17 +419,20 @@ func (m *Machine) checkJoiningKey(now time.Time) {
 	}
 	m.joining = nil
 	m.o.Log.Info("the Wi-Fi network is up, and the server took the key")
-	m.keepKey(now, waiting.key, waiting.keep, waiting.open)
+	m.keepKey(now, waiting.key, waiting.keep, waiting.pin, waiting.open)
 }
 
-// keepKey saves a key the server took, with the server to keep where that changes, and reads the
-// reader's state afresh with it. open says whether it came in the first hour.
-func (m *Machine) keepKey(now time.Time, key, keep string, open bool) {
+// keepKey saves a key the server took, with the server to keep where that changes and the fingerprint
+// pinned for it, and reads the reader's state afresh with it. open says whether it came in the first
+// hour. A server kept at the same address as the old, with another fingerprint, keeps the ends of
+// sessions the reader has still to tell it.
+func (m *Machine) keepKey(now time.Time, key, keep, pin string, open bool) {
 	if m.o.SaveKey == nil {
 		m.notTaken(now, keyNotSaved, "a key the server took cannot be saved by this reader")
 		return
 	}
-	if err := m.o.SaveKey(key, keep, open); err != nil {
+	newServer := keep != "" && !SameServer(keep, m.server())
+	if err := m.o.SaveKey(key, keep, pin, open); err != nil {
 		m.o.Log.Error("the key could not be saved", "error", err)
 		m.notTaken(now, keyNotSaved, "a key the server took could not be saved, and changed nothing")
 		return
@@ -402,7 +446,7 @@ func (m *Machine) keepKey(now time.Time, key, keep string, open bool) {
 		m.o.Log.Info("the server took the key, and it is saved")
 	}
 	if open {
-		m.changeOver(now, keep != "")
+		m.changeOver(now, newServer)
 	}
 	m.keyWhy = ""
 	m.briefUntil = time.Time{}

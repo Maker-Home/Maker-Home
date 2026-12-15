@@ -6,10 +6,11 @@ How the reference wall display is written. It is a Go program, as the reference 
 - **What still comes from the project**, **Go**, **Logging** and the rules under **Tests** that are not about hardware hold as written, with "the display" for "the reader".
 - **Setting up with the server's key** holds for the key the Hardware page shows, with these changes:
   - The key is typed on standard input by `makerhome-wall-display -setUp`, quietly, never scanned and never an argument. A command line with anything but the options is refused, and what was typed is never printed.
-  - What is typed is the key alone, `mhk_`, 12 letters and digits, `_` and 32 letters and digits, or the key, one space and the server's address. The display tells a key from anything else by that form alone, in one function. Anything else is not a key and is sent nowhere.
+  - What is typed is the key alone, `mhk_`, 12 letters and digits, `_` and 32 letters and digits, or the key, one space and the server's address, and where the server's certificate is self-signed one more space and its SHA-256 fingerprint, 64 hexadecimal characters. The display tells a key from anything else by that form alone, in one function. Anything else, a fingerprint that is not 64 hexadecimal characters included, is not a key and is sent nowhere.
+  - A key typed with a fingerprint is checked pinning it, as the reader pins, by `server.Transport`, and the fingerprint is kept with the server, so every later call pins it. The same address with another fingerprint is another server. A key with no fingerprint is checked against the device's trust store. The settings, where they fix the server, may fix its fingerprint beside it as `serverCertificateFingerprint`.
   - A display with no key, or whose key the server refuses, checks the key typed with `GET /api/v1/integrationKeys/current` at its server and saves it only on a 200. A display whose key works says it is already set up, and one whose key cannot reach its server says so, and neither changes anything nor sends the key typed.
   - A 401, or a display revoked or retired, says the key is not good and to ask for it to be shown again on the Hardware page. A 403 `addressNotAllowed` says it is not on the building's network.
-- **What is kept on the Pi** holds, with the program's own names: the user `makerhome-wall-display`, `/etc/makerhome-wall-display/settings.json`, and the key and the server set-up learned in `/var/lib/makerhome-wall-display`. There is no key loaded by hand.
+- **What is kept on the Pi** holds, with the program's own names: the user `makerhome-wall-display`, `/etc/makerhome-wall-display/settings.json`, and the key and the server set-up learned in `/var/lib/makerhome-wall-display`, the server's file holding the address and, after one space, the fingerprint it is pinned by where there is one. There is no key loaded by hand.
 - **The server's refusals** hold for the calls the display makes.
 - **Hearing the server's hook** holds whole, with "the display" for "the reader" and these changes:
   - The display reads its state at once for a hook that passes: the key's own state, the screen's read and the health report, as at any step of the loop. One read at a time, one more after it where a hook came meanwhile, and no read sooner than a second after the last began. A hook never cuts short a wait the server's rate limit asked for.
@@ -35,7 +36,7 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 | `internal/screens/` | The layouts, one file and one template each, registered by the name the server sends; the program's own screens; the board that holds what is shown; and the loop, which resolves the screen to the browser's address |
 | `internal/kiosk/` | The browser beside the program: the run file and the policy file it writes, the check of an address, and the kiosk service's state |
 | `internal/page/` | The listener, the Host check, the headers, `/version`, and the files built into the program |
-| `internal/settings/` | Reads the settings: `server`, `port`, `hookPort` and `site` |
+| `internal/settings/` | Reads the settings: `server`, `serverCertificateFingerprint`, `port`, `hookPort` and `site` |
 | `internal/apitest/` | A stand-in for the API, for tests alone |
 | `etc/` | The install script, the two services, the browser's start and stop scripts, the path unit that restarts it and the restart it runs, the reset command and the example settings |
 

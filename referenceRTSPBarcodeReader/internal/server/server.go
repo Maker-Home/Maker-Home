@@ -59,9 +59,12 @@ const (
 type Client struct {
 	server string
 	key    string
-	agent  string
-	http   *http.Client
-	hooks  *HookPort
+	// pin is the fingerprint of the server's certificate every call pins, and empty where the trust
+	// store checks it (Pinned).
+	pin   string
+	agent string
+	http  *http.Client
+	hooks *HookPort
 }
 
 // New makes a Client. The server's address must begin https://. The version is the program's, which
@@ -191,7 +194,8 @@ func refused(response *http.Response) *StatusError {
 }
 
 // unreachable is a call that failed before any answer, told apart where it failed because the
-// host's clock is not set yet, and where the server's certificate is not one the host trusts.
+// host's clock is not set yet, and where the server's certificate is not one the host trusts, or not
+// the one it pins.
 func unreachable(err error) error {
 	var invalid x509.CertificateInvalidError
 	if errors.As(err, &invalid) && invalid.Reason == x509.Expired && invalid.Cert != nil && time.Now().Before(invalid.Cert.NotBefore) {
@@ -199,7 +203,7 @@ func unreachable(err error) error {
 	}
 	var unknown x509.UnknownAuthorityError
 	var host x509.HostnameError
-	if errors.As(err, &unknown) || errors.As(err, &host) || errors.As(err, &invalid) {
+	if errors.As(err, &unknown) || errors.As(err, &host) || errors.As(err, &invalid) || errors.Is(err, errNotPinned) {
 		return fmt.Errorf("calling the server: %w: %w", ErrNotTrusted, err)
 	}
 	return fmt.Errorf("calling the server: %w", err)
@@ -221,7 +225,7 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, lim
 	if body != nil {
 		sent = bytes.NewReader(body)
 	}
-	request, err := http.NewRequestWithContext(ctx, method, c.server+path, sent)
+	request, err := http.NewRequestWithContext(withPin(ctx, c.pin), method, c.server+path, sent)
 	if err != nil {
 		return fmt.Errorf("making the request for %s: %w", path, err)
 	}
@@ -235,6 +239,9 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, lim
 	response, err := c.http.Do(request)
 	if err != nil {
 		return unreachable(err)
+	}
+	if err := c.pinHeld(response); err != nil {
+		return err
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode > 299 {

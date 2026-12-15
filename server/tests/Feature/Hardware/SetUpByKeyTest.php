@@ -18,6 +18,7 @@ use App\Support\SecondFactorPages\QrCodeSvg;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\IntegrationKeys\TestCertificates;
 use Tests\Support\TableText;
 
 /**
@@ -27,7 +28,8 @@ use Tests\Support\TableText;
  * `access.hardware.manage` for that piece, so a steward sets up hardware in their own area, and a piece
  * outside it is answered as one not on record; a piece not on record or retired is an unknown reference; a piece that holds a working key is
  * refused, and takes a key once that key is revoked or past its end. The key is answered once as text and
- * as a QR code of the key, a space and the server's address, for a key made and for one replaced alike,
+ * as a QR code of the key, a space and the server's address, and, where the server's certificate is
+ * self-signed, a space and its fingerprint, which the answer carries too, for a key made and for one replaced alike,
  * and is never kept. The key's answer names its hardware, revoked or not, and the hardware's names its key.
  */
 final class SetUpByKeyTest extends HardwareTestCase
@@ -70,11 +72,28 @@ final class SetUpByKeyTest extends HardwareTestCase
             $key = (string) $response->json('key');
             $this->assertSame($url, $response->json('serverUrl'), $case);
             $this->assertStringEndsNotWith('/', (string) $response->json('serverUrl'));
+            $this->assertNull($response->json('serverCertificateFingerprint'), "{$case}: no certificate is set in a test run.");
             $this->assertSame(QrCodeSvg::of($key.' '.$url, MadeIntegrationKey::QR_LABEL)->markup, $response->json('qrCode'), "{$case}: the code holds exactly the key, a space and the address.");
             $this->assertStringStartsWith('<svg ', (string) $response->json('qrCode'));
             $this->assertStringNotContainsString($key, (string) $response->json('qrCode'), 'The image draws the key and does not spell it.');
             $this->assertFalse(TableText::anyHolds(['integration_keys', 'audit_entries', 'audit_sensitive_values', 'jobs', 'idempotency_keys'], substr($key, -32)), "{$case}: nothing keeps the key.");
         }
+    }
+
+    public function test_a_self_signed_server_certificate_puts_its_fingerprint_in_the_answer_and_the_qr_code_after_the_address(): void
+    {
+        $admin = $this->keeper();
+        $added = $this->addReader($admin['headers']);
+        $url = rtrim((string) config('app.url'), '/');
+        $certificate = TestCertificates::selfSigned();
+        config(['app.server_certificate' => $certificate['file']]);
+
+        $made = $this->setUpWithKey($admin['headers'], $added['id'])->assertStatus(201)->assertJsonPath('serverCertificateFingerprint', $certificate['fingerprint']);
+        $key = (string) $made->json('key');
+        $this->assertSame(QrCodeSvg::of($key.' '.$url.' '.$certificate['fingerprint'], MadeIntegrationKey::QR_LABEL)->markup, $made->json('qrCode'), 'The code holds the key, the address and the fingerprint, each after one space.');
+
+        config(['app.server_certificate' => TestCertificates::fromAnAuthority()]);
+        $this->callOperation('POST', '/api/v1/integrationKeys/'.$made->json('integrationKey.id').'/replace', headers: $admin['headers'])->assertStatus(201)->assertJsonPath('serverCertificateFingerprint', null);
     }
 
     public function test_it_asks_to_manage_that_piece_so_a_steward_sets_up_hardware_in_their_area_alone(): void

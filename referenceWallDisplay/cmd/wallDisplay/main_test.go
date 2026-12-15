@@ -305,13 +305,13 @@ func TestResetClearsTheKeyAndTheServerAndNothingElse(t *testing.T) {
 func TestTheKeyFileIsReadAndARefusedOneRemoved(t *testing.T) {
 	state := t.TempDir()
 	h := home{state: state}
-	if _, _, err := h.current(); err == nil {
+	if _, _, _, err := h.current(); err == nil {
 		t.Fatal("a display with no key has one")
 	}
-	if err := h.save("mhk_saved", "https://members.example.org"); err != nil {
+	if err := h.save("mhk_saved", "https://members.example.org", ""); err != nil {
 		t.Fatal(err)
 	}
-	server, key, err := h.current()
+	server, key, _, err := h.current()
 	if err != nil || server != "https://members.example.org" || key != "mhk_saved" {
 		t.Fatalf("read %q %q %v", server, key, err)
 	}

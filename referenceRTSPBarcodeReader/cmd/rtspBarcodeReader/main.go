@@ -79,7 +79,7 @@ func parseOptions(args []string, help io.Writer) (options, error) {
 	set.SetOutput(io.Discard)
 	set.StringVar(&o.settings, "settings", filepath.Join(userFolder("XDG_CONFIG_HOME", ".config"), name, "settings.json"), "the settings file")
 	set.StringVar(&o.state, "state", filepath.Join(userFolder("XDG_STATE_HOME", ".local/state"), name), "the program's own folder, for the cameras' keys set-up saves and the server it learns")
-	set.BoolVar(&o.setUp, "setUp", false, "read a camera's key and the server's address from standard input, check the key with the server, save it, and stop")
+	set.BoolVar(&o.setUp, "setUp", false, "read a camera's key, the server's address and the fingerprint of its certificate from standard input, check the key with the server, save it, and stop")
 	set.BoolVar(&o.reset, "reset", false, "clear every camera's key and the server set-up learned, say what was cleared, and stop; run it as the service's account with the service stopped")
 	set.BoolVar(&o.showVersion, "version", false, "print the version and stop")
 	err := set.Parse(args)
@@ -124,7 +124,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Not set up: no key was read.")
 			os.Exit(1)
 		}
-		if !setUp(line, s, o.state, &http.Client{Timeout: callTimeout}, os.Stdout) {
+		if !setUp(line, s, o.state, &http.Client{Timeout: callTimeout, Transport: &server.Transport{}}, os.Stdout) {
 			os.Exit(1)
 		}
 	default:
@@ -142,7 +142,9 @@ func main() {
 		if n != nil {
 			log.Info("the program tells the service manager's watchdog it is alive while it is well", "every", (watchdog / 3).String())
 		}
-		run(ctx, s, o.state, &http.Client{Timeout: callTimeout}, log, keysEvery, n, watchdog)
+		// Each call pins the fingerprint kept with the server where one is, and checks the trust store
+		// where none is (server.Transport).
+		run(ctx, s, o.state, &http.Client{Timeout: callTimeout, Transport: &server.Transport{}}, log, keysEvery, n, watchdog)
 		log.Info("the camera barcode reader has stopped")
 	}
 }
@@ -152,7 +154,7 @@ func main() {
 // makes every camera read its state. Once the listener and the first cameras' loops are up it tells the
 // service manager it is ready, and then that it is alive while it is well (watchdog.go).
 func run(ctx context.Context, s settings.Settings, state string, client *http.Client, log *slog.Logger, every time.Duration, n *notifier, watchdog time.Duration) {
-	h := home{fixed: s.Server, state: state}
+	h := home{fixed: s.Server, fixedPin: s.ServerCertificateFingerprint, state: state}
 	c := &cameraSet{running: map[string]*running{}, within: restartWait, log: log}
 	w := &wellness{cameras: c, every: every}
 	port := s.HookPort
@@ -180,7 +182,7 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 	readied := false
 	for {
 		w.passed()
-		address, err := h.server()
+		address, pin, err := h.server()
 		switch {
 		case err != nil:
 			log.Error("the server set-up learned cannot be read", "error", err)
@@ -195,7 +197,7 @@ func run(ctx context.Context, s settings.Settings, state string, client *http.Cl
 				log.Error("the cameras' keys cannot be read", "error", err)
 			}
 			start := func(id, key string, restarted bool) *running {
-				return startCamera(ctx, &loops, id, key, address, port, client, maker, tools, h, log, restarted)
+				return startCamera(ctx, &loops, id, key, address, pin, port, client, maker, tools, h, log, restarted)
 			}
 			c.match(keys, start)
 			c.restartStuck(time.Now(), keys, start)
@@ -397,9 +399,10 @@ func (w *wellness) well() (bool, string) {
 	return true, ""
 }
 
-// startCamera starts one camera's loop, restarted where the program restarted a stuck one. A loop the server refuses the key of removes that key, where it
-// is still the one in the file, and ends.
-func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address string, port int, client *http.Client, maker speech.Maker, tools cameras.Tools, h home, log *slog.Logger, restarted bool) *running {
+// startCamera starts one camera's loop, restarted where the program restarted a stuck one, its calls
+// pinning the fingerprint kept with the server where one is. A loop the server refuses the key of removes
+// that key, where it is still the one in the file, and ends.
+func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address, pin string, port int, client *http.Client, maker speech.Maker, tools cameras.Tools, h home, log *slog.Logger, restarted bool) *running {
 	ctx, cancel := context.WithCancel(ctx)
 	r := &running{key: key, hooks: make(chan struct{}, 1), health: loop.NewHealth(), cancel: cancel, ended: make(chan struct{})}
 	camLog := log.With("hardware", id)
@@ -410,7 +413,7 @@ func startCamera(ctx context.Context, loops *sync.WaitGroup, id, key, address st
 		cancel()
 		return r
 	}
-	caller.Hooking(&server.HookPort{Port: port})
+	caller.Pinned(pin).Hooking(&server.HookPort{Port: port})
 	loops.Add(1)
 	go func() {
 		defer loops.Done()
@@ -454,37 +457,55 @@ func takeHooks(ctx context.Context, listener net.Listener, h home, c *cameraSet,
 }
 
 // The files and folder in the program's own folder that set-up saves: each camera's key, by its
-// hardware's id, and the server the first key named where the settings fix none. A reset clears these
-// and nothing else.
+// hardware's id, and the server the first key named where the settings fix none, with the fingerprint of
+// its certificate after one space where the key was typed with one. A reset clears these and nothing
+// else.
 const (
 	keysFolder = "keys"
 	serverFile = "server"
 )
 
-// home is the program's server and the cameras' keys: the server fixed in its settings, or else the one
-// the first key it took named, and the keys set-up saved, all in its own folder.
+// home is the program's server and the cameras' keys: the server fixed in its settings with the
+// fingerprint they fix for it, or else the one the first key it took named with the fingerprint typed
+// with it, and the keys set-up saved, all in its own folder.
 type home struct {
-	fixed string
-	state string
+	fixed    string
+	fixedPin string
+	state    string
 }
 
-// server is the program's server, empty for none.
-func (h home) server() (string, error) {
+// server is the program's server and the fingerprint every call to it pins, each empty for none.
+func (h home) server() (string, string, error) {
 	if h.fixed != "" {
-		return h.fixed, nil
+		return h.fixed, h.fixedPin, nil
 	}
 	text, err := os.ReadFile(filepath.Join(h.state, serverFile))
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", nil
+		return "", "", nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("reading the server it was set up with: %w", err)
+		return "", "", fmt.Errorf("reading the server it was set up with: %w", err)
 	}
-	address, err := server.ServerAddress(strings.TrimSpace(string(text)))
+	address, pin, err := learnedServer(string(text))
 	if err != nil {
-		return "", fmt.Errorf("the server it was set up with cannot be read: reset it: %w", err)
+		return "", "", fmt.Errorf("the server it was set up with cannot be read: reset it: %w", err)
 	}
-	return address, nil
+	return address, pin, nil
+}
+
+// learnedServer reads the server file: the address, and the fingerprint after one space where there is
+// one.
+func learnedServer(text string) (string, string, error) {
+	fields := strings.Fields(text)
+	if len(fields) == 0 || len(fields) > 2 {
+		return "", "", errors.New("the file is not a server's address")
+	}
+	address, err := server.ServerAddress(fields[0])
+	if err != nil || len(fields) == 1 {
+		return address, "", err
+	}
+	pin, err := server.Fingerprint(fields[1])
+	return address, pin, err
 }
 
 // keys are the cameras' keys, by the hardware's id. A file that is not a key is passed over.
@@ -505,7 +526,7 @@ func (h home) keys() (map[string]string, error) {
 		if err != nil {
 			return keys, fmt.Errorf("reading a camera's key: %w", err)
 		}
-		if key, named, err := server.ReadKey(strings.TrimSpace(string(text))); err == nil && named == "" {
+		if key, named, _, err := server.ReadKey(strings.TrimSpace(string(text))); err == nil && named == "" {
 			keys[entry.Name()] = key
 		}
 	}
@@ -529,10 +550,11 @@ func (h home) forgetKey(id, key string) error {
 	return nil
 }
 
-// save keeps what set-up took: the server the key named, where there is one to learn, and then the
-// camera's key under its hardware's id, so a key is never kept with no server to use it at. Each is
-// written in one step, readable by the program's user alone: the server mode 0600 and the key 0400.
-func (h home) save(id, key, learned string) error {
+// save keeps what set-up took: the server the key named, where there is one to learn, with the
+// fingerprint typed with it, and then the camera's key under its hardware's id, so a key is never kept
+// with no server to use it at. Each is written in one step, readable by the program's user alone: the
+// server mode 0600 and the key 0400.
+func (h home) save(id, key, learned, pin string) error {
 	if err := os.MkdirAll(filepath.Join(h.state, keysFolder), 0o700); err != nil {
 		return fmt.Errorf("making the folder for the keys: %w", err)
 	}
@@ -540,7 +562,7 @@ func (h home) save(id, key, learned string) error {
 		return err
 	}
 	if learned != "" {
-		if err := h.write(serverFile, learned, 0o600); err != nil {
+		if err := h.write(serverFile, strings.TrimSpace(learned+" "+pin), 0o600); err != nil {
 			return fmt.Errorf("keeping the server: %w", err)
 		}
 	}
@@ -579,11 +601,11 @@ func (h home) write(name, text string, mode os.FileMode) error {
 // The words set-up prints. A key is never among them.
 const (
 	saidAlreadySetUp  = "Already set up: this camera's key works. Reset the program to set it up again."
-	saidNotAKey       = "That is not a key. Type the key and the address as the Hardware page shows them."
+	saidNotAKey       = "That is not a key. Type the key, the address and any fingerprint as the Hardware page shows them."
 	saidKeyNotGood    = "Key not good. Ask for the key to be shown again on the Hardware page."
 	saidNoServer      = "That key does not say which server. Type the key with the server's address after it, as the Hardware page shows them."
 	saidWrongServer   = "That key is for another server. Reset the program to move it to another server."
-	saidNotTrusted    = "The server's certificate is not trusted, so the key was not sent. Check the server's address. Where the server's certificate is self-signed, add it to this host's trust store: sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates"
+	saidNotTrusted    = "The server's certificate is not trusted, so the key was not sent. Check the server's address. Where the server's certificate is self-signed, type the key with the fingerprint the Hardware page shows, or add the certificate to this host's trust store: sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates"
 	saidClockNotSet   = "The clock is not set yet. Wait a minute, then try again."
 	saidOverLimit     = "Too many tries. Wait a minute, then try again."
 	saidOffNetwork    = "Not on the building's network. Check that the server host's address is on the building's own network."
@@ -596,23 +618,25 @@ const (
 )
 
 // setUp takes one camera's key typed at the host. line is what was typed: the key alone, or the key, one
-// space and the server's address. The key is checked by reading who is calling with it at the server,
+// space and the server's address, and where the server's certificate is self-signed one more space and
+// its fingerprint, which the check pins and which is kept with the server. A server named with another
+// fingerprint than the program's own is another server. The key is checked by reading who is calling with it at the server,
 // and saved under its hardware's id only where the server answers 200. Where that camera already has a
 // key that works, or one that cannot reach its server, nothing changes. It prints what happened, and
 // answers whether the camera is now set up. The key is never printed or logged, and is kept only in its
 // file.
 func setUp(line string, s settings.Settings, state string, client *http.Client, out io.Writer) bool {
 	say := func(words string) bool { fmt.Fprintln(out, words); return false }
-	h := home{fixed: s.Server, state: state}
+	h := home{fixed: s.Server, fixedPin: s.ServerCertificateFingerprint, state: state}
 	held, err := h.keys()
 	if err != nil {
 		return say(saidNotReadable)
 	}
-	key, named, err := server.ReadKey(strings.TrimSpace(line))
+	key, named, pin, err := server.ReadKey(strings.TrimSpace(line))
 	if err != nil {
 		return say(saidNotAKey)
 	}
-	own, err := h.server()
+	own, ownPin, err := h.server()
 	switch {
 	case errors.Is(err, fs.ErrPermission):
 		return say(saidNotReadable)
@@ -621,26 +645,26 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	}
 	learned := ""
 	switch {
-	case own != "" && named != "" && !server.SameServer(own, named):
+	case own != "" && named != "" && (!server.SameServer(own, named) || pin != ownPin):
 		return say(saidWrongServer)
 	case own == "" && named == "":
 		return say(saidNoServer)
 	case own == "":
-		own, learned = named, named
+		own, ownPin, learned = named, pin, named
 	}
-	hardware, err := checkKey(own, key, client)
+	hardware, err := checkKey(own, ownPin, key, client)
 	if err != nil {
 		return say(refusedWords(err))
 	}
 	if old, ok := held[hardware.ID]; ok && old != key {
-		switch _, err := checkKey(own, old, client); {
+		switch _, err := checkKey(own, ownPin, old, client); {
 		case err == nil:
 			return say(saidAlreadySetUp)
 		case !errors.Is(err, server.ErrKeyRefused):
 			return say(saidHeldUnreached)
 		}
 	}
-	if err := h.save(hardware.ID, key, learned); err != nil {
+	if err := h.save(hardware.ID, key, learned, ownPin); err != nil {
 		return say(saidNotSaved)
 	}
 	name := hardware.Name
@@ -651,17 +675,17 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	return true
 }
 
-// checkKey reads who is calling with a key at a server, over the same checked HTTPS as every call. The
-// key is sent only once the server's certificate is checked, so a server the host does not trust is
-// given nothing.
-func checkKey(address, key string, client *http.Client) (server.Hardware, error) {
+// checkKey reads who is calling with a key at a server, over the same checked HTTPS as every call,
+// pinning the fingerprint given, or checking the trust store where it is empty. The key is sent only
+// once the server's certificate is checked, so a server the host does not trust is given nothing.
+func checkKey(address, pin, key string, client *http.Client) (server.Hardware, error) {
 	caller, err := server.New(address, key, version, client)
 	if err != nil {
 		return server.Hardware{}, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 	defer cancel()
-	return caller.Current(ctx)
+	return caller.Pinned(pin).Current(ctx)
 }
 
 // refusedWords is what a key the server did not take prints.
@@ -690,7 +714,7 @@ func refusedWords(err error) string {
 // It says in plain lines what it cleared, and never prints a key.
 func reset(state string, out io.Writer) error {
 	say := func(format string, args ...any) { fmt.Fprintf(out, "reset: "+format+"\n", args...) }
-	learned, _ := home{state: state}.server()
+	learned, _, _ := home{state: state}.server()
 	folder := filepath.Join(state, keysFolder)
 	entries, err := os.ReadDir(folder)
 	switch {

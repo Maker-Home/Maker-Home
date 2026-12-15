@@ -338,7 +338,7 @@ func (c *Client) Program(ctx context.Context, version string, offset int64) (io.
 // fetch makes a keyed GET for a file, with a client that has no time limit of its own: the context
 // sets it, since a program takes longer to fetch on a weak network than any one call.
 func (c *Client) fetch(ctx context.Context, path string, offset int64) (io.ReadCloser, bool, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.server+path, nil)
+	request, err := http.NewRequestWithContext(withPin(ctx, c.pin), http.MethodGet, c.server+path, nil)
 	if err != nil {
 		return nil, false, fmt.Errorf("making the request for %s: %w", path, err)
 	}
@@ -352,6 +352,9 @@ func (c *Client) fetch(ctx context.Context, path string, offset int64) (io.ReadC
 	response, err := files.Do(request)
 	if err != nil {
 		return nil, false, clockOr(err)
+	}
+	if err := c.pinHeld(response); err != nil {
+		return nil, false, err
 	}
 	switch response.StatusCode {
 	case http.StatusOK:
@@ -377,12 +380,13 @@ type Keys struct {
 // CheckKey reads who is calling at the server given with the key, as the heartbeat does, and answers
 // nil on a 200 that says the key works. The answer is not kept: the reader reads its state afresh once
 // the key is saved. A key the server refuses as no credential, or whose hardware is revoked or
-// retired, answers core.ErrKeyRefused; any other refusal is the server's refusal as for any call.
-func (k Keys) CheckKey(ctx context.Context, server, key string) error {
+// retired, answers core.ErrKeyRefused; any other refusal is the server's refusal as for any call. pin is
+// the fingerprint the call pins, and empty where the trust store checks the certificate.
+func (k Keys) CheckKey(ctx context.Context, server, pin, key string) error {
 	client, err := New(server, key, k.Device, k.Version, k.HTTP)
 	if err != nil {
 		return err
 	}
-	_, err = client.State(ctx)
+	_, err = client.Pinned(pin).State(ctx)
 	return err
 }

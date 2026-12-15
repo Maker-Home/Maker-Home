@@ -17,12 +17,14 @@ import (
 type fakeKeys struct {
 	keys    []string
 	servers []string
+	pins    []string
 	err     error
 }
 
-func (f *fakeKeys) CheckKey(_ context.Context, server, key string) error {
+func (f *fakeKeys) CheckKey(_ context.Context, server, pin, key string) error {
 	f.keys = append(f.keys, key)
 	f.servers = append(f.servers, server)
+	f.pins = append(f.pins, pin)
 	return f.err
 }
 
@@ -43,11 +45,11 @@ func keyBench(t *testing.T) (*bench, *fakeKeys, *[]string, *bytes.Buffer) {
 	logged := &bytes.Buffer{}
 	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
 	b.machine.o.TakeKey = taker
-	b.machine.o.SaveKey = func(key, server string, _ bool) error {
+	b.machine.o.SaveKey = func(key, server, pin string, _ bool) error {
 		*saved = append(*saved, key)
 		b.hasKey = true
 		if server != "" {
-			b.server = server
+			b.server, b.pin = server, pin
 		}
 		return nil
 	}
@@ -102,14 +104,14 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 		goodKey + " https://members.example.org extra":      aBadKey,
 		"mhk_AbCdEfGh1234_0123 https://members.example.org": aBadKey,
 	} {
-		if got, _, _, _ := readScan(scan); got != want {
+		if got, _, _, _, _ := readScan(scan); got != want {
 			t.Errorf("scan %d characters long beginning %q is %v, not %v", len(scan), scan[:min(len(scan), 8)], got, want)
 		}
 	}
-	if what, key, server, _ := readScan(goodKey + " https://192.0.2.1:8443"); what != aKey || key != goodKey || server != "https://192.0.2.1:8443" {
+	if what, key, server, _, _ := readScan(goodKey + " https://192.0.2.1:8443"); what != aKey || key != goodKey || server != "https://192.0.2.1:8443" {
 		t.Fatalf("a key with an address read as %v, the key read %v, the server %q", what, key == goodKey, server)
 	}
-	if what, key, server, _ := readScan(goodKey); what != aKey || key != goodKey || server != "" {
+	if what, key, server, _, _ := readScan(goodKey); what != aKey || key != goodKey || server != "" {
 		t.Fatalf("a bare key read as %v, the key read %v, the server %q", what, key == goodKey, server)
 	}
 }
@@ -289,7 +291,7 @@ func TestAReaderWhoseKeyIsRefusedIsNotSetUpAndTakesANewKey(t *testing.T) {
 
 func TestAKeyThatCannotBeSavedLeavesTheReaderNotSetUpAndSaysSo(t *testing.T) {
 	b, _, _, _ := keyBench(t)
-	b.machine.o.SaveKey = func(string, string, bool) error { return errors.New("read-only file system") }
+	b.machine.o.SaveKey = func(string, string, string, bool) error { return errors.New("read-only file system") }
 	b.start()
 	b.scan(goodKey)
 	if b.last().Line1 != "Key not saved" || b.state() != plugins.Refused || b.machine.checker != nil {

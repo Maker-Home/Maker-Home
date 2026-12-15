@@ -60,9 +60,9 @@ The program restarts a camera's stuck loop by itself. systemd restarts the whole
 sudo -iu makerhome /opt/makerhome/referenceRTSPBarcodeReader/bin/rtspBarcodeReader -setUp
 ```
 
-At "Key:", type the key, one space and the server's address, as the Hardware page shows them. It isn't shown as you type. The camera starts within ten seconds.
+At "Key:", type the line the Hardware page shows: the key, the server's address and, where there is one, the server certificate fingerprint, which the program pins. It isn't shown as you type. The camera starts within ten seconds.
 
-The program trusts only the host's own trust store. Where the server's certificate is self-signed, add it there once:
+A key typed without a fingerprint is checked against the host's own trust store. For such a key, where the server's certificate is self-signed, add it there once:
 
 ```sh
 sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates

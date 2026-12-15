@@ -1,7 +1,8 @@
 /*
  * The Wi-Fi fields of the page that shows a piece of hardware's key once (docs/design.md HW-4): as the
  * name and the password are typed, the QR code is drawn again in the browser to hold the key, one space,
- * the server's address, one more space and the standard Wi-Fi code, all on one line, since a scanner
+ * the server's address, one space and the server's certificate fingerprint where the page shows one, one
+ * more space and the standard Wi-Fi code, all on one line, since a scanner
  * sends each line as a scan of its own. With the name empty the code is the key's alone, as the server
  * drew it, and the device leaves its network as it is. Nothing typed here is sent anywhere:
  * the fields belong to no form, and nothing is kept.
@@ -20,6 +21,7 @@
     const picture = document.querySelector('[data-testid="keyQr"]');
     const key = document.getElementById('shownKey');
     const address = document.getElementById('serverUrl');
+    const fingerprint = document.getElementById('serverCertificateFingerprint');
     const name = root.querySelector('[data-mh-wifi-name]');
     const password = root.querySelector('[data-mh-wifi-password]');
     const security = root.querySelector('[data-mh-wifi-security]');
@@ -40,10 +42,10 @@
     /**
      * The text the code holds.
      *
-     * @returns {string} The key and the address, and the Wi-Fi code after them where a name is typed.
+     * @returns {string} The key, the address and the fingerprint where there is one, and the Wi-Fi code after them where a name is typed.
      */
     const text = () => {
-        const keyLine = key.value + ' ' + address.value;
+        const keyLine = key.value + ' ' + address.value + (fingerprint === null ? '' : ' ' + fingerprint.value);
         if (name.value === '') {
             return keyLine;
         }

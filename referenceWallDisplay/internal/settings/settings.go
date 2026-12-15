@@ -24,6 +24,10 @@ type Settings struct {
 	// Server is the display's server for good, where it is set. Left out, the display takes the
 	// server named by the first key it is set up with.
 	Server string
+	// ServerCertificateFingerprint is the SHA-256 fingerprint of the certificate of the server the
+	// settings fix, 64 hexadecimal characters in lower case, which every call to it pins; empty where the
+	// trust store checks it. It is given only beside Server.
+	ServerCertificateFingerprint string
 	// Port is the port on the loopback address that the page is served on.
 	Port int
 	// HookPort is the port the display takes the server's hook on, on every address of the device: 8437
@@ -37,6 +41,7 @@ type Settings struct {
 // file is the settings file as it is written. A word it does not know is refused.
 type file struct {
 	Server   string `json:"server"`
+	Pin      string `json:"serverCertificateFingerprint"`
 	Port     *int   `json:"port"`
 	HookPort *int   `json:"hookPort"`
 	Site     string `json:"site"`
@@ -62,6 +67,16 @@ func Read(path string) (Settings, error) {
 		if _, err := server.ServerAddress(s.Server); err != nil {
 			return Settings{}, fmt.Errorf("the settings' server cannot be used: %w", err)
 		}
+	}
+	if pin := strings.TrimSpace(f.Pin); pin != "" {
+		if s.Server == "" {
+			return Settings{}, errors.New("the settings' serverCertificateFingerprint is given only beside server")
+		}
+		read, err := server.Fingerprint(pin)
+		if err != nil {
+			return Settings{}, fmt.Errorf("the settings' serverCertificateFingerprint is the SHA-256 of the server's certificate: %w", err)
+		}
+		s.ServerCertificateFingerprint = read
 	}
 	if site := strings.TrimSpace(f.Site); site != "" {
 		if _, err := server.ServerAddress(site); err != nil {

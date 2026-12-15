@@ -107,8 +107,10 @@ type bench struct {
 	checker *fakeChecker
 	hasKey  bool
 	address string
-	// server is the server the reader belongs to, and empty for none.
+	// server is the server the reader belongs to, and empty for none, and pin the fingerprint it pins
+	// for it, empty for none.
 	server string
+	pin    string
 	shown  []plugins.Status
 	now    time.Time
 	// uptime is how long since the computer started, which moves with now, and uptimeErr what reading
@@ -134,6 +136,7 @@ func newBench(t *testing.T) *bench {
 		},
 		Address:     func() string { return b.address },
 		Server:      func() string { return b.server },
+		ServerPin:   func() string { return b.pin },
 		Uptime:      func() (time.Duration, error) { return b.uptime, b.uptimeErr },
 		Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Heartbeat:   60 * time.Second,

@@ -1,9 +1,11 @@
 {{--
     A key just made or replaced (App\Http\Controllers\Admin\Keys\MakeIntegrationKey and
     ReplaceIntegrationKey, and on the Hardware page App\Http\Controllers\Admin\Hardware\SetUpHardwareKey and
-    ReplaceHardwareKey), headed $heading: its value as text, the server's address as text, and the QR code
-    the server drew, which holds the key, one space and the server's address, drawn large to be held up to
-    a device's scanner at arm's length. They are shown on this page and on no other, and nothing keeps
+    ReplaceHardwareKey), headed $heading: its value as text, the server's address as text, the fingerprint of
+    the server's certificate as text where the server gives one (a self-signed certificate, which the device
+    pins), and the QR code the server drew, which holds the key, one space and the server's address, and one
+    more space and the fingerprint where there is one, drawn large to be held up to a device's scanner at
+    arm's length. They are shown on this page and on no other, and nothing keeps
     them. This is always a whole page, the answer to the press that sent the form, never stored
     (App\Http\Middleware\MarkCacheControl), and never a modal's page: it holds no part a modal could take,
     so it cannot be opened again. $fromHardware, the address of the piece of hardware's page where the key is
@@ -19,7 +21,7 @@
     sent draws no QR code and no Wi-Fi: the key went to the piece, and the page says whether the piece took
     it, in the server's words where it did not, with the key as text still shown once. A type whose key is
     typed into its program on the server host draws no QR code and no Wi-Fi either, and shows the command
-    that takes it, beside the key and the server's address to type after it.
+    that takes it, beside the key, the server's address and the fingerprint, where there is one, to type after it.
 --}}
 @php($type = $type ?? null)
 @php($sent = $type !== null && \App\Support\Admin\HardwareWords::typeSendsKey($type))
@@ -43,9 +45,9 @@
                     <x-alert tone="danger" data-testid="keySendRefused">{{ $made->send->message }} The key was made and kept: Replace key on the hardware's page sends a new one.</x-alert>
                 @endif
             @elseif ($typed)
-                <p class="mb-3" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type) }}</p>
+                <p class="mb-3" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type, $made->serverCertificateFingerprint !== null) }}</p>
             @else
-                <p class="mb-2" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type) }}</p>
+                <p class="mb-2" data-testid="keyWay">{{ \App\Support\Admin\HardwareWords::keyWay($type, $made->serverCertificateFingerprint !== null) }}</p>
                 <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address as a QR code, to hold up to the device's scanner" data-testid="keyQr"></p>
             @endif
             @if ($command !== null)
@@ -60,6 +62,13 @@
             </div>
             <label class="form-label" for="serverUrl">Server address</label>
             <input type="text" class="form-control font-monospace" id="serverUrl" value="{{ $made->serverUrl }}" readonly autocomplete="off" spellcheck="false" data-testid="serverUrl">
+            @if ($made->serverCertificateFingerprint !== null)
+                <div class="mt-3">
+                    <label class="form-label" for="serverCertificateFingerprint">Server certificate fingerprint</label>
+                    <input type="text" class="form-control font-monospace" id="serverCertificateFingerprint" value="{{ $made->serverCertificateFingerprint }}" readonly autocomplete="off" spellcheck="false" aria-describedby="serverCertificateFingerprintHint" data-testid="serverCertificateFingerprint">
+                    <div class="form-hint" id="serverCertificateFingerprintHint">The device pins this certificate. Scanning the code, or typing the line, carries it.</div>
+                </div>
+            @endif
             @if ($fromHardware !== null && ! $sent && ! $typed)
                 <div class="mt-4" data-mh-wifi data-testid="wifi">
                     <h3 class="h4">Wi-Fi</h3>

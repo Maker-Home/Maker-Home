@@ -24,8 +24,8 @@ use Illuminate\Contracts\Config\Repository;
  * recent unusual uses {@see KeyUnusualUses}'. Its maker is named as a person summary, the person kept
  * where they were merged into another record (R73), and only to a caller who may see that person's name:
  * whole or not at all (R129), so no answer about a key brings its maker's record. A key just made or
- * replaced is answered with its text and the server's own address, as text and as a QR code, the same
- * for every key ({@see made()}).
+ * replaced is answered with its text, the server's own address and the fingerprint of the server's
+ * certificate where it is self-signed, as text and as a QR code, the same for every key ({@see made()}).
  */
 final readonly class KeyResources
 {
@@ -35,6 +35,7 @@ final readonly class KeyResources
      * @param  KeyUnusualUses  $uses  The recent unusual uses of each.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  Repository  $config  The server's own address, `app.url`.
+     * @param  ServerCertificate  $certificate  The fingerprint of the server's certificate where it is self-signed.
      */
     public function __construct(
         private IntegrationKeyService $keys,
@@ -42,6 +43,7 @@ final readonly class KeyResources
         private KeyUnusualUses $uses,
         private PersonMentions $mentions,
         private Repository $config,
+        private ServerCertificate $certificate,
     ) {}
 
     /**
@@ -55,7 +57,7 @@ final readonly class KeyResources
     {
         $url = $this->config->get('app.url');
 
-        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($url) ? $url : '', '/'), $send);
+        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($url) ? $url : '', '/'), $this->certificate->fingerprint(), $send);
     }
 
     /**

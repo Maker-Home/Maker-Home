@@ -123,9 +123,11 @@ func run(path, state, swap string, log *slog.Logger) error {
 	}
 
 	seconds := func(n int) time.Duration { return time.Duration(n) * time.Second }
-	client := &http.Client{Timeout: seconds(s.Timing.CallTimeout), Transport: &healthy{next: http.DefaultTransport, mark: filepath.Join(state, "healthy"), log: log}}
+	// Each call pins the fingerprint kept with its server where one is, and checks the trust store where
+	// none is (accesscheck.Transport).
+	client := &http.Client{Timeout: seconds(s.Timing.CallTimeout), Transport: &healthy{next: &accesscheck.Transport{}, mark: filepath.Join(state, "healthy"), log: log}}
 	keys := &keys{files: []string{s.KeyFile, filepath.Join(state, keyFile)}, byHand: s.KeyFile, saved: filepath.Join(state, keyFile)}
-	home := home{fixed: s.Server, file: filepath.Join(state, serverFile), keyFile: filepath.Join(state, keyFile)}
+	home := home{fixed: s.Server, fixedPin: s.ServerCertificateFingerprint, file: filepath.Join(state, serverFile), keyFile: filepath.Join(state, keyFile)}
 	switch server, from := home.find(); {
 	case from == fromTaken:
 		log.Info("the reader's server is the one a key scanned in a first hour named, over any in its settings", "server", server)
@@ -200,7 +202,7 @@ func listenForHooks(ctx context.Context, o *core.Options, port int, h home, k *k
 	heard := make(chan struct{}, 1)
 	handler := &hooks.Handler{
 		Keys: &hooks.Keyed{Key: func() (string, bool) {
-			_, key, err := pair(h, k)
+			_, key, _, err := pair(h, k)
 			return key, err == nil
 		}},
 		Heard: func() {
@@ -251,7 +253,7 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home hom
 		Running: version, Folder: filepath.Join(state, "update"), Own: swap, PublicKey: publicKey,
 		DownloadFor: 15 * time.Minute, Log: log,
 		Source: func() (update.Source, error) {
-			server, key, err := pair(home, keys)
+			server, key, pin, err := pair(home, keys)
 			if err != nil {
 				return nil, err
 			}
@@ -259,7 +261,7 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home hom
 			if err != nil {
 				return nil, err
 			}
-			return source.Keeping(order), nil
+			return source.Pinned(pin).Keeping(order), nil
 		},
 	}
 }

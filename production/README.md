@@ -10,7 +10,7 @@ Before the first real install, also work through [firstInstallChecks.md](firstIn
 | `phpEntrypoint.sh` | The entrypoint of every PHP service: prepares Laravel's storage, then runs the service as the account that owns the checkout |
 | `opcache.ini` | PHP's code cache in the server's and the frontend's PHP-FPM, which looks for a changed file once a minute |
 | `opcachePreload.ini`, `preload.php` | PHP's preloading in the server's PHP-FPM: at its start it compiles Laravel's framework once |
-| `site.conf.template` | The web server's site file: the two host names, HTTPS with the host's certificates, the connector's listeners |
+| `site.conf.template` | The web server's site file: the two host names, the server's the default on 443 so the host's address reaches it, HTTPS with the host's certificates, the connector's listeners |
 | `environment/makerhome.env.template` | The template of the host's one environment file, a section for each service that reads it, with no secret in it |
 | `.gitignore` | Keeps `updateHistory`, the record `mh update` writes, and its lock out of git |
 | [`goingBack.md`](goingBack.md) | Going back to the version an update left |
@@ -50,7 +50,7 @@ Each system admin has a login of their own on the host, with their own key, and 
 - Go, from Debian's package, which `mh update` builds the Go programs with (step 14).
 - PHP's command line program, at the release `server/composer.json` requires, with the posix extension. `mh` uses it to hand each command to the server's container. The shell that runs `mh` must not hold `MH_ENCRYPTION_KEY`.
 - The backup drive.
-- Two host names, the server's (the API and the sign-in pages) and the frontend's, with a certificate for each (SEC-19). The host resolves both to its own address in `/etc/hosts`, so nothing running on it looks its own names up by DNS.
+- Two host names, the server's (the API and the sign-in pages) and the frontend's, with a certificate for each (SEC-19). The host resolves both to its own address in `/etc/hosts`, so nothing running on it looks its own names up by DNS. The host's address answers the server too, as does any name the site file does not know, so hardware in the building reaches the server by the address (SEC-57).
 - The tunnel's credential from the front's account (SEC-52, OPS-32).
 
 ## The install
@@ -110,7 +110,17 @@ Fill in each empty value with `sudoedit /etc/makerhome/makerhome.env`. The templ
 
 Leave `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` empty until step 8. Set `MH_FRONTEND_ORIGINS` to `https://<the frontend's host name>`, with more names separated by commas where the frontend has more than one.
 
-Copy the certificates and their keys into `/etc/makerhome/certificates` under the four names above, owned by root, mode `0640`.
+The certificate is self-signed, made for fifty years, and names the server's host name, the frontend's, the public name where one is in front, and the host's address. One certificate may be both pairs, or each pair has its own. For one certificate:
+
+```
+sudo openssl req -x509 -nodes -newkey rsa:3072 -days 18262 -subj "/CN=<the server's host name>" -addext "subjectAltName=DNS:<the server's host name>,DNS:<the frontend's host name>,DNS:<the public name>,IP:<the host's address>" -keyout /etc/makerhome/certificates/server.key -out /etc/makerhome/certificates/server.crt
+sudo cp /etc/makerhome/certificates/server.crt /etc/makerhome/certificates/frontend.crt
+sudo cp /etc/makerhome/certificates/server.key /etc/makerhome/certificates/frontend.key
+sudo chown root:makerhome /etc/makerhome/certificates/*
+sudo chmod 0640 /etc/makerhome/certificates/*
+```
+
+Leave out the public name where none is in front. The four files are owned by root and read by the service account's group. The server reads `server.crt`, which `MH_SERVER_CERTIFICATE` names as `production/compose.yml` mounts it, and a key made for a device carries its fingerprint. A device set up by a scan or a typed line with the fingerprint pins this certificate (HW-4): when it is replaced, every such device is set up again, by a scan in the first hour or a reset and a scan.
 
 ### 4. The images, the packages and the server
 
@@ -257,7 +267,7 @@ sudo -iu makerhome go version
 
 Debian 13's package stays on Go 1.24, and each program's `go.mod` asks for a newer one (1.26). Go fetches the toolchain a `go.mod` asks for by itself (`GOTOOLCHAIN=auto`, its default) into the account's module cache, so the first build needs the network, and that is how Go is updated: a `go.mod` that asks for a newer one is followed at the next build. The camera barcode reader is installed as its own README says ([`referenceRTSPBarcodeReader/README.md`](../referenceRTSPBarcodeReader/README.md)).
 
-The camera barcode reader trusts only the host's own trust store. Where the server's certificate is self-signed, add it there before a camera is set up:
+The camera barcode reader pins the server's certificate when a camera's key is typed with the fingerprint the Hardware page shows. A key typed without one is checked against the host's own trust store. For such a key, where the server's certificate is self-signed, add it there before the camera is set up:
 
 ```
 sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates
@@ -273,7 +283,7 @@ sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-
 - Change the server's number of workers by running install step 6's script again, then `up -d`. The server and the frontend each also keep PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
 - A file changed by hand in the checkout is served within a minute. A changed route or view needs its cache built again, with the commands of install step 4. A change under `server/vendor/` reaches the preloaded framework only once the server's PHP reloads, which refuses no request: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env kill -s USR2 mh-server`.
 - Four workers run, and one `mh-long-worker` for long jobs such as imports. Change the number with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --scale mh-worker=<number>`. Any later `up -d` without `--scale` brings back four, so add the same `--scale` to it. `mh update` keeps the number of workers, and brings `mh-long-worker` back to one.
-- After renewing a certificate: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec mh-web nginx -s reload`.
+- After replacing a certificate, which sets every device that pinned it up again (install step 3): `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec mh-web nginx -s reload`.
 - After making the server or the frontend again by hand, restart the web server last: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env restart mh-web`.
 - Where another system still bills through the same payment company account, add the webhook address a payment plugin's page shows beside the existing one, never in its place (INT-9, MIG-18).
 

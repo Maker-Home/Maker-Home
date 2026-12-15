@@ -75,7 +75,7 @@ func TestALearnedServerIsKeptInTheReadersFolderAndTheSettingsServerWins(t *testi
 	if _, err := learned.connectTo(learned.server()); !errors.Is(err, core.ErrNoServer) {
 		t.Fatalf("with no server: %v", err)
 	}
-	if err := learned.learn("https://192.0.2.1:8443"); err != nil {
+	if err := learned.learn("https://192.0.2.1:8443", ""); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(learned.file)
@@ -88,7 +88,7 @@ func TestALearnedServerIsKeptInTheReadersFolderAndTheSettingsServerWins(t *testi
 	if fixed := (home{fixed: "https://members.example.org", file: learned.file}); fixed.server() != "https://members.example.org" {
 		t.Fatalf("the settings' server did not win: %q", fixed.server())
 	}
-	if err := learned.learn("https://192.0.2.1:8443/path"); err == nil {
+	if err := learned.learn("https://192.0.2.1:8443/path", ""); err == nil {
 		t.Fatal("a server with a path was kept")
 	}
 	if err := os.WriteFile(learned.file, []byte("not an address\n"), 0o600); err != nil {
@@ -239,7 +239,7 @@ func TestAKeyTakenInAFirstHourStandsOverTheKeyLoadedByHandAndTheSettingsServer(t
 	if server, from := h.find(); server != fixedServer || from != fromSettings {
 		t.Fatalf("before: %q from %q", server, from)
 	}
-	if err := saveKey(h, k, takenKey, takenServer, true, discard); err != nil {
+	if err := saveKey(h, k, takenKey, takenServer, "", true, discard); err != nil {
 		t.Fatal(err)
 	}
 	if _, key := pairOf(h, k); key != takenKey {
@@ -256,7 +256,7 @@ func TestAKeyTakenInAFirstHourStandsOverTheKeyLoadedByHandAndTheSettingsServer(t
 		t.Fatal("the server file holds a key")
 	}
 	// A later key in a first hour that names no server keeps the taken server.
-	if err := saveKey(h, k, otherTakenKey, "", true, discard); err != nil {
+	if err := saveKey(h, k, otherTakenKey, "", "", true, discard); err != nil {
 		t.Fatal(err)
 	}
 	if _, key := pairOf(h, k); key != otherTakenKey || h.server() != takenServer {
@@ -268,14 +268,14 @@ func TestAKeyTakenInAFirstHourStandsOverTheKeyLoadedByHandAndTheSettingsServer(t
 	if h.server() != takenServer {
 		t.Fatalf("after its key was refused: %q", h.server())
 	}
-	if _, _, err := pair(h, k); !errors.Is(err, core.ErrNoKey) {
+	if _, _, _, err := pair(h, k); !errors.Is(err, core.ErrNoKey) {
 		t.Fatalf("a key was offered for the taken server: %v", err)
 	}
 }
 
 // pairOf is the server and key the reader would call with, or empty ones.
 func pairOf(h home, k *keys) (string, string) {
-	server, key, _ := pair(h, k)
+	server, key, _, _ := pair(h, k)
 	return server, key
 }
 
@@ -294,7 +294,7 @@ func TestAtAStartWithATakenServerAndAKeySavedWithNoMarkTheKeyLoadedByHandIsNotTr
 	if err := os.Remove(k.saved); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := pair(h, again); !errors.Is(err, core.ErrNoKey) {
+	if _, _, _, err := pair(h, again); !errors.Is(err, core.ErrNoKey) {
 		t.Fatalf("the key loaded by hand was offered for the taken server: %v", err)
 	}
 }
@@ -343,7 +343,7 @@ func TestAResetClearsATakenServerAndAMarkedKey(t *testing.T) {
 	if err := os.Remove(k.saved); err != nil {
 		t.Fatal(err)
 	}
-	if err := saveKey(h, k, takenKey, takenServer, true, slog.New(slog.DiscardHandler)); err != nil {
+	if err := saveKey(h, k, takenKey, takenServer, "", true, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 	var said strings.Builder
@@ -381,11 +381,11 @@ const otherTakenKey = "mhk_TakenKey1111_1111111111aaaaaaaaaaBBBBBBBBBB11"
 func TestACrashBetweenTheTwoWritesLeavesTheOldKeyWithTheOldServerAndAfterThemTheNewWithTheNew(t *testing.T) {
 	h, k, _ := firstHourFolders(t)
 	discard := slog.New(slog.DiscardHandler)
-	if err := saveKey(h, k, takenKey, takenServer, true, discard); err != nil {
+	if err := saveKey(h, k, takenKey, takenServer, "", true, discard); err != nil {
 		t.Fatal(err)
 	}
 	// The server is written, and the reader stops before the key is: the old key keeps its server.
-	if err := h.pend("https://192.0.2.1", "0123456789abcdef0123456789abcdef"); err != nil {
+	if err := h.pend("https://192.0.2.1", "", "0123456789abcdef0123456789abcdef"); err != nil {
 		t.Fatal(err)
 	}
 	if server, key := pairOf(h, k); key != takenKey || server != takenServer {
@@ -399,7 +399,7 @@ func TestACrashBetweenTheTwoWritesLeavesTheOldKeyWithTheOldServerAndAfterThemThe
 		t.Fatalf("the key changed without its server: %q", h.server())
 	}
 	// The next key taken settles what was left first.
-	if err := saveKey(h, k, takenKey, "", true, discard); err != nil {
+	if err := saveKey(h, k, takenKey, "", "", true, discard); err != nil {
 		t.Fatal(err)
 	}
 	if h.server() != "https://192.0.2.1" {
@@ -410,7 +410,7 @@ func TestACrashBetweenTheTwoWritesLeavesTheOldKeyWithTheOldServerAndAfterThemThe
 func TestAfterTheHourAKeyIsSavedAsBeforeAndTheKeyLoadedByHandComesFirst(t *testing.T) {
 	h, k, _ := firstHourFolders(t)
 	h.fixed = ""
-	if err := saveKey(h, k, takenKey, takenServer, false, slog.New(slog.DiscardHandler)); err != nil {
+	if err := saveKey(h, k, takenKey, takenServer, "", false, slog.New(slog.DiscardHandler)); err != nil {
 		t.Fatal(err)
 	}
 	if _, key := pairOf(h, k); key != "mhk_byHand" {
@@ -431,7 +431,7 @@ func TestAKeyRefusedAfterTheServerIsReadNeverPairsThatServerWithTheKeyLoadedByHa
 	// would make it taken has not happened: the pending server is the reader's while the key carries its
 	// token.
 	const token = "0123456789abcdef0123456789abcdef"
-	if err := h.pend(takenServer, token); err != nil {
+	if err := h.pend(takenServer, "", token); err != nil {
 		t.Fatal(err)
 	}
 	if err := k.save(takenKey, token); err != nil {
@@ -506,13 +506,13 @@ func TestTheUpdateFetchesFromTheServerWithItsOwnKeyAcrossAChangeOver(t *testing.
 	if got := asks(); got != fixedServer+" mhk_byHand" {
 		t.Fatalf("before a key was taken the update asked %q", got)
 	}
-	if err := saveKey(h, k, takenKey, takenServer, true, discard); err != nil {
+	if err := saveKey(h, k, takenKey, takenServer, "", true, discard); err != nil {
 		t.Fatal(err)
 	}
 	if got := asks(); got != takenServer+" "+takenKey {
 		t.Fatalf("after a key was taken the update asked %q", got)
 	}
-	if err := saveKey(h, k, otherTakenKey, "https://192.0.2.1", true, discard); err != nil {
+	if err := saveKey(h, k, otherTakenKey, "https://192.0.2.1", "", true, discard); err != nil {
 		t.Fatal(err)
 	}
 	if got := asks(); got != "https://192.0.2.1 "+otherTakenKey {
@@ -522,5 +522,59 @@ func TestTheUpdateFetchesFromTheServerWithItsOwnKeyAcrossAChangeOver(t *testing.
 	k.refused()
 	if _, err := f.Source(); !errors.Is(err, core.ErrNoKey) {
 		t.Fatalf("with the taken key refused the update was given a key: %v", err)
+	}
+}
+
+// takenPin and learnedPin are fingerprints of the form a key carries. Neither is a real certificate's.
+const (
+	takenPin   = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	learnedPin = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"
+)
+
+func TestTheFingerprintAKeyCarriedIsKeptWithItsServerAndEveryCallPinsIt(t *testing.T) {
+	h, k, _ := firstHourFolders(t)
+	h.fixedPin = learnedPin
+	discard := slog.New(slog.DiscardHandler)
+	if _, _, pin, _ := pair(h, k); pin != learnedPin {
+		t.Fatalf("the settings' server pins %q", pin)
+	}
+	if err := saveKey(h, k, takenKey, takenServer, takenPin, true, discard); err != nil {
+		t.Fatal(err)
+	}
+	text, _ := os.ReadFile(h.file)
+	if string(text) != "taken "+takenServer+" "+takenPin+"\n" {
+		t.Fatalf("the server file holds %q", text)
+	}
+	if server, key, pin, err := pair(h, k); err != nil || server != takenServer || key != takenKey || pin != takenPin || h.pin() != takenPin {
+		t.Fatalf("after a key taken with a fingerprint: %q, the key %v, pin %q, %v", server, key == takenKey, pin, err)
+	}
+	if err := saveKey(h, k, otherTakenKey, takenServer, "", true, discard); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, pin, _ := pair(h, k); pin != "" {
+		t.Fatalf("a server taken with no fingerprint still pins %q", pin)
+	}
+}
+
+func TestALearnedServerKeepsItsFingerprintAfterARestartAndAFingerprintThatIsNotOneIsUnreadable(t *testing.T) {
+	state := t.TempDir()
+	learned := home{file: filepath.Join(state, serverFile)}
+	if err := learned.learn("https://192.0.2.1:8443", learnedPin); err != nil {
+		t.Fatal(err)
+	}
+	if again := (home{file: learned.file}); again.server() != "https://192.0.2.1:8443" || again.pin() != learnedPin {
+		t.Fatalf("after a restart: %q pinning %q", again.server(), again.pin())
+	}
+	if err := learned.write(kept{pending: "https://192.0.2.1", token: "0123456789abcdef0123456789abcdef", pendingPin: takenPin}); err != nil {
+		t.Fatal(err)
+	}
+	if read, err := readKept(learned.file); err != nil || read.pendingPin != takenPin || read.token != "0123456789abcdef0123456789abcdef" {
+		t.Fatalf("a pending server with its fingerprint read %+v, %v", read, err)
+	}
+	if err := os.WriteFile(learned.file, []byte("https://192.0.2.1:8443 "+learnedPin[1:]+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if learned.server() != core.ServerUnreadable {
+		t.Fatalf("a fingerprint that is not one: %q", learned.server())
 	}
 }

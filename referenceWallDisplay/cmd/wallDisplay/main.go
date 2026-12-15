@@ -66,7 +66,7 @@ func parseOptions(args []string, help io.Writer) (options, error) {
 	set.StringVar(&o.state, "state", "/var/lib/makerhome-wall-display", "the program's own folder, for the key set-up saves and the server it learns")
 	set.StringVar(&o.run, "run", "/run/makerhome-wall-display", "the run folder, for the address the kiosk browser is started on; empty for none")
 	set.StringVar(&o.policy, "policy", "", "the browser's managed policy file the program writes, its allow-list; empty for none")
-	set.BoolVar(&o.setUp, "setUp", false, "read the key and the server's address from standard input, check the key with the server, save it, and stop")
+	set.BoolVar(&o.setUp, "setUp", false, "read the key, the server's address and the fingerprint of its certificate from standard input, check the key with the server, save it, and stop")
 	set.BoolVar(&o.reset, "reset", false, "clear the key set-up saved and the server it learned, say what was cleared, and stop; run it as root with the service stopped")
 	set.BoolVar(&o.showVersion, "version", false, "print the version and stop")
 	err := set.Parse(args)
@@ -104,7 +104,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, "Not set up:", err)
 			os.Exit(1)
 		}
-		if !setUpFromInput(os.Stdin, s, o.state, &http.Client{Timeout: callTimeout}, os.Stdout, os.Stderr) {
+		if !setUpFromInput(os.Stdin, s, o.state, &http.Client{Timeout: callTimeout, Transport: &server.Transport{}}, os.Stdout, os.Stderr) {
 			os.Exit(1)
 		}
 	default:
@@ -150,8 +150,10 @@ func run(o options, log *slog.Logger) error {
 			stop()
 		}
 	}()
-	home := home{fixed: s.Server, state: state}
-	client := &http.Client{Timeout: callTimeout}
+	home := home{fixed: s.Server, fixedPin: s.ServerCertificateFingerprint, state: state}
+	// Each call pins the fingerprint kept with the server where one is, and checks the trust store where
+	// none is (server.Transport).
+	client := &http.Client{Timeout: callTimeout, Transport: &server.Transport{}}
 	port := &server.HookPort{Port: s.HookPort}
 	w := &wellness{page: func() error { return pageAnswers(s.Port) }}
 	browser := &kiosk.Kiosk{Own: fmt.Sprintf("http://127.0.0.1:%d/", s.Port), PolicyFile: o.policy, Service: kiosk.ReadService, Log: log}
@@ -174,11 +176,11 @@ func run(o options, log *slog.Logger) error {
 			Site:   s.Site,
 			Kiosk:  browser,
 			Connect: func() (screens.Caller, error) {
-				server, key, err := home.current()
+				server, key, pin, err := home.current()
 				if err != nil {
 					return nil, err
 				}
-				return newClient(server, key, client, port)
+				return newClient(server, key, pin, client, port)
 			},
 			KeyRefused: func() {
 				if err := home.forgetKey(); err != nil {
@@ -218,14 +220,14 @@ func run(o options, log *slog.Logger) error {
 	return nil
 }
 
-// newClient is the server's client with the display's key, naming in each health report the port the
-// display takes hooks on.
-func newClient(address, key string, client *http.Client, port *server.HookPort) (screens.Caller, error) {
+// newClient is the server's client with the display's key, pinning the fingerprint kept with the server
+// where one is, and naming in each health report the port the display takes hooks on.
+func newClient(address, key, pin string, client *http.Client, port *server.HookPort) (screens.Caller, error) {
 	caller, err := server.New(address, key, version, client)
 	if err != nil {
 		return nil, err
 	}
-	return caller.Hooking(port), nil
+	return caller.Pinned(pin).Hooking(port), nil
 }
 
 // listenForHooks takes the server's hook on a port of every address of the device until the context
@@ -248,7 +250,7 @@ func takeHooks(ctx context.Context, listener net.Listener, h home, down *atomic.
 	heard := make(chan struct{}, 1)
 	web := hooks.Server(&hooks.Handler{
 		Keys: &hooks.Keyed{Key: func() (string, bool) {
-			_, key, err := h.current()
+			_, key, _, err := h.current()
 			return key, err == nil
 		}},
 		Heard: func() {
@@ -275,36 +277,54 @@ func takeHooks(ctx context.Context, listener net.Listener, h home, down *atomic.
 }
 
 // The files in the program's own folder that set-up saves: the key, and the server the key named where
-// the settings fix none. A reset clears these two and nothing else.
+// the settings fix none, with the fingerprint of its certificate after one space where the key was typed
+// with one. A reset clears these two and nothing else.
 const (
 	keyFile    = "key"
 	serverFile = "server"
 )
 
-// home is the display's server and key: the server fixed in its settings, or else the one the first
-// key it took named, and the key set-up saved, both in its own folder.
+// home is the display's server and key: the server fixed in its settings with the fingerprint they fix
+// for it, or else the one the first key it took named with the fingerprint typed with it, and the key
+// set-up saved, both in its own folder.
 type home struct {
-	fixed string
-	state string
+	fixed    string
+	fixedPin string
+	state    string
 }
 
-// server is the display's server, empty for none.
-func (h home) server() (string, error) {
+// server is the display's server and the fingerprint every call to it pins, each empty for none.
+func (h home) server() (string, string, error) {
 	if h.fixed != "" {
-		return h.fixed, nil
+		return h.fixed, h.fixedPin, nil
 	}
 	text, err := os.ReadFile(filepath.Join(h.state, serverFile))
 	if errors.Is(err, fs.ErrNotExist) {
-		return "", nil
+		return "", "", nil
 	}
 	if err != nil {
-		return "", fmt.Errorf("reading the server it was set up with: %w", err)
+		return "", "", fmt.Errorf("reading the server it was set up with: %w", err)
 	}
-	address, err := server.ServerAddress(strings.TrimSpace(string(text)))
+	address, pin, err := learnedServer(string(text))
 	if err != nil {
-		return "", fmt.Errorf("the server it was set up with cannot be read: reset it at the display: %w", err)
+		return "", "", fmt.Errorf("the server it was set up with cannot be read: reset it at the display: %w", err)
 	}
-	return address, nil
+	return address, pin, nil
+}
+
+// learnedServer reads the server file: the address, and the fingerprint after one space where there is
+// one.
+func learnedServer(text string) (string, string, error) {
+	fields := strings.Fields(text)
+	if len(fields) == 0 || len(fields) > 2 {
+		return "", "", errors.New("the file is not a server's address")
+	}
+	address, err := server.ServerAddress(fields[0])
+	if err != nil || len(fields) == 1 {
+		return address, "", err
+	}
+	pin, err := server.Fingerprint(fields[1])
+	return address, pin, err
 }
 
 // key is the key set-up saved, empty for none.
@@ -319,23 +339,24 @@ func (h home) key() (string, error) {
 	return strings.TrimSpace(string(text)), nil
 }
 
-// current is the server and the key to call with, or server.ErrNoKey or server.ErrNoServer.
-func (h home) current() (string, string, error) {
+// current is the server, the key to call with and the fingerprint the call pins, empty for none, or
+// server.ErrNoKey or server.ErrNoServer.
+func (h home) current() (string, string, string, error) {
 	key, err := h.key()
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	if key == "" {
-		return "", "", server.ErrNoKey
+		return "", "", "", server.ErrNoKey
 	}
-	address, err := h.server()
+	address, pin, err := h.server()
 	if err != nil {
-		return "", "", err
+		return "", "", "", err
 	}
 	if address == "" {
-		return "", "", server.ErrNoServer
+		return "", "", "", server.ErrNoServer
 	}
-	return address, key, nil
+	return address, key, pin, nil
 }
 
 // forgetKey removes the saved key, which the server no longer takes. The server stays.
@@ -346,15 +367,16 @@ func (h home) forgetKey() error {
 	return nil
 }
 
-// save keeps what set-up took: the server the key named, where there is one to learn, and then
-// the key, so a key is never kept with no server to use it at. Each is written in one step, readable by
-// the program's user alone: the server mode 0600 and the key mode 0400.
-func (h home) save(key, learned string) error {
+// save keeps what set-up took: the server the key named, where there is one to learn, with the
+// fingerprint typed with it, and then the key, so a key is never kept with no server to use it at. Each
+// is written in one step, readable by the program's user alone: the server mode 0600 and the key mode
+// 0400.
+func (h home) save(key, learned, pin string) error {
 	if err := os.MkdirAll(h.state, 0o700); err != nil {
 		return fmt.Errorf("making the program's folder: %w", err)
 	}
 	if learned != "" {
-		if err := h.write(serverFile, learned, 0o600); err != nil {
+		if err := h.write(serverFile, strings.TrimSpace(learned+" "+pin), 0o600); err != nil {
 			return fmt.Errorf("keeping the server: %w", err)
 		}
 	}
@@ -393,7 +415,7 @@ func (h home) write(name, text string, mode os.FileMode) error {
 // The words set-up prints. A key is never among them.
 const (
 	saidAlreadySetUp  = "Already set up. Reset the display to set it up again."
-	saidNotAKey       = "That is not a key. Type the key and the address as the Hardware page shows them."
+	saidNotAKey       = "That is not a key. Type the key, the address and any fingerprint as the Hardware page shows them."
 	saidKeyNotGood    = "Key not good. Ask for the key to be shown again on the Hardware page."
 	saidNoServer      = "That key does not say which server. Type the key with the server's address after it, as the Hardware page shows them."
 	saidWrongServer   = "That key is for another server. Reset the display to move it to another server."
@@ -410,24 +432,26 @@ const (
 )
 
 // setUp takes a key typed at the display. line is what was typed: the key alone, or the key, one space
-// and the server's address. A display with no key, or whose key the server refuses, checks the new key
+// and the server's address, and where the server's certificate is self-signed one more space and its
+// fingerprint, which the check pins and which is kept with the server. A server named with another
+// fingerprint than the display's own is another server. A display with no key, or whose key the server refuses, checks the new key
 // by reading who is calling with it at its server, and saves it only where the server answers 200. A
 // display whose key works, or whose key cannot reach its server, changes nothing. It prints what
 // happened, and answers whether the display is now set up. The key is never printed or logged, and is
 // kept only in the key file.
 func setUp(line string, s settings.Settings, state string, client *http.Client, out io.Writer) bool {
 	say := func(words string) bool { fmt.Fprintln(out, words); return false }
-	home := home{fixed: s.Server, state: state}
+	home := home{fixed: s.Server, fixedPin: s.ServerCertificateFingerprint, state: state}
 	held, err := home.key()
 	if err != nil {
 		// The folder or the key cannot be read: the command was not run as root.
 		return say(saidNotRoot)
 	}
-	key, named, err := server.ReadKey(strings.TrimSpace(line))
+	key, named, pin, err := server.ReadKey(strings.TrimSpace(line))
 	if err != nil {
 		return say(saidNotAKey)
 	}
-	own, err := home.server()
+	own, ownPin, err := home.server()
 	switch {
 	case errors.Is(err, fs.ErrPermission):
 		return say(saidNotRoot)
@@ -436,26 +460,26 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	}
 	learned := ""
 	switch {
-	case own != "" && named != "" && !server.SameServer(own, named):
+	case own != "" && named != "" && (!server.SameServer(own, named) || pin != ownPin):
 		return say(saidWrongServer)
 	case own == "" && named == "":
 		return say(saidNoServer)
 	case own == "":
-		own, learned = named, named
+		own, ownPin, learned = named, pin, named
 	}
 	if held != "" {
-		switch _, err := checkKey(own, held, client); {
+		switch _, err := checkKey(own, ownPin, held, client); {
 		case err == nil:
 			return say(saidAlreadySetUp)
 		case !errors.Is(err, server.ErrKeyRefused):
 			return say(saidHeldUnreached)
 		}
 	}
-	hardware, err := checkKey(own, key, client)
+	hardware, err := checkKey(own, ownPin, key, client)
 	if err != nil {
 		return say(refusedWords(err))
 	}
-	if err := home.save(key, learned); err != nil {
+	if err := home.save(key, learned, ownPin); err != nil {
 		return say(saidNotSaved)
 	}
 	name := hardware.Name
@@ -466,17 +490,17 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	return true
 }
 
-// checkKey reads who is calling with a key at a server, over the same checked HTTPS as every call. The
-// key is sent only once the server's certificate is checked, so a server the device does not trust is
-// given nothing.
-func checkKey(address, key string, client *http.Client) (server.Hardware, error) {
+// checkKey reads who is calling with a key at a server, over the same checked HTTPS as every call,
+// pinning the fingerprint given, or checking the trust store where it is empty. The key is sent only
+// once the server's certificate is checked, so a server the device does not trust is given nothing.
+func checkKey(address, pin, key string, client *http.Client) (server.Hardware, error) {
 	caller, err := server.New(address, key, version, client)
 	if err != nil {
 		return server.Hardware{}, err
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
 	defer cancel()
-	return caller.Current(ctx)
+	return caller.Pinned(pin).Current(ctx)
 }
 
 // refusedWords is what a key the server did not take prints.
@@ -505,7 +529,7 @@ func refusedWords(err error) string {
 // the settings. It says in plain lines what it cleared, and never prints a key.
 func resetDisplay(state string, out io.Writer) error {
 	say := func(format string, args ...any) { fmt.Fprintf(out, "reset: "+format+"\n", args...) }
-	learned, _ := home{state: state}.server()
+	learned, _, _ := home{state: state}.server()
 	clear := func(name string) (bool, error) {
 		found := false
 		for _, path := range []string{filepath.Join(state, name), filepath.Join(state, name+".new")} {

@@ -288,6 +288,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $response->assertSee('value="'.self::KEY.'" readonly', false)->assertSee('value="'.self::SERVER.'" readonly', false)->assertSee('Server address');
         $response->assertSee('src="data:image/svg+xml;base64,'.base64_encode(self::IMAGE).'"', false)->assertSee('class="mh-set-up-qr"', false)->assertSee('data-testid="wifiName"', false)->assertSee('/assets/wifiCode.js', false);
         $response->assertSee(e(HardwareWords::keyWay('reader')), false)->assertSee('It is shown this once and never again.');
+        $response->assertDontSee('data-testid="serverCertificateFingerprint"', false)->assertDontSee('Server certificate fingerprint');
         $this->assertSame(1, preg_match('#data-mh-wifi data-testid="wifi">(.*?)Back to the hardware#s', (string) $response->getContent(), $wifi));
         $this->assertStringNotContainsString('name=', $wifi[1] ?? '', 'The Wi-Fi fields belong to no form, so nothing typed is sent.');
         $this->assertStringNotContainsString('<form', $wifi[1] ?? '');
@@ -302,6 +303,32 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('_token', $kept, 'The session read is the request\'s own.');
         $this->assertStringNotContainsString(self::KEY, $kept, 'The session holds neither the key nor its picture.');
         $this->assertStringNotContainsString(base64_encode(self::IMAGE), $kept);
+    }
+
+    public function test_a_key_with_the_servers_certificate_fingerprint_shows_it_says_the_device_pins_it_and_the_wifi_redraw_carries_it(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardwareRelease.view', 'system.integrationKey.view', 'system.integrationKey.replace']);
+        $fingerprint = str_repeat('0123456789abcdef', 4);
+        foreach (['reader' => true, 'cameraBarcodeReader' => false] as $type => $scanned) {
+            $made = $this->made('front', 'Front door');
+            $made['integrationKey']['hardware']['type'] = $type;
+            $made['serverCertificateFingerprint'] = $fingerprint;
+            $this->api->respond('POST', '/api/v1/integrationKeys/'.A::id($type.'Key').'/replace', 201, $made);
+
+            $response = $this->from('/admin/hardware')->post('/admin/hardware/'.A::id('front').'/keys/'.A::id($type.'Key').'/replacements')->assertStatus(201);
+
+            $page = HTMLDocument::createFromString((string) $response->getContent(), LIBXML_NOERROR);
+            $field = $page->querySelector('[data-testid="serverCertificateFingerprint"]');
+            $this->assertSame([$fingerprint, true], [$field?->getAttribute('value'), $field?->hasAttribute('readonly')], "{$type}: the fingerprint is shown, to read.");
+            $this->assertSame('Server certificate fingerprint', trim((string) $page->querySelector('label[for="serverCertificateFingerprint"]')?->textContent));
+            $this->assertSame('The device pins this certificate. Scanning the code, or typing the line, carries it.', trim((string) $page->querySelector('#serverCertificateFingerprintHint')?->textContent));
+            $this->assertSame(HardwareWords::keyWay($type, true), trim((string) $page->querySelector('[data-testid="keyWay"]')?->textContent), "{$type}: the way in names the fingerprint.");
+            $this->assertStringContainsString('fingerprint', HardwareWords::keyWay($type, true));
+            $this->assertSame($scanned, $page->querySelector('[data-testid="wifi"]') !== null);
+        }
+        $script = (string) file_get_contents(public_path('assets/wifiCode.js'));
+        $this->assertStringContainsString("document.getElementById('serverCertificateFingerprint')", $script, 'The redraw reads the fingerprint the page shows.');
+        $this->assertStringContainsString("key.value + ' ' + address.value + (fingerprint === null ? '' : ' ' + fingerprint.value)", $script, 'The redrawn code holds the key, the address and the fingerprint, each after one space, before the Wi-Fi code.');
     }
 
     public function test_set_up_of_a_type_whose_key_is_sent_asks_its_address_sends_it_and_says_whether_it_was_taken_with_no_qr_code(): void
@@ -1187,7 +1214,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         return [
             'integrationKey' => ['hardware' => $this->keyHardware($word, $name), 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('newKey', $name, ['access.access.check', 'access.toolSession.end']),
-            'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverUrl' => self::SERVER, 'send' => null, 'qrCode' => self::IMAGE,
+            'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverUrl' => self::SERVER, 'serverCertificateFingerprint' => null, 'send' => null, 'qrCode' => self::IMAGE,
         ];
     }
 

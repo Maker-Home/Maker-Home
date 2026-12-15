@@ -31,6 +31,10 @@ type Settings struct {
 	// Server is the program's server for good, where it is set. Left out, the program takes the server
 	// named by the first key it is set up with.
 	Server string
+	// ServerCertificateFingerprint is the SHA-256 fingerprint of the certificate of the server the
+	// settings fix, 64 hexadecimal characters in lower case, which every call to it pins; empty where the
+	// trust store checks it. It is given only beside Server.
+	ServerCertificateFingerprint string
 	// HookPort is the port the program takes the server's hook on, on every address of the host: 8437
 	// where the file gives none, and 0 for none, when every camera lives by its heartbeat alone.
 	HookPort int
@@ -46,6 +50,7 @@ type Settings struct {
 // file is the settings file as it is written. A word it does not know is refused.
 type file struct {
 	Server        string   `json:"server"`
+	Pin           string   `json:"serverCertificateFingerprint"`
 	HookPort      *int     `json:"hookPort"`
 	SpeechCommand []string `json:"speechCommand"`
 	FFmpeg        string   `json:"ffmpeg"`
@@ -78,6 +83,16 @@ func Read(path string) (Settings, error) {
 		if _, err := server.ServerAddress(s.Server); err != nil {
 			return Settings{}, fmt.Errorf("the settings' server cannot be used: %w", err)
 		}
+	}
+	if pin := strings.TrimSpace(f.Pin); pin != "" {
+		if s.Server == "" {
+			return Settings{}, errors.New("the settings' serverCertificateFingerprint is given only beside server")
+		}
+		read, err := server.Fingerprint(pin)
+		if err != nil {
+			return Settings{}, fmt.Errorf("the settings' serverCertificateFingerprint is the SHA-256 of the server's certificate: %w", err)
+		}
+		s.ServerCertificateFingerprint = read
 	}
 	if f.HookPort != nil {
 		if *f.HookPort != 0 && (*f.HookPort < 1024 || *f.HookPort > 65535) {

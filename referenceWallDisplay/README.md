@@ -53,7 +53,7 @@ An admin adds it on the Hardware page as a wall display, and the page shows its 
 sudo makerhome-wall-display -setUp
 ```
 
-At "Key:", type the key, or the key with the server's address after it, as the Hardware page shows it. It isn't shown as you type, and it's never taken from the command line. The display checks the key with the server, saves it where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds.
+At "Key:", type the key, or the line the Hardware page shows: the key, the server's address and, where there is one, the server certificate fingerprint, which the display pins. It isn't shown as you type, and it's never taken from the command line. The display checks the key with the server, saves it where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds.
 
 A display whose key still works won't take another; one whose key was revoked or replaced on its page in Hardware will. To move it to another server, or set it up from scratch:
 

@@ -138,6 +138,7 @@ services:
             MH_LOG_LEVEL:
             MH_ASK_REAUTHENTICATION:
             MH_SERVER_URL:
+            MH_SERVER_CERTIFICATE:
             MH_DB_HOSTNAME:
             MH_DB_PORT:
             MH_DB:
@@ -160,6 +161,9 @@ services:
             - serverStorage:/var/lib/makerhome/storage
             - *backups
             - files:/var/lib/makerhome/files
+            # The server's certificate alone, never its key, for the fingerprint a key just made carries
+            # (MH_SERVER_CERTIFICATE).
+            - /etc/makerhome/certificates/server.crt:/etc/makerhome/certificates/server.crt:ro
             # A request's body and its uploaded files are written here, in memory, never on a disk
             # (dev/phpFpmRequestTemp.conf, SEC-17); two bodies at the web server's 26m limit for each
             # of its workers, with room for one worker more: a cap sized for 27 workers, the most the

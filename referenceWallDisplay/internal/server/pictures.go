@@ -102,7 +102,7 @@ func (c *Client) picture(ctx context.Context, path, id string) (Picture, error) 
 // from its bytes, never taken from the answer, and a picture of any other type than the page shows is
 // refused.
 func (c *Client) fetch(ctx context.Context, path, address string) (Picture, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	request, err := http.NewRequestWithContext(withPin(ctx, c.pin), http.MethodGet, address, nil)
 	if err != nil {
 		return Picture{}, fmt.Errorf("making the request for %s: %w", path, err)
 	}
@@ -111,6 +111,9 @@ func (c *Client) fetch(ctx context.Context, path, address string) (Picture, erro
 	response, err := c.http.Do(request)
 	if err != nil {
 		return Picture{}, unreachable(err)
+	}
+	if err := c.pinHeld(response); err != nil {
+		return Picture{}, err
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode > 299 {

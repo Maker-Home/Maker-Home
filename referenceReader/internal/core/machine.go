@@ -135,14 +135,19 @@ type Options struct {
 	// one it learned from the first key it took, and empty while it belongs to none. A reader that
 	// belongs to none takes the server a scanned key names.
 	Server func() string
+	// ServerPin is the fingerprint of the certificate of the reader's server that every call pins, kept
+	// with that server, and empty where the server's certificate is checked against the trust store or
+	// the reader belongs to none. It is nil where the reader pins none.
+	ServerPin func() string
 	// TakeKey checks a scanned key at a server, and is nil where the reader cannot take one. It needs no
 	// screen. SaveKey saves a key it took, where the reader reads it again, with server, the server the
 	// key was checked at where the reader is to belong to it from now on, and empty where its server
-	// stays. firstHour says the key was taken in the first hour after the computer started: the key and
-	// server then stand over a key loaded by hand and a server fixed in the settings, and are kept both
-	// or neither. Otherwise server is the one a reader that belonged to none learns.
+	// stays, and pin, the fingerprint the check pinned, kept with server and empty for none. firstHour
+	// says the key was taken in the first hour after the computer started: the key and server then stand
+	// over a key loaded by hand and a server fixed in the settings, and are kept both or neither.
+	// Otherwise server is the one a reader that belonged to none learns.
 	TakeKey KeyChecker
-	SaveKey func(key, server string, firstHour bool) error
+	SaveKey func(key, server, pin string, firstHour bool) error
 	// SaveWifi hands a Wi-Fi network a scanned key carried to root, which joins it, and is nil where the
 	// reader cannot join one.
 	SaveWifi func(network wifi.Network) error

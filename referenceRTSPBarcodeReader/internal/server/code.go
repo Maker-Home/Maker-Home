@@ -18,21 +18,42 @@ var keyForm = regexp.MustCompile(`^mhk_[0-9A-Za-z]{12}_[0-9A-Za-z]{32}$`)
 var ErrNotAKey = errors.New("that is not a key")
 
 // ReadKey reads a key as it is typed: the key alone, or the key, one space and the address of the
-// server that showed it, as ServerAddress has it. It is the one place a key is told from anything
-// else, by that form alone. It answers the key and the address, which is empty where the line
-// carries none.
-func ReadKey(line string) (key, server string, err error) {
-	key, server, carries := strings.Cut(line, " ")
+// server that showed it, as ServerAddress has it, and after the address, where the server's certificate
+// is self-signed, one more space and the certificate's SHA-256 fingerprint, as Fingerprint has it. It is
+// the one place a key is told from anything else, by that form alone. It answers the key, the address
+// and the fingerprint, each empty where the line carries none.
+func ReadKey(line string) (key, server, pin string, err error) {
+	key, rest, carries := strings.Cut(line, " ")
 	if !keyForm.MatchString(key) {
-		return "", "", ErrNotAKey
+		return "", "", "", ErrNotAKey
 	}
 	if !carries {
-		return key, "", nil
+		return key, "", "", nil
 	}
+	server, rest, pinned := strings.Cut(rest, " ")
 	if _, err := ServerAddress(server); err != nil {
-		return "", "", ErrNotAKey
+		return "", "", "", ErrNotAKey
 	}
-	return key, server, nil
+	if pinned {
+		if pin, err = Fingerprint(rest); err != nil {
+			return "", "", "", ErrNotAKey
+		}
+	}
+	return key, server, pin, nil
+}
+
+// fingerprintForm is the SHA-256 fingerprint of a certificate as a key is typed with it: 64 hexadecimal
+// characters.
+var fingerprintForm = regexp.MustCompile(`^[0-9A-Fa-f]{64}$`)
+
+// Fingerprint checks the SHA-256 fingerprint of a server's certificate, as a key is typed with it or the
+// settings fix it: 64 hexadecimal characters. It answers the fingerprint in lower case, or an error that
+// says what is wrong with it.
+func Fingerprint(text string) (string, error) {
+	if !fingerprintForm.MatchString(text) {
+		return "", errors.New("a certificate's fingerprint is 64 hexadecimal characters")
+	}
+	return strings.ToLower(text), nil
 }
 
 // ServerAddress checks the address of a server: https, a host name or an IP address (IPv4, or IPv6 in

@@ -698,7 +698,7 @@ func TestAScannedKeyIsCheckedByTheStateReadWithTheKeyInItsHeaderAlone(t *testing
 	}))
 	defer stand.Close()
 	keys := Keys{Device: "laser1", Version: "1.4.2", HTTP: stand.Client()}
-	if err := keys.CheckKey(context.Background(), stand.URL, key); err != nil {
+	if err := keys.CheckKey(context.Background(), stand.URL, "", key); err != nil {
 		t.Fatal(err)
 	}
 	if len(asked) != 1 || asked[0] != "GET /api/v1/integrationKeys/current " || sent != key || agent != "makerhome-reader/1.4.2" || bearer != "" {
@@ -716,7 +716,7 @@ func TestAScannedKeyIsCheckedByTheStateReadWithTheKeyInItsHeaderAlone(t *testing
 		{http.StatusOK, `not an answer`, core.ErrAnswerUnreadable},
 	} {
 		status, answer = c.status, c.answer
-		err := keys.CheckKey(context.Background(), stand.URL, key)
+		err := keys.CheckKey(context.Background(), stand.URL, "", key)
 		if !errors.Is(err, c.want) {
 			t.Fatalf("%d %s: %v", c.status, c.answer, err)
 		}
@@ -724,7 +724,7 @@ func TestAScannedKeyIsCheckedByTheStateReadWithTheKeyInItsHeaderAlone(t *testing
 			t.Fatalf("%d: the error holds the key", c.status)
 		}
 	}
-	if err := (Keys{Version: "1.4.2", HTTP: stand.Client()}).CheckKey(context.Background(), "http://members.example.org", key); err == nil || strings.Contains(err.Error(), key) {
+	if err := (Keys{Version: "1.4.2", HTTP: stand.Client()}).CheckKey(context.Background(), "http://members.example.org", "", key); err == nil || strings.Contains(err.Error(), key) {
 		t.Fatal("a key was checked at an address that is not HTTPS, or the error holds it")
 	}
 }
@@ -737,7 +737,7 @@ func TestARedirectIsNeverFollowedSoTheKeyGoesNowhereElse(t *testing.T) {
 		http.Redirect(w, r, other.URL+r.URL.Path, http.StatusFound)
 	}))
 	defer stand.Close()
-	err := Keys{Version: "1.4.2", HTTP: stand.Client()}.CheckKey(context.Background(), stand.URL, "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01")
+	err := Keys{Version: "1.4.2", HTTP: stand.Client()}.CheckKey(context.Background(), stand.URL, "", "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01")
 	if !errors.Is(err, core.ErrRedirected) || elsewhere != 0 {
 		t.Fatalf("a redirect: %v, followed %d times", err, elsewhere)
 	}

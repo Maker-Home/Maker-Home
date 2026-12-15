@@ -27,6 +27,9 @@ import (
 type Client struct {
 	server string
 	key    string
+	// pin is the fingerprint of the server's certificate every call pins, and empty where the trust
+	// store checks it (Pinned).
+	pin    string
 	device string
 	agent  string
 	http   *http.Client
@@ -444,7 +447,7 @@ func refused(response *http.Response) *StatusError {
 }
 
 // clockOr is a failed call, told apart where it failed because the Pi's clock is not set yet, and where
-// the server's certificate is not one the reader trusts.
+// the server's certificate is not one the reader trusts, or not the one it pins.
 func clockOr(err error) error {
 	var invalid x509.CertificateInvalidError
 	if errors.As(err, &invalid) && invalid.Reason == x509.Expired && invalid.Cert != nil && time.Now().Before(invalid.Cert.NotBefore) {
@@ -452,7 +455,7 @@ func clockOr(err error) error {
 	}
 	var unknown x509.UnknownAuthorityError
 	var host x509.HostnameError
-	if errors.As(err, &unknown) || errors.As(err, &host) || errors.As(err, &invalid) {
+	if errors.As(err, &unknown) || errors.As(err, &host) || errors.As(err, &invalid) || errors.Is(err, errNotPinned) {
 		return fmt.Errorf("calling the server: %w: %w", core.ErrNotTrusted, err)
 	}
 	return fmt.Errorf("calling the server: %w", err)
@@ -465,7 +468,7 @@ type refusal struct {
 }
 
 func (c *Client) call(ctx context.Context, method, path string, body []byte, into any) error {
-	request, err := http.NewRequestWithContext(ctx, method, c.server+path, bytes.NewReader(body))
+	request, err := http.NewRequestWithContext(withPin(ctx, c.pin), method, c.server+path, bytes.NewReader(body))
 	if err != nil {
 		return fmt.Errorf("making the request for %s: %w", path, err)
 	}
@@ -479,6 +482,9 @@ func (c *Client) call(ctx context.Context, method, path string, body []byte, int
 	response, err := c.http.Do(request)
 	if err != nil {
 		return clockOr(err)
+	}
+	if err := c.pinHeld(response); err != nil {
+		return err
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode > 299 {

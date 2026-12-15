@@ -98,6 +98,7 @@ $retiredMasterKeys = is_string($retiredMasterKeys) ? $retiredMasterKeys : null;
 $operatorHost = env('MH_OPERATOR_HOST');
 $operatorAccount = env('MH_OPERATOR_ACCOUNT');
 $secondDevelopmentAddress = env('MH_DEV_SECOND_ADDRESS');
+$serverCertificate = env('MH_SERVER_CERTIFICATE');
 $searchEngine = SearchEngineConfiguration::fromValues(env('MH_SEARCH_HOSTNAME'), env('MH_SEARCH_PORT'), env('MH_SEARCH_KEY'));
 
 return [
@@ -108,6 +109,10 @@ return [
     'debug' => $environment === EnvironmentName::Local,
     'url' => env('MH_SERVER_URL', 'http://localhost'),
     'asset_url' => null,
+    // The file of the server's own certificate (PEM), as the web server shows it, or null where it is not
+    // set. A key just made carries its fingerprint where it is self-signed, for a device to pin
+    // (docs/design.md HW-4, App\Services\IntegrationKeys\ServerCertificate).
+    'server_certificate' => is_string($serverCertificate) && $serverCertificate !== '' ? $serverCertificate : null,
     // Stored and computed in UTC; shown in the organization's time zone, which is a setting.
     'timezone' => 'UTC',
     'locale' => 'en',

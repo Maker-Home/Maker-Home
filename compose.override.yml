@@ -31,6 +31,10 @@ x-serverEnvironment: &serverEnvironment
     # time of every request, asked for or not (dev/xdebug.ini).
     XDEBUG_MODE: "${MH_DEV_DEBUGGER:-off}"
     MH_SERVER_URL: https://${MH_DEV_ADDRESS:-server.localhost}:8192
+    # The web server's development certificate, self-signed, which the checkout mounted at /opt/makerhome
+    # holds (dev/webCertificate.sh): a key just made carries its fingerprint for a device to pin
+    # (docs/design.md HW-4).
+    MH_SERVER_CERTIFICATE: /opt/makerhome/dev/certificates/development.crt
     MH_DB_HOSTNAME: mh-db
     MH_DB_PORT: "5432"
     MH_DB_USERNAME: makerhome

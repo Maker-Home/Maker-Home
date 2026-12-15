@@ -15,6 +15,7 @@ import (
 type taking struct {
 	server    string
 	firstHour bool
+	pin       string
 }
 
 // inFirstHour is a bench whose reader holds a working key at its fixed server, started 20 minutes
@@ -24,10 +25,10 @@ func inFirstHour(t *testing.T) (*bench, *fakeKeys, *[]taking, *bytes.Buffer) {
 	b, taker, _, logged := keyBench(t)
 	b.hasKey, b.uptime = true, 20*time.Minute
 	takings := &[]taking{}
-	b.machine.o.SaveKey = func(key, server string, firstHour bool) error {
-		*takings = append(*takings, taking{server, firstHour})
+	b.machine.o.SaveKey = func(key, server, pin string, firstHour bool) error {
+		*takings = append(*takings, taking{server, firstHour, pin})
 		if server != "" {
-			b.server = server
+			b.server, b.pin = server, pin
 		}
 		return nil
 	}

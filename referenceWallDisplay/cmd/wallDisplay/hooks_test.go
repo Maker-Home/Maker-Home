@@ -33,11 +33,11 @@ func hooked(t *testing.T, api *apitest.API) *screens.Board {
 		Board: board,
 		Hooks: takeHooks(ctx, hooks.Limited(listener, 8), h, nil, slog.New(slog.DiscardHandler)),
 		Connect: func() (screens.Caller, error) {
-			address, key, err := h.current()
+			address, key, pin, err := h.current()
 			if err != nil {
 				return nil, err
 			}
-			return newClient(address, key, api.Client(), port)
+			return newClient(address, key, pin, api.Client(), port)
 		},
 		KeyRefused: func() {},
 		Address:    func() string { return "" },

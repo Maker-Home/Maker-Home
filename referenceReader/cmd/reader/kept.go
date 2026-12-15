@@ -25,10 +25,11 @@ import (
 // wireStore gives the loop what the reader keeps in its own folder: the server and key it calls with,
 // always as one pair, the server it belongs to, how a scanned key is checked and saved, what is done
 // with a key the server refused, and the computer's uptime, by which the first hour is measured. The
-// release each state read names is kept in the order given, which the update reads.
+// release each state read names is kept in the order given, which the update reads. Every call pins the
+// fingerprint kept with its server, where one is.
 func wireStore(o *core.Options, h home, k *keys, device string, client *http.Client, order *accesscheck.ReleaseOrder, port *accesscheck.HookPort, log *slog.Logger) {
 	o.Connect = func() (core.Checker, error) {
-		server, key, err := pair(h, k)
+		server, key, pin, err := pair(h, k)
 		if err != nil {
 			return nil, err
 		}
@@ -36,27 +37,33 @@ func wireStore(o *core.Options, h home, k *keys, device string, client *http.Cli
 		if err != nil {
 			return nil, err
 		}
-		return checker.Keeping(order).Hooking(port), nil
+		return checker.Pinned(pin).Keeping(order).Hooking(port), nil
 	}
 	o.Server = h.server
+	o.ServerPin = h.pin
 	o.TakeKey = accesscheck.Keys{Device: device, Version: version, HTTP: client}
-	o.SaveKey = func(key, server string, firstHour bool) error {
-		return saveKey(h, k, key, server, firstHour, log)
+	o.SaveKey = func(key, server, pin string, firstHour bool) error {
+		return saveKey(h, k, key, server, pin, firstHour, log)
 	}
 	o.KeyRefused = k.refused
 	o.Uptime = func() (time.Duration, error) { return uptimeIn(procUptime) }
 }
 
-// pair is the server to call and the key to call it with, read together under the lock every write of
-// them takes, so a call never pairs a new key with an old server. The server is read once, and where it
+// pair is the server to call, the key to call it with and the fingerprint the call pins, empty for none,
+// read together under the lock every write of them takes, so a call never pairs a new key with an old
+// server. The server is read once, and where it
 // comes from is that same read's, so a key refused meanwhile cannot pair one moment's server with
 // another's key. A key is offered only for the server it belongs to: where the server is one taken in a
 // first hour, the key loaded by hand, which belongs to the settings' server, is never offered.
-func pair(h home, k *keys) (string, string, error) {
+func pair(h home, k *keys) (string, string, string, error) {
 	k.pairing.Lock()
 	defer k.pairing.Unlock()
-	found, from := h.find()
-	return keyFor(h, k, found, from)
+	found, from, pin := h.locate()
+	server, key, err := keyFor(h, k, found, from)
+	if err != nil {
+		return "", "", "", err
+	}
+	return server, key, pin, nil
 }
 
 // keyFor is the server found and the key to call it with, given where the server comes from.
@@ -109,11 +116,12 @@ func uptimeIn(path string) (time.Duration, error) {
 	return time.Duration(seconds * float64(time.Second)), nil
 }
 
-// kept is what the server file holds, one line each and each optional:
+// kept is what the server file holds, one line each and each optional, each server followed by the
+// fingerprint of its certificate the reader pins, where the key it came with carried one:
 //
-//	https://learned.example.org                   the server learned by a reader that belonged to none
-//	taken https://taken.example.org               the server a key scanned in a first hour named
-//	pending https://next.example.org <token>      a server taken in a first hour whose key may not be saved yet
+//	https://learned.example.org [<fingerprint>]                the server learned by a reader that belonged to none
+//	taken https://taken.example.org [<fingerprint>]            the server a key scanned in a first hour named
+//	pending https://next.example.org <token> [<fingerprint>]   a server taken in a first hour whose key may not be saved yet
 //
 // A server taken in a first hour is written as pending, with a token, before its key is saved, and the
 // key is saved with the same token after it. The pending server is the reader's only while the saved
@@ -121,7 +129,8 @@ func uptimeIn(path string) (time.Duration, error) {
 // one after them the new key with the new server: both or neither. Once the key is saved the pending
 // server is settled as taken.
 type kept struct {
-	learned, taken, pending, token string
+	learned, taken, pending, token   string
+	learnedPin, takenPin, pendingPin string
 }
 
 // tokenForm is a token: 32 hexadecimal digits, random, which names one key taken and nothing else.
@@ -143,16 +152,28 @@ func readKept(path string) (kept, error) {
 		address := func(at int) (string, error) {
 			return core.ServerAddress(fields[at])
 		}
+		// A server's line may end with its fingerprint, one field past its own.
+		pinned := func(at int, pin *string) error {
+			if len(fields) <= at {
+				return nil
+			}
+			read, err := core.Fingerprint(fields[at])
+			*pin = read
+			return err
+		}
 		switch {
 		case len(fields) == 0:
 			continue
-		case len(fields) == 1 && k.learned == "":
+		case len(fields) <= 2 && fields[0] != "taken" && fields[0] != "pending" && k.learned == "":
 			k.learned, err = address(0)
-		case len(fields) == 2 && fields[0] == "taken" && k.taken == "":
+			err = errors.Join(err, pinned(1, &k.learnedPin))
+		case len(fields) <= 3 && len(fields) >= 2 && fields[0] == "taken" && k.taken == "":
 			k.taken, err = address(1)
-		case len(fields) == 3 && fields[0] == "pending" && k.pending == "" && tokenForm.MatchString(fields[2]):
+			err = errors.Join(err, pinned(2, &k.takenPin))
+		case len(fields) <= 4 && len(fields) >= 3 && fields[0] == "pending" && k.pending == "" && tokenForm.MatchString(fields[2]):
 			k.pending, err = address(1)
 			k.token = fields[2]
+			err = errors.Join(err, pinned(3, &k.pendingPin))
 		default:
 			err = errors.New("a line is not a server the reader keeps")
 		}
@@ -166,24 +187,31 @@ func readKept(path string) (kept, error) {
 // text is the server file's text for what is kept.
 func (k kept) text() string {
 	var b strings.Builder
+	line := func(fields ...string) {
+		if fields[len(fields)-1] == "" {
+			fields = fields[:len(fields)-1]
+		}
+		b.WriteString(strings.Join(fields, " ") + "\n")
+	}
 	if k.learned != "" {
-		b.WriteString(k.learned + "\n")
+		line(k.learned, k.learnedPin)
 	}
 	if k.taken != "" {
-		b.WriteString("taken " + k.taken + "\n")
+		line("taken", k.taken, k.takenPin)
 	}
 	if k.pending != "" {
-		b.WriteString("pending " + k.pending + " " + k.token + "\n")
+		line("pending", k.pending, k.token, k.pendingPin)
 	}
 	return b.String()
 }
 
-// home is whose reader this is: the server fixed in its settings, and what its own folder keeps, the
-// server file and the mark on the key it saved.
+// home is whose reader this is: the server fixed in its settings with the fingerprint they fix for it,
+// and what its own folder keeps, the server file and the mark on the key it saved.
 type home struct {
-	fixed   string
-	file    string
-	keyFile string
+	fixed    string
+	fixedPin string
+	file     string
+	keyFile  string
 }
 
 // find is the reader's server and where it comes from, in this order, the one place the order is
@@ -192,22 +220,28 @@ type home struct {
 // file that cannot be read gives the settings' server, and where the settings fix none,
 // core.ServerUnreadable.
 func (h home) find() (string, string) {
+	server, from, _ := h.locate()
+	return server, from
+}
+
+// locate is find, with the fingerprint pinned for the server found, kept with it, and empty for none.
+func (h home) locate() (string, string, string) {
 	k, err := readKept(h.file)
 	switch {
 	case err != nil && h.fixed != "":
-		return h.fixed, fromSettings
+		return h.fixed, fromSettings, h.fixedPin
 	case err != nil:
-		return core.ServerUnreadable, fromNone
+		return core.ServerUnreadable, fromNone, ""
 	case k.pending != "" && h.keyFile != "" && markOf(h.keyFile) == k.token:
-		return k.pending, fromTaken
+		return k.pending, fromTaken, k.pendingPin
 	case k.taken != "":
-		return k.taken, fromTaken
+		return k.taken, fromTaken, k.takenPin
 	case h.fixed != "":
-		return h.fixed, fromSettings
+		return h.fixed, fromSettings, h.fixedPin
 	case k.learned != "":
-		return k.learned, fromLearned
+		return k.learned, fromLearned, k.learnedPin
 	}
-	return "", fromNone
+	return "", fromNone, ""
 }
 
 // server is the reader's server, empty for none, and core.ServerUnreadable where the one it keeps
@@ -215,6 +249,12 @@ func (h home) find() (string, string) {
 func (h home) server() string {
 	server, _ := h.find()
 	return server
+}
+
+// pin is the fingerprint pinned for the reader's server, and empty for none.
+func (h home) pin() string {
+	_, _, pin := h.locate()
+	return pin
 }
 
 // connectTo is the server found to call, or why there is none.
@@ -229,17 +269,19 @@ func (h home) connectTo(server string) (string, error) {
 	}
 }
 
-// learn keeps the server a scanned key named at a reader that belonged to none.
-func (h home) learn(server string) error {
+// learn keeps the server a scanned key named at a reader that belonged to none, with the fingerprint
+// pinned for it, empty for none.
+func (h home) learn(server, pin string) error {
 	if _, err := core.ServerAddress(server); err != nil {
 		return fmt.Errorf("keeping the server: %w", err)
 	}
-	return h.write(kept{learned: server})
+	return h.write(kept{learned: server, learnedPin: pin})
 }
 
-// pend keeps a server taken in a first hour as pending, with the token its key will be saved with.
-// What else the file holds stays, so the old server is the reader's until the key is saved.
-func (h home) pend(server, token string) error {
+// pend keeps a server taken in a first hour as pending, with the token its key will be saved with and
+// the fingerprint pinned for it. What else the file holds stays, so the old server is the reader's
+// until the key is saved.
+func (h home) pend(server, pin, token string) error {
 	if _, err := core.ServerAddress(server); err != nil {
 		return fmt.Errorf("keeping the server: %w", err)
 	}
@@ -247,7 +289,7 @@ func (h home) pend(server, token string) error {
 	if err != nil {
 		k = kept{}
 	}
-	k.pending, k.token = server, token
+	k.pending, k.token, k.pendingPin = server, token, pin
 	return h.write(k)
 }
 
@@ -259,9 +301,9 @@ func (h home) settle() error {
 		return nil
 	}
 	if markOf(h.keyFile) == k.token {
-		k.taken = k.pending
+		k.taken, k.takenPin = k.pending, k.pendingPin
 	}
-	k.pending, k.token = "", ""
+	k.pending, k.token, k.pendingPin = "", "", ""
 	return h.write(k)
 }
 
@@ -334,7 +376,8 @@ func saveWifi(state string, network wifi.Network) error {
 	return syncFolder(state)
 }
 
-// saveKey saves a key the server took, with the server it is to be used at where that changes.
+// saveKey saves a key the server took, with the server it is to be used at where that changes, and the
+// fingerprint pinned for that server, kept with it and empty for none.
 //
 // After the first hour, the server a reader that belonged to none learns is saved before the key, so a
 // key is never kept with no server to use it at.
@@ -343,12 +386,12 @@ func saveWifi(state string, network wifi.Network) error {
 // as pending with a new token, the key is saved with that token in one step, which is the moment both
 // change, and the server is settled as taken. A failure to settle is logged and changes nothing: the
 // pending server is the key's while the key carries its token.
-func saveKey(h home, k *keys, key, server string, firstHour bool, log *slog.Logger) error {
+func saveKey(h home, k *keys, key, server, pin string, firstHour bool, log *slog.Logger) error {
 	k.pairing.Lock()
 	defer k.pairing.Unlock()
 	if !firstHour {
 		if server != "" {
-			if err := h.learn(server); err != nil {
+			if err := h.learn(server, pin); err != nil {
 				return err
 			}
 		}
@@ -363,7 +406,7 @@ func saveKey(h home, k *keys, key, server string, firstHour bool, log *slog.Logg
 	}
 	token := hex.EncodeToString(random)
 	if server != "" {
-		if err := h.pend(server, token); err != nil {
+		if err := h.pend(server, pin, token); err != nil {
 			return err
 		}
 	}

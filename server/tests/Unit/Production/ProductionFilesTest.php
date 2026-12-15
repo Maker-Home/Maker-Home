@@ -580,7 +580,7 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame($newest."\n", $run->getOutput(), 'The name alone, which mh backup restore takes, of the newest backup of the database.');
     }
 
-    public function test_the_site_file_fills_in_only_the_host_names_web_env_gives_and_logs_no_query_string(): void
+    public function test_the_site_file_fills_in_only_the_host_names_web_env_gives_answers_the_hosts_address_by_the_server_and_logs_no_query_string(): void
     {
         $site = (string) file_get_contents(self::root().'/production/site.conf.template');
         preg_match_all('/\$\{([A-Z_]+)\}/', $site, $filled);
@@ -594,6 +594,8 @@ final class ProductionFilesTest extends TestCase
             $this->assertStringNotContainsString($withQuery, $format[1]);
         }
         $this->assertStringNotContainsString('listen 80 ssl', $site);
+        $this->assertSame(1, preg_match('/^server \{\n    listen 443 ssl default_server;\n(?:    .*\n|\n)*?    server_name \$\{MH_SERVER_HOST\} mh-web;$/m', $site), 'The server\'s block is the default on 443, so the host\'s address reaches the server.');
+        $this->assertStringNotContainsString('ssl_reject_handshake', $site, 'No connection by the host\'s address is refused at the handshake.');
         $this->assertStringContainsString('"$request_method $uri"', $format[1], 'The path alone is logged.');
     }
 

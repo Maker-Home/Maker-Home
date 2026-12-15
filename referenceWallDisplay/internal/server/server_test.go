@@ -215,7 +215,7 @@ func TestReadKeyTakesTheKeyAloneOrWithTheServersAddress(t *testing.T) {
 		typed + " https://192.0.2.1:8443/":      "https://192.0.2.1:8443/",
 		typed + " https://[2001:db8::1]:8443":  "https://[2001:db8::1]:8443",
 	} {
-		got, named, err := server.ReadKey(line)
+		got, named, _, err := server.ReadKey(line)
 		if err != nil || got != typed || named != want {
 			t.Errorf("a line was read as %q with %v", named, err)
 		}
@@ -237,7 +237,7 @@ func TestReadKeyRefusesANearKeyAndACredential(t *testing.T) {
 		typed + " https://members.example.org/path",
 		typed + "  https://members.example.org",
 	} {
-		_, _, err := server.ReadKey(line)
+		_, _, _, err := server.ReadKey(line)
 		if !errors.Is(err, server.ErrNotAKey) {
 			t.Errorf("line %d was read as a key", i)
 		}
@@ -347,6 +347,33 @@ func TestAWebPageIsAWholeHttpsAddressWithAHostAndNoUser(t *testing.T) {
 	} {
 		if _, err := server.WebPage(text); (err == nil) != good {
 			t.Errorf("%q: %v", text, err)
+		}
+	}
+}
+
+func TestReadKeyTakesTheFingerprintAfterTheAddressAndRefusesOneThatIsNot(t *testing.T) {
+	const typed = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
+	const pin = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	for line, want := range map[string]string{
+		typed + " https://192.0.2.1 " + pin:                  pin,
+		typed + " https://192.0.2.1 " + strings.ToUpper(pin): pin,
+		typed + " https://members.example.org:8443/ " + pin: pin,
+	} {
+		got, named, read, err := server.ReadKey(line)
+		if err != nil || got != typed || named == "" || read != want {
+			t.Errorf("a line was read with the fingerprint %q and %v", read, err)
+		}
+	}
+	for i, line := range []string{
+		typed + " https://192.0.2.1 " + pin[1:],
+		typed + " https://192.0.2.1 " + pin + "0",
+		typed + " https://192.0.2.1 " + pin[1:] + "g",
+		typed + " https://192.0.2.1 " + pin + " more",
+		typed + " https://192.0.2.1  " + pin,
+		typed + " " + pin,
+	} {
+		if _, _, _, err := server.ReadKey(line); !errors.Is(err, server.ErrNotAKey) {
+			t.Errorf("line %d was read as a key", i)
 		}
 	}
 }
