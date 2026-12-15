@@ -17,11 +17,11 @@
 # - Every PHP service starts through production/phpEntrypoint.sh, which prepares Laravel's storage and
 #   runs the service's command as the account that owns the checkout, so mh (run by that account) and the
 #   services read and write the same files.
-# - The server's and the frontend's PHP-FPM take production/opcache.ini, so PHP's code cache never looks
-#   for a changed file: mh update restarts both on the new code, and builds both apps' routes and views
-#   first. Laravel's configuration is not cached, so a restart still takes a changed environment.
-# - The server's PHP-FPM alone also takes production/opcachePreload.ini, so at its start it compiles the
-#   framework and the server's shared classes once (production/preload.php), and no request includes them.
+# - The server's and the frontend's PHP-FPM take production/opcache.ini, so PHP's code cache looks for a
+#   changed file once a minute: the code, routes and views mh update writes are served within a minute,
+#   with no restart. Laravel's configuration is not cached, so a restart still takes a changed environment.
+# - The server's PHP-FPM alone also takes production/opcachePreload.ini, so at its start it compiles
+#   Laravel's framework once (production/preload.php), and no request includes it.
 # - The server's services (mh-server, mh-scheduler, the copies of mh-worker and of mh-long-worker)
 #   share one storage volume, so the token signing pair and the package manifest are one copy for all of
 #   them; they run as one account, so nothing needs a folder of its own.

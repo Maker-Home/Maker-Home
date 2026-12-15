@@ -48,6 +48,9 @@ final class UpdateCommandTest extends TestCase
     /** What git is asked of the migrations the pull brought, once it is done. */
     private const string PULLED = 'git diff --name-only --no-renames --diff-filter=AM '.self::LEFT.' '.self::REACHED.' -- server/database/migrations';
 
+    /** What git is asked, at a light update's end, of the files whose change reloads the server's PHP. */
+    private const string RELOADING = 'git diff --name-only '.self::LEFT.' '.self::REACHED.' -- server/composer.lock production/preload.php production/opcache.ini production/opcachePreload.ini';
+
     /** A migration a pretend pull brings, as git diff names its file. */
     private const string MIGRATION = 'server/database/migrations/2030_06_01_000000_add_a_column.php';
 
@@ -154,12 +157,35 @@ final class UpdateCommandTest extends TestCase
             self::SERVER.' php -d memory_limit=1G artisan mh:catalogues:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:plugins:waiting',
             self::SERVER.' php -d memory_limit=1G artisan mh:stubs:waiting --once-whole',
-            self::COMPOSE.' up -d --force-recreate mh-server mh-frontend',
+            self::RELOADING,
+            self::COMPOSE.' up -d mh-server mh-frontend',
             self::SERVER.' php -d memory_limit=1G artisan queue:restart',
             self::COMPOSE.' up -d --build --scale mh-worker=1',
-        ], $processes->commandLines(), 'No connector, door, scheduler or worker is stopped, nothing is migrated, and the server and the frontend are made again only once the new code is ready.');
+        ], $processes->commandLines(), 'No connector, door, scheduler or worker is stopped, nothing is migrated or restarted, and the server and the frontend are brought up only once the new code is ready, made again only where their image changed.');
         $this->assertStringContainsString('This update brings no database migration and finds none pending, so it stops nothing.', $terminal->output());
         $this->assertSame(self::FINISHED."\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE));
+    }
+
+    public function test_an_update_that_brings_no_migration_reloads_the_servers_php_for_new_packages_and_makes_both_again_for_new_cache_settings(): void
+    {
+        $tail = static fn (RecordingProcessRunner $processes): array => array_slice($processes->commandLines(), array_search(self::RELOADING, $processes->commandLines(), true) + 1, 4);
+
+        $reloaded = $this->lightRun([new ProcessOutput(0, "production/preload.php\nserver/composer.lock\n"), new ProcessOutput(0, "c0ffee\n"), new ProcessOutput(0, "c0ffee\n")]);
+        $this->assertSame([
+            self::COMPOSE.' ps --quiet mh-server',
+            self::COMPOSE.' up -d mh-server mh-frontend',
+            self::COMPOSE.' ps --quiet mh-server',
+            self::COMPOSE.' kill -s USR2 mh-server',
+        ], $tail($reloaded), 'The same server, whose preloaded framework is the old one, reloads gracefully; the frontend preloads nothing.');
+
+        $remade = $this->lightRun([new ProcessOutput(0, "server/composer.lock\n"), new ProcessOutput(0, "c0ffee\n"), new ProcessOutput(0, "decade\n")]);
+        $this->assertNotContains(self::COMPOSE.' kill -s USR2 mh-server', $remade->commandLines(), 'A server up -d made again preloaded the new packages at its start.');
+
+        $settings = $this->lightRun([new ProcessOutput(0, "production/opcache.ini\nserver/composer.lock\n")]);
+        $this->assertSame([
+            self::COMPOSE.' up -d --force-recreate mh-server mh-frontend',
+            self::SERVER.' php -d memory_limit=1G artisan queue:restart',
+        ], array_slice($tail($settings), 0, 2), 'A mount of one settings file shows the new file only to a container made again, so both are made again and nothing is reloaded.');
     }
 
     public function test_a_migration_already_pending_makes_the_update_stop_what_writes_and_migrate(): void
@@ -795,8 +821,9 @@ final class UpdateCommandTest extends TestCase
      *
      * @param  bool  $productionHost  Whether the run is on a host that runs production's containers.
      * @param  bool  $migrates  Whether the pull brings a migration.
+     * @param  list<ProcessOutput>  $after  What the captures after those answer, in order.
      */
-    private function productionRun(bool $productionHost = false, bool $migrates = true): RecordingProcessRunner
+    private function productionRun(bool $productionHost = false, bool $migrates = true, array $after = []): RecordingProcessRunner
     {
         return new RecordingProcessRunner([], [
             ...($productionHost ? [] : [new ProcessOutput(0, 'production')]),
@@ -808,7 +835,24 @@ final class UpdateCommandTest extends TestCase
             ...($productionHost ? [new ProcessOutput(0, "1a2b\n")] : []),
             new ProcessOutput(0, self::REACHED."\n"),
             ...($migrates ? [] : [self::brought(false)]),
+            ...$after,
         ]);
+    }
+
+    /**
+     * A light update on a production host that works, from a record with no line.
+     *
+     * @param  list<ProcessOutput>  $after  What the captures after the pull's answer, in order.
+     */
+    private function lightRun(array $after): RecordingProcessRunner
+    {
+        if (is_file($this->checkout.'/'.UpdateCommand::HISTORY_FILE)) {
+            unlink($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
+        }
+        $processes = $this->productionRun(true, false, $after);
+        $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run());
+
+        return $processes;
     }
 
     /**

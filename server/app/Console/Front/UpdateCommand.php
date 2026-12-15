@@ -80,25 +80,35 @@ use Psr\Clock\ClockInterface;
  *
  * After the pull the images are built again. A full update makes the server and the frontend again on
  * them where anything changed, so the packages are installed for, and the migrations run on, the PHP
- * the services will run; a light one only builds them, so nothing serves the new code before its
- * packages are installed with the door open. Packages are installed without the development ones, in the Composer tool service, with
+ * the services will run; a light one only builds them, and brings the two up on them at its end, once
+ * the new packages are installed, so the server preloads the new ones. Packages are installed without the development ones, in the Composer tool service, with
  * Composer's scripts off (the tool holds no secret, and a script would boot artisan), the server's trim
  * of Amazon's kit run by name; then each running app finds its packages again (`artisan
  * package:discover`, since each keeps its own manifest). Then, in production wherever it runs, each
  * app's routes and compiled views are built (`route:cache`, `view:cache`), before the migrations, with
- * the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}). Then the
- * server and the frontend are restarted, since production's PHP code cache never looks for a changed
- * file (production/opcache.ini) and would otherwise run the old code: in a full update once the
- * migrations have run and while the door is still stopped, so nothing runs the old code on the new
- * schema; in a light one with the door open, made again (`up -d --force-recreate`) so the one restart
- * puts them on the new image and the new code at once, after which the workers are told to restart
- * (`queue:restart`; each exits after its job and its restart rule starts it again). Then every service
- * but the tunnel's connector, which stays under its profile, is brought up on the new code and images,
- * with as many workers as there were, so one the pull added starts, and then the connector, where the
- * update stopped it. Where that last bringing up fails part way in a full update, the writers are
- * stopped again, so the state is the one a rerun resumes. A failure before the pull starts again the
- * services the update stopped, since nothing changed; a failure at or after it leaves them as they are,
- * and says so with the version left.
+ * the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}).
+ *
+ * Production's PHP code cache looks at a file's time once a minute (production/opcache.ini), so the two
+ * PHP-FPMs serve the new code, routes and views within a minute of their writing, with no restart. A
+ * full update restarts the server and the frontend once the migrations have run and while the door is
+ * still stopped, so nothing runs the old code on the new schema. A light one brings the two up
+ * (`up -d`), which makes one again only where its image or its configuration changed, and refuses no
+ * request. Where the pull changed the code cache's settings ({@see SETTINGS_FILES}) that is a change of
+ * their configuration: each settings file is mounted into the containers on its own, and such a mount
+ * keeps showing the file it was started with, so the two are made again (`up -d --force-recreate`),
+ * which refuses requests while they start. Otherwise the server's PHP-FPM is reloaded in place where the
+ * pull changed its packages or the preload script ({@see RELOAD_FILES}), since a preloaded file stays in
+ * memory until PHP-FPM starts again (production/preload.php). The reload is PHP-FPM's graceful one, its
+ * USR2 signal, which keeps the listening socket open while it replaces its workers, so a request waits
+ * and none is refused; it is skipped where `up -d` made the server again, which preloaded afresh. The
+ * frontend preloads nothing and is never reloaded. The workers are then told to restart (`queue:restart`; each exits after its job
+ * and its restart rule starts it again). Then every service but the tunnel's connector, which stays
+ * under its profile, is brought up on the new code and images, which makes again only a service whose
+ * image or configuration changed, with as many workers as there were, so one the pull added starts, and
+ * then the connector, where the update stopped it. Where that last bringing up fails part way in a full
+ * update, the writers are stopped again, so the state is the one a rerun resumes. A failure before the
+ * pull starts again the services the update stopped, since nothing changed; a failure at or after it
+ * leaves them as they are, and says so with the version left.
  *
  * Once the packages are installed, each Go program whose folder the pull changed, or whose `bin/` is
  * missing, is built again with the host's `go` into its own `bin/`, and the camera barcode reader's user
@@ -150,6 +160,20 @@ final readonly class UpdateCommand
 
     /** The services every step of a production host's update runs in, made again on a new image. */
     private const array STEP_SERVICES = [Workplace::SERVICE, Workplace::FRONTEND_SERVICE];
+
+    /**
+     * The files, from the checkout's root, whose change in a light update reloads the server's PHP-FPM:
+     * the server's packages, the framework it preloads among them, and the preload script
+     * (production/preload.php).
+     */
+    private const array RELOAD_FILES = ['server/composer.lock', 'production/preload.php'];
+
+    /**
+     * The code cache's settings files, from the checkout's root, each mounted into the server's or the
+     * frontend's container on its own (production/compose.yml); their change in a light update makes the
+     * two again, since a mount of one file keeps showing the file the container started with.
+     */
+    private const array SETTINGS_FILES = ['production/opcache.ini', 'production/opcachePreload.ini'];
 
     /** The worker services a developer's machine brings up and restarts on the new code. */
     private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-long-worker'];
@@ -451,8 +475,8 @@ final readonly class UpdateCommand
                     return $this->failedAfterPull('The images could not be built or the services recreated; the packages were not installed.', $left, $stopped);
                 }
             } else {
-                // Only built: making the two again here would serve the new code, with the door open, before its packages are installed.
-                $this->terminal->line('Building the images of the server and the frontend again; they are made again on them once the new code is ready.');
+                // Only built: a server made again here would preload the old packages, which are installed after.
+                $this->terminal->line('Building the images of the server and the frontend again; where one changed, they are made again on it once the new code is ready.');
                 if ($this->compose(['build', ...self::STEP_SERVICES]) !== 0) {
                     return $this->failedAfterPull('The images could not be built; the packages were not installed.', $left, $stopped);
                 }
@@ -486,16 +510,19 @@ final readonly class UpdateCommand
         $this->showWaitingStubs();
 
         if ($host) {
-            // PHP's code cache in production never looks for a changed file (production/opcache.ini), so
-            // the two PHP-FPMs read the new code, routes and views only once restarted.
-            $this->terminal->line($full ? 'Restarting the server and the frontend on the new code.' : 'Making the server and the frontend again on the new image and the new code.');
-            if ($this->compose($full ? ['restart', ...self::STEP_SERVICES] : ['up', '-d', '--force-recreate', ...self::STEP_SERVICES]) !== 0) {
-                return $this->failedAfterPull($full
-                    ? 'The migrations applied, and the server and the frontend could not be restarted; no other service was started.'
-                    : 'The server and the frontend could not be made again on the new code.', $left, $stopped);
-            }
-            if (! $full && ! $this->restartWorkers()) {
-                return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, $stopped);
+            if ($full) {
+                $this->terminal->line('Restarting the server and the frontend on the new code.');
+                if ($this->compose(['restart', ...self::STEP_SERVICES]) !== 0) {
+                    return $this->failedAfterPull('The migrations applied, and the server and the frontend could not be restarted; no other service was started.', $left, $stopped);
+                }
+            } else {
+                $unserved = $this->serveWithoutRestart($left, $reached);
+                if ($unserved !== null) {
+                    return $this->failedAfterPull($unserved, $left, $stopped);
+                }
+                if (! $this->restartWorkers()) {
+                    return $this->failedAfterPull('queue:restart failed; restart the workers manually.', $left, $stopped);
+                }
             }
             $this->terminal->line('Bringing every service up on the new code.');
             // The number compose.yml sets is brought back where docker compose could not say how many there were.
@@ -614,6 +641,64 @@ final readonly class UpdateCommand
         }
 
         return null;
+    }
+
+    /**
+     * Put the server and the frontend on the new code in a light update: make them again where the pull
+     * changed a file of {@see SETTINGS_FILES}; otherwise bring them up, which makes one again only where
+     * its image or its configuration changed, and reload the server's PHP-FPM gracefully where the pull
+     * changed a file of {@see RELOAD_FILES} and `up -d` did not make the server again. Their code cache
+     * serves the rest of the new code within a minute (production/opcache.ini).
+     *
+     * @param  string  $left  The commit the update left.
+     * @param  string  $reached  The commit the pull reached.
+     * @return ?string What failed; null when both serve the new code.
+     */
+    private function serveWithoutRestart(string $left, string $reached): ?string
+    {
+        $changed = $this->processes->capture(['git', 'diff', '--name-only', $left, $reached, '--', ...self::RELOAD_FILES, ...self::SETTINGS_FILES], $this->workplace->root);
+        $files = preg_split('/\R/', trim($changed->output), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Where git cannot say what the pull changed, the two are made again, so no old setting is kept.
+        if ($changed->exitCode !== 0 || array_intersect($files, self::SETTINGS_FILES) !== []) {
+            $this->terminal->line('Making the server and the frontend again, since the code cache\'s settings changed; requests are refused while they start.');
+
+            return $this->compose(['up', '-d', '--force-recreate', ...self::STEP_SERVICES]) === 0
+                ? null
+                : 'The server and the frontend could not be made again on the new settings.';
+        }
+        $reload = $files !== [];
+        $before = $reload ? $this->serverContainer() : null;
+        $this->terminal->line('Bringing the server and the frontend up; one is made again only where its image changed, and the rest of the new code is served within a minute.');
+        if ($this->compose(['up', '-d', ...self::STEP_SERVICES]) !== 0) {
+            return 'The server and the frontend could not be brought up on the new code.';
+        }
+        if (! $reload) {
+            return null;
+        }
+        $after = $this->serverContainer();
+        if ($before !== null && $after !== null && $before !== $after) {
+            $this->terminal->line('The server was made again on its new image, so it loaded its new packages at its start.');
+
+            return null;
+        }
+        $this->terminal->line('Reloading the server\'s PHP in place, since its packages or its preload script changed; no request is refused.');
+
+        return $this->compose(['kill', '-s', 'USR2', Workplace::SERVICE]) === 0
+            ? null
+            : 'The server\'s PHP could not be reloaded on its new packages; reload it (docker compose -f compose.yml -f production/compose.yml --env-file '.Workplace::PRODUCTION_ENVIRONMENT_FILE.' kill -s USR2 '.Workplace::SERVICE.').';
+    }
+
+    /**
+     * The id of the server's container, to tell whether `up -d` made it again.
+     *
+     * @return ?string Null where docker compose cannot say, or there is none.
+     */
+    private function serverContainer(): ?string
+    {
+        $listed = $this->processes->capture($this->workplace->compose(['ps', '--quiet', Workplace::SERVICE]), $this->workplace->root);
+        $id = trim($listed->output);
+
+        return $listed->exitCode === 0 && $id !== '' ? $id : null;
     }
 
     /**

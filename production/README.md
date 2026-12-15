@@ -8,8 +8,8 @@ Before the first real install, also work through [firstInstallChecks.md](firstIn
 |---|---|
 | `compose.yml` | Production's own compose file, merged on top of the shared one. Its comments say why each line differs from development |
 | `phpEntrypoint.sh` | The entrypoint of every PHP service: prepares Laravel's storage, then runs the service as the account that owns the checkout |
-| `opcache.ini` | PHP's code cache in the server's and the frontend's PHP-FPM, which never looks for a changed file |
-| `opcachePreload.ini`, `preload.php` | PHP's preloading in the server's PHP-FPM: at its start it compiles the framework and the server's shared classes once |
+| `opcache.ini` | PHP's code cache in the server's and the frontend's PHP-FPM, which looks for a changed file once a minute |
+| `opcachePreload.ini`, `preload.php` | PHP's preloading in the server's PHP-FPM: at its start it compiles Laravel's framework once |
 | `site.conf.template` | The web server's site file: the two host names, HTTPS with the host's certificates, the connector's listeners |
 | `environment/makerhome.env.template` | The template of the host's one environment file, a section for each service that reads it, with no secret in it |
 | `.gitignore` | Keeps `updateHistory`, the record `mh update` writes, and its lock out of git |
@@ -133,7 +133,7 @@ docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhom
 
 The Composer tool writes only the two `vendor/` folders, which must exist before it first runs.
 
-The last five build each app's routes and compiled views, and the server's compiled catalogue, into its storage, and `mh update` builds them again at every update. PHP's code cache here never looks for a changed file ([`opcache.ini`](opcache.ini)), so a change to the checkout takes effect only when the server and the frontend restart, which `mh update` does. The server's restart also preloads its classes again ([`preload.php`](preload.php)), and writes one line to its log with the number of files compiled and skipped.
+The last five build each app's routes and compiled views, and the server's compiled catalogue, into its storage, and `mh update` builds them again at every update. PHP's code cache here looks for a changed file once a minute ([`opcache.ini`](opcache.ini)), so a change to the checkout is served within a minute with no restart. The server preloads the framework when its PHP-FPM starts ([`preload.php`](preload.php)), and writes one line to its log with the number of files compiled and skipped; a preloaded file is read again only when PHP-FPM starts or reloads.
 
 The configuration is never cached: once cached, Laravel's `env()` answers null, so a restart would no longer take a changed environment, which the key procedures rely on, and every secret of the environment would be written into a file.
 
@@ -271,7 +271,7 @@ sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-
 - The server's PHP answers as many requests at once as it has workers, `MH_SERVER_WORKERS` from install step 6, all started and kept ready, and the frontend's five (`dev/phpFpmRequestTemp.conf`). At PHP's limit of 128 MB a request, the server's workers can take 128 MB each and the frontend's five 640 MB; the folders that hold requests' bodies in memory are capped for 27 server workers and take memory only as they fill.
 - The long worker's PHP may take 1 GB, since one import run reads a whole account's documents; the other workers keep a request's 128 MB.
 - Change the server's number of workers by running install step 6's script again, then `up -d`. The server and the frontend each also keep PHP's code cache, up to 384 MB of shared memory (`dev/phpIni.ini`).
-- A file changed by hand in the checkout is not seen until the server and the frontend restart: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env restart mh-server mh-frontend`. A changed route or view needs its cache built again before that restart, with the commands of install step 4.
+- A file changed by hand in the checkout is served within a minute. A changed route or view needs its cache built again, with the commands of install step 4. A change under `server/vendor/` reaches the preloaded framework only once the server's PHP reloads, which refuses no request: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env kill -s USR2 mh-server`.
 - Four workers run, and one `mh-long-worker` for long jobs such as imports. Change the number with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --scale mh-worker=<number>`. Any later `up -d` without `--scale` brings back four, so add the same `--scale` to it. `mh update` keeps the number of workers, and brings `mh-long-worker` back to one.
 - After renewing a certificate: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env exec mh-web nginx -s reload`.
 - After making the server or the frontend again by hand, restart the web server last: `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env restart mh-web`.
@@ -298,7 +298,7 @@ The Hardware page shows a red banner from step 3 on. Revoking or retiring the la
 
 It names no person, from the menu or the terminal: its line in `production/updateHistory` names who ran it, as the account at the terminal and the host. It fetches first and reads what the pull brings (OPS-5):
 
-- An update with no database migration stops nothing. It pulls, builds, installs the packages, builds again each Go program whose folder changed and restarts the camera barcode reader where it is installed, builds both apps' routes and views, restarts the server and the frontend on the new code, and tells the workers to restart, each after its job. The API answers 502 for about twenty seconds while the server preloads.
+- An update with no database migration stops nothing and refuses no request. It pulls, builds, installs the packages, builds again each Go program whose folder changed and restarts the camera barcode reader where it is installed, builds both apps' routes and views, and tells the workers to restart, each after its job. The server and the frontend serve the new code within a minute. A service whose image changed is made again on it. Where the pull changed the server's packages or the preload script, the server's PHP reloads in place. Where it changed `opcache.ini` or `opcachePreload.ini`, the server and the frontend are made again, and requests are refused while they start.
 - An update with a database migration, brought by the pull or already waiting, first stops the connector, the door, the scheduler and the workers, then does the same, migrates, runs `mh plugins waiting`, and brings everything back up. Start it when no import is running: a job still running 90 seconds after the stop is ended.
 
 `--backup` takes a backup before the pull, and the update stops there if it fails. Without it, the nightly backup is the one to go back to. Take one before an update that migrates on a day's data you cannot lose.

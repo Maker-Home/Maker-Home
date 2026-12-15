@@ -694,14 +694,14 @@ final class ProductionFilesTest extends TestCase
         $this->assertSame(self::sorted($taking), self::sorted($named[1]), 'Step 2 makes again every service handed the master key, and no other, so none still encrypts under the old key.');
     }
 
-    public function test_production_alone_stops_the_code_cache_of_the_server_and_the_frontend_looking_for_changed_files(): void
+    public function test_production_alone_has_the_code_cache_of_the_server_and_the_frontend_look_for_changed_files_once_a_minute(): void
     {
         $mount = '- ./production/opcache.ini:/usr/local/etc/php/conf.d/zz-makerhome-production.ini:ro';
         $services = self::services(self::production());
 
-        $this->assertSame(['opcache.validate_timestamps' => '0'], self::iniSettings('production/opcache.ini'));
+        $this->assertSame(['opcache.validate_timestamps' => '1', 'opcache.revalidate_freq' => '60'], self::iniSettings('production/opcache.ini'));
         foreach (['mh-server', 'mh-frontend'] as $service) {
-            $this->assertStringContainsString($mount, $services[$service], "{$service}'s PHP-FPM runs the code it read at its start until mh update restarts it.");
+            $this->assertStringContainsString($mount, $services[$service], "{$service}'s PHP-FPM serves a file mh update changed within a minute, with no restart.");
         }
         $this->assertSame(2, substr_count(self::production(), 'production/opcache.ini:'), 'The command line\'s services run without the cache.');
         foreach (['compose.yml', 'compose.override.yml'] as $file) {
@@ -716,7 +716,7 @@ final class ProductionFilesTest extends TestCase
 
         $this->assertSame(['opcache.preload' => '/opt/makerhome/production/preload.php'], self::iniSettings('production/opcachePreload.ini'));
         $this->assertStringContainsString('- .:/opt/makerhome:ro', $services['mh-server'], 'The script is at that path in the server\'s container.');
-        $this->assertFileExists(self::root().'/production/preload.php');
+        $this->assertStringContainsString("\$root.'/vendor/laravel/framework/src',\n    ];", (string) file_get_contents(self::root().'/production/preload.php'), 'The framework alone is preloaded: the server\'s own classes change at an update, which reloads nothing for them.');
         $this->assertStringContainsString($mount, $services['mh-server']);
         $this->assertSame(1, substr_count(self::production(), 'production/opcachePreload.ini:'), 'No other service preloads.');
         foreach (['compose.yml', 'compose.override.yml'] as $file) {
