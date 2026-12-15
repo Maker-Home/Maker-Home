@@ -56,7 +56,7 @@
                 <x-choices :name="$key" :id="$cardForm.'-'.$key" :label="SettingWords::name($key)" :value="$chosen" :choices="$choices" :form="$cardForm" :field="$key" :faults="$faults"
                            :disabled="! $maySet" :hint="$maySet ? null : \App\Support\Kit\NoPermission::WORDS" class="mb-3" :testid="$cardForm.'-'.$key" />
             @else
-                <x-field :form="$cardForm" :faults="$faults" :field="$key" :label="SettingWords::name($key)" type="number" width="short" inputmode="numeric" :value="$drawnValue"
+                <x-field :form="$cardForm" :faults="$faults" :field="$key" :label="SettingWords::name($key)" type="number" width="medium" inputmode="numeric" :value="$drawnValue"
                          :hint="SettingWords::hint($key)" :no-permission="! $maySet" :testid="$cardForm.'-'.$key">
                     @if ($unit !== null)
                         <x-slot:suffix><span class="input-group-text">{{ $unit }}</span></x-slot:suffix>
