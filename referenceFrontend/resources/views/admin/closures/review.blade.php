@@ -15,7 +15,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php($refusal = $faults->refusalFor(ClosurePages::FORM))
 <x-layouts.admin title="Declare a closure" width="reading">
-    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures" />
+    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures">Step 3 of 3: check what will happen. Nothing is declared until you press Declare the closure.</x-page-header>
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal" />
     @endif

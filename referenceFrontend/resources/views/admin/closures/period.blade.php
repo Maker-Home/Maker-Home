@@ -9,7 +9,7 @@
 @use('App\Support\Admin\Closures\ClosureDraft')
 @php($refusal = $faults->refusalFor(ClosurePages::FORM))
 <x-layouts.admin title="Declare a closure" width="reading">
-    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures" />
+    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures">Step 1 of 3: the period and the reason. Step 2 chooses what happens to each session in the period and writes the announcement, and step 3 checks it all before it is declared.</x-page-header>
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal->withoutFields(ClosureDraft::PERIOD_FIELDS)" />
     @endif
@@ -29,7 +29,7 @@
             @endforeach
         </div>
         <div class="card-footer">
-            <x-button variant="primary" operation="declareClosure" testid="periodContinue">Continue</x-button>
+            <x-button variant="primary" operation="declareClosure" testid="periodContinue">Continue to step 2</x-button>
         </div>
     </form>
 </x-layouts.admin>

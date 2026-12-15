@@ -9,7 +9,7 @@
 @use('App\Support\Admin\Closures\ClosureWords')
 <x-layouts.admin title="Closures">
     <x-page-header title="Closures">
-        A closure declares the organization closed for a period. It cancels the sessions in that period, or asks their instructors to decide, refunds everyone who paid, updates the outside listings and posts an announcement that runs until the closure ends. It does not change who can get in.
+        A closure declares the organization closed for a period. Declaring one takes three steps: the period and the reason; then, for each session in the period, whether to keep it, cancel it and refund everyone registered, or ask its instructor to decide, with the announcement that runs until the closure ends; then a check before it is declared. It does not change who can get in.
         <x-slot:actions>
             <x-permitted-action operation="declareClosure" :when="$declareRefused === null" label="Declare a closure" testid="declareClosure" :words="$declareRefused ?? ''"><x-button variant="primary" :href="route('admin.closures.new')" testid="declareClosure">Declare a closure</x-button></x-permitted-action>
         </x-slot:actions>

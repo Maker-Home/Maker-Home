@@ -17,7 +17,7 @@
 @use('App\Support\Admin\Closures\ClosureWords')
 @php($refusal = $faults->refusalFor(ClosurePages::FORM))
 <x-layouts.admin title="Declare a closure">
-    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures" />
+    <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures">Step 2 of 3: choose what happens to each session in the period, and write the announcement. Step 3 checks it all before it is declared.</x-page-header>
     @if ($refusal !== null)
         <x-refusal :refusal="$refusal->withoutFields(ClosurePages::ANNOUNCEMENT_FIELDS)" />
     @endif
@@ -59,7 +59,7 @@
             </div>
         </section>
         <div class="btn-list mt-3">
-            <x-button variant="primary" operation="declareClosure" testid="eventsContinue">Continue</x-button>
+            <x-button variant="primary" operation="declareClosure" testid="eventsContinue">Continue to step 3</x-button>
         </div>
     </form>
 </x-layouts.admin>

@@ -307,7 +307,7 @@ final class ClosureScreensTest extends SessionsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('action="http://localhost/admin/closures/new/sessions"', false);
-        $page->assertSeeInOrder(['>From</label>', 'type="datetime-local"', 'name="startsAt"', '>Until</label>', 'type="datetime-local"', 'name="endsAt"', '>Reason</label>', '>Continue</button>'], false);
+        $page->assertSeeInOrder(['>From</label>', 'type="datetime-local"', 'name="startsAt"', '>Until</label>', 'type="datetime-local"', 'name="endsAt"', '>Reason</label>', '>Continue to step 2</button>'], false);
         $page->assertDontSee('>Announcement</label>', false)->assertDontSee('<textarea', false)->assertDontSee('data-mh-modal-body', false);
     }
 
@@ -329,7 +329,7 @@ final class ClosureScreensTest extends SessionsScreenTestCase
         foreach (self::period() as $field => $value) {
             $page->assertSee('<input type="hidden" name="'.$field.'" value="'.e($value).'">', false);
         }
-        $page->assertSee('action="http://localhost/admin/closures/new/review"', false)->assertSee('>Continue</button>', false);
+        $page->assertSee('action="http://localhost/admin/closures/new/review"', false)->assertSee('>Continue to step 3</button>', false);
         $page->assertSeeInOrder(['>Keep all</button>', '>Cancel all</button>', '>Ask all instructors</button>'], false);
         $query = $this->api->callsTo('GET', self::EVENTS)[0]['query'];
         $this->assertSame([(new \DateTimeImmutable(self::at('+1 day')))->setTimezone(new \DateTimeZone(self::ZONE))->modify('-1 day')->format('Y-m-d'), (new \DateTimeImmutable(self::at('+5 days')))->setTimezone(new \DateTimeZone(self::ZONE))->format('Y-m-d')], [$query['from'], $query['until']]);
@@ -345,7 +345,7 @@ final class ClosureScreensTest extends SessionsScreenTestCase
 
         $html = (string) $page->assertOk()->getContent();
         $page->assertSeeInOrder(['Sample session three', 'Announcement', '>Title</label>', '>Body</label>', 'Website', 'Everyone', 'Signed in only', 'Send to',
-            'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts', 'Sample chat', '#general', 'Pinned destinations', '>Continue</button>'], false);
+            'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts', 'Sample chat', '#general', 'Pinned destinations', '>Continue to step 3</button>'], false);
         $title = ClosureWords::closedTitle(self::shown(self::sentMoment('+1 day')), self::shown(self::sentMoment('+5 days')));
         $this->assertMatchesRegularExpression('#id="declareClosure-title" name="title"\s+value="'.preg_quote(e($title), '#').'"#', $html);
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>A storm is coming\.</textarea>#', $html);
