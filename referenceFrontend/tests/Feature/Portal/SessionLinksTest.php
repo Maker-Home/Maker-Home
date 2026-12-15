@@ -256,7 +256,7 @@ final class SessionLinksTest extends PortalTestCase
 
         $html = (string) $this->get(self::card('/links'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#>Prusa Slicer<.*<div class="text-secondary small" data-testid="classLinkDescription">The program that prepares a model for the printer.</div>#s', $html);
+        $this->assertMatchesRegularExpression('#>Prusa Slicer<.*<span class="text-secondary small ms-2" data-testid="classLinkDescription">The program that prepares a model for the printer.</span>#s', $html);
         $this->assertStringContainsString('name="links[0][description]" value="The program that prepares a model for the printer."', $html);
         $this->assertStringContainsString('name="links['.Repeater::PLACE.'][description]" value=""', $html, 'The blank row has the field.');
 

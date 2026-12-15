@@ -50,8 +50,8 @@ final class DocumentsByAreaTest extends PortalTestCase
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#>Shop rules</a>.*<div class="text-secondary small" data-testid="groupItemsDescription">What to do before you use any tool.</div>#s', $html);
-        $this->assertMatchesRegularExpression('#>Prusa Slicer<.*<div class="text-secondary small" data-testid="groupItemsDescription">The program that prepares a model for the printer.</div>#s', $html);
+        $this->assertMatchesRegularExpression('#>Shop rules</a>.*<span class="text-secondary small ms-2" data-testid="groupItemsDescription">What to do before you use any tool.</span>#s', $html);
+        $this->assertMatchesRegularExpression('#>Prusa Slicer<.*<span class="text-secondary small ms-2" data-testid="groupItemsDescription">The program that prepares a model for the printer.</span>#s', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="groupItemsDescription"'), 'Bylaws has none, and nothing is drawn for it.');
     }
 
