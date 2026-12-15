@@ -22,7 +22,7 @@ const StandInType = "standIn"
 // Badge is the badge in testdata/badge.png: a member's phone badge, 168 characters, as a phone shows it.
 const Badge = "mb.v1.ijA4VS6V9GcECYwCxpYL07P1uXwppiIyPt0EHjJcqvfMRKxJQvxPcJCgWn4B5TTvDrqIdy5zJ_oKWVqXUaHa1coPnNrqQzO4FYF0g0bCa_i7vy2mhZCT-yTRZNBEhpPEM1teVQjs2JVxZOArJkKb7oY2jR3h4TqlJq"
 
-// Pass is the class pass in testdata/pass.png, a QR code, and testdata/passDataMatrix.png, a Data
+// Pass is the session pass in testdata/pass.png, a QR code, and testdata/passDataMatrix.png, a Data
 // Matrix.
 const Pass = "pass_7KQ2M9X4TB3W"
 

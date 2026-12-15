@@ -185,7 +185,7 @@ func (a *API) current(w http.ResponseWriter, camera *Camera) {
 		"expiresAt":                nil,
 		"hardware": map[string]any{
 			"id": camera.ID, "name": camera.Name, "createdAt": stamp(), "type": "cameraBarcodeReader",
-			"credentialTypes": []string{"badge", "classPass"}, "location": map[string]any{"type": "area", "id": "ar0000000000000000000a", "name": "Front door"},
+			"credentialTypes": []string{"badge", "sessionPass"}, "location": map[string]any{"type": "area", "id": "ar0000000000000000000a", "name": "Front door"},
 			"inService": camera.InService, "outOfServiceReason": reason, "state": camera.State, "lastSeenAt": nil, "software": nil,
 			"screen": map[string]any{"layout": "", "values": map[string]string{}}, "unlockedUntil": nil,
 			"key": nil, "addedBy": nil, "settings": maps.Clone(camera.Settings),

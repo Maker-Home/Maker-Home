@@ -1,6 +1,6 @@
 # referenceRTSPBarcodeReader
 
-A camera at the door that reads a member's badge or a class pass off a phone screen, asks the member system, opens the door, and says so through the camera's speaker.
+A camera at the door that reads a member's badge or a session pass off a phone screen, asks the member system, opens the door, and says so through the camera's speaker.
 
 It's one small Go program on the server host. It serves any number of cameras. Each camera is a piece of hardware on the Hardware page, with its own key and its own settings.
 

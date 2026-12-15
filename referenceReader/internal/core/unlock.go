@@ -6,7 +6,7 @@ import (
 	"makerhome/referenceReader/plugins"
 )
 
-// The door or the tool kept unlocked by itself, for an event or by an admin's unlock. The server's state
+// The door or the tool kept unlocked by itself, for a session or by an admin's unlock. The server's state
 // read is the only thing that unlocks, as its answer to a check is the only thing that opens: an answered
 // read whose UnlockedUntil is ahead of the reader's own clock holds the latch on until the first of that
 // moment, a read that says otherwise (a moment that is zero or past, or out of service), and one

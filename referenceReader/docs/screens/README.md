@@ -48,8 +48,8 @@ That rewrites this file too.
 | <img src="card-refuse-membershipPending.png" width="200" alt="card-refuse-membershipPending"> | `refuse-membershipPending`, a member not joined yet, scanned in the scene `frontDoor` |
 | <img src="card-refuse-membershipLapsed.png" width="200" alt="card-refuse-membershipLapsed"> | `refuse-membershipLapsed`, a member whose dues are unpaid, scanned in the scene `frontDoor` |
 | <img src="card-refuse-outsideHours.png" width="200" alt="card-refuse-outsideHours"> | `refuse-outsideHours`, a member outside their hours, scanned in the scene `frontDoor` |
-| <img src="card-refuse-passNotValidNow.png" width="200" alt="card-refuse-passNotValidNow"> | `refuse-passNotValidNow`, a class pass at the wrong time, scanned in the scene `frontDoor` |
-| <img src="card-refuse-passNotValidHere.png" width="200" alt="card-refuse-passNotValidHere"> | `refuse-passNotValidHere`, a class pass at the wrong door, scanned in the scene `frontDoor` |
+| <img src="card-refuse-passNotValidNow.png" width="200" alt="card-refuse-passNotValidNow"> | `refuse-passNotValidNow`, a session pass at the wrong time, scanned in the scene `frontDoor` |
+| <img src="card-refuse-passNotValidHere.png" width="200" alt="card-refuse-passNotValidHere"> | `refuse-passNotValidHere`, a session pass at the wrong door, scanned in the scene `frontDoor` |
 | <img src="card-refuse-agreementMissing.png" width="200" alt="card-refuse-agreementMissing"> | `refuse-agreementMissing`, a person who has not signed, scanned in the scene `frontDoor` |
 | <img src="card-refuse-ageLimit.png" width="200" alt="card-refuse-ageLimit"> | `refuse-ageLimit`, a person under the age limit, scanned in the scene `frontDoor` |
 | <img src="card-refuse-guardianRequired.png" width="200" alt="card-refuse-guardianRequired"> | `refuse-guardianRequired`, a youth with no guardian, scanned in the scene `frontDoor` |
