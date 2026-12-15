@@ -11,10 +11,9 @@ use App\ApiClient\SessionRequestMessage;
 use App\ApiClient\SessionRequestStatus;
 
 /**
- * A class suggestion and its thread of messages (docs/design.md EVT-17, EVT-46), as the person's page and the
- * Suggestions tab read them (`listPersonSessionRequests`, `listSessionRequests`, `listSessionRequestMessages`): the API
- * reads no session request by itself, so the suggestion is found in the lists, page by page, and the thread is
- * its newest messages, one page of them.
+ * A class suggestion and its thread of messages (docs/design.md EVT-17, EVT-46), as the Suggestions tab reads
+ * them (`listSessionRequests`, `listSessionRequestMessages`): the API reads no session request by itself, so
+ * the suggestion is found in the list, page by page, and the thread is its newest messages, one page of them.
  */
 final readonly class SuggestionThreads
 {
@@ -30,20 +29,16 @@ final readonly class SuggestionThreads
     public function __construct(private ApiPool $pool) {}
 
     /**
-     * A suggestion, open or ended: among a person's own where a person is given, and else among every one the
-     * caller may list.
+     * A suggestion, open or ended, among every one the caller may list.
      *
      * @param  string  $sessionRequestId  Its id.
-     * @param  ?string  $personId  The person whose own it is; null for the admins' list.
      * @return SessionRequest|Refusal|null Null where no suggestion the caller may list has it.
      */
-    public function suggestion(string $sessionRequestId, ?string $personId): SessionRequest|Refusal|null
+    public function suggestion(string $sessionRequestId): SessionRequest|Refusal|null
     {
         $cursor = null;
         do {
-            $page = ($personId === null
-                ? $this->pool->listSessionRequests(suggestion: true, cursor: $cursor, limit: self::PAGE)
-                : $this->pool->listPersonSessionRequests($personId, suggestion: true, cursor: $cursor, limit: self::PAGE))->answer();
+            $page = $this->pool->listSessionRequests(suggestion: true, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }

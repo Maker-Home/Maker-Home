@@ -8,12 +8,15 @@ use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
+use App\Enums\Search\SearchFieldType;
+use App\Enums\Sessions\ProgramType;
 use App\Models\Programs\Program;
 use App\Support\Api\Caller;
 use App\Support\Audit\ChangedRecord;
 use App\Support\Documents\MarkdownText;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchCollection;
+use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
@@ -22,10 +25,15 @@ use App\Support\Search\SearchResult;
 use App\Support\Search\SearchWeight;
 
 /**
- * What the programs part offers search (docs/design.md ADM-13, D212): the group Programs, found by an admin
- * who may see the programs. A document holds a program's name and description, and nothing else. The lines
- * are the final check: each program is read again as a program's own read gives it, and one retired is
- * past, drawn greyed and last.
+ * What the programs part offers search (docs/design.md ADM-13, D212, EVT-17): the group Programs. A document
+ * holds a program's name and description, searched, and its type and whether it is retired, which an ask is
+ * kept to.
+ *
+ * An admin who may see the programs finds every one, and one retired is past, drawn greyed and last. Anyone
+ * else signed in finds the programs of type Class that are not retired, as the Classes page lists them, since
+ * a person reads any class not retired by its id ({@see ProgramListVisibility::readsProgram()}); a caller with
+ * no person finds nothing. The lines are the final check: each program is read again from its record, and to
+ * anyone but such an admin a line is given only for a class not retired.
  */
 final readonly class ProgramsSearchSource implements SearchSource
 {
@@ -59,12 +67,17 @@ final readonly class ProgramsSearchSource implements SearchSource
     }
 
     /**
-     * The name and the description, searched.
+     * The name and the description, searched, and the type and whether it is retired, which an ask is kept to.
      */
     #[\Override]
     public function collection(): SearchCollection
     {
-        return new SearchCollection(self::COLLECTION, [SearchField::searchedText('name'), SearchField::searchedText('description')]);
+        return new SearchCollection(self::COLLECTION, [
+            SearchField::searchedText('name'),
+            SearchField::searchedText('description'),
+            SearchField::condition('type', SearchFieldType::Text),
+            SearchField::condition('retired', SearchFieldType::Boolean),
+        ]);
     }
 
     /**
@@ -109,7 +122,7 @@ final readonly class ProgramsSearchSource implements SearchSource
     }
 
     /**
-     * Each program by its name and description.
+     * Each program by its name and description, with its type and whether it is retired.
      *
      * @param  list<string>  $ids  The ids.
      * @return list<SearchDocument>
@@ -117,11 +130,17 @@ final readonly class ProgramsSearchSource implements SearchSource
     #[\Override]
     public function getDocuments(array $ids): array
     {
-        return array_map(static fn (Program $program): SearchDocument => new SearchDocument($program->public_id, ['name' => $program->name, 'description' => MarkdownText::plain($program->description)]), $this->programs($ids));
+        return array_map(static fn (Program $program): SearchDocument => new SearchDocument($program->public_id, [
+            'name' => $program->name,
+            'description' => MarkdownText::plain($program->description),
+            'type' => $program->type->value,
+            'retired' => $program->retired_at !== null,
+        ]), $this->programs($ids));
     }
 
     /**
-     * The name and the description, for a caller who may see the programs; null for anyone else.
+     * The name and the description: of every program, for a caller who may see the programs; of the classes
+     * not retired, for anyone else signed in; null for a caller with no person.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words.
@@ -131,15 +150,23 @@ final readonly class ProgramsSearchSource implements SearchSource
     #[\Override]
     public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
-        if (! $this->seesPrograms($caller)) {
+        $weights = [new SearchWeight('name', 2), new SearchWeight('description')];
+        if ($this->seesPrograms($caller)) {
+            return new SearchQuery($this->collection(), $words, $weights, [], $limit, $offset);
+        }
+        if ($caller->signedInPersonId() === null) {
             return null;
         }
 
-        return new SearchQuery($this->collection(), $words, [new SearchWeight('name', 2), new SearchWeight('description')], [], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, $weights, [
+            SearchCondition::equals('type', ProgramType::ClassProgram->value),
+            SearchCondition::equals('retired', false),
+        ], $limit, $offset);
     }
 
     /**
-     * A line for each program found, by its name: one retired is past.
+     * A line for each program found, by its name: to a caller who may see the programs, each one, and one
+     * retired is past; to anyone else signed in, each class not retired; nothing to a caller with no person.
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
@@ -148,12 +175,18 @@ final readonly class ProgramsSearchSource implements SearchSource
     #[\Override]
     public function listLines(Caller $caller, array $hits): array
     {
-        if ($hits === [] || ! $this->seesPrograms($caller)) {
+        if ($hits === []) {
+            return [];
+        }
+        $all = $this->seesPrograms($caller);
+        if (! $all && $caller->signedInPersonId() === null) {
             return [];
         }
         $programs = [];
         foreach ($this->programs(array_map(static fn (SearchHit $hit): string => $hit->id, $hits)) as $program) {
-            $programs[$program->public_id] = $program;
+            if ($all || ($program->type === ProgramType::ClassProgram && $program->retired_at === null)) {
+                $programs[$program->public_id] = $program;
+            }
         }
         $lines = [];
         foreach ($hits as $hit) {

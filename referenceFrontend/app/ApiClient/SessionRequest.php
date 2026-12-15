@@ -25,8 +25,7 @@ final readonly class SessionRequest
      * @param  SessionSummary|null  $session  The session whose publishing ended it; null for any other.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable|null  $endedAt  When it ended; null while it is open.
-     * @param  int  $messageCount  How many messages its thread holds, between its person and the stewards of the area a suggestion names (EVT-17, EVT-46); 0 for none, and for a request that names no area, which has no thread.
-     * @param  bool  $mayMessage  Whether its person may write in its thread now (EVT-17): it is a suggestion that names an area, it is open, and the area has a steward now; false otherwise, as for an area with no steward yet, where a message would reach nobody. Worked out at the moment of the answer.
+     * @param  int  $messageCount  How many messages its thread holds, which the stewards of the area a suggestion names write to its person (EVT-17, EVT-46); 0 for none, and for a request that names no area, which has no thread.
      */
     public function __construct(
         public string $id,
@@ -41,7 +40,6 @@ final readonly class SessionRequest
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $endedAt,
         public int $messageCount,
-        public bool $mayMessage,
     ) {}
 
     /**
@@ -66,7 +64,6 @@ final readonly class SessionRequest
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             endedAt: (Decode::field($data, 'endedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'endedAt')),
             messageCount: Decode::asInt(Decode::field($data, 'messageCount')),
-            mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
         );
     }
 
@@ -90,7 +87,6 @@ final readonly class SessionRequest
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['endedAt'] = $this->endedAt === null ? null : Decode::moment($this->endedAt);
         $fields['messageCount'] = $this->messageCount;
-        $fields['mayMessage'] = $this->mayMessage;
 
         return $fields;
     }

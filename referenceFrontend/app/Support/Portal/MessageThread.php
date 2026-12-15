@@ -19,14 +19,11 @@ use App\Support\Admin\RecoveryWords;
  * ever given an address. Where the server gives whom each message went to, as it does an admin who reads every
  * registration, each delivery is a line: the recipient, the channel and where it stands.
  *
- * A class suggestion's thread (EVT-17) is drawn the same way, between the person who suggested it and the
- * stewards of its area: its writer is "You", their name, or "Member", "Steward" or "Admin".
+ * A class suggestion's thread (EVT-17), which the stewards of its area write to the person who suggested it, is
+ * drawn the same way: its writer is "You", their name, or "Member", "Steward" or "Admin".
  */
 final readonly class MessageThread
 {
-    /** Why the person may not write about a suggestion whose area has no steward now (EVT-17). */
-    public const string NO_STEWARD = 'This area has no steward yet.';
-
     /**
      * The rows of a thread.
      *

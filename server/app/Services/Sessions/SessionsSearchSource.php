@@ -12,7 +12,6 @@ use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Search\SearchFieldType;
-use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\SessionPlaceType;
 use App\Http\Resources\Calendar\Session as SessionResource;
 use App\Models\Sessions\Session;
@@ -22,7 +21,6 @@ use App\Support\Audit\ChangedRecord;
 use App\Support\Documents\MarkdownText;
 use App\Support\Search\MarkedText;
 use App\Support\Search\SearchCollection;
-use App\Support\Search\SearchCondition;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchField;
 use App\Support\Search\SearchHit;
@@ -37,17 +35,12 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * A document holds what an event is called and what it is about, as its rules give them, a class's from
  * its program: its title, and its description with the names of its program, its area and its categories.
- * What it is about is held twice, the second time only for a session anyone may see whole, so a caller who
- * is given a session for members in its short form never finds it by words that form leaves out. Beside
- * those it holds the facts an ask is kept to: whether it is published, whether it is private, and when
- * it ends. It never holds the online link, a reason or a person.
+ * It never holds the online link, a reason or a person.
  *
- * An admin who may see every session searches them all. Any other person signed in, a member or not,
- * searches the published sessions that are not private and not over, as the calendar lists them. The lines
- * are the final check, read through the reader of each list as this caller: the admins' answer for an
- * admin who may see every session, where one canceled or over is past; the calendar's answer for anyone
- * else, which gives a session for members short to a caller outside its audience, and gives no session the
- * calendar would not list.
+ * A session is found only by an admin who may see every session, who searches them all, drafts and private
+ * ones included. Anyone else is asked nothing here and finds the session's program, whose page lists its
+ * coming sessions. The lines are the final check, read through the admins' answer as this caller, where a
+ * session canceled or over is past.
  */
 final readonly class SessionsSearchSource implements SearchSource
 {
@@ -71,11 +64,11 @@ final readonly class SessionsSearchSource implements SearchSource
 
     /**
      * @param  Authorizer  $permissions  Who may see every session.
-     * @param  ProgramAudiences  $audiences  Whether the caller is a member, and whether they read every session.
-     * @param  SessionResources  $resources  The calendar's and the admins' answers.
-     * @param  SessionRepository  $repository  The areas each session books, and whether a session is over.
+     * @param  ProgramAudiences  $audiences  Who reads the sessions, and whether they read every session.
+     * @param  SessionResources  $resources  The admins' answers.
+     * @param  SessionRepository  $repository  The areas each session books.
      * @param  SessionRules  $rules  What each event is, a class's from its program.
-     * @param  SessionDays  $days  Now, and a moment on the organization's clock.
+     * @param  SessionDays  $days  A moment on the organization's clock.
      * @param  ProgramRepository  $programs  The programs' names.
      * @param  AreaRepository  $areas  The areas' names.
      * @param  CategoryRepository  $categories  The categories' names.
@@ -116,7 +109,7 @@ final readonly class SessionsSearchSource implements SearchSource
     }
 
     /**
-     * The title and what it is about, searched, and the facts an ask is kept to.
+     * The title and what it is about, searched.
      */
     #[\Override]
     public function collection(): SearchCollection
@@ -124,10 +117,6 @@ final readonly class SessionsSearchSource implements SearchSource
         return new SearchCollection(self::COLLECTION, [
             SearchField::searchedText('title'),
             new SearchField('about', SearchFieldType::TextList, true, true, false),
-            new SearchField('aboutForAnyone', SearchFieldType::TextList, true, true, false),
-            SearchField::condition('published', SearchFieldType::Boolean),
-            SearchField::condition('private', SearchFieldType::Boolean),
-            SearchField::condition('endsAt', SearchFieldType::Integer),
         ]);
     }
 
@@ -282,14 +271,9 @@ final readonly class SessionsSearchSource implements SearchSource
                     $about[] = $categories[$key]->name;
                 }
             }
-            $endsAt = $session->ends_at->getTimestamp();
             $documents[] = new SearchDocument($session->public_id, [
                 'title' => $set->title,
                 'about' => $about,
-                'aboutForAnyone' => $set->whoCanCome->audience === ProgramAudience::Everyone ? $about : [],
-                'published' => $session->published_at !== null,
-                'private' => (bool) $session->private,
-                'endsAt' => $endsAt,
             ]);
         }
 
@@ -297,9 +281,8 @@ final readonly class SessionsSearchSource implements SearchSource
     }
 
     /**
-     * Every session by all it holds for an admin who may see every one. For anyone else signed in, the
-     * published sessions that are not private and not over, by their title, and by what they are about
-     * where the caller is given them whole; nothing for a caller with no person.
+     * Every session by all it holds, for an admin who may see every one; nothing for anyone else, who finds
+     * the session's program.
      *
      * @param  Caller  $caller  Who asked.
      * @param  string  $words  The words.
@@ -309,24 +292,17 @@ final readonly class SessionsSearchSource implements SearchSource
     #[\Override]
     public function getQuery(Caller $caller, string $words, int $limit, int $offset): ?SearchQuery
     {
-        if ($this->seesAll($caller)) {
-            return new SearchQuery($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight('about')], [], $limit, $offset);
-        }
-        if ($caller->personId === null) {
+        if (! $this->seesAll($caller)) {
             return null;
         }
-        $about = $this->audiences->viewerOf($caller)->isMember() ? 'about' : 'aboutForAnyone';
 
-        return new SearchQuery($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight($about)], [
-            SearchCondition::equals('published', true),
-            SearchCondition::equals('private', false),
-            SearchCondition::above('endsAt', $this->days->now()->getTimestamp()),
-        ], $limit, $offset);
+        return new SearchQuery($this->collection(), $words, [new SearchWeight('title', 2), new SearchWeight('about')], [], $limit, $offset);
     }
 
     /**
-     * A line for each session found as the caller's own list gives it now: the title, its start,
-     * the place where the caller is given it, and the mark of a canceling.
+     * A line for each session found as the admins' list gives it to the caller now: the title, its start,
+     * the place where the caller is given it, and the mark of a canceling, past where it is canceled or
+     * over; nothing for a caller who may not see every session.
      *
      * @param  Caller  $caller  Who asked.
      * @param  list<SearchHit>  $hits  The hits.
@@ -335,23 +311,18 @@ final readonly class SessionsSearchSource implements SearchSource
     #[\Override]
     public function listLines(Caller $caller, array $hits): array
     {
-        if ($hits === []) {
+        if ($hits === [] || ! $this->seesAll($caller)) {
             return [];
         }
         $sessions = $this->events(array_map(static fn (SearchHit $hit): string => $hit->id, $hits));
-        $all = $this->seesAll($caller);
-        if (! $all && $caller->personId === null) {
-            return [];
-        }
-        $viewer = $this->audiences->viewerOf($caller);
-        $resources = $all ? $this->forAdmins($sessions, $viewer, $this->audiences->readsEverySession($caller)) : $this->onCalendar($sessions, $viewer);
+        $resources = $this->forAdmins($sessions, $this->audiences->viewerOf($caller), $this->audiences->readsEverySession($caller));
         $lines = [];
         foreach ($hits as $hit) {
             $answer = $resources[$hit->id] ?? null;
             if ($answer === null) {
                 continue;
             }
-            $lines[] = new SearchResult($hit->id, MarkedText::marking($answer->title, $hit->matched['title'] ?? []), $this->detail($answer), $all && ($answer->cancellation !== null || $answer->over === true));
+            $lines[] = new SearchResult($hit->id, MarkedText::marking($answer->title, $hit->matched['title'] ?? []), $this->detail($answer), $answer->cancellation !== null || $answer->over === true);
         }
 
         return $lines;
@@ -396,25 +367,6 @@ final readonly class SessionsSearchSource implements SearchSource
     {
         $resources = [];
         foreach ($sessions === [] ? [] : $this->resources->calendar($sessions, $viewer, everySession: $everySession) as $answer) {
-            $resources[$answer->id->value] = $answer;
-        }
-
-        return $resources;
-    }
-
-    /**
-     * The calendar's answers of the sessions among some that the calendar lists: published, not private
-     * and not over, by their ids.
-     *
-     * @param  list<Session>  $sessions  The sessions.
-     * @param  CalendarViewer  $viewer  Who reads them.
-     * @return array<string, SessionResource>
-     */
-    private function onCalendar(array $sessions, CalendarViewer $viewer): array
-    {
-        $listed = array_values(array_filter($sessions, fn (Session $session): bool => $session->published_at !== null && ! $session->private && ! $this->repository->isOver($session)));
-        $resources = [];
-        foreach ($listed === [] ? [] : $this->resources->calendar($listed, $viewer) as $answer) {
             $resources[$answer->id->value] = $answer;
         }
 

@@ -10,14 +10,11 @@ use App\ApiClient\Program;
 use App\ApiClient\ProgramList;
 use App\ApiClient\ProgramType;
 use App\ApiClient\Refusal;
-use App\ApiClient\SessionRequest;
-use App\ApiClient\SessionRequestList;
-use App\ApiClient\SessionRequestStatus;
 
 /**
- * What the member's page of classes lists (docs/design.md EVT-17), every page of each that the server
- * has: the class programs the person can come to (`listPrograms` with type class, and the words searched for where there are some), in the server's order, and the person's open
- * requests (`listPersonSessionRequests`), newest first. A refusal of any page is the answer.
+ * What the member's page of classes lists (docs/design.md EVT-17, POR-8): every page the server has of the
+ * class programs the person can come to (`listPrograms` with type class), in the server's order. A refusal
+ * of any page is the answer.
  */
 final readonly class ClassesReader
 {
@@ -32,39 +29,26 @@ final readonly class ClassesReader
     /**
      * The first page of the programs, added to the request's pool, as {@see programs()} reads it.
      *
-     * @param  ?string  $search  The words the server searches the names for; null for every program.
      * @return PendingCall<ProgramList>
      */
-    public function askPrograms(?string $search = null): PendingCall
+    public function askPrograms(): PendingCall
     {
-        return $this->pool->listPrograms(search: $search, type: ProgramType::ClassValue);
+        return $this->pool->listPrograms(type: ProgramType::ClassValue);
     }
 
     /**
-     * The first page of a person's open requests, added to the request's pool, as {@see openRequests()} reads it.
+     * Every program the person can come to.
      *
-     * @param  string  $personId  The person.
-     * @return PendingCall<SessionRequestList>
-     */
-    public function askOpenRequests(string $personId): PendingCall
-    {
-        return $this->pool->listPersonSessionRequests($personId, null, SessionRequestStatus::Open);
-    }
-
-    /**
-     * Every program the person can come to, or those whose name holds the words searched for.
-     *
-     * @param  ?PendingCall<ProgramList>  $first  The first page, asked ({@see askPrograms()}) with the same words; null to read it here.
-     * @param  ?string  $search  The words the server searches the names for; null for every program.
+     * @param  ?PendingCall<ProgramList>  $first  The first page, asked ({@see askPrograms()}); null to read it here.
      * @return list<Program>|Refusal
      */
-    public function programs(?PendingCall $first = null, ?string $search = null): array|Refusal
+    public function programs(?PendingCall $first = null): array|Refusal
     {
         $programs = [];
         $cursor = null;
         $pages = 0;
         do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(search: $search, type: ProgramType::ClassValue, cursor: $cursor)->answer();
+            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPrograms(type: ProgramType::ClassValue, cursor: $cursor)->answer();
             if ($page instanceof Refusal) {
                 return $page;
             }
@@ -74,30 +58,5 @@ final readonly class ClassesReader
         } while ($cursor !== null && $pages < self::MOST_PAGES);
 
         return $programs;
-    }
-
-    /**
-     * Every open request of the person, for a program or a suggestion.
-     *
-     * @param  string  $personId  The person signed in.
-     * @param  ?PendingCall<SessionRequestList>  $first  The first page, asked ({@see askOpenRequests()}); null to read it here.
-     * @return list<SessionRequest>|Refusal
-     */
-    public function openRequests(string $personId, ?PendingCall $first = null): array|Refusal
-    {
-        $requests = [];
-        $cursor = null;
-        $pages = 0;
-        do {
-            $page = $pages === 0 && $first !== null ? $first->answer() : $this->pool->listPersonSessionRequests($personId, null, SessionRequestStatus::Open, null, $cursor)->answer();
-            if ($page instanceof Refusal) {
-                return $page;
-            }
-            $requests = [...$requests, ...$page->items];
-            $cursor = $page->nextCursor;
-            $pages++;
-        } while ($cursor !== null && $pages < self::MOST_PAGES);
-
-        return $requests;
     }
 }

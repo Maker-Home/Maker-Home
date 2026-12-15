@@ -30,8 +30,9 @@ use Tests\Support\MailingLists\QueuedJobWithId;
 /**
  * A class suggestion's area, its stewards and its thread (docs/design.md EVT-17, EVT-46, PRM-5): a suggestion
  * names an area and is read and listed with it; a steward limited to the area lists it and closes it, and one
- * limited to another area reaches none of it; the stewards are told of it with the events role; the person who
- * suggested it and a steward write to each other, each told; a request that names no area has no thread.
+ * limited to another area reaches none of it; the stewards are told of it with the events role; a steward writes
+ * to the person who suggested it, who is told and neither writes nor reads the thread; a request that names no
+ * area has no thread.
  */
 final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
 {
@@ -112,52 +113,38 @@ final class ProgramSuggestionAreaTest extends SessionRequestsTestCase
         $this->assertSame([], array_filter($targets, static fn (NotificationTarget $target): bool => in_array($target->recipient->person?->id, [$otherSteward->id, $person->id], true)));
     }
 
-    public function test_the_person_and_a_steward_write_to_each_other_and_each_is_told(): void
+    public function test_a_steward_writes_to_the_person_who_is_told_and_the_person_neither_writes_nor_reads_the_thread(): void
     {
         $shop = $this->area('Wood shop');
         [$person, $as] = $this->signedIn();
-        [$steward, $asSteward] = $this->steward($shop);
+        [, $asSteward] = $this->steward($shop);
         [, $asOtherSteward] = $this->steward($this->area('Paint shop'));
         $id = (string) $this->ask($person, ['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => $shop->public_id]], $as)->json('id');
 
-        $asked = $this->write($id, 'Could it use the bench room?', $as)->assertStatus(201);
-        $this->assertRespondsAsDeclared($asked);
-        $asked->assertJsonPath('writtenAs', 'member')->assertJsonPath('writtenBy.id', $person->public_id);
-        $this->assertSame(1, $this->sendMessageNotices());
-        $this->assertSame('Could it use the bench room?', $this->noticesTo(SessionRequestMessageNotices::FROM_MEMBER, $steward)[0]['message']);
-        $listed = $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $asSteward)->assertStatus(200);
-        $this->assertRespondsAsDeclared($listed);
-        $listed->assertJsonPath('items.0.text', 'Could it use the bench room?');
-        $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $asOtherSteward)->assertStatus(403);
-
-        $this->write($id, 'Yes, on Saturdays.', $asSteward)->assertStatus(201)->assertJsonPath('writtenAs', 'steward');
+        $written = $this->write($id, 'Yes, on Saturdays.', $asSteward)->assertStatus(201);
+        $this->assertRespondsAsDeclared($written);
+        $written->assertJsonPath('writtenAs', 'steward');
         $this->assertSame(1, $this->sendMessageNotices());
         $this->assertSame('Yes, on Saturdays.', $this->noticesTo(SessionRequestMessageNotices::FROM_STEWARD, $person)[0]['message']);
-        $this->assertSame([], $this->noticesTo(SessionRequestMessageNotices::FROM_MEMBER, $person));
-        $this->assertSame(['Yes, on Saturdays.', 'Could it use the bench room?'], array_column((array) $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $as)->assertStatus(200)->json('items'), 'text'));
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests', headers: $as)->assertJsonPath('items.0.messageCount', 2);
-    }
+        $listed = $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $asSteward)->assertStatus(200);
+        $this->assertRespondsAsDeclared($listed);
+        $listed->assertJsonPath('items.0.text', 'Yes, on Saturdays.');
+        $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $asOtherSteward)->assertStatus(403);
 
-    public function test_a_suggestion_whose_area_has_no_steward_takes_no_message_from_its_person_until_one_is_given(): void
-    {
-        $shop = $this->area('Wood shop');
-        [$person, $as] = $this->signedIn();
-        $made = $this->ask($person, ['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => $shop->public_id]], $as)->assertStatus(201)->assertJsonPath('mayMessage', false);
-        $id = (string) $made->json('id');
-
-        $this->write($id, 'Anyone there?', $as)->assertJsonPath('error.code', 'messagingClosed')->assertJsonPath('error.message', 'This area has no steward yet.');
-        $this->steward($shop);
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests', headers: $as)->assertJsonPath('items.0.mayMessage', true);
-        $this->write($id, 'Anyone there?', $as)->assertStatus(201);
+        $this->write($id, 'Could it use the bench room?', $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(0, $this->sendMessageNotices(), 'A refused message tells nobody.');
+        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/sessionRequests', headers: $as)->assertJsonPath('items.0.messageCount', 1)->assertJsonMissingPath('items.0.mayMessage');
     }
 
     public function test_a_request_that_names_no_area_has_no_thread(): void
     {
         [$person, $as] = $this->signedIn();
+        [, $admin] = $this->signedIn([Permission::EventsSessionRequestView, Permission::EventsSessionRequestEdit]);
         $id = (string) $this->ask($person, ['suggestion' => ['name' => 'Anything', 'description' => 'No area.']], $as)->json('id');
 
-        $this->write($id, 'Hello?', $as)->assertJsonPath('error.code', 'messagingClosed');
-        $this->assertSame([], (array) $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $as)->assertStatus(200)->json('items'));
+        $this->write($id, 'Hello?', $admin)->assertJsonPath('error.code', 'messagingClosed');
+        $this->assertSame([], (array) $this->callOperation('GET', '/api/v1/sessionRequests/'.$id.'/messages', headers: $admin)->assertStatus(200)->json('items'));
     }
 
     /**

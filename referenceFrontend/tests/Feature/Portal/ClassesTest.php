@@ -15,10 +15,10 @@ use Tests\Support\PricingLevelAnswers;
 /**
  * A person asks for a class, on the member's side (docs/design.md EVT-17, POR-8), with the client faked:
  * the menu's entry; the page of classes with a program in each state of its line and with none, grouped
- * by category with its views, its search and its chips, and its one link to teaching; the side's
- * two cards with requests and with none; a program's page in each of its four sides; asking, with the days
- * and times sent as ticked and with none; withdrawing from each page; the form of a suggestion and its
- * call; a refusal on its form; the three sentences said once; and each press acting in place.
+ * by category with its views and its chips, with no search by name, and its head's two buttons, to teaching
+ * and Suggest a class; a program's page in each of its four sides; asking, with the days and times sent as
+ * ticked and with none; withdrawing; the form of a suggestion and its call; a refusal on its form; the three
+ * sentences said once; and each press acting in place.
  */
 final class ClassesTest extends PortalTestCase
 {
@@ -114,35 +114,7 @@ final class ClassesTest extends PortalTestCase
             'createdAt' => A::MOMENT,
             'endedAt' => null,
             'messageCount' => 0,
-            'mayMessage' => false,
         ];
-    }
-
-    /**
-     * An open suggestion that names the wood shop, as the server answers it.
-     *
-     * @param  string  $word  The word its id is made from.
-     * @param  int  $messages  How many messages its thread holds.
-     * @param  bool  $mayMessage  Whether the person may write now: false where the area has no steward.
-     * @return array<string, mixed>
-     */
-    private static function suggestionInArea(string $word, int $messages, bool $mayMessage = true): array
-    {
-        return ['etag' => '"ra7dbab68441c223164f8fe3ddd0dfc6b"', ...self::request($word, null), 'suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'area' => ['id' => A::id('wood'), 'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => 'Wood shop']], 'messageCount' => $messages, 'mayMessage' => $mayMessage];
-    }
-
-    /**
-     * A message of a suggestion's thread, as the server answers it.
-     *
-     * @param  string  $word  The word its id is made from.
-     * @param  array<string, mixed>  $writer  Who wrote it.
-     * @param  string  $as  What they wrote as.
-     * @param  string  $text  Its words.
-     * @return array<string, mixed>
-     */
-    private static function suggestionMessage(string $word, array $writer, string $as, string $text): array
-    {
-        return ['id' => A::id($word), 'etag' => '"ra3bf401e6aa071788ac791516b1a43c4"', 'sessionRequestId' => A::id('inArea'), 'writtenBy' => $writer, 'writtenByIntegrationKey' => null, 'writtenAs' => $as, 'text' => $text, 'createdAt' => A::MOMENT];
     }
 
     /**
@@ -167,15 +139,13 @@ final class ClassesTest extends PortalTestCase
     }
 
     /**
-     * Script the page of classes: these programs, and these open requests.
+     * Script the page of classes: these programs.
      *
      * @param  list<array<string, mixed>>  $programs  The programs.
-     * @param  list<array<string, mixed>>  $requests  The person's open requests.
      */
-    private function scriptList(array $programs, array $requests = []): void
+    private function scriptList(array $programs): void
     {
         $this->api->respond('GET', self::PROGRAMS, 200, A::list($programs));
-        $this->api->respond('GET', $this->requestsPath(), 200, A::list($requests));
     }
 
     /**
@@ -207,7 +177,7 @@ final class ClassesTest extends PortalTestCase
             self::program('coming', 'Laser basics', ['nextSession' => $this->nextClass(), 'yours' => self::yours(null, false, ['code' => 'sessionScheduled', 'words' => 'A class is coming. Register for it.']), 'categories' => [['id' => A::id('cat'), 'etag' => '"rf8796d6050ef8932af4f772b1d16c744"', 'name' => 'Laser']]]),
             self::program('asked', 'Lathe basics', ['yours' => self::yours(self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics']), false)]),
             self::program('quiet', 'Welding basics'),
-        ], [self::request('mine', ['id' => A::id('asked'), 'etag' => '"ra6bd2547bb49adb5ee3a08e9edff1a2f"', 'name' => 'Lathe basics'])]);
+        ]);
 
         $page = $this->get('/portal/classes');
 
@@ -219,22 +189,25 @@ final class ClassesTest extends PortalTestCase
         ]);
         $html = (string) $page->getContent();
         $this->assertSame(3, substr_count($html, 'data-testid="program"'));
-        $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="program"', $html);
+        $this->assertStringContainsString('href="'.url('/portal/classes/'.A::id('coming')).'" data-mh-modal data-mh-target="'.ShowClasses::CATALOG.'" data-testid="program"', $html);
         $page->assertSee('<span class="mh-seats" data-testid="programLine">', false)
             ->assertSee('<span class="mh-seats mh-seats--few" data-testid="programLine">You&#039;re interested</span>', false)
             ->assertSee('<span class="mh-seats mh-seats--none" data-testid="programLine">Nothing scheduled</span>', false);
         $this->assertSame(['type' => 'class'], $this->api->callsTo('GET', self::PROGRAMS)[0]['query']);
-        $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', $this->requestsPath())[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', $this->requestsPath()), 'The page lists no requests of the person\'s own.');
     }
 
-    public function test_the_head_leads_to_teaching_and_the_page_holds_nothing_of_teaching(): void
+    public function test_the_head_leads_to_teaching_then_suggest_a_class_and_the_page_holds_nothing_of_teaching(): void
     {
         $this->signInAsMember();
         $this->scriptList([self::program('quiet', 'Welding basics', ['needsMoreInstructors' => true])]);
 
         $page = $this->get('/portal/classes')->assertOk();
 
-        $page->assertSee('href="'.url('/portal/teaching').'" data-testid="interestedInTeaching">Interested in teaching</a>', false);
+        $page->assertSeeInOrder([
+            'href="'.url('/portal/teaching').'" data-testid="interestedInTeaching">Interested in teaching</a>',
+            'href="'.url('/portal/classes/suggest').'" data-mh-modal data-mh-target="'.ShowClasses::CATALOG.'" data-testid="suggestClassOpen">Suggest a class</a>',
+        ], false);
         foreach (['teachingBoard', 'teachingApplications', 'teachingHeading', 'aboutTeaching', 'needTeacher', 'yourPay', 'scheduleSession'] as $teaching) {
             $page->assertDontSee($teaching, false);
         }
@@ -262,7 +235,7 @@ final class ClassesTest extends PortalTestCase
             ->assertSee('data-mh-target="'.ShowClasses::CATALOG.'"', false);
     }
 
-    public function test_coming_up_a_chip_and_the_search_each_keep_what_the_address_says_and_the_search_goes_to_the_server(): void
+    public function test_coming_up_and_a_chip_each_keep_what_the_address_says_and_the_page_has_no_search_box(): void
     {
         $this->signInAsMember();
         $laser = ['id' => A::id('laser'), 'etag' => '"rf8796d6050ef8932af4f772b1d16c745"', 'name' => 'Cutting tools'];
@@ -273,19 +246,33 @@ final class ClassesTest extends PortalTestCase
         ];
         $this->scriptList($programs);
 
-        $page = $this->get('/portal/classes?view=coming&search=laser&group='.A::id('laser'))->assertOk();
+        $page = $this->get('/portal/classes?view=coming&group='.A::id('laser'))->assertOk();
 
         $page->assertSeeText('Laser basics')->assertDontSeeText('Laser engraving')->assertDontSeeText('Lasers in casting');
-        $page->assertSee('name="view" value="coming"', false)->assertSee('name="group" value="'.A::id('laser').'"', false)->assertSee('value="laser"', false);
-        $this->assertSame(['search' => 'laser', 'type' => 'class'], $this->api->callsTo('GET', self::PROGRAMS)[0]['query']);
+        $page->assertSee('href="'.url('/portal/classes?view=coming').'"', false)->assertSee('href="'.url('/portal/classes?group='.A::id('laser')).'"', false);
+        $page->assertSee('data-testid="classesViews"', false)->assertDontSee('data-testid="classesSearch"', false)->assertDontSee('Search classes', false);
     }
 
-    public function test_a_search_that_finds_nothing_says_so_with_show_all_classes(): void
+    public function test_a_search_word_in_the_address_is_ignored_and_never_sent_to_the_server(): void
+    {
+        $this->signInAsMember();
+        $this->scriptList([self::program('quiet', 'Welding basics')]);
+
+        $page = $this->get('/portal/classes?search=laser')->assertOk();
+
+        $page->assertSeeText('Welding basics')->assertDontSee('data-testid="classesEmpty"', false);
+        $this->assertSame(['type' => 'class'], $this->api->callsTo('GET', self::PROGRAMS)[0]['query']);
+        $catalog = InPlace::part((string) $page->getContent(), ShowClasses::CATALOG);
+        $this->assertStringContainsString('href="'.url('/portal/classes?view=coming').'"', $catalog, 'The views are drawn in the catalog.');
+        $this->assertStringNotContainsString('search=', $catalog, 'No view and no chip carries the words.');
+    }
+
+    public function test_a_chip_that_narrows_to_nothing_says_so_with_show_all_classes(): void
     {
         $this->signInAsMember();
         $this->scriptList([]);
 
-        $this->get('/portal/classes?search=nothing')->assertOk()
+        $this->get('/portal/classes?group=other')->assertOk()
             ->assertSee('data-testid="classesEmpty"', false)->assertSeeText('No results.')
             ->assertSee('href="'.url('/portal/classes').'" data-mh-target="'.ShowClasses::CATALOG.'" data-testid="classesShowAll"', false);
     }
@@ -295,14 +282,13 @@ final class ClassesTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', self::PROGRAMS, 200, A::list([self::program('first', 'Laser basics')], 'nextPage'));
         $this->api->respond('GET', self::PROGRAMS, 200, A::list([self::program('second', 'Lathe basics')]));
-        $this->api->respond('GET', $this->requestsPath(), 200, A::list([]));
 
         $this->get('/portal/classes')->assertOk()->assertSeeTextInOrder(['Laser basics', 'Lathe basics']);
 
         $this->assertSame(['type' => 'class', 'cursor' => 'nextPage'], $this->api->callsTo('GET', self::PROGRAMS)[1]['query']);
     }
 
-    public function test_with_no_program_and_no_request_the_page_says_so(): void
+    public function test_with_no_program_the_page_says_so_and_still_offers_suggest_a_class(): void
     {
         $this->signInAsMember();
         $this->scriptList([]);
@@ -311,24 +297,8 @@ final class ClassesTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="noClasses"', false)->assertSeeText('No classes to show')
-            ->assertSee('data-testid="noSessionRequests"', false)->assertSeeText('Nothing yet')
-            ->assertSee('href="'.url('/portal/classes/suggest').'" data-mh-modal data-mh-target="'.ShowClasses::LISTS.'" data-testid="suggestClassOpen">Suggest a class</a>', false);
-    }
-
-    public function test_your_requests_lists_each_open_request_with_its_days_and_times_and_withdraw(): void
-    {
-        $this->signInAsMember();
-        $this->scriptList([], [
-            self::request('forProgram', ['id' => A::id('lathe'), 'etag' => '"r49be594907a5d45d5d55ae835ee9632e"', 'name' => 'Lathe basics'], ['saturday', 'monday'], ['evening']),
-            self::request('suggested', null),
-        ]);
-
-        $page = $this->get('/portal/classes');
-
-        self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['You\'re interested in', 'Lathe basics', 'Monday, Saturday · Evening', 'Not interested', 'Remove your interest in Lathe basics?', 'Sample suggested class', 'Any day · Any time', 'Not interested', 'Suggest a class']);
-        $page->assertSee('action="'.url('/portal/classes/requests/'.A::id('forProgram')).'"', false)->assertSee('name="_method" value="DELETE"', false);
-        $page->assertDontSee('data-testid="noSessionRequests"', false);
+            ->assertSee('data-testid="suggestClassOpen">Suggest a class</a>', false)
+            ->assertDontSee('data-testid="sessionRequests"', false)->assertDontSeeText('You\'re interested in');
     }
 
     public function test_a_program_page_offers_the_form_where_the_person_may_ask(): void
@@ -463,7 +433,7 @@ final class ClassesTest extends PortalTestCase
         $this->assertDoesNotMatchRegularExpression('#value="monday" checked#', (string) $page->getContent());
     }
 
-    public function test_withdraw_on_the_list_comes_back_to_the_list_which_says_so_once(): void
+    public function test_withdraw_with_no_program_comes_back_to_the_page_of_classes_which_says_so_once(): void
     {
         $this->signInAsMember();
         $this->api->respond('DELETE', '/api/v1/sessionRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
@@ -474,22 +444,6 @@ final class ClassesTest extends PortalTestCase
         $this->scriptList([]);
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Interest removed');
         $this->get('/portal/classes')->assertOk()->assertDontSeeText('Interest removed');
-    }
-
-    public function test_withdraw_on_the_list_acts_in_place_redrawing_both_lists_and_saying_so(): void
-    {
-        $this->signInAsMember();
-        $this->api->respond('DELETE', '/api/v1/sessionRequests/'.A::id('mine'), 200, ['etag' => '"r58e8b3b44b2785f6fbac7c7373d67ea0"', ...self::request('mine', null), 'status' => 'withdrawn', 'endedAt' => A::MOMENT]);
-
-        $this->call('DELETE', '/portal/classes/requests/'.A::id('mine'), ['etag' => '"r0a0b0c0d0e0f00112233445566778899"'], [], [], InPlace::pressed(ShowClasses::LISTS, url('/portal/classes')))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
-        $this->scriptList([self::program('quiet', 'Welding basics')]);
-        $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
-
-        $parts = InPlace::parts($html, ShowClasses::LISTS);
-        $this->assertStringContainsString('data-testid="noSessionRequests"', $parts['sessionRequests']);
-        $this->assertStringContainsString('Welding basics', $parts['classPrograms']);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Interest removed</div>', $html);
     }
 
     public function test_withdraw_on_a_program_page_comes_back_to_the_program_page(): void
@@ -529,38 +483,6 @@ final class ClassesTest extends PortalTestCase
         $this->assertSame(['suggestion' => ['name' => 'Dovetails', 'description' => 'Hand-cut joints.', 'areaId' => A::id('wood')], 'weekdays' => [], 'timesOfDay' => []], $this->api->callsTo('POST', $this->requestsPath())[0]['body']);
     }
 
-    public function test_a_suggestion_that_names_an_area_offers_message_the_steward_with_its_count_and_one_that_names_none_does_not(): void
-    {
-        $this->signInAsMember();
-        $this->scriptList([], [self::suggestionInArea('inArea', 2), self::request('suggested', null), self::suggestionInArea('noSteward', 0, false)]);
-
-        $page = $this->get('/portal/classes');
-
-        $page->assertSee('href="'.url('/portal/classes/suggestions/'.A::id('inArea').'/messages').'" data-mh-modal data-mh-target="sessionRequests" data-testid="messageSteward">Message the steward (2)</a>', false);
-        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="messageSteward"'));
-        $page->assertDontSee(url('/portal/classes/suggestions/'.A::id('noSteward').'/messages'), false)->assertSeeText('This area has no steward yet.');
-    }
-
-    public function test_the_thread_of_a_suggestion_draws_its_messages_newest_first_and_send_writes_one(): void
-    {
-        $this->signInAsMember();
-        $this->api->respond('GET', $this->requestsPath(), 200, A::list([self::suggestionInArea('inArea', 2)]));
-        $this->api->respond('GET', '/api/v1/sessionRequests/'.A::id('inArea').'/messages', 200, A::list([
-            self::suggestionMessage('reply', A::personSummary('steward', 'Sample Steward'), 'steward', 'Yes, on Saturdays.'),
-            self::suggestionMessage('asked', A::personSummary('signedIn', 'Sample Member'), 'member', 'Could it use the bench room?'),
-        ]));
-
-        $page = $this->get('/portal/classes/suggestions/'.A::id('inArea').'/messages');
-
-        self::assertPortalPage($page);
-        $page->assertSeeTextInOrder(['Messages about Dovetails', 'With the stewards of Wood shop', 'Sample Steward', 'Yes, on Saturdays.', 'You', 'Could it use the bench room?', 'Your message', 'Send']);
-
-        $this->api->respond('POST', '/api/v1/sessionRequests/'.A::id('inArea').'/messages', 201, self::suggestionMessage('third', A::personSummary('signedIn', 'Sample Member'), 'member', 'Thanks.'));
-        $this->post('/portal/classes/suggestions/'.A::id('inArea').'/messages', ['idempotencyKey' => str_repeat('m', 32), 'text' => 'Thanks.'])
-            ->assertRedirect(url('/portal/classes/suggestions/'.A::id('inArea').'/messages'));
-        $this->assertSame(['text' => 'Thanks.'], $this->api->callsTo('POST', '/api/v1/sessionRequests/'.A::id('inArea').'/messages')[0]['body']);
-    }
-
     public function test_a_suggestion_is_sent_and_the_list_says_suggestion_sent_once(): void
     {
         $this->signInAsMember();
@@ -570,22 +492,22 @@ final class ClassesTest extends PortalTestCase
             ->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
         $this->assertSame(['suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.'], 'weekdays' => ['sunday'], 'timesOfDay' => []], $this->api->callsTo('POST', $this->requestsPath())[0]['body']);
-        $this->scriptList([], [self::request('suggested', null, ['sunday'])]);
-        $this->get('/portal/classes')->assertOk()->assertSeeText('Suggestion sent')->assertSeeText('Sample suggested class');
+        $this->scriptList([]);
+        $this->get('/portal/classes')->assertOk()->assertSeeText('Suggestion sent');
         $this->get('/portal/classes')->assertOk()->assertDontSeeText('Suggestion sent');
     }
 
-    public function test_a_suggestion_sent_from_the_modal_closes_it_and_redraws_your_requests_saying_so(): void
+    public function test_a_suggestion_sent_from_the_modal_closes_it_and_redraws_the_catalog_saying_so(): void
     {
         $this->signInAsMember();
         $this->api->respond('POST', $this->requestsPath(), 201, self::request('suggested', null, ['sunday']));
 
         $this->call('POST', '/portal/classes/suggestions', ['idempotencyKey' => str_repeat('s', 32), 'suggestion' => ['name' => 'Sample suggested class', 'description' => 'Something new.']], [], [], InPlace::fromModal(url('/portal/classes')))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, url('/portal/classes'));
-        $this->scriptList([], [self::request('suggested', null, ['sunday'])]);
-        $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::LISTS))->assertOk()->getContent();
+        $this->scriptList([self::program('quiet', 'Welding basics')]);
+        $html = (string) $this->get('/portal/classes', InPlace::read(ShowClasses::CATALOG))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Sample suggested class', InPlace::part($html, 'sessionRequests'));
+        $this->assertStringContainsString('Welding basics', InPlace::part($html, ShowClasses::CATALOG));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Suggestion sent</div>', $html);
     }
 

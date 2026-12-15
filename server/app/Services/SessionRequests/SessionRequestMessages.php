@@ -28,13 +28,12 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The messages about a class suggestion (docs/design.md EVT-17, EVT-46, P6, P12): the one writer and reader of
- * {@see SessionRequestMessage}. A suggestion that names an area has one thread, between the person who suggested
- * it and the stewards of its area; an admin who manages every session request writes in it too. A suggestion
- * that names no area, and an ask for a program, have no thread, and the person writes only while the area has a
- * steward ({@see mayMessage()}). A suggestion that ended keeps its thread to read
- * and takes no new message. How many messages a thread holds is worked out when asked, never stored.
+ * {@see SessionRequestMessage}. A suggestion that names an area has one thread, which the stewards of its area,
+ * and an admin who manages every session request, write to the person who suggested it. A suggestion that names
+ * no area, and an ask for a program, have no thread. A suggestion that ended keeps its thread to read and takes
+ * no new message. How many messages a thread holds is worked out when asked, never stored.
  *
- * A person writes a number of messages an hour, the same number as in a registration's thread, counted at the
+ * A writer writes a number of messages an hour, the same number as in a registration's thread, counted at the
  * door ({@see MadeLimit}). Who is told is decided when the notice is sent ({@see SessionRequestMessageNotices}), by
  * a job pushed in the transaction that wrote the message, so a message rolled back tells nobody. Each notice's
  * origin is the message's public id, so the one list of messages reads who wrote each delivery
@@ -44,7 +43,6 @@ final readonly class SessionRequestMessages implements MessageOriginReader
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a message is written in. Its default connection is asked at each call.
-     * @param  SessionRequestStewards  $stewards  Whether the area has a steward now, for the person's message.
      * @param  MadeLimit  $made  Counts a person's message at the door.
      * @param  Dispatcher  $jobs  Pushes the notice of a message.
      * @param  KeyColumns  $keyColumns  Writes who wrote a message.
@@ -53,7 +51,6 @@ final readonly class SessionRequestMessages implements MessageOriginReader
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private SessionRequestStewards $stewards,
         private MadeLimit $made,
         private Dispatcher $jobs,
         private KeyColumns $keyColumns,
@@ -69,21 +66,17 @@ final readonly class SessionRequestMessages implements MessageOriginReader
      * @param  SessionRequestMessageWrittenAs  $as  What the writer is to the suggestion now.
      * @param  string  $text  What they wrote, 1 to 4,000 characters, already checked.
      * @return SessionRequestMessage|Refusal The message. A refusal with code `messagingClosed` for a request that
-     *                                       names no area, one that ended, or, for the person's message, one
-     *                                       whose area has no steward now.
+     *                                       names no area, or one that ended.
      */
     public function write(SessionRequest $request, ActedBy $by, SessionRequestMessageWrittenAs $as, string $text): SessionRequestMessage|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($request, $by, $as, $text): SessionRequestMessage|Refusal {
             $locked = SessionRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
             if ($locked->area_id === null) {
-                return new Refusal(RefusalCode::MessagingClosed, "You can't write about this request. It names no area, so it has no steward to write to.", 'Only a suggestion that names an area has a thread.');
+                return new Refusal(RefusalCode::MessagingClosed, "You can't write about this request. It names no area, so it has no thread.", 'Only a suggestion that names an area has a thread.');
             }
             if ($locked->ended_at !== null) {
                 return new Refusal(RefusalCode::MessagingClosed, "You can't write about this suggestion any more. It is closed.", 'A suggestion that ended keeps its thread to read and takes no new message.');
-            }
-            if ($as === SessionRequestMessageWrittenAs::Member && $this->stewards->of($locked) === []) {
-                return new Refusal(RefusalCode::MessagingClosed, 'This area has no steward yet.', 'Nobody holds the permission to view session requests limited to the suggestion\'s area, so a message would reach nobody.');
             }
             $message = new SessionRequestMessage([
                 'session_request_id' => $locked->id,
@@ -100,24 +93,6 @@ final readonly class SessionRequestMessages implements MessageOriginReader
 
             return $message;
         });
-    }
-
-    /**
-     * Whether the person who suggested each of some requests may write in its thread now: it names an area, is
-     * open, and the area has a steward now. Worked out when asked, never stored.
-     *
-     * @param  list<SessionRequest>  $requests  The requests.
-     * @return array<int, bool> By the request's row key.
-     */
-    public function mayMessage(array $requests): array
-    {
-        $stewards = $this->stewards->ofEach(array_values(array_filter($requests, static fn (SessionRequest $request): bool => $request->ended_at === null)));
-        $may = [];
-        foreach ($requests as $request) {
-            $may[$request->id] = ($stewards[$request->id] ?? []) !== [];
-        }
-
-        return $may;
     }
 
     /**

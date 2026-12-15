@@ -47,7 +47,6 @@ final readonly class SessionRequestResources
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (SessionRequest $request): int => $request->person_id, $requests))))->get()->keyBy('id');
         $programs = Program::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (SessionRequest $request): ?int => $request->program_id, $requests)))))->get()->keyBy('id');
         $areas = Area::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (SessionRequest $request): ?int => $request->area_id, $requests)))))->get()->keyBy('id');
-        $may = $this->messages->mayMessage(array_values(array_filter($requests, static fn (SessionRequest $request): bool => $request->area_id !== null)));
         $counts = $this->messages->countsOf(array_values(array_map(static fn (SessionRequest $request): int => $request->id, array_filter($requests, static fn (SessionRequest $request): bool => $request->area_id !== null))));
         $sessions = array_values(Session::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (SessionRequest $request): ?int => $request->session_id, $requests)))))->get()->all());
         $titles = array_map(static fn (SessionRuleSet $set): string => $set->title, $this->rules->of($sessions));
@@ -56,7 +55,7 @@ final readonly class SessionRequestResources
             $classes[$session->id] = new SessionSummary($session->publicId(), $titles[$session->id], $session->starts_at);
         }
 
-        return array_map(static function (SessionRequest $request) use ($people, $programs, $areas, $classes, $counts, $may): SessionRequestResource {
+        return array_map(static function (SessionRequest $request) use ($people, $programs, $areas, $classes, $counts): SessionRequestResource {
             $person = $people->get($request->person_id);
             $program = $request->program_id === null ? null : $programs->get($request->program_id);
             $area = $request->area_id === null ? null : $areas->get($request->area_id);
@@ -73,7 +72,6 @@ final readonly class SessionRequestResources
                 $request->created_at,
                 $request->ended_at,
                 $counts[$request->id] ?? 0,
-                $may[$request->id] ?? false,
             );
         }, $requests);
     }

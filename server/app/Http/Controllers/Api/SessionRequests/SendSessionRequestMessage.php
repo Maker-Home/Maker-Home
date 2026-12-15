@@ -19,13 +19,11 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Write a message about a program suggestion (docs/design.md EVT-17, EVT-46): one operation for both sides of its
- * thread. The person who suggested it writes to the stewards of its area now; a steward of its area, or an admin
- * who manages every session request, writes to the person. What the caller is to the suggestion decides what the
- * message is written as and who is told, and each recipient is told on the channels they chose; neither side
- * learns the other's address. A suggestion that names no area has no thread, and one that ended takes no new
- * message. A writer has a number of messages an hour. A repeat under the same `Idempotency-Key` writes nothing
- * more.
+ * Write a message about a program suggestion (docs/design.md EVT-17, EVT-46): a steward of its area, or an admin
+ * who manages every session request, writes to the person who suggested it, who is told on the channels they
+ * chose and is never given the writer's address. What the caller is to the suggestion decides what the message
+ * is written as. A suggestion that names no area has no thread, and one that ended takes no new message. A
+ * writer has a number of messages an hour. A repeat under the same `Idempotency-Key` writes nothing more.
  */
 final readonly class SendSessionRequestMessage
 {
@@ -58,11 +56,7 @@ final readonly class SendSessionRequestMessage
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $as = match (true) {
-            $by->person !== null && $by->person->id === $sessionRequestId->person_id => SessionRequestMessageWrittenAs::Member,
-            $by->isKey(), $this->authorization->areaKeys($caller, Permission::EventsSessionRequestEdit) === null => SessionRequestMessageWrittenAs::Admin,
-            default => SessionRequestMessageWrittenAs::Steward,
-        };
+        $as = $by->isKey() || $this->authorization->areaKeys($caller, Permission::EventsSessionRequestEdit) === null ? SessionRequestMessageWrittenAs::Admin : SessionRequestMessageWrittenAs::Steward;
         $written = $this->messages->write($sessionRequestId, $by, $as, $request->text());
 
         return $written instanceof SessionRequestMessage ? $this->resources->of($sessionRequestId, [$written], $caller)[0] : $written;

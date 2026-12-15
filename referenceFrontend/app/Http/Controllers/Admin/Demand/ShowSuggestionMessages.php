@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Demand;
 
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Portal\Classes\ShowSuggestionMessages as PortalThread;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -22,8 +21,8 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/demand/suggestions/{sessionRequestId}/messages`: the messages about a class suggestion, between
- * the person who suggested it and the stewards of its area (docs/design.md EVT-17, EVT-46,
+ * `GET /admin/demand/suggestions/{sessionRequestId}/messages`: the messages about a class suggestion, which the
+ * stewards of its area write to the person who suggested it (docs/design.md EVT-17, EVT-46,
  * `listSessionRequestMessages`), for a steward of its area and an admin who manages sessions. Message the steward on
  * the Suggestions tab opens it in a modal, and a notice's link opens it as a page of its own: the thread newest
  * first, then "Your message" and Send ({@see SendSuggestionMessage}). A closed suggestion keeps its thread to
@@ -31,6 +30,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final readonly class ShowSuggestionMessages
 {
+    /** The title, before the suggestion's name. */
+    public const string TITLE = 'Messages about ';
+
     /**
      * @param  CurrentPerson  $person  Who is calling, whose own messages read "You".
      * @param  SuggestionThreads  $threads  The suggestion and its messages.
@@ -66,7 +68,7 @@ final readonly class ShowSuggestionMessages
         if ($unopened !== null) {
             return $unopened;
         }
-        $suggestion = $this->threads->suggestion($sessionRequestId, null);
+        $suggestion = $this->threads->suggestion($sessionRequestId);
         if ($suggestion instanceof Refusal) {
             return $this->pages->refusedPage($suggestion, 'listSessionRequests', 'Messages');
         }
@@ -82,7 +84,7 @@ final readonly class ShowSuggestionMessages
 
         return new Response($this->views->make('portal.registrations.messages', [
             'layout' => 'layouts.admin',
-            'title' => PortalThread::TITLE.($suggestion->suggestion->name ?? ''),
+            'title' => self::TITLE.($suggestion->suggestion->name ?? ''),
             'line' => $suggestion->person !== null ? 'With '.$suggestion->person->name : null,
             'rows' => MessageThread::suggestionRows($messages, $token instanceof CurrentToken ? $token->person->id : null, $this->organization->zone()),
             'open' => $open,

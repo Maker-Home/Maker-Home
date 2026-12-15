@@ -92,7 +92,7 @@ final class DemandScreensTest extends SessionsScreenTestCase
             'id' => self::REQUEST,
             'etag' => '"rd654420d2a3f4c628c5b7c103b3f5c38"', 'person' => A::personSummary('asker', 'Sample Asker'), 'program' => ['id' => self::PROGRAM, 'etag' => '"r55c5147669406a8534db06a27e0bc906"', 'name' => 'Sample program'],
             'suggestion' => null, 'weekdays' => ['saturday', 'monday'], 'timesOfDay' => ['evening'], 'status' => 'open', 'session' => null,
-            'createdAt' => self::at('-3 days'), 'endedAt' => null, 'messageCount' => 0, 'mayMessage' => false, ...$fields,
+            'createdAt' => self::at('-3 days'), 'endedAt' => null, 'messageCount' => 0, ...$fields,
         ];
     }
 

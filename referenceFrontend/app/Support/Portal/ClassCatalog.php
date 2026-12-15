@@ -17,9 +17,10 @@ use Illuminate\Http\Request;
  *   classes", last.
  * - **The address:** the view ({@see self::VIEW}), All classes or Coming up, which keeps the cards with a
  *   class coming; the words searched for in the name ({@see self::SEARCH}), which the server searches, from
- *   {@see self::FEWEST_LETTERS} letters; and the group chosen by its chip ({@see self::GROUP}), a category's
- *   id or {@see self::OTHER}. The chips are those of every group of the cards the server answered for the
- *   search, so a chip stays while its group has nothing coming.
+ *   {@see self::FEWEST_LETTERS} letters, on the visitor's page alone, since the member's header has the
+ *   search box; and the group chosen by its chip ({@see self::GROUP}), a category's id or {@see self::OTHER}.
+ *   The chips are those of every group of the cards the server answered for the search, so a chip stays
+ *   while its group has nothing coming.
  */
 final readonly class ClassCatalog
 {
@@ -59,10 +60,11 @@ final readonly class ClassCatalog
      * What the address of a request chooses.
      *
      * @param  Request  $request  The request.
+     * @param  bool  $searched  Whether the page searches by name; where it does not, words in the address are ignored.
      */
-    public static function chosen(Request $request): self
+    public static function chosen(Request $request, bool $searched = true): self
     {
-        $typed = $request->query(self::SEARCH);
+        $typed = $searched ? $request->query(self::SEARCH) : null;
         $chosen = $request->query(self::GROUP);
 
         return new self(

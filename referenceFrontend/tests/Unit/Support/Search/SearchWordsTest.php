@@ -57,13 +57,13 @@ final class SearchWordsTest extends TestCase
         $this->assertSame('Apps', SearchGroupWords::heading(SearchGroup::Clients), 'The admin menu calls clients apps.');
     }
 
-    public function test_the_admin_asks_for_every_group_and_the_member_for_events_and_pages_alone(): void
+    public function test_the_admin_asks_for_every_group_and_the_member_for_programs_and_documents_alone(): void
     {
         $this->assertNull(SearchArea::Admin->groupsAsked());
-        $this->assertSame('sessions,documents', SearchArea::Member->groupsAsked());
+        $this->assertSame('programs,documents', SearchArea::Member->groupsAsked());
         foreach (SearchGroup::cases() as $group) {
             $this->assertTrue(SearchArea::Admin->offers($group));
-            $this->assertSame(in_array($group, [SearchGroup::Sessions, SearchGroup::Documents], true), SearchArea::Member->offers($group));
+            $this->assertSame(in_array($group, [SearchGroup::Programs, SearchGroup::Documents], true), SearchArea::Member->offers($group));
         }
         $this->assertSame('portal.search.group', SearchArea::Member->groupRoute());
         $this->assertSame('admin.search.index', SearchArea::Admin->resultsView());
@@ -73,7 +73,7 @@ final class SearchWordsTest extends TestCase
     {
         $this->assertSame(['admin.people.show', ['personId' => 'p1']], SearchArea::Admin->lineRoute(SearchGroup::People, 'p1'));
         $this->assertSame(['admin.sessions.show', ['sessionId' => 'e1']], SearchArea::Admin->lineRoute(SearchGroup::Sessions, 'e1'));
-        $this->assertSame(['sessions.show', ['sessionId' => 'e1']], SearchArea::Member->lineRoute(SearchGroup::Sessions, 'e1'));
+        $this->assertSame(['portal.classes.program', ['programId' => 'p1']], SearchArea::Member->lineRoute(SearchGroup::Programs, 'p1'));
         foreach ([SearchGroup::Invoices, SearchGroup::Payments, SearchGroup::Documents] as $group) {
             $this->assertNull(SearchArea::Admin->lineRoute($group, 'x1'));
         }

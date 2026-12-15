@@ -77,20 +77,20 @@ Route::delete('/sessionRequests/{sessionRequestId}', [WithdrawSessionRequest::cl
     DeclareRefusals::using(RefusalCode::Unavailable),
     RequireIfMatch::of('sessionRequestId'),
 ]);
-// The messages about a suggestion that names an area (EVT-17, EVT-46), one thread between the person who suggested it and
-// the stewards of its area: the person reads their own, and a steward of the area, by the permission limited to it, or
-// an admin who views every request reads it.
+// The messages about a suggestion that names an area (EVT-17, EVT-46), one thread which the stewards of its area write to
+// the person who suggested it: a steward of the area, by the permission limited to it, or an admin who views every
+// request reads it.
 Route::get('/sessionRequests/{sessionRequestId}/messages', [ListSessionRequestMessages::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'sessionRequest', alsoFor: [Relationship::Own]),
+    CheckPermission::byPath(resource: 'sessionRequest'),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// The person writes to the stewards, and a steward or an admin to the person, by the permission to change the request.
-// A repeat with the same key writes one message.
+// A steward or an admin writes to the person, by the permission to change the request. A repeat with the same key
+// writes one message.
 Route::post('/sessionRequests/{sessionRequestId}/messages', [SendSessionRequestMessage::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'sessionRequest', action: 'edit', alsoFor: [Relationship::Own]),
-    // Counted at the door by the messages a person wrote, as in a registration's thread.
+    CheckPermission::byPath(resource: 'sessionRequest', action: 'edit'),
+    // Counted at the door by the messages a writer wrote, as in a registration's thread.
     RateLimit::using(RateLimitClass::RegistrationMessage),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

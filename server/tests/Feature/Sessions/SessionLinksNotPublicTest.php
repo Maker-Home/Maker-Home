@@ -30,7 +30,7 @@ final class SessionLinksNotPublicTest extends InstructorSessionActsTestCase
     {
         [$session, $teacher] = $this->taughtSession();
         $url = self::URL.bin2hex(random_bytes(4));
-        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
+        [$adminPerson, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $hooks = (int) DB::table('hook_outbox')->max('id');
         $this->setLinks($session, [['title' => 'Slides', 'description' => '', 'url' => $url]], $admin)->assertStatus(200);
         $registrant = $this->member(null);
@@ -50,13 +50,14 @@ final class SessionLinksNotPublicTest extends InstructorSessionActsTestCase
             'the registrant\'s feed' => $this->app->make(CalendarFeedFiles::class)->personFeed($registrant)->text(),
             'an outside listing' => json_encode($this->app->make(SessionListingContent::class)->of(new ListingRun($session, [$session], false, false)), JSON_THROW_ON_ERROR),
             'what search keeps' => json_encode($this->app->make(SessionsSearchSource::class)->getDocuments([$session->public_id]), JSON_THROW_ON_ERROR),
-            'the lines search answers' => json_encode($this->app->make(SessionsSearchSource::class)->listLines($this->callers->caller($registrant), [new SearchHit($session->public_id)]), JSON_THROW_ON_ERROR),
+            'the lines search answers' => json_encode($this->app->make(SessionsSearchSource::class)->listLines($this->callers->caller($adminPerson), [new SearchHit($session->public_id)]), JSON_THROW_ON_ERROR),
             'the notices' => json_encode(array_map(static fn (array $sent): array => [$sent['key'], $sent['target']->parameters], $this->notifier->sent), JSON_THROW_ON_ERROR),
             'the hooks' => json_encode(DB::table('hook_outbox')->where('id', '>', $hooks)->get(), JSON_THROW_ON_ERROR),
         ];
         $this->assertStringContainsString('"session.changed"', $carried['the hooks'], 'The change went out as a hook.');
         $this->assertStringContainsString(RegistrationNotices::CHANGED, $carried['the notices'], 'The notices were sent.');
         $this->assertStringContainsString($session->public_id, $carried['what search keeps'], 'Search keeps the event.');
+        $this->assertStringContainsString($session->public_id, $carried['the lines search answers'], 'Search answers the event to an admin, the one who finds sessions.');
         foreach ($carried as $where => $text) {
             $this->assertStringNotContainsString('never-public-', str_replace('\\/', '/', $text), $where);
         }

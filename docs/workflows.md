@@ -1322,11 +1322,11 @@ A session of a run is moved or canceled as this session, this and following sess
 4. When the session is published, everyone who asked is told first.
 5. A suggestion goes to the events role, who are told of it. An admin puts it under a class, after which it counts for that class, or closes it with a reason, which the person is told.
 6. A suggestion may name its area. The area's stewards are told of it with the events role, find it on the Suggestions tab of Demand, and put it under a class or close it as the events role does. The admin who puts it under a class may change or clear its area.
-7. The person who suggested it and the area's stewards write to each other with Message the steward, on the person's open suggestion and on the suggestion's row, and each is told of the other's message. A suggestion with no area has no thread, and a closed one keeps its thread to read.
+7. The area's stewards write to the person who suggested it with Message the steward on the suggestion's row, and the person is told of each message on their channels. A suggestion with no area has no thread, and a closed one keeps its thread to read.
 
 Steps 1, 4, 5, 6 and 7 are built, on the server and on the screens (EVT-17).
 
-**Goes wrong:** the area has no steward (the events role is told as always, and the person's Message the steward is drawn disabled with "This area has no steward yet." and a message is refused, until a steward is given the area); a steward names an area that is not theirs (refused as one that does not exist).
+**Goes wrong:** the area has no steward (the events role is told as always, and the suggestion has nobody to write on its thread until a steward is given the area); a steward names an area that is not theirs (refused as one that does not exist).
 
 **Needs:** EVT-17, EVT-20, EVT-46, POR-8, PRM-5, SLK-5. **Open:** question 25.
 

@@ -96,6 +96,6 @@ final class SessionRequestsServiceProvider extends ServiceProvider
         foreach ([...SessionRequestNotices::entries(), ...SessionRequestMessageNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
-        $this->app->make(MessageOrigins::class)->add([SessionRequestMessageNotices::FROM_MEMBER, SessionRequestMessageNotices::FROM_STEWARD], fn (): MessageOriginReader => $this->app->make(SessionRequestMessages::class));
+        $this->app->make(MessageOrigins::class)->add([SessionRequestMessageNotices::FROM_STEWARD], fn (): MessageOriginReader => $this->app->make(SessionRequestMessages::class));
     }
 }

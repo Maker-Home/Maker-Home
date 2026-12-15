@@ -6,29 +6,55 @@ namespace Tests\Feature\Search;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The search source of the programs part (docs/design.md ADM-13, D212), through the whole API layer and the
- * real records: only an admin who may see them finds them, one retired is past, and the copy follows each
- * change.
+ * The search source of the programs part (docs/design.md ADM-13, D212, EVT-17), through the whole API layer
+ * and the real records: an admin who may see the programs finds every one, and one retired is past; anyone
+ * else signed in finds the classes not retired, by name and by description; a caller with no person finds
+ * nothing; and the copy follows each change.
  */
 final class ProgramsSearchSourceTest extends RealSourcesTestCase
 {
-    public function test_only_an_admin_who_may_see_the_programs_finds_them_whatever_the_engine_holds(): void
+    public function test_a_member_and_a_nonmember_find_a_class_not_retired_by_name_and_description_and_no_retired_class_nor_event(): void
     {
-        [, $member] = $this->signedIn();
-        [, $narrowAdmin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        [, $admin] = $this->signedIn([Permission::EventsProgramView]);
+        [, $admin] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
         $word = $this->word();
+        $about = $this->word();
+        $offered = $this->program($admin, 'class', "Lathe {$word} offered", "Turning {$about}.\n");
+        $retired = $this->program($admin, 'class', "Lathe {$word} retired", "Turning {$about}.\n");
+        $event = $this->program($admin, 'event', "Lathe {$word} social", "Turning {$about}.\n");
+        $this->callOperationFromRead('DELETE', '/api/v1/programs/'.$retired, null, $admin)->assertSuccessful();
+        $this->drain();
+        $holder = $this->people->person();
+        $this->fixture->inGoodStanding(null, $holder);
+        [, $member] = $this->signedIn(person: $holder);
+        [, $nonmember] = $this->signedIn();
+
+        foreach ([$member, $nonmember] as $caller) {
+            $this->assertSame([$offered], $this->foundIn($word, $caller, SearchGroup::Programs));
+            $this->assertSame([$offered], $this->foundIn($about, $caller, SearchGroup::Programs));
+            $line = $this->lines(SearchGroup::Programs, $word, $caller)->assertStatus(200);
+            $this->assertSame([$offered], array_column((array) $line->json('items'), 'id'));
+            $this->assertSame("Lathe {$word} offered", $line->json('items.0.title.text'));
+            $this->assertFalse($line->json('items.0.past'));
+        }
+        $this->assertEqualsCanonicalizing([$offered, $retired, $event], $this->foundIn($word, $admin, SearchGroup::Programs));
+    }
+
+    public function test_a_caller_with_no_person_finds_no_program_whatever_the_engine_holds(): void
+    {
         $program = $this->ground->membersProgram($this->sessionFixture->money(0));
         $this->drain();
-        $this->planted(SearchGroup::Programs, $program->id, ['name' => "Program {$word}", 'description' => '']);
+        $word = $this->word();
+        $this->planted(SearchGroup::Programs, $program->id, ['name' => "Program {$word}", 'description' => '', 'type' => 'class', 'retired' => false]);
+        $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::SystemSearchView, Permission::EventsSessionView]));
+        [, $admin] = $this->signedIn([Permission::EventsProgramView]);
+        [, $member] = $this->signedIn();
 
-        foreach ([$member, $narrowAdmin] as $caller) {
-            $this->assertFindsNothing($word, $caller, SearchGroup::Programs);
-        }
-        $this->assertSame([$program->id], $this->foundIn($word, $admin, SearchGroup::Programs));
+        $this->assertSame([$program->id], $this->foundIn($word, $member, SearchGroup::Programs), 'The planted copy is found where a person searches.');
         $this->assertSame($program->name, $this->lines(SearchGroup::Programs, $word, $admin)->assertStatus(200)->json('items.0.title.text'), 'A line is drawn from the record, never from the copy.');
+        $this->assertSame([], $this->lines(SearchGroup::Programs, $word, $key)->assertStatus(200)->json('items'));
     }
 
     public function test_a_program_retired_is_past_and_a_program_is_found_by_its_description(): void
@@ -74,5 +100,21 @@ final class ProgramsSearchSourceTest extends RealSourcesTestCase
         $this->assertCount(2, $fewLines);
         $this->assertCount(6, $manyLines);
         $this->assertSame($forFew, $forMany);
+    }
+
+    /**
+     * A program made through the API, by its id.
+     *
+     * @param  array<string, string>  $admin  The headers of an admin who makes programs.
+     * @param  string  $type  Its type, class or event.
+     * @param  string  $name  Its name.
+     * @param  string  $description  Its description.
+     */
+    private function program(array $admin, string $type, string $name, string $description): string
+    {
+        $id = (string) $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => $type, 'name' => $name], [...$admin, 'Idempotency-Key' => 'program-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$id, ['description' => $description], $admin)->assertStatus(200);
+
+        return $id;
     }
 }

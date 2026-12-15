@@ -14,16 +14,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `DELETE /portal/classes/requests/{sessionRequestId}`: Not interested, behind the kit's "are you sure", on the
- * page of classes or on a program's page (`withdrawSessionRequest`, docs/design.md EVT-17). It comes back to
- * where it was pressed, which says "Interest removed" once; a refusal is drawn there in the server's
- * words. The box on a program's page names the program in its field `programId`; with none, or one that is
- * not an id, the page of classes is where it was pressed. It goes with the request's version tag as the page
+ * `DELETE /portal/classes/requests/{sessionRequestId}`: Not interested, behind the kit's "are you sure", on a
+ * program's page (`withdrawSessionRequest`, docs/design.md EVT-17). It comes back to the program's page, which
+ * says "Interest removed" once; a refusal is drawn there in the server's words. The box names the program in
+ * its field `programId`; with none, or one that is not an id, it comes back to the page of classes. It goes with the request's version tag as the page
  * drew it ({@see RecordTags}).
  */
 final readonly class WithdrawSessionRequest
 {
-    /** The form's name, on either page. */
+    /** The form's name. */
     public const string FORM = 'withdrawSessionRequest';
 
     /** The field that names the program whose page the box is on. */
